@@ -401,6 +401,15 @@ export function runA08DocumentValidation(
     : {}) as Record<string, unknown>;
   const discrepancies: string[] = [];
 
+  const hasAnchor = fields.source_id !== undefined || fields.document_version !== undefined;
+  const source = hasAnchor
+    ? ctx.evidence.find(item => item.source_id === fields.source_id &&
+        item.document_version === fields.document_version)
+    : ctx.evidence.length === 1 ? ctx.evidence[0] : undefined;
+  if (!source) {
+    discrepancies.push(hasAnchor ? 'EXTRACTION_SOURCE_VERSION_MISMATCH' : 'EXTRACTION_SOURCE_REQUIRED');
+  }
+
   const year = fields.tax_year;
   const wages = fields.wages_cents;
   const withholding = fields.federal_withholding_cents;
@@ -446,11 +455,15 @@ export function runA08DocumentValidation(
         code: discrepancies.length ? 'EXTRACTION_DISCREPANCY_FOUND' : 'EXTRACTION_VALIDATED_ADVISORY',
         severity: discrepancies.length ? 'HIGH' : 'INFO',
         summary: discrepancies.length ? discrepancies.join('; ') : 'The supplied fields passed the applicable checks.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: source ? [source.source_id] : [],
         recommended_human_action: 'Reviewer must resolve discrepancies against source document before marking verified.',
       },
     ],
-    structured_data: { discrepancies, discrepancy_count: discrepancies.length },
+    structured_data: {
+      discrepancies,
+      discrepancy_count: discrepancies.length,
+      matched_document: source ? { source_id: source.source_id, document_version: source.document_version } : null,
+    },
   };
 }
 

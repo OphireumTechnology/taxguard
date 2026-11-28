@@ -467,6 +467,27 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       .toMatchObject({ code: 'A06_INVALID_DOCUMENT_DESCRIPTORS' });
   });
 
+  it('requires A08 extraction to identify an exact version when multiple documents are selected', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(3);
+    const validate = (request_id: string, anchor: Record<string, unknown>) =>
+      h.dispatcher.executeAgent('cpa_exec', {
+        request_id,
+        agent_id: 'A08',
+        scope: SCOPE,
+        workflow_stage: 3,
+        evidence_source_ids: [DOC_1, DOC_2],
+        payload: { extracted_fields: { tax_year: SCOPE.tax_year, ...anchor } },
+      });
+    const ambiguous = await validate('a08-ambiguous', {});
+    expect(ambiguous.structured_data.discrepancies).toEqual(['EXTRACTION_SOURCE_REQUIRED']);
+    const stale = await validate('a08-stale', { source_id: DOC_1, document_version: 999 });
+    expect(stale.structured_data.discrepancies).toEqual(['EXTRACTION_SOURCE_VERSION_MISMATCH']);
+    const current = await validate('a08-current', { source_id: DOC_1, document_version: 1 });
+    expect(current.status).toBe('ADVISORY');
+    expect(current.findings[0].evidence_source_ids).toEqual([DOC_1]);
+  });
+
   it('checks A08 line totals in exact cents and flags malformed values', async () => {
     const h = createDispatcherHarness();
     h.setStage(3);
