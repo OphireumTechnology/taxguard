@@ -518,6 +518,29 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
     expect(a07Configured.status).toBe('ADVISORY');
 
+    expect(a07Configured.structured_data).toMatchObject({
+      lineage_verified: false,
+      evidence_binding_verified: true,
+    });
+    const mismatched = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a07-mismatched-document',
+      agent_id: 'A07',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1, DOC_2],
+      payload: {
+        provider_extractions: [
+          { field_name: 'wages_box_1', value: '85000.00', source_id: DOC_2, source_hash: HASH_A, confidence: 0.99 },
+        ],
+      },
+    });
+    expect(mismatched.status).toBe('REVIEW_REQUIRED');
+    expect(mismatched.structured_data).toMatchObject({
+      extracted_fields: [],
+      evidence_binding_verified: false,
+      rejected_unverified_count: 1,
+    });
+
     // Batch 2: A14 rejects unbalanced journals with 400 and never posts to ledger
     h.setStage(5);
     await expect(

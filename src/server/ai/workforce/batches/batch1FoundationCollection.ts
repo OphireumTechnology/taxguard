@@ -345,12 +345,15 @@ export function runA07OcrExtraction(
   }
 
   const rawExtracted = Array.isArray(payload.provider_extractions) ? payload.provider_extractions : [];
-  const validLineageHashes = new Set(ctx.evidence.map(e => e.source_hash));
+  const evidenceHashesById = new Map(ctx.evidence.map(e => [e.source_id, e.source_hash]));
   const verifiedFields: Array<{ source_id: string; field_name: string; value: string; confidence: number; lineage_hash: string }> = [];
   let unverifiedCount = 0;
 
   for (const item of rawExtracted) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      unverifiedCount++;
+      continue;
+    }
     const rec = item as Record<string, unknown>;
     const lineageHash = typeof rec.source_hash === 'string' ? rec.source_hash : '';
     const sourceId = typeof rec.source_id === 'string' ? rec.source_id : '';
@@ -358,7 +361,7 @@ export function runA07OcrExtraction(
     const value = typeof rec.value === 'string' || typeof rec.value === 'number' ? String(rec.value) : '';
     const confidence = typeof rec.confidence === 'number' && rec.confidence >= 0 && rec.confidence <= 1 ? rec.confidence : 0;
 
-    if (!validLineageHashes.has(lineageHash) || !sourceId || !fieldName) {
+    if (!lineageHash || evidenceHashesById.get(sourceId) !== lineageHash || !fieldName.trim() || !value.trim()) {
       unverifiedCount++;
       continue;
     }
@@ -367,12 +370,12 @@ export function runA07OcrExtraction(
 
   return {
     status: unverifiedCount > 0 || verifiedFields.length === 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Approved OCR provider (${ctx.ocrConfig.approved_provider_id}) verified ${verifiedFields.length} lineage-bound field(s); ${unverifiedCount} rejected for missing lineage.`,
+    summary: `Matched ${verifiedFields.length} OCR field candidate(s) to selected document evidence; ${unverifiedCount} rejected. Provider provenance requires review.`,
     findings: [
       {
         code: unverifiedCount > 0 ? 'OCR_LINEAGE_MISMATCH_DROPPED' : 'OCR_FIELDS_EXTRACTED_FOR_REVIEW',
         severity: unverifiedCount > 0 ? 'HIGH' : 'INFO',
-        summary: `Verified ${verifiedFields.length} lineage-bound field(s); dropped ${unverifiedCount} unverified item(s).`,
+        summary: `Matched ${verifiedFields.length} field candidate(s) to document evidence; rejected ${unverifiedCount} item(s).`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Reviewer must inspect extracted fields against original source documents before verification.',
       },
@@ -380,7 +383,8 @@ export function runA07OcrExtraction(
     structured_data: {
       provider_configured: true,
       approved_provider_id: ctx.ocrConfig.approved_provider_id,
-      lineage_verified: unverifiedCount === 0 && verifiedFields.length > 0,
+      lineage_verified: false,
+      evidence_binding_verified: unverifiedCount === 0 && verifiedFields.length > 0,
       extracted_fields: verifiedFields,
       rejected_unverified_count: unverifiedCount,
     },
