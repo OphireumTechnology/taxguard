@@ -149,6 +149,7 @@ function createDispatcherHarness() {
     {
       source_id: DOC_2,
       document_type: '1099-INT',
+      file_extension: 'exe',
       document_record_id: 'bbbbbbbb-2222-4bbb-8bbb-bbbbbbbbbbbb',
       document_version: 1,
       source_hash: HASH_B,
@@ -407,6 +408,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(advisory.status).toBe('REVIEW_REQUIRED');
     expect(advisory.structured_data.discrepancies).toEqual([code]);
     expect(advisory.evidence_pins[0].source_id).toBe(DOC_1);
+  });
+
+  it('reports both missing and unsupported A05 formats in the same batch', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(3);
+    const advisory = await h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'a05-mixed-format',
+      agent_id: 'A05',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1, DOC_2],
+      payload: {},
+    });
+    expect(advisory.status).toBe('REVIEW_REQUIRED');
+    expect(advisory.findings).toMatchObject([
+      { code: 'DOCUMENT_FORMAT_METADATA_MISSING', evidence_source_ids: [DOC_1] },
+      { code: 'UNSUPPORTED_DOCUMENT_FORMAT', evidence_source_ids: [DOC_2] },
+    ]);
   });
 
   it('checks A08 line totals in exact cents and flags malformed values', async () => {
