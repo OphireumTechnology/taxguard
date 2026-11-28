@@ -1,3 +1,4 @@
+import { ALLOWED_DOCUMENT_TYPES } from '../../../documentUploadValidation';
 import type { Json } from '../../../../ai/types';
 import { inspectSelectedDocumentDuplicates } from '../../documents/DocumentDuplicateAdvisory';
 import type { EvidenceMetadata } from '../../capabilities/contracts';
@@ -9,6 +10,8 @@ import {
   type WorkforceDomainHandlerResult,
   type WorkforceFinding,
 } from '../contracts';
+
+const INTAKE_EXTENSIONS = new Set(Object.values(ALLOWED_DOCUMENT_TYPES).flat());
 
 const SRC = 'src/server/ai/workforce/batches/batch1FoundationCollection.ts';
 
@@ -200,9 +203,8 @@ export function runA05DocumentIntake(
   ctx: WorkforceAgentContext,
   _payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const allowedExts = new Set(['pdf', 'png', 'jpg', 'jpeg', 'csv', 'xlsx']);
   const missingFormat = ctx.evidence.filter(e => !e.file_extension?.trim());
-  const unsupported = ctx.evidence.filter(e => e.file_extension?.trim() && !allowedExts.has(e.file_extension.trim().toLowerCase()));
+  const unsupported = ctx.evidence.filter(e => e.file_extension?.trim() && !INTAKE_EXTENSIONS.has(e.file_extension.trim().toLowerCase()));
   if (missingFormat.length) {
     return {
       status: 'REVIEW_REQUIRED',
@@ -237,7 +239,7 @@ export function runA05DocumentIntake(
         summary: unsupported.length
           ? `Unsupported formats found on ${unsupported.length} document(s).`
           : `All ${ctx.evidence.length} authorized document(s) passed intake format and clean-quarantine verification.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: (unsupported.length ? unsupported : ctx.evidence).map(e => e.source_id),
         recommended_human_action: 'Confirm intake acceptance in Stage 3 document queue.',
       },
     ],
