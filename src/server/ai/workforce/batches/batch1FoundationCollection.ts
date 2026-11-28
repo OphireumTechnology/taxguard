@@ -255,29 +255,42 @@ export function runA06DocumentClassification(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const hints = (payload.document_descriptors && typeof payload.document_descriptors === 'object'
-    ? payload.document_descriptors
-    : {}) as Record<string, string>;
+  const descriptors = payload.document_descriptors;
+  const selectedIds = new Set(ctx.evidence.map(e => e.source_id));
+  const hints = new Map<string, string>();
 
-  const classify = (hint: string): string => {
-    const h = hint.toUpperCase();
-    if (h.includes('W-2') || h.includes('W2')) return 'FORM_W2';
-    if (h.includes('1099-NEC') || h.includes('1099NEC')) return 'FORM_1099_NEC';
-    if (h.includes('1099-INT')) return 'FORM_1099_INT';
-    if (h.includes('1099-DIV')) return 'FORM_1099_DIV';
-    if (h.includes('1099-B') || h.includes('BROKERAGE')) return 'FORM_1099_B';
-    if (h.includes('K-1') || h.includes('K1')) return 'SCHEDULE_K1';
-    if (h.includes('1098')) return 'FORM_1098';
-    if (h.includes('RECEIPT') || h.includes('INVOICE')) return 'EXPENSE_RECEIPT';
-    return 'UNCLASSIFIED_REQUIRES_REVIEW';
-  };
+  if (descriptors !== undefined) {
+    if (!descriptors || typeof descriptors !== 'object' || Array.isArray(descriptors)) {
+      throw new WorkforceError('A06_INVALID_DOCUMENT_DESCRIPTORS', 400);
+    }
+    for (const [id, value] of Object.entries(descriptors)) {
+      if (!selectedIds.has(id) || typeof value !== 'string' || !value.trim() || value.length > 256) {
+        throw new WorkforceError('A06_INVALID_DOCUMENT_DESCRIPTORS', 400);
+      }
+      hints.set(id, value);
+    }
+  }
+
+  const rules: ReadonlyArray<readonly [RegExp, string]> = [
+    [/\bW[ -]?2\b/, 'FORM_W2'],
+    [/\b1099[ -]?NEC\b/, 'FORM_1099_NEC'],
+    [/\b1099[ -]?INT\b/, 'FORM_1099_INT'],
+    [/\b1099[ -]?DIV\b/, 'FORM_1099_DIV'],
+    [/\b(?:1099[ -]?B|BROKERAGE)\b/, 'FORM_1099_B'],
+    [/\bK[ -]?1\b/, 'SCHEDULE_K1'],
+    [/\b1098\b/, 'FORM_1098'],
+    [/\b(?:RECEIPTS?|INVOICES?)\b/, 'EXPENSE_RECEIPT'],
+  ];
 
   const classifications = ctx.evidence.map(e => {
-    const descriptor = hints[e.source_id] ?? e.document_type ?? '';
+    const descriptor = hints.get(e.source_id) ?? '';
+    const metadata = (e.document_type ?? '').toUpperCase().replaceAll('_', ' ');
+    const hint = descriptor.toUpperCase().replaceAll('_', ' ');
+    const candidates = rules.filter(([pattern]) => pattern.test(metadata) || pattern.test(hint));
     return {
       source_id: e.source_id,
       document_record_id: e.document_record_id,
-      proposed_class: classify(descriptor),
+      proposed_class: candidates.length === 1 ? candidates[0][1] : 'UNCLASSIFIED_REQUIRES_REVIEW',
     };
   });
 

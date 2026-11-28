@@ -428,6 +428,37 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     ]);
   });
 
+  it('proposes A06 labels only for unambiguous scoped descriptors', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(3);
+    const execute = (document_descriptors: unknown, request_id: string) =>
+      h.dispatcher.executeAgent('cpa_exec', {
+        request_id,
+        agent_id: 'A06',
+        scope: SCOPE,
+        workflow_stage: 3,
+        evidence_source_ids: [DOC_1, DOC_2],
+        payload: { document_descriptors },
+      });
+
+    const advisory = await execute({
+      [DOC_1]: 'FORM_W2',
+      [DOC_2]: '1099-NEC and 1099-INT',
+    }, 'a06-conflicting-labels');
+    expect(advisory.status).toBe('REVIEW_REQUIRED');
+    expect(advisory.structured_data.classifications).toMatchObject([
+      { source_id: DOC_1, proposed_class: 'FORM_W2' },
+      { source_id: DOC_2, proposed_class: 'UNCLASSIFIED_REQUIRES_REVIEW' },
+    ]);
+
+    const substring = await execute({ [DOC_1]: 'AW2X' }, 'a06-embedded-label');
+    expect(substring.status).toBe('ADVISORY');
+    await expect(execute({ [DOC_1]: 123 }, 'a06-malformed-label')).rejects
+      .toMatchObject({ code: 'A06_INVALID_DOCUMENT_DESCRIPTORS' });
+    await expect(execute({ 'unselected-document': 'W2' }, 'a06-unselected-label')).rejects
+      .toMatchObject({ code: 'A06_INVALID_DOCUMENT_DESCRIPTORS' });
+  });
+
   it('checks A08 line totals in exact cents and flags malformed values', async () => {
     const h = createDispatcherHarness();
     h.setStage(3);
