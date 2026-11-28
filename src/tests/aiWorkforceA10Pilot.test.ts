@@ -452,7 +452,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(decisions.mock.calls).toEqual([[BASE_SCOPE.tenant_id, advisory.advisory_id]]);
   });
 
-  it('withholds a completed advisory when the stored tax year differs from the job', async () => {
+  it('withholds a completed advisory when its stored scope, job or evidence differs', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'replay-scope-check', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
@@ -464,6 +464,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       scope: { ...advisory.scope, tax_year: advisory.scope.tax_year - 1 },
     });
     await expect(replay()).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
+    for (const mismatch of [{ job_id: 'unrelated-job' }, { evidence_fingerprint: 'different-evidence-set' }]) {
+      lookup.mockResolvedValueOnce({ ...advisory, ...mismatch });
+      await expect(replay()).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
+    }
     lookup.mockRestore();
     await expect(replay()).resolves.toMatchObject({ advisory });
   });

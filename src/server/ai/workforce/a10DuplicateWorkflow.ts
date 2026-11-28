@@ -208,6 +208,9 @@ export class A10DuplicateWorkflowService {
       const existingAdvisory = job.advisory_id ? await this.store.getAdvisory(actor.tenant_id, job.advisory_id) : null;
       if (
         existingAdvisory?.agent_id === 'A10' &&
+        existingAdvisory.advisory_id === job.advisory_id &&
+        existingAdvisory.job_id === job.job_id &&
+        existingAdvisory.evidence_fingerprint === job.metadata_payload.evidence_fingerprint &&
         existingAdvisory.workflow_stage === 3 &&
         existingAdvisory.scope.tenant_id === scope.tenant_id &&
         existingAdvisory.scope.client_id === scope.client_id &&
