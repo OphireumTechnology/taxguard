@@ -379,7 +379,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       scope: SCOPE,
       workflow_stage: 3,
       evidence_source_ids: [DOC_1, DOC_2],
-      payload: { expected_document_types: [' w2 ', '1099-DIV'] },
+      payload: { expected_document_types: [' Form W-2 ', 'W2', 'FORM_1099_DIV'] },
     });
     expect(advisory.structured_data.document_coverage).toEqual([
       { document_type: 'W2', evidence_source_ids: [DOC_1] },
@@ -387,6 +387,14 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     ]);
     expect(advisory.structured_data.missing_documents).toEqual(['1099-DIV']);
     expect(advisory.findings[0].evidence_source_ids).toEqual([DOC_1]);
+    await expect(h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'req-a09-invalid-requirements',
+      agent_id: 'A09',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1],
+      payload: { expected_document_types: ['W2', ' '] },
+    })).rejects.toMatchObject({ code: 'A09_INVALID_DOCUMENT_REQUIREMENTS' });
   });
 
   it.each([

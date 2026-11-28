@@ -459,7 +459,19 @@ export function runA09MissingDocument(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const expected = [...new Set(strArray(payload.expected_document_types).map(s => s.trim().toUpperCase()))];
+  const requirements = payload.expected_document_types;
+  if (requirements !== undefined && (!Array.isArray(requirements) || requirements.length > 50 ||
+      requirements.some(value => typeof value !== 'string' || !value.trim() || value.length > 80))) {
+    throw new WorkforceError('A09_INVALID_DOCUMENT_REQUIREMENTS', 400);
+  }
+  const canonicalType = (value: string): string => {
+    const normalized = value.trim().toUpperCase();
+    const form = normalized.replace(/^FORM[ _-]+/, '');
+    if (/^W[ _-]?2$/.test(form)) return 'W2';
+    const variant = /^1099[ _-]?(NEC|INT|DIV|B)$/.exec(form);
+    return variant ? `1099-${variant[1]}` : normalized;
+  };
+  const expected = [...new Set(strArray(requirements).map(canonicalType))];
   if (expected.length === 0) {
     return {
       status: 'EVIDENCE_REQUIRED',
@@ -477,7 +489,7 @@ export function runA09MissingDocument(
   const documentCoverage = expected.map(document_type => ({
     document_type,
     evidence_source_ids: ctx.evidence
-      .filter(item => item.document_type?.trim().toUpperCase() === document_type)
+      .filter(item => item.document_type && canonicalType(item.document_type) === document_type)
       .map(item => item.source_id),
   }));
   const missing = documentCoverage.filter(item => !item.evidence_source_ids.length).map(item => item.document_type);
