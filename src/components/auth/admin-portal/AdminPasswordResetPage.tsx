@@ -263,7 +263,19 @@ export async function submitAdminPasswordReset(
     };
   }
 
-  const { error } = await authClient.updateUser({ password });
+  let error: unknown;
+  try {
+    ({ error } = await authClient.updateUser({ password }));
+  } catch {
+    // A transport failure can occur after the provider committed the mutation.
+    // Invalidate this recovery attempt and never automatically retry it.
+    clearVerifiedRecoveryMarker();
+    return {
+      success: false,
+      sessionExpired: true,
+      error: 'The password update outcome could not be confirmed. Do not retry this link. Sign out and request a fresh recovery link if needed.'
+    };
+  }
   if (error) {
     const rawMsg = String((error as any)?.message || '').toLowerCase();
     const isSamePassword =
