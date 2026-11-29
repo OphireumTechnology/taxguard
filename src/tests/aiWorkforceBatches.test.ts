@@ -806,6 +806,20 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires A28 reported amounts before accepting a zero balance tie-out', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(10);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a28-reported-zero', agent_id: 'A28', scope: SCOPE, workflow_stage: 10,
+      evidence_source_ids: [], payload: { computed_total_tax_cents: 500, total_payments_and_credits_cents: 500, ...payload },
+    });
+    await expect(run({})).resolves.toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: { verified_tie_out: false } });
+    await expect(run({ reported_balance_due_cents: 0 })).resolves.toMatchObject({
+      structured_data: { verified_tie_out: true, engine_run_verified: false },
+    });
+    await expect(run({ reported_refund_cents: '0' })).rejects.toMatchObject({ code: 'CALC_VERIFICATION_INVALID_INPUTS' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

@@ -541,30 +541,39 @@ export function runA28CalculationVerification(
 ): WorkforceDomainHandlerResult {
   const computedTax = intOr(payload.computed_total_tax_cents, -1);
   const paymentsAndCredits = intOr(payload.total_payments_and_credits_cents, -1);
-  const reportedBalanceDue = intOr(payload.reported_balance_due_cents, 0);
-  const reportedRefund = intOr(payload.reported_refund_cents, 0);
-  if (computedTax < 0 || paymentsAndCredits < 0) throw new WorkforceError('CALC_VERIFICATION_INVALID_INPUTS', 400);
+  const reportedDue = payload.reported_balance_due_cents;
+  const reportedOverpayment = payload.reported_refund_cents;
+  const reportedBalanceDue = reportedDue === undefined ? 0 : intOr(reportedDue, -1);
+  const reportedRefund = reportedOverpayment === undefined ? 0 : intOr(reportedOverpayment, -1);
+  if (computedTax < 0 || paymentsAndCredits < 0 || reportedBalanceDue < 0 || reportedRefund < 0) {
+    throw new WorkforceError('CALC_VERIFICATION_INVALID_INPUTS', 400);
+  }
 
   const expectedBalanceDue = Math.max(0, computedTax - paymentsAndCredits);
   const expectedRefund = Math.max(0, paymentsAndCredits - computedTax);
-  const mismatch = expectedBalanceDue !== reportedBalanceDue || expectedRefund !== reportedRefund;
+  const reportedTotalsMissing = reportedDue === undefined && reportedOverpayment === undefined;
+  const mismatch = reportedTotalsMissing || expectedBalanceDue !== reportedBalanceDue || expectedRefund !== reportedRefund;
 
   return {
     status: mismatch ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: mismatch
+    summary: reportedTotalsMissing
+      ? 'Supply a reported balance due or refund to complete the tie-out.'
+      : mismatch
       ? `Calculation verification MISMATCH: expected due=${expectedBalanceDue}/refund=${expectedRefund} vs. reported due=${reportedBalanceDue}/refund=${reportedRefund}.`
       : `Deterministic calculation verification passed: total tax ${computedTax}, payments ${paymentsAndCredits}, due ${expectedBalanceDue}, refund ${expectedRefund}.`,
     findings: [
       {
-        code: mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : 'CALCULATION_VERIFIED_ADVISORY',
+        code: reportedTotalsMissing ? 'CALCULATION_REPORTED_TOTALS_REQUIRED' : mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : 'CALCULATION_VERIFIED_ADVISORY',
         severity: mismatch ? 'CRITICAL' : 'INFO',
-        summary: mismatch ? 'Reported balance due/refund does not tie to deterministic calculation engine totals.' : 'Tax engine totals verified to the cent.',
+        summary: reportedTotalsMissing ? 'Both reported result fields are absent.'
+          : mismatch ? 'Reported balance due or refund differs from the supplied totals.' : 'Reported amounts tie to the supplied totals.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Reviewer must inspect calculation run inputs and approve or reject the run.',
       },
     ],
     structured_data: {
       verified_tie_out: !mismatch,
+      engine_run_verified: false,
       expected_balance_due_cents: expectedBalanceDue,
       expected_refund_cents: expectedRefund,
     },
