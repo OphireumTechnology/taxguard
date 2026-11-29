@@ -122,10 +122,37 @@ export function runA13Reconciliation(
     throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
   }
 
+  const readRows = (value: unknown) => {
+    if (!Array.isArray(value) || value.length > 100) {
+      throw new WorkforceError('A13_INVALID_RECONCILIATION_ROWS', 400);
+    }
+    const rows = new Map<string, number>();
+    for (const row of value) {
+      if (!row || typeof row !== 'object' || typeof row.match_key !== 'string' ||
+          !row.match_key.trim() || row.match_key.length > 128 || !isInt(row.amount_cents)) {
+        throw new WorkforceError('A13_INVALID_RECONCILIATION_ROWS', 400);
+      }
+      const key = row.match_key.trim();
+      if (rows.has(key)) throw new WorkforceError('A13_INVALID_RECONCILIATION_ROWS', 400);
+      rows.set(key, row.amount_cents);
+    }
+    return rows;
+  };
+  const rowsCompared = payload.statement_rows !== undefined || payload.ledger_rows !== undefined;
+  const statement = rowsCompared ? readRows(payload.statement_rows) : new Map<string, number>();
+  const ledger = rowsCompared ? readRows(payload.ledger_rows) : new Map<string, number>();
+  const statementOnly = [...statement.keys()].filter(key => !ledger.has(key));
+  const ledgerOnly = [...ledger.keys()].filter(key => !statement.has(key));
+  const amountMismatches = [...statement.keys()].filter(key => ledger.has(key) && statement.get(key) !== ledger.get(key));
+  const candidateMatches = [...statement.keys()].filter(key => statement.get(key) === ledger.get(key));
+  const hasRowExceptions = statementOnly.length + ledgerOnly.length + amountMismatches.length > 0;
+
   return {
-    status: varianceCents !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: varianceCents !== 0 || hasRowExceptions ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary:
-      varianceCents === 0
+      hasRowExceptions
+        ? `Reconciliation has row exceptions and a balance variance of ${varianceCents} cents.`
+        : varianceCents === 0
         ? `Reconciliation balanced to the cent (adjusted balance ${adjustedBank} cents). Accountant sign-off required.`
         : `Reconciliation out of balance by ${varianceCents} cents (adjusted bank ${adjustedBank} vs. ledger ${ledgerEnding}).`,
     findings: [
@@ -139,6 +166,13 @@ export function runA13Reconciliation(
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must investigate variance or formally close the reconciliation period.',
       },
+      ...(hasRowExceptions ? [{
+        code: 'RECONCILIATION_ROW_EXCEPTIONS',
+        severity: 'WARNING' as const,
+        summary: `${statementOnly.length} statement-only, ${ledgerOnly.length} ledger-only, and ${amountMismatches.length} amount mismatch(es).`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Review unmatched rows before closing the period.',
+      }] : []),
     ],
     structured_data: {
       bank_ending_balance_cents: bankEnding,
@@ -147,6 +181,11 @@ export function runA13Reconciliation(
       outstanding_checks_cents: outstandingChecks,
       adjusted_bank_cents: adjustedBank,
       variance_cents: varianceCents,
+      rows_compared: rowsCompared,
+      candidate_match_keys: candidateMatches,
+      statement_only_keys: statementOnly,
+      ledger_only_keys: ledgerOnly,
+      amount_mismatch_keys: amountMismatches,
       period_closed: false,
     },
   };
@@ -330,7 +369,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Reconciliation Agent', workflow_stages: [5, 6],
     allowed_roles: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents'],
+    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents', 'statement_rows', 'ledger_rows'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA13Reconciliation',

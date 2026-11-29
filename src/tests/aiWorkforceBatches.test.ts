@@ -555,6 +555,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run('12500')).rejects.toMatchObject({ code: 'A12_INVALID_TRANSACTIONS' });
   });
 
+  it('reports A13 line exceptions even when ending balances match', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(5);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a13-line-reconciliation', agent_id: 'A13', scope: SCOPE,
+      workflow_stage: 5, evidence_source_ids: [],
+      payload: {
+        bank_ending_balance_cents: 500, ledger_ending_balance_cents: 500,
+        statement_rows: [{ match_key: 'match', amount_cents: 20 }, { match_key: 'variance', amount_cents: 40 }],
+        ledger_rows: [{ match_key: 'match', amount_cents: 20 }, { match_key: 'variance', amount_cents: 30 }],
+      },
+    });
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.structured_data).toMatchObject({
+      variance_cents: 0, candidate_match_keys: ['match'], amount_mismatch_keys: ['variance'], period_closed: false,
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
