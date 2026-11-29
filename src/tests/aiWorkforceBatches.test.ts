@@ -731,6 +731,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(result.structured_data).toMatchObject({ allowable_salt_cents: null, total_itemized_cents: null });
   });
 
+  it('screens 2025 A23 credit phaseout using modified AGI', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a23-magi-credit', agent_id: 'A23', scope: SCOPE, workflow_stage: 9, evidence_source_ids: [],
+      payload: { filing_status: 'SINGLE', qualifying_children_under_17: 1, ...payload },
+    });
+    await expect(run({ agi_cents: 0 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { advisory_ctc_cents: null },
+    });
+    await expect(run({ modified_agi_cents: 20000001 })).resolves.toMatchObject({
+      structured_data: { advisory_ctc_cents: 215000 },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

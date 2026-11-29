@@ -308,22 +308,46 @@ export function runA23Credit(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const qualifyingChildren = intOr(payload.qualifying_children_under_17, 0);
-  const agi = intOr(payload.agi_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
+  const children = payload.qualifying_children_under_17;
+  const magi = payload.modified_agi_cents;
+  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  if ((children !== undefined && intOr(children, -1) < 0) ||
+      (magi !== undefined && (typeof magi !== 'number' || !Number.isSafeInteger(magi)))) {
+    throw new WorkforceError('TAX_CREDIT_INVALID_SCREENING_INPUTS', 400);
+  }
+
+  const supportedStatus = ['SINGLE', 'MFJ', 'MFS', 'HOH', 'QSS'].includes(filingStatus);
+  if (ctx.scope.tax_year !== 2025 || typeof children !== 'number' || typeof magi !== 'number' || !supportedStatus) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      summary: 'Child Tax Credit screening requires supported tax-year rules, filing status, modified AGI and a qualifying-child count.',
+      findings: [{
+        code: 'TAX_CREDIT_SCREENING_INPUTS_REQUIRED',
+        severity: 'WARNING',
+        summary: 'The configured screening rule covers the 2025 Schedule 8812 child credit phaseout.',
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Verify the Schedule 8812 inputs for the applicable year.',
+      }],
+      structured_data: { tax_year: ctx.scope.tax_year, advisory_ctc_cents: null },
+    };
+  }
+
+  const qualifyingChildren = children;
   const phaseoutStart = filingStatus === 'MFJ' ? 40_000_000 : 20_000_000;
-  const maxCtc = qualifyingChildren * 200_000; // $2,000 per child baseline IRC §24
-  const excessUnits = agi > phaseoutStart ? Math.ceil((agi - phaseoutStart) / 100_000) : 0;
+  // IRS 2025 Schedule 8812, lines 5 and 9–12.
+  const maxCtc = qualifyingChildren * 220_000;
+  if (!Number.isSafeInteger(maxCtc)) throw new WorkforceError('TAX_CREDIT_INVALID_SCREENING_INPUTS', 400);
+  const excessUnits = magi > phaseoutStart ? Math.ceil((magi - phaseoutStart) / 100_000) : 0;
   const advisoryCtc = Math.max(0, maxCtc - excessUnits * 5_000);
 
   return {
     status: 'ADVISORY',
-    summary: `Credit screening: ${qualifyingChildren} qualifying child(ren) → advisory Child Tax Credit ${advisoryCtc} cents (phaseout reduction ${maxCtc - advisoryCtc} cents).`,
+    summary: `2025 Child Tax Credit phaseout screening: ${qualifyingChildren} qualifying child(ren) → advisory Child Tax Credit ${advisoryCtc} cents (phaseout reduction ${maxCtc - advisoryCtc} cents).`,
     findings: [
       {
         code: 'TAX_CREDITS_SCREENED',
         severity: 'INFO',
-        summary: `Baseline IRC §24 computation: max ${maxCtc} cents, phaseout-adjusted ${advisoryCtc} cents. Due diligence Form 8867 required if applicable.`,
+        summary: `Before other eligibility and credit limits: max ${maxCtc} cents, phaseout-adjusted ${advisoryCtc} cents. Due diligence Form 8867 required if applicable.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['IRC §24 (Child Tax Credit)', 'IRC §6695(g) (Paid Preparer Due Diligence)'],
         recommended_human_action: 'Preparer must complete statutory due-diligence checklist and verify SSNs.',
@@ -690,7 +714,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Credit Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'qualifying_children_under_17', 'agi_cents', 'filing_status'],
+    authorized_inputs: ['scope', 'qualifying_children_under_17', 'agi_cents', 'modified_agi_cents', 'filing_status'],
     authorized_tools: ['tax_authority.search', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA23Credit',
