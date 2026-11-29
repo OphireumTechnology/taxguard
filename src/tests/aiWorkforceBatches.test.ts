@@ -535,6 +535,26 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(result.findings[0].evidence_source_ids).toEqual([DOC_1]);
   });
 
+  it('routes unlabeled deposits to accountant review and rejects malformed A12 amounts', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(4);
+    const run = (amount_cents: number | string) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a12-deposit-check',
+      agent_id: 'A12',
+      scope: SCOPE,
+      workflow_stage: 4,
+      evidence_source_ids: [],
+      payload: { transactions: [{ transaction_id: 'tx-1', description: 'Bank deposit', amount_cents }] },
+    });
+    const advisory = await run(12500);
+    expect(advisory.status).toBe('REVIEW_REQUIRED');
+    expect(advisory.structured_data).toMatchObject({
+      proposals: [{ transaction_id: 'tx-1', amount_cents: 12500, category: 'SUSPENSE' }],
+      ledger_posted: false,
+    });
+    await expect(run('12500')).rejects.toMatchObject({ code: 'A12_INVALID_TRANSACTIONS' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

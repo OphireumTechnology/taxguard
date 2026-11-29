@@ -17,7 +17,10 @@ export function runA12Bookkeeping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const txns = Array.isArray(payload.transactions) ? payload.transactions : [];
+  const txns = payload.transactions === undefined ? [] : payload.transactions;
+  if (!Array.isArray(txns) || txns.length > 100) {
+    throw new WorkforceError('A12_INVALID_TRANSACTIONS', 400);
+  }
   if (txns.length === 0) {
     return {
       status: 'EVIDENCE_REQUIRED',
@@ -37,7 +40,7 @@ export function runA12Bookkeeping(
 
   const classifyAccount = (desc: string, amountCents: number): { account_code: string; account_name: string; category: string } => {
     const d = desc.toUpperCase();
-    if (amountCents > 0 && (d.includes('CLIENT') || d.includes('INVOICE') || d.includes('REVENUE') || d.includes('DEPOSIT'))) {
+    if (amountCents > 0 && (d.includes('CLIENT') || d.includes('INVOICE') || d.includes('REVENUE'))) {
       return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' };
     }
     if (d.includes('PAYROLL') || d.includes('ADP') || d.includes('GUSTO')) {
@@ -57,14 +60,20 @@ export function runA12Bookkeeping(
 
   const proposals: Json[] = [];
   let suspenseCount = 0;
+  const seenIds = new Set<string>();
 
   for (const t of txns) {
-    if (!t || typeof t !== 'object') continue;
-    const rec = t as Record<string, unknown>;
-    const id = typeof rec.transaction_id === 'string' ? rec.transaction_id : '';
-    const desc = typeof rec.description === 'string' ? rec.description : '';
-    const amountCents = isInt(rec.amount_cents) ? rec.amount_cents : 0;
-    if (!id) continue;
+    if (!t || typeof t !== 'object' || Array.isArray(t) ||
+        typeof t.transaction_id !== 'string' || !t.transaction_id.trim() || t.transaction_id.length > 128 ||
+        typeof t.description !== 'string' || !t.description.trim() || t.description.length > 512 ||
+        !isInt(t.amount_cents)) {
+      throw new WorkforceError('A12_INVALID_TRANSACTIONS', 400);
+    }
+    const id = t.transaction_id.trim();
+    if (seenIds.has(id)) throw new WorkforceError('A12_INVALID_TRANSACTIONS', 400);
+    seenIds.add(id);
+    const desc = t.description;
+    const amountCents = t.amount_cents;
     const suggestion = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
