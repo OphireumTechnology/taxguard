@@ -682,6 +682,27 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run(['XX'])).rejects.toMatchObject({ code: 'STATE_TAX_INVALID_JURISDICTION' });
   });
 
+  it('routes incomplete A20 ownership and compensation facts to review', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a20-entity-facts', agent_id: 'A20', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [],
+      payload: { entity_type: ' s_corp ', distributions_cents: 500, ...payload },
+    });
+    await expect(run({})).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: {
+        owner_count: null,
+        issues: ['ENTITY_OWNERSHIP_FACTS_REQUIRED', 'OFFICER_COMPENSATION_EVIDENCE_REQUIRED'],
+      },
+    });
+    await expect(run({ owner_count: 1, officer_compensation_cents: 0 })).resolves.toMatchObject({
+      structured_data: { issues: ['REASONABLE_COMPENSATION_REVIEW_REQUIRED'] },
+    });
+    await expect(run({ owner_count: 1.5 })).rejects.toMatchObject({ code: 'ENTITY_TAX_INVALID_FACTS' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

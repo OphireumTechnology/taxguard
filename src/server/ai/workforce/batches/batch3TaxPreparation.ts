@@ -176,19 +176,32 @@ export function runA20EntityTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.toUpperCase() : 'UNKNOWN';
-  const shareholderCount = intOr(payload.owner_count, 0);
-  const issues: string[] = [];
-  if (entityType === 'S_CORP' && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
-  if (entityType === 'S_CORP' && payload.officer_compensation_cents === 0 && intOr(payload.distributions_cents, 0) > 0) {
-    issues.push('REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.trim().toUpperCase() : 'UNKNOWN';
+  const ownerCount = payload.owner_count;
+  const compensation = payload.officer_compensation_cents;
+  const distributions = payload.distributions_cents;
+  if ([ownerCount, compensation, distributions].some(value => value !== undefined && intOr(value, -1) < 0)) {
+    throw new WorkforceError('ENTITY_TAX_INVALID_FACTS', 400);
   }
-  if (entityType === 'PARTNERSHIP' && shareholderCount < 2) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
+
+  const shareholderCount = typeof ownerCount === 'number' ? ownerCount : null;
+  const issues: string[] = [];
+  if (shareholderCount === null || shareholderCount === 0) issues.push('ENTITY_OWNERSHIP_FACTS_REQUIRED');
+  if (entityType === 'S_CORP' && shareholderCount !== null && shareholderCount > 100) {
+    issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
+  }
+  if (entityType === 'S_CORP' && intOr(distributions) > 0) {
+    if (compensation === undefined) issues.push('OFFICER_COMPENSATION_EVIDENCE_REQUIRED');
+    else if (compensation === 0) issues.push('REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+  }
+  if (entityType === 'PARTNERSHIP' && shareholderCount === 1) {
+    issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
+  }
   if (!['LLC', 'PARTNERSHIP', 'S_CORP', 'C_CORP'].includes(entityType)) issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
 
   return {
     status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Entity analysis (${entityType}, ${shareholderCount} owner(s)): ${issues.length} structural issue(s) flagged for CPA/EA.`,
+    summary: `Entity analysis (${entityType}, ${shareholderCount ?? 'unknown'} owner(s)): ${issues.length} structural issue(s) flagged for CPA/EA.`,
     findings: [
       {
         code: issues.length ? 'ENTITY_COMPLIANCE_ISSUE_FLAGGED' : 'ENTITY_STRUCTURE_CHECKED',
