@@ -29,7 +29,12 @@ export function runA17TaxResearch(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const issue = typeof payload.tax_issue === 'string' ? payload.tax_issue.trim() : '';
-  const authorities = strArray(payload.authority_citations);
+  const citations = payload.authority_citations;
+  if (citations !== undefined && (!Array.isArray(citations) || citations.length > 20 ||
+      citations.some(citation => typeof citation !== 'string' || !citation.trim() || citation.length > 300))) {
+    throw new WorkforceError('TAX_RESEARCH_INVALID_CITATIONS', 400);
+  }
+  const authorities = [...new Set(strArray(citations).map(citation => citation.trim()))];
   if (!issue) throw new WorkforceError('TAX_RESEARCH_ISSUE_REQUIRED', 400);
   const missingAuthority = authorities.length === 0;
 
@@ -37,20 +42,20 @@ export function runA17TaxResearch(
     status: missingAuthority ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
     summary: missingAuthority
       ? `Tax research issue "${issue.slice(0, 80)}" has no approved versioned authority attached; routed to CPA/EA.`
-      : `Tax research package compiled with ${authorities.length} versioned authority citation(s) for CPA/EA sign-off.`,
+      : `Tax research package compiled with ${authorities.length} submitted citation reference(s) for CPA/EA verification.`,
     findings: [
       {
-        code: missingAuthority ? 'AUTHORITY_CITATION_REQUIRED' : 'RESEARCH_MEMO_READY_FOR_CPA_REVIEW',
-        severity: missingAuthority ? 'HIGH' : 'INFO',
+        code: missingAuthority ? 'AUTHORITY_CITATION_REQUIRED' : 'RESEARCH_CITATIONS_REQUIRE_VERIFICATION',
+        severity: missingAuthority ? 'HIGH' : 'WARNING',
         summary: missingAuthority
           ? 'No primary IRC/Treasury/IRS authority was supplied; TaxGuard never invents tax positions without verified authority.'
-          : `Attached authorities: ${authorities.join('; ')}.`,
+          : `Submitted citation references: ${authorities.join('; ')}.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: authorities,
         recommended_human_action: 'CPA/EA must evaluate primary tax authority and record the formal tax position.',
       },
     ],
-    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, position_approved: false },
+    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, authority_verified: false, position_approved: false },
     authority_citations: authorities,
   };
 }

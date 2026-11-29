@@ -628,6 +628,23 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run(-3)).rejects.toMatchObject({ code: 'BOOK_TO_TAX_INVALID_ADJUSTMENTS' });
   });
 
+  it('keeps A17 submitted citations pending authority verification', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(8);
+    const run = (authority_citations: unknown) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a17-citation-provenance', agent_id: 'A17', scope: SCOPE,
+      workflow_stage: 8, evidence_source_ids: [],
+      payload: { tax_issue: 'Synthetic tax research question', authority_citations },
+    });
+    const result = await run([' Example citation ', 'Example citation']);
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.structured_data).toMatchObject({
+      authority_count: 1, authority_verified: false, position_approved: false,
+    });
+    expect(result.findings[0].code).toBe('RESEARCH_CITATIONS_REQUIRE_VERIFICATION');
+    await expect(run(['Example citation', 42])).rejects.toMatchObject({ code: 'TAX_RESEARCH_INVALID_CITATIONS' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
