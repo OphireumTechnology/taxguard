@@ -820,6 +820,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run({ reported_refund_cents: '0' })).rejects.toMatchObject({ code: 'CALC_VERIFICATION_INVALID_INPUTS' });
   });
 
+  it('requires an explicit zero blocking-exception count for A29', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(10);
+    const run = (extra: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a29-blocking-exceptions', agent_id: 'A29', scope: SCOPE, workflow_stage: 10,
+      evidence_source_ids: [], payload: {
+        verified_facts_complete: true, approved_calculation_run: true, form_mapping_complete: true, ...extra,
+      },
+    });
+    for (const extra of [{}, { open_blocking_exceptions: '0' }, { open_blocking_exceptions: 1 }]) {
+      await expect(run(extra)).resolves.toMatchObject({
+        status: 'EVIDENCE_REQUIRED', structured_data: { unmet_prerequisites: ['open_blocking_exceptions'] },
+      });
+    }
+    await expect(run({ open_blocking_exceptions: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { prerequisites_verified: false, return_written: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

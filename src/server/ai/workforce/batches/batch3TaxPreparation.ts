@@ -589,7 +589,7 @@ export function runA29ReturnPreparation(
     verified_facts_complete: payload.verified_facts_complete === true,
     approved_calculation_run: payload.approved_calculation_run === true,
     form_mapping_complete: payload.form_mapping_complete === true,
-    open_blocking_exceptions: intOr(payload.open_blocking_exceptions, 0) === 0,
+    open_blocking_exceptions: payload.open_blocking_exceptions === 0,
   };
   const unmet = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
 
@@ -597,17 +597,17 @@ export function runA29ReturnPreparation(
     status: unmet.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
     summary: unmet.length
       ? `Return assembly incomplete: ${unmet.length} unmet prerequisite(s) (${unmet.join(', ')}).`
-      : 'All return assembly prerequisites met; ready for human preparer assembly.',
+      : 'Submitted checklist is complete; preparer must verify the case records before assembly.',
     findings: [
       {
-        code: unmet.length ? 'RETURN_ASSEMBLY_PREREQUISITES_UNMET' : 'RETURN_ASSEMBLY_READY',
+        code: unmet.length ? 'RETURN_ASSEMBLY_PREREQUISITES_UNMET' : 'RETURN_ASSEMBLY_CHECKLIST_REPORTED_COMPLETE',
         severity: unmet.length ? 'WARNING' : 'INFO',
-        summary: unmet.length ? `Unmet: ${unmet.join(', ')}.` : 'All assembly prerequisites verified.',
+        summary: unmet.length ? `Unmet: ${unmet.join(', ')}.` : 'The request reports all prerequisites satisfied.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Preparer coordinates final return assembly in workspace; agent never writes return data.',
       },
     ],
-    structured_data: { checks, unmet_prerequisites: unmet, return_written: false },
+    structured_data: { checks, unmet_prerequisites: unmet, prerequisites_verified: false, return_written: false },
   };
 }
 
