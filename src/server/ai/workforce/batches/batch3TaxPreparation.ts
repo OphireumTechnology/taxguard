@@ -616,10 +616,12 @@ export function runA30FormMapping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const formId = typeof payload.form_id === 'string' ? payload.form_id.trim() : 'FORM_1040';
-  const entries = (payload.fact_values && typeof payload.fact_values === 'object'
-    ? payload.fact_values
-    : {}) as Record<string, unknown>;
+  const formId = typeof payload.form_id === 'string' ? payload.form_id.trim().toUpperCase() : 'FORM_1040';
+  const entries = payload.fact_values === undefined ? {} : payload.fact_values;
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries) || Object.keys(entries).length > 50 ||
+      (payload.form_id !== undefined && (typeof payload.form_id !== 'string' || !formId || formId.length > 40))) {
+    throw new WorkforceError('FORM_MAPPING_INVALID_INPUTS', 400);
+  }
   const lineMap: Record<string, string> = {
     w2_wages_cents: 'Line 1a (Wages, salaries, tips)',
     taxable_interest_cents: 'Line 2b (Taxable interest)',
@@ -633,21 +635,23 @@ export function runA30FormMapping(
   const mapped: Json[] = [];
   const unmappedKeys: string[] = [];
   for (const [k, v] of Object.entries(entries)) {
-    if (lineMap[k]) {
-      mapped.push({ fact_key: k, form_line: lineMap[k], value: typeof v === 'number' || typeof v === 'string' ? v : null });
+    if (formId === 'FORM_1040' && Object.prototype.hasOwnProperty.call(lineMap, k) &&
+        typeof v === 'number' && Number.isSafeInteger(v)) {
+      mapped.push({ fact_key: k, form_line: lineMap[k], value: v });
     } else {
       unmappedKeys.push(k);
     }
   }
 
+  const needsReview = formId !== 'FORM_1040' || !mapped.length || unmappedKeys.length > 0;
   return {
-    status: unmappedKeys.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: needsReview ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: `Mapped ${mapped.length} field(s) to ${formId}; ${unmappedKeys.length} unmapped key(s) require preparer review.`,
     findings: [
       {
-        code: unmappedKeys.length ? 'UNMAPPED_FORM_FIELDS' : 'FORM_MAPPING_PROPOSED',
-        severity: unmappedKeys.length ? 'WARNING' : 'INFO',
-        summary: unmappedKeys.length ? `Unmapped keys: ${unmappedKeys.join(', ')}.` : `Proposed ${mapped.length} line mappings for ${formId}.`,
+        code: formId !== 'FORM_1040' ? 'FORM_SCHEMA_UNAVAILABLE' : needsReview ? 'UNMAPPED_FORM_FIELDS' : 'FORM_MAPPING_PROPOSED',
+        severity: needsReview ? 'WARNING' : 'INFO',
+        summary: needsReview ? 'Review the selected form and supply valid integer-cent fact values.' : `Proposed ${mapped.length} line mappings for ${formId}.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Preparer must inspect and apply line mappings via authoritative form mapping panel.',
       },

@@ -839,6 +839,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('routes unsupported A30 forms and invalid fact values to review', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(10);
+    const run = (form_id: string, value: unknown) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a30-form-mapping', agent_id: 'A30', scope: SCOPE, workflow_stage: 10,
+      evidence_source_ids: [], payload: { form_id, fact_values: { w2_wages_cents: value } },
+    });
+    await expect(run('FORM_1120', 100)).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { mapped_lines: [] },
+    });
+    await expect(run('FORM_1040', '100')).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { mapped_lines: [], unmapped_keys: ['w2_wages_cents'] },
+    });
+    await expect(run('FORM_1040', 0)).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { mapped_lines: [{ value: 0 }], return_mutated: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
