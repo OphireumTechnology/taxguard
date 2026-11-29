@@ -666,16 +666,35 @@ export function runA31ReturnDiagnostics(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const issues: Array<{ code: string; severity: 'WARNING' | 'CRITICAL'; message: string }> = [];
-  if (payload.has_schedule_c_income && !payload.schedule_c_attached) {
+  const incompleteFields: string[] = [];
+  for (const field of ['has_schedule_c_income', 'has_w2_withholding'] as const) {
+    if (typeof payload[field] !== 'boolean') incompleteFields.push(field);
+  }
+  for (const field of ['taxable_income_cents', 'total_tax_cents'] as const) {
+    if (intOr(payload[field], -1) < 0) incompleteFields.push(field);
+  }
+  if (typeof payload.filing_status !== 'string' || !payload.filing_status.trim()) {
+    incompleteFields.push('filing_status');
+  }
+  if (payload.has_w2_withholding === true && intOr(payload.w2_count, -1) < 0) {
+    incompleteFields.push('w2_count');
+  }
+  if (incompleteFields.length) {
+    issues.push({
+      code: 'DIAG_INCOMPLETE_RETURN_INPUTS', severity: 'WARNING',
+      message: `Supply valid diagnostic inputs for ${incompleteFields.join(', ')}.`,
+    });
+  }
+  if (payload.has_schedule_c_income === true && payload.schedule_c_attached !== true) {
     issues.push({ code: 'DIAG_MISSING_SCHEDULE_C', severity: 'CRITICAL', message: 'Business income reported without Schedule C attached.' });
   }
-  if (payload.has_w2_withholding && intOr(payload.w2_count, 0) === 0) {
+  if (payload.has_w2_withholding === true && intOr(payload.w2_count, -1) === 0) {
     issues.push({ code: 'DIAG_WITHHOLDING_WITHOUT_W2', severity: 'CRITICAL', message: 'Federal W-2 withholding present with zero W-2 source records.' });
   }
-  if (payload.filing_status === 'MFJ' && !payload.spouse_present) {
+  if (payload.filing_status === 'MFJ' && payload.spouse_present !== true) {
     issues.push({ code: 'DIAG_MFJ_MISSING_SPOUSE', severity: 'CRITICAL', message: 'Married Filing Jointly selected without spouse record.' });
   }
-  if (intOr(payload.taxable_income_cents, 0) > 0 && intOr(payload.total_tax_cents, 0) === 0) {
+  if (intOr(payload.taxable_income_cents, 0) > 0 && payload.total_tax_cents === 0) {
     issues.push({ code: 'DIAG_ZERO_TAX_ON_POSITIVE_INCOME', severity: 'WARNING', message: 'Positive taxable income shows zero computed tax; verify credits/capital-gains worksheets.' });
   }
 

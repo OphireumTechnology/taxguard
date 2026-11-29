@@ -857,6 +857,18 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('routes incomplete A31 diagnostic inputs to review', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(11);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a31-incomplete-return', agent_id: 'A31', scope: SCOPE, workflow_stage: 11,
+      evidence_source_ids: [],
+      payload: { filing_status: 'SINGLE', has_schedule_c_income: false, has_w2_withholding: true, taxable_income_cents: 100 },
+    });
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.findings.map(finding => finding.code)).toEqual(['DIAG_INCOMPLETE_RETURN_INPUTS']);
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
