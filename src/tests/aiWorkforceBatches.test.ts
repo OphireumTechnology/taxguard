@@ -718,6 +718,19 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       .rejects.toMatchObject({ code: 'INDIVIDUAL_TAX_INVALID_INCOME' });
   });
 
+  it('withholds A22 deduction totals when the SALT tax-year rule is unavailable', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a22-salt-year', agent_id: 'A22', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [],
+      payload: { state_local_tax_paid_cents: 2000000 },
+    });
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.findings[0].code).toBe('SALT_TAX_YEAR_RULE_REQUIRED');
+    expect(result.structured_data).toMatchObject({ allowable_salt_cents: null, total_itemized_cents: null });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

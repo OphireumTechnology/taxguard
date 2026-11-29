@@ -260,6 +260,25 @@ export function runA22Deduction(
 ): WorkforceDomainHandlerResult {
   const saltPaid = intOr(payload.state_local_tax_paid_cents, 0);
   const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
+  if (saltPaid > 0 && ctx.scope.tax_year !== 2024) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      summary: 'A tax-year-specific SALT calculation is required before estimating itemized deductions.',
+      findings: [{
+        code: 'SALT_TAX_YEAR_RULE_REQUIRED',
+        severity: 'HIGH',
+        summary: 'The configured SALT calculation covers tax year 2024.',
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Apply the applicable Schedule A instructions and verify the deductible amounts.',
+      }],
+      structured_data: {
+        tax_year: ctx.scope.tax_year,
+        salt_paid_cents: saltPaid,
+        allowable_salt_cents: null,
+        total_itemized_cents: null,
+      },
+    };
+  }
   const saltCap = filingStatus === 'MFS' ? 500_000 : 1_000_000; // $5,000 MFS / $10,000 standard IRC §164(b)(6) cap
   const allowableSalt = Math.min(saltPaid, saltCap);
   const mortgageInterest = intOr(payload.mortgage_interest_cents, 0);
