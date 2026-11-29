@@ -746,6 +746,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('checks A24 placed-in-service dates against the case year', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const run = (placed_in_service_date: string) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a24-service-date', agent_id: 'A24', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [],
+      payload: { cost_basis_cents: 101, recovery_period_years: 2, placed_in_service_date },
+    });
+    await expect(run('2025-02-29')).rejects.toMatchObject({ code: 'DEPRECIATION_INVALID_SERVICE_DATE' });
+    await expect(run('2026-01-01')).resolves.toMatchObject({
+      findings: [{ code: 'ASSET_NOT_IN_SERVICE_FOR_CASE_YEAR' }],
+      structured_data: { annual_straight_line_cents: null },
+    });
+    await expect(run('2025-02-28')).resolves.toMatchObject({
+      structured_data: { annual_straight_line_cents: 51 },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

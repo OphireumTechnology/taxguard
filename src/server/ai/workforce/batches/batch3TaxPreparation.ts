@@ -368,21 +368,36 @@ export function runA24Depreciation(
   if (costBasis < 0 || recoveryYears <= 0 || recoveryYears > 40) {
     throw new WorkforceError('DEPRECIATION_INVALID_ASSET_PARAMS', 400);
   }
-  const annualStraightLine = Math.round(costBasis / recoveryYears);
+  const serviceDate = payload.placed_in_service_date;
+  if (serviceDate !== undefined) {
+    if (typeof serviceDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) {
+      throw new WorkforceError('DEPRECIATION_INVALID_SERVICE_DATE', 400);
+    }
+    const parsed = new Date(serviceDate);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== serviceDate) {
+      throw new WorkforceError('DEPRECIATION_INVALID_SERVICE_DATE', 400);
+    }
+  }
+  const serviceDateIssue = serviceDate === undefined
+    ? 'PLACED_IN_SERVICE_DATE_REQUIRED'
+    : Number(serviceDate.slice(0, 4)) > ctx.scope.tax_year
+      ? 'ASSET_NOT_IN_SERVICE_FOR_CASE_YEAR' : null;
+  const annualStraightLine = serviceDateIssue
+    ? null : Number((BigInt(costBasis) + BigInt(Math.floor(recoveryYears / 2))) / BigInt(recoveryYears));
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Asset depreciation advisory: basis ${costBasis} cents over ${recoveryYears} yr → straight-line baseline ${annualStraightLine} cents/yr (verify MACRS convention & §179/bonus eligibility).`,
+    summary: serviceDateIssue ? 'Confirm the asset was placed in service by the case tax year.' : `Asset depreciation advisory: basis ${costBasis} cents over ${recoveryYears} yr → straight-line baseline ${annualStraightLine} cents/yr (verify MACRS convention & §179/bonus eligibility).`,
     findings: [
       {
-        code: 'DEPRECIATION_SCHEDULE_PROPOSED',
+        code: serviceDateIssue ?? 'DEPRECIATION_SCHEDULE_PROPOSED',
         severity: 'INFO',
-        summary: `Straight-line reference ${annualStraightLine} cents/yr. Confirm placed-in-service convention (HY/MQ/MM) and §179 limits.`,
+        summary: serviceDateIssue ? 'A valid placed-in-service date is required for a straight-line reference.' : `Straight-line reference ${annualStraightLine} cents/yr. Confirm placed-in-service convention (HY/MQ/MM) and §179 limits.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['IRC §168 (MACRS)', 'IRC §179', 'IRS Pub. 946'],
         recommended_human_action: 'Preparer must confirm MACRS table convention and Form 4562 elections.',
       },
     ],
-    structured_data: { cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine },
+    structured_data: { cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine, placed_in_service_date: serviceDate ?? null },
     authority_citations: ['IRC §168', 'IRC §179', 'IRS Pub. 946'],
   };
 }
@@ -725,7 +740,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Depreciation Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years'],
+    authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years', 'placed_in_service_date'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA24Depreciation',
