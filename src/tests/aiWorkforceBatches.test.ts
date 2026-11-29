@@ -511,6 +511,30 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     }
   });
 
+  it('links A11 facts only to current selected evidence versions', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(3);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a11-versioned-chain',
+      agent_id: 'A11',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1, DOC_2],
+      payload: { case_facts: [
+        { fact_id: 'current', source_id: DOC_1, document_version: 1 },
+        { fact_id: 'stale', source_id: DOC_2, document_version: 999 },
+        { fact_id: 'missing-version', source_id: DOC_2 },
+      ] },
+    });
+    expect(result.status).toBe('EVIDENCE_REQUIRED');
+    expect(result.structured_data).toMatchObject({
+      chain: [{ fact_id: 'current', source_id: DOC_1, document_version: 1 }],
+      stale_fact_ids: ['stale'],
+      unlinked_fact_ids: ['missing-version'],
+    });
+    expect(result.findings[0].evidence_source_ids).toEqual([DOC_1]);
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
