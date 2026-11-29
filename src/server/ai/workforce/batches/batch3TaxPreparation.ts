@@ -506,9 +506,17 @@ export function runA27TaxPlanning(
 ): WorkforceDomainHandlerResult {
   const baselineTax = intOr(payload.baseline_tax_cents, -1);
   const scenarioTax = intOr(payload.scenario_tax_cents, -1);
-  const strategyName = typeof payload.strategy_name === 'string' ? payload.strategy_name.trim() : 'Unnamed Strategy';
-  if (baselineTax < 0 || scenarioTax < 0) throw new WorkforceError('TAX_PLANNING_INVALID_SCENARIO', 400);
+  const rawName = payload.strategy_name;
+  if (baselineTax < 0 || scenarioTax < 0 ||
+      (rawName !== undefined && (typeof rawName !== 'string' || !rawName.trim() || rawName.length > 120))) {
+    throw new WorkforceError('TAX_PLANNING_INVALID_SCENARIO', 400);
+  }
+  const strategyName = typeof rawName === 'string' ? rawName.trim() : 'Unnamed Strategy';
   const delta = baselineTax - scenarioTax;
+  const direction = delta > 0 ? 'DECREASE' : delta < 0 ? 'INCREASE' : 'UNCHANGED';
+  const comparison = delta === 0
+    ? 'The supplied totals are equal.'
+    : `The scenario tax is ${Math.abs(delta)} cents ${delta > 0 ? 'lower' : 'higher'} than the supplied baseline.`;
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -517,12 +525,12 @@ export function runA27TaxPlanning(
       {
         code: 'PLANNING_SCENARIO_COMPARED',
         severity: 'INFO',
-        summary: `Estimated tax reduction of ${delta} cents under "${strategyName}"; projection is advisory only.`,
+        summary: comparison,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'CPA/EA must evaluate economic substance, phaseouts, and multi-year impact before presenting to client.',
       },
     ],
-    structured_data: { strategy_name: strategyName, baseline_tax_cents: baselineTax, scenario_tax_cents: scenarioTax, estimated_savings_cents: delta },
+    structured_data: { strategy_name: strategyName, baseline_tax_cents: baselineTax, scenario_tax_cents: scenarioTax, estimated_savings_cents: delta, tax_change_direction: direction, calculator_verified: false },
   };
 }
 

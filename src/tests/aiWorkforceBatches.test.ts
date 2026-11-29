@@ -792,6 +792,20 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(result.structured_data).toMatchObject({ safe_harbor_target_cents: 0, quarterly_installment_cents: 0 });
   });
 
+  it('reports an A27 scenario with higher tax as an increase', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a27-tax-increase', agent_id: 'A27', scope: SCOPE, workflow_stage: 9,
+      evidence_source_ids: [], payload: { baseline_tax_cents: 100, scenario_tax_cents: 125 },
+    });
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.findings[0].summary).toContain('25 cents higher');
+    expect(result.structured_data).toMatchObject({
+      estimated_savings_cents: -25, tax_change_direction: 'INCREASE', calculator_verified: false,
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
