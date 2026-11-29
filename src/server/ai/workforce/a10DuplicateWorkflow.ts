@@ -385,7 +385,17 @@ export class A10DuplicateWorkflowService {
         ? await this.env.loadEvidence(actor.tenant_id, scope, sourceIds)
         : [];
       const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
-      const decisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
+      const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
+      const decisions = storedDecisions.filter(decision =>
+        decision.advisory_id === advisory.advisory_id &&
+        decision.agent_id === 'A10' &&
+        decision.tenant_id === scope.tenant_id &&
+        decision.client_id === scope.client_id &&
+        decision.tax_case_id === scope.tax_case_id &&
+        decision.tax_year === scope.tax_year &&
+        decision.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
+        sha256Json(decision.bound_evidence_versions) === advisory.evidence_fingerprint
+      );
 
       let decisionBlockReason: string | null = null;
       try {
@@ -401,7 +411,8 @@ export class A10DuplicateWorkflowService {
       }
 
       if (decisionBlockReason === null) {
-        if (decisions.length > 0) decisionBlockReason = 'CONCURRENT_DECISION_CONFLICT';
+        if (storedDecisions.length !== decisions.length) decisionBlockReason = 'WORKFORCE_DECISION_BINDING_MISMATCH';
+        else if (decisions.length > 0) decisionBlockReason = 'CONCURRENT_DECISION_CONFLICT';
         else if (staleness.stale) decisionBlockReason = 'STALE_EVIDENCE_CONFLICT';
       }
 

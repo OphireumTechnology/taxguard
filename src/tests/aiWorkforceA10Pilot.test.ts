@@ -644,6 +644,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(decision.synthetic_staging_gate_used).toBe(true);
     expect(decision.authoritative_mutation).toBe(false);
 
+    const inspect = () => h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
+    expect((await inspect())[0].decisions).toEqual([decision]);
+    const decisionLookup = vi.spyOn(h.store, 'listAdvisoryDecisions')
+      .mockResolvedValueOnce([{ ...decision, bound_evidence_versions: [] }]);
+    expect((await inspect())[0]).toMatchObject({
+      decisions: [],
+      live_decision_available: false,
+      live_decision_block_reason: 'WORKFORCE_DECISION_BINDING_MISMATCH',
+    });
+    decisionLookup.mockRestore();
+
     // 5. Concurrent second decision conflicts atomically with 409
     await expect(
       h.service.recordDuplicateDecision('tok_reviewer', {
