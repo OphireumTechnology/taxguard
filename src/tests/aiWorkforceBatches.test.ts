@@ -573,6 +573,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('binds A14 journal lines to selected evidence versions', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(5);
+    const propose = (evidence_source_id: string) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a14-line-evidence', agent_id: 'A14', scope: SCOPE,
+      workflow_stage: 5, evidence_source_ids: [DOC_1],
+      payload: { lines: [
+        { account_code: '1010', debit_cents: 50, credit_cents: 0, evidence_source_id },
+        { account_code: '4000', debit_cents: 0, credit_cents: 50 },
+      ] },
+    });
+    const result = await propose(DOC_1);
+    expect(result.structured_data).toMatchObject({ posted_to_ledger: false });
+    expect(result.structured_data.lines).toMatchObject([
+      { evidence_source_id: DOC_1, document_version: 1 }, { account_code: '4000' },
+    ]);
+    await expect(propose(DOC_2)).rejects.toMatchObject({ code: 'JOURNAL_ENTRY_INVALID_EVIDENCE_REFERENCE' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

@@ -201,6 +201,9 @@ export function runA14JournalEntry(
     throw new WorkforceError('JOURNAL_ENTRY_MINIMUM_TWO_LINES_REQUIRED', 400);
   }
 
+  if (rawLines.length > 100) throw new WorkforceError('JOURNAL_ENTRY_TOO_MANY_LINES', 400);
+  const selectedEvidence = new Map(ctx.evidence.map(source => [source.source_id, source]));
+
   let totalDebits = 0;
   let totalCredits = 0;
   const normalizedLines: Json[] = [];
@@ -219,7 +222,18 @@ export function runA14JournalEntry(
     if (!isInt(totalDebits) || !isInt(totalCredits)) {
       throw new WorkforceError('JOURNAL_ENTRY_TOTAL_OUT_OF_RANGE', 400);
     }
-    normalizedLines.push({ account_code: accountCode, debit_cents: debit, credit_cents: credit, memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '' });
+    const sourceId = l.evidence_source_id;
+    if (sourceId !== undefined && (typeof sourceId !== 'string' || !selectedEvidence.has(sourceId))) {
+      throw new WorkforceError('JOURNAL_ENTRY_INVALID_EVIDENCE_REFERENCE', 400);
+    }
+    const source = typeof sourceId === 'string' ? selectedEvidence.get(sourceId) : undefined;
+    normalizedLines.push({
+      account_code: accountCode,
+      debit_cents: debit,
+      credit_cents: credit,
+      memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '',
+      ...(source ? { evidence_source_id: source.source_id, document_version: source.document_version } : {}),
+    });
   }
 
   if (totalDebits !== totalCredits) {
