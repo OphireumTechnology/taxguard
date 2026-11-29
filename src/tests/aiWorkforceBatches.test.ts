@@ -764,6 +764,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('flags A25 withholding discrepancies even when payroll wages agree', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a25-withholding', agent_id: 'A25', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [],
+      payload: {
+        form_941_total_wages_cents: 5000, form_w3_total_wages_cents: 5000,
+        form_941_withholding_cents: 501, form_w3_withholding_cents: 500,
+      },
+    });
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.structured_data).toMatchObject({ variance_cents: 0, withholding_variance_cents: 1 });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

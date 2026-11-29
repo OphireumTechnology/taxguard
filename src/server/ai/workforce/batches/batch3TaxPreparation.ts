@@ -411,22 +411,40 @@ export function runA25PayrollTax(
   const w3Wages = intOr(payload.form_w3_total_wages_cents, -1);
   if (form941Wages < 0 || w3Wages < 0) throw new WorkforceError('PAYROLL_INVALID_WAGE_TOTALS', 400);
   const variance = form941Wages - w3Wages;
+  const withholding941 = payload.form_941_withholding_cents;
+  const withholdingW3 = payload.form_w3_withholding_cents;
+  if ([withholding941, withholdingW3].some(value => value !== undefined && intOr(value, -1) < 0)) {
+    throw new WorkforceError('PAYROLL_INVALID_WITHHOLDING_TOTALS', 400);
+  }
+  const withholdingVariance = typeof withholding941 === 'number' && typeof withholdingW3 === 'number'
+    ? withholding941 - withholdingW3 : null;
+  const withholdingIncomplete = withholdingVariance === null;
+  const withholdingIssue = withholdingIncomplete || withholdingVariance !== 0;
   return {
-    status: variance !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: variance !== 0 || withholdingIssue ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: variance !== 0
       ? `Payroll reconciliation discrepancy: 941 total (${form941Wages}) differs from W-3 (${w3Wages}) by ${variance} cents.`
       : `Form 941 total wages tie exactly to Form W-3 (${form941Wages} cents).`,
     findings: [
       {
-        code: variance !== 0 ? 'PAYROLL_941_W3_VARIANCE' : 'PAYROLL_RECONCILED_ADVISORY',
+        code: variance !== 0 ? 'PAYROLL_941_W3_VARIANCE' : 'PAYROLL_WAGES_TIED_ADVISORY',
         severity: variance !== 0 ? 'HIGH' : 'INFO',
         summary: variance !== 0 ? `Variance of ${variance} cents between 941 and W-3.` : '941 and W-3 wages agree.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'],
         recommended_human_action: 'Tax professional must resolve any 941-to-W-3 discrepancy before filing.',
       },
+      ...(withholdingIssue ? [{
+        code: withholdingIncomplete ? 'PAYROLL_WITHHOLDING_TOTALS_REQUIRED' : 'PAYROLL_WITHHOLDING_VARIANCE',
+        severity: 'WARNING' as const,
+        summary: withholdingIncomplete
+          ? 'Both withholding totals are required to complete the comparison.'
+          : `Federal income tax withholding differs by ${withholdingVariance} cents.`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Compare federal income tax withheld on the payroll reports for the same tax year.',
+      }] : []),
     ],
-    structured_data: { form_941_wages_cents: form941Wages, form_w3_wages_cents: w3Wages, variance_cents: variance },
+    structured_data: { form_941_wages_cents: form941Wages, form_w3_wages_cents: w3Wages, variance_cents: variance, withholding_variance_cents: withholdingVariance },
     authority_citations: ['Form 941 Instructions'],
   };
 }
@@ -751,7 +769,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Payroll Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents'],
+    authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents', 'form_941_withholding_cents', 'form_w3_withholding_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA25PayrollTax',
