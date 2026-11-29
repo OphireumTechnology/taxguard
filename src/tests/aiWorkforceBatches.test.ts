@@ -608,6 +608,26 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(result.findings.map(finding => finding.code)).toContain('NET_INCOME_TIE_OUT_MISMATCH');
   });
 
+  it('reconciles A16 adjustment totals in cents and rejects negative expense inputs', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(8);
+    const run = (business_meals_cents: number) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a16-cent-bridge', agent_id: 'A16', scope: SCOPE,
+      workflow_stage: 8, evidence_source_ids: [],
+      payload: {
+        book_net_income_cents: 1000, business_meals_cents, penalties_cents: 5,
+        book_depreciation_cents: 10, tax_depreciation_cents: 20,
+      },
+    });
+    const result = await run(3);
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.structured_data).toMatchObject({
+      permanent_meals_addback_cents: 2, permanent_adjustments_total_cents: 7,
+      net_adjustment_cents: -3, advisory_taxable_income_cents: 997, authoritative_return_updated: false,
+    });
+    await expect(run(-3)).rejects.toMatchObject({ code: 'BOOK_TO_TAX_INVALID_ADJUSTMENTS' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

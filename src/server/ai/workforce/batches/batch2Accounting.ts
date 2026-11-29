@@ -351,15 +351,19 @@ export function runA16BookToTax(
   const nondeductiblePenalties = payload.penalties_cents ?? 0;
   const bookDepreciation = payload.book_depreciation_cents ?? 0;
   const taxDepreciation = payload.tax_depreciation_cents ?? 0;
-  if (!isInt(mealsExpense) || !isInt(nondeductiblePenalties) || !isInt(bookDepreciation) || !isInt(taxDepreciation)) {
+  if (!isInt(mealsExpense) || !isInt(nondeductiblePenalties) || !isInt(bookDepreciation) || !isInt(taxDepreciation) ||
+      mealsExpense < 0 || nondeductiblePenalties < 0 || bookDepreciation < 0 || taxDepreciation < 0) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENTS', 400);
   }
 
-  const mealsAddback = Math.round(mealsExpense * 0.5);
+  const mealsAddback = (BigInt(mealsExpense) + 1n) / 2n;
   const exactDepreciationDiff = BigInt(bookDepreciation) - BigInt(taxDepreciation);
   const depreciationTimingDiff = Number(exactDepreciationDiff);
-  const estimatedTaxableIncome = Number(BigInt(bookNetIncome) + BigInt(mealsAddback) + BigInt(nondeductiblePenalties) + exactDepreciationDiff);
-  if (!isInt(depreciationTimingDiff) || !isInt(estimatedTaxableIncome)) {
+  const permanentTotal = mealsAddback + BigInt(nondeductiblePenalties);
+  const netAdjustment = permanentTotal + exactDepreciationDiff;
+  const estimatedTaxableIncome = Number(BigInt(bookNetIncome) + netAdjustment);
+  if (!isInt(depreciationTimingDiff) || !isInt(estimatedTaxableIncome) ||
+      !isInt(Number(permanentTotal)) || !isInt(Number(netAdjustment))) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENTS', 400);
   }
 
@@ -378,7 +382,9 @@ export function runA16BookToTax(
     ],
     structured_data: {
       book_net_income_cents: bookNetIncome,
-      permanent_meals_addback_cents: mealsAddback,
+      permanent_meals_addback_cents: Number(mealsAddback),
+      permanent_adjustments_total_cents: Number(permanentTotal),
+      net_adjustment_cents: Number(netAdjustment),
       permanent_penalties_addback_cents: nondeductiblePenalties,
       temporary_depreciation_diff_cents: depreciationTimingDiff,
       advisory_taxable_income_cents: estimatedTaxableIncome,
