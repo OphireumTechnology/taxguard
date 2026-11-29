@@ -667,6 +667,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('normalizes A19 jurisdiction candidates and rejects invalid codes', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const run = (income_source_states: unknown) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a19-jurisdictions', agent_id: 'A19', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [],
+      payload: { resident_state: ' sc ', income_source_states },
+    });
+    await expect(run(['SC', ' nc ', 'NC'])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { resident_state: 'SC', non_resident_states: ['NC'], filing_obligations_verified: false },
+    });
+    await expect(run(['XX'])).rejects.toMatchObject({ code: 'STATE_TAX_INVALID_JURISDICTION' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

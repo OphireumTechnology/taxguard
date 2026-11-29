@@ -134,8 +134,20 @@ export function runA19StateTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const residentState = typeof payload.resident_state === 'string' ? payload.resident_state.toUpperCase() : '';
-  const sourceStates = strArray(payload.income_source_states).map(s => s.toUpperCase());
+  const jurisdictions = new Set(
+    'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR VI GU AS MP'.split(' '),
+  );
+  const normalizeJurisdiction = (value: unknown) => {
+    const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
+    if (!jurisdictions.has(code)) throw new WorkforceError('STATE_TAX_INVALID_JURISDICTION', 400);
+    return code;
+  };
+  const residentState = payload.resident_state === undefined ? '' : normalizeJurisdiction(payload.resident_state);
+  const sources = payload.income_source_states === undefined ? [] : payload.income_source_states;
+  if (!Array.isArray(sources) || sources.length > jurisdictions.size) {
+    throw new WorkforceError('STATE_TAX_INVALID_JURISDICTION', 400);
+  }
+  const sourceStates = [...new Set(sources.map(normalizeJurisdiction))];
   const nonResidentStates = sourceStates.filter(s => s !== residentState);
   const missingState = !residentState;
 
@@ -143,7 +155,7 @@ export function runA19StateTax(
     status: missingState || nonResidentStates.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: missingState
       ? 'Resident state not specified; routed to human preparer/CPA.'
-      : `State scope: resident ${residentState}, ${nonResidentStates.length} non-resident filing state(s) (${nonResidentStates.join(', ') || 'none'}).`,
+      : `State scope: resident ${residentState}, ${nonResidentStates.length} other income-source jurisdiction(s) (${nonResidentStates.join(', ') || 'none'}).`,
     findings: [
       {
         code: missingState ? 'STATE_RESIDENCY_MISSING' : nonResidentStates.length ? 'MULTI_STATE_NEXUS_REVIEW' : 'SINGLE_STATE_RESIDENT_SCOPE',
@@ -155,8 +167,7 @@ export function runA19StateTax(
         recommended_human_action: 'Preparer/CPA must verify state nexus thresholds and state-specific federal conformity adjustments.',
       },
     ],
-    structured_data: { resident_state: residentState || null, non_resident_states: nonResidentStates },
-    authority_citations: ['State Domicile & Nexus Standards'],
+    structured_data: { resident_state: residentState || null, non_resident_states: nonResidentStates, filing_obligations_verified: false },
   };
 }
 
