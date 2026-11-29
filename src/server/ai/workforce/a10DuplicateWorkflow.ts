@@ -381,12 +381,14 @@ export class A10DuplicateWorkflowService {
         continue;
       }
       const sourceIds = advisory.evidence_pins.map(p => p.source_id);
-      const liveEvidence = sourceIds.length
-        ? await this.env.loadEvidence(actor.tenant_id, scope, sourceIds)
-        : [];
-      const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
+      const bindingValid = sourceIds.length > 0 &&
+        sha256Json(advisory.evidence_pins) === advisory.evidence_fingerprint;
+      const staleness = bindingValid
+        ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(actor.tenant_id, scope, sourceIds), scope)
+        : { stale: true, reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
       const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
       const decisions = storedDecisions.filter(decision =>
+        bindingValid &&
         decision.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
         decision.tenant_id === scope.tenant_id &&

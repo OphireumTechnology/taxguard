@@ -661,6 +661,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
 
     const inspect = () => h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
     expect((await inspect())[0].decisions).toEqual([decision]);
+    const advisoryLookup = vi.spyOn(h.store, 'listCaseAdvisories')
+      .mockResolvedValueOnce([{ ...processed.advisory, evidence_pins: [] }]);
+    expect((await inspect())[0]).toMatchObject({
+      stale_evidence: true,
+      stale_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH',
+      decisions: [],
+      live_decision_available: false,
+    });
+    advisoryLookup.mockRestore();
     const decisionLookup = vi.spyOn(h.store, 'listAdvisoryDecisions')
       .mockResolvedValueOnce([{ ...decision, bound_evidence_versions: [] }]);
     expect((await inspect())[0]).toMatchObject({
