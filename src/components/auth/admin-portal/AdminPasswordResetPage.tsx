@@ -243,11 +243,20 @@ export async function resolveAdminRecoverySession(
   return 'ready';
 }
 
+export async function confirmRecoveryTermination(authClient: Pick<AdminRecoveryAuthClient, 'signOut' | 'getSession'>): Promise<boolean> {
+  try {
+    const result = await authClient.signOut();
+    if (!result || typeof result !== 'object' || !('error' in result) || result.error !== null) return false;
+    const current = await authClient.getSession();
+    return !current.error && current.data?.session === null;
+  } catch { return false; }
+}
+
 export async function submitAdminPasswordReset(
-  authClient: Pick<AdminRecoveryAuthClient, 'updateUser' | 'signOut'>,
+  authClient: Pick<AdminRecoveryAuthClient, 'updateUser' | 'signOut'> & Partial<Pick<AdminRecoveryAuthClient, 'getSession'>>,
   password: string,
   confirmPassword: string
-): Promise<{ success: boolean; error?: string; message?: string; sessionExpired?: boolean }> {
+): Promise<{ success: boolean; error?: string; message?: string; sessionExpired?: boolean; terminationConfirmed?: boolean }> {
   const policy = validateAdminPasswordStrength(password);
   if (!policy.valid) {
     return {
@@ -298,15 +307,10 @@ export async function submitAdminPasswordReset(
 
   // Always terminate the recovery session so it can never be reused or mistaken for an active admin session.
   clearVerifiedRecoveryMarker();
-  let terminationConfirmed = false;
-  try {
-    const result = await authClient.signOut();
-    terminationConfirmed = Boolean(result && typeof result === 'object' && 'error' in result && result.error === null);
-  } catch {
-    // Password update already succeeded; do not retry the mutation or claim sign-out succeeded.
-  }
+  const terminationConfirmed = authClient.getSession ? await confirmRecoveryTermination({ signOut: () => authClient.signOut(), getSession: () => authClient.getSession!() }) : false;
   return {
     success: true,
+    terminationConfirmed,
     message: terminationConfirmed
       ? 'Administrator password updated securely. Your recovery session has been terminated. Sign in again with your new password and mandatory MFA.'
       : 'Administrator password updated. Recovery session termination could not be confirmed. Sign out before signing in again with your new password and mandatory MFA.'
@@ -320,7 +324,7 @@ export async function submitAdminPasswordReset(
 export default function AdminPasswordResetPage() {
   const fieldPrefix = useId();
   const [state, setState] = useState<
-    'checking' | 'ready' | 'expired' | 'invalid' | 'saving' | 'complete'
+    'checking' | 'ready' | 'expired' | 'invalid' | 'saving' | 'termination-pending' | 'complete'
   >('checking');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -478,8 +482,23 @@ export default function AdminPasswordResetPage() {
     } catch {
       // fallback
     }
-    setState('complete');
+    setState(result.terminationConfirmed ? 'complete' : 'termination-pending');
     setMessage(result.message || 'Administrator password updated securely.');
+  }
+
+  async function retryTermination() {
+    if (submittingRef.current || state !== 'termination-pending') return;
+    const authClient = supabase?.auth as unknown as AdminRecoveryAuthClient | undefined;
+    if (!authClient) return;
+    submittingRef.current = true;
+    try {
+      if (await confirmRecoveryTermination(authClient)) {
+        setMessage('Password updated and browser session cleared. Sign in again with mandatory MFA.');
+        setState('complete');
+      } else {
+        setMessage('Session clearance remains unconfirmed. Retry sign-out before continuing.');
+      }
+    } finally { submittingRef.current = false; }
   }
 
   const strengthLabelMap: Record<typeof policy.strength, { label: string; color: string; width: string }> = {
@@ -580,6 +599,13 @@ export default function AdminPasswordResetPage() {
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Restart Administrator Recovery</span>
             </a>
+          </div>
+        )}
+
+        {state === 'termination-pending' && (
+          <div role="alert" data-testid="admin-reset-termination-pending" className="space-y-3 rounded-xl border border-amber-400/40 p-4 text-amber-100">
+            <p>{message}</p>
+            <button type="button" onClick={retryTermination} className="rounded-lg border border-white/20 px-4 py-3">Retry secure sign-out</button>
           </div>
         )}
 
@@ -790,7 +816,7 @@ export default function AdminPasswordResetPage() {
           </form>
         )}
 
-        <div className="border-t border-white/10 pt-4 text-center">
+        {state !== 'termination-pending' && state !== 'saving' && <div className="border-t border-white/10 pt-4 text-center">
           <a
             href={LOGIN_PATH}
             className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#061426]/80 px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
@@ -798,7 +824,7 @@ export default function AdminPasswordResetPage() {
             <ArrowLeft className="h-3.5 w-3.5 text-[#00C2D1]" aria-hidden="true" />
             <span>Return to Administrator Sign In</span>
           </a>
-        </div>
+        </div>}
       </section>
     </AdminPortalLoginLayout>
   );
