@@ -454,15 +454,26 @@ export function runA26EstimatedTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const priorYearTax = intOr(payload.prior_year_tax_cents, 0);
-  const priorYearAgi = intOr(payload.prior_year_agi_cents, 0);
-  const currentYearProjectedTax = intOr(payload.projected_current_tax_cents, 0);
-  const withholding = intOr(payload.expected_withholding_cents, 0);
+  const required = [payload.prior_year_tax_cents, payload.prior_year_agi_cents,
+    payload.projected_current_tax_cents, payload.expected_withholding_cents];
+  if (required.some(value => typeof value !== 'number' || !Number.isSafeInteger(value)) ||
+      [required[0], required[2], required[3]].some(value => intOr(value, -1) < 0)) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      summary: 'Provide explicit tax, withholding and prior-year income figures in whole cents.',
+      findings: [],
+      structured_data: { quarterly_installment_cents: null },
+    };
+  }
+  const priorYearTax = intOr(payload.prior_year_tax_cents, -1);
+  const priorYearAgi = intOr(payload.prior_year_agi_cents, -1);
+  const currentYearProjectedTax = intOr(payload.projected_current_tax_cents, -1);
+  const withholding = intOr(payload.expected_withholding_cents, -1);
 
   const priorSafeHarborPct = priorYearAgi > 15_000_000 ? 1.1 : 1.0; // 110% over $150k AGI per IRC §6654(d)(1)(C)
   const safeHarborPrior = Math.round(priorYearTax * priorSafeHarborPct);
   const safeHarborCurrent = Math.round(currentYearProjectedTax * 0.9);
-  const targetAnnual = Math.min(safeHarborPrior || safeHarborCurrent, safeHarborCurrent || safeHarborPrior);
+  const targetAnnual = Math.min(safeHarborPrior, safeHarborCurrent);
   const remainingDue = Math.max(0, targetAnnual - withholding);
   const quarterlyVoucher = Math.ceil(remainingDue / 4);
 

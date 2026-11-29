@@ -779,6 +779,19 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(result.structured_data).toMatchObject({ variance_cents: 0, withholding_variance_cents: 1 });
   });
 
+  it('preserves an explicit zero A26 projection', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a26-zero', agent_id: 'A26', scope: SCOPE, workflow_stage: 9,
+      evidence_source_ids: [], payload: {
+        prior_year_tax_cents: 10000, prior_year_agi_cents: 50000,
+        projected_current_tax_cents: 0, expected_withholding_cents: 0,
+      },
+    });
+    expect(result.structured_data).toMatchObject({ safe_harbor_target_cents: 0, quarterly_installment_cents: 0 });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
