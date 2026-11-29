@@ -462,7 +462,8 @@ export class A10DuplicateWorkflowService {
     }
 
     const advisory = await this.store.getAdvisory(actor.tenant_id, rawRequest.advisory_id);
-    if (!advisory || advisory.agent_id !== 'A10') {
+    if (!advisory || advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+      advisory.advisory_id !== rawRequest.advisory_id) {
       throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
     }
     if (
@@ -474,7 +475,8 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
-    if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
+    if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint ||
+      !advisory.evidence_pins.length || sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 

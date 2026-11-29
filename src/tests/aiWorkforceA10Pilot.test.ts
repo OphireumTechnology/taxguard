@@ -629,6 +629,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.listAdvisoryDecisions(BASE_SCOPE.tenant_id, processed.advisory.advisory_id)).toEqual([]);
     pauseDuringDecision.mockRestore();
 
+    const mismatchedPins = vi.spyOn(h.store, 'getAdvisory').mockResolvedValueOnce({
+      ...processed.advisory,
+      evidence_pins: processed.advisory.evidence_pins.slice(1),
+    });
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'req-dec-mismatched-pins',
+      advisory_id: processed.advisory.advisory_id,
+      scope: BASE_SCOPE,
+      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE',
+      rationale: 'Reviewed the pinned synthetic evidence versions.',
+    })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(await h.store.listAdvisoryDecisions(BASE_SCOPE.tenant_id, processed.advisory.advisory_id)).toEqual([]);
+    mismatchedPins.mockRestore();
+
     // Independent reviewer commits bound human decision
     const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'req-dec-1',
