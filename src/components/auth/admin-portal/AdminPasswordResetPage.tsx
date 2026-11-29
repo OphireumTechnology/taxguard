@@ -89,7 +89,7 @@ export function recoverySessionId(token?: string): string | null {
 }
 
 function readVerifiedRecoveryMarker(now = Date.now()): VerifiedRecoveryMarker | null {
-  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  if (typeof window === 'undefined') return null;
   try {
     const raw = window.sessionStorage.getItem(ADMIN_RECOVERY_MARKER_KEY);
     if (!raw) return null;
@@ -112,7 +112,7 @@ function readVerifiedRecoveryMarker(now = Date.now()): VerifiedRecoveryMarker | 
 }
 
 function writeVerifiedRecoveryMarker(uid: string | undefined, sessionId: string | null, now = Date.now()): boolean {
-  if (!uid || !sessionId || typeof window === 'undefined' || !window.sessionStorage) return false;
+  if (!uid || !sessionId || typeof window === 'undefined') return false;
   try {
     // Store only the non-secret user id + short expiry so refreshing /admin/reset-password
     // after URL scrubbing preserves an already-verified recovery flow without storing tokens.
@@ -129,7 +129,7 @@ function writeVerifiedRecoveryMarker(uid: string | undefined, sessionId: string 
 }
 
 export function clearVerifiedRecoveryMarker(): void {
-  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.removeItem(ADMIN_RECOVERY_MARKER_KEY);
   } catch {
@@ -145,7 +145,7 @@ export function clearVerifiedRecoveryMarker(): void {
 export async function resolveAdminRecoverySession(
   authClient: AdminRecoveryAuthClient,
   parsed: ParsedAdminRecoveryCallback,
-  options?: { recoveryEventObserved?: boolean }
+  options?: { recoveryEventObserved?: boolean; recoveryEventSessionId?: string | null }
 ): Promise<RecoveryContextOutcome> {
   if (parsed.hasExplicitError) {
     clearVerifiedRecoveryMarker();
@@ -234,7 +234,7 @@ export async function resolveAdminRecoverySession(
     marker && verifiedUid && marker.uid === verifiedUid && marker.sessionId === sessionId
   );
 
-  if (!fragmentMatches && !options?.recoveryEventObserved && !refreshedVerifiedRecovery) {
+  if (!fragmentMatches && options?.recoveryEventSessionId !== sessionId && !refreshedVerifiedRecovery) {
     return 'invalid';
   }
 
@@ -349,7 +349,7 @@ export default function AdminPasswordResetPage() {
 
     // Use the callback captured on mount before history scrubbing (safe under React StrictMode).
     const parsed = initialCallbackRef.current ?? parseAdminRecoveryCallback(window.location);
-    let recoveryEventObserved = false;
+    let recoveryEventSessionId: string | null = null;
 
     const scrubUrl = () => {
       try {
@@ -364,7 +364,7 @@ export default function AdminPasswordResetPage() {
     const verify = () => {
       if (!verificationRef.current) {
         verificationRef.current = Promise.resolve().then(() =>
-          resolveAdminRecoverySession(authClient, parsed, { recoveryEventObserved })
+          resolveAdminRecoverySession(authClient, parsed, { recoveryEventSessionId })
         ).catch(() => {
           clearVerifiedRecoveryMarker();
           return 'invalid' as const;
@@ -377,9 +377,10 @@ export default function AdminPasswordResetPage() {
       });
     };
 
-    const { data: { subscription } } = authClient.onAuthStateChange((event) => {
+    const { data: { subscription } } = authClient.onAuthStateChange((event, session) => {
       if (!mounted || completedRef.current || event !== 'PASSWORD_RECOVERY') return;
-      recoveryEventObserved = true;
+      recoveryEventSessionId = recoverySessionId(session?.access_token);
+      if (!recoveryEventSessionId) return;
       // Explicit callbacks are consumed only by the initial verification.
       // Event-only callbacks may be retried after the initial lookup settles.
       if (parsed.pkceCode || parsed.tokenHash || parsed.hashAccessToken || parsed.hasExplicitError) return;
