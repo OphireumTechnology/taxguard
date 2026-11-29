@@ -645,6 +645,28 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run(['Example citation', 42])).rejects.toMatchObject({ code: 'TAX_RESEARCH_INVALID_CITATIONS' });
   });
 
+  it('rejects malformed A18 deduction inputs without treating them as zero', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a18-input-validation', agent_id: 'A18', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [],
+      payload: { gross_income_cents: 5000000, ...payload },
+    });
+    await expect(run({ filing_status: ' single ' })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { filing_status: 'SINGLE' },
+    });
+    await expect(run({ itemized_deductions_cents: '100' })).rejects.toMatchObject({
+      code: 'FEDERAL_TAX_INVALID_DEDUCTION_INPUT',
+    });
+    await expect(run({ above_the_line_adjustments_cents: -1 })).rejects.toMatchObject({
+      code: 'FEDERAL_TAX_INVALID_DEDUCTION_INPUT',
+    });
+    await expect(run({ filing_status: null })).rejects.toMatchObject({
+      code: 'FEDERAL_TAX_INVALID_FILING_STATUS',
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

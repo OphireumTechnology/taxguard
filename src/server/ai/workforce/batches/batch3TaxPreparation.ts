@@ -65,13 +65,23 @@ export function runA18FederalTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
+  const suppliedStatus = payload.filing_status;
+  if (suppliedStatus !== undefined &&
+      (typeof suppliedStatus !== 'string' || !suppliedStatus.trim() || suppliedStatus.length > 40)) {
+    throw new WorkforceError('FEDERAL_TAX_INVALID_FILING_STATUS', 400);
+  }
+  const filingStatus = typeof suppliedStatus === 'string' ? suppliedStatus.trim().toUpperCase() : 'SINGLE';
   const grossIncome = intOr(payload.gross_income_cents, -1);
   if (grossIncome < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_INCOME', 400);
-  const adjustments = intOr(payload.above_the_line_adjustments_cents, 0);
-  const itemized = intOr(payload.itemized_deductions_cents, 0);
+  const adjustments = payload.above_the_line_adjustments_cents === undefined
+    ? 0 : intOr(payload.above_the_line_adjustments_cents, -1);
+  const itemized = payload.itemized_deductions_cents === undefined
+    ? 0 : intOr(payload.itemized_deductions_cents, -1);
+  if (adjustments < 0 || itemized < 0) {
+    throw new WorkforceError('FEDERAL_TAX_INVALID_DEDUCTION_INPUT', 400);
+  }
   const yearTable = STANDARD_DEDUCTION_CENTS[ctx.scope.tax_year];
-  if (!yearTable || !yearTable[filingStatus]) {
+  if (!yearTable || !Object.hasOwn(yearTable, filingStatus)) {
     return {
       status: 'REVIEW_REQUIRED',
       summary: `Federal authority table unavailable for tax year ${ctx.scope.tax_year} / filing status ${filingStatus}; routed to CPA/EA.`,
