@@ -288,15 +288,27 @@ export function runA15FinancialStatement(
   }
   const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : 0;
 
+  const reportedNetIncome = payload.reported_net_income_cents;
+  if (reportedNetIncome !== undefined && !isInt(reportedNetIncome)) {
+    throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+  }
+  const incomeDiff = reportedNetIncome === undefined ? null : netIncome - reportedNetIncome;
+  if (incomeDiff !== null && !isInt(incomeDiff)) {
+    throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+  }
+  const incomeMismatch = incomeDiff !== null && incomeDiff !== 0;
+
   return {
-    status: balanceSheetDiff !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: balanceSheetDiff !== 0 || incomeMismatch ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary:
-      balanceSheetDiff !== 0
+      incomeMismatch
+        ? `Reported net income differs from revenue less expenses by ${incomeDiff} cents. Balance sheet variance: ${balanceSheetDiff} cents.`
+        : balanceSheetDiff !== 0
         ? `Balance sheet out of balance by ${balanceSheetDiff} cents (A=${assets}, L+E=${liabilities + equity}). Net income: ${netIncome} cents.`
         : `Balance sheet ties exactly (A=L+E=${assets} cents); net income ${netIncome} cents (${marginPct}% margin).`,
     findings: [
       {
-        code: balanceSheetDiff !== 0 ? 'BALANCE_SHEET_OUT_OF_BALANCE' : 'FINANCIAL_STATEMENTS_TIED_ADVISORY',
+        code: balanceSheetDiff !== 0 ? 'BALANCE_SHEET_OUT_OF_BALANCE' : 'BALANCE_SHEET_TIED_ADVISORY',
         severity: balanceSheetDiff !== 0 ? 'CRITICAL' : 'INFO',
         summary:
           balanceSheetDiff !== 0
@@ -305,6 +317,13 @@ export function runA15FinancialStatement(
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must review trial balance tie-out and footnote disclosures.',
       },
+      ...(incomeMismatch ? [{
+        code: 'NET_INCOME_TIE_OUT_MISMATCH',
+        severity: 'HIGH' as const,
+        summary: `Computed net income (${netIncome} cents) differs from reported net income (${reportedNetIncome} cents).`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Compare the reported income line with the revenue and expense totals for the same period.',
+      }] : []),
     ],
     structured_data: {
       total_assets_cents: assets,
@@ -313,6 +332,8 @@ export function runA15FinancialStatement(
       balance_sheet_diff_cents: balanceSheetDiff,
       net_income_cents: netIncome,
       net_margin_pct: marginPct,
+      reported_net_income_cents: reportedNetIncome ?? null,
+      net_income_diff_cents: incomeDiff,
     },
   };
 }
@@ -404,7 +425,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Financial Statement Agent', workflow_stages: [6, 7],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents'],
+    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents', 'reported_net_income_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA15FinancialStatement',

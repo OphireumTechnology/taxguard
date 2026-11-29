@@ -592,6 +592,22 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(propose(DOC_2)).rejects.toMatchObject({ code: 'JOURNAL_ENTRY_INVALID_EVIDENCE_REFERENCE' });
   });
 
+  it('flags an A15 income-statement discrepancy even when the balance sheet ties', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(7);
+    const result = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a15-income-tie-out', agent_id: 'A15', scope: SCOPE,
+      workflow_stage: 7, evidence_source_ids: [],
+      payload: {
+        total_assets_cents: 1000, total_liabilities_cents: 400, total_equity_cents: 600,
+        total_revenue_cents: 500, total_expenses_cents: 200, reported_net_income_cents: 299,
+      },
+    });
+    expect(result.status).toBe('REVIEW_REQUIRED');
+    expect(result.structured_data).toMatchObject({ balance_sheet_diff_cents: 0, net_income_diff_cents: 1 });
+    expect(result.findings.map(finding => finding.code)).toContain('NET_INCOME_TIE_OUT_MISMATCH');
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
