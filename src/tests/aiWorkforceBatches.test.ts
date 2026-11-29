@@ -703,6 +703,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run({ owner_count: 1.5 })).rejects.toMatchObject({ code: 'ENTITY_TAX_INVALID_FACTS' });
   });
 
+  it('validates A21 income inputs and preserves signed losses in the total', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(9);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a21-income-inputs', agent_id: 'A21', scope: SCOPE,
+      workflow_stage: 9, evidence_source_ids: [], payload,
+    });
+    await expect(run({ w2_wages_cents: 1000, schedule_c_net_cents: -1 })).resolves.toMatchObject({
+      structured_data: { total_income_cents: 999 },
+    });
+    await expect(run({ w2_wages_cents: '1000' })).rejects.toMatchObject({ code: 'INDIVIDUAL_TAX_INVALID_INCOME' });
+    await expect(run({ w2_wages_cents: Number.MAX_SAFE_INTEGER, investment_income_cents: 1 }))
+      .rejects.toMatchObject({ code: 'INDIVIDUAL_TAX_INVALID_INCOME' });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

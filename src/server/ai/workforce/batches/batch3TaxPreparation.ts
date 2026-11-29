@@ -222,10 +222,17 @@ export function runA21IndividualTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const amounts = [payload.w2_wages_cents, payload.schedule_c_net_cents, payload.investment_income_cents];
+  if (amounts.some(value => value !== undefined && (typeof value !== 'number' || !Number.isSafeInteger(value)))) {
+    throw new WorkforceError('INDIVIDUAL_TAX_INVALID_INCOME', 400);
+  }
   const wages = intOr(payload.w2_wages_cents, 0);
   const selfEmp = intOr(payload.schedule_c_net_cents, 0);
   const investment = intOr(payload.investment_income_cents, 0);
-  const totalIncome = wages + selfEmp + investment;
+  const totalIncome = Number(BigInt(wages) + BigInt(selfEmp) + BigInt(investment));
+  if (wages < 0 || !Number.isSafeInteger(totalIncome)) {
+    throw new WorkforceError('INDIVIDUAL_TAX_INVALID_INCOME', 400);
+  }
   const seTaxReview = selfEmp >= 40_000; // $400 statutory SE tax threshold in cents
 
   return {
