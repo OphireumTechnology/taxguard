@@ -179,27 +179,34 @@ export function runA55AccessControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const expiredCredentials = intOr(payload.expired_staff_credentials, 0);
-  const orphanedAssignments = intOr(payload.inactive_staff_with_active_cases, 0);
-  const mfaUnenrolled = intOr(payload.staff_without_mfa, 0);
-  const total = expiredCredentials + orphanedAssignments + mfaUnenrolled;
+  const expiredCredentials = intOr(payload.expired_staff_credentials, -1);
+  const orphanedAssignments = intOr(payload.inactive_staff_with_active_cases, -1);
+  const mfaUnenrolled = intOr(payload.staff_without_mfa, -1);
+  const critical = mfaUnenrolled > 0 || orphanedAssignments > 0;
+  const hasFindings = critical || expiredCredentials > 0;
+  const incomplete = expiredCredentials < 0 || orphanedAssignments < 0 || mfaUnenrolled < 0;
+  const summary = hasFindings
+    ? 'The supplied access counters include findings requiring administrator review.'
+    : incomplete
+      ? 'Supply valid counts for expired credentials, inactive staff assignments, and MFA enrollment gaps.'
+      : 'The supplied sample reports zero findings in the three access categories checked.';
 
   return {
-    status: total > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `RBAC/RLS review: ${total} access hygiene finding(s) (${expiredCredentials} expired credentials, ${orphanedAssignments} orphaned case assignments, ${mfaUnenrolled} MFA gaps).`,
+    status: hasFindings ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: total > 0 ? 'ACCESS_CONTROL_ANOMALIES_FOUND' : 'ACCESS_CONTROL_VERIFIED_ADVISORY',
-        severity: mfaUnenrolled > 0 || orphanedAssignments > 0 ? 'CRITICAL' : total > 0 ? 'HIGH' : 'INFO',
-        summary: `Identified ${total} RBAC/RLS remediation item(s). Agent never modifies permissions autonomously.`,
+        code: hasFindings ? 'ACCESS_CONTROL_ANOMALIES_FOUND' : incomplete ? 'ACCESS_CONTROL_COUNTS_REQUIRED' : 'ACCESS_CONTROL_SAMPLE_NO_REPORTED_FINDINGS',
+        severity: critical ? 'CRITICAL' : hasFindings ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Administrator updates staff roles/assignments via Staff Access Management.',
       },
     ],
     structured_data: {
-      expired_staff_credentials: expiredCredentials,
-      inactive_staff_with_active_cases: orphanedAssignments,
-      staff_without_mfa: mfaUnenrolled,
+      expired_staff_credentials: expiredCredentials < 0 ? null : expiredCredentials,
+      inactive_staff_with_active_cases: orphanedAssignments < 0 ? null : orphanedAssignments,
+      staff_without_mfa: mfaUnenrolled < 0 ? null : mfaUnenrolled,
       permissions_mutated: false,
     },
   };

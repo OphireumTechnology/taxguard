@@ -1283,6 +1283,23 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires complete A55 access-review counts and escalates findings from partial samples', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a55-access-review', agent_id: 'A55', scope: SCOPE, workflow_stage: 2, evidence_source_ids: [], payload,
+    });
+    await expect(run({ staff_without_mfa: -1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { staff_without_mfa: null },
+    });
+    await expect(run({ staff_without_mfa: 1 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', findings: [{ severity: 'CRITICAL' }], structured_data: { permissions_mutated: false },
+    });
+    await expect(run({ expired_staff_credentials: 0, inactive_staff_with_active_cases: 0, staff_without_mfa: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', findings: [{ code: 'ACCESS_CONTROL_SAMPLE_NO_REPORTED_FINDINGS' }],
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
