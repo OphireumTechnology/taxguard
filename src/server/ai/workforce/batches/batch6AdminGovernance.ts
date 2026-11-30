@@ -108,26 +108,33 @@ export function runA53Privacy(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const flaggedFields = strArray(payload.unmasked_pii_field_names);
-  const nonEncryptedChannels = intOr(payload.unencrypted_export_attempts, 0);
-  const totalIssues = flaggedFields.length + nonEncryptedChannels;
+  const fields = payload.unmasked_pii_field_names;
+  const flaggedFieldCount = Array.isArray(fields) && fields.every(field => typeof field === 'string' && field.trim())
+    ? fields.length : null;
+  const exportCount = intOr(payload.unencrypted_export_attempts, -1);
+  const unencryptedExportAttempts = exportCount < 0 ? null : exportCount;
+  const hasIssue = (flaggedFieldCount ?? 0) > 0 || exportCount > 0;
+  const incomplete = flaggedFieldCount === null || unencryptedExportAttempts === null;
+  const summary = hasIssue
+    ? 'The supplied privacy metadata reports potential handling issues requiring review.'
+    : incomplete
+      ? 'Supply the redacted field metadata and export attempt count to assess this sample.'
+      : 'The supplied privacy sample reports zero flagged fields and unencrypted export attempts.';
 
   return {
-    status: totalIssues > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Privacy boundary inspection: ${totalIssues} sensitive-data handling finding(s) (no raw PII logged).`,
+    status: hasIssue ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: totalIssues > 0 ? 'PRIVACY_BOUNDARY_ALERT' : 'PRIVACY_BOUNDARY_CLEAN_ADVISORY',
-        severity: totalIssues > 0 ? 'CRITICAL' : 'INFO',
-        summary: totalIssues > 0
-          ? `Flagged metadata field names: ${flaggedFields.join(', ') || 'none'}; unencrypted export attempts: ${nonEncryptedChannels}.`
-          : 'No unmasked PII metadata fields or unauthorized export attempts detected.',
+        code: hasIssue ? 'PRIVACY_BOUNDARY_ALERT' : incomplete ? 'PRIVACY_SAMPLE_REQUIRED' : 'PRIVACY_SAMPLE_NO_REPORTED_ISSUES',
+        severity: hasIssue ? 'CRITICAL' : incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['IRC §7216', 'FTC Safeguards Rule (16 CFR Part 314)'],
         recommended_human_action: 'Security/privacy administrator reviews DLP controls and revokes any non-compliant export path.',
       },
     ],
-    structured_data: { flagged_field_count: flaggedFields.length, unencrypted_export_attempts: nonEncryptedChannels, raw_pii_logged: false },
+    structured_data: { flagged_field_count: flaggedFieldCount, unencrypted_export_attempts: unencryptedExportAttempts, raw_pii_logged: false },
     authority_citations: ['IRC §7216', '16 CFR Part 314'],
   };
 }

@@ -1249,6 +1249,23 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('keeps A53 privacy findings count-only and distinguishes missing metadata', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a53-privacy-sample', agent_id: 'A53', scope: SCOPE, workflow_stage: 2, evidence_source_ids: [], payload,
+    });
+    await expect(run({ unmasked_pii_field_names: [], unencrypted_export_attempts: -1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { unencrypted_export_attempts: null },
+    });
+    const alert = await run({ unmasked_pii_field_names: ['synthetic-private-value'] });
+    expect(alert).toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: { flagged_field_count: 1 } });
+    expect(JSON.stringify(alert)).not.toContain('synthetic-private-value');
+    await expect(run({ unmasked_pii_field_names: [], unencrypted_export_attempts: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', findings: [{ code: 'PRIVACY_SAMPLE_NO_REPORTED_ISSUES' }],
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
