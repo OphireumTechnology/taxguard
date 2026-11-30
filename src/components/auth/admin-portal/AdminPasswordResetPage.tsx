@@ -279,10 +279,12 @@ export async function submitAdminPasswordReset(
     // A transport failure can occur after the provider committed the mutation.
     // Invalidate this recovery attempt and never automatically retry it.
     clearVerifiedRecoveryMarker();
+    const terminationConfirmed = authClient.getSession ? await confirmRecoveryTermination({ signOut: () => authClient.signOut(), getSession: () => authClient.getSession!() }) : false;
     return {
       success: false,
       sessionExpired: true,
-      error: 'The password update outcome could not be confirmed. Do not retry this link. Sign out and request a fresh recovery link if needed.'
+      terminationConfirmed,
+      error: 'The password update outcome could not be confirmed. Do not retry this link. Request a fresh recovery link after session clearance.'
     };
   }
   if (error) {
@@ -296,9 +298,10 @@ export async function submitAdminPasswordReset(
       };
     }
     clearVerifiedRecoveryMarker();
-    await authClient.signOut().catch(() => {});
+    const terminationConfirmed = authClient.getSession ? await confirmRecoveryTermination({ signOut: () => authClient.signOut(), getSession: () => authClient.getSession!() }) : false;
     return {
       success: false,
+      terminationConfirmed,
       sessionExpired: true,
       error:
         'Unable to update the password because this recovery session is invalid, expired, or already used. Request a fresh recovery link.'
@@ -332,6 +335,7 @@ export default function AdminPasswordResetPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [message, setMessage] = useState('');
   const completedRef = useRef(false);
+  const passwordUpdatedRef = useRef(false);
   const verificationRef = useRef<Promise<RecoveryContextOutcome> | null>(null);
   const submittingRef = useRef(false);
   const initialCallbackRef = useRef<ParsedAdminRecoveryCallback | null>(null);
@@ -470,6 +474,13 @@ export default function AdminPasswordResetPage() {
     setPassword('');
     setConfirm('');
 
+    passwordUpdatedRef.current = result.success;
+    if (!result.success && result.terminationConfirmed === false) {
+      completedRef.current = true;
+      setMessage((result.error || 'Password update unconfirmed.') + ' Retry secure sign-out before continuing.');
+      setState('termination-pending');
+      return;
+    }
     if (!result.success) {
       setMessage(result.error || 'Unable to update the password.');
       setState(result.sessionExpired ? 'invalid' : 'ready');
@@ -493,8 +504,8 @@ export default function AdminPasswordResetPage() {
     submittingRef.current = true;
     try {
       if (await confirmRecoveryTermination(authClient)) {
-        setMessage('Password updated and browser session cleared. Sign in again with mandatory MFA.');
-        setState('complete');
+        setMessage(passwordUpdatedRef.current ? 'Password updated and browser session cleared. Sign in again with mandatory MFA.' : 'Browser session cleared. Password update was not confirmed. Request a fresh recovery link.');
+        setState(passwordUpdatedRef.current ? 'complete' : 'invalid');
       } else {
         setMessage('Session clearance remains unconfirmed. Retry sign-out before continuing.');
       }
