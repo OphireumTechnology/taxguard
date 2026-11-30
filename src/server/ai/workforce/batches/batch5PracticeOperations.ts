@@ -336,19 +336,20 @@ export function runA49Archive(
     signed_form_8879: payload.signed_form_8879 === true,
     workpaper_index_complete: payload.workpaper_index_complete === true,
     audit_trail_sealed: payload.audit_trail_sealed === true,
+    supporting_records_attached: ctx.evidence.length > 0,
   };
   const missing = Object.entries(required).filter(([, ok]) => !ok).map(([k]) => k);
 
   return {
-    status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    status: missing.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
     summary: missing.length
       ? `Archival completeness blocked: missing ${missing.join(', ')}.`
-      : 'All archival retention checklist items present; staff may complete archival lock.',
+      : 'Archive checklist and case evidence are ready for staff verification.',
     findings: [
       {
-        code: missing.length ? 'ARCHIVE_PACKAGE_INCOMPLETE' : 'ARCHIVE_PACKAGE_READY',
+        code: missing.length ? 'ARCHIVE_PACKAGE_INCOMPLETE' : 'ARCHIVE_PACKAGE_REVIEW_REQUIRED',
         severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing retention artifacts: ${missing.join(', ')}.` : 'Retention package complete.',
+        summary: missing.length ? `Missing retention artifacts: ${missing.join(', ')}.` : 'Verify each checklist item against the attached case records before locking the archive.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['IRC §6107(b) (Preparer Record Retention)'],
         recommended_human_action: 'Staff confirms retention lock; archival never deletes source audit records.',

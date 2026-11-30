@@ -1175,6 +1175,26 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires case evidence and staff verification before A49 archival lock', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(18);
+    const run = (evidence: string[]) => h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'a49-archive-evidence', agent_id: 'A49', scope: SCOPE, workflow_stage: 18,
+      evidence_source_ids: evidence, payload: {
+        signed_engagement_letter: true, final_return_copy: true, signed_form_8879: true,
+        workpaper_index_complete: true, audit_trail_sealed: true,
+      },
+    });
+    await expect(run([])).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { missing_artifacts: ['supporting_records_attached'], case_archived: false },
+    });
+    await expect(run([DOC_1])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      findings: [{ code: 'ARCHIVE_PACKAGE_REVIEW_REQUIRED', evidence_source_ids: [DOC_1] }],
+      structured_data: { missing_artifacts: [], case_archived: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
