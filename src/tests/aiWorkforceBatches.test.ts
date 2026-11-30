@@ -1063,7 +1063,12 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       evidence_source_ids: [],
       payload: { gross_income_cents: 5000000 },
     });
-    expect(a33.structured_data.auto_approval_permitted).toBe(false);
+    expect(a33.structured_data).toMatchObject({
+      risk_score: null,
+      incomplete_inputs: ['disputed_position_cents', 'open_exceptions', 'has_foreign_reporting'],
+      auto_approval_permitted: false,
+      human_review_required: true,
+    });
 
     h.setStage(17);
     const a38 = await h.dispatcher.executeAgent('cpa_exec', {

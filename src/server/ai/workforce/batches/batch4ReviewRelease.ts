@@ -76,6 +76,29 @@ export function runA33RiskMateriality(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const incompleteInputs = ['gross_income_cents', 'disputed_position_cents', 'open_exceptions']
+    .filter(key => intOr(payload[key], -1) < 0);
+  if (typeof payload.has_foreign_reporting !== 'boolean') incompleteInputs.push('has_foreign_reporting');
+  if (incompleteInputs.length) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      summary: 'Supply valid risk inputs before assigning a materiality score.',
+      findings: [{
+        code: 'RISK_INPUTS_INCOMPLETE',
+        severity: 'WARNING',
+        summary: `Missing or invalid inputs: ${incompleteInputs.join(', ')}.`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Confirm the case risk inputs before documenting materiality.',
+      }],
+      structured_data: {
+        risk_score: null,
+        risk_tier: null,
+        incomplete_inputs: incompleteInputs,
+        auto_approval_permitted: false,
+        human_review_required: true,
+      },
+    };
+  }
   const grossIncome = intOr(payload.gross_income_cents, 0);
   const disputedAmount = intOr(payload.disputed_position_cents, 0);
   const openExceptions = intOr(payload.open_exceptions, 0);
