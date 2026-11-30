@@ -181,45 +181,57 @@ export function runA45TaskProposal(
   };
 }
 
-/** A46: Deadline Agent — computes statutory federal filing/extension deadlines and days-remaining SLA alerts. */
+/** A46: Deadline Agent — flags upcoming and overdue dates for staff verification. */
 export function runA46Deadline(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.toUpperCase() : 'INDIVIDUAL';
-  const filingYear = ctx.scope.tax_year + 1;
-  const isPassThrough = entityType === 'S_CORP' || entityType === 'PARTNERSHIP';
-  const primaryDeadline = isPassThrough ? `${filingYear}-03-15` : `${filingYear}-04-15`;
-  const extensionDeadline = isPassThrough ? `${filingYear}-09-15` : `${filingYear}-10-15`;
-  const referenceDate = typeof payload.as_of_date === 'string' && !Number.isNaN(Date.parse(payload.as_of_date))
-    ? Date.parse(payload.as_of_date)
-    : Date.now();
-  const daysRemaining = Math.ceil((Date.parse(primaryDeadline) - referenceDate) / 86_400_000);
-  const urgent = daysRemaining <= 14;
+  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.trim().toUpperCase() : null;
+  const parseDate = (value: unknown): string | null => {
+    if (value === undefined) return null;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      const timestamp = Date.parse(value);
+      if (Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value) return value;
+    }
+    throw new WorkforceError('DEADLINE_DATE_INVALID', 400);
+  };
+  const primaryDeadline = parseDate(payload.primary_deadline);
+  const extensionDeadline = parseDate(payload.extension_deadline);
+  const referenceDate = parseDate(payload.as_of_date) ?? new Date().toISOString().slice(0, 10);
+  if (primaryDeadline && extensionDeadline && extensionDeadline < primaryDeadline) {
+    throw new WorkforceError('DEADLINE_EXTENSION_PRECEDES_PRIMARY', 400);
+  }
+
+  const daysRemaining = primaryDeadline
+    ? (Date.parse(primaryDeadline) - Date.parse(referenceDate)) / 86_400_000
+    : null;
+  const urgent = daysRemaining !== null && daysRemaining <= 14;
+  const summary = daysRemaining === null
+    ? 'Supply the applicable filing deadline from the case calendar.'
+    : daysRemaining < 0
+      ? `The supplied filing deadline ${primaryDeadline} is ${-daysRemaining} day(s) overdue.`
+      : `The supplied filing deadline ${primaryDeadline} is in ${daysRemaining} day(s).`;
 
   return {
-    status: urgent ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Statutory deadline (${entityType}, TY ${ctx.scope.tax_year}): primary ${primaryDeadline} (${daysRemaining}d remaining), extended ${extensionDeadline}.`,
+    status: daysRemaining === null ? 'EVIDENCE_REQUIRED' : urgent ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: urgent ? 'DEADLINE_ESCALATION_WINDOW' : 'DEADLINE_TRACKED_ADVISORY',
-        severity: urgent ? 'HIGH' : 'INFO',
-        summary: urgent
-          ? `Within 14-day escalation window (${daysRemaining} days to ${primaryDeadline}); evaluate Form 4868/7004 extension.`
-          : `Primary filing deadline ${primaryDeadline}; extension deadline ${extensionDeadline}.`,
+        code: daysRemaining === null ? 'DEADLINE_SOURCE_REQUIRED' : urgent ? 'DEADLINE_ESCALATION_WINDOW' : 'DEADLINE_TRACKED_ADVISORY',
+        severity: urgent ? 'HIGH' : daysRemaining === null ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §6072 (Time for Filing Income Tax Returns)'],
-        recommended_human_action: 'Staff confirms statutory weekend/holiday adjustments and extension filing authorizations.',
+        recommended_human_action: 'Staff verifies jurisdiction, the applicable due date, and extension status against the case calendar and supporting records.',
       },
     ],
     structured_data: {
       entity_type: entityType,
       primary_deadline: primaryDeadline,
       extension_deadline: extensionDeadline,
+      as_of_date: referenceDate,
       days_remaining: daysRemaining,
       escalation_triggered: urgent,
     },
-    authority_citations: ['IRC §6072'],
   };
 }
 
@@ -401,7 +413,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Deadline Agent', workflow_stages: [1, 2, 3, 10, 15, 16, 17],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'as_of_date'], authorized_tools: ['calendar.read', 'workflow.read'],
+    authorized_inputs: ['scope', 'entity_type', 'as_of_date', 'primary_deadline', 'extension_deadline'], authorized_tools: ['calendar.read', 'workflow.read'],
     data_classes: ['INTERNAL'], output_audience: 'PRACTICE_MANAGER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA46Deadline',
     handler: runA46Deadline,

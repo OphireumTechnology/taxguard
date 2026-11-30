@@ -1113,6 +1113,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(rescheduled.structured_data.proposal_deduplication_key).not.toBe(key);
   });
 
+  it('flags A46 deadlines from supplied case dates and escalates overdue obligations', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(15);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a46-case-deadline', agent_id: 'A46', scope: SCOPE, workflow_stage: 15,
+      evidence_source_ids: [DOC_1], payload: { as_of_date: '2026-04-20', ...payload },
+    });
+    await expect(run({})).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { primary_deadline: null, days_remaining: null },
+    });
+    await expect(run({ primary_deadline: '2026-02-30' })).rejects.toMatchObject({ code: 'DEADLINE_DATE_INVALID' });
+    await expect(run({ primary_deadline: '2026-04-17' })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { days_remaining: -3, escalation_triggered: true },
+    });
+    await expect(run({ primary_deadline: '2026-05-05' })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { days_remaining: 15, escalation_triggered: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

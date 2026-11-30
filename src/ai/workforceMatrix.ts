@@ -591,7 +591,7 @@ const ROW_SPECS: Readonly<Record<AgentId, RowSpec>> = Object.freeze({
     batchId: 'BATCH_5_PRACTICE_OPERATIONS', stages: 'Stages 1–3, 10, 15–17',
     surface: 'Statutory filing/extension deadline tracking & escalation alerts (DeadlineEscalationsPanel)',
     fnName: 'runA46Deadline', sourcePath: B5,
-    inputsToolsAudience: 'Inputs: scope, entity_type, as_of_date | Tools: calendar.read, workflow.read | Audience: PRACTICE_MANAGER',
+    inputsToolsAudience: 'Inputs: scope, entity_type, as_of_date, primary_deadline, extension_deadline | Tools: calendar.read, workflow.read | Audience: PRACTICE_MANAGER',
     integration: CASE_API,
     reviewerDecisions: 'REVIEWER (OV-04) | ACKNOWLEDGE, ESCALATE',
     tests: 'src/tests/aiWorkforceBatches.test.ts',
