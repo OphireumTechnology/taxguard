@@ -281,9 +281,25 @@ export function runA38FilingManifest(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const forms = strArray(payload.included_forms);
-  if (forms.length === 0) throw new WorkforceError('FILING_PACKAGE_FORMS_REQUIRED', 400);
-  const manifestHash = sha256Json({ scope: ctx.scope, forms: [...forms].sort() });
+  const includedForms = payload.included_forms;
+  if (includedForms === undefined || (Array.isArray(includedForms) && includedForms.length === 0)) {
+    throw new WorkforceError('FILING_PACKAGE_FORMS_REQUIRED', 400);
+  }
+  if (!Array.isArray(includedForms) || includedForms.some(form => typeof form !== 'string' || !form.trim())) {
+    throw new WorkforceError('FILING_PACKAGE_FORMS_INVALID', 400);
+  }
+  const forms = strArray(includedForms).map(form => form.trim());
+  const evidenceVersions = ctx.evidence.map(evidence => ({
+    source_id: evidence.source_id,
+    document_record_id: evidence.document_record_id,
+    document_version: evidence.document_version,
+    source_hash: evidence.source_hash,
+  })).sort((first, second) => first.source_id.localeCompare(second.source_id));
+  const manifestHash = sha256Json({
+    scope: ctx.scope,
+    forms: [...forms].sort(),
+    ...(evidenceVersions.length ? { evidence_versions: evidenceVersions } : {}),
+  });
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -301,6 +317,7 @@ export function runA38FilingManifest(
     structured_data: {
       included_forms: forms,
       manifest_sha256: manifestHash,
+      evidence_versions: evidenceVersions,
       live_transmission_performed: false,
       external_submission_allowed: false,
     },

@@ -971,6 +971,28 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('validates the complete A38 form list and binds its checksum to supplied evidence', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(17);
+    const run = (includedForms: unknown, evidenceSourceIds: string[] = []) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a38-manifest-evidence', agent_id: 'A38', scope: SCOPE, workflow_stage: 17,
+      evidence_source_ids: evidenceSourceIds, payload: { included_forms: includedForms },
+    });
+    await expect(run([])).rejects.toMatchObject({ code: 'FILING_PACKAGE_FORMS_REQUIRED' });
+    await expect(run(['FORM_1040', ' '])).rejects.toMatchObject({ code: 'FILING_PACKAGE_FORMS_INVALID' });
+    await expect(run(['FORM_1040', 123])).rejects.toMatchObject({ code: 'FILING_PACKAGE_FORMS_INVALID' });
+
+    const unpinned = await run(['FORM_1040', 'SCHEDULE_B']);
+    const pinned = await run(['FORM_1040', 'SCHEDULE_B'], [DOC_1]);
+    const reordered = await run([' SCHEDULE_B ', 'FORM_1040'], [DOC_1]);
+    expect(pinned).toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { evidence_versions: [{ source_id: DOC_1, document_version: 1 }], live_transmission_performed: false },
+    });
+    expect(pinned.structured_data.manifest_sha256).not.toBe(unpinned.structured_data.manifest_sha256);
+    expect(reordered.structured_data.manifest_sha256).toBe(pinned.structured_data.manifest_sha256);
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
