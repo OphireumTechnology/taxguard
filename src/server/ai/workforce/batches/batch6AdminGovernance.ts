@@ -144,29 +144,31 @@ export function runA54Security(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const crossTenantAttempts = intOr(payload.cross_tenant_attempts_24h, 0);
-  const failedLogins = intOr(payload.failed_auth_events_24h, 0);
-  const promptInjectionFlags = intOr(payload.prompt_injection_events_24h, 0);
+  const crossTenantAttempts = intOr(payload.cross_tenant_attempts_24h, -1);
+  const failedLogins = intOr(payload.failed_auth_events_24h, -1);
+  const promptInjectionFlags = intOr(payload.prompt_injection_events_24h, -1);
   const critical = crossTenantAttempts > 0 || promptInjectionFlags > 0 || failedLogins >= 25;
 
+  const incomplete = crossTenantAttempts < 0 || failedLogins < 0 || promptInjectionFlags < 0;
+
   return {
-    status: critical ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Security telemetry (24h): ${crossTenantAttempts} cross-tenant probe(s), ${promptInjectionFlags} prompt-injection flag(s), ${failedLogins} auth failure(s).`,
+    status: critical ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary: incomplete ? 'The supplied 24-hour security sample is incomplete.' : 'Evaluated the supplied 24-hour security counters.',
     findings: [
       {
-        code: critical ? 'SECURITY_ANOMALY_ESCALATION' : 'SECURITY_POSTURE_NOMINAL_ADVISORY',
-        severity: critical ? 'CRITICAL' : 'INFO',
+        code: critical ? 'SECURITY_ANOMALY_ESCALATION' : incomplete ? 'SECURITY_TELEMETRY_REQUIRED' : 'SECURITY_SAMPLE_BELOW_ESCALATION',
+        severity: critical ? 'CRITICAL' : incomplete ? 'WARNING' : 'INFO',
         summary: critical
           ? 'Elevated security anomaly counters require immediate security administrator review.'
-          : 'No critical security anomalies detected in the 24h window.',
+          : incomplete ? 'Supply all three valid telemetry counts.' : 'The supplied counts are below escalation thresholds.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Security administrator inspects Security Events log and evaluates session revocation or kill switch.',
       },
     ],
     structured_data: {
-      cross_tenant_attempts_24h: crossTenantAttempts,
-      failed_auth_events_24h: failedLogins,
-      prompt_injection_events_24h: promptInjectionFlags,
+      cross_tenant_attempts_24h: crossTenantAttempts < 0 ? null : crossTenantAttempts,
+      failed_auth_events_24h: failedLogins < 0 ? null : failedLogins,
+      prompt_injection_events_24h: promptInjectionFlags < 0 ? null : promptInjectionFlags,
       automated_lockout_executed: false,
     },
   };

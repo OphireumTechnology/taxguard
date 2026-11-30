@@ -1266,6 +1266,23 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires complete A54 telemetry and escalates known alerts from partial samples', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a54-telemetry', agent_id: 'A54', scope: SCOPE, workflow_stage: 2, evidence_source_ids: [], payload,
+    });
+    await expect(run({ failed_auth_events_24h: -1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { failed_auth_events_24h: null },
+    });
+    await expect(run({ failed_auth_events_24h: 25 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { automated_lockout_executed: false },
+    });
+    await expect(run({ failed_auth_events_24h: 24, cross_tenant_attempts_24h: 0, prompt_injection_events_24h: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', findings: [{ code: 'SECURITY_SAMPLE_BELOW_ESCALATION' }],
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
