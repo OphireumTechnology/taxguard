@@ -898,6 +898,30 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires an explicit zero critical diagnostic count for A35 QC readiness', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(14);
+    const run = (diagnostics: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a35-diagnostic-count', agent_id: 'A35', scope: SCOPE, workflow_stage: 14,
+      evidence_source_ids: [DOC_1], payload: {
+        second_level_review_signed: true, reconciliations_tied: true, citations_verified: true,
+        ...diagnostics,
+      },
+    });
+    for (const diagnostics of [{}, { critical_diagnostics: '0' }, { critical_diagnostics: -1 }, { critical_diagnostics: 0.5 }]) {
+      await expect(run(diagnostics)).resolves.toMatchObject({
+        status: 'REVIEW_REQUIRED',
+        structured_data: { critical_diagnostics: null, failed_checks: ['zero_critical_diagnostics'], qc_approved: false },
+      });
+    }
+    await expect(run({ critical_diagnostics: 1 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { critical_diagnostics: 1, qc_approved: false },
+    });
+    await expect(run({ critical_diagnostics: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { critical_diagnostics: 0, failed_checks: [], qc_approved: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

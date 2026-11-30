@@ -180,9 +180,11 @@ export function runA35QualityControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const reportedDiagnostics = intOr(payload.critical_diagnostics, -1);
+  const criticalDiagnostics = reportedDiagnostics >= 0 ? reportedDiagnostics : null;
   const checks = {
     second_level_review_signed: payload.second_level_review_signed === true,
-    zero_critical_diagnostics: intOr(payload.critical_diagnostics, 0) === 0,
+    zero_critical_diagnostics: criticalDiagnostics === 0,
     reconciliations_tied: payload.reconciliations_tied === true,
     citations_verified: payload.citations_verified === true,
   };
@@ -202,7 +204,7 @@ export function runA35QualityControl(
         recommended_human_action: 'CPA/EA completes formal QC sign-off in Quality Control Queue.',
       },
     ],
-    structured_data: { checks, failed_checks: failed, qc_approved: false },
+    structured_data: { checks, failed_checks: failed, critical_diagnostics: criticalDiagnostics, qc_approved: false },
   };
 }
 
