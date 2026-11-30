@@ -63,25 +63,42 @@ export function runA52Compliance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const selfReviews = intOr(payload.maker_checker_violations, 0);
-  const skippedGates = intOr(payload.skipped_stage_gates, 0);
-  const unreviewedDisclosures = intOr(payload.unreviewed_disclosures, 0);
-  const violations = selfReviews + skippedGates + unreviewedDisclosures;
+  const counts = {
+    maker_checker_violations: intOr(payload.maker_checker_violations, -1),
+    skipped_stage_gates: intOr(payload.skipped_stage_gates, -1),
+    unreviewed_disclosures: intOr(payload.unreviewed_disclosures, -1),
+  };
+  const values = Object.values(counts);
+  const hasDeviation = values.some(count => count > 0);
+  const incomplete = values.some(count => count < 0);
+  const total = values.reduce((sum, count) => sum + count, 0);
+  const violations = !incomplete && Number.isSafeInteger(total) ? total : null;
+  const status = hasDeviation ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY';
+  const summary = hasDeviation
+    ? 'The supplied workflow counts include policy deviations requiring compliance review.'
+    : incomplete
+      ? 'Supply all workflow policy counts before assessing the sample.'
+      : 'The supplied workflow counts report zero deviations in the three checked categories.';
 
   return {
-    status: violations > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Compliance policy check: ${violations} policy deviation(s) detected across tenant workflow records.`,
+    status,
+    summary,
     findings: [
       {
-        code: violations > 0 ? 'WORKFLOW_POLICY_DEVIATIONS' : 'WORKFLOW_POLICY_COMPLIANT_ADVISORY',
-        severity: violations > 0 ? 'CRITICAL' : 'INFO',
-        summary: `Maker-checker violations: ${selfReviews}, skipped stage gates: ${skippedGates}, unreviewed disclosures: ${unreviewedDisclosures}.`,
+        code: hasDeviation ? 'WORKFLOW_POLICY_DEVIATIONS' : incomplete ? 'WORKFLOW_POLICY_COUNTS_REQUIRED' : 'WORKFLOW_POLICY_SAMPLE_NO_REPORTED_DEVIATIONS',
+        severity: hasDeviation ? 'CRITICAL' : incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['Circular 230 §10.36 (Procedures to Ensure Compliance)'],
         recommended_human_action: 'Compliance officer investigates deviations and documents corrective governance actions.',
       },
     ],
-    structured_data: { violations, maker_checker_violations: selfReviews, skipped_stage_gates: skippedGates },
+    structured_data: {
+      violations,
+      maker_checker_violations: counts.maker_checker_violations < 0 ? null : counts.maker_checker_violations,
+      skipped_stage_gates: counts.skipped_stage_gates < 0 ? null : counts.skipped_stage_gates,
+      unreviewed_disclosures: counts.unreviewed_disclosures < 0 ? null : counts.unreviewed_disclosures,
+    },
     authority_citations: ['Circular 230 §10.36'],
   };
 }

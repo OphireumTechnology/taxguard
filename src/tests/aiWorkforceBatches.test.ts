@@ -1231,6 +1231,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires complete A52 counts and escalates known deviations in partial samples', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a52-workflow-policy-sample', agent_id: 'A52', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload,
+    });
+    await expect(run({ skipped_stage_gates: -1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { skipped_stage_gates: null, violations: null },
+    });
+    await expect(run({ unreviewed_disclosures: 1 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { unreviewed_disclosures: 1, violations: null },
+    });
+    await expect(run({ maker_checker_violations: 0, skipped_stage_gates: 0, unreviewed_disclosures: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { violations: 0 },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
