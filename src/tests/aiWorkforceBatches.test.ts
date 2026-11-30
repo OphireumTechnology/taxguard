@@ -1055,6 +1055,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('validates A43 draft fields and gives staff a recipient confirmation checklist', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (topic: string, items: unknown) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a43-communication-review', agent_id: 'A43', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload: { topic, requested_items: items },
+    });
+    await expect(run('Update\nSubject: Other', [])).rejects.toMatchObject({ code: 'COMMUNICATION_TOPIC_INVALID' });
+    await expect(run('Update', ['W-2', 5])).rejects.toMatchObject({ code: 'COMMUNICATION_REQUESTED_ITEMS_INVALID' });
+    await expect(run('Documents needed', [' W-2 '])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: {
+        draft_message: expect.stringContaining('secure Client Portal: W-2.'),
+        recipient_confirmation_checklist: expect.arrayContaining(['Confirm the intended recipient is authorized for this case.']),
+        outbound_sent: false, external_submission_allowed: false,
+      },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

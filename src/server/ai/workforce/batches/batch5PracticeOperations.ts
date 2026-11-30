@@ -22,11 +22,21 @@ export function runA43ClientCommunication(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const topic = typeof payload.topic === 'string' ? payload.topic.trim() : '';
-  const items = strArray(payload.requested_items);
   if (!topic) throw new WorkforceError('COMMUNICATION_TOPIC_REQUIRED', 400);
 
+  if (topic.length > 160 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(topic)) {
+    throw new WorkforceError('COMMUNICATION_TOPIC_INVALID', 400);
+  }
+  const requestedItems = payload.requested_items;
+  if (requestedItems !== undefined && (!Array.isArray(requestedItems) || requestedItems.length > 25 ||
+      requestedItems.some(item => typeof item !== 'string' || !item.trim() || item.trim().length > 160 ||
+        /[\p{Cc}\p{Zl}\p{Zp}]/u.test(item)))) {
+    throw new WorkforceError('COMMUNICATION_REQUESTED_ITEMS_INVALID', 400);
+  }
+  const items = strArray(requestedItems).map(item => item.trim());
+  const subject = `TaxGuard Case Update (${ctx.scope.tax_year}) — ${topic}`;
   const draftBody = [
-    `Subject: TaxGuard Case Update (${ctx.scope.tax_year}) — ${topic}`,
+    `Subject: ${subject}`,
     '',
     'Hello,',
     items.length
@@ -49,7 +59,13 @@ export function runA43ClientCommunication(
     ],
     structured_data: {
       topic,
+      draft_subject: subject,
       draft_message: draftBody,
+      recipient_confirmation_checklist: [
+        'Confirm the intended recipient is authorized for this case.',
+        'Verify the recipient address against the approved case contact record.',
+        'Review the draft for sensitive information before sending.',
+      ],
       outbound_sent: false,
       external_submission_allowed: false,
     },
