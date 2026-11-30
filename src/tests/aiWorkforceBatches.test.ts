@@ -1154,6 +1154,27 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires scoped evidence before proposing A48 reconciliation and keeps settled status for human confirmation', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(15);
+    const run = (paid: number, evidence: string[]) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a48-payment-reconciliation', agent_id: 'A48', scope: SCOPE, workflow_stage: 15,
+      evidence_source_ids: evidence, payload: { invoice_total_cents: 1200, payments_received_cents: paid },
+    });
+    await expect(run(1200, [])).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { reconciliation_state: 'SUPPORTING_RECORDS_REQUIRED' },
+    });
+    await expect(run(1200, [DOC_1])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { remaining_balance_cents: 0, settlement_verified: false },
+      findings: [{ evidence_source_ids: [DOC_1] }],
+    });
+    await expect(run(1300, [DOC_1])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { remaining_balance_cents: -100, reconciliation_state: 'OVERPAYMENT_CREDIT_REVIEW', refund_or_adjustment_posted: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

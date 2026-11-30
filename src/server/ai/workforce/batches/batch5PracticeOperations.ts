@@ -299,16 +299,17 @@ export function runA48PaymentReconciliation(
   const paymentsReceived = intOr(payload.payments_received_cents, -1);
   if (invoiceTotal < 0 || paymentsReceived < 0) throw new WorkforceError('PAYMENT_RECON_INVALID_AMOUNTS', 400);
   const balance = invoiceTotal - paymentsReceived;
-  const state = balance === 0 ? 'PAID_IN_FULL' : balance > 0 ? 'BALANCE_OPEN' : 'OVERPAYMENT_CREDIT_REVIEW';
+  const hasEvidence = ctx.evidence.length > 0;
+  const state = !hasEvidence ? 'SUPPORTING_RECORDS_REQUIRED' : balance === 0 ? 'PAID_IN_FULL' : balance > 0 ? 'BALANCE_OPEN' : 'OVERPAYMENT_CREDIT_REVIEW';
 
   return {
-    status: balance !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Payment match (${state}): invoice ${invoiceTotal} cents vs. payments ${paymentsReceived} cents (difference ${balance} cents).`,
+    status: hasEvidence ? 'REVIEW_REQUIRED' : 'EVIDENCE_REQUIRED',
+    summary: `Provisional reconciliation (${state}): invoice ${invoiceTotal} cents vs. payments ${paymentsReceived} cents (difference ${balance} cents).`,
     findings: [
       {
         code: `PAYMENT_STATUS_${state}`,
-        severity: balance < 0 ? 'HIGH' : 'INFO',
-        summary: `Invoice balance ${balance} cents (${state}). Accounting confirmation required before applying credits/refunds.`,
+        severity: balance < 0 ? 'HIGH' : hasEvidence ? 'INFO' : 'WARNING',
+        summary: `Invoice balance ${balance} cents (${state}). Accounting verifies invoice linkage and receipt settlement before posting.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accounting staff verifies receipt settlement and posts reconciliation.',
       },
@@ -318,6 +319,7 @@ export function runA48PaymentReconciliation(
       payments_received_cents: paymentsReceived,
       remaining_balance_cents: balance,
       reconciliation_state: state,
+      settlement_verified: false,
       refund_or_adjustment_posted: false,
     },
   };
