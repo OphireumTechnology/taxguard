@@ -391,7 +391,7 @@ export default function AdminPasswordResetPage() {
         });
       }
       void verificationRef.current.then(outcome => {
-        if (!mounted || completedRef.current) return;
+        if (!mounted || completedRef.current || submittingRef.current) return;
         if (outcome === 'ready' || parsed.hasExplicitError) scrubUrl();
         setState(outcome);
       });
@@ -461,13 +461,13 @@ export default function AdminPasswordResetPage() {
           !session.data?.session?.access_token || !user || user.error ||
           user.data?.user?.id !== marker.uid) {
         clearVerifiedRecoveryMarker();
-        result = { success: false, sessionExpired: true, error: 'Recovery authorization is no longer valid. Request a fresh recovery link.' };
+        result = { success: false, sessionExpired: true, terminationConfirmed: await confirmRecoveryTermination(authClient), error: 'Recovery authorization is no longer valid. Request a fresh recovery link after session clearance.' };
       } else {
         result = await submitAdminPasswordReset(authClient, password, confirm);
       }
     } catch {
       clearVerifiedRecoveryMarker();
-      result = { success: false, sessionExpired: true, error: 'The password update outcome could not be confirmed. Do not retry this link. Sign in or request a fresh recovery link.' };
+      result = { success: false, sessionExpired: true, terminationConfirmed: await confirmRecoveryTermination(authClient), error: 'The password update outcome could not be confirmed. Do not retry this link. Request a fresh recovery link after session clearance.' };
     } finally {
       submittingRef.current = false;
     }
