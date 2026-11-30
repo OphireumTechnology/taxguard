@@ -22,20 +22,35 @@ export function runA32Exception(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const items = Array.isArray(payload.exceptions) ? payload.exceptions : [];
+  const items = payload.exceptions === undefined ? [] : payload.exceptions;
+  if (!Array.isArray(items) || items.length > 100) {
+    throw new WorkforceError('A32_INVALID_EXCEPTIONS', 400);
+  }
+  const selectedSources = new Map(ctx.evidence.map(source => [source.source_id, source]));
   const routed: Json[] = [];
   let criticalCount = 0;
 
   for (const item of items) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new WorkforceError('A32_INVALID_EXCEPTIONS', 400);
+    }
     const rec = item as Record<string, unknown>;
-    const code = typeof rec.code === 'string' ? rec.code : 'UNSPECIFIED_EXCEPTION';
-    const sev = typeof rec.severity === 'string' ? rec.severity.toUpperCase() : 'WARNING';
+    const code = typeof rec.code === 'string' ? rec.code.trim() : 'UNSPECIFIED_EXCEPTION';
+    const sev = rec.severity === undefined ? 'WARNING'
+      : typeof rec.severity === 'string' ? rec.severity.trim().toUpperCase() : '';
+    if (!code || code.length > 120 || !['INFO', 'WARNING', 'HIGH', 'CRITICAL'].includes(sev)) {
+      throw new WorkforceError('A32_INVALID_EXCEPTIONS', 400);
+    }
+    const source = typeof rec.evidence_source_id === 'string' ? selectedSources.get(rec.evidence_source_id) : undefined;
+    if (rec.evidence_source_id !== undefined && !source) {
+      throw new WorkforceError('A32_INVALID_EXCEPTION_EVIDENCE', 400);
+    }
     if (sev === 'CRITICAL' || sev === 'HIGH') criticalCount++;
     routed.push({
       code,
       severity: sev,
       routed_to_role: sev === 'CRITICAL' ? 'CPA_EA' : 'REVIEWER',
+      ...(source ? { evidence_source_id: source.source_id, document_version: source.document_version } : {}),
       auto_resolved: false,
     });
   }
