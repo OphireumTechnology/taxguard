@@ -248,10 +248,12 @@ export function runA37FilingReadiness(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const reportedDiagnostics = intOr(payload.blocking_diagnostics, -1);
+  const blockingDiagnostics = reportedDiagnostics >= 0 ? reportedDiagnostics : null;
   const checks = {
     form_8879_signed: payload.form_8879_signed === true,
     cpa_release_recorded: payload.cpa_release_recorded === true,
-    zero_blocking_diagnostics: intOr(payload.blocking_diagnostics, 0) === 0,
+    zero_blocking_diagnostics: blockingDiagnostics === 0,
     filing_authorization_confirmed: payload.filing_authorization_confirmed === true,
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
@@ -270,7 +272,7 @@ export function runA37FilingReadiness(
         recommended_human_action: 'Authorized human filer reviews final authorization queue.',
       },
     ],
-    structured_data: { checks, unmet_gates: missing, filing_transmitted: false },
+    structured_data: { checks, unmet_gates: missing, blocking_diagnostics: blockingDiagnostics, filing_transmitted: false },
   };
 }
 

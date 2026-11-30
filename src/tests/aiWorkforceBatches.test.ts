@@ -945,6 +945,32 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires a confirmed zero blocking diagnostics before A37 reports filing readiness', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(16);
+    const run = (diagnostics: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a37-blocking-diagnostics', agent_id: 'A37', scope: SCOPE, workflow_stage: 16,
+      evidence_source_ids: [DOC_1],
+      payload: {
+        form_8879_signed: true, cpa_release_recorded: true, filing_authorization_confirmed: true,
+        ...diagnostics,
+      },
+    });
+
+    for (const input of [{}, { blocking_diagnostics: '0' }, { blocking_diagnostics: -1 }, { blocking_diagnostics: 0.5 }]) {
+      await expect(run(input)).resolves.toMatchObject({
+        status: 'REVIEW_REQUIRED',
+        structured_data: { blocking_diagnostics: null, unmet_gates: ['zero_blocking_diagnostics'], filing_transmitted: false },
+      });
+    }
+    await expect(run({ blocking_diagnostics: 1 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { blocking_diagnostics: 1, filing_transmitted: false },
+    });
+    await expect(run({ blocking_diagnostics: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { blocking_diagnostics: 0, unmet_gates: [], filing_transmitted: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
