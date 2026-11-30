@@ -142,11 +142,16 @@ export function runA34ReviewerSupport(
 ): WorkforceDomainHandlerResult {
   const openQuestions = strArray(payload.review_questions);
   const workpapersComplete = payload.workpapers_complete === true;
-  const unresolvedDiagnostics = intOr(payload.unresolved_diagnostics, 0);
+  const reportedDiagnostics = intOr(payload.unresolved_diagnostics, -1);
+  const unresolvedDiagnostics = reportedDiagnostics >= 0 ? reportedDiagnostics : null;
 
   const generatedQuestions: string[] = [...openQuestions];
   if (!workpapersComplete) generatedQuestions.push('Confirm all supporting workpapers are linked to verified source documents.');
-  if (unresolvedDiagnostics > 0) generatedQuestions.push(`Resolve ${unresolvedDiagnostics} open return diagnostic(s) before final QC.`);
+  if (unresolvedDiagnostics === null) {
+    generatedQuestions.push('Confirm the unresolved return diagnostic count before final QC.');
+  } else if (unresolvedDiagnostics > 0) {
+    generatedQuestions.push(`Resolve ${unresolvedDiagnostics} open return diagnostic(s) before final QC.`);
+  }
   if (ctx.evidence.length === 0) generatedQuestions.push('Attach at least one clean verified evidence record to this review.');
 
   return {
@@ -155,7 +160,7 @@ export function runA34ReviewerSupport(
     findings: [
       {
         code: generatedQuestions.length ? 'REVIEW_QUESTIONS_IDENTIFIED' : 'REVIEW_SUPPORT_COMPLETE',
-        severity: unresolvedDiagnostics > 0 ? 'HIGH' : 'INFO',
+        severity: unresolvedDiagnostics === null ? 'WARNING' : unresolvedDiagnostics > 0 ? 'HIGH' : 'INFO',
         summary: generatedQuestions.join(' ') || 'No additional review questions identified.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Independent reviewer (distinct from preparer) must complete Stage 13/14 attestation.',

@@ -883,6 +883,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     await expect(run('urgent')).rejects.toMatchObject({ code: 'A32_INVALID_EXCEPTIONS' });
   });
 
+  it('requires A34 reviewers to confirm an unknown diagnostic count', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(12);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a34-diagnostic-count', agent_id: 'A34', scope: SCOPE, workflow_stage: 12,
+      evidence_source_ids: [DOC_1], payload: { workpapers_complete: true, ...payload },
+    });
+    await expect(run({})).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { unresolved_diagnostics: null, workflow_advanced: false },
+    });
+    await expect(run({ unresolved_diagnostics: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { unresolved_diagnostics: 0, workflow_advanced: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
