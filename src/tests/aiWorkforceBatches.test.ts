@@ -1015,6 +1015,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires A41 reviewers to confirm a stated deadline instead of calculating one from the notice code', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(18);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a41-notice-deadline', agent_id: 'A41', scope: SCOPE, workflow_stage: 18,
+      evidence_source_ids: [DOC_1], payload: { notice_code: 'CP2000', notice_date: '2026-04-01', ...payload },
+    });
+    await expect(run({ notice_date: '2026-02-30' })).rejects.toMatchObject({ code: 'TAX_NOTICE_INVALID_INPUT' });
+    await expect(run({ notice_response_due_date: '2026-03-31' })).rejects.toMatchObject({ code: 'TAX_NOTICE_INVALID_INPUT' });
+    await expect(run({})).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { response_window_days: null, calculated_due_date: null, notice_response_due_date: null },
+    });
+    await expect(run({ notice_response_due_date: '2026-05-18' })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { notice_response_due_date: '2026-05-18', calculated_due_date: null },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

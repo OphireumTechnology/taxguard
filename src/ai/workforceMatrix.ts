@@ -534,9 +534,9 @@ const ROW_SPECS: Readonly<Record<AgentId, RowSpec>> = Object.freeze({
   },
   A41: {
     batchId: 'BATCH_4_REVIEW_RELEASE', stages: 'Stage 18',
-    surface: 'IRS/state notice classification & statutory response deadline calculation (Case Workflow)',
+    surface: 'IRS/state notice classification & response deadline review (Case Workflow)',
     fnName: 'runA41TaxNotice', sourcePath: B4,
-    inputsToolsAudience: 'Inputs: scope, notice_code, notice_date | Tools: workflow.read, tax_authority.search | Audience: CPA_EA',
+    inputsToolsAudience: 'Inputs: scope, notice_code, notice_date, notice_response_due_date | Tools: workflow.read, tax_authority.search | Audience: CPA_EA',
     integration: CASE_API,
     reviewerDecisions: 'CPA_EA | ACKNOWLEDGE, ESCALATE, RETURN_FOR_CORRECTION',
     tests: 'src/tests/aiWorkforceBatches.test.ts',

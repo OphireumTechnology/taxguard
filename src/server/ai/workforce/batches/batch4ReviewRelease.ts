@@ -379,32 +379,40 @@ export function runA40RejectionResolution(
   };
 }
 
-/** A41: Tax Notice Agent — classifies IRS/state notices (CP2000, CP14, LTR) and calculates response window for CPA/EA. */
+/** A41: Tax Notice Agent — classifies IRS/state notices (CP2000, CP14, LTR) and records a supplied response deadline for CPA/EA review. */
 export function runA41TaxNotice(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const noticeCode = typeof payload.notice_code === 'string' ? payload.notice_code.trim().toUpperCase() : '';
   const noticeDate = typeof payload.notice_date === 'string' ? payload.notice_date : '';
-  if (!noticeCode || !noticeDate || Number.isNaN(Date.parse(noticeDate))) {
+  const statedDeadline = payload.notice_response_due_date;
+  const isCalendarDate = (value: unknown): value is string => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+  };
+  if (!/^[A-Z0-9][A-Z0-9-]{0,31}$/.test(noticeCode) || !isCalendarDate(noticeDate) ||
+      (statedDeadline !== undefined && (!isCalendarDate(statedDeadline) || statedDeadline < noticeDate))) {
     throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400);
   }
-  const responseDays = noticeCode.startsWith('CP2000') ? 30 : noticeCode.startsWith('CP3219') ? 90 : 30;
-  const dueDate = new Date(Date.parse(noticeDate) + responseDays * 86_400_000).toISOString().slice(0, 10);
+  const dueDate = statedDeadline ?? null;
 
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Classified government notice ${noticeCode} (dated ${noticeDate}): statutory response window ${responseDays} days (target ${dueDate}). Routed to CPA/EA.`,
+    summary: `Government notice ${noticeCode} dated ${noticeDate} requires CPA/EA review.`,
     findings: [
       {
         code: 'GOVERNMENT_NOTICE_CLASSIFIED',
         severity: noticeCode.startsWith('CP3219') ? 'CRITICAL' : 'HIGH',
-        summary: `Notice ${noticeCode} requires CPA/EA review before response due date ${dueDate}.`,
+        summary: dueDate
+          ? `Verify the supplied response deadline ${dueDate} against the original notice.`
+          : `Confirm the response deadline directly from notice ${noticeCode}.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'CPA/EA must verify notice authenticity, Power of Attorney (Form 2848), and draft formal response.',
       },
     ],
-    structured_data: { notice_code: noticeCode, notice_date: noticeDate, response_window_days: responseDays, calculated_due_date: dueDate },
+    structured_data: { notice_code: noticeCode, notice_date: noticeDate, response_window_days: null, calculated_due_date: null, notice_response_due_date: dueDate },
   };
 }
 
@@ -542,7 +550,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Notice Agent', workflow_stages: [18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'notice_code', 'notice_date'], authorized_tools: ['workflow.read', 'tax_authority.search'],
+    authorized_inputs: ['scope', 'notice_code', 'notice_date', 'notice_response_due_date'], authorized_tools: ['workflow.read', 'tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA41TaxNotice',
     handler: runA41TaxNotice,
