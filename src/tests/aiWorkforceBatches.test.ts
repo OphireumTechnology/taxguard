@@ -1318,6 +1318,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('matches A57 claims to authorized case evidence and leaves substance to the reviewer', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (claims: unknown[]) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a57-evidence-references', agent_id: 'A57', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [DOC_1], payload: { claims },
+    });
+    await expect(run([])).resolves.toMatchObject({ status: 'EVIDENCE_REQUIRED' });
+    await expect(run([null, { evidence_source_ids: [DOC_1, 'unresolved'] }, { authority_citations: ['Unverified reference'] }])).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED',
+      structured_data: { supported_count: 0, unsupported_claims: [
+        { reason: 'INVALID_CLAIM' }, { reason: 'EVIDENCE_REFERENCE_NOT_IN_AUTHORIZED_SET' }, { reason: 'AUTHORITY_CITATION_UNVERIFIED' },
+      ] },
+    });
+    await expect(run([{ evidence_source_ids: [DOC_1] }])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { supported_count: 1, claim_substance_verified: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

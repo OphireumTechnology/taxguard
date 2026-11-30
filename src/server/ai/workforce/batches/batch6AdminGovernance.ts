@@ -255,37 +255,46 @@ export function runA57HallucinationVerification(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const claims = Array.isArray(payload.claims) ? payload.claims : [];
+  const authorizedIds = new Set(ctx.evidence.map(evidence => evidence.source_id));
   const unsupported: Json[] = [];
   let supportedCount = 0;
 
-  for (const claim of claims) {
-    if (!claim || typeof claim !== 'object') continue;
-    const c = claim as Record<string, unknown>;
-    const claimId = typeof c.claim_id === 'string' ? c.claim_id : 'unknown';
-    const evIds = strArray(c.evidence_source_ids);
-    const citations = strArray(c.authority_citations);
-    if (evIds.length === 0 && citations.length === 0) {
-      unsupported.push({ claim_id: claimId, reason: 'NO_EVIDENCE_OR_AUTHORITY_CITATION' });
+  for (const [index, claim] of claims.entries()) {
+    if (!claim || typeof claim !== 'object' || Array.isArray(claim)) {
+      unsupported.push({ claim_index: index, reason: 'INVALID_CLAIM' });
+      continue;
+    }
+    const record = claim as Record<string, unknown>;
+    const references = record.evidence_source_ids;
+    const claimId = typeof record.claim_id === 'string' ? record.claim_id : null;
+    if (!Array.isArray(references) || references.length === 0) {
+      const reason = strArray(record.authority_citations).length > 0
+        ? 'AUTHORITY_CITATION_UNVERIFIED'
+        : 'SCOPED_EVIDENCE_REFERENCE_REQUIRED';
+      unsupported.push({ claim_index: index, claim_id: claimId, reason });
+    } else if (references.some(id => typeof id !== 'string' || !authorizedIds.has(id))) {
+      unsupported.push({ claim_index: index, claim_id: claimId, reason: 'EVIDENCE_REFERENCE_NOT_IN_AUTHORIZED_SET' });
     } else {
       supportedCount++;
     }
   }
+  const needsEvidence = claims.length === 0 || unsupported.length > 0;
 
   return {
-    status: unsupported.length > 0 ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: `Verification challenge inspected ${claims.length} AI claim(s): ${supportedCount} backed by evidence/authority, ${unsupported.length} unsupported claim(s) flagged.`,
+    status: needsEvidence ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary: claims.length === 0
+      ? 'Supply claims and their evidence references for verification.'
+      : `${supportedCount} of ${claims.length} claims reference authorized evidence. A reviewer must verify that the evidence supports each conclusion.`,
     findings: [
       {
-        code: unsupported.length > 0 ? 'UNSUPPORTED_AI_CLAIMS_FLAGGED' : 'AI_CLAIMS_GROUNDED_ADVISORY',
-        severity: unsupported.length > 0 ? 'HIGH' : 'INFO',
-        summary: unsupported.length > 0
-          ? `Flagged ${unsupported.length} unsupported conclusion(s) lacking evidence or primary authority.`
-          : `All ${supportedCount} claim(s) reference evidence or primary authority.`,
+        code: claims.length === 0 ? 'AI_CLAIMS_REQUIRED' : needsEvidence ? 'UNSUPPORTED_AI_CLAIMS_FLAGGED' : 'AI_CLAIM_REFERENCES_MATCHED',
+        severity: needsEvidence ? 'HIGH' : 'INFO',
+        summary: needsEvidence ? 'Claims with missing or unresolved evidence references require follow-up.' : 'Authorized references matched. Claim substance requires human review.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Human reviewer must reject or substantiate every flagged claim before use.',
       },
     ],
-    structured_data: { supported_count: supportedCount, unsupported_claims: unsupported },
+    structured_data: { supported_count: supportedCount, unsupported_claims: unsupported, claim_substance_verified: false },
   };
 }
 
