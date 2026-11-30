@@ -1093,6 +1093,26 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('validates A45 assignments and dates and produces a stable proposal deduplication key', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a45-task-proposal', agent_id: 'A45', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload: { task_title: 'Verify workpaper', due_date: '2026-12-01', ...payload },
+    });
+    await expect(run({ due_date: '2026-02-30' })).rejects.toMatchObject({ code: 'TASK_DUE_DATE_INVALID' });
+    await expect(run({ assignee_role: 'client' })).rejects.toMatchObject({ code: 'TASK_ASSIGNEE_ROLE_INVALID' });
+    const original = await run({});
+    const key = original.structured_data.proposal_deduplication_key;
+    expect(key).toMatch(/^[a-f0-9]{64}$/);
+    await expect(run({ task_title: ' verify   workpaper ', assignee_role: 'accountant' })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { proposal_deduplication_key: key, task_persisted_authoritatively: false },
+    });
+    const rescheduled = await run({ due_date: '2026-12-02' });
+    expect(rescheduled.structured_data.proposal_deduplication_key).not.toBe(key);
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

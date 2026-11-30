@@ -1,4 +1,5 @@
 import type { Json } from '../../../../ai/types';
+import { sha256Json } from '../authority';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -133,9 +134,30 @@ export function runA45TaskProposal(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const title = typeof payload.task_title === 'string' ? payload.task_title.trim() : '';
-  const dueDate = typeof payload.due_date === 'string' ? payload.due_date : null;
-  const assigneeRole = typeof payload.assignee_role === 'string' ? payload.assignee_role : 'accountant';
+  const dueDate = payload.due_date ?? null;
+  const assigneeRole = payload.assignee_role === undefined ? 'accountant' : payload.assignee_role;
   if (title.length < 3) throw new WorkforceError('TASK_TITLE_REQUIRED', 400);
+  if (title.length > 160 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(title)) throw new WorkforceError('TASK_TITLE_INVALID', 400);
+  if (dueDate !== null) {
+    if (typeof dueDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      throw new WorkforceError('TASK_DUE_DATE_INVALID', 400);
+    }
+    const timestamp = Date.parse(dueDate);
+    if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== dueDate) {
+      throw new WorkforceError('TASK_DUE_DATE_INVALID', 400);
+    }
+  }
+  if (typeof assigneeRole !== 'string' || !OPS_ROLES.some(role => role === assigneeRole)) {
+    throw new WorkforceError('TASK_ASSIGNEE_ROLE_INVALID', 400);
+  }
+  const proposalKey = sha256Json({
+    agent_id: 'A45',
+    scope: ctx.scope,
+    workflow_stage: ctx.workflow_stage,
+    title: title.replace(/\s+/g, ' ').toLowerCase(),
+    assignee_role: assigneeRole,
+    due_date: dueDate,
+  });
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -153,6 +175,7 @@ export function runA45TaskProposal(
       task_title: title,
       assignee_role: assigneeRole,
       due_date: dueDate,
+      proposal_deduplication_key: proposalKey,
       task_persisted_authoritatively: false,
     },
   };
