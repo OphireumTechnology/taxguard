@@ -77,9 +77,33 @@ export function runA44Appointment(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const preferredSlots = strArray(payload.preferred_slots_iso);
-  const purpose = typeof payload.meeting_purpose === 'string' ? payload.meeting_purpose.trim() : 'Tax Review Consultation';
-  if (preferredSlots.length === 0) throw new WorkforceError('APPOINTMENT_SLOTS_REQUIRED', 400);
+  const requestedSlots = payload.preferred_slots_iso;
+  if (requestedSlots === undefined || (Array.isArray(requestedSlots) && requestedSlots.length === 0)) {
+    throw new WorkforceError('APPOINTMENT_SLOTS_REQUIRED', 400);
+  }
+  if (!Array.isArray(requestedSlots) || requestedSlots.length > 50) {
+    throw new WorkforceError('APPOINTMENT_SLOTS_INVALID', 400);
+  }
+  const slotTimes = new Set<number>();
+  for (const slot of requestedSlots) {
+    const match = typeof slot === 'string'
+      ? /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(slot)
+      : null;
+    if (!match || match[0] !== slot) throw new WorkforceError('APPOINTMENT_SLOTS_INVALID', 400);
+    const date = new Date(`${match[1]}T00:00:00Z`);
+    const timestamp = Date.parse(slot);
+    if (!Number.isFinite(timestamp) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== match[1]) {
+      throw new WorkforceError('APPOINTMENT_SLOTS_INVALID', 400);
+    }
+    slotTimes.add(timestamp);
+  }
+  const preferredSlots = [...slotTimes].sort((a, b) => a - b).map(timestamp => new Date(timestamp).toISOString());
+  const purpose = payload.meeting_purpose === undefined
+    ? 'Tax Review Consultation'
+    : typeof payload.meeting_purpose === 'string' ? payload.meeting_purpose.trim() : '';
+  if (!purpose || purpose.length > 160 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(purpose)) {
+    throw new WorkforceError('APPOINTMENT_PURPOSE_INVALID', 400);
+  }
 
   return {
     status: 'REVIEW_REQUIRED',

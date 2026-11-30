@@ -1074,6 +1074,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('validates A44 slot instants and consolidates equivalent time zones before staff review', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (slots: unknown) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a44-appointment-options', agent_id: 'A44', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload: { preferred_slots_iso: slots },
+    });
+    for (const slot of ['2026-02-30T14:00:00Z', '2026-05-01T14:00:00', 123]) {
+      await expect(run(['2026-05-01T14:00:00Z', slot])).rejects.toMatchObject({ code: 'APPOINTMENT_SLOTS_INVALID' });
+    }
+    await expect(run(['2026-05-01T15:00:00Z', '2026-05-01T10:00:00-04:00', '2026-05-01T14:00:00Z'])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: {
+        candidate_slots: ['2026-05-01T14:00:00.000Z', '2026-05-01T15:00:00.000Z'],
+        calendar_booked: false,
+      },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
