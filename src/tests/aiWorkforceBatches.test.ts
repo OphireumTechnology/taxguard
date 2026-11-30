@@ -1213,6 +1213,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('distinguishes missing A51 audit counts from a sample with no reported gaps', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a51-audit-sample', agent_id: 'A51', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload,
+    });
+    await expect(run({})).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { total_events: null, missing_correlation: null },
+    });
+    await expect(run({ audit_event_count: 2, events_missing_correlation: 3 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', findings: [{ code: 'AUDIT_TRAIL_COUNTS_INCONSISTENT' }],
+    });
+    await expect(run({ audit_event_count: 2, events_missing_correlation: 0, unlinked_decision_count: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', findings: [{ code: 'AUDIT_TRAIL_SAMPLE_NO_REPORTED_GAPS' }],
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

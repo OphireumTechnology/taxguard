@@ -20,26 +20,41 @@ export function runA51AuditTrail(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const totalEvents = intOr(payload.audit_event_count, 0);
-  const missingCorrelation = intOr(payload.events_missing_correlation, 0);
-  const unlinkedDecisions = intOr(payload.unlinked_decision_count, 0);
-  const anomalies = missingCorrelation + unlinkedDecisions;
+  const counts = {
+    total_events: intOr(payload.audit_event_count, -1),
+    missing_correlation: intOr(payload.events_missing_correlation, -1),
+    unlinked_decisions: intOr(payload.unlinked_decision_count, -1),
+  };
+  const incomplete = Object.values(counts).some(count => count < 0) || counts.total_events === 0;
+  const inconsistent = counts.total_events >= 0 && counts.missing_correlation > counts.total_events;
+  const anomalies = counts.missing_correlation > 0 || counts.unlinked_decisions > 0;
+  const status = inconsistent || anomalies ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY';
+  const summary = inconsistent
+    ? 'The reported count of events missing correlation exceeds the total. Verify the audit sample.'
+    : anomalies
+      ? 'The supplied audit counts indicate issues requiring compliance review.'
+      : incomplete
+        ? 'Supply a non-empty audit sample and all integrity counts for assessment.'
+        : 'The supplied audit sample reports zero missing correlations and unlinked decisions.';
 
   return {
-    status: anomalies > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Audit trail inspection over ${totalEvents} event(s): ${anomalies} integrity anomaly(ies) detected.`,
+    status,
+    summary,
     findings: [
       {
-        code: anomalies > 0 ? 'AUDIT_TRAIL_INTEGRITY_ANOMALY' : 'AUDIT_TRAIL_CONTINUOUS',
-        severity: anomalies > 0 ? 'HIGH' : 'INFO',
-        summary: anomalies > 0
-          ? `Missing correlation IDs: ${missingCorrelation}; unlinked decisions: ${unlinkedDecisions}.`
-          : `All ${totalEvents} tenant audit events are correlated and linked.`,
+        code: inconsistent ? 'AUDIT_TRAIL_COUNTS_INCONSISTENT' : anomalies ? 'AUDIT_TRAIL_INTEGRITY_ANOMALY'
+          : incomplete ? 'AUDIT_TRAIL_SAMPLE_REQUIRED' : 'AUDIT_TRAIL_SAMPLE_NO_REPORTED_GAPS',
+        severity: status === 'REVIEW_REQUIRED' ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Compliance officer reviews audit log continuity; historical audit rows are never rewritten.',
       },
     ],
-    structured_data: { total_events: totalEvents, missing_correlation: missingCorrelation, unlinked_decisions: unlinkedDecisions },
+    structured_data: {
+      total_events: counts.total_events >= 0 ? counts.total_events : null,
+      missing_correlation: counts.missing_correlation >= 0 ? counts.missing_correlation : null,
+      unlinked_decisions: counts.unlinked_decisions >= 0 ? counts.unlinked_decisions : null,
+    },
   };
 }
 
