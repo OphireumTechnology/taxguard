@@ -993,6 +993,28 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(reordered.structured_data.manifest_sha256).toBe(pinned.structured_data.manifest_sha256);
   });
 
+  it('validates A40 rejection codes and routes unmapped rules to manual verification', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(17);
+    const run = (code: unknown) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a40-rejection-code', agent_id: 'A40', scope: SCOPE, workflow_stage: 17,
+      evidence_source_ids: [DOC_1], payload: { rejection_code: code },
+    });
+    await expect(run(' ')).rejects.toMatchObject({ code: 'REJECTION_CODE_REQUIRED' });
+    await expect(run(123)).rejects.toMatchObject({ code: 'REJECTION_CODE_INVALID' });
+    await expect(run('IND 031 04')).rejects.toMatchObject({ code: 'REJECTION_CODE_INVALID' });
+    await expect(run('A'.repeat(65))).rejects.toMatchObject({ code: 'REJECTION_CODE_INVALID' });
+    await expect(run(' ind-031-04 ')).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { rejection_code: 'IND-031-04', diagnosis_category: 'PRIOR_YEAR_AGI_MISMATCH', return_modified: false },
+    });
+    await expect(run('ST.RULE_42')).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      summary: 'Rejection ST.RULE_42 requires manual rule verification.',
+      structured_data: { diagnosis_category: 'UNMAPPED_MEF_RULE', return_modified: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

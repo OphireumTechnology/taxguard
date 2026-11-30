@@ -341,22 +341,31 @@ export function runA40RejectionResolution(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const rejectionCode = typeof payload.rejection_code === 'string' ? payload.rejection_code.trim().toUpperCase() : '';
-  if (!rejectionCode) throw new WorkforceError('REJECTION_CODE_REQUIRED', 400);
+  const rawCode = payload.rejection_code;
+  if (rawCode === undefined || (typeof rawCode === 'string' && !rawCode.trim())) {
+    throw new WorkforceError('REJECTION_CODE_REQUIRED', 400);
+  }
+  if (typeof rawCode !== 'string' || !/^[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*$/.test(rawCode.trim()) || rawCode.trim().length > 64) {
+    throw new WorkforceError('REJECTION_CODE_INVALID', 400);
+  }
+  const rejectionCode = rawCode.trim().toUpperCase();
 
   const catalog: Record<string, { category: string; remediation: string }> = {
     'IND-031-04': { category: 'PRIOR_YEAR_AGI_MISMATCH', remediation: 'Verify prior-year Form 1040 Line 11 AGI or IRS IP PIN with taxpayer.' },
     'R0000-500-01': { category: 'PRIMARY_SSN_NAME_MISMATCH', remediation: 'Verify primary taxpayer last name against Social Security card.' },
     'F8962-070': { category: 'MISSING_FORM_8962', remediation: 'Obtain Form 1095-A from taxpayer and complete Form 8962 reconciliation.' },
   };
-  const match = catalog[rejectionCode] ?? {
+  const mapped = Object.hasOwn(catalog, rejectionCode);
+  const match = mapped ? catalog[rejectionCode] : {
     category: 'UNMAPPED_MEF_RULE',
     remediation: 'Inspect official IRS/state MeF business rule specification and verify affected return fields manually.',
   };
 
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Diagnosed rejection ${rejectionCode} (${match.category}). Proposed remediation ready for preparer; return not altered.`,
+    summary: mapped
+      ? `Rejection ${rejectionCode} matches ${match.category}. Proposed remediation requires preparer review.`
+      : `Rejection ${rejectionCode} requires manual rule verification.`,
     findings: [
       {
         code: `REJECTION_${match.category}`,
