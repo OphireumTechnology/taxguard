@@ -366,25 +366,41 @@ export function runA50Renewal(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const nextYear = ctx.scope.tax_year + 1;
-  const carryovers = strArray(payload.carryover_items);
-  const recurringDocs = strArray(payload.prior_year_document_types);
+  const readChecklist = (field: 'carryover_items' | 'prior_year_document_types'): string[] | null => {
+    const entries = payload[field];
+    if (entries === undefined) return null;
+    if (!Array.isArray(entries) || entries.length > 50 || entries.some(entry =>
+      typeof entry !== 'string' || !entry.trim() || entry.trim().length > 160 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(entry))) {
+      throw new WorkforceError('RENEWAL_CHECKLIST_INVALID', 400, { field });
+    }
+    return [...new Set(entries.map(entry => entry.trim()))];
+  };
+  const carryovers = readChecklist('carryover_items');
+  const recurringDocs = readChecklist('prior_year_document_types');
+  const missingInputs = [
+    ...(carryovers === null ? ['carryover_items'] : []),
+    ...(recurringDocs === null ? ['prior_year_document_types'] : []),
+  ];
 
   return {
-    status: 'ADVISORY',
-    summary: `Prepared TY ${nextYear} engagement renewal checklist (${carryovers.length} carryover item(s), ${recurringDocs.length} recurring document expectation(s)).`,
+    status: missingInputs.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary: missingInputs.length
+      ? `Confirm ${missingInputs.join(', ')} before reviewing the TY ${nextYear} renewal checklist.`
+      : `Prepared TY ${nextYear} renewal checklist for staff review.`,
     findings: [
       {
-        code: 'RENEWAL_ROLLOVER_PREPARED',
-        severity: 'INFO',
-        summary: `Rollover draft prepared for tax year ${nextYear}; no engagement created until staff approves.`,
+        code: missingInputs.length ? 'RENEWAL_CHECKLIST_INPUTS_REQUIRED' : 'RENEWAL_ROLLOVER_PREPARED',
+        severity: missingInputs.length ? 'WARNING' : 'INFO',
+        summary: 'Staff verifies the prior engagement, confirmed carryovers, and next-year service needs.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Staff reviews carryover items and initiates next-year engagement letter manually.',
+        recommended_human_action: 'Staff reviews the checklist before initiating the next-year engagement letter.',
       },
     ],
     structured_data: {
       next_tax_year: nextYear,
-      carryover_items: carryovers,
-      recurring_document_checklist: recurringDocs,
+      carryover_items: carryovers ?? [],
+      missing_checklist_inputs: missingInputs,
+      recurring_document_checklist: recurringDocs ?? [],
       renewal_engagement_created: false,
     },
   };

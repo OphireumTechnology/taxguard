@@ -1195,6 +1195,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('distinguishes missing A50 renewal inputs from confirmed empty lists', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(18);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'a50-renewal-checklist', agent_id: 'A50', scope: SCOPE, workflow_stage: 18,
+      evidence_source_ids: [], payload,
+    });
+    await expect(run({ carryover_items: [] })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED',
+      structured_data: { missing_checklist_inputs: ['prior_year_document_types'] },
+    });
+    await expect(run({ carryover_items: ['Loss carryover', 7] })).rejects.toMatchObject({ code: 'RENEWAL_CHECKLIST_INVALID' });
+    await expect(run({ carryover_items: [], prior_year_document_types: ['W-2', ' W-2 '] })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { carryover_items: [], recurring_document_checklist: ['W-2'], renewal_engagement_created: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
