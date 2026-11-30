@@ -602,7 +602,7 @@ const ROW_SPECS: Readonly<Record<AgentId, RowSpec>> = Object.freeze({
     batchId: 'BATCH_5_PRACTICE_OPERATIONS', stages: 'Stages 2, 15, 18',
     surface: 'Draft fee/invoice summary without issuing invoices or charging payments (Billing)',
     fnName: 'runA47Billing', sourcePath: B5,
-    inputsToolsAudience: 'Inputs: scope, line_items (integer cents) | Tools: billing.read | Audience: OPERATIONS_STAFF',
+    inputsToolsAudience: 'Inputs: scope, line_items (integer cents), expected_subtotal_cents | Tools: billing.read | Audience: OPERATIONS_STAFF',
     integration: CASE_API,
     reviewerDecisions: 'REVIEWER (Authorized staff gate OV-04/OV-10) | APPROVE_PROPOSAL, REJECT_PROPOSAL, RETURN_FOR_CORRECTION',
     tests: 'src/tests/aiWorkforceBatches.test.ts',

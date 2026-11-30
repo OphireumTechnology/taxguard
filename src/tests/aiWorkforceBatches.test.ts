@@ -1132,6 +1132,28 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('flags A47 subtotal discrepancies and rejects unsafe integer totals', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(15);
+    const run = (amounts: number[], expectedSubtotal?: number) => h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'a47-invoice-draft', agent_id: 'A47', scope: SCOPE, workflow_stage: 15,
+      evidence_source_ids: [], payload: {
+        line_items: amounts.map(amount => ({ description: 'Service fee', amount_cents: amount })),
+        ...(expectedSubtotal === undefined ? {} : { expected_subtotal_cents: expectedSubtotal }),
+      },
+    });
+    await expect(run([Number.MAX_SAFE_INTEGER, 1])).rejects.toMatchObject({ code: 'BILLING_SUBTOTAL_OUT_OF_RANGE' });
+    await expect(run([1200], -1)).rejects.toMatchObject({ code: 'BILLING_EXPECTED_SUBTOTAL_INVALID' });
+    await expect(run([1200, 300], 1400)).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      findings: [{ code: 'INVOICE_DRAFT_SUBTOTAL_DISCREPANCY' }],
+      structured_data: { subtotal_cents: 1500, subtotal_variance_cents: 100, invoice_issued: false, payment_charged: false },
+    });
+    await expect(run([1200], 1200)).resolves.toMatchObject({
+      findings: [{ code: 'INVOICE_DRAFT_PREPARED' }], structured_data: { subtotal_variance_cents: 0 },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

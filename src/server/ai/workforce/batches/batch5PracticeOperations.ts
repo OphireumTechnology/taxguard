@@ -252,17 +252,27 @@ export function runA47Billing(
     const amountCents = intOr(rec.amount_cents, -1);
     if (!desc || amountCents < 0) throw new WorkforceError('BILLING_INVALID_LINE_ITEM', 400);
     subtotalCents += amountCents;
+    if (!Number.isSafeInteger(subtotalCents)) throw new WorkforceError('BILLING_SUBTOTAL_OUT_OF_RANGE', 400);
     normalized.push({ description: desc, amount_cents: amountCents });
   }
+
+  const expectedSubtotal = payload.expected_subtotal_cents === undefined ? null : intOr(payload.expected_subtotal_cents, -1);
+  if (expectedSubtotal !== null && expectedSubtotal < 0) {
+    throw new WorkforceError('BILLING_EXPECTED_SUBTOTAL_INVALID', 400);
+  }
+  const variance = expectedSubtotal === null ? null : subtotalCents - expectedSubtotal;
+  const discrepancy = variance !== null && variance !== 0;
 
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Drafted billing summary of ${subtotalCents} cents across ${normalized.length} line item(s). Invoice issuance and payment collection remain blocked behind authorized staff approval.`,
     findings: [
       {
-        code: 'INVOICE_DRAFT_PREPARED',
-        severity: 'INFO',
-        summary: `Draft invoice total ${subtotalCents} cents prepared; no charge or external payment triggered (OV-10).`,
+        code: discrepancy ? 'INVOICE_DRAFT_SUBTOTAL_DISCREPANCY' : 'INVOICE_DRAFT_PREPARED',
+        severity: discrepancy ? 'WARNING' : 'INFO',
+        summary: discrepancy
+          ? `Draft subtotal differs from the supplied expected subtotal by ${variance} cents.`
+          : `Draft invoice total ${subtotalCents} cents prepared; no charge or external payment triggered (OV-10).`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['TaxGuard OV-10 (Live Payments Disabled)'],
         recommended_human_action: 'Authorized billing staff reviews engagement fee terms before issuing invoice.',
@@ -271,6 +281,8 @@ export function runA47Billing(
     structured_data: {
       line_items: normalized,
       subtotal_cents: subtotalCents,
+      expected_subtotal_cents: expectedSubtotal,
+      subtotal_variance_cents: variance,
       invoice_issued: false,
       payment_charged: false,
     },
@@ -423,7 +435,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Billing Agent', workflow_stages: [2, 15, 18],
     allowed_roles: ['operations', 'practice_manager', 'accountant', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'line_items'], authorized_tools: ['billing.read'],
+    authorized_inputs: ['scope', 'line_items', 'expected_subtotal_cents'], authorized_tools: ['billing.read'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'OPERATIONS_STAFF', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA47Billing',
     handler: runA47Billing,
