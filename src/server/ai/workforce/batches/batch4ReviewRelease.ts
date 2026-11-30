@@ -213,10 +213,12 @@ export function runA36SignatureReadiness(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const reportedExceptions = intOr(payload.open_exceptions, -1);
+  const openExceptions = reportedExceptions >= 0 ? reportedExceptions : null;
   const checks = {
     qc_approved: payload.qc_approved === true,
     taxpayer_identity_verified: payload.taxpayer_identity_verified === true,
-    zero_open_exceptions: intOr(payload.open_exceptions, 0) === 0,
+    zero_open_exceptions: openExceptions === 0,
     final_return_locked: payload.final_return_locked === true,
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
@@ -236,7 +238,7 @@ export function runA36SignatureReadiness(
         recommended_human_action: 'Authorized staff initiates taxpayer signature request; AI never signs.',
       },
     ],
-    structured_data: { checks, unmet_prerequisites: missing, signature_applied: false },
+    structured_data: { checks, unmet_prerequisites: missing, open_exceptions: openExceptions, signature_applied: false },
     authority_citations: ['IRS Form 8879'],
   };
 }

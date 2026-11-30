@@ -922,6 +922,29 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires a confirmed zero open exceptions before A36 reports signature readiness', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(15);
+    const run = (exceptionInput: Record<string, unknown>) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a36-open-exceptions', agent_id: 'A36', scope: SCOPE, workflow_stage: 15,
+      evidence_source_ids: [DOC_1],
+      payload: { qc_approved: true, taxpayer_identity_verified: true, final_return_locked: true, ...exceptionInput },
+    });
+
+    for (const input of [{}, { open_exceptions: '0' }, { open_exceptions: -1 }, { open_exceptions: 0.5 }]) {
+      await expect(run(input)).resolves.toMatchObject({
+        status: 'EVIDENCE_REQUIRED',
+        structured_data: { open_exceptions: null, unmet_prerequisites: ['zero_open_exceptions'], signature_applied: false },
+      });
+    }
+    await expect(run({ open_exceptions: 1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { open_exceptions: 1, signature_applied: false },
+    });
+    await expect(run({ open_exceptions: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { open_exceptions: 0, unmet_prerequisites: [], signature_applied: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
