@@ -1300,6 +1300,24 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires complete A56 governance counters and escalates reported breaches', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a56-governance', agent_id: 'A56', scope: SCOPE, workflow_stage: 2, evidence_source_ids: [], payload,
+    });
+    await expect(run({ budget_breaches: -1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { budget_breaches: null },
+    });
+    await expect(run({ budget_breaches: 1 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { commissioning_changed: false },
+    });
+    await expect(run({ active_kill_switches: 1, unapproved_model_attempts: 0, budget_breaches: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', findings: [{ code: 'AI_GOVERNANCE_SAMPLE_NO_REPORTED_BREACHES' }],
+      structured_data: { active_kill_switches: 1 },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

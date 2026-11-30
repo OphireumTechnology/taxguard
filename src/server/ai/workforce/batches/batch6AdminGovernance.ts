@@ -217,27 +217,33 @@ export function runA56AiGovernance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const activeKillSwitches = intOr(payload.active_kill_switches, 0);
-  const unapprovedModelAttempts = intOr(payload.unapproved_model_attempts, 0);
-  const budgetBreaches = intOr(payload.budget_breaches, 0);
-  const issues = unapprovedModelAttempts + budgetBreaches;
+  const activeKillSwitches = intOr(payload.active_kill_switches, -1);
+  const unapprovedModelAttempts = intOr(payload.unapproved_model_attempts, -1);
+  const budgetBreaches = intOr(payload.budget_breaches, -1);
+  const hasIssues = unapprovedModelAttempts > 0 || budgetBreaches > 0;
+  const incomplete = activeKillSwitches < 0 || unapprovedModelAttempts < 0 || budgetBreaches < 0;
+  const summary = hasIssues
+    ? 'The supplied governance counters indicate activity requiring administrator review.'
+    : incomplete
+      ? 'Supply valid kill-switch, model-attempt, and budget-breach counts.'
+      : 'The supplied sample reports zero unapproved model attempts and budget breaches.';
 
   return {
-    status: issues > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `AI governance audit: ${activeKillSwitches} active kill switch(es), ${unapprovedModelAttempts} unapproved model attempt(s), ${budgetBreaches} budget breach(es).`,
+    status: hasIssues ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: issues > 0 ? 'AI_GOVERNANCE_POLICY_BREACH' : 'AI_GOVERNANCE_BOUNDARIES_INTACT',
-        severity: issues > 0 ? 'HIGH' : 'INFO',
-        summary: `Monitored AI gateway & registry boundaries; no agent commissioning state changed.`,
+        code: hasIssues ? 'AI_GOVERNANCE_POLICY_BREACH' : incomplete ? 'AI_GOVERNANCE_COUNTS_REQUIRED' : 'AI_GOVERNANCE_SAMPLE_NO_REPORTED_BREACHES',
+        severity: hasIssues ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Governance administrator reviews AI Control Center and Kill Switch status.',
       },
     ],
     structured_data: {
-      active_kill_switches: activeKillSwitches,
-      unapproved_model_attempts: unapprovedModelAttempts,
-      budget_breaches: budgetBreaches,
+      active_kill_switches: activeKillSwitches < 0 ? null : activeKillSwitches,
+      unapproved_model_attempts: unapprovedModelAttempts < 0 ? null : unapprovedModelAttempts,
+      budget_breaches: budgetBreaches < 0 ? null : budgetBreaches,
       commissioning_changed: false,
     },
   };
