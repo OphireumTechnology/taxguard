@@ -428,21 +428,25 @@ export function runA42Amendment(
     throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400);
   }
   const netChange = correctedTax - originalTax;
+  const changeDirection = netChange > 0 ? 'INCREASE' : netChange < 0 ? 'DECREASE' : 'UNCHANGED';
+  const evidenceAttached = ctx.evidence.length > 0;
 
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Amendment analysis: tax delta ${netChange} cents (${originalTax} → ${correctedTax}). CPA/EA review required before preparing amended return.`,
+    status: evidenceAttached ? 'REVIEW_REQUIRED' : 'EVIDENCE_REQUIRED',
+    summary: evidenceAttached
+      ? `Proposed change in tax liability: ${netChange} cents. CPA/EA review required.`
+      : 'Attach supporting return and correction records before amendment review.',
     findings: [
       {
-        code: 'AMENDMENT_WORKFLOW_IDENTIFIED',
+        code: evidenceAttached ? 'AMENDMENT_WORKFLOW_IDENTIFIED' : 'AMENDMENT_SUPPORTING_RECORDS_REQUIRED',
         severity: 'HIGH',
-        summary: `Net tax change of ${netChange} cents (${netChange > 0 ? 'additional tax due' : netChange < 0 ? 'refund claim' : 'no tax change'}). Reason: ${reason}.`,
+        summary: `Net tax change of ${netChange} cents (${changeDirection.toLowerCase()} in tax liability). Reason: ${reason}.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['IRC §6511 (Refund Statute of Limitations)', 'Form 1040-X / 1120-X Instructions'],
-        recommended_human_action: 'CPA/EA must verify statute of limitations and authorize formal amended return engagement.',
+        recommended_human_action: 'CPA/EA verifies the original return, corrections, payments and credits, and applicable deadlines before authorizing preparation.',
       },
     ],
-    structured_data: { original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, amendment_filed: false },
+    structured_data: { original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, tax_liability_change_direction: changeDirection, amendment_filed: false },
     authority_citations: ['IRC §6511'],
   };
 }

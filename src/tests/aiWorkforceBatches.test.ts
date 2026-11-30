@@ -1033,6 +1033,28 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('keeps A42 liability differences provisional and requires supporting evidence for review', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(18);
+    const run = (correctedTax: number, evidence: string[]) => h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'a42-tax-change', agent_id: 'A42', scope: SCOPE, workflow_stage: 18,
+      evidence_source_ids: evidence,
+      payload: { original_tax_cents: 500, corrected_tax_cents: correctedTax, amendment_reason: 'Corrected input statement' },
+    });
+    await expect(run(350, [])).resolves.toMatchObject({ status: 'EVIDENCE_REQUIRED' });
+    await expect(run(350, [DOC_1])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED',
+      structured_data: { net_change_cents: -150, tax_liability_change_direction: 'DECREASE', amendment_filed: false },
+      findings: [{ summary: expect.stringContaining('decrease in tax liability'), evidence_source_ids: [DOC_1] }],
+    });
+    await expect(run(500, [DOC_1])).resolves.toMatchObject({
+      structured_data: { net_change_cents: 0, tax_liability_change_direction: 'UNCHANGED' },
+    });
+    await expect(run(600, [DOC_1])).resolves.toMatchObject({
+      structured_data: { net_change_cents: 100, tax_liability_change_direction: 'INCREASE' },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
