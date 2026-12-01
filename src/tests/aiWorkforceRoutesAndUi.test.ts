@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { AiWorkforceRequestError, aiWorkforceService, workforceErrorMessage } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, inspectA10DecisionBinding, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -427,4 +427,16 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(typeof StageThreeDuplicateAdvisoryPanel).toBe('function');
     expect(typeof CaseAiWorkforcePanel).toBe('function');
   });
+});
+
+
+it('checks A10 decision evidence against the advisory independent of pin order', () => {
+  const first = { source_id: 's1', document_record_id: 'd1', document_version: 1, source_hash: 'hash1' };
+  const second = { source_id: 's2', document_record_id: 'd2', document_version: 2, source_hash: 'hash2' };
+  const advisory = { evidence_fingerprint: 'fingerprint', evidence_pins: [first, second] };
+  const decision = { bound_evidence_fingerprint: 'fingerprint', bound_evidence_versions: [second, first] };
+  expect(inspectA10DecisionBinding(advisory, {})).toBe('INCOMPLETE');
+  expect(inspectA10DecisionBinding(advisory, decision)).toBe('MATCH');
+  expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_fingerprint: 'other' })).toBe('MISMATCH');
+  expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_versions: [second, { ...first, document_version: 2 }] })).toBe('MISMATCH');
 });

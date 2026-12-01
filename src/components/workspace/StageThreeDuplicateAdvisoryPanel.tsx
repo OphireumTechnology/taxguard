@@ -3,6 +3,7 @@ import {
   aiWorkforceService,
   AiWorkforceRequestError,
   workforceErrorMessage,
+  inspectA10DecisionBinding,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -257,6 +258,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         {items.map(item => {
           const adv = item.advisory;
           const recordedDecision = item.decisions[0];
+          const decisionBinding = recordedDecision && inspectA10DecisionBinding(adv, recordedDecision);
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const disposition = options.find(option => option === selectedDecision[adv.advisory_id]) ?? '';
           const decisionDisabled =
@@ -336,8 +338,11 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                       </ul>
                     </details>
                   )}
-                  {(!recordedDecision.bound_evidence_fingerprint || !recordedDecision.bound_evidence_versions?.length) && (
+                  {decisionBinding === 'INCOMPLETE' && (
                     <p role="note">This decision record has incomplete evidence binding. Verify the reviewed document versions before using it for acceptance.</p>
+                  )}
+                  {decisionBinding === 'MISMATCH' && (
+                    <p role="alert">The recorded decision evidence differs from the advisory. Resolve the discrepancy before using this decision for acceptance.</p>
                   )}
                   {recordedDecision.synthetic_staging_gate_used && <p>Synthetic staging decision</p>}
                 </div>

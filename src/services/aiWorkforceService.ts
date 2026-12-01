@@ -75,6 +75,24 @@ export interface ClientWorkforceDecision {
   recorded_at: string;
 }
 
+export function inspectA10DecisionBinding(
+  advisory: Pick<ClientWorkforceAdvisory, 'evidence_pins' | 'evidence_fingerprint'>,
+  decision: Pick<ClientWorkforceDecision, 'bound_evidence_fingerprint' | 'bound_evidence_versions'>,
+): 'INCOMPLETE' | 'MISMATCH' | 'MATCH' {
+  const reviewedPins = decision.bound_evidence_versions;
+  if (!decision.bound_evidence_fingerprint || !reviewedPins?.length) return 'INCOMPLETE';
+  if (decision.bound_evidence_fingerprint !== advisory.evidence_fingerprint ||
+      reviewedPins.length !== advisory.evidence_pins.length) return 'MISMATCH';
+
+  const reviewedBySource = new Map(reviewedPins.map(pin => [pin.source_id, pin]));
+  if (reviewedBySource.size !== reviewedPins.length) return 'MISMATCH';
+  return advisory.evidence_pins.every(pin => {
+    const reviewed = reviewedBySource.get(pin.source_id);
+    return reviewed?.document_record_id === pin.document_record_id &&
+      reviewed.document_version === pin.document_version && reviewed.source_hash === pin.source_hash;
+  }) ? 'MATCH' : 'MISMATCH';
+}
+
 export interface ClientA10InspectionItem {
   advisory: ClientWorkforceAdvisory;
   decisions: ClientWorkforceDecision[];
