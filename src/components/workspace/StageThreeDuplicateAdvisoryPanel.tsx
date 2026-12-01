@@ -4,6 +4,7 @@ import {
   AiWorkforceRequestError,
   workforceErrorMessage,
   inspectA10DecisionBinding,
+  hasA10AdvisoryEvidence,
   isWorkforceEvidencePin,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
@@ -275,6 +276,13 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         )}
         {items.map(item => {
           const adv = item.advisory;
+          if (!hasA10AdvisoryEvidence(adv)) {
+            return (
+              <p key={adv.advisory_id} role="alert" className="rounded border border-amber-500/50 p-2">
+                Advisory {adv.advisory_id.slice(0, 8)} has invalid pinned evidence. Refresh the advisory before reviewing it.
+              </p>
+            );
+          }
           const recordedDecision = item.decisions[0];
           const decisionBinding = recordedDecision && inspectA10DecisionBinding(adv, recordedDecision);
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));

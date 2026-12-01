@@ -84,6 +84,13 @@ export function isWorkforceEvidencePin(value: unknown): value is ClientWorkforce
     typeof pin.source_hash === 'string' && pin.source_hash.length > 0;
 }
 
+export function hasA10AdvisoryEvidence(advisory: Pick<ClientWorkforceAdvisory, 'evidence_pins' | 'evidence_fingerprint'>): boolean {
+  return typeof advisory.evidence_fingerprint === 'string' && advisory.evidence_fingerprint.length > 0 &&
+    Array.isArray(advisory.evidence_pins) && advisory.evidence_pins.length > 0 &&
+    advisory.evidence_pins.every(isWorkforceEvidencePin) &&
+    new Set(advisory.evidence_pins.map(pin => pin.source_id)).size === advisory.evidence_pins.length;
+}
+
 export function inspectA10DecisionBinding(
   advisory: Pick<ClientWorkforceAdvisory, 'advisory_id' | 'agent_id' | 'evidence_pins' | 'evidence_fingerprint'>,
   decision: Pick<ClientWorkforceDecision, 'advisory_id' | 'agent_id' | 'bound_evidence_fingerprint' | 'bound_evidence_versions'>,
@@ -91,6 +98,7 @@ export function inspectA10DecisionBinding(
   if (decision.advisory_id !== advisory.advisory_id || decision.agent_id !== 'A10' || advisory.agent_id !== 'A10') {
     return 'MISMATCH';
   }
+  if (!hasA10AdvisoryEvidence(advisory)) return 'MISMATCH';
   const reviewedPins = decision.bound_evidence_versions;
   if (reviewedPins !== undefined && reviewedPins !== null &&
       (!Array.isArray(reviewedPins) || !reviewedPins.every(isWorkforceEvidencePin))) return 'MISMATCH';
@@ -99,8 +107,7 @@ export function inspectA10DecisionBinding(
       reviewedPins.length !== advisory.evidence_pins.length) return 'MISMATCH';
 
   const reviewedBySource = new Map(reviewedPins.map(pin => [pin.source_id, pin]));
-  if (reviewedBySource.size !== reviewedPins.length ||
-      new Set(advisory.evidence_pins.map(pin => pin.source_id)).size !== advisory.evidence_pins.length) {
+  if (reviewedBySource.size !== reviewedPins.length) {
     return 'MISMATCH';
   }
   return advisory.evidence_pins.every(pin => {
