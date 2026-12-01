@@ -338,30 +338,48 @@ export function runA59ProviderIntegration(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const providers = Array.isArray(payload.providers) ? payload.providers : [];
-  const unavailable: string[] = [];
-  const configured: string[] = [];
-
-  for (const p of providers) {
-    if (!p || typeof p !== 'object') continue;
-    const rec = p as Record<string, unknown>;
-    const name = typeof rec.name === 'string' ? rec.name : 'UNKNOWN';
-    if (rec.operational === true) configured.push(name);
-    else unavailable.push(name);
+  const statuses = new Map<string, boolean>();
+  let incomplete = providers.length === 0;
+  for (const provider of providers) {
+    if (!provider || typeof provider !== 'object' || Array.isArray(provider)) {
+      incomplete = true;
+      continue;
+    }
+    const record = provider as Record<string, unknown>;
+    const name = typeof record.name === 'string' ? record.name.trim().toUpperCase() : '';
+    if (!/^[A-Z][A-Z0-9_-]{0,39}$/.test(name) || typeof record.operational !== 'boolean') {
+      incomplete = true;
+      continue;
+    }
+    const previous = statuses.get(name);
+    if (previous !== undefined && previous !== record.operational) incomplete = true;
+    statuses.set(name, previous !== false && record.operational);
   }
+  const configured: string[] = [];
+  const unavailable: string[] = [];
+  for (const [name, operational] of statuses) {
+    (operational ? configured : unavailable).push(name);
+  }
+  const requiresReview = unavailable.length > 0;
+  const summary = requiresReview
+    ? 'The supplied sample reports unavailable providers requiring administrator review.'
+    : incomplete
+      ? 'Supply a provider inventory with valid identifiers and explicit readiness results.'
+      : 'All providers in the supplied sample reported operational.';
 
   return {
-    status: unavailable.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Provider connectivity status: ${configured.length} operational, ${unavailable.length} unavailable/unconfigured (${unavailable.join(', ') || 'none'}).`,
+    status: requiresReview ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: unavailable.length > 0 ? 'PROVIDERS_UNAVAILABLE_OR_UNCONFIGURED' : 'PROVIDERS_OPERATIONAL',
-        severity: unavailable.length > 0 ? 'WARNING' : 'INFO',
-        summary: `Operational: ${configured.join(', ') || 'none'}; Unavailable: ${unavailable.join(', ') || 'none'}. No credentials exposed.`,
+        code: requiresReview ? 'PROVIDERS_UNAVAILABLE_OR_UNCONFIGURED' : incomplete ? 'PROVIDER_TELEMETRY_REQUIRED' : 'PROVIDERS_OPERATIONAL',
+        severity: requiresReview || incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Administrator configures approved providers via server environment controls.',
       },
     ],
-    structured_data: { operational_providers: configured, unavailable_providers: unavailable, credentials_exposed: false },
+    structured_data: { operational_providers: configured, unavailable_providers: unavailable, sample_incomplete: incomplete, credentials_exposed: false },
   };
 }
 

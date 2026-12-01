@@ -1358,6 +1358,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('requires usable A59 telemetry and preserves reported outages in conflicting samples', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (providers: unknown[]) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a59-provider-sample', agent_id: 'A59', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload: { providers },
+    });
+    await expect(run([])).resolves.toMatchObject({ status: 'EVIDENCE_REQUIRED' });
+    await expect(run([{ name: 'MAIL' }, { name: 'https://internal.invalid', operational: true }])).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { operational_providers: [] },
+    });
+    await expect(run([{ name: 'MAIL', operational: false }, { name: 'mail', operational: true }])).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: { unavailable_providers: ['MAIL'], sample_incomplete: true },
+    });
+    await expect(run([{ name: 'MAIL', operational: true }])).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { operational_providers: ['MAIL'], sample_incomplete: false },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 
