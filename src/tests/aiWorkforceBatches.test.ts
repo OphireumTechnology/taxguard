@@ -1377,6 +1377,25 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('validates A60 workload counts and reports all stages tied for busiest', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (counts: unknown) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a60-workload', agent_id: 'A60', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload: { cases_by_stage: counts },
+    });
+    await expect(run({})).resolves.toMatchObject({ status: 'EVIDENCE_REQUIRED', structured_data: { total_cases: null } });
+    await expect(run({ Intake: -1 })).rejects.toMatchObject({ code: 'WORKLOAD_STAGE_COUNTS_INVALID' });
+    await expect(run({ Intake: Number.MAX_SAFE_INTEGER, Review: 1 })).rejects.toMatchObject({ code: 'WORKLOAD_TOTAL_OUT_OF_RANGE' });
+    await expect(run({ Review: 4, Intake: 4, Filing: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY',
+      structured_data: { total_cases: 8, bottleneck_stage: 'Intake', bottleneck_stages: ['Intake', 'Review'], bottleneck_case_count: 4 },
+    });
+    await expect(run({ Intake: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', structured_data: { total_cases: 0, bottleneck_stages: [] },
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

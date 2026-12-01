@@ -1,5 +1,6 @@
 import type { Json } from '../../../../ai/types';
 import {
+  WorkforceError,
   type WorkforceAgentContext,
   type WorkforceAgentSpec,
   type WorkforceDomainHandlerResult,
@@ -388,35 +389,45 @@ export function runA60PracticeIntelligence(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const stageCounts = (payload.cases_by_stage && typeof payload.cases_by_stage === 'object'
-    ? payload.cases_by_stage
-    : {}) as Record<string, unknown>;
+  const input = payload.cases_by_stage;
+  if (input !== undefined && (!input || typeof input !== 'object' || Array.isArray(input))) {
+    throw new WorkforceError('WORKLOAD_STAGE_COUNTS_INVALID', 400);
+  }
+  const entries = Object.entries(input ?? {}).sort(([first], [second]) => first.localeCompare(second, 'en'));
   let totalCases = 0;
-  let bottleneckStage: string | null = null;
   let maxStageCount = 0;
+  let busiestStages: string[] = [];
 
-  for (const [stage, count] of Object.entries(stageCounts)) {
-    const n = intOr(count, 0);
-    totalCases += n;
-    if (n > maxStageCount) {
-      maxStageCount = n;
-      bottleneckStage = stage;
+  for (const [stage, count] of entries) {
+    const cases = intOr(count, -1);
+    if (!stage.trim() || stage.length > 64 || cases < 0) throw new WorkforceError('WORKLOAD_STAGE_COUNTS_INVALID', 400);
+    totalCases += cases;
+    if (!Number.isSafeInteger(totalCases)) throw new WorkforceError('WORKLOAD_TOTAL_OUT_OF_RANGE', 400);
+    if (cases > maxStageCount) {
+      maxStageCount = cases;
+      busiestStages = [stage];
+    } else if (cases > 0 && cases === maxStageCount) {
+      busiestStages.push(stage);
     }
   }
+  const missing = entries.length === 0;
+  const summary = missing
+    ? 'Supply stage counts to assess the workload.'
+    : `The supplied workload contains ${totalCases} active case(s). ${busiestStages.length} stage(s) share the highest nonzero count.`;
 
   return {
-    status: 'ADVISORY',
-    summary: `Practice workload analytics across ${totalCases} active case(s): primary bottleneck stage ${bottleneckStage ?? 'none'} (${maxStageCount} case(s)).`,
+    status: missing ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: 'PRACTICE_WORKLOAD_SUMMARIZED',
-        severity: 'INFO',
-        summary: `Computed exact tenant workload distribution from recorded case counts; zero synthetic/estimated metrics.`,
+        code: missing ? 'PRACTICE_WORKLOAD_COUNTS_REQUIRED' : 'PRACTICE_WORKLOAD_SUMMARIZED',
+        severity: missing ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Practice manager reviews staffing allocation and reassignment queue.',
       },
     ],
-    structured_data: { total_cases: totalCases, bottleneck_stage: bottleneckStage, bottleneck_case_count: maxStageCount },
+    structured_data: { total_cases: missing ? null : totalCases, bottleneck_stage: busiestStages[0] ?? null, bottleneck_stages: busiestStages, bottleneck_case_count: missing ? null : maxStageCount },
   };
 }
 
