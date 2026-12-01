@@ -75,6 +75,15 @@ export interface ClientWorkforceDecision {
   recorded_at: string;
 }
 
+export function isWorkforceEvidencePin(value: unknown): value is ClientWorkforceAdvisory['evidence_pins'][number] {
+  if (!value || typeof value !== 'object') return false;
+  const pin = value as Record<string, unknown>;
+  return typeof pin.source_id === 'string' && pin.source_id.length > 0 &&
+    typeof pin.document_record_id === 'string' && pin.document_record_id.length > 0 &&
+    typeof pin.document_version === 'number' && Number.isSafeInteger(pin.document_version) &&
+    typeof pin.source_hash === 'string' && pin.source_hash.length > 0;
+}
+
 export function inspectA10DecisionBinding(
   advisory: Pick<ClientWorkforceAdvisory, 'advisory_id' | 'agent_id' | 'evidence_pins' | 'evidence_fingerprint'>,
   decision: Pick<ClientWorkforceDecision, 'advisory_id' | 'agent_id' | 'bound_evidence_fingerprint' | 'bound_evidence_versions'>,
@@ -83,6 +92,8 @@ export function inspectA10DecisionBinding(
     return 'MISMATCH';
   }
   const reviewedPins = decision.bound_evidence_versions;
+  if (reviewedPins !== undefined && reviewedPins !== null &&
+      (!Array.isArray(reviewedPins) || !reviewedPins.every(isWorkforceEvidencePin))) return 'MISMATCH';
   if (!decision.bound_evidence_fingerprint || !reviewedPins?.length) return 'INCOMPLETE';
   if (decision.bound_evidence_fingerprint !== advisory.evidence_fingerprint ||
       reviewedPins.length !== advisory.evidence_pins.length) return 'MISMATCH';

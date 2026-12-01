@@ -438,6 +438,10 @@ it('checks A10 decision evidence against the advisory independent of pin order',
   const decision = { ...identity, bound_evidence_fingerprint: 'fingerprint', bound_evidence_versions: [second, first] };
   expect(inspectA10DecisionBinding(advisory, identity)).toBe('INCOMPLETE');
   expect(inspectA10DecisionBinding(advisory, decision)).toBe('MATCH');
+  for (const malformedPins of ['invalid', [second, null], [second, { ...first, document_version: '1' }]]) {
+    const malformed = { ...decision, bound_evidence_versions: malformedPins as typeof decision.bound_evidence_versions };
+    expect(inspectA10DecisionBinding(advisory, malformed)).toBe('MISMATCH');
+  }
   expect(inspectA10DecisionBinding(advisory, { ...decision, advisory_id: 'advisory-2' })).toBe('MISMATCH');
   expect(inspectA10DecisionBinding({ ...advisory, evidence_pins: [first, first] }, decision)).toBe('MISMATCH');
   expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_fingerprint: 'other' })).toBe('MISMATCH');

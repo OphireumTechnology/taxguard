@@ -4,6 +4,7 @@ import {
   AiWorkforceRequestError,
   workforceErrorMessage,
   inspectA10DecisionBinding,
+  isWorkforceEvidencePin,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -340,7 +341,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                   {recordedDecision.bound_evidence_fingerprint && (
                     <p className="break-all">Reviewed evidence fingerprint {recordedDecision.bound_evidence_fingerprint}</p>
                   )}
-                  {!!recordedDecision.bound_evidence_versions?.length && (
+                  {Array.isArray(recordedDecision.bound_evidence_versions) &&
+                    recordedDecision.bound_evidence_versions.length > 0 &&
+                    recordedDecision.bound_evidence_versions.every(isWorkforceEvidencePin) && (
                     <details>
                       <summary>Evidence versions bound to this decision</summary>
                       <ul className="space-y-2">
