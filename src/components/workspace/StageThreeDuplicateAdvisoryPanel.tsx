@@ -114,7 +114,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
     setNotice(null);
     try {
       const submitted = await aiWorkforceService.submitA10Job({
-        request_id: `a10-${Date.now()}`,
+        request_id: `a10-${crypto.randomUUID()}`,
         scope,
         evidence_source_ids: ids.map(id => id.toLowerCase()),
       });
@@ -159,7 +159,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
     setNotice(null);
     try {
       await aiWorkforceService.recordDecision(advisoryId, {
-        request_id: `a10-dec-${Date.now()}`,
+        request_id: `a10-dec-${crypto.randomUUID()}`,
         agent_id: 'A10',
         scope,
         expected_evidence_fingerprint: item.advisory.evidence_fingerprint,
