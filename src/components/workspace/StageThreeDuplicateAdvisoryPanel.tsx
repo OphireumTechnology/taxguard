@@ -150,6 +150,11 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       return;
     }
 
+    const clearDraft = () => {
+      setSelectedDecision(prev => ({ ...prev, [advisoryId]: '' }));
+      setRationales(prev => ({ ...prev, [advisoryId]: '' }));
+    };
+
     setBusy(true);
     setNotice(null);
     try {
@@ -162,17 +167,17 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         rationale,
       });
       setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
-      setRationales(prev => ({ ...prev, [advisoryId]: '' }));
+      clearDraft();
       await loadAdvisories();
     } catch (error) {
       setNotice({ error: true, text: workforceErrorMessage(error) });
-      if (
-        error instanceof AiWorkforceRequestError &&
-        (error.code === 'WORKFORCE_KILL_SWITCH_ACTIVE' ||
-          (error.status === 409 &&
-            (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'STALE_EVIDENCE_CONFLICT')))
-      ) {
-        await loadAdvisories();
+      if (error instanceof AiWorkforceRequestError) {
+        const evidenceConflict = error.status === 409 &&
+          (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'STALE_EVIDENCE_CONFLICT');
+        if (evidenceConflict) clearDraft();
+        if (evidenceConflict || error.code === 'WORKFORCE_KILL_SWITCH_ACTIVE') {
+          await loadAdvisories();
+        }
       }
     } finally {
       setBusy(false);
