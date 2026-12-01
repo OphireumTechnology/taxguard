@@ -338,13 +338,19 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                       </ul>
                     </details>
                   )}
+                  {decisionBinding === 'MATCH' && (
+                    <p>
+                      Decision evidence matches the advisory’s pinned document versions.
+                      {item.stale_evidence && ' Those versions differ from the current case evidence.'}
+                    </p>
+                  )}
                   {decisionBinding === 'INCOMPLETE' && (
                     <p role="note">This decision record has incomplete evidence binding. Verify the reviewed document versions before using it for acceptance.</p>
                   )}
                   {decisionBinding === 'MISMATCH' && (
                     <p role="alert">The recorded decision evidence differs from the advisory. Resolve the discrepancy before using this decision for acceptance.</p>
                   )}
-                  {recordedDecision.synthetic_staging_gate_used && <p>Synthetic staging decision</p>}
+                  {recordedDecision.synthetic_staging_gate_used && <p>Recorded under the synthetic staging gate.</p>}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 pt-1">
