@@ -20,7 +20,14 @@ interface CaseAiWorkforcePanelProps {
  * Case-level bounded AI Workforce panel covering Batches 1–5 (A00–A50, excluding reserved A39).
  * All outputs remain strictly advisory with human review required; zero authoritative mutations.
  */
-export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
+export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = props => (
+  <ScopedCaseAiWorkforcePanel
+    key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear])}
+    {...props}
+  />
+);
+
+const ScopedCaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   tenantId,
   clientId,
   caseId,
