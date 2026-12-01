@@ -480,8 +480,9 @@ export function runA09MissingDocument(
   const canonicalType = (value: string): string => {
     const normalized = value.trim().toUpperCase();
     const form = normalized.replace(/^FORM[ _-]+/, '');
-    if (/^W[ _-]?2$/.test(form)) return 'W2';
-    const variant = /^1099[ _-]?(NEC|INT|DIV|B)$/.exec(form);
+    const wageForm = /^W[ _-]*2(?:[ _-]*(G))?$/.exec(form);
+    if (wageForm) return wageForm[1] ? 'W2G' : 'W2';
+    const variant = /^1099[ _-]*(NEC|INT|DIV|B|R|MISC)$/.exec(form);
     return variant ? `1099-${variant[1]}` : normalized;
   };
   const expected = [...new Set(strArray(requirements).map(canonicalType))];
