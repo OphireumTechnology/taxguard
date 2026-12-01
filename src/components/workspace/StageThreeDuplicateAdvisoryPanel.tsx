@@ -169,11 +169,12 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         rationale,
       });
       const recorded = receipt?.decision;
-      const matched = recorded?.decision === decision &&
+      const matched = typeof recorded?.decision_id === 'string' && recorded.decision_id.length > 0 &&
+        recorded.decision === decision &&
         recorded.rationale === rationale &&
         inspectA10DecisionBinding(item.advisory, recorded) === 'MATCH';
       setNotice(matched
-        ? { error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` }
+        ? { error: false, text: `Recorded human decision (${decision}). Decision ID ${recorded.decision_id}.` }
         : { error: true, text: 'The server response did not confirm the submitted decision and its evidence. Inspect the refreshed advisory before retrying.' });
       if (matched) clearDraft();
       await loadAdvisories();
