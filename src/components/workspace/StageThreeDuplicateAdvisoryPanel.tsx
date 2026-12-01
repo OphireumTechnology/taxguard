@@ -158,7 +158,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
     setBusy(true);
     setNotice(null);
     try {
-      await aiWorkforceService.recordDecision(advisoryId, {
+      const receipt = await aiWorkforceService.recordDecision(advisoryId, {
         request_id: `a10-dec-${crypto.randomUUID()}`,
         agent_id: 'A10',
         scope,
@@ -166,7 +166,13 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         decision,
         rationale,
       });
-      setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
+      const recorded = receipt?.decision;
+      const matched = recorded?.decision === decision &&
+        recorded.rationale === rationale &&
+        inspectA10DecisionBinding(item.advisory, recorded) === 'MATCH';
+      setNotice(matched
+        ? { error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` }
+        : { error: true, text: 'The server response did not confirm the submitted decision and its evidence. Inspect the refreshed advisory before retrying.' });
       clearDraft();
       await loadAdvisories();
     } catch (error) {
