@@ -1337,6 +1337,27 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     });
   });
 
+  it('distinguishes incomplete A58 telemetry from a confirmed degraded sample', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(2);
+    const run = (payload: Record<string, unknown>) => h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'a58-health-sample', agent_id: 'A58', scope: SCOPE, workflow_stage: 2,
+      evidence_source_ids: [], payload,
+    });
+    await expect(run({ database_ready: 'true', failed_jobs_count: -1 })).resolves.toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: { database_ready: null, failed_jobs: null },
+    });
+    await expect(run({ database_ready: false })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', findings: [{ severity: 'CRITICAL' }],
+    });
+    await expect(run({ http_5xx_count_1h: 1 })).resolves.toMatchObject({
+      status: 'REVIEW_REQUIRED', findings: [{ severity: 'WARNING' }],
+    });
+    await expect(run({ database_ready: true, auth_ready: true, failed_jobs_count: 0, http_5xx_count_1h: 0 })).resolves.toMatchObject({
+      status: 'ADVISORY', findings: [{ code: 'SYSTEM_HEALTH_NOMINAL' }],
+    });
+  });
+
   it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
     const h = createDispatcherHarness();
 

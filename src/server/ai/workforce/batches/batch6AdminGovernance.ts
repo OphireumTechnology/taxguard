@@ -303,27 +303,32 @@ export function runA58SystemHealth(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const dbReady = payload.database_ready === true;
-  const authReady = payload.auth_ready === true;
-  const failedJobs = intOr(payload.failed_jobs_count, 0);
-  const error5xx = intOr(payload.http_5xx_count_1h, 0);
-  const degraded = !dbReady || !authReady || failedJobs > 0 || error5xx > 0;
+  const dbReady = typeof payload.database_ready === 'boolean' ? payload.database_ready : null;
+  const authReady = typeof payload.auth_ready === 'boolean' ? payload.auth_ready : null;
+  const failedJobs = intOr(payload.failed_jobs_count, -1);
+  const error5xx = intOr(payload.http_5xx_count_1h, -1);
+  const failedProbe = dbReady === false || authReady === false;
+  const degraded = failedProbe || failedJobs > 0 || error5xx > 0;
+  const incomplete = dbReady === null || authReady === null || failedJobs < 0 || error5xx < 0;
+  const summary = degraded
+    ? 'The supplied health sample reports a failed readiness probe or service errors.'
+    : incomplete
+      ? 'Supply both readiness probes and both error counts to assess service health.'
+      : 'The supplied probes report ready and the supplied error counts are zero.';
 
   return {
-    status: degraded ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: degraded
-      ? `System health DEGRADED: db=${dbReady}, auth=${authReady}, failed_jobs=${failedJobs}, 5xx_1h=${error5xx}.`
-      : 'System health probes nominal across database, auth, and worker queue.',
+    status: degraded ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
     findings: [
       {
-        code: degraded ? 'SYSTEM_HEALTH_DEGRADED' : 'SYSTEM_HEALTH_NOMINAL',
-        severity: !dbReady || !authReady ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
-        summary: `Database ready: ${dbReady}; Auth ready: ${authReady}; Failed jobs: ${failedJobs}; 5xx (1h): ${error5xx}.`,
+        code: degraded ? 'SYSTEM_HEALTH_DEGRADED' : incomplete ? 'SYSTEM_HEALTH_TELEMETRY_REQUIRED' : 'SYSTEM_HEALTH_NOMINAL',
+        severity: failedProbe ? 'CRITICAL' : degraded || incomplete ? 'WARNING' : 'INFO',
+        summary,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Operations administrator investigates degraded probes or failed worker jobs.',
       },
     ],
-    structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: error5xx },
+    structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs < 0 ? null : failedJobs, http_5xx_1h: error5xx < 0 ? null : error5xx },
   };
 }
 
