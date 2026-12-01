@@ -120,14 +120,15 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
       setNotice({
         error: false,
-        text: submitted.created
-          ? 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).'
-          : 'Reused existing idempotent A10 duplicate check job for this exact evidence version set.',
+        text: submitted.job.status === 'COMPLETED'
+          ? 'Loaded the existing A10 advisory for these exact document versions.'
+          : 'A10 duplicate check completed. Review the advisory and pinned document versions.',
       });
       await loadAdvisories();
     } catch (error) {
       setNotice({ error: true, text: workforceErrorMessage(error) });
-      if (error instanceof AiWorkforceRequestError && error.code === 'WORKFORCE_JOB_ALREADY_FINAL') {
+      if (error instanceof AiWorkforceRequestError &&
+          (error.code === 'WORKFORCE_JOB_ALREADY_FINAL' || error.code === 'STALE_EVIDENCE_CONFLICT')) {
         await loadAdvisories();
       }
     } finally {
