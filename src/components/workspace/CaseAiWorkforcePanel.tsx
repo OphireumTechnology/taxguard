@@ -37,6 +37,8 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
 
   const [selectedAgent, setSelectedAgent] = useState<AgentId>('A00');
   const [payloadJson, setPayloadJson] = useState('{}');
+  const [expectedDocuments, setExpectedDocuments] = useState('');
+  const [documentSources, setDocumentSources] = useState('');
   const [advisories, setAdvisories] = useState<ClientWorkforceAdvisory[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,9 +75,12 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   const handleRun = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    let parsedPayload: Record<string, unknown> = {};
+    let parsedPayload: Record<string, unknown>;
+    const evidenceSourceIds = selectedAgent === 'A09' ? documentSources.split(/[\s,]+/).filter(Boolean) : undefined;
     try {
-      const parsed = JSON.parse(payloadJson || '{}');
+      const parsed = selectedAgent === 'A09'
+        ? { expected_document_types: expectedDocuments.split(/[,\n]+/).map(value => value.trim()).filter(Boolean) }
+        : JSON.parse(payloadJson || '{}');
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new Error('Object required');
       }
@@ -93,6 +98,7 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         scope,
         workflow_stage: activeStage,
         payload: parsedPayload,
+        ...(evidenceSourceIds?.length ? { evidence_source_ids: evidenceSourceIds } : {}),
       });
       setNotice({
         error: false,
@@ -195,15 +201,30 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           </div>
         </div>
 
-        <label className="block space-y-1">
-          <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
-          <textarea
-            rows={2}
-            value={payloadJson}
-            onChange={e => setPayloadJson(e.target.value)}
-            className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
-          />
-        </label>
+        {selectedAgent === 'A09' ? (
+          <>
+            <label className="block space-y-1">
+              <span>Expected document types (comma or newline separated)</span>
+              <textarea rows={2} value={expectedDocuments} onChange={e => setExpectedDocuments(e.target.value)}
+                className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span>Verified evidence source IDs (optional)</span>
+              <textarea rows={2} value={documentSources} onChange={e => setDocumentSources(e.target.value)}
+                className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 text-white" />
+            </label>
+          </>
+        ) : (
+          <label className="block space-y-1">
+            <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+            <textarea
+              rows={2}
+              value={payloadJson}
+              onChange={e => setPayloadJson(e.target.value)}
+              className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
+            />
+          </label>
+        )}
 
         <button
           type="submit"
