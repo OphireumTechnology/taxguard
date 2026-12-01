@@ -176,14 +176,20 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       clearDraft();
       await loadAdvisories();
     } catch (error) {
+      if (!(error instanceof AiWorkforceRequestError) || error.status >= 500) {
+        setNotice({
+          error: true,
+          text: 'The save could not be confirmed. Check the refreshed advisory for a recorded decision before retrying.',
+        });
+        await loadAdvisories();
+        return;
+      }
       setNotice({ error: true, text: workforceErrorMessage(error) });
-      if (error instanceof AiWorkforceRequestError) {
-        const evidenceConflict = error.status === 409 &&
-          (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'STALE_EVIDENCE_CONFLICT');
-        if (evidenceConflict) clearDraft();
-        if (evidenceConflict || error.code === 'WORKFORCE_KILL_SWITCH_ACTIVE') {
-          await loadAdvisories();
-        }
+      const evidenceConflict = error.status === 409 &&
+        (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'STALE_EVIDENCE_CONFLICT');
+      if (evidenceConflict) clearDraft();
+      if (evidenceConflict || error.code === 'WORKFORCE_KILL_SWITCH_ACTIVE') {
+        await loadAdvisories();
       }
     } finally {
       setBusy(false);
