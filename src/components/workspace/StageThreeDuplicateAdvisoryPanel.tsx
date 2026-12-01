@@ -138,7 +138,8 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
   const handleRecordDecision = async (item: ClientA10InspectionItem) => {
     if (busy || activeStage !== 3 || item.decisions.length || item.stale_evidence || !item.live_decision_available) return;
     const advisoryId = item.advisory.advisory_id;
-    const decision = selectedDecision[advisoryId] || 'ACKNOWLEDGE';
+    const decision = selectedDecision[advisoryId];
+    if (!DECISIONS.some(option => option === decision && item.advisory.permitted_decisions.includes(option))) return;
     const rationale = (rationales[advisoryId] ?? '').trim();
     if (!validRationale(rationale)) {
       setNotice({ error: true, text: 'Enter a review rationale of 10 to 2,000 characters.' });
@@ -253,12 +254,15 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         {items.map(item => {
           const adv = item.advisory;
           const recordedDecision = item.decisions[0];
+          const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
+          const disposition = options.find(option => option === selectedDecision[adv.advisory_id]) ?? '';
           const decisionDisabled =
             busy ||
             activeStage !== 3 ||
             Boolean(recordedDecision) ||
             item.stale_evidence ||
             !item.live_decision_available ||
+            !disposition ||
             !validRationale((rationales[adv.advisory_id] ?? '').trim());
 
           return (
@@ -337,12 +341,13 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                     <label className="flex items-center gap-1.5">
                       <span>Disposition</span>
                       <select
-                        value={selectedDecision[adv.advisory_id] ?? 'ACKNOWLEDGE'}
+                        value={disposition}
                         onChange={e => setSelectedDecision(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
                         disabled={activeStage !== 3 || !item.live_decision_available || item.stale_evidence}
                         className="rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                       >
-                        {DECISIONS.map(d => (
+                        <option value="" disabled>Select a disposition</option>
+                        {options.map(d => (
                           <option key={d} value={d}>{d}</option>
                         ))}
                       </select>
