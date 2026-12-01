@@ -408,6 +408,25 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect((await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id))?.status).toBe('STALE');
   });
 
+  it('retries a temporary A10 evidence read failure on the same durable job', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'transient-read', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2] };
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', input);
+    const evidenceRead = vi.spyOn(h.env, 'loadEvidence').mockRejectedValueOnce(new Error('temporary read failure'));
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+
+    await expect(process()).rejects.toThrow('temporary read failure');
+    const retry = await h.service.submitDuplicateCheckJob('tok_preparer', { ...input, request_id: 'retry-read' });
+    expect(retry).toMatchObject({
+      created: false, job: { job_id: job.job_id, status: 'FAILED', error_code: 'WORKFORCE_PROCESSING_FAILED' },
+    });
+    const completed = await process();
+    expect(completed.job).toMatchObject({ job_id: job.job_id, status: 'COMPLETED', error_code: null });
+    expect(completed.advisory.job_id).toBe(job.job_id);
+    expect(await process()).toEqual(completed);
+    expect(evidenceRead).toHaveBeenCalled();
+  });
+
   it('keeps stale jobs terminal and allows a new check against updated evidence', async () => {
     const h = createPilotHarness();
     const submit = () => h.service.submitDuplicateCheckJob('tok_preparer', {

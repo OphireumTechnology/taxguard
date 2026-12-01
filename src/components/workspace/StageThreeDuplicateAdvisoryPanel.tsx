@@ -122,7 +122,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         error: false,
         text: submitted.job.status === 'COMPLETED'
           ? 'Loaded the existing A10 advisory for these exact document versions.'
-          : 'A10 duplicate check completed. Review the advisory and pinned document versions.',
+          : submitted.job.status === 'FAILED'
+            ? 'A10 retry completed for the same document versions. Review the advisory and pinned evidence.'
+            : 'A10 duplicate check completed. Review the advisory and pinned document versions.',
       });
       await loadAdvisories();
     } catch (error) {
