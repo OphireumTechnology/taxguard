@@ -306,7 +306,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                 </p>
               )}
 
-              {!item.live_decision_available && (
+              {!recordedDecision && !item.live_decision_available && (
                 <p role="note" className="rounded border border-slate-600 bg-slate-900/60 p-2 text-slate-300">
                   {item.live_decision_block_reason === 'WORKFORCE_KILL_SWITCH_ACTIVE'
                     ? 'A10 review decisions are paused. You can still inspect the pinned evidence.'
@@ -335,6 +335,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                         ))}
                       </ul>
                     </details>
+                  )}
+                  {(!recordedDecision.bound_evidence_fingerprint || !recordedDecision.bound_evidence_versions?.length) && (
+                    <p role="note">This decision record has incomplete evidence binding. Verify the reviewed document versions before using it for acceptance.</p>
                   )}
                   {recordedDecision.synthetic_staging_gate_used && <p>Synthetic staging decision</p>}
                 </div>
