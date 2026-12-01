@@ -433,10 +433,13 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
 it('checks A10 decision evidence against the advisory independent of pin order', () => {
   const first = { source_id: 's1', document_record_id: 'd1', document_version: 1, source_hash: 'hash1' };
   const second = { source_id: 's2', document_record_id: 'd2', document_version: 2, source_hash: 'hash2' };
-  const advisory = { evidence_fingerprint: 'fingerprint', evidence_pins: [first, second] };
-  const decision = { bound_evidence_fingerprint: 'fingerprint', bound_evidence_versions: [second, first] };
-  expect(inspectA10DecisionBinding(advisory, {})).toBe('INCOMPLETE');
+  const identity = { advisory_id: 'advisory-1', agent_id: 'A10' as const };
+  const advisory = { ...identity, evidence_fingerprint: 'fingerprint', evidence_pins: [first, second] };
+  const decision = { ...identity, bound_evidence_fingerprint: 'fingerprint', bound_evidence_versions: [second, first] };
+  expect(inspectA10DecisionBinding(advisory, identity)).toBe('INCOMPLETE');
   expect(inspectA10DecisionBinding(advisory, decision)).toBe('MATCH');
+  expect(inspectA10DecisionBinding(advisory, { ...decision, advisory_id: 'advisory-2' })).toBe('MISMATCH');
+  expect(inspectA10DecisionBinding({ ...advisory, evidence_pins: [first, first] }, decision)).toBe('MISMATCH');
   expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_fingerprint: 'other' })).toBe('MISMATCH');
   expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_versions: [second, { ...first, document_version: 2 }] })).toBe('MISMATCH');
 });

@@ -76,16 +76,22 @@ export interface ClientWorkforceDecision {
 }
 
 export function inspectA10DecisionBinding(
-  advisory: Pick<ClientWorkforceAdvisory, 'evidence_pins' | 'evidence_fingerprint'>,
-  decision: Pick<ClientWorkforceDecision, 'bound_evidence_fingerprint' | 'bound_evidence_versions'>,
+  advisory: Pick<ClientWorkforceAdvisory, 'advisory_id' | 'agent_id' | 'evidence_pins' | 'evidence_fingerprint'>,
+  decision: Pick<ClientWorkforceDecision, 'advisory_id' | 'agent_id' | 'bound_evidence_fingerprint' | 'bound_evidence_versions'>,
 ): 'INCOMPLETE' | 'MISMATCH' | 'MATCH' {
+  if (decision.advisory_id !== advisory.advisory_id || decision.agent_id !== 'A10' || advisory.agent_id !== 'A10') {
+    return 'MISMATCH';
+  }
   const reviewedPins = decision.bound_evidence_versions;
   if (!decision.bound_evidence_fingerprint || !reviewedPins?.length) return 'INCOMPLETE';
   if (decision.bound_evidence_fingerprint !== advisory.evidence_fingerprint ||
       reviewedPins.length !== advisory.evidence_pins.length) return 'MISMATCH';
 
   const reviewedBySource = new Map(reviewedPins.map(pin => [pin.source_id, pin]));
-  if (reviewedBySource.size !== reviewedPins.length) return 'MISMATCH';
+  if (reviewedBySource.size !== reviewedPins.length ||
+      new Set(advisory.evidence_pins.map(pin => pin.source_id)).size !== advisory.evidence_pins.length) {
+    return 'MISMATCH';
+  }
   return advisory.evidence_pins.every(pin => {
     const reviewed = reviewedBySource.get(pin.source_id);
     return reviewed?.document_record_id === pin.document_record_id &&
