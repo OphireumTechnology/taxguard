@@ -261,12 +261,11 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
           const decisionBinding = recordedDecision && inspectA10DecisionBinding(adv, recordedDecision);
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const disposition = options.find(option => option === selectedDecision[adv.advisory_id]) ?? '';
+          const decisionFieldsDisabled =
+            busy || activeStage !== 3 || item.stale_evidence || !item.live_decision_available;
           const decisionDisabled =
-            busy ||
-            activeStage !== 3 ||
+            decisionFieldsDisabled ||
             Boolean(recordedDecision) ||
-            item.stale_evidence ||
-            !item.live_decision_available ||
             !disposition ||
             !validRationale((rationales[adv.advisory_id] ?? '').trim());
 
@@ -360,7 +359,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                       <select
                         value={disposition}
                         onChange={e => setSelectedDecision(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                        disabled={activeStage !== 3 || !item.live_decision_available || item.stale_evidence}
+                        disabled={decisionFieldsDisabled}
                         className="rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                       >
                         <option value="" disabled>Select a disposition</option>
@@ -373,7 +372,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                       type="text"
                       value={rationales[adv.advisory_id] ?? ''}
                       onChange={e => setRationales(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                      disabled={activeStage !== 3 || !item.live_decision_available || item.stale_evidence}
+                      disabled={decisionFieldsDisabled}
                       maxLength={MAX_RATIONALE_LENGTH}
                       aria-label="Independent reviewer rationale"
                       placeholder="Review rationale (10 to 2,000 characters)"
