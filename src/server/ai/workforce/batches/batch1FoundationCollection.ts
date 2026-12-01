@@ -482,7 +482,8 @@ export function runA09MissingDocument(
     const form = normalized.replace(/^FORM[ _-]+/, '');
     const wageForm = /^W[ _-]*2(?:[ _-]*(G))?$/.exec(form);
     if (wageForm) return wageForm[1] ? 'W2G' : 'W2';
-    const variant = /^1099[ _-]*(NEC|INT|DIV|B|R|MISC)$/.exec(form);
+    if (/^SSA[ _-]*1099$/.test(form)) return 'SSA-1099';
+    const variant = /^1099[ _-]*(NEC|INT|DIV|B|R|MISC|K|G|SA)$/.exec(form);
     return variant ? `1099-${variant[1]}` : normalized;
   };
   const expected = [...new Set(strArray(requirements).map(canonicalType))];

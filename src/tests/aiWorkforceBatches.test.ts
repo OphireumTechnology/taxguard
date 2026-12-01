@@ -379,15 +379,17 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       scope: SCOPE,
       workflow_stage: 3,
       evidence_source_ids: [DOC_1, DOC_2],
-      payload: { expected_document_types: [' Form W-2 ', 'W2', 'FORM_1099_DIV', 'Form 1099 - R', '1099R', 'Form W-2G'] },
+      payload: { expected_document_types: [' Form W-2 ', 'W2', 'FORM_1099_DIV', 'Form 1099 - R', '1099R', 'Form W-2G', 'Form 1099 K', '1099K', 'Form SSA_1099', 'SSA-1099'] },
     });
     expect(advisory.structured_data.document_coverage).toEqual([
       { document_type: 'W2', evidence_source_ids: [DOC_1] },
       { document_type: '1099-DIV', evidence_source_ids: [] },
       { document_type: '1099-R', evidence_source_ids: [] },
       { document_type: 'W2G', evidence_source_ids: [] },
+      { document_type: '1099-K', evidence_source_ids: [] },
+      { document_type: 'SSA-1099', evidence_source_ids: [] },
     ]);
-    expect(advisory.structured_data.missing_documents).toEqual(['1099-DIV', '1099-R', 'W2G']);
+    expect(advisory.structured_data.missing_documents).toEqual(['1099-DIV', '1099-R', 'W2G', '1099-K', 'SSA-1099']);
     expect(advisory.findings[0].evidence_source_ids).toEqual([DOC_1]);
     await expect(h.dispatcher.executeAgent('operations_exec', {
       request_id: 'req-a09-invalid-requirements',
