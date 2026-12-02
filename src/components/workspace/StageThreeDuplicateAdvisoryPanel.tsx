@@ -107,7 +107,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       setNotice({ error: true, text: 'Each evidence source ID must be a valid UUID.' });
       return;
     }
-    if (new Set(ids.map(id => id.toLowerCase())).size !== ids.length) {
+    const selectedSourceIds = ids.map(id => id.toLowerCase());
+    const selectedSources = new Set(selectedSourceIds);
+    if (selectedSources.size !== ids.length) {
       setNotice({ error: true, text: 'Enter each evidence source ID only once.' });
       return;
     }
@@ -118,7 +120,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       const submitted = await aiWorkforceService.submitA10Job({
         request_id: `a10-${crypto.randomUUID()}`,
         scope,
-        evidence_source_ids: ids.map(id => id.toLowerCase()),
+        evidence_source_ids: selectedSourceIds,
       });
       const processed = await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
       const advisory = processed?.advisory;
@@ -127,7 +129,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
           advisory.job_id !== processed.job.job_id || advisory.agent_id !== 'A10' ||
           advisory.workflow_stage !== 3 || advisory.scope?.tenant_id !== tenantId ||
           advisory.scope.client_id !== clientId || advisory.scope.tax_case_id !== caseId ||
-          advisory.scope.tax_year !== taxYear || !hasA10AdvisoryEvidence(advisory)) {
+          advisory.scope.tax_year !== taxYear || !hasA10AdvisoryEvidence(advisory) ||
+          advisory.evidence_pins.length !== selectedSources.size ||
+          !advisory.evidence_pins.every(pin => selectedSources.has(pin.source_id))) {
         setNotice({ error: true, text: 'The server did not confirm an A10 result for this case. Check the refreshed advisories before retrying.' });
         await loadAdvisories();
         return;
