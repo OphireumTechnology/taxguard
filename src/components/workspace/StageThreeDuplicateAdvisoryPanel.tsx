@@ -336,6 +336,8 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
 
               <details className="rounded border border-slate-700 p-2">
                 <summary>Inspect pinned evidence</summary>
+                {adv.job_id && <p className="break-all">Job ID {adv.job_id}</p>}
+                <p className="break-all">Advisory ID {adv.advisory_id}</p>
                 {typeof adv.structured_data?.submission_request_id === 'string' && (
                   <p className="break-all">Original request ID: {adv.structured_data.submission_request_id}</p>
                 )}
