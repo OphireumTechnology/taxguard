@@ -176,7 +176,8 @@ export class A10DuplicateWorkflowService {
     }
 
     const job = await this.store.getJob(actor.tenant_id, jobId);
-    if (!job || job.agent_id !== 'A10') {
+    if (!job || job.job_id !== jobId || job.tenant_id !== actor.tenant_id ||
+      job.agent_id !== 'A10' || job.workflow_stage !== 3) {
       throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
     }
 

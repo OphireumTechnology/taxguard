@@ -336,6 +336,18 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_CONFLICT', status: 409 });
   });
 
+  it('rejects a mismatched job returned by the persistence adapter', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'mismatched-job', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    vi.spyOn(h.store, 'getJob').mockResolvedValueOnce({ ...job, tenant_id: 'other-tenant' });
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_JOB_NOT_FOUND', status: 404 });
+    expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toEqual(job);
+  });
+
   it('preserves a queued job when its original case record is replaced', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
