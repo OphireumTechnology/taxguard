@@ -127,6 +127,7 @@ export interface ClientA10InspectionItem {
 }
 
 export interface ClientA10JobRecord {
+  metadata_payload?: { evidence_fingerprint?: string };
   job_id: string;
   idempotency_key: string;
   status: string;

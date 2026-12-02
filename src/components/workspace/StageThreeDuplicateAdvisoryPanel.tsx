@@ -130,6 +130,8 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
           advisory.workflow_stage !== 3 || advisory.scope?.tenant_id !== tenantId ||
           advisory.scope.client_id !== clientId || advisory.scope.tax_case_id !== caseId ||
           advisory.scope.tax_year !== taxYear || !hasA10AdvisoryEvidence(advisory) ||
+          advisory.evidence_fingerprint !== submitted.job.metadata_payload?.evidence_fingerprint ||
+          advisory.evidence_fingerprint !== processed.job.metadata_payload?.evidence_fingerprint ||
           advisory.evidence_pins.length !== selectedSources.size ||
           !advisory.evidence_pins.every(pin => selectedSources.has(pin.source_id))) {
         setNotice({ error: true, text: 'The server did not confirm an A10 result for this case. Check the refreshed advisories before retrying.' });
