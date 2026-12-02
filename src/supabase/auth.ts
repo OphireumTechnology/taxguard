@@ -805,8 +805,7 @@ function classifyClientRecoveryProviderError(err: any): 'rate_limited' | 'provid
     raw.includes('over_email_send_rate_limit') ||
     raw.includes('rate_limit') ||
     raw.includes('rate limit') ||
-    raw.includes('too many') ||
-    raw.includes('rate')
+    raw.includes('too many requests')
   ) {
     return 'rate_limited';
   }
@@ -839,7 +838,8 @@ function classifyClientRecoveryProviderError(err: any): 'rate_limited' | 'provid
     return 'provider_unavailable';
   }
 
-  return 'account_or_benign';
+  const code = String(err?.code || '').toLowerCase();
+  return ['user_not_found', 'email_not_found'].includes(code) ? 'account_or_benign' : 'provider_unavailable';
 }
 
 /**
@@ -940,6 +940,9 @@ export async function requestAdminPasswordRecovery(
     emailDomain
   };
 
+  // Reserve the local attempt before any asynchronous dispatch to prevent same-tab races.
+  adminRecoveryAttempts.set(normalizedEmail, [...recent, now]);
+
   // Prefer the server-side rate-limited /api/auth/admin-recovery-request endpoint when a
   // TaxGuard backend API is configured (not on static GitHub Pages without VITE_API_BASE_URL,
   // and not when an explicit authClient test double is provided without useServerEndpoint).
@@ -1031,12 +1034,19 @@ export async function requestAdminPasswordRecovery(
             };
           }
         }
-        // On static hosts or unmounted backend (404/405/403-CORS), fall back to Supabase Auth directly
-        // so recovery can proceed if the browser Supabase client is properly configured.
       } catch {
-        // Network unreachable for backend API; fall back to Supabase Auth provider directly.
+        // The request may have reached the backend; never retry through a different provider.
       }
     }
+    return {
+      success: false,
+      providerUnavailable: true,
+      code: 'AUTH_PROVIDER_UNAVAILABLE',
+      internalStatus: 'AUTH_PROVIDER_UNAVAILABLE',
+      deliveryStatus: 'DELIVERY_UNCONFIRMED',
+      error: 'Recovery service could not confirm your request. Please wait before trying again or contact Destria Security Administration.',
+      auditEvent: { ...auditEvent, eventType: 'ADMIN_PASSWORD_RECOVERY_UNAVAILABLE', internalStatus: 'AUTH_PROVIDER_UNAVAILABLE' }
+    };
   }
 
   const authClient = options?.authClient ?? supabase.auth;
