@@ -396,7 +396,7 @@ export function runA41TaxNotice(
       (statedDeadline !== undefined && (!isCalendarDate(statedDeadline) || statedDeadline < noticeDate))) {
     throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400);
   }
-  const dueDate = statedDeadline ?? null;
+  const dueDate = typeof statedDeadline === 'string' ? statedDeadline : null;
 
   return {
     status: 'REVIEW_REQUIRED',

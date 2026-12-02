@@ -174,7 +174,7 @@ export function runA45TaskProposal(
     structured_data: {
       task_title: title,
       assignee_role: assigneeRole,
-      due_date: dueDate,
+      due_date: typeof dueDate === 'string' ? dueDate : null,
       proposal_deduplication_key: proposalKey,
       task_persisted_authoritatively: false,
     },

@@ -378,9 +378,10 @@ export function runA24Depreciation(
       throw new WorkforceError('DEPRECIATION_INVALID_SERVICE_DATE', 400);
     }
   }
-  const serviceDateIssue = serviceDate === undefined
+  const validatedServiceDate = typeof serviceDate === 'string' ? serviceDate : null;
+  const serviceDateIssue = validatedServiceDate === null
     ? 'PLACED_IN_SERVICE_DATE_REQUIRED'
-    : Number(serviceDate.slice(0, 4)) > ctx.scope.tax_year
+    : Number(validatedServiceDate.slice(0, 4)) > ctx.scope.tax_year
       ? 'ASSET_NOT_IN_SERVICE_FOR_CASE_YEAR' : null;
   const annualStraightLine = serviceDateIssue
     ? null : Number((BigInt(costBasis) + BigInt(Math.floor(recoveryYears / 2))) / BigInt(recoveryYears));
@@ -397,7 +398,7 @@ export function runA24Depreciation(
         recommended_human_action: 'Preparer must confirm MACRS table convention and Form 4562 elections.',
       },
     ],
-    structured_data: { cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine, placed_in_service_date: serviceDate ?? null },
+    structured_data: { cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine, placed_in_service_date: validatedServiceDate },
     authority_citations: ['IRC §168', 'IRC §179', 'IRS Pub. 946'],
   };
 }

@@ -292,7 +292,8 @@ export function runA15FinancialStatement(
   if (reportedNetIncome !== undefined && !isInt(reportedNetIncome)) {
     throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
   }
-  const incomeDiff = reportedNetIncome === undefined ? null : netIncome - reportedNetIncome;
+  const validatedNetIncome = isInt(reportedNetIncome) ? reportedNetIncome : null;
+  const incomeDiff = validatedNetIncome === null ? null : netIncome - validatedNetIncome;
   if (incomeDiff !== null && !isInt(incomeDiff)) {
     throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
   }
@@ -332,7 +333,7 @@ export function runA15FinancialStatement(
       balance_sheet_diff_cents: balanceSheetDiff,
       net_income_cents: netIncome,
       net_margin_pct: marginPct,
-      reported_net_income_cents: reportedNetIncome ?? null,
+      reported_net_income_cents: validatedNetIncome,
       net_income_diff_cents: incomeDiff,
     },
   };
