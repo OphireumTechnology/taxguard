@@ -1,12 +1,12 @@
+const legacyKeys = [
+  'taxguard_stage', 'taxguard_active_stage', 'stageOneCompleted', 'stageTwoCompleted',
+  'stageThreeCompleted', 'stage_one_completed', 'stage_two_completed', 'stage_three_completed',
+];
+
+/** Best-effort cleanup only. Browser hints never establish LIVE workflow authority. */
 export function clearLegacyWorkflowHints(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const keys = ['taxguard_legacy_stage', 'ar_tax_stage_hint'];
-    for (const k of keys) {
-      localStorage.removeItem(k);
-      sessionStorage.removeItem(k);
-    }
-  } catch {
-    // ignore
+  for (const key of legacyKeys) {
+    try { localStorage.removeItem(key); }
+    catch { /* Restricted storage must not crash the server-authorized workflow view. */ }
   }
 }

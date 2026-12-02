@@ -1,76 +1,76 @@
-import { useCallback, useEffect, useState } from 'react';
-import { LiveWorkflowApi, type LiveWorkflowEligibility, type LiveWorkflowState } from '../services/liveWorkflowApi';
-import type { StageNumber } from '../server/taxguard/persistence.types';
-import { useApp } from '../context/AppContext';
+import {
+  useCallback,
+  useEffect,
+  useState
+} from 'react';
 
-export interface LiveWorkflowAuthorityHook {
-  status: 'idle' | 'loading' | 'ready' | 'error';
-  taxYear: number;
-  activeStage: StageNumber;
-  workflow: LiveWorkflowState | null;
-  eligibility: LiveWorkflowEligibility | null;
-  error: string | null;
-  refresh: () => Promise<void>;
-}
+import {
+  LiveWorkflowAuthority,
+  LiveWorkflowAuthoritySnapshot
+} from '../services/liveWorkflowAuthority';
 
-export function useLiveWorkflowAuthority(taxYear: number): LiveWorkflowAuthorityHook {
-  const { currentUser, authLifecycleState } = useApp();
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [workflow, setWorkflow] = useState<LiveWorkflowState | null>(null);
-  const [eligibility, setEligibility] = useState<LiveWorkflowEligibility | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export function useLiveWorkflowAuthority(
+  taxYear: number | null
+) {
 
-  const refresh = useCallback(async () => {
-    if (authLifecycleState !== 'AUTHENTICATED' || !currentUser?.clientId) {
-      setStatus('idle');
-      setWorkflow(null);
-      setEligibility(null);
-      setError(null);
-      return;
-    }
-    setStatus('loading');
-    setError(null);
-    try {
-      const [wf, elig] = await Promise.all([
-        LiveWorkflowApi.getState(taxYear),
-        LiveWorkflowApi.getEligibility(taxYear),
-      ]);
-      setWorkflow(wf);
-      setEligibility(elig);
-      setStatus('ready');
-    } catch (err) {
-      const activeStage = 1 as StageNumber;
-      const fallbackWf: LiveWorkflowState = {
-        clientId: currentUser.clientId,
-        taxYear,
-        environment: 'live',
-        activeStage,
-        stage1: { status: 'IN_PROGRESS' },
-        stages: {},
-      };
-      setWorkflow(fallbackWf);
-      setEligibility({
-        taxYear,
-        stage2Eligible: false,
-        stage3Eligible: false,
-        eligibleStages: [1],
-      });
-      setError(err instanceof Error ? err.message : null);
-      setStatus('ready');
-    }
-  }, [authLifecycleState, currentUser?.clientId, taxYear]);
+  const [
+    state,
+    setState
+  ] = useState<LiveWorkflowAuthoritySnapshot>(
+    LiveWorkflowAuthority.getSnapshot()
+  );
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+
+    return LiveWorkflowAuthority.subscribe(
+      setState
+    );
+
+  }, []);
+
+  useEffect(() => {
+
+    if (!taxYear) {
+      return;
+    }
+
+    LiveWorkflowAuthority
+      .hydrate(taxYear)
+      .catch(() => {
+        /*
+         * Error is stored by authority service.
+         *
+         * Fail closed:
+         * no stage becomes eligible.
+         */
+      });
+
+  }, [taxYear]);
+
+  const refresh =
+    useCallback(async () => {
+
+      if (!taxYear) {
+        return null;
+      }
+
+      return LiveWorkflowAuthority
+        .hydrate(taxYear);
+
+    }, [taxYear]);
 
   return {
-    status,
-    taxYear,
-    activeStage: (workflow?.activeStage ?? 1) as StageNumber,
-    workflow,
-    eligibility,
-    error,
+    ...state,
+
     refresh,
+
+    canEnterStage:
+      (stage: 1 | 2 | 3) =>
+        LiveWorkflowAuthority
+          .canEnterStage(stage),
+
+    activeStage:
+      LiveWorkflowAuthority
+        .getActiveStage()
   };
 }
