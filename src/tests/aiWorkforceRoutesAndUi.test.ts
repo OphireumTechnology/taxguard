@@ -318,6 +318,14 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(procRes.status).toBe(200);
     const procBody = (await procRes.json()) as any;
     expect(procBody.advisory.structured_data.duplicate_group_count).toBe(1);
+    expect(procBody.job).toMatchObject({
+      job_id: subBody.job.job_id,
+      status: 'COMPLETED',
+      advisory_id: procBody.advisory.advisory_id,
+      metadata_payload: { evidence_fingerprint: procBody.advisory.evidence_fingerprint },
+    });
+    expect(subBody.job.metadata_payload.evidence_fingerprint).toBe(procBody.advisory.evidence_fingerprint);
+    expect(procBody.advisory.evidence_fingerprint).toMatch(/^[a-f0-9]{64}$/);
 
     const listRes = await fetch(
       `${baseUrl}/cases/${SCOPE.tax_case_id}/advisories?tenant_id=${SCOPE.tenant_id}&client_id=${SCOPE.client_id}&tax_year=${SCOPE.tax_year}&agent_id=A10`,
