@@ -526,6 +526,13 @@ export function runA09MissingDocument(
         evidence_source_ids: documentCoverage.flatMap(item => item.evidence_source_ids),
         recommended_human_action: 'Check the complete case record before requesting any documents from the client.',
       },
+      ...(unclassifiedSourceIds.length ? [{
+        code: 'UNCLASSIFIED_SELECTED_EVIDENCE',
+        severity: 'WARNING' as const,
+        summary: `${unclassifiedSourceIds.length} selected evidence source(s) have no document type.`,
+        evidence_source_ids: unclassifiedSourceIds,
+        recommended_human_action: 'Confirm the document types in the case record before relying on coverage.',
+      }] : []),
     ],
     structured_data: {
       expected_documents: expected,

@@ -393,6 +393,10 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(advisory.findings[0].evidence_source_ids).toEqual([DOC_1]);
     expect(advisory.structured_data.coverage_scope).toBe('SELECTED_VERIFIED_EVIDENCE');
     expect(advisory.structured_data.unclassified_evidence_source_ids).toEqual([DOC_2]);
+    expect(advisory.findings).toContainEqual(expect.objectContaining({
+      code: 'UNCLASSIFIED_SELECTED_EVIDENCE',
+      evidence_source_ids: [DOC_2],
+    }));
     expect(advisory.summary).toContain('unverified in the selected evidence');
     await expect(h.dispatcher.executeAgent('operations_exec', {
       request_id: 'req-a09-invalid-requirements',
