@@ -512,18 +512,18 @@ export function runA09MissingDocument(
   return {
     status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
     summary: missing.length
-      ? `Identified ${missing.length} missing expected document type(s): ${missing.join(', ')}.`
-      : 'All expected document types are represented in verified case evidence.',
+      ? `${missing.length} expected document type(s) are unverified in the selected evidence: ${missing.join(', ')}.`
+      : 'All supplied document types are represented in the selected verified evidence.',
     findings: [
       {
         code: missing.length ? 'MISSING_EVIDENCE_IDENTIFIED' : 'EXPECTED_DOCUMENTS_PRESENT',
         severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'No expected documents missing.',
+        summary: missing.length ? `Unverified in selected evidence: ${missing.join(', ')}.` : 'Selected evidence covers all supplied document types.',
         evidence_source_ids: documentCoverage.flatMap(item => item.evidence_source_ids),
-        recommended_human_action: 'Review missing document list before issuing a client document request.',
+        recommended_human_action: 'Check the complete case record before requesting any documents from the client.',
       },
     ],
-    structured_data: { expected_documents: expected, missing_documents: missing, document_coverage: documentCoverage },
+    structured_data: { expected_documents: expected, missing_documents: missing, document_coverage: documentCoverage, coverage_scope: 'SELECTED_VERIFIED_EVIDENCE' },
   };
 }
 
