@@ -83,7 +83,7 @@ const ScopedCaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
     e.preventDefault();
     if (busy) return;
     let parsedPayload: Record<string, unknown>;
-    const evidenceSourceIds = selectedAgent === 'A09' ? documentSources.split(/[\s,]+/).filter(Boolean) : undefined;
+    const evidenceSourceIds = selectedAgent === 'A09' ? documentSources.toLowerCase().split(/[\s,]+/).filter(Boolean) : undefined;
     try {
       const parsed = selectedAgent === 'A09'
         ? { expected_document_types: expectedDocuments.split(/[,\n]+/).map(value => value.trim()).filter(Boolean) }
@@ -94,6 +94,12 @@ const ScopedCaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
       parsedPayload = parsed as Record<string, unknown>;
     } catch {
       setNotice({ error: true, text: 'Parameters must be a valid JSON object (metadata only; no raw documents or secrets).' });
+      return;
+    }
+
+    if (evidenceSourceIds && (evidenceSourceIds.length > 50 ||
+        new Set(evidenceSourceIds).size !== evidenceSourceIds.length)) {
+      setNotice({ error: true, text: 'Enter up to 50 distinct evidence source IDs.' });
       return;
     }
 
