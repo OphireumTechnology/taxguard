@@ -386,7 +386,6 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
         <input
           ref={folderInputRef}
           type="file"
-          // @ts-expect-error webkitdirectory attribute is standard for directory selection
           webkitdirectory=""
           directory=""
           multiple
