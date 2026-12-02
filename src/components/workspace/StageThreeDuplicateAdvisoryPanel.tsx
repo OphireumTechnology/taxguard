@@ -116,12 +116,14 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
 
     setBusy(true);
     setNotice(null);
+    let submittedJobId: string | undefined;
     try {
       const submitted = await aiWorkforceService.submitA10Job({
         request_id: `a10-${crypto.randomUUID()}`,
         scope,
         evidence_source_ids: selectedSourceIds,
       });
+      submittedJobId = submitted.job.job_id;
       const processed = await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
       const advisory = processed?.advisory;
       if (processed?.job?.status !== 'COMPLETED' || processed.job.job_id !== submitted.job.job_id ||
@@ -134,7 +136,7 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
           advisory.evidence_fingerprint !== processed.job.metadata_payload?.evidence_fingerprint ||
           advisory.evidence_pins.length !== selectedSources.size ||
           !advisory.evidence_pins.every(pin => selectedSources.has(pin.source_id))) {
-        setNotice({ error: true, text: 'The server did not confirm an A10 result for this case. Check the refreshed advisories before retrying.' });
+        setNotice({ error: true, text: `The server did not confirm the result for A10 job ${submittedJobId}. Check the refreshed advisories before retrying.` });
         await loadAdvisories();
         return;
       }
@@ -148,7 +150,11 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       });
       await loadAdvisories();
     } catch (error) {
-      setNotice({ error: true, text: workforceErrorMessage(error) });
+      const message = workforceErrorMessage(error);
+      setNotice({
+        error: true,
+        text: submittedJobId ? `${message} A10 job ID: ${submittedJobId}.` : message,
+      });
       if (!(error instanceof AiWorkforceRequestError) || error.status >= 500 ||
           error.code === 'WORKFORCE_JOB_ALREADY_FINAL' || error.code === 'STALE_EVIDENCE_CONFLICT') {
         await loadAdvisories();
