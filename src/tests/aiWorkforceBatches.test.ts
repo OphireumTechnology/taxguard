@@ -74,7 +74,7 @@ class BatchTestStore implements WorkforceStore {
   }
 }
 
-function createDispatcherHarness() {
+function createDispatcherHarness(secondDocumentType = '1099-INT') {
   const store = new BatchTestStore();
   let activeStage = 3;
   let killSwitches: KillSwitchState = {
@@ -148,7 +148,7 @@ function createDispatcherHarness() {
     },
     {
       source_id: DOC_2,
-      document_type: '1099-INT',
+      document_type: secondDocumentType,
       file_extension: 'exe',
       document_record_id: 'bbbbbbbb-2222-4bbb-8bbb-bbbbbbbbbbbb',
       document_version: 1,
@@ -371,7 +371,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
   });
 
   it('links A09 coverage only to matching case evidence', async () => {
-    const h = createDispatcherHarness();
+    const h = createDispatcherHarness(' ');
     h.setStage(3);
     const advisory = await h.dispatcher.executeAgent('operations_exec', {
       request_id: 'req-a09-mixed-evidence',
@@ -392,6 +392,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(advisory.structured_data.missing_documents).toEqual(['1099-DIV', '1099-R', 'W2G', '1099-K', 'SSA-1099']);
     expect(advisory.findings[0].evidence_source_ids).toEqual([DOC_1]);
     expect(advisory.structured_data.coverage_scope).toBe('SELECTED_VERIFIED_EVIDENCE');
+    expect(advisory.structured_data.unclassified_evidence_source_ids).toEqual([DOC_2]);
     expect(advisory.summary).toContain('unverified in the selected evidence');
     await expect(h.dispatcher.executeAgent('operations_exec', {
       request_id: 'req-a09-invalid-requirements',

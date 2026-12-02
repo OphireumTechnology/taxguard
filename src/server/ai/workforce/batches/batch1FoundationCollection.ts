@@ -509,6 +509,10 @@ export function runA09MissingDocument(
   }));
   const missing = documentCoverage.filter(item => !item.evidence_source_ids.length).map(item => item.document_type);
 
+  const unclassifiedSourceIds = ctx.evidence
+    .filter(item => !item.document_type?.trim())
+    .map(item => item.source_id);
+
   return {
     status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
     summary: missing.length
@@ -523,7 +527,13 @@ export function runA09MissingDocument(
         recommended_human_action: 'Check the complete case record before requesting any documents from the client.',
       },
     ],
-    structured_data: { expected_documents: expected, missing_documents: missing, document_coverage: documentCoverage, coverage_scope: 'SELECTED_VERIFIED_EVIDENCE' },
+    structured_data: {
+      expected_documents: expected,
+      missing_documents: missing,
+      document_coverage: documentCoverage,
+      coverage_scope: 'SELECTED_VERIFIED_EVIDENCE',
+      unclassified_evidence_source_ids: unclassifiedSourceIds,
+    },
   };
 }
 
