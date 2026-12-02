@@ -200,13 +200,13 @@ export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems:
   if (!Array.isArray(requestedSourceIds) || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems) {
     throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
   }
-  if (new Set(requestedSourceIds).size !== requestedSourceIds.length) {
-    throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
-  }
   for (const id of requestedSourceIds) {
     if (typeof id !== 'string' || !UUID_PATTERN.test(id)) {
       throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_ID', 400);
     }
+  }
+  if (new Set(requestedSourceIds.map(id => id.toLowerCase())).size !== requestedSourceIds.length) {
+    throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
   }
 }
 

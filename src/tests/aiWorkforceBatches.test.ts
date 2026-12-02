@@ -325,6 +325,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     [[], 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
     [Array(51).fill(DOC_1), 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
     [[DOC_1, DOC_1], 'WORKFORCE_DUPLICATE_EVIDENCE_IDS'],
+    [[DOC_1, DOC_1.toUpperCase()], 'WORKFORCE_DUPLICATE_EVIDENCE_IDS'],
     [['invalid'], 'WORKFORCE_INVALID_EVIDENCE_ID'],
   ] as const)('rejects invalid OCR evidence before lookup (%j)', async (sourceIds, code) => {
     const h = createDispatcherHarness();
@@ -378,7 +379,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       agent_id: 'A09',
       scope: SCOPE,
       workflow_stage: 3,
-      evidence_source_ids: [DOC_1, DOC_2],
+      evidence_source_ids: [DOC_1.toUpperCase(), DOC_2],
       payload: { expected_document_types: [' Form W-2 ', 'W2', 'FORM_1099_DIV', 'Form 1099 - R', '1099R', 'Form W-2G', 'Form 1099 K', '1099K', 'Form SSA_1099', 'SSA-1099'] },
     });
     expect(advisory.structured_data.document_coverage).toEqual([

@@ -136,8 +136,9 @@ export class WorkforceDispatcher {
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || !Array.isArray(sourceIds) || sourceIds.length > 0) {
       validateEvidenceSelection(sourceIds, maxEvidenceItems);
-      const loaded = await this.env.loadEvidence(actor.tenant_id, scope, sourceIds);
-      verifiedEvidence = verifyAuthorizedEvidence(sourceIds, loaded, scope, maxEvidenceItems);
+      const canonicalSourceIds = sourceIds.map(id => id.toLowerCase());
+      const loaded = await this.env.loadEvidence(actor.tenant_id, scope, canonicalSourceIds);
+      verifiedEvidence = verifyAuthorizedEvidence(canonicalSourceIds, loaded, scope, maxEvidenceItems);
     }
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
