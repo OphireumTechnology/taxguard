@@ -149,8 +149,8 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       await loadAdvisories();
     } catch (error) {
       setNotice({ error: true, text: workforceErrorMessage(error) });
-      if (error instanceof AiWorkforceRequestError &&
-          (error.code === 'WORKFORCE_JOB_ALREADY_FINAL' || error.code === 'STALE_EVIDENCE_CONFLICT')) {
+      if (!(error instanceof AiWorkforceRequestError) || error.status >= 500 ||
+          error.code === 'WORKFORCE_JOB_ALREADY_FINAL' || error.code === 'STALE_EVIDENCE_CONFLICT') {
         await loadAdvisories();
       }
     } finally {
