@@ -512,7 +512,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const repeat = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'req-a10-2',
       scope: BASE_SCOPE,
-      evidence_source_ids: [SRC_3, SRC_1, SRC_2],
+      evidence_source_ids: [SRC_3, SRC_1.toUpperCase(), SRC_2],
     });
     expect(repeat.created).toBe(false);
     expect(repeat.job.job_id).toBe(first.job.job_id);

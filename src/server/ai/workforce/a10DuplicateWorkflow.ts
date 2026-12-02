@@ -154,7 +154,9 @@ export class A10DuplicateWorkflowService {
       error_code: null,
     });
     const job = result.job;
-    if (job.client_id !== scope.client_id || job.tax_case_id !== scope.tax_case_id ||
+    if (job.tenant_id !== scope.tenant_id || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+      job.idempotency_key !== idempotencyKey ||
+      job.client_id !== scope.client_id || job.tax_case_id !== scope.tax_case_id ||
       job.tax_year !== scope.tax_year || job.case_record_id !== caseRecord.case_record_id ||
       job.metadata_payload.evidence_fingerprint !== fingerprint) {
       throw new WorkforceError('WORKFORCE_IDEMPOTENCY_CONFLICT', 409);
