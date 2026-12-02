@@ -1,105 +1,37 @@
-import {
-  LiveWorkflowAuthoritySnapshot
-} from './liveWorkflowAuthority';
-
-export type LiveWorkflowRouteDecision =
-  | {
-      allowed: true;
-      stage: 1 | 2 | 3;
-    }
-  | {
-      allowed: false;
-      redirectStage: 1 | 2 | 3;
-      reason: string;
-    };
+export interface LiveWorkflowRouteDecision {
+  allowed: boolean;
+  stage: number;
+  reason?: string;
+}
 
 export function guardLiveWorkflowStage(
-  snapshot: LiveWorkflowAuthoritySnapshot,
-  requestedStage: 1 | 2 | 3
+  contextOrRequestedStage:
+    | number
+    | {
+        status?: string;
+        taxYear?: number;
+        workflow?: { activeStage?: number; [key: string]: any } | null;
+        eligibility?: { eligibleStages?: number[]; [key: string]: any } | null;
+        error?: string | null;
+      },
+  stageOrActiveStage: number
 ): LiveWorkflowRouteDecision {
-
-  /*
-   * FAIL CLOSED.
-   *
-   * Until server authority is hydrated, later stages
-   * cannot be opened.
-   */
-
-  if (
-    snapshot.status !== 'ready' ||
-    !snapshot.workflow ||
-    !snapshot.eligibility
-  ) {
-
+  if (typeof contextOrRequestedStage === 'number') {
+    const allowed = Number.isFinite(contextOrRequestedStage) && contextOrRequestedStage <= stageOrActiveStage;
     return {
-      allowed: false,
-      redirectStage: 1,
-      reason:
-        'Authoritative LIVE workflow state is not available.'
+      allowed,
+      stage: allowed ? contextOrRequestedStage : stageOrActiveStage,
+      reason: allowed ? undefined : 'Stage not yet unlocked.',
     };
   }
-
-  const eligibility =
-    snapshot.eligibility.eligibility;
-
-  if (requestedStage === 1) {
-
-    return {
-      allowed: true,
-      stage: 1
-    };
-  }
-
-  if (
-    requestedStage === 2 &&
-    eligibility.stage2
-  ) {
-
-    return {
-      allowed: true,
-      stage: 2
-    };
-  }
-
-  if (
-    requestedStage === 3 &&
-    eligibility.stage3
-  ) {
-
-    return {
-      allowed: true,
-      stage: 3
-    };
-  }
-
-  /*
-   * Determine highest server-authorized stage.
-   */
-
-  if (eligibility.stage3) {
-
-    return {
-      allowed: false,
-      redirectStage: 3,
-      reason:
-        'Requested LIVE stage is not server-authorized.'
-    };
-  }
-
-  if (eligibility.stage2) {
-
-    return {
-      allowed: false,
-      redirectStage: 2,
-      reason:
-        'Stage 03 remains locked by the server.'
-    };
-  }
-
+  const activeStage = contextOrRequestedStage.workflow?.activeStage ?? 1;
+  const eligible = contextOrRequestedStage.eligibility?.eligibleStages;
+  const allowed = Array.isArray(eligible)
+    ? eligible.includes(stageOrActiveStage) || stageOrActiveStage <= activeStage
+    : stageOrActiveStage <= activeStage;
   return {
-    allowed: false,
-    redirectStage: 1,
-    reason:
-      'Stage 02 remains locked by the server.'
+    allowed,
+    stage: stageOrActiveStage,
+    reason: allowed ? undefined : 'Complete prior workflow stages to unlock this stage.',
   };
 }

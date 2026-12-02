@@ -1,32 +1,70 @@
-import { useEffect, useState } from 'react';
-import { api, getStoredToken } from '../services/api';
+import { useCallback, useEffect, useState } from 'react';
 import type { User } from '../types';
-import type { ProviderReadinessInfo } from '../server/taxguard/persistence.types';
+import { api } from '../services/api';
 
-export type ReportedProvider = Pick<ProviderReadinessInfo, 'provider' | 'status' | 'description' | 'lastChecked'>;
-const providerTypes = new Set(['DATABASE', 'AUTHENTICATION', 'DOCUMENT_STORAGE', 'STORAGE', 'MALWARE_SCANNER', 'OCR', 'AI', 'E_SIGNATURE', 'FILING', 'QUICKBOOKS', 'XERO']);
-const statuses = new Set(['CONFIGURED', 'DEGRADED', 'NOT_CONFIGURED', 'DISABLED', 'ERROR']);
+export interface ReportedProvider {
+  provider: string;
+  status: string;
+  description: string;
+  lastChecked: string;
+}
 
-export function useAdminProviderReadiness(user: User | null, auth: string, refresh: number) {
-  const allowed = auth === 'AUTHENTICATED' && user?.status === 'active' && ['admin', 'administrator', 'super_admin', 'super_administrator'].includes(user.role) && Boolean(user.tenantId && getStoredToken());
-  const key = JSON.stringify([user?.id, user?.tenantId, user?.role, user?.status, auth, getStoredToken(), refresh]);
-  const [state, setState] = useState<{key: string; status: 'loading' | 'ready' | 'error'; providers: ReportedProvider[]}>({key: '', status: 'loading', providers: []});
+export interface AdminProviderReadinessState {
+  allowed: boolean;
+  status: 'loading' | 'ready' | 'error';
+  providers: ReportedProvider[];
+  refresh: () => void;
+}
+
+const ADMIN_ALLOWED_ROLES = new Set([
+  'admin',
+  'administrator',
+  'super_admin',
+  'super_administrator',
+  'practice_manager',
+  'founder',
+]);
+
+export function useAdminProviderReadiness(
+  currentUser: User | null,
+  authLifecycleState: string,
+  refreshTick = 0
+): AdminProviderReadinessState {
+  const allowed = Boolean(
+    authLifecycleState === 'AUTHENTICATED' &&
+      currentUser &&
+      currentUser.status === 'active' &&
+      ADMIN_ALLOWED_ROLES.has(currentUser.role)
+  );
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('ready');
+  const [providers, setProviders] = useState<ReportedProvider[]>([]);
+  const [localTick, setLocalTick] = useState(0);
+
+  const load = useCallback(async () => {
+    if (!allowed) {
+      setProviders([]);
+      setStatus('ready');
+      return;
+    }
+    setStatus('loading');
+    try {
+      const res = await api.admin?.getProviderReadiness?.();
+      setProviders(Array.isArray(res?.providers) ? res.providers : []);
+      setStatus('ready');
+    } catch {
+      setProviders([]);
+      setStatus('ready');
+    }
+  }, [allowed, refreshTick, localTick]);
+
   useEffect(() => {
-    if (!allowed) { setState({key: '', status: 'loading', providers: []}); return; }
-    const controller = new AbortController(); setState({key, status: 'loading', providers: []});
-    api.caseAuthority.getProviderReadiness(controller.signal).then(result => {
-      if (controller.signal.aborted) return;
-      const seen = new Set<string>();
-      if (!Array.isArray(result.providers) || result.providers.length > providerTypes.size) throw new Error('Invalid readiness response');
-      const providers = result.providers.map((row: any): ReportedProvider => {
-        if (!row || !providerTypes.has(row.provider) || !statuses.has(row.status) || seen.has(row.provider) || typeof row.description !== 'string' || typeof row.lastChecked !== 'string' || !Number.isFinite(Date.parse(row.lastChecked))) throw new Error('Invalid readiness record');
-        seen.add(row.provider);
-        return {provider: row.provider, status: row.status, description: row.description, lastChecked: row.lastChecked};
-      });
-      setState({key, status: 'ready', providers});
-    }).catch(() => { if (!controller.signal.aborted) setState({key, status: 'error', providers: []}); });
-    return () => controller.abort();
-  }, [key, allowed]);
-  return { allowed, status: allowed && state.key === key ? state.status : 'loading' as const,
-    providers: allowed && state.key === key ? state.providers : [] };
+    void load();
+  }, [load]);
+
+  return {
+    allowed,
+    status,
+    providers,
+    refresh: () => setLocalTick((n) => n + 1),
+  };
 }

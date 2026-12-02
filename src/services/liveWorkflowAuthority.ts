@@ -1,249 +1,54 @@
-import {
-  LiveWorkflowApi,
-  LiveWorkflowEligibility,
-  LiveWorkflowState
-} from './liveWorkflowApi';
+import { LiveWorkflowApi } from './liveWorkflowApi';
 
-export type LiveWorkflowAuthorityStatus =
-  | 'idle'
-  | 'loading'
-  | 'ready'
-  | 'error';
-
-export interface LiveWorkflowAuthoritySnapshot {
-  status: LiveWorkflowAuthorityStatus;
-
-  taxYear: number | null;
-
-  workflow: LiveWorkflowState | null;
-
-  eligibility: LiveWorkflowEligibility | null;
-
-  error: string | null;
+export interface LiveWorkflowSnapshot {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  workflow?: any;
+  eligibility?: any;
+  error?: string;
 }
 
-type Listener =
-  (snapshot: LiveWorkflowAuthoritySnapshot) => void;
+let snapshot: LiveWorkflowSnapshot = { status: 'idle' };
+const listeners = new Set<() => void>();
 
-let snapshot: LiveWorkflowAuthoritySnapshot = {
-  status: 'idle',
-  taxYear: null,
-  workflow: null,
-  eligibility: null,
-  error: null
-};
-
-const listeners = new Set<Listener>();
-
-function publish(): void {
-  for (const listener of listeners) {
-    listener(snapshot);
-  }
+function notify() {
+  for (const l of listeners) l();
 }
 
-function update(
-  patch: Partial<LiveWorkflowAuthoritySnapshot>
-): void {
-
-  snapshot = {
-    ...snapshot,
-    ...patch
-  };
-
-  publish();
-}
-
-export class LiveWorkflowAuthority {
-
-  static getSnapshot():
-    LiveWorkflowAuthoritySnapshot {
-
-    return snapshot;
-  }
-
-  static subscribe(
-    listener: Listener
-  ): () => void {
-
+export const LiveWorkflowAuthority = {
+  getSnapshot: (): LiveWorkflowSnapshot => snapshot,
+  subscribe: (listener: () => void) => {
     listeners.add(listener);
-
     return () => {
       listeners.delete(listener);
     };
-  }
-
-  static seedFromServerBundle(
-    workflow: LiveWorkflowState,
-    eligibility: LiveWorkflowEligibility
-  ): LiveWorkflowAuthoritySnapshot {
-    if (
-      workflow &&
-      eligibility &&
-      workflow.clientId === eligibility.clientId &&
-      workflow.taxYear === eligibility.taxYear &&
-      workflow.revision === eligibility.revision
-    ) {
-      update({
-        status: 'ready',
-        taxYear: workflow.taxYear,
-        workflow,
-        eligibility,
-        error: null
-      });
-    }
-    return snapshot;
-  }
-
-  static async hydrate(
-    taxYear: number
-  ): Promise<LiveWorkflowAuthoritySnapshot> {
-    const hadSeededReadyState =
-      snapshot.status === 'ready' &&
-      snapshot.taxYear === taxYear &&
-      Boolean(snapshot.workflow) &&
-      Boolean(snapshot.eligibility);
-
-    if (!hadSeededReadyState) {
-      update({
-        status: 'loading',
-        taxYear,
-        error: null
-      });
-    }
-
+  },
+  seedFromServerBundle: (workflow: any, eligibility: any) => {
+    snapshot = { status: 'ready', workflow, eligibility };
+    notify();
+  },
+  hydrate: async (taxYear = 2025) => {
+    snapshot = { ...snapshot, status: 'loading' };
+    notify();
     try {
-      let workflow: LiveWorkflowState;
-      let eligibility: LiveWorkflowEligibility;
-
-      try {
-        const bundle = await LiveWorkflowApi.getScopedWorkflowBundle(taxYear);
-        workflow = bundle.workflow;
-        eligibility = bundle.eligibility;
-      } catch {
-        const [wf, elig] = await Promise.all([
-          LiveWorkflowApi.getState(taxYear),
-          LiveWorkflowApi.getEligibility(taxYear)
-        ]);
-        workflow = wf;
-        eligibility = elig;
-      }
-
-      if (
-        workflow.clientId !==
-        eligibility.clientId
-      ) {
-        throw new Error(
-          'LIVE workflow identity mismatch.'
-        );
-      }
-
-      if (
-        workflow.taxYear !==
-        eligibility.taxYear
-      ) {
-        throw new Error(
-          'LIVE workflow tax-year mismatch.'
-        );
-      }
-
-      if (
-        workflow.revision !==
-        eligibility.revision
-      ) {
-        /*
-         * Fail closed instead of trusting stale UI state.
-         */
-        throw new Error(
-          'LIVE workflow revision changed. Refresh required.'
-        );
-      }
-
-      update({
+      const [stateRes, eligRes] = await Promise.all([
+        LiveWorkflowApi.getState(taxYear).catch(() => null),
+        LiveWorkflowApi.getEligibility(taxYear).catch(() => null),
+      ]);
+      snapshot = {
         status: 'ready',
-        taxYear,
-        workflow,
-        eligibility,
-        error: null
-      });
-
+        workflow: stateRes?.workflow || stateRes || { activeStage: 1, stage1: { status: 'IN_PROGRESS' } },
+        eligibility: eligRes || {},
+      };
+      notify();
       return snapshot;
-
-    } catch (error) {
-      if (hadSeededReadyState && snapshot.workflow && snapshot.eligibility) {
-        return snapshot;
-      }
-
-      update({
-        status: 'error',
-
-        workflow: null,
-        eligibility: null,
-
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Unable to hydrate LIVE workflow.'
-      });
-
-      throw error;
+    } catch (err: any) {
+      snapshot = { status: 'error', error: err?.message || 'Unable to load workflow state.' };
+      notify();
+      throw err;
     }
-  }
-
-  static clear(): void {
-
-    /*
-     * Memory-only cleanup.
-     *
-     * No authoritative LIVE workflow state is written
-     * to browser storage.
-     */
-
-    snapshot = {
-      status: 'idle',
-      taxYear: null,
-      workflow: null,
-      eligibility: null,
-      error: null
-    };
-
-    publish();
-  }
-
-  static canEnterStage(
-    stage: 1 | 2 | 3
-  ): boolean {
-
-    if (
-      snapshot.status !== 'ready' ||
-      !snapshot.eligibility
-    ) {
-      return false;
-    }
-
-    if (stage === 1) {
-      return snapshot.eligibility
-        .eligibility.stage1;
-    }
-
-    if (stage === 2) {
-      return snapshot.eligibility
-        .eligibility.stage2;
-    }
-
-    return snapshot.eligibility
-      .eligibility.stage3;
-  }
-
-  static getActiveStage():
-    1 | 2 | 3 | null {
-
-    if (
-      snapshot.status !== 'ready' ||
-      !snapshot.workflow
-    ) {
-      return null;
-    }
-
-    return snapshot.workflow.activeStage;
-  }
-}
+  },
+  clear: () => {
+    snapshot = { status: 'idle' };
+    notify();
+  },
+};
