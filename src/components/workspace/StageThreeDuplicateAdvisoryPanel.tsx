@@ -120,7 +120,18 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
         scope,
         evidence_source_ids: ids.map(id => id.toLowerCase()),
       });
-      await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
+      const processed = await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
+      const advisory = processed?.advisory;
+      if (processed?.job?.status !== 'COMPLETED' || processed.job.job_id !== submitted.job.job_id ||
+          !advisory?.advisory_id || advisory.advisory_id !== processed.job.advisory_id ||
+          advisory.job_id !== processed.job.job_id || advisory.agent_id !== 'A10' ||
+          advisory.workflow_stage !== 3 || advisory.scope?.tenant_id !== tenantId ||
+          advisory.scope.client_id !== clientId || advisory.scope.tax_case_id !== caseId ||
+          advisory.scope.tax_year !== taxYear || !hasA10AdvisoryEvidence(advisory)) {
+        setNotice({ error: true, text: 'The server did not confirm an A10 result for this case. Check the refreshed advisories before retrying.' });
+        await loadAdvisories();
+        return;
+      }
       setNotice({
         error: false,
         text: submitted.job.status === 'COMPLETED'
