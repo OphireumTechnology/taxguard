@@ -395,6 +395,11 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(await reopened.json()).toMatchObject({ items: [{
       live_decision_available: false,
       live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT',
+      advisory: {
+        advisory_id: procBody.advisory.advisory_id,
+        job_id: subBody.job.job_id,
+        evidence_fingerprint: subBody.job.metadata_payload.evidence_fingerprint,
+      },
       decisions: [{
         decision: 'ACKNOWLEDGE',
         reviewer_uid: 'rev_300',
