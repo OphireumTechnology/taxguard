@@ -299,6 +299,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     for (const [evidence_source_ids, code] of [
       [[], 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
       [[SRC_1, SRC_1], 'WORKFORCE_DUPLICATE_EVIDENCE_IDS'],
+      [[SRC_1, SRC_1.toUpperCase()], 'WORKFORCE_DUPLICATE_EVIDENCE_IDS'],
       [['invalid'], 'WORKFORCE_INVALID_EVIDENCE_ID'],
       [Array(11).fill(SRC_1), 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
     ] as const) {
