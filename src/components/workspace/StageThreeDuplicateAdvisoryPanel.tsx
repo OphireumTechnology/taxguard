@@ -32,7 +32,7 @@ const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'
  * - Flags stale evidence whenever document version, release status, or quarantine state changes.
  */
 export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = props => (
-  <ScopedDuplicateAdvisories key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear])} {...props} />
+  <ScopedDuplicateAdvisories key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear, props.activeStage])} {...props} />
 );
 
 const MIN_RATIONALE_LENGTH = 10;

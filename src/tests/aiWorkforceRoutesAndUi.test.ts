@@ -462,3 +462,11 @@ it('checks A10 decision evidence against the advisory independent of pin order',
   expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_fingerprint: 'other' })).toBe('MISMATCH');
   expect(inspectA10DecisionBinding(advisory, { ...decision, bound_evidence_versions: [second, { ...first, document_version: 2 }] })).toBe('MISMATCH');
 });
+
+it('resets the A10 review panel when the workflow stage changes', () => {
+  const props = { tenantId: 'tenant', clientId: 'client', caseId: 'case', taxYear: 2025, activeStage: 3 };
+  const review = StageThreeDuplicateAdvisoryPanel(props);
+  const advanced = StageThreeDuplicateAdvisoryPanel({ ...props, activeStage: 4 });
+  expect(review?.key).toBe(StageThreeDuplicateAdvisoryPanel({ ...props })?.key);
+  expect(advanced?.key).not.toBe(review?.key);
+});
