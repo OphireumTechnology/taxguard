@@ -84,11 +84,13 @@ describe('deploy-pages.yml', () => {
 });
 
 describe('taxguard-development-ci.yml', () => {
-  it('validates every push to main with no path filter, and branding changes in pull requests', () => {
+  it('validates every push and pull request targeting main without path filters', () => {
     const push = section(ci, '  push:', 'workflow_dispatch:');
     expect(push).toMatch(/branches:[\s\S]*- main\b/);
     expect(push).not.toContain('paths:');
-    for (const p of ["'public/**'", "'index.html'", "'vite.config.ts'", "'CNAME'"]) expect(section(ci, 'pull_request:', '  push:')).toContain(p);
+    const pullRequest = section(ci, 'pull_request:', '  push:');
+    expect(pullRequest).toMatch(/branches:[\s\S]*- main\b/);
+    expect(pullRequest).not.toMatch(/\bpaths(?:-ignore)?:/);
     expect(ci).toContain('node scripts/verify-branding.mjs');
   });
   it('runs the integration guard against the update base with full history, on every agent branch', () => {

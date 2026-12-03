@@ -1,52 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../supabase/config';
-
-export interface ProviderIdentitySnapshot {
-  key: string;
-  email: string | null;
-  uid: string | null;
-}
-
-export interface ProviderIdentityBoundary {
-  key: string;
-  capture: () => string;
-  isCurrent: (proof: string) => boolean;
-  current: () => ProviderIdentitySnapshot;
-}
-
-export function useProviderIdentityBoundary(): ProviderIdentityBoundary {
-  const [snap, setSnap] = useState<ProviderIdentitySnapshot>({ key: 'anon', email: null, uid: null });
-  const snapRef = useRef<ProviderIdentitySnapshot>(snap);
-  snapRef.current = snap;
-
-  useEffect(() => {
-    if (!isSupabaseConfigured() || !supabase) return;
-    let active = true;
-    const sync = (session: any) => {
-      if (!active) return;
-      const uid = session?.user?.id ?? null;
-      const email = session?.user?.email ? String(session.user.email).toLowerCase() : null;
-      const key = uid ? `${uid}:${email || ''}` : 'anon';
-      const next = { key, email, uid };
-      snapRef.current = next;
-      setSnap(next);
-    };
-    void supabase.auth.getSession().then(({ data }) => sync(data.session)).catch(() => {});
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => sync(session));
-    return () => {
-      active = false;
-      data.subscription.unsubscribe();
-    };
-  }, []);
-
-  const capture = useCallback(() => snapRef.current.key, []);
-  const isCurrent = useCallback((proof: string) => snapRef.current.key === proof, []);
-  const current = useCallback(() => snapRef.current, []);
-
-  return {
-    key: snap.key,
-    capture,
-    isCurrent,
-    current,
+import { useSyncExternalStore } from 'react';
+import { supabase } from '../supabase/config';
+export type ProviderIdentityEvent = string;
+export interface ProviderIdentitySession { access_token: string; user: {id: string; email?: string} }
+export type ProviderIdentitySubscribe = (listener: (event: ProviderIdentityEvent, session: ProviderIdentitySession | null) => void) => () => void;
+/** UI privacy boundary only. Server token verification remains authoritative. */
+export function createProviderIdentityBoundary(subscribeProvider: ProviderIdentitySubscribe) {
+  let generation = 0, uid: string | null = null, token: string | null = null;
+  let initialized = false, email: string | null = null;
+  let snapshot = {key: '0', uid, email, initialized};
+  const listeners = new Set<() => void>();
+  let stop: (() => void) | undefined;
+  const receive = (event: string, session: ProviderIdentitySession | null) => {
+    const nextUid = session?.user?.id ?? null, nextToken = session?.access_token ?? null, nextEmail = session?.user?.email?.trim().toLowerCase() ?? null;
+    const sameUserRefresh = ['TOKEN_REFRESHED', 'MFA_CHALLENGE_VERIFIED', 'USER_UPDATED'].includes(event);
+    const changed = !initialized || nextUid !== uid || nextEmail !== email || (event === 'SIGNED_IN' && nextToken !== token && !sameUserRefresh);
+    initialized = true; uid = nextUid; token = nextToken; email = nextEmail;
+    if (changed) {generation++; snapshot = {key: String(generation), uid, email, initialized}; listeners.forEach(listener => listener());}
   };
+  return {
+    subscribe(listener: () => void) {listeners.add(listener); if (!stop) stop = subscribeProvider(receive); return () => {listeners.delete(listener); if (!listeners.size) {stop?.();stop=undefined;}};},
+    getSnapshot: () => snapshot,
+    capture: () => snapshot.key,
+    isCurrent: (proof: string) => snapshot.key === proof,
+  };
+}
+const boundary = createProviderIdentityBoundary(listener => {
+  const {data} = supabase.auth.onAuthStateChange((event, session) => listener(event, session));
+  return () => data.subscription.unsubscribe();
+});
+export function useProviderIdentityBoundary(source = boundary) {
+  const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot);
+  return {...snapshot, current: source.getSnapshot, capture: source.capture, isCurrent: source.isCurrent};
 }

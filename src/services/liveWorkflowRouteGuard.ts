@@ -1,29 +1,105 @@
+import {
+  LiveWorkflowAuthoritySnapshot
+} from './liveWorkflowAuthority';
+
+export type LiveWorkflowRouteDecision =
+  | {
+      allowed: true;
+      stage: 1 | 2 | 3;
+    }
+  | {
+      allowed: false;
+      redirectStage: 1 | 2 | 3;
+      reason: string;
+    };
+
 export function guardLiveWorkflowStage(
-  requestedOrSnapshot: any,
-  activeStage?: any,
-  stageStates?: Record<string, string>
-): { allowed: boolean; targetStage: number; reason?: string } {
-  if (typeof requestedOrSnapshot === 'object' && requestedOrSnapshot !== null) {
-    const active = Number(requestedOrSnapshot.workflow?.activeStage || 1);
-    const req = Number(activeStage || active);
+  snapshot: LiveWorkflowAuthoritySnapshot,
+  requestedStage: 1 | 2 | 3
+): LiveWorkflowRouteDecision {
+
+  /*
+   * FAIL CLOSED.
+   *
+   * Until server authority is hydrated, later stages
+   * cannot be opened.
+   */
+
+  if (
+    snapshot.status !== 'ready' ||
+    !snapshot.workflow ||
+    !snapshot.eligibility
+  ) {
+
     return {
-      allowed: req <= active,
-      targetStage: Math.min(req, active),
-      ...(req > active ? { reason: `Complete Stage ${String(active).padStart(2, '0')} first.` } : {}),
+      allowed: false,
+      redirectStage: 1,
+      reason:
+        'Authoritative LIVE workflow state is not available.'
     };
   }
-  const requestedStage = Number(requestedOrSnapshot || 1);
-  const maxAllowed = Math.max(1, Number(activeStage || 1));
-  if (requestedStage <= maxAllowed) {
-    return { allowed: true, targetStage: requestedStage };
+
+  const eligibility =
+    snapshot.eligibility.eligibility;
+
+  if (requestedStage === 1) {
+
+    return {
+      allowed: true,
+      stage: 1
+    };
   }
-  const key = `stage${requestedStage}`;
-  if (stageStates && stageStates[key] && stageStates[key] !== 'LOCKED') {
-    return { allowed: true, targetStage: requestedStage };
+
+  if (
+    requestedStage === 2 &&
+    eligibility.stage2
+  ) {
+
+    return {
+      allowed: true,
+      stage: 2
+    };
   }
+
+  if (
+    requestedStage === 3 &&
+    eligibility.stage3
+  ) {
+
+    return {
+      allowed: true,
+      stage: 3
+    };
+  }
+
+  /*
+   * Determine highest server-authorized stage.
+   */
+
+  if (eligibility.stage3) {
+
+    return {
+      allowed: false,
+      redirectStage: 3,
+      reason:
+        'Requested LIVE stage is not server-authorized.'
+    };
+  }
+
+  if (eligibility.stage2) {
+
+    return {
+      allowed: false,
+      redirectStage: 2,
+      reason:
+        'Stage 03 remains locked by the server.'
+    };
+  }
+
   return {
     allowed: false,
-    targetStage: maxAllowed,
-    reason: `Complete Stage ${String(maxAllowed).padStart(2, '0')} before entering Stage ${String(requestedStage).padStart(2, '0')}.`,
+    redirectStage: 1,
+    reason:
+      'Stage 02 remains locked by the server.'
   };
 }

@@ -2,29 +2,13 @@ name: TaxGuard Development CI
 
 on:
   pull_request:
+    # Validate every change targeting these branches. A path filter can miss
+    # root build inputs or prevent a required check from being reported.
     branches:
       - main
       - 'integration/**'
       - 'rc/**'
       - codex/taxguard-phase10-staging-readiness
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'tools/**'
-      - 'scripts/**'
-      - 'qa/**'
-      - 'supabase/**'
-      - 'docs/proposed-migrations/**'
-      - 'docs/development/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'public/**'
-      - 'index.html'
-      - 'vite.config.ts'
-      - 'tsconfig.json'
-      - 'CNAME'
-      - '.github/workflows/deploy-pages.yml'
-      - '.github/workflows/taxguard-development-ci.yml'
   push:
     branches:
       # Every commit that reaches main (Google AI Studio sync, merged pull request or a direct push) is validated
