@@ -466,8 +466,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const replacement = await submit();
     expect(replacement.job.job_id).not.toBe(job.job_id);
     expect(await submit()).toEqual({ job: replacement.job, created: false });
-    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, replacement.job.job_id))
-      .resolves.toMatchObject({ job: { status: 'COMPLETED' } });
+    const complete = h.store.completeA10Job.bind(h.store);
+    vi.spyOn(h.store, 'completeA10Job').mockImplementationOnce(async advisory => {
+      const saved = await complete(advisory);
+      return { ...saved, metadata_payload: { ...saved.metadata_payload, replaced_job_id: undefined } };
+    });
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, replacement.job.job_id);
+    await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_COMPLETION_UNCONFIRMED', status: 500 });
+    await expect(process()).resolves.toMatchObject({
+      job: { status: 'COMPLETED', metadata_payload: { replaced_job_id: job.job_id } },
+    });
     expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({ status: 'STALE' });
   });
 

@@ -378,6 +378,7 @@ export class A10DuplicateWorkflowService {
 
       if (completedJob.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
           completedJob.tenant_id !== actor.tenant_id || completedJob.advisory_id !== advisory.advisory_id ||
+          completedJob.metadata_payload.replaced_job_id !== job.metadata_payload.replaced_job_id ||
           completedJob.metadata_payload.evidence_fingerprint !== fingerprint) {
         throw new WorkforceError('WORKFORCE_COMPLETION_UNCONFIRMED', 500);
       }
