@@ -16,3 +16,7 @@ When durable Stage 01 is enabled, the service-role registration RPC provisions t
 - Enable `TAXGUARD_STAGE_ONE_STORE=durable` on the intended Railway service only after verifying the schema. Stage 01 submission still requires approved tenant consent, and staff approval still requires an independently verified identity document.
 
 No migration was executed against the connected Supabase projects. The browser and database suites use synthetic data and local infrastructure.
+
+## Public production observations
+
+The live Pages bundle uses `https://api.artaxserv.com`, whose public DNS points to Render. The health check returned HTTP 200 on retry, readiness returned HTTP 503, and the registration CORS preflight from the canonical Destria origin returned HTTP 403. The Pages rewrite preserves the confirmation fragment. The live bundle's Supabase project was listed as inactive. This service path cannot support production sign-off until the intended provider targets and authorized callback are verified.
