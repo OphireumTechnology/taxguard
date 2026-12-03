@@ -5922,7 +5922,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "d98f60104f0d17398a5eb591108435efbec24b320ce4645e456dd812d22590ab",
+      "sha256": "dfc059d595f15f3b93ffbf85af3a16b142d9a8f49ba10e5201550e39c5d68321",
       "bytes": 25516,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -7373,7 +7373,7 @@
       "headings": []
     },
     {
-      "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
       "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
       "bytes": 1988,
       "headings": []

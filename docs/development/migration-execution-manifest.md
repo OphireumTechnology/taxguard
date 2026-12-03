@@ -136,7 +136,7 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 | 121 | `20261019290000_taxguard_summary_active_clients` | proposal | ok | 0 | 0 | taxguard_dash_practice_summary (from #35) | 1, 4, 28, 34 | 0 | — | — |
 | 122 | `20261122120000_ai_workforce_jobs_and_decisions` | core | ok | 3 | 0 | — | — | 0 | — | — |
 | 123 | `20261203000000_taxguard_accounting_sync_authorization` | proposal | ok | 2 | 17 | — | 1, 27 | 0 | — | — |
-| 124 | `20261203000000_taxguard_registration_onboarding` | proposal | ok | 0 | 1 | — | 20, 73 | 0 | — | — |
+| 124 | `20261203000100_taxguard_registration_onboarding` | proposal | ok | 0 | 1 | — | 20, 73 | 0 | — | — |
 | 125 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
 
 ## Not re-runnable files

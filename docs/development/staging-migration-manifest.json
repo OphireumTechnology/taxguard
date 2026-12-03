@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "3ab3228003ec0f2a90c2e7d16e01a70bdd1489ee748a3630c5492ce15652d4de",
+  "executionPlanSha256": "1c82358c7ef9563382bb52647532b9ee1a48ffbf18d9b46d1662a93fce3dc577",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -6769,9 +6769,9 @@
     },
     {
       "order": 124,
-      "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
       "kind": "proposal",
-      "version": "20261203000000",
+      "version": "20261203000100",
       "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
       "validTimestamp": true,
       "requiresOwnerReview": true,
