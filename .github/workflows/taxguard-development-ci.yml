@@ -79,6 +79,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Production-only dependency startup (no hosted credentials)
+        run: node scripts/production-dependency-smoke.mjs
+
       - name: Automated tests
         run: npm run test -- --run
       - name: Branding integrity
