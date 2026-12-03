@@ -397,6 +397,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
   });
 
+  it('allows recovery by replay when the completion receipt disagrees with the persisted result', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'completion-receipt', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const complete = h.store.completeA10Job.bind(h.store);
+    vi.spyOn(h.store, 'completeA10Job').mockImplementationOnce(async advisory => ({
+      ...await complete(advisory),
+      advisory_id: 'different-advisory',
+    }));
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+    await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_COMPLETION_UNCONFIRMED', status: 500 });
+    await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
+  });
+
   it('marks the job stale if evidence changes just before completion', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {

@@ -354,10 +354,15 @@ export class A10DuplicateWorkflowService {
 
       const completedJob = await this.store.completeA10Job(advisory);
 
+      if (completedJob.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
+          completedJob.tenant_id !== actor.tenant_id || completedJob.advisory_id !== advisory.advisory_id ||
+          completedJob.metadata_payload.evidence_fingerprint !== fingerprint) {
+        throw new WorkforceError('WORKFORCE_COMPLETION_UNCONFIRMED', 500);
+      }
       return { job: completedJob, advisory };
     } catch (error) {
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
-      if (code !== 'STALE_EVIDENCE_CONFLICT') {
+      if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_COMPLETION_UNCONFIRMED') {
         await this.store
           .updateJobStatus(actor.tenant_id, job.job_id, error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED', {
             error_code: code,
