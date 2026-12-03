@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    setupFiles: ['./tests/setup/loopbackOnly.ts'],
     // SQL/WASM fixtures are resource-heavy; bound suite fan-out without changing test assertions.
     // Individual concurrency/replay tests still run their own concurrent operations.
     maxWorkers: 2,

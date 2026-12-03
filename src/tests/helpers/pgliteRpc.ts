@@ -23,7 +23,10 @@ export function pgliteRpc(pg: () => PGlite, calls?: Array<{ name: string; args: 
 }
 /** Applies explicitly selected proposal files in the reviewed dependency order. */
 export async function applyProposals(pg: PGlite, pattern: RegExp) {
-  const plan=buildMigrationManifest().entries;const selected=new Set(plan.filter(e=>e.kind==='proposal'&&pattern.test(e.file.split('/').at(-1)!)).map(e=>e.file));
+  const plan = buildMigrationManifest().entries;
+  const selected = new Set<string>(plan.filter(entry =>
+    entry.kind === 'proposal' && pattern.test(entry.file.split('/').at(-1)!),
+  ).map(entry => entry.file));
   // Narrow historical fixtures exercise the current additive security overlays, never edited history.
   if([...selected].some(file=>/20261012240000_/.test(file))){
     selected.add('docs/proposed-migrations/20261018110000_taxguard_financial_reporting.sql');

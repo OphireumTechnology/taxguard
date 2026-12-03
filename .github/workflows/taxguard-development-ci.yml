@@ -23,6 +23,7 @@ on:
       - 'aistudio/**'
       - 'claude/**'
       - 'chatgpt/**'
+      - 'recovery/qa-pr92-validation'
       - 'integration/**'
       - 'rc/**'
       - 'codex/taxguard-phase11-completion'

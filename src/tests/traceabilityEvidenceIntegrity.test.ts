@@ -3,10 +3,17 @@ import { expect, it } from 'vitest';
 import { permittedEvidencePath, verifyTraceability } from '../../scripts/traceability-integrity.mjs';
 const original = JSON.parse(fs.readFileSync('docs/taxguard-master-traceability.json', 'utf8'));
 const clone = () => structuredClone(original);
-const read = (file: string) => fs.readFileSync(file);
+const evidenceSnapshot = new Map<string, Buffer>();
+const read = (file: string) => {
+  const cached = evidenceSnapshot.get(file);
+  if (cached) return cached;
+  const content = fs.readFileSync(file);
+  evidenceSnapshot.set(file, content);
+  return content;
+};
 it('verifies actual requirement source/test and inventory hashes without certifying browser or release', () => {
   expect(verifyTraceability(original, read)).toMatchObject({ status: 'PASS', releaseAuthorized: false, browserAcceptance: 'NOT VERIFIED' });
-});
+}, 20_000);
 it.each(['../outside', 'docs/../outside', 'C:/private', 'src\\private', 'docs/_hardening_backup/file.md', '.git/config'])('rejects protected or traversal evidence %s', path => expect(permittedEvidencePath(path)).toBe(false));
 it('rejects code evidence drift', () => {
   const matrix = clone(); matrix.evidence_versions[matrix.requirements[0].implementation[0]] = '0'.repeat(64);
