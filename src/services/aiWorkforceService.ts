@@ -253,6 +253,8 @@ export function workforceErrorMessage(error: unknown): string {
         'Agent A39 is reserved and unassigned pending owner definition (OV-01).',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
+      WORKFORCE_COMPLETION_UNCONFIRMED:
+        'The A10 result could not be confirmed. Check the refreshed advisories for the job before retrying with the same evidence IDs.',
       WORKFORCE_JOB_ALREADY_FINAL:
         'This check has already finished. Review the current advisories before starting another check.',
       CONCURRENT_DECISION_CONFLICT:

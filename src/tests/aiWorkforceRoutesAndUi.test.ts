@@ -429,6 +429,11 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       .toContain('Review the current advisories');
   });
 
+  it('guides staff to verify an unconfirmed A10 save before retrying', () => {
+    const error = new AiWorkforceRequestError(500, 'WORKFORCE_COMPLETION_UNCONFIRMED');
+    expect(workforceErrorMessage(error)).toMatch(/Check the refreshed advisories.*same evidence IDs/);
+  });
+
   it('exports frontend service and website UI panels cleanly', () => {
     expect(typeof aiWorkforceService.getMatrix).toBe('function');
     expect(typeof aiWorkforceService.executeAgent).toBe('function');
