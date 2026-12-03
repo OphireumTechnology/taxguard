@@ -529,7 +529,7 @@ export async function registerWithEmail(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
+    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://destriataxservices.com';
 
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
@@ -642,7 +642,7 @@ export async function resendVerificationEmail(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
+    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://destriataxservices.com';
 
     const resendFn = (supabase.auth as any).resend;
     if (typeof resendFn !== 'function') {
@@ -704,7 +704,7 @@ export async function requestPasswordReset(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
+    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://destriataxservices.com';
     const redirectUrl = redirectTo || `${defaultOrigin}/#/client/reset-password`;
 
     // Dispatch Supabase password reset
