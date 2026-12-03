@@ -54,6 +54,7 @@ import {
 } from './src/server/staticAssetPolicy';
 import { applyFramingPolicy } from './src/server/securityHeaders';
 import { caseAuthorityRouter } from './src/server/routes/case-authority.routes';
+import { apiErrorHandler } from './src/server/apiErrorHandler';
 
 import {
   initSeedPasswords
@@ -782,24 +783,7 @@ app.use(
 /**
  * Centralized API error handler to prevent internal stack or secret leaks.
  */
-app.use(
-  '/api',
-  (
-    err: any,
-    _req: express.Request,
-    res: express.Response,
-    _next: express.NextFunction
-  ) => {
-    const correlationId = 'ERR-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    const status = typeof err?.status === 'number' ? err.status : 500;
-    console.error(`[TaxGuard API Error ${correlationId}]`, err?.message || 'Internal Error');
-    res.status(status).json({
-      code: err?.code || 'INTERNAL_SERVER_ERROR',
-      message: status < 500 ? (err?.message || 'Bad Request') : 'An unexpected error occurred. Please contact support with correlation ID.',
-      correlationId
-    });
-  }
-);
+app.use('/api', apiErrorHandler);
 
 /**
  * ============================================================
