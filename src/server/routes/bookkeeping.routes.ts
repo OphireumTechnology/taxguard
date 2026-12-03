@@ -549,9 +549,9 @@ function syncContext(req: AuthenticatedRequest, res: Response, roles: readonly s
   return { scope: { tenantId, clientId, provider }, actor: user.id };
 }
 function syncStore(res: Response) {
-  const store = selectAccountingSyncStore();
-  if (!store) res.status(503).json({ code: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE', error: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE' });
-  return store;
+  const accountingStore = selectAccountingSyncStore();
+  if (!accountingStore) res.status(503).json({ code: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE', error: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE' });
+  return accountingStore;
 }
 function syncFail(res: Response, error: unknown) {
   if (error instanceof AccountingSyncError) return res.status(error.status).json({ code: error.code, error: error.code });
@@ -573,9 +573,9 @@ function executionResponse(res: Response, execution: SyncExecution, synthetic: b
 
 bookkeepingRouter.get('/sync/state', async (req: AuthenticatedRequest, res: Response) => {
   const ctx = syncContext(req, res, [...SYNC_CLIENT_ROLES, ...SYNC_STAFF_ROLES]); if (!ctx) return;
-  const store = syncStore(res); if (!store) return;
+  const accountingStore = syncStore(res); if (!accountingStore) return;
   try {
-    const state = await store.readState(ctx.scope, ctx.actor);
+    const state = await accountingStore.readState(ctx.scope, ctx.actor);
     const adapter = accountingProvider(ctx.scope.provider);
     return res.json({ ...state, readOnly: true, providerCommissioned: adapter !== null, synthetic: adapter?.synthetic ?? false });
   } catch (error) { return syncFail(res, error); }
@@ -596,16 +596,16 @@ bookkeepingRouter.post('/sync/read-only', async (req: AuthenticatedRequest, res:
 
 bookkeepingRouter.post('/sync/write-authorize/client', async (req: AuthenticatedRequest, res: Response) => {
   const ctx = syncContext(req, res, SYNC_CLIENT_ROLES); if (!ctx) return;
-  const store = syncStore(res); if (!store) return;
-  try { return res.json({ authorization: await store.clientAuthorize(ctx.scope, ctx.actor) }); } catch (error) { return syncFail(res, error); }
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.clientAuthorize(ctx.scope, ctx.actor) }); } catch (error) { return syncFail(res, error); }
 });
 
 bookkeepingRouter.post('/sync/write-authorize/accountant', async (req: AuthenticatedRequest, res: Response) => {
   const ctx = syncContext(req, res, SYNC_STAFF_ROLES); if (!ctx) return;
   const ids = req.body?.journalEntryIds;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 500 || !ids.every(id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(id))) return syncInvalid(res);
-  const store = syncStore(res); if (!store) return;
-  try { return res.json({ authorization: await store.prepare(ctx.scope, ctx.actor, ids) }); } catch (error) { return syncFail(res, error); }
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.prepare(ctx.scope, ctx.actor, ids) }); } catch (error) { return syncFail(res, error); }
 });
 
 bookkeepingRouter.post('/sync/write-authorize/reviewer', async (req: AuthenticatedRequest, res: Response) => {
@@ -614,24 +614,24 @@ bookkeepingRouter.post('/sync/write-authorize/reviewer', async (req: Authenticat
   const { authorizationId, payloadHash, evidenceVersion } = req.body ?? {};
   if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof payloadHash !== 'string' || !SYNC_HASH.test(payloadHash)
     || !Number.isSafeInteger(evidenceVersion) || evidenceVersion < 1) return syncInvalid(res);
-  const store = syncStore(res); if (!store) return;
-  try { return res.json({ authorization: await store.approve(ctx.scope, ctx.actor, { authorizationId, payloadHash, evidenceVersion }) }); } catch (error) { return syncFail(res, error); }
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.approve(ctx.scope, ctx.actor, { authorizationId, payloadHash, evidenceVersion }) }); } catch (error) { return syncFail(res, error); }
 });
 
 bookkeepingRouter.post('/sync/write-authorize/confirm', async (req: AuthenticatedRequest, res: Response) => {
   const ctx = syncContext(req, res, SYNC_REVIEWER_ROLES); if (!ctx) return;
   const { authorizationId, confirmationPhrase } = req.body ?? {};
   if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof confirmationPhrase !== 'string' || confirmationPhrase.length > 64) return syncInvalid(res);
-  const store = syncStore(res); if (!store) return;
-  try { return res.json({ authorization: await store.confirm(ctx.scope, ctx.actor, { authorizationId, confirmationPhrase }) }); } catch (error) { return syncFail(res, error); }
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.confirm(ctx.scope, ctx.actor, { authorizationId, confirmationPhrase }) }); } catch (error) { return syncFail(res, error); }
 });
 
 bookkeepingRouter.post('/sync/write-authorize/cancel', async (req: AuthenticatedRequest, res: Response) => {
   const ctx = syncContext(req, res, [...SYNC_CLIENT_ROLES, ...SYNC_STAFF_ROLES]); if (!ctx) return;
   const { authorizationId, reason } = req.body ?? {};
   if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof reason !== 'string' || reason.length > 500) return syncInvalid(res);
-  const store = syncStore(res); if (!store) return;
-  try { return res.json({ authorization: await store.cancel(ctx.scope, ctx.actor, { authorizationId, reason }) }); } catch (error) { return syncFail(res, error); }
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.cancel(ctx.scope, ctx.actor, { authorizationId, reason }) }); } catch (error) { return syncFail(res, error); }
 });
 
 bookkeepingRouter.post('/sync/write-commit', async (req: AuthenticatedRequest, res: Response) => {
@@ -644,9 +644,9 @@ bookkeepingRouter.post('/sync/write-commit', async (req: AuthenticatedRequest, r
   // Checked before the store is touched, so an uncommissioned provider never consumes a confirmed authorization.
   const adapter = accountingProvider(ctx.scope.provider);
   if (!adapter) return notCommissioned(res, ctx.scope.provider);
-  const store = syncStore(res); if (!store) return;
+  const accountingStore = syncStore(res); if (!accountingStore) return;
   let execution: SyncExecution;
-  try { execution = await store.beginWrite(ctx.scope, ctx.actor, { authorizationId, payloadHash, idempotencyKey }); } catch (error) { return syncFail(res, error); }
+  try { execution = await accountingStore.beginWrite(ctx.scope, ctx.actor, { authorizationId, payloadHash, idempotencyKey }); } catch (error) { return syncFail(res, error); }
   if (execution.replayed) return executionResponse(res, execution, adapter.synthetic);
   // The PENDING execution is durable before the provider is contacted.
   const providerScope = { tenantId: ctx.scope.tenantId, clientId: ctx.scope.clientId };
@@ -662,7 +662,7 @@ bookkeepingRouter.post('/sync/write-commit', async (req: AuthenticatedRequest, r
     outcome = { outcome: 'OUTCOME_UNKNOWN', errorCode: error instanceof AmbiguousProviderOutcomeError && /^[A-Z_]{3,64}$/.test(error.reason) ? error.reason : 'PROVIDER_OUTCOME_UNKNOWN' };
   }
   try {
-    const finished = await store.finishWrite(ctx.scope, ctx.actor, { executionId: execution.executionId, ...outcome });
+    const finished = await accountingStore.finishWrite(ctx.scope, ctx.actor, { executionId: execution.executionId, ...outcome });
     return executionResponse(res, { ...finished, replayed: false }, adapter.synthetic);
   } catch {
     // The provider outcome could not be recorded; the PENDING lease expires into OUTCOME_UNKNOWN for reconciliation.
@@ -676,14 +676,14 @@ bookkeepingRouter.post('/sync/write-reconcile', async (req: AuthenticatedRequest
   if (typeof executionId !== 'string' || !SYNC_UUID.test(executionId)) return syncInvalid(res);
   const adapter = accountingProvider(ctx.scope.provider);
   if (!adapter?.lookupWrite) return res.status(503).json({ code: 'ACCOUNTING_RECONCILIATION_UNAVAILABLE', error: 'ACCOUNTING_RECONCILIATION_UNAVAILABLE' });
-  const store = syncStore(res); if (!store) return;
+  const accountingStore = syncStore(res); if (!accountingStore) return;
   let found;
   try { found = await adapter.lookupWrite({ tenantId: ctx.scope.tenantId, clientId: ctx.scope.clientId }, providerIdempotencyKey(executionId)); }
   catch { return res.status(502).json({ code: 'ACCOUNTING_PROVIDER_UNAVAILABLE', error: 'ACCOUNTING_PROVIDER_UNAVAILABLE' }); }
   try {
     const reconciled = found.found
-      ? await store.reconcile(ctx.scope, ctx.actor, { executionId, outcome: 'COMMITTED', providerReference: found.providerReference, committedCount: found.committedCount })
-      : await store.reconcile(ctx.scope, ctx.actor, { executionId, outcome: 'FAILED' });
+      ? await accountingStore.reconcile(ctx.scope, ctx.actor, { executionId, outcome: 'COMMITTED', providerReference: found.providerReference, committedCount: found.committedCount })
+      : await accountingStore.reconcile(ctx.scope, ctx.actor, { executionId, outcome: 'FAILED' });
     return executionResponse(res, reconciled, adapter.synthetic);
   } catch (error) { return syncFail(res, error); }
 });
