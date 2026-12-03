@@ -463,7 +463,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(replacement.job.job_id).not.toBe(job.job_id);
   });
 
-  it('only inspects advisories in the authorized client and tax year', async () => {
+  it('only inspects Stage Three advisories in the authorized client and tax year', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'scope-filter-job',
@@ -474,6 +474,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     vi.spyOn(h.store, 'listCaseAdvisories').mockResolvedValue([
       { ...advisory, advisory_id: 'wrong-year', scope: { ...BASE_SCOPE, tax_year: BASE_SCOPE.tax_year - 1 } },
       { ...advisory, advisory_id: 'wrong-client', scope: { ...BASE_SCOPE, client_id: 'former-client' } },
+      { ...advisory, advisory_id: 'wrong-stage', workflow_stage: 4 },
       advisory,
     ]);
     const decisions = vi.spyOn(h.store, 'listAdvisoryDecisions');
