@@ -843,7 +843,7 @@ function classifyClientRecoveryProviderError(err: any): 'rate_limited' | 'provid
 
 /**
  * Initiates an authorized Super Administrator password recovery request via TaxGuard's
- * server-side protected endpoint (when available) or Supabase Auth directly.
+ * server-side protected endpoint; injected provider clients are for isolated tests.
  * - Strictly targets https://destriataxservices.com/admin/reset-password (validated against allowlist).
  * - Enforces client-side resend cooldown and sliding-window throttling alongside server/Supabase limits.
  * - Preserves neutral anti-enumeration responses for unknown vs known accounts on a healthy provider.
@@ -1033,15 +1033,32 @@ export async function requestAdminPasswordRecovery(
             };
           }
         }
-        // On static hosts or unmounted backend (404/405/403-CORS), fall back to Supabase Auth directly
-        // so recovery can proceed if the browser Supabase client is properly configured.
+        // Unexpected backend responses fail closed below.
       } catch {
-        // Network unreachable for backend API; fall back to Supabase Auth provider directly.
+        // Dispatch outcome is unknown; do not attempt a second provider request.
       }
     }
   }
 
-  const authClient = options?.authClient ?? supabase.auth;
+  // Explicit injected clients are retained for isolated tests only. Runtime recovery
+  // must never bypass the protected backend after a missing or ambiguous response.
+  if (shouldAttemptServerEndpoint || !options?.authClient) {
+    return {
+      success: false,
+      providerUnavailable: true,
+      code: 'AUTH_PROVIDER_UNAVAILABLE',
+      internalStatus: 'AUTH_PROVIDER_UNAVAILABLE',
+      deliveryStatus: 'DELIVERY_UNCONFIRMED',
+      error: ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE,
+      auditEvent: {
+        ...auditEvent,
+        eventType: 'ADMIN_PASSWORD_RECOVERY_UNAVAILABLE',
+        internalStatus: 'AUTH_PROVIDER_UNAVAILABLE'
+      }
+    };
+  }
+
+  const authClient = options.authClient;
 
   try {
     const { error } = await authClient.resetPasswordForEmail(normalizedEmail, {
