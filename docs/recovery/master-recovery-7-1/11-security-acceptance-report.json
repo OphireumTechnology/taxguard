@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "typescriptZeroErrors": true,
+  "whiteLabelBundleScanPassed": true,
+  "filesystemSecretHits": 0,
+  "controlsVerifiedLocally": {
+    "parameterizedSqlQueries": true,
+    "scryptPasswordHashing": true,
+    "appendOnlyTriggers": [
+      "trg_taxguard_audit_events_immutable",
+      "trg_taxguard_case_stage_events_immutable"
+    ],
+    "postedJournalImmutabilityTriggers": [
+      "trg_taxguard_posted_journal_immutable",
+      "trg_taxguard_posted_line_immutable"
+    ],
+    "rlsEnabledTableCount": 15,
+    "makerCheckerEnforced": true,
+    "productionLocalLoginBlocked403": true,
+    "productionLocalRegistrationBlocked410": true,
+    "emailDispatchUnavailableFailClosed503": true,
+    "diagnosticsRestrictedToAdminAal2": true,
+    "a39ReservedFailClosed503": true,
+    "livePaymentsDisabled503": true,
+    "liveIrsMefDisabled503": true,
+    "liveExternalAccountingWritesDisabled503": true
+  },
+  "pendingHostedSecurityVerification": [
+    "Supabase Auth live JWT JWKS & MFA AAL2 enforcement against hosted Supabase project",
+    "Hosted PostgreSQL RLS policy evaluation under live Supabase auth.uid() / JWT tenant claims",
+    "Railway TLS, HSTS, WAF, and production secret injection verification"
+  ]
+}

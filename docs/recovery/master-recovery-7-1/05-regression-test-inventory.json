@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "localSuitesExecuted": 6,
+  "localTotalTestsPassed": 96,
+  "vitestExitOk": true,
+  "databaseDistinctionNote": "All local DB tests execute against real PostgreSQL engine via @electric-sql/pglite (in-memory & on-disk restart). Hosted Supabase PostgreSQL staging tests have NOT been executed in this container.",
+  "localTestSuites": [
+    {
+      "file": "src/tests/serviceContractsNoProxy.test.ts",
+      "tests": 3,
+      "category": "UNIT_STATIC_CONTRACT",
+      "databaseEngine": "none",
+      "externalProvidersMockedOrBlocked": "static_ast_check"
+    },
+    {
+      "file": "src/tests/publicConsultationsAndAuth.http.test.ts",
+      "tests": 4,
+      "category": "HTTP_API_AND_DB_INTEGRATION",
+      "databaseEngine": "pglite_in_memory",
+      "externalProvidersMockedOrBlocked": "local_dev_auth_only"
+    },
+    {
+      "file": "src/tests/aiWorkforceAndGovernance.db.test.ts",
+      "tests": 5,
+      "category": "AI_GOVERNANCE_AND_DB_INTEGRATION",
+      "databaseEngine": "pglite_in_memory",
+      "externalProvidersMockedOrBlocked": "deterministic_handlers_no_llm"
+    },
+    {
+      "file": "src/tests/aiWorkforceBatches.test.ts",
+      "tests": 65,
+      "category": "AI_WORKFORCE_61_AGENT_MATRIX",
+      "databaseEngine": "pglite_in_memory",
+      "externalProvidersMockedOrBlocked": "deterministic_handlers_A39_503"
+    },
+    {
+      "file": "src/tests/operationalBackend.db.http.test.ts",
+      "tests": 7,
+      "category": "OPERATIONAL_20_DOMAIN_DB_HTTP",
+      "databaseEngine": "pglite_in_memory",
+      "externalProvidersMockedOrBlocked": "external_providers_503_fail_closed"
+    },
+    {
+      "file": "src/tests/masterRecovery71.acceptance.db.http.test.ts",
+      "tests": 12,
+      "category": "MR71_REGISTRATION_ACCOUNTING_PERSISTENCE_WORKFLOW_MIGRATIONS_HEALTH",
+      "databaseEngine": "pglite_in_memory_and_on_disk_restart",
+      "externalProvidersMockedOrBlocked": "external_providers_503_and_prod_410"
+    }
+  ],
+  "pr93AdditionalTestFilesCount": 250
+}

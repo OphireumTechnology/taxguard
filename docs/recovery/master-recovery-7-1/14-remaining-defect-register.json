@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "defectsAndBlockers": [
+    {
+      "id": "BLK-01",
+      "category": "HOSTED_INFRASTRUCTURE",
+      "severity": "RELEASE_BLOCKER",
+      "title": "Hosted Supabase PostgreSQL & Auth Staging Not Provisioned in Container",
+      "detail": "DATABASE_URL, VITE_SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY are unset in AI Studio. All DB tests ran on real PostgreSQL engine via PGlite, not hosted Supabase.",
+      "requiredAction": "Apply additive migration in hosted Supabase staging after owner sign-off and run live Supabase Auth + RLS JWT acceptance suite."
+    },
+    {
+      "id": "BLK-02",
+      "category": "PRODUCTION_DEPLOYMENT",
+      "severity": "RELEASE_BLOCKER",
+      "title": "Railway Production Runtime & Custom Domain Not Deployed/Tested Here",
+      "detail": "Compiled `node build/server.cjs` passed local startup, health, lockdown, and SIGTERM checks, which does NOT constitute Railway staging/production sign-off.",
+      "requiredAction": "Deploy reconciled branch to Railway staging, verify `/api/health/live`, `/api/health/ready`, TLS, and graceful rollouts."
+    },
+    {
+      "id": "BLK-03",
+      "category": "GIT_SOURCE_INTEGRATION",
+      "severity": "INTEGRATION_REQUIRED",
+      "title": "PR #93 Contains 654 Additional Files (257 Test Suites, 14 Official Supabase Migrations) Not Present in AI Studio Workspace",
+      "detail": "AI Studio workspace has no `.git` metadata and read-only GitHub access. No git push or merge was performed.",
+      "requiredAction": "Repository maintainer should apply `01-source-reconciliation-patch.diff` onto a new integration branch from PR #93 (`c935337`) and execute the combined 257+6 test suites in CI."
+    },
+    {
+      "id": "BLK-04",
+      "category": "EXTERNAL_PROVIDERS",
+      "severity": "COMMISSIONING_BLOCKER",
+      "title": "External Providers Remain Intentionally Fail-Closed (503)",
+      "detail": "Live IRS MeF e-file (Stage 12), live Stripe payments (Stage 11), QuickBooks/Xero external writes, Resend/SMTP email dispatch, Supabase Storage signed URLs, and private hosted LLM inference are uncommissioned and fail closed.",
+      "requiredAction": "Complete separate owner commissioning, OAuth/EFIN credentials, and staging sandbox certification before enabling any external write."
+    },
+    {
+      "id": "BLK-05",
+      "category": "AI_GOVERNANCE",
+      "severity": "OWNER_DECISION_REQUIRED",
+      "title": "Agent A39 Remains Reserved & Non-Executable (503)",
+      "detail": "Per canonical governance rules, A39 is strictly fail-closed until owner architectural definition is approved.",
+      "requiredAction": "Do not activate A39 without formal owner specification and compliance review."
+    }
+  ]
+}

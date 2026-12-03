@@ -509,6 +509,382 @@ export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
     }
   );
 
+  // Reverse a POSTED immutable journal entry via a new balanced reversing entry
+  router.post(
+    '/ledger/entries/:entryId/reverse',
+    requireRoles(db, REVIEWER_ROLES, 'LEDGER_REVERSE_DENIED'),
+    async (req: Request, res: Response) => {
+      const actor = req.auth!;
+      const reason = String(req.body?.reason || '').trim();
+      if (!reason) {
+        res.status(400).json({ code: 'REVERSAL_REASON_REQUIRED', error: 'A reversal rationale is required.' });
+        return;
+      }
+      const entryRes = await db.query(
+        `SELECT * FROM taxguard_ledger_entries WHERE tenant_id = $1 AND entry_id = $2`,
+        [actor.tenantId, req.params.entryId]
+      );
+      const original = entryRes.rows[0];
+      if (!original) {
+        res.status(404).json({ code: 'LEDGER_ENTRY_NOT_FOUND', error: 'Journal entry not found.' });
+        return;
+      }
+      if (original.status !== 'POSTED') {
+        res.status(409).json({ code: 'ENTRY_NOT_POSTED', error: 'Only POSTED entries require a reversing entry.' });
+        return;
+      }
+      const linesRes = await db.query(
+        `SELECT account_id, debit_cents, credit_cents, memo FROM taxguard_ledger_lines WHERE tenant_id = $1 AND entry_id = $2`,
+        [actor.tenantId, original.entry_id]
+      );
+      const reversalEntryId = `je_rev_${crypto.randomUUID()}`;
+      const defaultPostingDate =
+        original.posting_date instanceof Date
+          ? original.posting_date.toISOString().slice(0, 10)
+          : String(original.posting_date).slice(0, 10);
+      await db.withTransaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO taxguard_ledger_entries (
+            entry_id, tenant_id, client_id, tax_year, period_id, posting_date, description, source, status, total_cents, creator_uid, idempotency_key
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,'ADJUSTING','PREPARED',$8,$9,$10)`,
+          [
+            reversalEntryId,
+            actor.tenantId,
+            original.client_id,
+            original.tax_year,
+            original.period_id,
+            String(req.body?.postingDate || defaultPostingDate),
+            `REVERSAL of ${original.entry_id}: ${reason}`,
+            Number(original.total_cents),
+            actor.userId,
+            `rev_${original.entry_id}_${crypto.randomUUID()}`,
+          ]
+        );
+        for (const l of linesRes.rows) {
+          await tx.query(
+            `INSERT INTO taxguard_ledger_lines (line_id, entry_id, tenant_id, client_id, account_id, debit_cents, credit_cents, memo)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [
+              `jel_${crypto.randomUUID()}`,
+              reversalEntryId,
+              actor.tenantId,
+              original.client_id,
+              l.account_id,
+              Number(l.credit_cents),
+              Number(l.debit_cents),
+              `Reversal: ${l.memo || original.description}`,
+            ]
+          );
+        }
+        await recordAuditEvent(tx, {
+          tenantId: actor.tenantId,
+          actorUid: actor.userId,
+          actorRole: actor.role,
+          action: 'LEDGER_REVERSAL_PREPARED',
+          resourceType: 'ledger_entry',
+          resourceId: reversalEntryId,
+          outcome: 'SUCCESS',
+          details: { reversedEntryId: original.entry_id, reason },
+        });
+      });
+      res.status(201).json({
+        reversalEntryId,
+        reversedEntryId: original.entry_id,
+        status: 'PREPARED',
+        totalCents: Number(original.total_cents),
+      });
+    }
+  );
+
+  // ======================== PHASE 07: EXTERNAL ACCOUNTING WRITE AUTHORIZATION & RECEIPTS ========================
+  router.post(
+    '/ledger/external-sync/authorize',
+    requireRoles(db, REVIEWER_ROLES, 'EXTERNAL_SYNC_AUTH_DENIED'),
+    async (req: Request, res: Response) => {
+      const actor = req.auth!;
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const entryId = String(body.entryId || '').trim();
+      const provider = String(body.provider || 'QUICKBOOKS').toUpperCase();
+      const idempotencyKey = String(req.header('Idempotency-Key') || body.idempotencyKey || '').trim();
+      const expectedEvidenceSha256 = String(body.evidenceSha256 || '').trim().toLowerCase();
+
+      if (!entryId || !idempotencyKey || !['QUICKBOOKS', 'XERO', 'GENERIC_ERP'].includes(provider)) {
+        res.status(400).json({
+          code: 'INVALID_SYNC_AUTHORIZATION',
+          error: 'entryId, valid provider (QUICKBOOKS|XERO|GENERIC_ERP), and Idempotency-Key are required.',
+        });
+        return;
+      }
+
+      // Tenant-scoped idempotency replay check
+      const existing = await db.query(
+        `SELECT * FROM taxguard_accounting_sync_receipts WHERE tenant_id = $1 AND idempotency_key = $2 LIMIT 1`,
+        [actor.tenantId, idempotencyKey]
+      );
+      if (existing.rows[0]) {
+        res.status(200).json({ receipt: existing.rows[0], replayed: true });
+        return;
+      }
+
+      const entryRes = await db.query(
+        `SELECT * FROM taxguard_ledger_entries WHERE tenant_id = $1 AND entry_id = $2 LIMIT 1`,
+        [actor.tenantId, entryId]
+      );
+      const entry = entryRes.rows[0];
+      if (!entry) {
+        res.status(404).json({ code: 'LEDGER_ENTRY_NOT_FOUND', error: 'Ledger entry not found in tenant scope.' });
+        return;
+      }
+      if (entry.status !== 'POSTED') {
+        res.status(409).json({
+          code: 'ENTRY_MUST_BE_POSTED',
+          error: 'Only POSTED ledger entries may be authorized for external accounting synchronization.',
+        });
+        return;
+      }
+      if (entry.creator_uid === actor.userId) {
+        await recordAiSecurityEvent(db, {
+          tenantId: actor.tenantId,
+          eventType: 'HUMAN_APPROVAL_VIOLATION',
+          severity: 'HIGH',
+          actorUid: actor.userId,
+          details: { entryId, reason: 'EXTERNAL_SYNC_SELF_APPROVAL_BLOCKED' },
+        });
+        res.status(403).json({
+          code: 'MAKER_CHECKER_VIOLATION',
+          error: 'External accounting write authorization must be granted by an independent reviewer distinct from the journal creator.',
+        });
+        return;
+      }
+
+      const linesRes = await db.query(
+        `SELECT account_id, debit_cents, credit_cents FROM taxguard_ledger_lines
+         WHERE tenant_id = $1 AND entry_id = $2 ORDER BY line_id ASC`,
+        [actor.tenantId, entryId]
+      );
+      const computedEvidenceSha256 = crypto
+        .createHash('sha256')
+        .update(
+          JSON.stringify({
+            tenantId: actor.tenantId,
+            clientId: entry.client_id,
+            entryId: entry.entry_id,
+            totalCents: Number(entry.total_cents),
+            lines: linesRes.rows,
+          })
+        )
+        .digest('hex');
+
+      if (expectedEvidenceSha256 && expectedEvidenceSha256 !== computedEvidenceSha256) {
+        res.status(409).json({
+          code: 'EVIDENCE_FINGERPRINT_MISMATCH',
+          error: 'Provided evidenceSha256 does not match the immutable posted journal payload.',
+        });
+        return;
+      }
+
+      const receiptId = `sync_${crypto.randomUUID()}`;
+      await db.withTransaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO taxguard_accounting_sync_receipts (
+            receipt_id, tenant_id, client_id, entry_id, provider, idempotency_key,
+            evidence_sha256, prepared_by, authorized_by, authorized_role, status
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'AUTHORIZED')`,
+          [
+            receiptId,
+            actor.tenantId,
+            entry.client_id,
+            entry.entry_id,
+            provider,
+            idempotencyKey,
+            computedEvidenceSha256,
+            entry.creator_uid,
+            actor.userId,
+            actor.role,
+          ]
+        );
+        await recordAuditEvent(tx, {
+          tenantId: actor.tenantId,
+          actorUid: actor.userId,
+          actorRole: actor.role,
+          action: 'EXTERNAL_ACCOUNTING_SYNC_AUTHORIZED',
+          resourceType: 'accounting_sync_receipt',
+          resourceId: receiptId,
+          outcome: 'SUCCESS',
+          details: { entryId, provider, idempotencyKey, evidenceSha256: computedEvidenceSha256 },
+        });
+      });
+
+      res.status(201).json({
+        receiptId,
+        entryId,
+        provider,
+        idempotencyKey,
+        evidenceSha256: computedEvidenceSha256,
+        status: 'AUTHORIZED',
+      });
+    }
+  );
+
+  // Dispatch external accounting write — blocks ambiguous/confirmed retries & keeps live external writes disabled (503)
+  router.post(
+    '/ledger/external-sync/:receiptId/dispatch',
+    requireRoles(db, REVIEWER_ROLES, 'EXTERNAL_SYNC_DISPATCH_DENIED'),
+    async (req: Request, res: Response) => {
+      const actor = req.auth!;
+      const recRes = await db.query(
+        `SELECT * FROM taxguard_accounting_sync_receipts WHERE tenant_id = $1 AND receipt_id = $2 LIMIT 1`,
+        [actor.tenantId, req.params.receiptId]
+      );
+      const receipt = recRes.rows[0];
+      if (!receipt) {
+        res.status(404).json({ code: 'SYNC_RECEIPT_NOT_FOUND', error: 'Accounting sync authorization receipt not found.' });
+        return;
+      }
+
+      if (receipt.status === 'CONFIRMED') {
+        res.status(409).json({
+          code: 'DUPLICATE_EXTERNAL_WRITE_BLOCKED',
+          error: 'This external accounting write is already confirmed with a durable provider receipt.',
+          providerReceiptId: receipt.provider_receipt_id,
+        });
+        return;
+      }
+
+      if (receipt.status === 'PENDING_UNKNOWN' || receipt.ambiguous_outcome_locked) {
+        res.status(409).json({
+          code: 'AMBIGUOUS_OUTCOME_RECONCILIATION_REQUIRED',
+          error: 'Previous provider outcome is ambiguous. Blind retry is locked until manual provider receipt reconciliation completes.',
+        });
+        return;
+      }
+
+      // Simulate safe ambiguous-outcome locking when explicitly exercised in non-prod tests
+      if (process.env.NODE_ENV !== 'production' && req.body?.simulateAmbiguousTimeout === true) {
+        await db.query(
+          `UPDATE taxguard_accounting_sync_receipts
+           SET status = 'PENDING_UNKNOWN', ambiguous_outcome_locked = TRUE, attempt_count = attempt_count + 1,
+               last_error = 'PROVIDER_TIMEOUT_OUTCOME_UNKNOWN', updated_at = NOW()
+           WHERE receipt_id = $1`,
+          [receipt.receipt_id]
+        );
+        await recordAuditEvent(db, {
+          tenantId: actor.tenantId,
+          actorUid: actor.userId,
+          actorRole: actor.role,
+          action: 'EXTERNAL_ACCOUNTING_SYNC_AMBIGUOUS_LOCKED',
+          resourceType: 'accounting_sync_receipt',
+          resourceId: String(receipt.receipt_id),
+          outcome: 'FAILED',
+          details: { provider: receipt.provider, idempotencyKey: receipt.idempotency_key },
+        });
+        res.status(504).json({
+          code: 'PROVIDER_OUTCOME_AMBIGUOUS',
+          status: 'PENDING_UNKNOWN',
+          ambiguousOutcomeLocked: true,
+          error: 'Provider timeout left outcome ambiguous; blind retries are now locked pending reconciliation.',
+        });
+        return;
+      }
+
+      // Live external accounting writes remain permanently disabled until separate provider commissioning
+      await db.query(
+        `UPDATE taxguard_accounting_sync_receipts
+         SET status = 'DISPATCH_BLOCKED_PROVIDER_UNCONFIGURED', attempt_count = attempt_count + 1,
+             last_error = 'EXTERNAL_PROVIDER_UNCONFIGURED', updated_at = NOW()
+         WHERE receipt_id = $1`,
+        [receipt.receipt_id]
+      );
+      await recordAuditEvent(db, {
+        tenantId: actor.tenantId,
+        actorUid: actor.userId,
+        actorRole: actor.role,
+        action: 'EXTERNAL_ACCOUNTING_SYNC_BLOCKED',
+        resourceType: 'accounting_sync_receipt',
+        resourceId: String(receipt.receipt_id),
+        outcome: 'DENIED',
+        details: { provider: receipt.provider, reason: 'EXTERNAL_PROVIDER_UNCONFIGURED' },
+      });
+
+      res.status(503).json({
+        code: 'EXTERNAL_PROVIDER_UNCONFIGURED',
+        receiptId: receipt.receipt_id,
+        status: 'DISPATCH_BLOCKED_PROVIDER_UNCONFIGURED',
+        error: 'Live external accounting provider writes are disabled pending separate OAuth commissioning and owner sign-off.',
+      });
+    }
+  );
+
+  // Reconcile an ambiguous PENDING_UNKNOWN external sync outcome with verified provider status
+  router.post(
+    '/ledger/external-sync/:receiptId/reconcile-ambiguous',
+    requireRoles(db, REVIEWER_ROLES, 'EXTERNAL_SYNC_RECONCILE_DENIED'),
+    async (req: Request, res: Response) => {
+      const actor = req.auth!;
+      const resolution = String(req.body?.resolution || '').toUpperCase();
+      const providerReceiptId = req.body?.providerReceiptId ? String(req.body.providerReceiptId).trim() : null;
+      const notes = String(req.body?.notes || '').trim();
+
+      if (!['CONFIRMED', 'RECONCILED_FAILED'].includes(resolution) || !notes) {
+        res.status(400).json({
+          code: 'INVALID_RECONCILIATION',
+          error: 'resolution (CONFIRMED|RECONCILED_FAILED) and reconciliation notes are required.',
+        });
+        return;
+      }
+      if (resolution === 'CONFIRMED' && !providerReceiptId) {
+        res.status(400).json({
+          code: 'PROVIDER_RECEIPT_REQUIRED',
+          error: 'providerReceiptId is required to mark an ambiguous write as CONFIRMED.',
+        });
+        return;
+      }
+
+      const updated = await db.query(
+        `UPDATE taxguard_accounting_sync_receipts
+         SET status = $1,
+             provider_receipt_id = COALESCE($2, provider_receipt_id),
+             ambiguous_outcome_locked = FALSE,
+             reconciled_by = $3,
+             reconciliation_notes = $4,
+             updated_at = NOW()
+         WHERE tenant_id = $5 AND receipt_id = $6 AND status = 'PENDING_UNKNOWN'
+         RETURNING *`,
+        [resolution, providerReceiptId, actor.userId, notes, actor.tenantId, req.params.receiptId]
+      );
+      if (!updated.rows[0]) {
+        res.status(404).json({ code: 'AMBIGUOUS_RECEIPT_NOT_FOUND', error: 'No PENDING_UNKNOWN receipt matched.' });
+        return;
+      }
+
+      await recordAuditEvent(db, {
+        tenantId: actor.tenantId,
+        actorUid: actor.userId,
+        actorRole: actor.role,
+        action: 'EXTERNAL_ACCOUNTING_SYNC_RECONCILED',
+        resourceType: 'accounting_sync_receipt',
+        resourceId: String(req.params.receiptId),
+        outcome: 'SUCCESS',
+        details: { resolution, providerReceiptId, notes },
+      });
+
+      res.json({ receipt: updated.rows[0] });
+    }
+  );
+
+  router.get(
+    '/ledger/external-sync/receipts',
+    requireRoles(db, STAFF_WORKFORCE_ROLES, 'EXTERNAL_SYNC_READ_DENIED'),
+    async (req: Request, res: Response) => {
+      const actor = req.auth!;
+      const rows = await db.query(
+        `SELECT * FROM taxguard_accounting_sync_receipts WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
+        [actor.tenantId]
+      );
+      res.json({ receipts: rows.rows });
+    }
+  );
+
   // ======================== MODULE 11: BOOK-TO-TAX (M-1 / M-3) ========================
   router.get(
     '/book-to-tax',

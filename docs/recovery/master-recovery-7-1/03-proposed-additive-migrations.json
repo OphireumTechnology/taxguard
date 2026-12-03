@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "productionApplied": false,
+  "warning": "DO NOT APPLY TO PRODUCTION WITHOUT OWNER CHANGE-CONTROL SIGN-OFF.",
+  "historicalProposedMigrationsCount": 111,
+  "historicalPr93SupabaseMigrationsCount": 14,
+  "historicalChecksumsModified": 0,
+  "newAdditiveMigration": {
+    "path": "docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql",
+    "bytes": 4880,
+    "sha256": "d9cae8d58e0d4911150587e3f6225524260bd91fceb1a8e2c935c5fb47e69b0a"
+  },
+  "cleanInstallVerifiedOnDisposablePGlite": true,
+  "upgradeIdempotencyVerifiedOnDisposablePGlite": true,
+  "hostedSupabaseMigrationTested": false
+}
