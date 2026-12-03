@@ -131,6 +131,7 @@ export class A10DuplicateWorkflowService {
             evidence_fingerprint: fingerprint,
           });
 
+    const pinnedSourceIds = pins.map(pin => pin.source_id);
     const result = await this.store.createOrGetJob({
       job_id: randomUUID(),
       idempotency_key: idempotencyKey,
@@ -142,7 +143,7 @@ export class A10DuplicateWorkflowService {
       agent_id: 'A10',
       workflow_stage: 3,
       requested_by: actor.uid,
-      evidence_source_ids: pins.map(p => p.source_id),
+      evidence_source_ids: pinnedSourceIds,
       metadata_payload: {
         purpose: 'DOCUMENT_DUPLICATE_CHECK',
         submission_request_id: rawInput.request_id,
@@ -158,6 +159,8 @@ export class A10DuplicateWorkflowService {
       job.idempotency_key !== idempotencyKey ||
       job.client_id !== scope.client_id || job.tax_case_id !== scope.tax_case_id ||
       job.tax_year !== scope.tax_year || job.case_record_id !== caseRecord.case_record_id ||
+      job.evidence_source_ids.length !== pinnedSourceIds.length ||
+      pinnedSourceIds.some(id => !job.evidence_source_ids.includes(id)) ||
       job.metadata_payload.evidence_fingerprint !== fingerprint) {
       throw new WorkforceError('WORKFORCE_IDEMPOTENCY_CONFLICT', 409);
     }

@@ -334,6 +334,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(retry).toEqual({ job: first.job, created: false });
     await expect(h.service.submitDuplicateCheckJob('tok_preparer', { ...input, evidence_source_ids: [SRC_3] }))
       .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_CONFLICT', status: 409 });
+
+    vi.spyOn(h.store, 'createOrGetJob').mockResolvedValueOnce({
+      job: { ...first.job, evidence_source_ids: [SRC_1, SRC_3] },
+      created: false,
+    });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_CONFLICT', status: 409 });
   });
 
   it('rejects a mismatched job returned by the persistence adapter', async () => {
