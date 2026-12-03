@@ -147,6 +147,10 @@ describe.each(byId)('%s', (agentId, spec) => {
     expect(h.store.advisories.size).toBe(1);
   });
 
+  // Deliberate contract: a key whose attempt FAILED is never re-run automatically, because
+  // the failure may have happened after partial work. A client that judges the failure
+  // retryable must retry with a NEW idempotency key. The FAILED job keeps its error_code as
+  // durable evidence of the first attempt.
   it('records a failed attempt durably and refuses to silently re-run it', async () => {
     const h = createPerAgentHarness(spec);
     h.store.saveAdvisory = async () => { throw new Error('SYNTHETIC_STORE_WRITE_FAILED'); };
