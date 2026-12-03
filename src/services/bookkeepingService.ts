@@ -6,6 +6,24 @@
 import { api, getStoredToken } from './api';
 import { apiEndpoint } from '../config/apiEndpoint';
 
+/**
+ * Synchronous, cryptographically secure idempotency key (`ui-` + RFC 4122 v4 UUID).
+ * Uses crypto.randomUUID when present, otherwise crypto.getRandomValues. Without a secure
+ * random source it throws: a predictable key (time or Math.random) could collide with or be
+ * guessed for another posting, and the server would replay that posting's result.
+ */
+export function newSecureIdempotencyKey(cryptoSource: Crypto | undefined = globalThis.crypto): string {
+  if (typeof cryptoSource?.randomUUID === 'function') return 'ui-' + cryptoSource.randomUUID();
+  if (typeof cryptoSource?.getRandomValues !== 'function') {
+    throw new Error('A secure random source is unavailable, so this ledger action cannot be submitted safely.');
+  }
+  const b = cryptoSource.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  return `ui-${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 export interface ChartOfAccountItem {
   id: string;
   accountNumber: string;
@@ -199,7 +217,7 @@ class BookkeepingService {
     return this.mutate<{ entry: JournalEntryItem }>(`/journal-entries/${encodeURIComponent(entryId)}/request-correction`, { clientId, taxYear, note, version });
   }
   /** A fresh idempotency key per user action; retries of the same action should reuse it. */
-  newIdempotencyKey() { return 'ui-' + (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)); }
+  newIdempotencyKey() { return newSecureIdempotencyKey(); }
   postJournalEntry(clientId: string, taxYear: number, entry: Record<string, unknown>, idempotencyKey = this.newIdempotencyKey()) {
     return this.mutate<{ entry: JournalEntryItem }>('/journal-entries', { clientId, taxYear, ...entry }, idempotencyKey);
   }
