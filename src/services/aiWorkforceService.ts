@@ -251,6 +251,8 @@ export function workforceErrorMessage(error: unknown): string {
         'Live A10 human decision recording is unavailable until the owner approves A10’s reviewer role policy.',
       AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION:
         'Agent A39 is reserved and unassigned pending owner definition (OV-01).',
+      WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS:
+        'More than one metadata record was returned for an evidence source. Ask the case administrator to reconcile the evidence records before retrying.',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
       WORKFORCE_COMPLETION_UNCONFIRMED:

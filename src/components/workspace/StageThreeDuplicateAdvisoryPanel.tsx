@@ -355,7 +355,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
 
               {item.stale_evidence && (
                 <p role="alert" className="rounded border border-amber-500/50 bg-amber-950/40 p-2 text-amber-200">
-                  Stale evidence detected ({item.stale_reason}). Re-run A10 on current document versions before recording any decision.
+                  {item.stale_reason === 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS'
+                    ? workforceErrorMessage(new AiWorkforceRequestError(409, item.stale_reason))
+                    : `Stale evidence detected (${item.stale_reason}). Re-run A10 on current document versions before recording any decision.`}
                 </p>
               )}
 

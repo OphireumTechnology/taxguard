@@ -434,6 +434,11 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(workforceErrorMessage(error)).toMatch(/Check the refreshed advisories.*same evidence IDs/);
   });
 
+  it('directs staff to resolve ambiguous evidence before retrying A10', () => {
+    const error = new AiWorkforceRequestError(409, 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS');
+    expect(workforceErrorMessage(error)).toContain('reconcile the evidence records before retrying');
+  });
+
   it('exports frontend service and website UI panels cleanly', () => {
     expect(typeof aiWorkforceService.getMatrix).toBe('function');
     expect(typeof aiWorkforceService.executeAgent).toBe('function');
