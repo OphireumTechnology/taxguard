@@ -296,6 +296,9 @@ export function detectStaleEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(live.document_status)) {
       return { stale: true, reason: `EVIDENCE_STATUS_CHANGED:${pin.source_id}:${live.document_status}` };
     }
+    if (live.document_record_id !== pin.document_record_id) {
+      return { stale: true, reason: `EVIDENCE_DOCUMENT_RECORD_CHANGED:${pin.source_id}` };
+    }
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };
     }

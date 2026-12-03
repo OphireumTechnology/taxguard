@@ -436,7 +436,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     })]);
   });
 
-  it('marks the job stale if evidence changes just before completion', async () => {
+  it.each(['version', 'record identity'])('marks the job stale if evidence %s changes before completion', async change => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'evidence-changed-before-completion', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
@@ -444,7 +444,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const running = await h.env.getKillSwitches(BASE_SCOPE.tenant_id);
     const rows = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, job.evidence_source_ids);
     vi.spyOn(h.env, 'getKillSwitches').mockResolvedValueOnce(running).mockImplementationOnce(async () => {
-      h.setEvidence(rows.map(row => ({ ...row, document_version: row.document_version + 1 })));
+      h.setEvidence(rows.map(row => change === 'version'
+        ? { ...row, document_version: row.document_version + 1 }
+        : { ...row, document_record_id: DOC_REC_3 }));
       return running;
     });
 
