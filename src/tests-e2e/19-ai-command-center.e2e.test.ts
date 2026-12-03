@@ -36,7 +36,10 @@ describe('without a governance database', () => {
   it('asks a visitor with no session to sign in, without calling the API', async () => {
     const s = await newSession();
     await s.page.goto(ORIGIN + ROUTE);
-    await s.page.getByRole('button', { name: /sign in/i }).first().waitFor();
+    // The visitor is sent to a sign-in form (today /staff/login). Its sign-in control is a tab
+    // plus a submit button, so wait for the form itself rather than a "sign in" button label.
+    await s.page.waitForURL(url => ['/staff/login', '/admin/login'].includes(url.pathname));
+    await s.page.locator('input[type=password]').first().waitFor();
     expect(await center(s).count()).toBe(0);
     expect(s.api.filter(r => r.path.startsWith(ENDPOINT))).toEqual([]);
     await s.context.close();
