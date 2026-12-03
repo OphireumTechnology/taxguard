@@ -188,7 +188,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
         },
       });
       expect(reg.status).toBe(201);
-      expect(reg.json.clientId).toMatch(/^TG-2025-[A-F0-9]{6}$/);
+      expect(reg.json.clientId).toMatch(/^[A-Z0-9]{3,9}$/);
       expect(reg.json.activeStage).toBe(1);
       expect(reg.json.state).toBe('COMPLETED');
       expect(reg.json.token).toBeTruthy();
@@ -278,7 +278,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
       });
       expect(rec1.status).toBe(200);
       expect(rec1.json.state).toBe('COMPLETED');
-      expect(rec1.json.clientId).toMatch(/^TG-2025-[A-F0-9]{6}$/);
+      expect(rec1.json.clientId).toMatch(/^[A-Z0-9]{3,9}$/);
 
       // Second recovery call resumes idempotently — exact same IDs, 0 duplicates
       const rec2 = await apiReq(baseUrl, 'POST', '/api/auth/provision-client', {
@@ -338,7 +338,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
     let syncReceiptId = '';
 
     it('enforces PostgreSQL trigger immutability on POSTED journal entries and lines, and supports balanced reversals', async () => {
-      const clientId = 'TG-2025-ACCT01';
+      const clientId = 'ACCT01';
       const acc1 = await apiReq(baseUrl, 'POST', '/api/ledger/accounts', {
         token: accountantToken,
         body: { clientId, accountNumber: '1010', accountName: 'Operating Cash', accountType: 'ASSET' },
@@ -499,7 +499,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
     it('verifies sequential stages 01-12, blocks unauthorized skips, and enforces Stage 11 & Stage 12 external fail-closed gates', async () => {
       const created = await apiReq(baseUrl, 'POST', '/api/cases', {
         token: preparerToken,
-        body: { clientId: 'TG-2025-WF18', taxYear: 2025, returnFamily: '1040' },
+        body: { clientId: 'WF018', taxYear: 2025, returnFamily: '1040' },
       });
       expect(created.status).toBe(201);
       const caseId = created.json.caseId;
@@ -554,7 +554,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
       const inv = await apiReq(baseUrl, 'POST', '/api/billing/invoices', {
         token: accountantToken,
         body: {
-          clientId: 'TG-2025-WF18',
+          clientId: 'WF018',
           caseId,
           lineItems: [{ description: 'Form 1040 Tax Preparation', amountCents: 45000 }],
         },
@@ -592,7 +592,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
         token: preparerToken,
         body: {
           caseId,
-          clientId: 'TG-2025-WF18',
+          clientId: 'WF018',
           taxYear: 2025,
           filingStatus: 'SINGLE',
           grossIncomeCents: 9500000,
@@ -631,7 +631,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
         expect(db1.durable).toBe(true);
         await db1.query(
           `INSERT INTO taxguard_cases (case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, status)
-           VALUES ($1,'tenant_restart','TG-2025-PERSIST','eng_persist',2025,4,'ACTIVE')`,
+           VALUES ($1,'tenant_restart','PERSIST01','eng_persist',2025,4,'ACTIVE')`,
           [restartCaseId]
         );
         await db1.query(

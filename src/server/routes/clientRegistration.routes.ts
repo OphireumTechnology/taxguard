@@ -30,9 +30,45 @@ import {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function generateCanonicalClientId(taxYear: number): string {
-  const randomHex = crypto.randomBytes(3).toString('hex').toUpperCase();
-  return `TG-${taxYear}-${randomHex}`;
+/** The canonical client ID for a sequence value (taxguard_provision_client_identity in proposal 20261012060000). */
+export function formatCanonicalClientId(sequenceValue: number): string {
+  if (!Number.isSafeInteger(sequenceValue) || sequenceValue < 1) throw new Error('CLIENT_COUNTER_CORRUPT');
+  if (sequenceValue <= 999_999_999) return sequenceValue < 1000 ? String(sequenceValue).padStart(3, '0') : String(sequenceValue);
+  let remaining = sequenceValue - 1_000_000_000;
+  for (let prefixLength = 1; prefixLength <= 9; prefixLength++) {
+    const suffixLength = 9 - prefixLength;
+    const suffixCapacity = 10 ** suffixLength;
+    const blockCapacity = suffixCapacity * 26 ** prefixLength;
+    if (remaining < blockCapacity) {
+      let prefixIndex = Math.floor(remaining / suffixCapacity);
+      const suffixIndex = remaining % suffixCapacity;
+      let prefix = '';
+      for (let position = 0; position < prefixLength; position++) {
+        prefix = String.fromCharCode(65 + (prefixIndex % 26)) + prefix;
+        prefixIndex = Math.floor(prefixIndex / 26);
+      }
+      return prefix + (suffixLength === 0 ? '' : String(suffixIndex).padStart(suffixLength, '0'));
+    }
+    remaining -= blockCapacity;
+  }
+  throw new Error('CLIENT_ID_NAMESPACE_EXHAUSTED');
+}
+
+/**
+ * Allocates the next canonical client ID inside the caller's transaction. The counter row is locked, so
+ * concurrent registrations serialize and never receive the same ID; an existing ID is never reissued.
+ */
+export async function allocateCanonicalClientId(tx: SqlExecutor): Promise<string> {
+  const locked = await tx.query(`SELECT current_sequence FROM taxguard_client_id_sequence WHERE id = 'primary' FOR UPDATE`);
+  if (!locked.rows[0]) throw new Error('CLIENT_COUNTER_CORRUPT');
+  const next = await tx.query(
+    `UPDATE taxguard_client_id_sequence SET current_sequence = current_sequence + 1, updated_at = NOW()
+     WHERE id = 'primary' RETURNING current_sequence`
+  );
+  const clientId = formatCanonicalClientId(Number(next.rows[0]?.current_sequence));
+  const taken = await tx.query(`SELECT 1 FROM taxguard_clients WHERE client_id = $1 LIMIT 1`, [clientId]);
+  if (taken.rows[0]) throw new Error('CLIENT_ID_COLLISION');
+  return clientId;
 }
 
 function validatePasswordStrength(password: string): string | null {
@@ -91,7 +127,7 @@ async function ensureClientProvisioningTx(
   let clientId: string =
     existingProv?.client_id ||
     existingClientRes.rows[0]?.client_id ||
-    generateCanonicalClientId(params.taxYear);
+    (await allocateCanonicalClientId(tx));
 
   if (existingProv || existingClientRes.rows[0]) {
     resumed = true;

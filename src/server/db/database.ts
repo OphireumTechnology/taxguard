@@ -147,6 +147,15 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     UNIQUE (tenant_id, client_id)
   )`,
 
+  // Canonical client ID counter, as in proposal 20261012060000_taxguard_atomic_client_identity.sql:
+  // one locked row allocates sequential IDs (001…999999999, then letter-prefixed blocks), never random ones.
+  `CREATE TABLE IF NOT EXISTS taxguard_client_id_sequence (
+    id TEXT PRIMARY KEY CHECK (id = 'primary'),
+    current_sequence BIGINT NOT NULL DEFAULT 0 CHECK (current_sequence >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `INSERT INTO taxguard_client_id_sequence (id, current_sequence) VALUES ('primary', 0) ON CONFLICT (id) DO NOTHING`,
+
   `CREATE TABLE IF NOT EXISTS taxguard_onboarding_dossiers (
     dossier_id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL,
@@ -792,6 +801,7 @@ const SCHEMA_STATEMENTS: readonly string[] = [
   `ALTER TABLE taxguard_registration_provisions ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE taxguard_identity_verifications ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE taxguard_clients ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE taxguard_client_id_sequence ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE taxguard_cases ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE taxguard_case_stage_events ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE taxguard_documents ENABLE ROW LEVEL SECURITY`,
@@ -814,6 +824,7 @@ export const CANONICAL_TABLES = [
   'taxguard_registration_provisions',
   'taxguard_identity_verifications',
   'taxguard_clients',
+  'taxguard_client_id_sequence',
   'taxguard_onboarding_dossiers',
   'taxguard_profile_amendments',
   'taxguard_questionnaires',
