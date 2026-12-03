@@ -191,7 +191,7 @@ describe('MFA recovery driven through the administrator and staff UI', () => {
     await budget(8);
     const s = count(await newSession()); const { page } = s;
     await page.goto(ORIGIN + '/staff/login', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Complete MFA Recovery' }).click();
+    await page.getByRole('tab', { name: 'Complete MFA Recovery' }).click();
     const signIn = page.getByRole('form', { name: 'Sign in to continue recovery' });
     await signIn.getByLabel('Work email').fill(email(D.staff));
     await signIn.getByLabel('Password').fill(PASSWORD);

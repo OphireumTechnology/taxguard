@@ -82,7 +82,7 @@ describe('journey H: invitation, enrolment and independent activation', () => {
     const bridged: string[] = [];
     page.on('request', r => { if (r.url().includes('/api/auth/supabase-session')) bridged.push(r.url()); });
     await page.goto(ORIGIN + '/staff/login', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Accept Staff Invite' }).click();
+    await page.getByRole('tab', { name: 'Accept Staff Invite' }).click();
     const flow = page.getByRole('region', { name: 'Staff invitation onboarding' }).or(page.locator('section[aria-label="Staff invitation onboarding"]'));
     await flow.getByLabel('Invitation code').fill(token);
     await flow.getByLabel('Invited work email').fill(email(INVITEE));
