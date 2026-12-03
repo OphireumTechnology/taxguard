@@ -578,7 +578,7 @@ bookkeepingRouter.post('/sync/write-authorize/reviewer', authenticateToken, bloc
 });
 
 bookkeepingRouter.post('/sync/write-authorize/confirm', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId } = resolveScope(req);
+  const { tenantId, clientId, user } = resolveScope(req);
   if (user.role !== 'client') return res.status(403).json({ code: 'SYNC_ROLE_DENIED' });
   const provider = req.body.provider || 'QUICKBOOKS';
   if (provider !== 'QUICKBOOKS' && provider !== 'XERO') return res.status(400).json({ code: 'INVALID_SYNC_PROVIDER' });
