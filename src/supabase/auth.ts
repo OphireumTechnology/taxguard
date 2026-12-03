@@ -805,8 +805,7 @@ function classifyClientRecoveryProviderError(err: any): 'rate_limited' | 'provid
     raw.includes('over_email_send_rate_limit') ||
     raw.includes('rate_limit') ||
     raw.includes('rate limit') ||
-    raw.includes('too many') ||
-    raw.includes('rate')
+    raw.includes('too many requests')
   ) {
     return 'rate_limited';
   }
@@ -932,6 +931,9 @@ export async function requestAdminPasswordRecovery(
       }
     };
   }
+
+  // Reserve before any asynchronous dispatch to prevent concurrent requests bypassing cooldown.
+  adminRecoveryAttempts.set(normalizedEmail, [...recent, now]);
 
   const auditEvent: AdminRecoveryAuditSummary = {
     eventType: 'ADMIN_PASSWORD_RECOVERY_REQUESTED',
