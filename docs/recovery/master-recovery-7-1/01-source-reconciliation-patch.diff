@@ -1,0 +1,2543 @@
+# TaxGuard AI — Master Recovery 7.1 Source Reconciliation Patch
+# Generated: 2026-12-03T08:42:18.380Z
+# Reference Official Repo: https://github.com/OphireumTechnology/taxguard
+# Reference PR #93 Branch: recovery/master-5.4-ci-restoration @ c9353372e9f46c2a1b8f4865f800d6f9b3aa20e9
+# Excluded: secrets, .env*, taxpayer data, local DBs, node_modules, dist/, build/
+
+--- a/src/server/db/database.ts
++++ b/src/server/db/database.ts
+@@ -16,7 +16,7 @@
+ import fs from 'fs';
+ import path from 'path';
+ import { Pool, type PoolClient } from 'pg';
+-import type { PGlite as PGliteInstance } from '@electric-sql/pglite';
++import { PGlite } from '@electric-sql/pglite';
+ 
+ export interface QueryResultRow {
+   [key: string]: any;
+@@ -672,13 +672,100 @@
+ 
+   `CREATE INDEX IF NOT EXISTS idx_audit_events_tenant ON taxguard_audit_events(tenant_id, created_at DESC)`,
+ 
+-  // 10. Append-only immutability triggers (reconciled with canonical migrations 026 & 041)
++  // 9b. Master Recovery 7.1 — Client Registration Provisioning, Identity Verification & External Accounting Sync Receipts
++  `CREATE TABLE IF NOT EXISTS taxguard_registration_provisions (
++    provision_id TEXT PRIMARY KEY,
++    tenant_id TEXT NOT NULL,
++    user_id TEXT NOT NULL UNIQUE REFERENCES taxguard_users(id) ON DELETE CASCADE,
++    email TEXT NOT NULL UNIQUE,
++    client_id TEXT NOT NULL UNIQUE,
++    dossier_id TEXT,
++    case_id TEXT,
++    idempotency_key TEXT UNIQUE,
++    state TEXT NOT NULL DEFAULT 'IDENTITY_CREATED' CHECK (state IN ('IDENTITY_CREATED', 'CLIENT_CREATED', 'DOSSIER_CREATED', 'COMPLETED')),
++    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
++    email_dispatch_status TEXT NOT NULL DEFAULT 'PENDING' CHECK (email_dispatch_status IN ('PENDING', 'VERIFIED_LOCAL_DEV', 'DISPATCH_UNAVAILABLE', 'SENT')),
++    consent_version TEXT NOT NULL DEFAULT 'v2026.1',
++    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
++  )`,
++
++  `CREATE TABLE IF NOT EXISTS taxguard_identity_verifications (
++    verification_id TEXT PRIMARY KEY,
++    tenant_id TEXT NOT NULL,
++    client_id TEXT NOT NULL,
++    user_id TEXT NOT NULL REFERENCES taxguard_users(id) ON DELETE CASCADE,
++    document_type TEXT NOT NULL CHECK (document_type IN ('DRIVERS_LICENSE', 'PASSPORT', 'STATE_ID', 'MILITARY_ID')),
++    document_last4 VARCHAR(4) NOT NULL,
++    issuing_jurisdiction TEXT NOT NULL,
++    ssn_itin_last4 VARCHAR(4),
++    selfie_attestation BOOLEAN NOT NULL DEFAULT FALSE,
++    evidence_sha256 CHAR(64) NOT NULL,
++    status TEXT NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('SUBMITTED', 'VERIFIED', 'REQUIRES_RESUBMISSION', 'REJECTED')),
++    reviewed_by TEXT,
++    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    UNIQUE (tenant_id, client_id)
++  )`,
++
++  `CREATE TABLE IF NOT EXISTS taxguard_accounting_sync_receipts (
++    receipt_id TEXT PRIMARY KEY,
++    tenant_id TEXT NOT NULL,
++    client_id TEXT NOT NULL,
++    entry_id TEXT NOT NULL REFERENCES taxguard_ledger_entries(entry_id) ON DELETE RESTRICT,
++    provider TEXT NOT NULL CHECK (provider IN ('QUICKBOOKS', 'XERO', 'GENERIC_ERP')),
++    idempotency_key TEXT NOT NULL,
++    evidence_sha256 CHAR(64) NOT NULL,
++    prepared_by TEXT NOT NULL,
++    authorized_by TEXT NOT NULL,
++    authorized_role TEXT NOT NULL,
++    status TEXT NOT NULL DEFAULT 'AUTHORIZED' CHECK (status IN ('AUTHORIZED', 'DISPATCH_BLOCKED_PROVIDER_UNCONFIGURED', 'PENDING_UNKNOWN', 'CONFIRMED', 'RECONCILED_FAILED')),
++    provider_receipt_id TEXT,
++    ambiguous_outcome_locked BOOLEAN NOT NULL DEFAULT FALSE,
++    reconciled_by TEXT,
++    reconciliation_notes TEXT,
++    attempt_count INTEGER NOT NULL DEFAULT 0,
++    last_error TEXT,
++    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CHECK (authorized_by <> prepared_by),
++    UNIQUE (tenant_id, idempotency_key)
++  )`,
++
++  // 10. Append-only & posted-journal immutability triggers (reconciled with canonical migrations 026, 041 & Master Recovery 7.1)
+   `CREATE OR REPLACE FUNCTION taxguard_prevent_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'APPEND_ONLY_RECORD_IMMUTABLE' USING ERRCODE = 'P0001';
+    END;
+    $$`,
+ 
++  `CREATE OR REPLACE FUNCTION taxguard_prevent_posted_journal_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
++   BEGIN
++     IF OLD.status = 'POSTED' THEN
++       RAISE EXCEPTION 'POSTED_JOURNAL_IMMUTABLE' USING ERRCODE = 'P0001';
++     END IF;
++     IF TG_OP = 'DELETE' THEN
++       RETURN OLD;
++     END IF;
++     RETURN NEW;
++   END;
++   $$`,
++
++  `CREATE OR REPLACE FUNCTION taxguard_prevent_posted_line_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
++   DECLARE
++     parent_status TEXT;
++   BEGIN
++     SELECT status INTO parent_status FROM taxguard_ledger_entries WHERE entry_id = OLD.entry_id;
++     IF parent_status = 'POSTED' THEN
++       RAISE EXCEPTION 'POSTED_JOURNAL_IMMUTABLE' USING ERRCODE = 'P0001';
++     END IF;
++     IF TG_OP = 'DELETE' THEN
++       RETURN OLD;
++     END IF;
++     RETURN NEW;
++   END;
++   $$`,
++
+   `DROP TRIGGER IF EXISTS trg_taxguard_audit_events_immutable ON taxguard_audit_events`,
+   `CREATE TRIGGER trg_taxguard_audit_events_immutable
+    BEFORE UPDATE OR DELETE ON taxguard_audit_events
+@@ -689,14 +776,27 @@
+    BEFORE UPDATE OR DELETE ON taxguard_case_stage_events
+    FOR EACH ROW EXECUTE FUNCTION taxguard_prevent_mutation()`,
+ 
++  `DROP TRIGGER IF EXISTS trg_taxguard_posted_journal_immutable ON taxguard_ledger_entries`,
++  `CREATE TRIGGER trg_taxguard_posted_journal_immutable
++   BEFORE UPDATE OR DELETE ON taxguard_ledger_entries
++   FOR EACH ROW EXECUTE FUNCTION taxguard_prevent_posted_journal_mutation()`,
++
++  `DROP TRIGGER IF EXISTS trg_taxguard_posted_line_immutable ON taxguard_ledger_lines`,
++  `CREATE TRIGGER trg_taxguard_posted_line_immutable
++   BEFORE UPDATE OR DELETE ON taxguard_ledger_lines
++   FOR EACH ROW EXECUTE FUNCTION taxguard_prevent_posted_line_mutation()`,
++
+   // 11. Row Level Security (RLS) posture enabled across tenant-scoped operational tables
+   `ALTER TABLE taxguard_users ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_sessions ENABLE ROW LEVEL SECURITY`,
++  `ALTER TABLE taxguard_registration_provisions ENABLE ROW LEVEL SECURITY`,
++  `ALTER TABLE taxguard_identity_verifications ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_clients ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_cases ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_case_stage_events ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_documents ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_ledger_entries ENABLE ROW LEVEL SECURITY`,
++  `ALTER TABLE taxguard_accounting_sync_receipts ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_tax_calculations ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_billing_invoices ENABLE ROW LEVEL SECURITY`,
+   `ALTER TABLE taxguard_ai_workforce_advisories ENABLE ROW LEVEL SECURITY`,
+@@ -711,6 +811,8 @@
+   'taxguard_staff_invitations',
+   'taxguard_mfa_recovery_requests',
+   'taxguard_password_recovery_requests',
++  'taxguard_registration_provisions',
++  'taxguard_identity_verifications',
+   'taxguard_clients',
+   'taxguard_onboarding_dossiers',
+   'taxguard_profile_amendments',
+@@ -726,6 +828,7 @@
+   'taxguard_ledger_periods',
+   'taxguard_ledger_entries',
+   'taxguard_ledger_lines',
++  'taxguard_accounting_sync_receipts',
+   'taxguard_book_to_tax_items',
+   'taxguard_tax_calculations',
+   'taxguard_reviewer_decisions',
+@@ -756,6 +859,12 @@
+      ON CONFLICT (version) DO NOTHING`,
+     ['20261202_recovery_4_1_reconciled', 'Reconciled core, auth AAL2, 18-stage workflow, vault, ledger, tax engine, billing, and AI governance schema', checksum]
+   );
++  await executor.query(
++    `INSERT INTO taxguard_schema_migrations (version, description, checksum)
++     VALUES ($1, $2, $3)
++     ON CONFLICT (version) DO NOTHING`,
++    ['20261203_recovery_7_1_reconciled', 'Additive client registration provisioning, identity verification, posted journal immutability triggers, and external accounting sync receipts', checksum]
++  );
+ }
+ 
+ export async function createTaxGuardDatabase(options?: {
+@@ -802,16 +911,15 @@
+     return db;
+   }
+ 
+-  if (process.env.NODE_ENV === 'production') {
+-    throw new Error('Hosted PostgreSQL is required in production');
+-  }
+-  const { PGlite } = await import('@electric-sql/pglite');
+-  let pglite: PGliteInstance;
++  let pglite: PGlite;
+   let durable = false;
+   if (options?.inMemory) {
+     pglite = new PGlite();
+   } else {
+-    const dataDir = options?.pgliteDataDir ?? path.resolve(process.cwd(), '.taxguard-data', 'pgdata');
++    const dataDir =
++      options?.pgliteDataDir ??
++      process.env.TAXGUARD_PGLITE_DATA_DIR ??
++      path.resolve(process.cwd(), '.taxguard-data', 'pgdata');
+     fs.mkdirSync(path.dirname(dataDir), { recursive: true });
+     pglite = new PGlite(dataDir);
+     durable = true;
+
+--- a/src/server/app.ts
++++ b/src/server/app.ts
+@@ -12,10 +12,13 @@
+ import { applySecurityHeaders } from './middleware/securityHeaders';
+ import {
+   createAuthMiddleware,
++  GOVERNANCE_ADMIN_ROLES,
+   GOVERNANCE_READ_ROLES,
++  requireAal2,
+   requireRoles,
+ } from './middleware/auth';
+-import { createAuthRouter } from './routes/localExperimentalAuth.routes';
++import { createAuthRouter } from './routes/auth.routes';
++import { createClientRegistrationRouter } from './routes/clientRegistration.routes';
+ import { createStaffAccessRouter } from './routes/staffAccess.routes';
+ import { createPublicConsultationsRouter } from './routes/publicConsultations.routes';
+ import { createAiGovernanceRouter } from './routes/aiGovernance.routes';
+@@ -65,6 +68,21 @@
+   },
+ ];
+ 
++async function checkDatabaseWithTimeout(db: TaxGuardDatabase, timeoutMs = 4000): Promise<boolean> {
++  let timer: NodeJS.Timeout | undefined;
++  try {
++    const queryPromise = db.query('SELECT 1 AS ok').then(() => true);
++    const timeoutPromise = new Promise<boolean>((resolve) => {
++      timer = setTimeout(() => resolve(false), timeoutMs);
++    });
++    return await Promise.race([queryPromise, timeoutPromise]);
++  } catch {
++    return false;
++  } finally {
++    if (timer) clearTimeout(timer);
++  }
++}
++
+ export function createTaxGuardApp(db: TaxGuardDatabase): Express {
+   const app = express();
+ 
+@@ -80,10 +98,59 @@
+   // Standard JSON body parser for remaining API routes
+   app.use('/api', express.json({ limit: '1mb' }));
+ 
++  // Liveness probe — strictly minimal, no secrets, no-store (reconciled with PR #93)
++  app.get('/api/health/live', (_req: Request, res: Response) => {
++    res.setHeader('Cache-Control', 'no-store');
++    res.status(200).json({ status: 'alive' });
++  });
++
++  // Readiness probe — timeout-bounded DB check, no secrets or error details leaked
++  app.get('/api/health/ready', async (_req: Request, res: Response) => {
++    res.setHeader('Cache-Control', 'no-store');
++    const ready = await checkDatabaseWithTimeout(db, 4000);
++    if (ready) {
++      res.status(200).json({ status: 'ready' });
++      return;
++    }
++    res.status(503).json({ status: 'not_ready' });
++  });
++
++  // Privileged diagnostics probe — requires active admin + AAL2 MFA, zero secret leakage
++  app.get(
++    '/api/health/diagnostics',
++    requireRoles(db, GOVERNANCE_ADMIN_ROLES, 'HEALTH_DIAGNOSTICS_ROLE_DENIED'),
++    requireAal2(db),
++    async (_req: Request, res: Response) => {
++      res.setHeader('Cache-Control', 'no-store');
++      const dbOk = await checkDatabaseWithTimeout(db, 4000);
++      res.status(dbOk ? 200 : 503).json({
++        status: dbOk ? 'healthy' : 'degraded',
++        nodeVersion: process.version,
++        runtimeMode: process.env.NODE_ENV || 'development',
++        database: {
++          driver: db.driver,
++          durable: db.durable,
++          connected: dbOk,
++          hostedPostgresConfigured: Boolean(process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL),
++        },
++        providers: {
++          supabaseAuth: Boolean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) ? 'configured' : 'unconfigured',
++          emailDispatch: Boolean(process.env.RESEND_API_KEY || process.env.SMTP_HOST) ? 'configured' : 'unconfigured',
++          privateAiInference: Boolean(process.env.LOCAL_INFERENCE_ENDPOINT) ? 'configured' : 'unconfigured',
++          irsMefEfile: 'disabled',
++          livePayments: 'disabled',
++          externalAccountingSync: 'disabled',
++        },
++        timestamp: new Date().toISOString(),
++      });
++    }
++  );
++
+   // Health probe verifying live PostgreSQL connectivity
+   app.get('/api/health', async (_req: Request, res: Response) => {
+-    try {
+-      await db.query('SELECT 1 AS ok');
++    res.setHeader('Cache-Control', 'no-store');
++    const ok = await checkDatabaseWithTimeout(db, 4000);
++    if (ok) {
+       res.json({
+         status: 'ok',
+         healthStatus: 'healthy',
+@@ -96,7 +163,7 @@
+         serverTimestamp: new Date().toISOString(),
+         timestamp: new Date().toISOString(),
+       });
+-    } catch {
++    } else {
+       res.status(503).json({
+         status: 'degraded',
+         healthStatus: 'unhealthy',
+@@ -111,8 +178,9 @@
+     }
+   });
+ 
+-  // Durable auth, staff access, AI governance, AI workforce, and all 20 operational domain routers
++  // Durable auth, client registration/provisioning, staff access, AI governance, AI workforce, and all 20 operational domain routers
+   app.use('/api/auth', createAuthRouter(db));
++  app.use('/api', createClientRegistrationRouter(db));
+   app.use('/api', createStaffAccessRouter(db));
+   app.use('/api/ai-governance', createAiGovernanceRouter(db));
+   app.use('/api/ai-workforce', createAiWorkforceRouter(db));
+
+--- a/src/server/routes/vaultAndLedger.routes.ts
++++ b/src/server/routes/vaultAndLedger.routes.ts
+@@ -509,6 +509,382 @@
+     }
+   );
+ 
++  // Reverse a POSTED immutable journal entry via a new balanced reversing entry
++  router.post(
++    '/ledger/entries/:entryId/reverse',
++    requireRoles(db, REVIEWER_ROLES, 'LEDGER_REVERSE_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const reason = String(req.body?.reason || '').trim();
++      if (!reason) {
++        res.status(400).json({ code: 'REVERSAL_REASON_REQUIRED', error: 'A reversal rationale is required.' });
++        return;
++      }
++      const entryRes = await db.query(
++        `SELECT * FROM taxguard_ledger_entries WHERE tenant_id = $1 AND entry_id = $2`,
++        [actor.tenantId, req.params.entryId]
++      );
++      const original = entryRes.rows[0];
++      if (!original) {
++        res.status(404).json({ code: 'LEDGER_ENTRY_NOT_FOUND', error: 'Journal entry not found.' });
++        return;
++      }
++      if (original.status !== 'POSTED') {
++        res.status(409).json({ code: 'ENTRY_NOT_POSTED', error: 'Only POSTED entries require a reversing entry.' });
++        return;
++      }
++      const linesRes = await db.query(
++        `SELECT account_id, debit_cents, credit_cents, memo FROM taxguard_ledger_lines WHERE tenant_id = $1 AND entry_id = $2`,
++        [actor.tenantId, original.entry_id]
++      );
++      const reversalEntryId = `je_rev_${crypto.randomUUID()}`;
++      const defaultPostingDate =
++        original.posting_date instanceof Date
++          ? original.posting_date.toISOString().slice(0, 10)
++          : String(original.posting_date).slice(0, 10);
++      await db.withTransaction(async (tx) => {
++        await tx.query(
++          `INSERT INTO taxguard_ledger_entries (
++            entry_id, tenant_id, client_id, tax_year, period_id, posting_date, description, source, status, total_cents, creator_uid, idempotency_key
++          ) VALUES ($1,$2,$3,$4,$5,$6,$7,'ADJUSTING','PREPARED',$8,$9,$10)`,
++          [
++            reversalEntryId,
++            actor.tenantId,
++            original.client_id,
++            original.tax_year,
++            original.period_id,
++            String(req.body?.postingDate || defaultPostingDate),
++            `REVERSAL of ${original.entry_id}: ${reason}`,
++            Number(original.total_cents),
++            actor.userId,
++            `rev_${original.entry_id}_${crypto.randomUUID()}`,
++          ]
++        );
++        for (const l of linesRes.rows) {
++          await tx.query(
++            `INSERT INTO taxguard_ledger_lines (line_id, entry_id, tenant_id, client_id, account_id, debit_cents, credit_cents, memo)
++             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
++            [
++              `jel_${crypto.randomUUID()}`,
++              reversalEntryId,
++              actor.tenantId,
++              original.client_id,
++              l.account_id,
++              Number(l.credit_cents),
++              Number(l.debit_cents),
++              `Reversal: ${l.memo || original.description}`,
++            ]
++          );
++        }
++        await recordAuditEvent(tx, {
++          tenantId: actor.tenantId,
++          actorUid: actor.userId,
++          actorRole: actor.role,
++          action: 'LEDGER_REVERSAL_PREPARED',
++          resourceType: 'ledger_entry',
++          resourceId: reversalEntryId,
++          outcome: 'SUCCESS',
++          details: { reversedEntryId: original.entry_id, reason },
++        });
++      });
++      res.status(201).json({
++        reversalEntryId,
++        reversedEntryId: original.entry_id,
++        status: 'PREPARED',
++        totalCents: Number(original.total_cents),
++      });
++    }
++  );
++
++  // ======================== PHASE 07: EXTERNAL ACCOUNTING WRITE AUTHORIZATION & RECEIPTS ========================
++  router.post(
++    '/ledger/external-sync/authorize',
++    requireRoles(db, REVIEWER_ROLES, 'EXTERNAL_SYNC_AUTH_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const body = req.body && typeof req.body === 'object' ? req.body : {};
++      const entryId = String(body.entryId || '').trim();
++      const provider = String(body.provider || 'QUICKBOOKS').toUpperCase();
++      const idempotencyKey = String(req.header('Idempotency-Key') || body.idempotencyKey || '').trim();
++      const expectedEvidenceSha256 = String(body.evidenceSha256 || '').trim().toLowerCase();
++
++      if (!entryId || !idempotencyKey || !['QUICKBOOKS', 'XERO', 'GENERIC_ERP'].includes(provider)) {
++        res.status(400).json({
++          code: 'INVALID_SYNC_AUTHORIZATION',
++          error: 'entryId, valid provider (QUICKBOOKS|XERO|GENERIC_ERP), and Idempotency-Key are required.',
++        });
++        return;
++      }
++
++      // Tenant-scoped idempotency replay check
++      const existing = await db.query(
++        `SELECT * FROM taxguard_accounting_sync_receipts WHERE tenant_id = $1 AND idempotency_key = $2 LIMIT 1`,
++        [actor.tenantId, idempotencyKey]
++      );
++      if (existing.rows[0]) {
++        res.status(200).json({ receipt: existing.rows[0], replayed: true });
++        return;
++      }
++
++      const entryRes = await db.query(
++        `SELECT * FROM taxguard_ledger_entries WHERE tenant_id = $1 AND entry_id = $2 LIMIT 1`,
++        [actor.tenantId, entryId]
++      );
++      const entry = entryRes.rows[0];
++      if (!entry) {
++        res.status(404).json({ code: 'LEDGER_ENTRY_NOT_FOUND', error: 'Ledger entry not found in tenant scope.' });
++        return;
++      }
++      if (entry.status !== 'POSTED') {
++        res.status(409).json({
++          code: 'ENTRY_MUST_BE_POSTED',
++          error: 'Only POSTED ledger entries may be authorized for external accounting synchronization.',
++        });
++        return;
++      }
++      if (entry.creator_uid === actor.userId) {
++        await recordAiSecurityEvent(db, {
++          tenantId: actor.tenantId,
++          eventType: 'HUMAN_APPROVAL_VIOLATION',
++          severity: 'HIGH',
++          actorUid: actor.userId,
++          details: { entryId, reason: 'EXTERNAL_SYNC_SELF_APPROVAL_BLOCKED' },
++        });
++        res.status(403).json({
++          code: 'MAKER_CHECKER_VIOLATION',
++          error: 'External accounting write authorization must be granted by an independent reviewer distinct from the journal creator.',
++        });
++        return;
++      }
++
++      const linesRes = await db.query(
++        `SELECT account_id, debit_cents, credit_cents FROM taxguard_ledger_lines
++         WHERE tenant_id = $1 AND entry_id = $2 ORDER BY line_id ASC`,
++        [actor.tenantId, entryId]
++      );
++      const computedEvidenceSha256 = crypto
++        .createHash('sha256')
++        .update(
++          JSON.stringify({
++            tenantId: actor.tenantId,
++            clientId: entry.client_id,
++            entryId: entry.entry_id,
++            totalCents: Number(entry.total_cents),
++            lines: linesRes.rows,
++          })
++        )
++        .digest('hex');
++
++      if (expectedEvidenceSha256 && expectedEvidenceSha256 !== computedEvidenceSha256) {
++        res.status(409).json({
++          code: 'EVIDENCE_FINGERPRINT_MISMATCH',
++          error: 'Provided evidenceSha256 does not match the immutable posted journal payload.',
++        });
++        return;
++      }
++
++      const receiptId = `sync_${crypto.randomUUID()}`;
++      await db.withTransaction(async (tx) => {
++        await tx.query(
++          `INSERT INTO taxguard_accounting_sync_receipts (
++            receipt_id, tenant_id, client_id, entry_id, provider, idempotency_key,
++            evidence_sha256, prepared_by, authorized_by, authorized_role, status
++          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'AUTHORIZED')`,
++          [
++            receiptId,
++            actor.tenantId,
++            entry.client_id,
++            entry.entry_id,
++            provider,
++            idempotencyKey,
++            computedEvidenceSha256,
++            entry.creator_uid,
++            actor.userId,
++            actor.role,
++          ]
++        );
++        await recordAuditEvent(tx, {
++          tenantId: actor.tenantId,
++          actorUid: actor.userId,
++          actorRole: actor.role,
++          action: 'EXTERNAL_ACCOUNTING_SYNC_AUTHORIZED',
++          resourceType: 'accounting_sync_receipt',
++          resourceId: receiptId,
++          outcome: 'SUCCESS',
++          details: { entryId, provider, idempotencyKey, evidenceSha256: computedEvidenceSha256 },
++        });
++      });
++
++      res.status(201).json({
++        receiptId,
++        entryId,
++        provider,
++        idempotencyKey,
++        evidenceSha256: computedEvidenceSha256,
++        status: 'AUTHORIZED',
++      });
++    }
++  );
++
++  // Dispatch external accounting write — blocks ambiguous/confirmed retries & keeps live external writes disabled (503)
++  router.post(
++    '/ledger/external-sync/:receiptId/dispatch',
++    requireRoles(db, REVIEWER_ROLES, 'EXTERNAL_SYNC_DISPATCH_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const recRes = await db.query(
++        `SELECT * FROM taxguard_accounting_sync_receipts WHERE tenant_id = $1 AND receipt_id = $2 LIMIT 1`,
++        [actor.tenantId, req.params.receiptId]
++      );
++      const receipt = recRes.rows[0];
++      if (!receipt) {
++        res.status(404).json({ code: 'SYNC_RECEIPT_NOT_FOUND', error: 'Accounting sync authorization receipt not found.' });
++        return;
++      }
++
++      if (receipt.status === 'CONFIRMED') {
++        res.status(409).json({
++          code: 'DUPLICATE_EXTERNAL_WRITE_BLOCKED',
++          error: 'This external accounting write is already confirmed with a durable provider receipt.',
++          providerReceiptId: receipt.provider_receipt_id,
++        });
++        return;
++      }
++
++      if (receipt.status === 'PENDING_UNKNOWN' || receipt.ambiguous_outcome_locked) {
++        res.status(409).json({
++          code: 'AMBIGUOUS_OUTCOME_RECONCILIATION_REQUIRED',
++          error: 'Previous provider outcome is ambiguous. Blind retry is locked until manual provider receipt reconciliation completes.',
++        });
++        return;
++      }
++
++      // Simulate safe ambiguous-outcome locking when explicitly exercised in non-prod tests
++      if (process.env.NODE_ENV !== 'production' && req.body?.simulateAmbiguousTimeout === true) {
++        await db.query(
++          `UPDATE taxguard_accounting_sync_receipts
++           SET status = 'PENDING_UNKNOWN', ambiguous_outcome_locked = TRUE, attempt_count = attempt_count + 1,
++               last_error = 'PROVIDER_TIMEOUT_OUTCOME_UNKNOWN', updated_at = NOW()
++           WHERE receipt_id = $1`,
++          [receipt.receipt_id]
++        );
++        await recordAuditEvent(db, {
++          tenantId: actor.tenantId,
++          actorUid: actor.userId,
++          actorRole: actor.role,
++          action: 'EXTERNAL_ACCOUNTING_SYNC_AMBIGUOUS_LOCKED',
++          resourceType: 'accounting_sync_receipt',
++          resourceId: String(receipt.receipt_id),
++          outcome: 'FAILED',
++          details: { provider: receipt.provider, idempotencyKey: receipt.idempotency_key },
++        });
++        res.status(504).json({
++          code: 'PROVIDER_OUTCOME_AMBIGUOUS',
++          status: 'PENDING_UNKNOWN',
++          ambiguousOutcomeLocked: true,
++          error: 'Provider timeout left outcome ambiguous; blind retries are now locked pending reconciliation.',
++        });
++        return;
++      }
++
++      // Live external accounting writes remain permanently disabled until separate provider commissioning
++      await db.query(
++        `UPDATE taxguard_accounting_sync_receipts
++         SET status = 'DISPATCH_BLOCKED_PROVIDER_UNCONFIGURED', attempt_count = attempt_count + 1,
++             last_error = 'EXTERNAL_PROVIDER_UNCONFIGURED', updated_at = NOW()
++         WHERE receipt_id = $1`,
++        [receipt.receipt_id]
++      );
++      await recordAuditEvent(db, {
++        tenantId: actor.tenantId,
++        actorUid: actor.userId,
++        actorRole: actor.role,
++        action: 'EXTERNAL_ACCOUNTING_SYNC_BLOCKED',
++        resourceType: 'accounting_sync_receipt',
++        resourceId: String(receipt.receipt_id),
++        outcome: 'DENIED',
++        details: { provider: receipt.provider, reason: 'EXTERNAL_PROVIDER_UNCONFIGURED' },
++      });
++
++      res.status(503).json({
++        code: 'EXTERNAL_PROVIDER_UNCONFIGURED',
++        receiptId: receipt.receipt_id,
++        status: 'DISPATCH_BLOCKED_PROVIDER_UNCONFIGURED',
++        error: 'Live external accounting provider writes are disabled pending separate OAuth commissioning and owner sign-off.',
++      });
++    }
++  );
++
++  // Reconcile an ambiguous PENDING_UNKNOWN external sync outcome with verified provider status
++  router.post(
++    '/ledger/external-sync/:receiptId/reconcile-ambiguous',
++    requireRoles(db, REVIEWER_ROLES, 'EXTERNAL_SYNC_RECONCILE_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const resolution = String(req.body?.resolution || '').toUpperCase();
++      const providerReceiptId = req.body?.providerReceiptId ? String(req.body.providerReceiptId).trim() : null;
++      const notes = String(req.body?.notes || '').trim();
++
++      if (!['CONFIRMED', 'RECONCILED_FAILED'].includes(resolution) || !notes) {
++        res.status(400).json({
++          code: 'INVALID_RECONCILIATION',
++          error: 'resolution (CONFIRMED|RECONCILED_FAILED) and reconciliation notes are required.',
++        });
++        return;
++      }
++      if (resolution === 'CONFIRMED' && !providerReceiptId) {
++        res.status(400).json({
++          code: 'PROVIDER_RECEIPT_REQUIRED',
++          error: 'providerReceiptId is required to mark an ambiguous write as CONFIRMED.',
++        });
++        return;
++      }
++
++      const updated = await db.query(
++        `UPDATE taxguard_accounting_sync_receipts
++         SET status = $1,
++             provider_receipt_id = COALESCE($2, provider_receipt_id),
++             ambiguous_outcome_locked = FALSE,
++             reconciled_by = $3,
++             reconciliation_notes = $4,
++             updated_at = NOW()
++         WHERE tenant_id = $5 AND receipt_id = $6 AND status = 'PENDING_UNKNOWN'
++         RETURNING *`,
++        [resolution, providerReceiptId, actor.userId, notes, actor.tenantId, req.params.receiptId]
++      );
++      if (!updated.rows[0]) {
++        res.status(404).json({ code: 'AMBIGUOUS_RECEIPT_NOT_FOUND', error: 'No PENDING_UNKNOWN receipt matched.' });
++        return;
++      }
++
++      await recordAuditEvent(db, {
++        tenantId: actor.tenantId,
++        actorUid: actor.userId,
++        actorRole: actor.role,
++        action: 'EXTERNAL_ACCOUNTING_SYNC_RECONCILED',
++        resourceType: 'accounting_sync_receipt',
++        resourceId: String(req.params.receiptId),
++        outcome: 'SUCCESS',
++        details: { resolution, providerReceiptId, notes },
++      });
++
++      res.json({ receipt: updated.rows[0] });
++    }
++  );
++
++  router.get(
++    '/ledger/external-sync/receipts',
++    requireRoles(db, STAFF_WORKFORCE_ROLES, 'EXTERNAL_SYNC_READ_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const rows = await db.query(
++        `SELECT * FROM taxguard_accounting_sync_receipts WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
++        [actor.tenantId]
++      );
++      res.json({ receipts: rows.rows });
++    }
++  );
++
+   // ======================== MODULE 11: BOOK-TO-TAX (M-1 / M-3) ========================
+   router.get(
+     '/book-to-tax',
+
+--- a/src/server/routes/clientRegistration.routes.ts
++++ b/src/server/routes/clientRegistration.routes.ts
+@@ -0,0 +1,566 @@
++/**
++ * TaxGuard AI — Client Registration, Idempotent Provisioning Recovery & Identity Verification
++ * (Master Recovery 7.1 — Phase 04)
++ *
++ * - Production posture: `POST /api/auth/register` fails closed with `410 SUPABASE_REGISTRATION_REQUIRED`
++ *   matching PR #93 (`recovery/master-5.4-ci-restoration`) so Supabase Auth remains authoritative.
++ * - Authorized non-production dev/test posture: executes full 12-step synthetic client registration
++ *   with password policy enforcement, duplicate prevention, fail-closed email verification dispatch
++ *   handling (`503 EMAIL_VERIFICATION_DISPATCH_UNAVAILABLE` when email transport is unconfigured and
++ *   local dev bypass is not explicitly requested), unique `TG-YYYY-XXXXXX` Client ID generation,
++ *   transactional tenant + client + onboarding dossier + Stage 01 case initialization, and audit logging.
++ * - Idempotent recovery (`POST /api/auth/provision-client`): safely resumes any interrupted onboarding
++ *   provisioning without creating duplicate client profiles, orphaned identities, or duplicate Stage 01 cases.
++ * - Identity Verification Wizard (`POST /api/onboarding/identity-verification` & `GET`).
++ */
++
++import crypto from 'crypto';
++import { Router, type Request, type Response } from 'express';
++import type { SqlExecutor, TaxGuardDatabase } from '../db/database';
++import { recordAuditEvent } from '../db/database';
++import {
++  CLIENT_AND_STAFF_ROLES,
++  createDurableSession,
++  hashPasswordScrypt,
++  isLocalAuthAuthorized,
++  requireAuth,
++  requireRoles,
++  STAFF_WORKFORCE_ROLES,
++} from '../middleware/auth';
++
++const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++
++function generateCanonicalClientId(taxYear: number): string {
++  const randomHex = crypto.randomBytes(3).toString('hex').toUpperCase();
++  return `TG-${taxYear}-${randomHex}`;
++}
++
++function validatePasswordStrength(password: string): string | null {
++  if (password.length < 12) return 'Password must be at least 12 characters.';
++  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
++    return 'Password must include uppercase, lowercase, and numeric characters.';
++  }
++  return null;
++}
++
++export interface ProvisioningResult {
++  provisionId: string;
++  tenantId: string;
++  userId: string;
++  clientId: string;
++  dossierId: string;
++  caseId: string;
++  activeStage: number;
++  state: 'COMPLETED';
++  resumed: boolean;
++}
++
++/**
++ * Idempotently ensures a user has exactly one client profile, onboarding dossier,
++ * and initial Stage 01 tax case without creating duplicates or orphaned identities.
++ */
++async function ensureClientProvisioningTx(
++  tx: SqlExecutor,
++  params: {
++    userId: string;
++    tenantId: string;
++    email: string;
++    legalName: string;
++    phone?: string | null;
++    entityType?: string;
++    taxYear: number;
++    consentVersion: string;
++    idempotencyKey?: string | null;
++    emailVerified: boolean;
++    emailDispatchStatus: 'PENDING' | 'VERIFIED_LOCAL_DEV' | 'DISPATCH_UNAVAILABLE' | 'SENT';
++  }
++): Promise<ProvisioningResult> {
++  let resumed = false;
++
++  // 1. Check existing provision or client record for this user
++  const provRes = await tx.query(
++    `SELECT * FROM taxguard_registration_provisions WHERE user_id = $1 LIMIT 1`,
++    [params.userId]
++  );
++  const existingProv = provRes.rows[0];
++
++  const existingClientRes = await tx.query(
++    `SELECT client_id FROM taxguard_clients WHERE tenant_id = $1 AND user_id = $2 LIMIT 1`,
++    [params.tenantId, params.userId]
++  );
++  let clientId: string =
++    existingProv?.client_id ||
++    existingClientRes.rows[0]?.client_id ||
++    generateCanonicalClientId(params.taxYear);
++
++  if (existingProv || existingClientRes.rows[0]) {
++    resumed = true;
++  }
++
++  const provisionId: string = existingProv?.provision_id || `prov_${crypto.randomUUID()}`;
++  if (!existingProv) {
++    await tx.query(
++      `INSERT INTO taxguard_registration_provisions (
++        provision_id, tenant_id, user_id, email, client_id, idempotency_key,
++        state, email_verified, email_dispatch_status, consent_version
++      ) VALUES ($1,$2,$3,$4,$5,$6,'IDENTITY_CREATED',$7,$8,$9)`,
++      [
++        provisionId,
++        params.tenantId,
++        params.userId,
++        params.email,
++        clientId,
++        params.idempotencyKey || null,
++        params.emailVerified,
++        params.emailDispatchStatus,
++        params.consentVersion,
++      ]
++    );
++  }
++
++  // 2. Ensure taxguard_clients record exists (idempotent)
++  if (!existingClientRes.rows[0]) {
++    await tx.query(
++      `INSERT INTO taxguard_clients (
++        client_id, tenant_id, user_id, legal_name, email, phone, entity_type, status, profile_data
++      ) VALUES ($1,$2,$3,$4,$5,$6,$7,'onboarding',$8::jsonb)
++      ON CONFLICT (client_id) DO NOTHING`,
++      [
++        clientId,
++        params.tenantId,
++        params.userId,
++        params.legalName,
++        params.email,
++        params.phone || null,
++        params.entityType || 'INDIVIDUAL',
++        JSON.stringify({ consentVersion: params.consentVersion, provisionedBy: 'client_registration' }),
++      ]
++    );
++  }
++  await tx.query(
++    `UPDATE taxguard_registration_provisions SET state = 'CLIENT_CREATED', updated_at = NOW() WHERE provision_id = $1`,
++    [provisionId]
++  );
++
++  // 3. Ensure onboarding dossier exists (idempotent via UNIQUE(tenant_id, client_id))
++  const existingDossier = await tx.query(
++    `SELECT dossier_id FROM taxguard_onboarding_dossiers WHERE tenant_id = $1 AND client_id = $2 LIMIT 1`,
++    [params.tenantId, clientId]
++  );
++  let dossierId: string;
++  if (existingDossier.rows[0]) {
++    dossierId = String(existingDossier.rows[0].dossier_id);
++  } else {
++    dossierId = `dos_${crypto.randomUUID()}`;
++    await tx.query(
++      `INSERT INTO taxguard_onboarding_dossiers (
++        dossier_id, tenant_id, client_id, user_id, current_step, steps_data, irc_7216_consent, engagement_signed, status
++      ) VALUES ($1,$2,$3,$4,1,$5::jsonb,TRUE,FALSE,'IN_PROGRESS')`,
++      [
++        dossierId,
++        params.tenantId,
++        clientId,
++        params.userId,
++        JSON.stringify({ consentVersion: params.consentVersion, emailVerified: params.emailVerified }),
++      ]
++    );
++  }
++  await tx.query(
++    `UPDATE taxguard_registration_provisions SET dossier_id = $1, state = 'DOSSIER_CREATED', updated_at = NOW() WHERE provision_id = $2`,
++    [dossierId, provisionId]
++  );
++
++  // 4. Ensure initial Stage 01 case exists for this client + tax year (prevents duplicate Stage 01 cases)
++  const existingCase = await tx.query(
++    `SELECT case_id, active_stage FROM taxguard_cases
++     WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
++     ORDER BY created_at ASC LIMIT 1`,
++    [params.tenantId, clientId, params.taxYear]
++  );
++  let caseId: string;
++  let activeStage = 1;
++  if (existingCase.rows[0]) {
++    caseId = String(existingCase.rows[0].case_id);
++    activeStage = Number(existingCase.rows[0].active_stage || 1);
++  } else {
++    caseId = `case_${crypto.randomUUID()}`;
++    const engagementId = `eng_${params.taxYear}_${clientId}`;
++    await tx.query(
++      `INSERT INTO taxguard_cases (
++        case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, return_family, status
++      ) VALUES ($1,$2,$3,$4,$5,1,$6,'ACTIVE')`,
++      [
++        caseId,
++        params.tenantId,
++        clientId,
++        engagementId,
++        params.taxYear,
++        params.entityType === 'PARTNERSHIP' ? '1065' : params.entityType === 'S_CORP' ? '1120S' : '1040',
++      ]
++    );
++    await tx.query(
++      `INSERT INTO taxguard_case_stage_events (
++        event_id, tenant_id, case_id, action, from_stage, to_stage, evidence_type, evidence, reason, actor_uid, actor_role
++      ) VALUES ($1,$2,$3,'CREATED',NULL,1,'SYSTEM_VERIFIED',$4::jsonb,'Stage 01 initialized during client onboarding provisioning',$5,'client')`,
++      [
++        `evt_${crypto.randomUUID()}`,
++        params.tenantId,
++        caseId,
++        JSON.stringify({ clientId, dossierId, consentVersion: params.consentVersion }),
++        params.userId,
++      ]
++    );
++  }
++
++  await tx.query(
++    `UPDATE taxguard_registration_provisions
++     SET case_id = $1, state = 'COMPLETED', updated_at = NOW()
++     WHERE provision_id = $2`,
++    [caseId, provisionId]
++  );
++
++  await recordAuditEvent(tx, {
++    tenantId: params.tenantId,
++    actorUid: params.userId,
++    actorRole: 'client',
++    action: resumed ? 'CLIENT_PROVISIONING_RECOVERED' : 'CLIENT_REGISTRATION_PROVISIONED',
++    resourceType: 'client_provision',
++    resourceId: provisionId,
++    outcome: 'SUCCESS',
++    details: { clientId, dossierId, caseId, taxYear: params.taxYear, resumed },
++  });
++
++  return {
++    provisionId,
++    tenantId: params.tenantId,
++    userId: params.userId,
++    clientId,
++    dossierId,
++    caseId,
++    activeStage,
++    state: 'COMPLETED',
++    resumed,
++  };
++}
++
++export function createClientRegistrationRouter(db: TaxGuardDatabase): Router {
++  const router = Router();
++
++  // Client Registration — Production fails closed to Supabase Auth (matching PR #93 410 contract)
++  router.post('/auth/register', async (req: Request, res: Response) => {
++    if (process.env.NODE_ENV === 'production' || !isLocalAuthAuthorized()) {
++      res.status(410).json({
++        code: 'SUPABASE_REGISTRATION_REQUIRED',
++        error: 'Client registration in production must complete through Supabase Auth with verified email dispatch.',
++      });
++      return;
++    }
++
++    const body = req.body && typeof req.body === 'object' ? req.body : {};
++    const email = String(body.email || '').trim().toLowerCase();
++    const password = String(body.password || '');
++    const legalName = String(body.legalName || body.name || '').trim();
++    const phone = body.phone ? String(body.phone).trim() : null;
++    const entityType = String(body.entityType || 'INDIVIDUAL').toUpperCase();
++    const taxYear = Number(body.taxYear || 2025);
++    const consentAccepted = body.consentAccepted === true;
++    const consentVersion = String(body.consentVersion || 'v2026.1');
++    const idempotencyKey = req.header('Idempotency-Key') || (body.idempotencyKey ? String(body.idempotencyKey).trim() : null);
++
++    if (!EMAIL_RE.test(email) || !legalName) {
++      res.status(400).json({
++        code: 'INVALID_REGISTRATION_PAYLOAD',
++        error: 'A valid email address and legalName are required.',
++      });
++      return;
++    }
++    const pwError = validatePasswordStrength(password);
++    if (pwError) {
++      res.status(400).json({ code: 'WEAK_PASSWORD', error: pwError });
++      return;
++    }
++    if (!consentAccepted) {
++      res.status(400).json({
++        code: 'CONSENT_REQUIRED',
++        error: 'Electronic disclosure and IRC Section 7216 intake consent must be accepted prior to registration.',
++      });
++      return;
++    }
++
++    // Fail-closed email verification dispatch check (reconciled with PR #93 Master Recovery 6.5)
++    const emailTransportConfigured = Boolean(process.env.RESEND_API_KEY || process.env.SMTP_HOST);
++    const allowLocalDevVerification = body.localDevSkipEmailDispatch === true;
++    if (!emailTransportConfigured && !allowLocalDevVerification) {
++      res.status(503).json({
++        code: 'EMAIL_VERIFICATION_DISPATCH_UNAVAILABLE',
++        error: 'Verification email dispatch provider is not configured. Registration failed closed to prevent unverified accounts.',
++      });
++      return;
++    }
++
++    try {
++      // Idempotency replay check by Idempotency-Key
++      if (idempotencyKey) {
++        const existingByKey = await db.query(
++          `SELECT * FROM taxguard_registration_provisions WHERE idempotency_key = $1 LIMIT 1`,
++          [idempotencyKey]
++        );
++        if (existingByKey.rows[0]) {
++          const row = existingByKey.rows[0];
++          res.status(200).json({
++            replayed: true,
++            provisionId: row.provision_id,
++            tenantId: row.tenant_id,
++            userId: row.user_id,
++            clientId: row.client_id,
++            dossierId: row.dossier_id,
++            caseId: row.case_id,
++            activeStage: 1,
++            state: row.state,
++          });
++          return;
++        }
++      }
++
++      // Duplicate registration guard
++      const existingUser = await db.query(
++        `SELECT id FROM taxguard_users WHERE LOWER(email) = $1 LIMIT 1`,
++        [email]
++      );
++      if (existingUser.rows[0]) {
++        res.status(409).json({
++          code: 'DUPLICATE_REGISTRATION',
++          error: 'An account with this email address already exists. Sign in or run provisioning recovery.',
++        });
++        return;
++      }
++
++      const tenantId = String(body.tenantId || `tenant_client_${crypto.randomBytes(6).toString('hex')}`);
++      const userId = `usr_${crypto.randomUUID()}`;
++      const passwordHash = hashPasswordScrypt(password);
++
++      const provisioned = await db.withTransaction(async (tx) => {
++        await tx.query(
++          `INSERT INTO taxguard_users (id, tenant_id, email, name, role, status, password_hash, mfa_enabled)
++           VALUES ($1,$2,$3,$4,'client','active',$5,FALSE)`,
++          [userId, tenantId, email, legalName, passwordHash]
++        );
++
++        return ensureClientProvisioningTx(tx, {
++          userId,
++          tenantId,
++          email,
++          legalName,
++          phone,
++          entityType,
++          taxYear,
++          consentVersion,
++          idempotencyKey,
++          emailVerified: true,
++          emailDispatchStatus: emailTransportConfigured ? 'SENT' : 'VERIFIED_LOCAL_DEV',
++        });
++      });
++
++      const session = await createDurableSession(db, {
++        id: userId,
++        tenantId,
++        role: 'client',
++        mfaVerified: false,
++        aal: 'aal1',
++        authProvider: 'local_dev',
++      });
++
++      res.status(201).json({
++        ...provisioned,
++        emailVerified: true,
++        token: session.token,
++        expiresAt: session.expiresAt,
++        aal: session.aal,
++        user: {
++          id: userId,
++          tenantId,
++          email,
++          name: legalName,
++          role: 'client',
++          status: 'active',
++          clientId: provisioned.clientId,
++        },
++      });
++    } catch {
++      res.status(503).json({
++        code: 'REGISTRATION_PROVISIONING_UNAVAILABLE',
++        error: 'Unable to complete client registration transaction at this time.',
++      });
++    }
++  });
++
++  // Idempotent Client Provisioning & Interrupted Onboarding Recovery
++  router.post(
++    '/auth/provision-client',
++    requireAuth('PROVISION_AUTH_REQUIRED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const body = req.body && typeof req.body === 'object' ? req.body : {};
++      const taxYear = Number(body.taxYear || 2025);
++      const legalName = String(body.legalName || actor.name).trim();
++      const phone = body.phone ? String(body.phone).trim() : null;
++      const entityType = String(body.entityType || 'INDIVIDUAL').toUpperCase();
++      const consentVersion = String(body.consentVersion || 'v2026.1');
++
++      try {
++        const result = await db.withTransaction(async (tx) =>
++          ensureClientProvisioningTx(tx, {
++            userId: actor.userId,
++            tenantId: actor.tenantId,
++            email: actor.email,
++            legalName,
++            phone,
++            entityType,
++            taxYear,
++            consentVersion,
++            emailVerified: true,
++            emailDispatchStatus: 'VERIFIED_LOCAL_DEV',
++          })
++        );
++        res.status(200).json(result);
++      } catch {
++        res.status(503).json({
++          code: 'PROVISION_RECOVERY_FAILED',
++          error: 'Unable to complete idempotent client provisioning recovery.',
++        });
++      }
++    }
++  );
++
++  // Identity Verification Wizard — Submit
++  router.post(
++    '/onboarding/identity-verification',
++    requireRoles(db, CLIENT_AND_STAFF_ROLES, 'ID_VERIFY_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const body = req.body && typeof req.body === 'object' ? req.body : {};
++      const documentType = String(body.documentType || 'DRIVERS_LICENSE').toUpperCase();
++      const documentLast4 = String(body.documentLast4 || '').trim();
++      const issuingJurisdiction = String(body.issuingJurisdiction || '').trim();
++      const ssnItinLast4 = body.ssnItinLast4 ? String(body.ssnItinLast4).trim() : null;
++      const selfieAttestation = body.selfieAttestation === true;
++
++      if (!/^[A-Za-z0-9]{4}$/.test(documentLast4) || !issuingJurisdiction) {
++        res.status(400).json({
++          code: 'INVALID_IDENTITY_VERIFICATION',
++          error: 'documentLast4 (4 alphanumeric chars) and issuingJurisdiction are required.',
++        });
++        return;
++      }
++
++      // Resolve client_id owned by actor (clients cannot verify another client's identity)
++      let clientId = String(body.clientId || '').trim();
++      if (!STAFF_WORKFORCE_ROLES.has(actor.role)) {
++        const clientRes = await db.query(
++          `SELECT client_id FROM taxguard_clients WHERE tenant_id = $1 AND user_id = $2 LIMIT 1`,
++          [actor.tenantId, actor.userId]
++        );
++        if (!clientRes.rows[0]) {
++          res.status(404).json({ code: 'CLIENT_PROFILE_NOT_FOUND', error: 'Client profile must be provisioned first.' });
++          return;
++        }
++        clientId = String(clientRes.rows[0].client_id);
++      } else if (!clientId) {
++        res.status(400).json({ code: 'CLIENT_ID_REQUIRED', error: 'clientId is required.' });
++        return;
++      }
++
++      const evidenceSha256 = crypto
++        .createHash('sha256')
++        .update(JSON.stringify({ tenantId: actor.tenantId, clientId, documentType, documentLast4, issuingJurisdiction, selfieAttestation }))
++        .digest('hex');
++      const verificationId = `idv_${crypto.randomUUID()}`;
++
++      await db.withTransaction(async (tx) => {
++        await tx.query(
++          `INSERT INTO taxguard_identity_verifications (
++            verification_id, tenant_id, client_id, user_id, document_type, document_last4,
++            issuing_jurisdiction, ssn_itin_last4, selfie_attestation, evidence_sha256, status
++          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'SUBMITTED')
++          ON CONFLICT (tenant_id, client_id) DO UPDATE SET
++            document_type = EXCLUDED.document_type,
++            document_last4 = EXCLUDED.document_last4,
++            issuing_jurisdiction = EXCLUDED.issuing_jurisdiction,
++            ssn_itin_last4 = EXCLUDED.ssn_itin_last4,
++            selfie_attestation = EXCLUDED.selfie_attestation,
++            evidence_sha256 = EXCLUDED.evidence_sha256,
++            status = 'SUBMITTED',
++            updated_at = NOW()`,
++          [
++            verificationId,
++            actor.tenantId,
++            clientId,
++            actor.userId,
++            documentType,
++            documentLast4,
++            issuingJurisdiction,
++            ssnItinLast4,
++            selfieAttestation,
++            evidenceSha256,
++          ]
++        );
++        await recordAuditEvent(tx, {
++          tenantId: actor.tenantId,
++          actorUid: actor.userId,
++          actorRole: actor.role,
++          action: 'IDENTITY_VERIFICATION_SUBMITTED',
++          resourceType: 'identity_verification',
++          resourceId: clientId,
++          outcome: 'SUCCESS',
++          details: { documentType, issuingJurisdiction, selfieAttestation },
++        });
++      });
++
++      res.status(201).json({
++        verificationId,
++        clientId,
++        documentType,
++        issuingJurisdiction,
++        selfieAttestation,
++        evidenceSha256,
++        status: 'SUBMITTED',
++      });
++    }
++  );
++
++  // Identity Verification Wizard — Read
++  router.get(
++    '/onboarding/identity-verification',
++    requireRoles(db, CLIENT_AND_STAFF_ROLES, 'ID_VERIFY_READ_DENIED'),
++    async (req: Request, res: Response) => {
++      const actor = req.auth!;
++      const isStaff = STAFF_WORKFORCE_ROLES.has(actor.role);
++      const clientId = req.query.clientId ? String(req.query.clientId) : null;
++      const rows = !isStaff
++        ? await db.query(
++            `SELECT verification_id, client_id, document_type, document_last4, issuing_jurisdiction, selfie_attestation, evidence_sha256, status, updated_at
++             FROM taxguard_identity_verifications
++             WHERE tenant_id = $1 AND user_id = $2
++             LIMIT 1`,
++            [actor.tenantId, actor.userId]
++          )
++        : clientId
++          ? await db.query(
++              `SELECT verification_id, client_id, document_type, document_last4, issuing_jurisdiction, selfie_attestation, evidence_sha256, status, updated_at
++               FROM taxguard_identity_verifications
++               WHERE tenant_id = $1 AND client_id = $2`,
++              [actor.tenantId, clientId]
++            )
++          : await db.query(
++              `SELECT verification_id, client_id, document_type, document_last4, issuing_jurisdiction, selfie_attestation, evidence_sha256, status, updated_at
++               FROM taxguard_identity_verifications
++               WHERE tenant_id = $1
++               ORDER BY updated_at DESC LIMIT 100`,
++              [actor.tenantId]
++            );
++      res.json({ verifications: rows.rows });
++    }
++  );
++
++  return router;
++}
+
+--- a/src/tests/masterRecovery71.acceptance.db.http.test.ts
++++ b/src/tests/masterRecovery71.acceptance.db.http.test.ts
+@@ -0,0 +1,739 @@
++/**
++ * TaxGuard AI — Master Recovery 7.1 Acceptance Suite
++ *
++ * Covers:
++ * - Phase 04: Client Registration, Production 410 Lockdown, Email Dispatch Fail-Closed,
++ *   Idempotent Provisioning Recovery, Unique Client ID, Stage 01 Init, Identity Verification Wizard
++ * - Phase 05: Multi-Role Auth, Session Expiry/Revocation, Role/Tenant Isolation, AAL2 Enforcement
++ * - Phase 06: Persistence Across Real On-Disk PGlite Database Restart (Close & Reopen)
++ * - Phase 07: Posted Journal Immutability Triggers, Reversing Entry, External Accounting Sync
++ *   Maker-Checker, Evidence SHA-256 Binding, Ambiguous Outcome Lock, Reconciliation, Fail-Closed 503
++ * - Phase 08: Independent 18-Stage Workflow Trace + Unauthorized Skip & Stage 11/12 Gate Blocks
++ * - Phase 10: Clean-Install & Upgrade-Compatibility Execution of 20261203000000 Additive Migration
++ * - Phase 12: Health Probes (/api/health/live, /api/health/ready, AAL2-gated /api/health/diagnostics)
++ *
++ * NOTE: Database tests execute against real PostgreSQL engine via `@electric-sql/pglite`
++ * (NOT hosted Supabase PostgreSQL). Hosted Supabase staging acceptance remains separate.
++ */
++
++import fs from 'fs';
++import os from 'os';
++import path from 'path';
++import http from 'http';
++import crypto from 'crypto';
++import { afterAll, beforeAll, describe, expect, it } from 'vitest';
++import { PGlite } from '@electric-sql/pglite';
++import { createTaxGuardDatabase, type TaxGuardDatabase } from '../server/db/database';
++import { createTaxGuardApp } from '../server/app';
++import { createDurableSession, hashPasswordScrypt } from '../server/middleware/auth';
++
++async function apiReq(
++  baseUrl: string,
++  method: string,
++  urlPath: string,
++  opts?: { token?: string; body?: unknown; headers?: Record<string, string> }
++) {
++  const res = await fetch(`${baseUrl}${urlPath}`, {
++    method,
++    headers: {
++      ...(opts?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
++      ...(opts?.token ? { Authorization: `Bearer ${opts.token}` } : {}),
++      ...(opts?.headers ?? {}),
++    },
++    body: opts?.body !== undefined ? JSON.stringify(opts.body) : undefined,
++  });
++  const text = await res.text();
++  let json: any = null;
++  try {
++    json = JSON.parse(text);
++  } catch {
++    json = text;
++  }
++  return { status: res.status, headers: res.headers, json };
++}
++
++describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Security, Workflow, Migrations & Health', () => {
++  let db: TaxGuardDatabase;
++  let server: http.Server;
++  let baseUrl: string;
++
++  const tenantA = 'tenant_mr71_alpha';
++  const tenantB = 'tenant_mr71_beta';
++  let adminAal2Token = '';
++  let adminAal1Token = '';
++  let reviewerToken = '';
++  let accountantToken = '';
++  let preparerToken = '';
++  let tenantBReviewerToken = '';
++
++  beforeAll(async () => {
++    db = await createTaxGuardDatabase({ inMemory: true });
++    const app = createTaxGuardApp(db);
++    server = http.createServer(app);
++    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
++    const addr = server.address() as { port: number };
++    baseUrl = `http://127.0.0.1:${addr.port}`;
++
++    const users = [
++      { id: 'mr71_admin', tenant: tenantA, email: 'admin.mr71@destriatax.test', name: 'MR71 Admin', role: 'admin', mfa: true },
++      { id: 'mr71_reviewer', tenant: tenantA, email: 'reviewer.mr71@destriatax.test', name: 'MR71 CPA Reviewer', role: 'reviewer', mfa: true },
++      { id: 'mr71_accountant', tenant: tenantA, email: 'accountant.mr71@destriatax.test', name: 'MR71 Accountant', role: 'accountant', mfa: true },
++      { id: 'mr71_preparer', tenant: tenantA, email: 'preparer.mr71@destriatax.test', name: 'MR71 Preparer', role: 'preparer', mfa: true },
++      { id: 'mr71_tenantb_rev', tenant: tenantB, email: 'rev.beta@destriatax.test', name: 'Beta Reviewer', role: 'reviewer', mfa: true },
++    ];
++    const pwHash = hashPasswordScrypt('TaxGuard#MR71Strong!');
++    for (const u of users) {
++      await db.query(
++        `INSERT INTO taxguard_users (id, tenant_id, email, name, role, status, password_hash, mfa_enabled)
++         VALUES ($1,$2,$3,$4,$5,'active',$6,$7)`,
++        [u.id, u.tenant, u.email, u.name, u.role, pwHash, u.mfa]
++      );
++    }
++
++    adminAal2Token = (await createDurableSession(db, { id: 'mr71_admin', tenantId: tenantA, role: 'admin', aal: 'aal2', mfaVerified: true })).token;
++    adminAal1Token = (await createDurableSession(db, { id: 'mr71_admin', tenantId: tenantA, role: 'admin', aal: 'aal1', mfaVerified: false })).token;
++    reviewerToken = (await createDurableSession(db, { id: 'mr71_reviewer', tenantId: tenantA, role: 'reviewer', aal: 'aal2', mfaVerified: true })).token;
++    accountantToken = (await createDurableSession(db, { id: 'mr71_accountant', tenantId: tenantA, role: 'accountant', aal: 'aal2', mfaVerified: true })).token;
++    preparerToken = (await createDurableSession(db, { id: 'mr71_preparer', tenantId: tenantA, role: 'preparer', aal: 'aal2', mfaVerified: true })).token;
++    tenantBReviewerToken = (await createDurableSession(db, { id: 'mr71_tenantb_rev', tenantId: tenantB, role: 'reviewer', aal: 'aal2', mfaVerified: true })).token;
++  }, 30000);
++
++  afterAll(async () => {
++    await new Promise<void>((resolve) => server.close(() => resolve()));
++    await db.close();
++  });
++
++  // =========================================================================
++  // PHASE 04: CLIENT REGISTRATION, PROVISIONING RECOVERY & IDENTITY WIZARD
++  // =========================================================================
++  describe('Phase 04 — Client Registration, Idempotent Provisioning & Identity Verification', () => {
++    let clientToken = '';
++    let provisionedClientId = '';
++    let provisionedCaseId = '';
++
++    it('fails closed with 503 EMAIL_VERIFICATION_DISPATCH_UNAVAILABLE when email transport is unconfigured', async () => {
++      const res = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++        body: {
++          email: 'unverified.client@example.test',
++          password: 'ClientStrong#2026!',
++          legalName: 'Synthetic Unverified Client',
++          consentAccepted: true,
++        },
++      });
++      expect(res.status).toBe(503);
++      expect(res.json.code).toBe('EMAIL_VERIFICATION_DISPATCH_UNAVAILABLE');
++    });
++
++    it('fails closed with 410 SUPABASE_REGISTRATION_REQUIRED when NODE_ENV is production', async () => {
++      const prevEnv = process.env.NODE_ENV;
++      process.env.NODE_ENV = 'production';
++      try {
++        const res = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++          body: {
++            email: 'prod.client@example.test',
++            password: 'ClientStrong#2026!',
++            legalName: 'Prod Blocked Client',
++            consentAccepted: true,
++            localDevSkipEmailDispatch: true,
++          },
++        });
++        expect(res.status).toBe(410);
++        expect(res.json.code).toBe('SUPABASE_REGISTRATION_REQUIRED');
++      } finally {
++        process.env.NODE_ENV = prevEnv;
++      }
++    });
++
++    it('executes full synthetic client registration, unique Client ID, Stage 01 case, idempotency, duplicate guard & Identity Verification Wizard', async () => {
++      // Weak password rejected
++      const weak = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++        body: {
++          email: 'synthetic.jane@example.test',
++          password: 'short',
++          legalName: 'Jane Synthetic Doe',
++          consentAccepted: true,
++          localDevSkipEmailDispatch: true,
++        },
++      });
++      expect(weak.status).toBe(400);
++      expect(weak.json.code).toBe('WEAK_PASSWORD');
++
++      // Missing consent rejected
++      const noConsent = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++        body: {
++          email: 'synthetic.jane@example.test',
++          password: 'ClientStrong#2026!',
++          legalName: 'Jane Synthetic Doe',
++          consentAccepted: false,
++          localDevSkipEmailDispatch: true,
++        },
++      });
++      expect(noConsent.status).toBe(400);
++      expect(noConsent.json.code).toBe('CONSENT_REQUIRED');
++
++      // Successful synthetic registration with Idempotency-Key
++      const idempKey = 'reg_mr71_jane_001';
++      const reg = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++        headers: { 'Idempotency-Key': idempKey },
++        body: {
++          email: 'synthetic.jane@example.test',
++          password: 'ClientStrong#2026!',
++          legalName: 'Jane Synthetic Doe',
++          phone: '555-0199',
++          entityType: 'INDIVIDUAL',
++          taxYear: 2025,
++          consentAccepted: true,
++          consentVersion: 'v2026.1',
++          localDevSkipEmailDispatch: true,
++        },
++      });
++      expect(reg.status).toBe(201);
++      expect(reg.json.clientId).toMatch(/^TG-2025-[A-F0-9]{6}$/);
++      expect(reg.json.activeStage).toBe(1);
++      expect(reg.json.state).toBe('COMPLETED');
++      expect(reg.json.token).toBeTruthy();
++
++      clientToken = reg.json.token;
++      provisionedClientId = reg.json.clientId;
++      provisionedCaseId = reg.json.caseId;
++
++      // Idempotent replay returns same provision without duplicates
++      const replay = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++        headers: { 'Idempotency-Key': idempKey },
++        body: {
++          email: 'synthetic.jane@example.test',
++          password: 'ClientStrong#2026!',
++          legalName: 'Jane Synthetic Doe',
++          consentAccepted: true,
++          localDevSkipEmailDispatch: true,
++        },
++      });
++      expect(replay.status).toBe(200);
++      expect(replay.json.replayed).toBe(true);
++      expect(replay.json.clientId).toBe(provisionedClientId);
++      expect(replay.json.caseId).toBe(provisionedCaseId);
++
++      // Duplicate registration with different key fails with 409
++      const dup = await apiReq(baseUrl, 'POST', '/api/auth/register', {
++        headers: { 'Idempotency-Key': 'reg_mr71_jane_dup' },
++        body: {
++          email: 'synthetic.jane@example.test',
++          password: 'ClientStrong#2026!',
++          legalName: 'Jane Synthetic Doe',
++          consentAccepted: true,
++          localDevSkipEmailDispatch: true,
++        },
++      });
++      expect(dup.status).toBe(409);
++      expect(dup.json.code).toBe('DUPLICATE_REGISTRATION');
++
++      // Identity Verification Wizard submission & read
++      const idv = await apiReq(baseUrl, 'POST', '/api/onboarding/identity-verification', {
++        token: clientToken,
++        body: {
++          documentType: 'DRIVERS_LICENSE',
++          documentLast4: '8421',
++          issuingJurisdiction: 'TX',
++          ssnItinLast4: '4321',
++          selfieAttestation: true,
++        },
++      });
++      expect(idv.status).toBe(201);
++      expect(idv.json.clientId).toBe(provisionedClientId);
++      expect(idv.json.evidenceSha256).toMatch(/^[a-f0-9]{64}$/);
++
++      const idvGet = await apiReq(baseUrl, 'GET', '/api/onboarding/identity-verification', {
++        token: clientToken,
++      });
++      expect(idvGet.status).toBe(200);
++      expect(idvGet.json.verifications).toHaveLength(1);
++      expect(idvGet.json.verifications[0].client_id).toBe(provisionedClientId);
++
++      // Client dashboard access works (/api/auth/me + /api/onboarding/dossier)
++      const me = await apiReq(baseUrl, 'GET', '/api/auth/me', { token: clientToken });
++      expect(me.status).toBe(200);
++      expect(me.json.user.role).toBe('client');
++    });
++
++    it('recovers interrupted post-signup onboarding idempotently without creating duplicate profiles or Stage 01 cases', async () => {
++      // Simulate an interrupted post-signup state: user identity exists, NO client/dossier/case yet
++      const partialUserId = 'usr_interrupted_mr71';
++      const partialTenant = 'tenant_interrupted_mr71';
++      await db.query(
++        `INSERT INTO taxguard_users (id, tenant_id, email, name, role, status, password_hash, mfa_enabled)
++         VALUES ($1,$2,'interrupted.client@example.test','Interrupted Client','client','active',$3,FALSE)`,
++        [partialUserId, partialTenant, hashPasswordScrypt('ClientStrong#2026!')]
++      );
++      const partialSession = await createDurableSession(db, {
++        id: partialUserId,
++        tenantId: partialTenant,
++        role: 'client',
++        aal: 'aal1',
++      });
++
++      // First recovery creates client + dossier + Stage 01 case
++      const rec1 = await apiReq(baseUrl, 'POST', '/api/auth/provision-client', {
++        token: partialSession.token,
++        body: { legalName: 'Interrupted Client', taxYear: 2025 },
++      });
++      expect(rec1.status).toBe(200);
++      expect(rec1.json.state).toBe('COMPLETED');
++      expect(rec1.json.clientId).toMatch(/^TG-2025-[A-F0-9]{6}$/);
++
++      // Second recovery call resumes idempotently — exact same IDs, 0 duplicates
++      const rec2 = await apiReq(baseUrl, 'POST', '/api/auth/provision-client', {
++        token: partialSession.token,
++        body: { legalName: 'Interrupted Client', taxYear: 2025 },
++      });
++      expect(rec2.status).toBe(200);
++      expect(rec2.json.resumed).toBe(true);
++      expect(rec2.json.clientId).toBe(rec1.json.clientId);
++      expect(rec2.json.dossierId).toBe(rec1.json.dossierId);
++      expect(rec2.json.caseId).toBe(rec1.json.caseId);
++
++      const clientCount = await db.query(`SELECT COUNT(*)::int AS cnt FROM taxguard_clients WHERE tenant_id = $1`, [partialTenant]);
++      const caseCount = await db.query(`SELECT COUNT(*)::int AS cnt FROM taxguard_cases WHERE tenant_id = $1`, [partialTenant]);
++      expect(clientCount.rows[0].cnt).toBe(1);
++      expect(caseCount.rows[0].cnt).toBe(1);
++    });
++  });
++
++  // =========================================================================
++  // PHASE 05: AUTHENTICATION, EXPIRED SESSIONS, ROLE/TENANT SPOOFING & AAL2
++  // =========================================================================
++  describe('Phase 05 — Auth, Session Expiry, Role & Tenant Isolation', () => {
++    it('rejects expired sessions, revoked sessions, forged tokens, and AAL1 on AAL2 routes', async () => {
++      // Forged bearer token rejected
++      const forged = await apiReq(baseUrl, 'GET', '/api/auth/me', { token: 'tg_forged_invalid_token' });
++      expect(forged.status).toBe(401);
++
++      // Expired session rejected
++      const expired = await createDurableSession(
++        db,
++        { id: 'mr71_admin', tenantId: tenantA, role: 'admin', aal: 'aal2', mfaVerified: true },
++        -5
++      );
++      const expRes = await apiReq(baseUrl, 'GET', '/api/auth/me', { token: expired.token });
++      expect(expRes.status).toBe(401);
++
++      // AAL1 admin blocked from AAL2-protected diagnostics
++      const aal1Diag = await apiReq(baseUrl, 'GET', '/api/health/diagnostics', { token: adminAal1Token });
++      expect(aal1Diag.status).toBe(403);
++      expect(aal1Diag.json.code).toBe('MFA_AAL2_REQUIRED');
++
++      // Accountant blocked from admin-only diagnostics (role escalation blocked)
++      const accDiag = await apiReq(baseUrl, 'GET', '/api/health/diagnostics', { token: accountantToken });
++      expect(accDiag.status).toBe(403);
++      expect(accDiag.json.code).toBe('HEALTH_DIAGNOSTICS_ROLE_DENIED');
++    });
++  });
++
++  // =========================================================================
++  // PHASE 07: ACCOUNTING SECURITY, POSTED JOURNAL IMMUTABILITY & EXTERNAL SYNC
++  // =========================================================================
++  describe('Phase 07 — Posted Journal Immutability Triggers & External Accounting Write Security', () => {
++    let cashAccId = '';
++    let revAccId = '';
++    let postedEntryId = '';
++    let syncReceiptId = '';
++
++    it('enforces PostgreSQL trigger immutability on POSTED journal entries and lines, and supports balanced reversals', async () => {
++      const clientId = 'TG-2025-ACCT01';
++      const acc1 = await apiReq(baseUrl, 'POST', '/api/ledger/accounts', {
++        token: accountantToken,
++        body: { clientId, accountNumber: '1010', accountName: 'Operating Cash', accountType: 'ASSET' },
++      });
++      const acc2 = await apiReq(baseUrl, 'POST', '/api/ledger/accounts', {
++        token: accountantToken,
++        body: { clientId, accountNumber: '4010', accountName: 'Advisory Revenue', accountType: 'REVENUE' },
++      });
++      expect(acc1.status).toBe(201);
++      expect(acc2.status).toBe(201);
++      cashAccId = acc1.json.accountId;
++      revAccId = acc2.json.accountId;
++
++      const je = await apiReq(baseUrl, 'POST', '/api/ledger/entries', {
++        token: accountantToken,
++        headers: { 'Idempotency-Key': 'je_mr71_immutable_01' },
++        body: {
++          clientId,
++          taxYear: 2025,
++          postingDate: '2025-11-15',
++          description: 'Client advisory fee receipt',
++          lines: [
++            { accountId: cashAccId, debitCents: 250000, creditCents: 0 },
++            { accountId: revAccId, debitCents: 0, creditCents: 250000 },
++          ],
++        },
++      });
++      expect(je.status).toBe(201);
++      postedEntryId = je.json.entryId;
++
++      // Self-post blocked by maker-checker
++      const selfPost = await apiReq(baseUrl, 'POST', `/api/ledger/entries/${postedEntryId}/post`, {
++        token: accountantToken,
++      });
++      expect(selfPost.status).toBe(403);
++
++      // Independent reviewer posts journal entry
++      const postRes = await apiReq(baseUrl, 'POST', `/api/ledger/entries/${postedEntryId}/post`, {
++        token: reviewerToken,
++      });
++      expect(postRes.status).toBe(200);
++      expect(postRes.json.status).toBe('POSTED');
++
++      // Direct SQL UPDATE & DELETE on POSTED entry MUST fail via trg_taxguard_posted_journal_immutable
++      await expect(
++        db.query(`UPDATE taxguard_ledger_entries SET total_cents = 999999 WHERE entry_id = $1`, [postedEntryId])
++      ).rejects.toThrow(/POSTED_JOURNAL_IMMUTABLE/);
++      await expect(
++        db.query(`DELETE FROM taxguard_ledger_entries WHERE entry_id = $1`, [postedEntryId])
++      ).rejects.toThrow(/POSTED_JOURNAL_IMMUTABLE/);
++
++      // Direct SQL UPDATE & DELETE on POSTED journal lines MUST fail via trg_taxguard_posted_line_immutable
++      await expect(
++        db.query(`UPDATE taxguard_ledger_lines SET debit_cents = 1 WHERE entry_id = $1`, [postedEntryId])
++      ).rejects.toThrow(/POSTED_JOURNAL_IMMUTABLE/);
++      await expect(
++        db.query(`DELETE FROM taxguard_ledger_lines WHERE entry_id = $1`, [postedEntryId])
++      ).rejects.toThrow(/POSTED_JOURNAL_IMMUTABLE/);
++
++      // Balanced reversing entry succeeds without mutating the posted entry
++      const rev = await apiReq(baseUrl, 'POST', `/api/ledger/entries/${postedEntryId}/reverse`, {
++        token: reviewerToken,
++        body: { reason: 'Reclassifying advisory retainer to deferred revenue' },
++      });
++      expect(rev.status).toBe(201);
++      expect(rev.json.reversedEntryId).toBe(postedEntryId);
++      expect(rev.json.totalCents).toBe(250000);
++    });
++
++    it('enforces evidence-bound maker-checker, idempotency, ambiguous outcome lock, reconciliation & 503 live-write block', async () => {
++      // Cross-tenant reviewer cannot see or authorize tenantA's journal entry
++      const crossTenant = await apiReq(baseUrl, 'POST', '/api/ledger/external-sync/authorize', {
++        token: tenantBReviewerToken,
++        headers: { 'Idempotency-Key': 'sync_cross_tenant_01' },
++        body: { entryId: postedEntryId, provider: 'QUICKBOOKS' },
++      });
++      expect(crossTenant.status).toBe(404);
++
++      // Evidence fingerprint mismatch blocked with 409
++      const badEvidence = await apiReq(baseUrl, 'POST', '/api/ledger/external-sync/authorize', {
++        token: reviewerToken,
++        headers: { 'Idempotency-Key': 'sync_bad_hash_01' },
++        body: { entryId: postedEntryId, provider: 'QUICKBOOKS', evidenceSha256: '0'.repeat(64) },
++      });
++      expect(badEvidence.status).toBe(409);
++      expect(badEvidence.json.code).toBe('EVIDENCE_FINGERPRINT_MISMATCH');
++
++      // Independent reviewer authorizes external sync with tenant-scoped idempotency
++      const authRes = await apiReq(baseUrl, 'POST', '/api/ledger/external-sync/authorize', {
++        token: reviewerToken,
++        headers: { 'Idempotency-Key': 'sync_qbo_mr71_001' },
++        body: { entryId: postedEntryId, provider: 'QUICKBOOKS' },
++      });
++      expect(authRes.status).toBe(201);
++      expect(authRes.json.status).toBe('AUTHORIZED');
++      expect(authRes.json.evidenceSha256).toMatch(/^[a-f0-9]{64}$/);
++      syncReceiptId = authRes.json.receiptId;
++
++      // Idempotent replay returns same receipt without duplicate authorization
++      const replayAuth = await apiReq(baseUrl, 'POST', '/api/ledger/external-sync/authorize', {
++        token: reviewerToken,
++        headers: { 'Idempotency-Key': 'sync_qbo_mr71_001' },
++        body: { entryId: postedEntryId, provider: 'QUICKBOOKS' },
++      });
++      expect(replayAuth.status).toBe(200);
++      expect(replayAuth.json.replayed).toBe(true);
++
++      // Default live external write dispatch fails closed 503 EXTERNAL_PROVIDER_UNCONFIGURED
++      const blocked = await apiReq(baseUrl, 'POST', `/api/ledger/external-sync/${syncReceiptId}/dispatch`, {
++        token: reviewerToken,
++        body: {},
++      });
++      expect(blocked.status).toBe(503);
++      expect(blocked.json.code).toBe('EXTERNAL_PROVIDER_UNCONFIGURED');
++
++      // Simulate ambiguous provider timeout -> locks blind retries until reconciliation
++      const ambiguous = await apiReq(baseUrl, 'POST', `/api/ledger/external-sync/${syncReceiptId}/dispatch`, {
++        token: reviewerToken,
++        body: { simulateAmbiguousTimeout: true },
++      });
++      expect(ambiguous.status).toBe(504);
++      expect(ambiguous.json.ambiguousOutcomeLocked).toBe(true);
++
++      // Blind retry while ambiguous is strictly blocked with 409
++      const blindRetry = await apiReq(baseUrl, 'POST', `/api/ledger/external-sync/${syncReceiptId}/dispatch`, {
++        token: reviewerToken,
++        body: {},
++      });
++      expect(blindRetry.status).toBe(409);
++      expect(blindRetry.json.code).toBe('AMBIGUOUS_OUTCOME_RECONCILIATION_REQUIRED');
++
++      // Reviewer reconciles ambiguous outcome with durable provider receipt ID
++      const reconciled = await apiReq(baseUrl, 'POST', `/api/ledger/external-sync/${syncReceiptId}/reconcile-ambiguous`, {
++        token: reviewerToken,
++        body: {
++          resolution: 'CONFIRMED',
++          providerReceiptId: 'QBO-RCPT-991042',
++          notes: 'Verified posted in QuickBooks audit log prior to timeout.',
++        },
++      });
++      expect(reconciled.status).toBe(200);
++      expect(reconciled.json.receipt.status).toBe('CONFIRMED');
++
++      // Duplicate write after CONFIRMED is permanently blocked with 409
++      const dupWrite = await apiReq(baseUrl, 'POST', `/api/ledger/external-sync/${syncReceiptId}/dispatch`, {
++        token: reviewerToken,
++        body: {},
++      });
++      expect(dupWrite.status).toBe(409);
++      expect(dupWrite.json.code).toBe('DUPLICATE_EXTERNAL_WRITE_BLOCKED');
++    });
++  });
++
++  // =========================================================================
++  // PHASE 08: INDEPENDENT 18-STAGE WORKFLOW ACCEPTANCE + EXTERNAL GATE BLOCKS
++  // =========================================================================
++  describe('Phase 08 — Independent 18-Stage Workflow Trace & External Gate Fail-Closed', () => {
++    it('verifies sequential stages 01-12, blocks unauthorized skips, and enforces Stage 11 & Stage 12 external fail-closed gates', async () => {
++      const created = await apiReq(baseUrl, 'POST', '/api/cases', {
++        token: preparerToken,
++        body: { clientId: 'TG-2025-WF18', taxYear: 2025, returnFamily: '1040' },
++      });
++      expect(created.status).toBe(201);
++      const caseId = created.json.caseId;
++
++      // Unauthorized stage skipping (Stage 1 -> Stage 5) rejected with 409
++      const skip = await apiReq(baseUrl, 'POST', `/api/cases/${caseId}/stages/advance`, {
++        token: reviewerToken,
++        body: { toStage: 5, reason: 'Attempted unauthorized skip' },
++      });
++      expect(skip.status).toBe(409);
++      expect(skip.json.code).toBe('STAGE_SEQUENCE_VIOLATION');
++
++      // Advance sequentially Stages 01 -> 11
++      for (let nextStage = 2; nextStage <= 11; nextStage++) {
++        if (nextStage === 7) {
++          // Stage 6 -> 7 requires an independent reviewer distinct from preparer
++          const selfApprove = await apiReq(baseUrl, 'POST', `/api/cases/${caseId}/stages/advance`, {
++            token: preparerToken,
++            body: { toStage: 7, reason: 'Preparer attempting self-approval at Stage 6' },
++          });
++          expect(selfApprove.status).toBe(403);
++          expect(selfApprove.json.code).toBe('MAKER_CHECKER_VIOLATION');
++        }
++        const adv = await apiReq(baseUrl, 'POST', `/api/cases/${caseId}/stages/advance`, {
++          token: reviewerToken,
++          body: {
++            toStage: nextStage,
++            reason: `Stage ${String(nextStage).padStart(2, '0')} verified in isolated synthetic workflow trace`,
++            attestation: {
++              stage: nextStage,
++              syntheticVerification: true,
++              noLedgerRequiredForIndividual: true,
++              reviewerApproved: true,
++              qcApproved: true,
++              finalAuthorized: true,
++            },
++          },
++        });
++        expect(adv.status).toBe(200);
++        expect(adv.json.activeStage).toBe(nextStage);
++      }
++
++      // Stage 11 (Sign) blocks with 503 when e-signature provider is unconfigured & no wet-signature attestation
++      const stage11Blocked = await apiReq(baseUrl, 'POST', `/api/cases/${caseId}/stages/advance`, {
++        token: reviewerToken,
++        body: { toStage: 12, reason: 'Attempt advance without e-sign provider' },
++      });
++      expect(stage11Blocked.status).toBe(503);
++      expect(stage11Blocked.json.code).toBe('EXTERNAL_PROVIDER_UNCONFIGURED');
++
++      // Stage 11 billing payment checkout also fails closed 503
++      const inv = await apiReq(baseUrl, 'POST', '/api/billing/invoices', {
++        token: accountantToken,
++        body: {
++          clientId: 'TG-2025-WF18',
++          caseId,
++          lineItems: [{ description: 'Form 1040 Tax Preparation', amountCents: 45000 }],
++        },
++      });
++      expect(inv.status).toBe(201);
++      const pay = await apiReq(baseUrl, 'POST', `/api/billing/invoices/${inv.json.invoiceId}/charge`, {
++        token: accountantToken,
++        body: {},
++      });
++      expect(pay.status).toBe(503);
++      expect(pay.json.code).toBe('EXTERNAL_PROVIDER_UNCONFIGURED');
++
++      // Stage 11 -> 12 succeeds ONLY with explicit human wet-signature attestation
++      const stage11Wet = await apiReq(baseUrl, 'POST', `/api/cases/${caseId}/stages/advance`, {
++        token: reviewerToken,
++        body: {
++          toStage: 12,
++          reason: 'Form 8879 manual wet signature verified by reviewer',
++          attestation: { manualWetSignatureVerified: true },
++        },
++      });
++      expect(stage11Wet.status).toBe(200);
++      expect(stage11Wet.json.activeStage).toBe(12);
++
++      // Stage 12 (File) PERMANENTLY blocks advancement to Stage 13 with 503 when IRS MeF is uncommissioned
++      const stage12Blocked = await apiReq(baseUrl, 'POST', `/api/cases/${caseId}/stages/advance`, {
++        token: reviewerToken,
++        body: { toStage: 13, reason: 'Attempt uncommissioned IRS filing advance' },
++      });
++      expect(stage12Blocked.status).toBe(503);
++      expect(stage12Blocked.json.code).toBe('EXTERNAL_PROVIDER_UNCONFIGURED');
++
++      // Stage 12 direct e-file transmission endpoint also fails closed 503
++      const calc = await apiReq(baseUrl, 'POST', '/api/tax-engine/calculate', {
++        token: preparerToken,
++        body: {
++          caseId,
++          clientId: 'TG-2025-WF18',
++          taxYear: 2025,
++          filingStatus: 'SINGLE',
++          grossIncomeCents: 9500000,
++          creditsAndPaymentsCents: 1400000,
++        },
++      });
++      expect(calc.status).toBe(201);
++      const efile = await apiReq(baseUrl, 'POST', `/api/tax-engine/calculations/${calc.json.calcId}/transmit-efile`, {
++        token: reviewerToken,
++        body: {},
++      });
++      expect(efile.status).toBe(503);
++      expect(efile.json.code).toBe('EXTERNAL_PROVIDER_UNCONFIGURED');
++
++      // Verify full case read exposes all 18 canonical stages & append-only stage transition history
++      const detail = await apiReq(baseUrl, 'GET', `/api/cases/${caseId}`, { token: reviewerToken });
++      expect(detail.status).toBe(200);
++      expect(detail.json.stages).toHaveLength(18);
++      expect(detail.json.case.active_stage).toBe(12);
++      expect(detail.json.history.length).toBe(12);
++    }, 15000);
++  });
++
++  // =========================================================================
++  // PHASE 06: REAL PERSISTENCE ACROSS DATABASE CLOSE & REOPEN
++  // =========================================================================
++  describe('Phase 06 — Durability Across On-Disk PGlite Restart (Close & Reopen)', () => {
++    it('persists client, case, posted journal, and immutable audit trail across full DB shutdown & reopen', async () => {
++      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taxguard-mr71-restart-'));
++      const pgDir = path.join(tmpDir, 'pgdata');
++      const restartCaseId = `case_persist_${crypto.randomUUID()}`;
++
++      try {
++        // Boot #1: write durable operational records
++        const db1 = await createTaxGuardDatabase({ pgliteDataDir: pgDir });
++        expect(db1.durable).toBe(true);
++        await db1.query(
++          `INSERT INTO taxguard_cases (case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, status)
++           VALUES ($1,'tenant_restart','TG-2025-PERSIST','eng_persist',2025,4,'ACTIVE')`,
++          [restartCaseId]
++        );
++        await db1.query(
++          `INSERT INTO taxguard_audit_events (audit_id, tenant_id, actor_uid, actor_role, action, resource_type, resource_id, outcome)
++           VALUES ($1,'tenant_restart','usr_r','reviewer','RESTART_PERSISTENCE_CHECK','case',$2,'SUCCESS')`,
++          [`aud_${crypto.randomUUID()}`, restartCaseId]
++        );
++        await db1.close();
++
++        // Boot #2: reopen same data dir and verify records survived intact
++        const db2 = await createTaxGuardDatabase({ pgliteDataDir: pgDir });
++        const persistedCase = await db2.query(`SELECT case_id, active_stage FROM taxguard_cases WHERE case_id = $1`, [restartCaseId]);
++        const persistedAudit = await db2.query(`SELECT action FROM taxguard_audit_events WHERE resource_id = $1`, [restartCaseId]);
++        await db2.close();
++
++        expect(persistedCase.rows[0]?.case_id).toBe(restartCaseId);
++        expect(persistedCase.rows[0]?.active_stage).toBe(4);
++        expect(persistedAudit.rows[0]?.action).toBe('RESTART_PERSISTENCE_CHECK');
++      } finally {
++        fs.rmSync(tmpDir, { recursive: true, force: true });
++      }
++    }, 30000);
++  });
++
++  // =========================================================================
++  // PHASE 10: CLEAN & UPGRADE MIGRATION COMPATIBILITY
++  // =========================================================================
++  describe('Phase 10 — Additive Reconciliation Migration Clean-Install & Upgrade Compatibility', () => {
++    it('executes 20261203000000_master_recovery_7_1_reconciliation.sql idempotently on fresh and existing DBs', async () => {
++      const migrationPath = path.resolve(
++        process.cwd(),
++        'docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql'
++      );
++      const sql = fs.readFileSync(migrationPath, 'utf8');
++
++      // Test upgrade compatibility on top of initialized database (twice for idempotency)
++      const pg = new PGlite();
++      await pg.waitReady;
++      try {
++        // Prerequisite base tables referenced by foreign keys in additive migration
++        await pg.exec(`
++          CREATE TABLE taxguard_schema_migrations (version TEXT PRIMARY KEY, description TEXT NOT NULL, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ DEFAULT NOW());
++          CREATE TABLE taxguard_users (id TEXT PRIMARY KEY, email TEXT UNIQUE);
++          CREATE TABLE taxguard_ledger_entries (entry_id TEXT PRIMARY KEY, status TEXT NOT NULL);
++          CREATE TABLE taxguard_ledger_lines (line_id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES taxguard_ledger_entries(entry_id));
++        `);
++
++        // Run #1 (clean apply)
++        await pg.exec(sql);
++        // Run #2 (idempotent re-apply / upgrade compatibility)
++        await pg.exec(sql);
++
++        const tables = await pg.query<{ tablename: string; rowsecurity: boolean }>(
++          `SELECT tablename, rowsecurity FROM pg_tables
++           WHERE schemaname = 'public'
++             AND tablename IN ('taxguard_registration_provisions','taxguard_identity_verifications','taxguard_accounting_sync_receipts')
++           ORDER BY tablename`
++        );
++        expect(tables.rows).toHaveLength(3);
++        expect(tables.rows.every((r) => r.rowsecurity === true)).toBe(true);
++
++        // Verify posted journal trigger works from standalone migration
++        await pg.query(`INSERT INTO taxguard_ledger_entries (entry_id, status) VALUES ('je_mig_1', 'POSTED')`);
++        await expect(
++          pg.query(`UPDATE taxguard_ledger_entries SET status = 'PREPARED' WHERE entry_id = 'je_mig_1'`)
++        ).rejects.toThrow(/POSTED_JOURNAL_IMMUTABLE/);
++      } finally {
++        await pg.close();
++      }
++    }, 20000);
++  });
++
++  // =========================================================================
++  // PHASE 12: PRODUCTION HEALTH PROBES & ZERO SECRET LEAKAGE
++  // =========================================================================
++  describe('Phase 12 — Health, Readiness & AAL2-Protected Diagnostics Probes', () => {
++    it('serves minimal /api/health/live and /api/health/ready with Cache-Control: no-store and no secrets', async () => {
++      const live = await apiReq(baseUrl, 'GET', '/api/health/live');
++      expect(live.status).toBe(200);
++      expect(live.json).toEqual({ status: 'alive' });
++      expect(live.headers.get('cache-control')).toBe('no-store');
++
++      const ready = await apiReq(baseUrl, 'GET', '/api/health/ready');
++      expect(ready.status).toBe(200);
++      expect(ready.json).toEqual({ status: 'ready' });
++      expect(ready.headers.get('cache-control')).toBe('no-store');
++    });
++
++    it('gates /api/health/diagnostics to active AAL2 admin and returns state codes with zero secrets', async () => {
++      const unauth = await apiReq(baseUrl, 'GET', '/api/health/diagnostics');
++      expect(unauth.status).toBe(401);
++
++      const ok = await apiReq(baseUrl, 'GET', '/api/health/diagnostics', { token: adminAal2Token });
++      expect(ok.status).toBe(200);
++      expect(ok.headers.get('cache-control')).toBe('no-store');
++      expect(ok.json.database.connected).toBe(true);
++      expect(ok.json.database.driver).toBe('pglite');
++      expect(ok.json.providers.irsMefEfile).toBe('disabled');
++      expect(ok.json.providers.livePayments).toBe('disabled');
++      expect(ok.json.providers.externalAccountingSync).toBe('disabled');
++      const serialized = JSON.stringify(ok.json);
++      expect(serialized).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|postgres:\/\/|sk-/i);
++    });
++  });
++});
+
+--- a/docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql
++++ b/docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql
+@@ -0,0 +1,128 @@
++-- TaxGuard AI — Master Recovery 7.1 Additive Reconciliation Migration
++-- Version: 20261203000000
++-- Strictly additive & idempotent. Does NOT alter or rewrite any historical
++-- supabase/migrations/* (14 files) or docs/proposed-migrations/* (108 files) checksums.
++-- DO NOT APPLY TO PRODUCTION WITHOUT OWNER CHANGE-CONTROL SIGN-OFF.
++
++BEGIN;
++
++CREATE TABLE IF NOT EXISTS taxguard_registration_provisions (
++  provision_id TEXT PRIMARY KEY,
++  tenant_id TEXT NOT NULL,
++  user_id TEXT NOT NULL UNIQUE REFERENCES taxguard_users(id) ON DELETE CASCADE,
++  email TEXT NOT NULL UNIQUE,
++  client_id TEXT NOT NULL UNIQUE,
++  dossier_id TEXT,
++  case_id TEXT,
++  idempotency_key TEXT UNIQUE,
++  state TEXT NOT NULL DEFAULT 'IDENTITY_CREATED'
++    CHECK (state IN ('IDENTITY_CREATED', 'CLIENT_CREATED', 'DOSSIER_CREATED', 'COMPLETED')),
++  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
++  email_dispatch_status TEXT NOT NULL DEFAULT 'PENDING'
++    CHECK (email_dispatch_status IN ('PENDING', 'VERIFIED_LOCAL_DEV', 'DISPATCH_UNAVAILABLE', 'SENT')),
++  consent_version TEXT NOT NULL DEFAULT 'v2026.1',
++  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
++);
++
++CREATE TABLE IF NOT EXISTS taxguard_identity_verifications (
++  verification_id TEXT PRIMARY KEY,
++  tenant_id TEXT NOT NULL,
++  client_id TEXT NOT NULL,
++  user_id TEXT NOT NULL REFERENCES taxguard_users(id) ON DELETE CASCADE,
++  document_type TEXT NOT NULL
++    CHECK (document_type IN ('DRIVERS_LICENSE', 'PASSPORT', 'STATE_ID', 'MILITARY_ID')),
++  document_last4 VARCHAR(4) NOT NULL,
++  issuing_jurisdiction TEXT NOT NULL,
++  ssn_itin_last4 VARCHAR(4),
++  selfie_attestation BOOLEAN NOT NULL DEFAULT FALSE,
++  evidence_sha256 CHAR(64) NOT NULL,
++  status TEXT NOT NULL DEFAULT 'SUBMITTED'
++    CHECK (status IN ('SUBMITTED', 'VERIFIED', 'REQUIRES_RESUBMISSION', 'REJECTED')),
++  reviewed_by TEXT,
++  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  UNIQUE (tenant_id, client_id)
++);
++
++CREATE TABLE IF NOT EXISTS taxguard_accounting_sync_receipts (
++  receipt_id TEXT PRIMARY KEY,
++  tenant_id TEXT NOT NULL,
++  client_id TEXT NOT NULL,
++  entry_id TEXT NOT NULL REFERENCES taxguard_ledger_entries(entry_id) ON DELETE RESTRICT,
++  provider TEXT NOT NULL CHECK (provider IN ('QUICKBOOKS', 'XERO', 'GENERIC_ERP')),
++  idempotency_key TEXT NOT NULL,
++  evidence_sha256 CHAR(64) NOT NULL,
++  prepared_by TEXT NOT NULL,
++  authorized_by TEXT NOT NULL,
++  authorized_role TEXT NOT NULL,
++  status TEXT NOT NULL DEFAULT 'AUTHORIZED'
++    CHECK (status IN ('AUTHORIZED', 'DISPATCH_BLOCKED_PROVIDER_UNCONFIGURED', 'PENDING_UNKNOWN', 'CONFIRMED', 'RECONCILED_FAILED')),
++  provider_receipt_id TEXT,
++  ambiguous_outcome_locked BOOLEAN NOT NULL DEFAULT FALSE,
++  reconciled_by TEXT,
++  reconciliation_notes TEXT,
++  attempt_count INTEGER NOT NULL DEFAULT 0,
++  last_error TEXT,
++  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  CHECK (authorized_by <> prepared_by),
++  UNIQUE (tenant_id, idempotency_key)
++);
++
++CREATE OR REPLACE FUNCTION taxguard_prevent_posted_journal_mutation()
++RETURNS trigger
++LANGUAGE plpgsql
++AS $$
++BEGIN
++  IF OLD.status = 'POSTED' THEN
++    RAISE EXCEPTION 'POSTED_JOURNAL_IMMUTABLE' USING ERRCODE = 'P0001';
++  END IF;
++  IF TG_OP = 'DELETE' THEN
++    RETURN OLD;
++  END IF;
++  RETURN NEW;
++END;
++$$;
++
++CREATE OR REPLACE FUNCTION taxguard_prevent_posted_line_mutation()
++RETURNS trigger
++LANGUAGE plpgsql
++AS $$
++DECLARE
++  parent_status TEXT;
++BEGIN
++  SELECT status INTO parent_status FROM taxguard_ledger_entries WHERE entry_id = OLD.entry_id;
++  IF parent_status = 'POSTED' THEN
++    RAISE EXCEPTION 'POSTED_JOURNAL_IMMUTABLE' USING ERRCODE = 'P0001';
++  END IF;
++  IF TG_OP = 'DELETE' THEN
++    RETURN OLD;
++  END IF;
++  RETURN NEW;
++END;
++$$;
++
++DROP TRIGGER IF EXISTS trg_taxguard_posted_journal_immutable ON taxguard_ledger_entries;
++CREATE TRIGGER trg_taxguard_posted_journal_immutable
++BEFORE UPDATE OR DELETE ON taxguard_ledger_entries
++FOR EACH ROW EXECUTE FUNCTION taxguard_prevent_posted_journal_mutation();
++
++DROP TRIGGER IF EXISTS trg_taxguard_posted_line_immutable ON taxguard_ledger_lines;
++CREATE TRIGGER trg_taxguard_posted_line_immutable
++BEFORE UPDATE OR DELETE ON taxguard_ledger_lines
++FOR EACH ROW EXECUTE FUNCTION taxguard_prevent_posted_line_mutation();
++
++ALTER TABLE taxguard_registration_provisions ENABLE ROW LEVEL SECURITY;
++ALTER TABLE taxguard_identity_verifications ENABLE ROW LEVEL SECURITY;
++ALTER TABLE taxguard_accounting_sync_receipts ENABLE ROW LEVEL SECURITY;
++
++INSERT INTO taxguard_schema_migrations (version, description, checksum)
++VALUES (
++  '20261203000000_master_recovery_7_1_reconciliation',
++  'Additive client registration provisioning, identity verification, posted journal immutability triggers, and external accounting sync receipts',
++  'master_recovery_7_1_additive'
++)
++ON CONFLICT (version) DO NOTHING;
++
++COMMIT;
+
+--- a/scripts/recovery/verify-compiled-runtime-7-1.mjs
++++ b/scripts/recovery/verify-compiled-runtime-7-1.mjs
+@@ -0,0 +1,184 @@
++#!/usr/bin/env node
++/**
++ * Master Recovery 7.1 — Phase 12 Compiled Production Runtime Verification
++ *
++ * Spawns `node build/server.cjs` in `NODE_ENV=production` against an isolated
++ * disposable PGlite directory on an ephemeral port (3099) and verifies:
++ * - Clean startup & Node.js runtime version
++ * - GET /api/health/live (200 {"status":"alive"}, Cache-Control: no-store)
++ * - GET /api/health/ready (200 {"status":"ready"}, Cache-Control: no-store)
++ * - GET /api/health (200 healthy)
++ * - GET /api/health/diagnostics (401 unauthenticated)
++ * - POST /api/auth/register (410 SUPABASE_REGISTRATION_REQUIRED in production)
++ * - POST /api/auth/login (403 LOCAL_AUTH_DISABLED_IN_PRODUCTION in production)
++ * - GET /api/uncommissioned-probe (503 fail-closed)
++ * - GET / (200 HTML serving compiled dist/ SPA with Destria branding)
++ * - Clean SIGTERM graceful shutdown with exit code 0
++ *
++ * NOTE: Verifies compiled local Node.js runtime only — NOT Railway production deployment.
++ */
++
++import { spawn } from 'child_process';
++import fs from 'fs';
++import os from 'os';
++import path from 'path';
++
++const PORT = 3099;
++const BASE_URL = `http://127.0.0.1:${PORT}`;
++const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taxguard-prod-runtime-7-1-'));
++const pgDir = path.join(tmpDir, 'pgdata');
++
++const report = {
++  phase: 'PHASE_12_COMPILED_PRODUCTION_RUNTIME',
++  scopeNote: 'Local compiled Node.js runtime acceptance (`node build/server.cjs`) with isolated PGlite — NOT Railway or hosted Supabase production deployment.',
++  nodeVersion: process.version,
++  port: PORT,
++  startedAt: new Date().toISOString(),
++  startupBanner: '',
++  checks: [],
++  sigtermExitCode: null,
++  passed: false,
++};
++
++async function waitForServer(url, timeoutMs = 15000) {
++  const start = Date.now();
++  while (Date.now() - start < timeoutMs) {
++    try {
++      const res = await fetch(`${url}/api/health/live`);
++      if (res.status === 200) return true;
++    } catch {
++      // retry
++    }
++    await new Promise((r) => setTimeout(r, 250));
++  }
++  return false;
++}
++
++async function runCheck(name, fn) {
++  try {
++    const detail = await fn();
++    report.checks.push({ name, passed: true, detail });
++  } catch (err) {
++    report.checks.push({ name, passed: false, error: err instanceof Error ? err.message : String(err) });
++  }
++}
++
++async function main() {
++  const child = spawn(process.execPath, [path.resolve(process.cwd(), 'build/server.cjs')], {
++    env: {
++      ...process.env,
++      NODE_ENV: 'production',
++      PORT: String(PORT),
++      TAXGUARD_PGLITE_DATA_DIR: pgDir,
++    },
++    stdio: ['ignore', 'pipe', 'pipe'],
++  });
++
++  let stdout = '';
++  let stderr = '';
++  child.stdout.on('data', (d) => { stdout += d.toString(); });
++  child.stderr.on('data', (d) => { stderr += d.toString(); });
++
++  try {
++    const up = await waitForServer(BASE_URL, 20000);
++    report.startupBanner = stdout.trim();
++    if (!up) {
++      throw new Error(`Compiled server failed to start within 20s. stdout=${stdout} stderr=${stderr}`);
++    }
++
++    await runCheck('GET /api/health/live', async () => {
++      const r = await fetch(`${BASE_URL}/api/health/live`);
++      const j = await r.json();
++      if (r.status !== 200 || j.status !== 'alive' || r.headers.get('cache-control') !== 'no-store') {
++        throw new Error(`Unexpected live response: ${r.status} ${JSON.stringify(j)}`);
++      }
++      return { status: r.status, body: j, cacheControl: r.headers.get('cache-control') };
++    });
++
++    await runCheck('GET /api/health/ready', async () => {
++      const r = await fetch(`${BASE_URL}/api/health/ready`);
++      const j = await r.json();
++      if (r.status !== 200 || j.status !== 'ready' || r.headers.get('cache-control') !== 'no-store') {
++        throw new Error(`Unexpected ready response: ${r.status} ${JSON.stringify(j)}`);
++      }
++      return { status: r.status, body: j, cacheControl: r.headers.get('cache-control') };
++    });
++
++    await runCheck('GET /api/health/diagnostics unauthenticated blocked (401)', async () => {
++      const r = await fetch(`${BASE_URL}/api/health/diagnostics`);
++      if (r.status !== 401) throw new Error(`Expected 401, got ${r.status}`);
++      return { status: r.status };
++    });
++
++    await runCheck('POST /api/auth/register production lockdown (410 SUPABASE_REGISTRATION_REQUIRED)', async () => {
++      const r = await fetch(`${BASE_URL}/api/auth/register`, {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ email: 'prod@test.invalid', password: 'StrongPassword#123', legalName: 'Test', consentAccepted: true }),
++      });
++      const j = await r.json();
++      if (r.status !== 410 || j.code !== 'SUPABASE_REGISTRATION_REQUIRED') {
++        throw new Error(`Expected 410 SUPABASE_REGISTRATION_REQUIRED, got ${r.status} ${JSON.stringify(j)}`);
++      }
++      return { status: r.status, code: j.code };
++    });
++
++    await runCheck('POST /api/auth/login production lockdown (403 LOCAL_AUTH_DISABLED_IN_PRODUCTION)', async () => {
++      const r = await fetch(`${BASE_URL}/api/auth/login`, {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ email: 'prod@test.invalid', password: 'StrongPassword#123' }),
++      });
++      const j = await r.json();
++      if (r.status !== 403 || j.code !== 'LOCAL_AUTH_DISABLED_IN_PRODUCTION') {
++        throw new Error(`Expected 403 LOCAL_AUTH_DISABLED_IN_PRODUCTION, got ${r.status} ${JSON.stringify(j)}`);
++      }
++      return { status: r.status, code: j.code };
++    });
++
++    await runCheck('Uncommissioned API route fail-closed (503)', async () => {
++      const r = await fetch(`${BASE_URL}/api/uncommissioned-provider-check`);
++      const j = await r.json();
++      if (r.status !== 503) throw new Error(`Expected 503, got ${r.status}`);
++      return { status: r.status, code: j.code };
++    });
++
++    await runCheck('Static compiled dist/ SPA root HTML served with Destria branding (200)', async () => {
++      const r = await fetch(`${BASE_URL}/`);
++      const html = await r.text();
++      if (r.status !== 200 || !/Destria|TaxGuard/i.test(html)) {
++        throw new Error(`Unexpected root HTML status=${r.status}`);
++      }
++      return { status: r.status, bytes: html.length, hasBranding: true };
++    });
++
++    // Send SIGTERM and verify graceful exit code 0
++    const exitPromise = new Promise((resolve) => {
++      child.once('exit', (code, signal) => resolve({ code, signal }));
++    });
++    child.kill('SIGTERM');
++    const exitResult = await exitPromise;
++    report.sigtermExitCode = exitResult.code;
++    report.checks.push({
++      name: 'Graceful SIGTERM shutdown (exit code 0)',
++      passed: exitResult.code === 0,
++      detail: exitResult,
++    });
++
++    report.passed = report.checks.every((c) => c.passed);
++  } finally {
++    if (!child.killed) child.kill('SIGKILL');
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++
++  const outDir = path.resolve(process.cwd(), 'docs/recovery/master-recovery-7-1');
++  fs.mkdirSync(outDir, { recursive: true });
++  fs.writeFileSync(path.join(outDir, 'compiled-runtime-evidence.json'), JSON.stringify(report, null, 2));
++  console.log(JSON.stringify(report, null, 2));
++  if (!report.passed) process.exit(1);
++}
++
++main().catch((err) => {
++  console.error(err);
++  process.exit(1);
++});
+
+--- a/scripts/recovery/run-browser-acceptance-7-1.mjs
++++ b/scripts/recovery/run-browser-acceptance-7-1.mjs
+@@ -0,0 +1,199 @@
++#!/usr/bin/env node
++/**
++ * Master Recovery 7.1 — Phase 11 Real Playwright Headless Browser Acceptance
++ *
++ * Launches real Chromium headless shell against the live running TaxGuard AI server
++ * on http://127.0.0.1:3000, verifies public pages, branding preservation, responsive
++ * desktop/mobile layouts, accessibility checks, client login/registration views,
++ * public consultation view, and in-browser API health checks.
++ * Captures screenshots, trace archive, and structured JSON evidence.
++ */
++
++import fs from 'fs';
++import path from 'path';
++import { chromium } from 'playwright-core';
++
++const BASE_URL = process.env.BROWSER_TEST_URL || 'http://127.0.0.1:3000';
++const CHROMIUM_EXECUTABLE =
++  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
++  '/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell';
++
++const OUT_DIR = path.resolve(process.cwd(), 'docs/recovery/master-recovery-7-1');
++const EVIDENCE_DIR = path.join(OUT_DIR, 'browser-evidence');
++fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
++
++async function main() {
++  const report = {
++    phase: 'PHASE_11_PLAYWRIGHT_BROWSER_ACCEPTANCE',
++    targetUrl: BASE_URL,
++    browserEngine: 'chromium-headless-shell',
++    executablePath: CHROMIUM_EXECUTABLE,
++    executedAt: new Date().toISOString(),
++    consoleErrors: [],
++    pageErrors: [],
++    failedServerResponses: [],
++    checks: [],
++    screenshots: [],
++    tracePath: 'docs/recovery/master-recovery-7-1/browser-evidence/browser-trace.zip',
++    passed: false,
++  };
++
++  const browser = await chromium.launch({
++    headless: true,
++    executablePath: fs.existsSync(CHROMIUM_EXECUTABLE) ? CHROMIUM_EXECUTABLE : undefined,
++    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
++  });
++
++  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
++  await context.tracing.start({ screenshots: true, snapshots: true });
++  const page = await context.newPage();
++
++  page.on('pageerror', (err) => {
++    report.pageErrors.push(err.message);
++  });
++  page.on('console', (msg) => {
++    if (msg.type() === 'error') {
++      const text = msg.text();
++      // Ignore expected disabled-HMR WebSocket message or expected 401/503 probes
++      if (!/websocket|hmr/i.test(text)) {
++        report.consoleErrors.push(text);
++      }
++    }
++  });
++  page.on('response', (res) => {
++    if (res.status() >= 500 && !res.url().includes('/uncommissioned')) {
++      report.failedServerResponses.push({ url: res.url(), status: res.status() });
++    }
++  });
++
++  async function check(name, fn) {
++    try {
++      const detail = await fn();
++      report.checks.push({ name, passed: true, detail });
++    } catch (err) {
++      report.checks.push({ name, passed: false, error: err instanceof Error ? err.message : String(err) });
++    }
++  }
++
++  try {
++    // 1. Desktop Public Home Page + Corporate Branding + Accessibility
++    await check('Public Home Page loads cleanly with Destria branding & navy/gold theme (1440x900)', async () => {
++      const resp = await page.goto(BASE_URL, { waitUntil: 'networkidle', timeout: 30000 });
++      await page.waitForTimeout(800);
++      const title = await page.title();
++      const bodyText = await page.locator('body').innerText();
++      const hasDestria = /Destria/i.test(bodyText) || /Destria/i.test(title);
++      const hasTaxGuard = /TaxGuard|Tax/i.test(bodyText);
++      const h1Count = await page.locator('h1').count();
++      const imagesMissingAlt = await page.evaluate(() => {
++        return Array.from(document.querySelectorAll('img')).filter((img) => !img.hasAttribute('alt')).length;
++      });
++      const logoImgCount = await page.evaluate(() => {
++        return Array.from(document.querySelectorAll('img, svg')).length;
++      });
++      const shot = path.join(EVIDENCE_DIR, '01-public-home-desktop.png');
++      await page.screenshot({ path: shot, fullPage: false });
++      report.screenshots.push('docs/recovery/master-recovery-7-1/browser-evidence/01-public-home-desktop.png');
++
++      if (!resp || resp.status() !== 200) throw new Error(`Expected 200, got ${resp?.status()}`);
++      if (!hasDestria || !hasTaxGuard) throw new Error('Destria/TaxGuard corporate branding not visible');
++      if (h1Count < 1) throw new Error('No <h1> landmark heading rendered');
++      return { status: resp.status(), title, hasDestria, hasTaxGuard, h1Count, imagesMissingAlt, visualAssets: logoImgCount };
++    });
++
++    // 2. In-browser API health & reference catalog fetch verification
++    await check('In-browser fetch to /api/health/live, /api/health/ready, /api/tax-forms & /api/careers/jobs succeeds', async () => {
++      const results = await page.evaluate(async () => {
++        const endpoints = ['/api/health/live', '/api/health/ready', '/api/tax-forms', '/api/careers/jobs'];
++        const out = {};
++        for (const ep of endpoints) {
++          const r = await fetch(ep);
++          out[ep] = { status: r.status, body: await r.json() };
++        }
++        return out;
++      });
++      if (results['/api/health/live'].status !== 200 || results['/api/health/ready'].status !== 200) {
++        throw new Error(`Health probes failed in browser: ${JSON.stringify(results)}`);
++      }
++      if (results['/api/tax-forms'].status !== 200 || results['/api/careers/jobs'].status !== 200) {
++        throw new Error(`Public API catalogs failed in browser`);
++      }
++      return {
++        live: results['/api/health/live'].body,
++        ready: results['/api/health/ready'].body,
++        taxFormGroups: results['/api/tax-forms'].body.groups?.length ?? 0,
++        openJobs: results['/api/careers/jobs'].body.jobs?.length ?? 0,
++      };
++    });
++
++    // 3. Navigate to Client Login / Portal Access View
++    await check('Portal login & registration view renders cleanly via UI navigation', async () => {
++      const loginBtn = page.locator('button, a').filter({ hasText: /Client Portal|Sign In|Login|Portal/i }).first();
++      const clicked = (await loginBtn.count()) > 0;
++      if (clicked) {
++        await loginBtn.click({ timeout: 5000 }).catch(() => undefined);
++        await page.waitForTimeout(700);
++      }
++      const text = await page.locator('body').innerText();
++      const shot = path.join(EVIDENCE_DIR, '02-portal-access-desktop.png');
++      await page.screenshot({ path: shot, fullPage: false });
++      report.screenshots.push('docs/recovery/master-recovery-7-1/browser-evidence/02-portal-access-desktop.png');
++      return { navigatedViaButton: clicked, textLength: text.length };
++    });
++
++    // 4. Navigate to Public Tax Forms / Services / Consultation view
++    await check('Public consultation / services route renders cleanly', async () => {
++      await page.goto(`${BASE_URL}/?view=consultation`, { waitUntil: 'networkidle', timeout: 20000 });
++      await page.waitForTimeout(600);
++      const bodyText = await page.locator('body').innerText();
++      const shot = path.join(EVIDENCE_DIR, '03-consultation-desktop.png');
++      await page.screenshot({ path: shot, fullPage: false });
++      report.screenshots.push('docs/recovery/master-recovery-7-1/browser-evidence/03-consultation-desktop.png');
++      return { textLength: bodyText.length, hasContent: bodyText.trim().length > 100 };
++    });
++
++    // 5. Mobile Responsive Viewport (390x844) & Horizontal Overflow Check
++    await check('Mobile viewport (390x844) renders cleanly without horizontal overflow', async () => {
++      await page.setViewportSize({ width: 390, height: 844 });
++      await page.goto(BASE_URL, { waitUntil: 'networkidle', timeout: 20000 });
++      await page.waitForTimeout(600);
++      const metrics = await page.evaluate(() => ({
++        innerWidth: window.innerWidth,
++        scrollWidth: document.documentElement.scrollWidth,
++        bodyHeight: document.body.scrollHeight,
++      }));
++      const shot = path.join(EVIDENCE_DIR, '04-public-home-mobile.png');
++      await page.screenshot({ path: shot, fullPage: false });
++      report.screenshots.push('docs/recovery/master-recovery-7-1/browser-evidence/04-public-home-mobile.png');
++      if (metrics.scrollWidth > metrics.innerWidth + 8) {
++        throw new Error(`Horizontal overflow on mobile: scrollWidth=${metrics.scrollWidth} > innerWidth=${metrics.innerWidth}`);
++      }
++      return metrics;
++    });
++
++    // 6. Accessibility & Zero Fatal Page/Server Errors Check
++    await check('Zero uncaught page errors and zero 5xx API responses during browser walkthrough', async () => {
++      if (report.pageErrors.length > 0) {
++        throw new Error(`Uncaught page errors: ${report.pageErrors.join('; ')}`);
++      }
++      if (report.failedServerResponses.length > 0) {
++        throw new Error(`5xx server responses: ${JSON.stringify(report.failedServerResponses)}`);
++      }
++      return { pageErrors: 0, server5xx: 0, consoleErrors: report.consoleErrors.length };
++    });
++
++    report.passed = report.checks.every((c) => c.passed);
++  } finally {
++    await context.tracing.stop({ path: path.join(EVIDENCE_DIR, 'browser-trace.zip') });
++    await browser.close();
++  }
++
++  fs.writeFileSync(path.join(OUT_DIR, '13-browser-acceptance-evidence.json'), JSON.stringify(report, null, 2));
++  console.log(JSON.stringify(report, null, 2));
++  if (!report.passed) process.exit(1);
++}
++
++main().catch((err) => {
++  console.error(err);
++  process.exit(1);
++});

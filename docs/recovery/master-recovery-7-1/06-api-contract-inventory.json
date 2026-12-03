@@ -1,0 +1,826 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "totalEndpoints": 164,
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/health/live",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/ready",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/diagnostics",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit-logs",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/provider-readiness",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/careers/jobs",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/careers/jobs/:id",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tax-forms",
+      "file": "src/server/app.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/control-center/master-plan-image",
+      "file": "src/server/routes/aiGovernance.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/kill-switches",
+      "file": "src/server/routes/aiGovernance.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/kill-switches",
+      "file": "src/server/routes/aiGovernance.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/control-center/:view",
+      "file": "src/server/routes/aiGovernance.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/agents/:id/execute",
+      "file": "src/server/routes/aiWorkforce.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/:caseId/advisories",
+      "file": "src/server/routes/aiWorkforce.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/advisories/:id/decisions",
+      "file": "src/server/routes/aiWorkforce.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/a10/inspections",
+      "file": "src/server/routes/aiWorkforce.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/local-login-status",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/supabase-session",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/login",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/mfa/verify",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/password-recovery/request",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/password-recovery/complete",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/me",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/logout",
+      "file": "src/server/routes/auth.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/cases",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/:caseId",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/stages/advance",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/stages/return",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/reviewer/cases/:caseId/decision",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/archive",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/renew",
+      "file": "src/server/routes/casesWorkflow.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "file": "src/server/routes/clientRegistration.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/provision-client",
+      "file": "src/server/routes/clientRegistration.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/identity-verification",
+      "file": "src/server/routes/clientRegistration.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/onboarding/identity-verification",
+      "file": "src/server/routes/clientRegistration.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/cases/queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/advance",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/return",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/hold",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/cases/:caseId/restaff",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/onboarding/durable/mine",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/durable/draft",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/onboarding/durable/queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/durable/queue/:dossierId/decide",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/document-requests",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/document-requests/missing",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/document-requests/templates",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/document-requests/:requirementId/resolve",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/notifications",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/vault/review-queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/vault/upload-targets",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/vault/documents/:documentId",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/vault/documents/:documentId/download",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/bookkeeping/work-queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/bookkeeping/:clientId/accounts",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/bookkeeping/:clientId/periods",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/bookkeeping/:clientId/journal-entries",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/bookkeeping/:clientId/trial-balance",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/book-to-tax/categories",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/book-to-tax/:clientId",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/tax-engine/review-queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/tax-engine/qc-queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/tax-engine/final-authorization-queue",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/tax-engine/cases/:caseId/runs",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/tax-engine/rule-sets",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/billing/client/invoices",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/billing/aging",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/billing/catalog",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/billing/invoices/:invoiceId/payments",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/communications/threads",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/communications/inbox",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments/:appointmentId/cancel",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/jobs",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/jobs/:jobId/retry",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/jobs/:jobId/cancel",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/practice/clients",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/practice/my-work",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/practice/workload",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/practice/escalations",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/admin/users/:userId/status",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/security/negative-tests",
+      "file": "src/server/routes/frontendBridge.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/onboarding/state",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/step",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/onboarding/submit",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/client/profile",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/client/profile/amendment",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/client/questionnaire",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/client/questionnaire",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/document-requirements",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/document-requirements",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/document-requirements/:requirementId",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/client/collection-requests",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/client/collection-requests/:id",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/stage2/w2-reconciliation",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/stage2/w2-reconciliation/:caseId",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/stage3/validate",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/stage3/validations/:caseId",
+      "file": "src/server/routes/onboardingAndCollection.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/billing/invoices",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/billing/invoices",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/billing/invoices/:invoiceId/issue",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/billing/invoices/:invoiceId/charge",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/communications",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/communications",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/appointments",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/appointments",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/appointments/:appointmentId",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/:jobId/process",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/practice/summary",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/practice/search",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/clients/:clientId/reassign",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/client/dashboard/:section?",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/careers/apply",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/careers/applicants",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/careers/applicants/:id",
+      "file": "src/server/routes/practiceOperations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/public/consultation-requests/consent",
+      "file": "src/server/routes/publicConsultations.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/public/consultation-requests",
+      "file": "src/server/routes/publicConsultations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/consultation-requests",
+      "file": "src/server/routes/publicConsultations.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/staff/invitations",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/invitations",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/invitations/:id/revoke",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/staff-access/invitations/accept",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/members/:uid/approve",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/members/:uid/status",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/admin/users/:uid/status",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/staff/sessions",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/staff/sessions/:sessionId",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/staff/sessions/revoke-others",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/members/:uid/revoke-sessions",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/staff/security-events",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/staff/mfa-recovery",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/mfa-recovery",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/mfa-recovery/:id/approve",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/mfa-recovery/:id/complete",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/mfa-recovery/:id/cancel",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/staff/mfa-recovery/:id/retry",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/super-admin/session",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/super-admin/dashboard-view",
+      "file": "src/server/routes/staffAccess.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/vault/documents",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/vault/documents",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/vault/documents/:documentId/review",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/vault/documents/:documentId/signed-url",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/ledger/accounts",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/accounts",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/periods",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/periods/:periodId/close",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/entries",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/entries/:entryId/post",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/ledger/trial-balance",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/entries/:entryId/reverse",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/external-sync/authorize",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/external-sync/:receiptId/dispatch",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/ledger/external-sync/:receiptId/reconcile-ambiguous",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/ledger/external-sync/receipts",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/book-to-tax",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/book-to-tax",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/book-to-tax/:itemId/approve",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/tax-engine/calculate",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/tax-engine/cases/:caseId/calculations",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/tax-engine/calculations/:calcId/final-authorize",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/tax-engine/calculations/:calcId/transmit-efile",
+      "file": "src/server/routes/vaultAndLedger.routes.ts"
+    }
+  ]
+}

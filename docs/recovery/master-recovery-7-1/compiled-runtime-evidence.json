@@ -1,0 +1,82 @@
+{
+  "phase": "PHASE_12_COMPILED_PRODUCTION_RUNTIME",
+  "scopeNote": "Local compiled Node.js runtime acceptance (`node build/server.cjs`) with isolated PGlite — NOT Railway or hosted Supabase production deployment.",
+  "nodeVersion": "v22.23.5",
+  "port": 3099,
+  "startedAt": "2026-12-03T08:39:23.023Z",
+  "startupBanner": "[DESTRIA TAX SERVICES LLC] Server running on http://0.0.0.0:3099 (db=pglite, durable=true)",
+  "checks": [
+    {
+      "name": "GET /api/health/live",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "status": "alive"
+        },
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "name": "GET /api/health/ready",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "status": "ready"
+        },
+        "cacheControl": "no-store"
+      }
+    },
+    {
+      "name": "GET /api/health/diagnostics unauthenticated blocked (401)",
+      "passed": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "name": "POST /api/auth/register production lockdown (410 SUPABASE_REGISTRATION_REQUIRED)",
+      "passed": true,
+      "detail": {
+        "status": 410,
+        "code": "SUPABASE_REGISTRATION_REQUIRED"
+      }
+    },
+    {
+      "name": "POST /api/auth/login production lockdown (403 LOCAL_AUTH_DISABLED_IN_PRODUCTION)",
+      "passed": true,
+      "detail": {
+        "status": 403,
+        "code": "LOCAL_AUTH_DISABLED_IN_PRODUCTION"
+      }
+    },
+    {
+      "name": "Uncommissioned API route fail-closed (503)",
+      "passed": true,
+      "detail": {
+        "status": 503,
+        "code": "DURABLE_STORE_UNAVAILABLE"
+      }
+    },
+    {
+      "name": "Static compiled dist/ SPA root HTML served with Destria branding (200)",
+      "passed": true,
+      "detail": {
+        "status": 200,
+        "bytes": 7940,
+        "hasBranding": true
+      }
+    },
+    {
+      "name": "Graceful SIGTERM shutdown (exit code 0)",
+      "passed": true,
+      "detail": {
+        "code": 0,
+        "signal": null
+      }
+    }
+  ],
+  "sigtermExitCode": 0,
+  "passed": true
+}

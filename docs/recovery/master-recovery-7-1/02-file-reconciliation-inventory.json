@@ -1,0 +1,863 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "officialRepository": "https://github.com/OphireumTechnology/taxguard",
+  "officialPullRequest": "https://github.com/OphireumTechnology/taxguard/pull/93",
+  "referenceBranch": "recovery/master-5.4-ci-restoration",
+  "referenceCommit": "c9353372e9f46c2a1b8f4865f800d6f9b3aa20e9",
+  "summary": {
+    "localFileCount": 1126,
+    "pr93FileCount": 1773,
+    "identicalCount": 1018,
+    "modifiedCount": 101,
+    "localOnlyNewCount": 7,
+    "pr93OnlyCount": 654
+  },
+  "pr93OnlySummaryByDirectory": {
+    "docs/development": 2,
+    "package-lock.json": 1,
+    "scripts/production-dependency-smoke.mjs": 1,
+    "src/demo": 84,
+    "src/public-v2": 14,
+    "src/server": 248,
+    "src/services": 3,
+    "src/supabase": 2,
+    "src/taxForms": 4,
+    "src/taxguard": 15,
+    "src/tests-db": 70,
+    "src/tests-e2e": 29,
+    "src/tests": 158,
+    "src/types.ts": 1,
+    "src/types": 1,
+    "src/utils": 1,
+    "supabase/migrations": 14,
+    "tests/branding.test.ts": 1,
+    "tests/security.test.ts": 1,
+    "tests/services.test.ts": 1,
+    "vitest.config.ts": 1,
+    "vitest.db.config.ts": 1,
+    "vitest.e2e.config.ts": 1
+  },
+  "localOnlyFiles": [
+    {
+      "path": "bun.lock",
+      "bytes": 91269,
+      "sha256": "6f5de6bce820ecdb03f784cb4e26745b67833a3bce58327ada52eb17959f183a"
+    },
+    {
+      "path": "docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql",
+      "bytes": 4880,
+      "sha256": "d9cae8d58e0d4911150587e3f6225524260bd91fceb1a8e2c935c5fb47e69b0a"
+    },
+    {
+      "path": "scripts/recovery/generate-master-recovery-7-1-package.mjs",
+      "bytes": 34583,
+      "sha256": "ccd707c876c72e2386bc16322f13b2721ecbfe33da010593a2977afabfd01e3d"
+    },
+    {
+      "path": "scripts/recovery/run-browser-acceptance-7-1.mjs",
+      "bytes": 9252,
+      "sha256": "29dfaad38e8eb965dd7296f5d676a3fa238554604779716ac90b39e6db0f8f4b"
+    },
+    {
+      "path": "scripts/recovery/verify-compiled-runtime-7-1.mjs",
+      "bytes": 7257,
+      "sha256": "01f08e98f8089b53b18a845f14643bf9b97cc0f5139fec44650f03ca293b4df8"
+    },
+    {
+      "path": "src/server/routes/clientRegistration.routes.ts",
+      "bytes": 20925,
+      "sha256": "9498e62d54614c77718483f6cb6ca8440f46de9091e13b6e7822b4fcf278ea62"
+    },
+    {
+      "path": "src/tests/masterRecovery71.acceptance.db.http.test.ts",
+      "bytes": 34881,
+      "sha256": "7e14f6cf3ad2f82c3defe00183299dbfa0dcd5be1ca093caa3b55a7535fa44e5"
+    }
+  ],
+  "modifiedFiles": [
+    {
+      "path": ".github/workflows/taxguard-development-ci.yml",
+      "localSha256": "6a18da6739fd7682ca92977cacdab54874d272a9793d421b5d5c500d109275dc",
+      "pr93Sha256": "0e6e0fd4eedf5190c13ba5963ddd172c4a18987582438f1474a16498baa9fb81",
+      "localBytes": 3776,
+      "pr93Bytes": 3607
+    },
+    {
+      "path": "docs/taxguard-master-traceability.json",
+      "localSha256": "fd78e3c598e62fdcd1034f14cb72a70ceadc6b64ad345f239691b8fee42eca4a",
+      "pr93Sha256": "202c3eaa5647a57877ef6d999ebcff500ca95aa24904615c8ce9d8584b4db607",
+      "localBytes": 454183,
+      "pr93Bytes": 454183
+    },
+    {
+      "path": "package.json",
+      "localSha256": "039cd2056a0ce7dd49528346d6b79f3b3865fe8b6d545454074d8039766d26a3",
+      "pr93Sha256": "5ab32dc5f34f89f2324d00b6bd5632fb8f1c5896dac6c14fec73fca6cba07d56",
+      "localBytes": 3535,
+      "pr93Bytes": 3553
+    },
+    {
+      "path": "server.ts",
+      "localSha256": "b9fe3bfb597a2c1328ec48a6e7b66044f10d7b17466debbce3707e3dde7f25a2",
+      "pr93Sha256": "93fdf3ee4df5e5afc876b4a3ca55960bb619d7ad0cf22dff6f708d9e98c55a06",
+      "localBytes": 2747,
+      "pr93Bytes": 28407
+    },
+    {
+      "path": "src/hooks/latestRequestGate.ts",
+      "localSha256": "55ea0ec58c458fa3e73916afb690f96b65db2862cea95e809042a1e94117a5b3",
+      "pr93Sha256": "e459ad36faa46592c3f57071d6e199e836e5f998b0cc8b142d98f634dfb2cdb1",
+      "localBytes": 394,
+      "pr93Bytes": 496
+    },
+    {
+      "path": "src/hooks/useAccountantDashboardData.ts",
+      "localSha256": "d78c2301a2c434eb8686ce310466fde66a529c9c70055c2db3227ab582ad4a47",
+      "pr93Sha256": "0651f5e9157912d534bbbbd26bbbc49cee50fef98acba80f2a8772ca5ccdf22b",
+      "localBytes": 2088,
+      "pr93Bytes": 2259
+    },
+    {
+      "path": "src/hooks/useAdminProviderReadiness.ts",
+      "localSha256": "a69ae8022b4e2872b18b2175208131798f7074c7e6aa53c32204844b0afd6b72",
+      "pr93Sha256": "f03912fc94fdae6e778d65a8185b0b210b4326e0f4ef1f161116dfd533ce2f51",
+      "localBytes": 1238,
+      "pr93Bytes": 2598
+    },
+    {
+      "path": "src/hooks/useAuthoritativeClientProfile.ts",
+      "localSha256": "e5435efd4637e6ff4d6d3a112b12e0b1664734e5ce226c5a155eeb1e9ba38bd9",
+      "pr93Sha256": "a5edb69cca2963a9debba58d377fbfeb229d65a55607ffc731ba09e0b59b2fed",
+      "localBytes": 1407,
+      "pr93Bytes": 1501
+    },
+    {
+      "path": "src/hooks/useBookkeeperDashboardData.ts",
+      "localSha256": "3606b5ac91df7eb23ddd65154b4ab5a8f8a1f212dfdfe368aab30f5245c223fa",
+      "pr93Sha256": "930d1abcc9c54e5c04c3d5c9a3a1b81e490abd86024d88c4f6d08599cc72fe76",
+      "localBytes": 2542,
+      "pr93Bytes": 2700
+    },
+    {
+      "path": "src/hooks/useClientDashboardData.ts",
+      "localSha256": "149c6bbf91b0595b8358edc80b67cfc3f6551e91dbc97d005836989136da533c",
+      "pr93Sha256": "d2be8b17e1fb1707d77abd3ae0ea872bc55dd62288aad6e4ea34f9963377a9d9",
+      "localBytes": 1046,
+      "pr93Bytes": 5736
+    },
+    {
+      "path": "src/hooks/useClientPanelSession.ts",
+      "localSha256": "34f718b91d88ec3394cfb5fb69182cc9715446263fb0575d65fc7ca17539aaaa",
+      "pr93Sha256": "46c864f013080f2cbd9e684a7ac5bf6738d1e0f6e3a185f5d3207a2d4c36d560",
+      "localBytes": 727,
+      "pr93Bytes": 1219
+    },
+    {
+      "path": "src/hooks/useClientServiceDashboardData.ts",
+      "localSha256": "b41f57a17c6466db01c3871618c905b5bc1d900da81f92a9c8aace175049bd33",
+      "pr93Sha256": "9869c63c445035cb4b09565df1515a82c93d3b4125206f24e93584e09aeb732c",
+      "localBytes": 3738,
+      "pr93Bytes": 4492
+    },
+    {
+      "path": "src/hooks/useHashView.ts",
+      "localSha256": "f1c79ae740b42f15701777d98a29ae4e97dcd5976a832e68f0e75bf5ef2dc666",
+      "pr93Sha256": "9437b37bbceef578cd7b9c5cfd21f23e48574d2957ad23aebd2d246b25ea1009",
+      "localBytes": 1356,
+      "pr93Bytes": 2531
+    },
+    {
+      "path": "src/hooks/useLiveWorkflowAuthority.ts",
+      "localSha256": "fa7479d25f88c79268e8165d87138ebb4e06891f88d41dc1ead70c6f0731adb8",
+      "pr93Sha256": "71c7d7bd961c356320df3d3ff2df80d05d97507ec149b41ebbf22cfd6c5116b8",
+      "localBytes": 854,
+      "pr93Bytes": 1194
+    },
+    {
+      "path": "src/hooks/usePracticeManagerDashboardData.ts",
+      "localSha256": "c49e5f0075ebc79d72de7b309934e07c8c28c1313e5062625c238fae9062d115",
+      "pr93Sha256": "ec2ad9a7face7fd1d8eefcdd44661774b53d6577cff5014e2ff26d3820b1bccf",
+      "localBytes": 1197,
+      "pr93Bytes": 1566
+    },
+    {
+      "path": "src/hooks/useReviewerDashboardData.ts",
+      "localSha256": "c90242f17d388228ab55d5a593317632c9066eba83d2765ba1784a5d129a5b29",
+      "pr93Sha256": "8f1de49435ff40275826a7dfdc07c44a2afa605af782f98c845d895cbccb168e",
+      "localBytes": 1781,
+      "pr93Bytes": 2965
+    },
+    {
+      "path": "src/hooks/useStaffAccessDirectory.ts",
+      "localSha256": "06741621f2562d3268a99612fd4955b621410c76caf464321daa77b9fdb07c2a",
+      "pr93Sha256": "7ec44dd0a31a4d2010bc22be867d2c85df0c4398af168235e33f87a74344386c",
+      "localBytes": 2506,
+      "pr93Bytes": 6908
+    },
+    {
+      "path": "src/hooks/useStaffMfaRecovery.ts",
+      "localSha256": "b54bae438ddb7c5f4a4dbc0f3b1a935cb4c4a8711e94c4ee0d04fe1ce820a0d3",
+      "pr93Sha256": "580c6d0d235df03e43088c99e8f62cf2d5bc3662d56dc1f0893792b06f1e3de2",
+      "localBytes": 3737,
+      "pr93Bytes": 8498
+    },
+    {
+      "path": "src/index.css",
+      "localSha256": "3d542c055e0933788762087ae52cdd968f780f0a8f2913046a9f850b8628720d",
+      "pr93Sha256": "0824e1ee48c6bfca4245ffbbeb11f23b60dc91c541335fb7c49c0f9b0f074326",
+      "localBytes": 648,
+      "pr93Bytes": 11878
+    },
+    {
+      "path": "src/main.tsx",
+      "localSha256": "c6d307c02c235fa661b926018bac05a5d7a1c6e7096b50a7c4d37447ac15313c",
+      "pr93Sha256": "773d918609f9a19975bbd5e818dd66cc81517cc678bdddbc12d473fca76dd646",
+      "localBytes": 353,
+      "pr93Bytes": 2281
+    },
+    {
+      "path": "src/public-v2/PublicV2Router.tsx",
+      "localSha256": "6b7971a42353db29893a20f37365d00301fed993a2cdcadc2ca796752eac54da",
+      "pr93Sha256": "26757f0d682e07dd2880c363a4c06cab331ee569560438f033e2efcd6c26b8b9",
+      "localBytes": 160,
+      "pr93Bytes": 4912
+    },
+    {
+      "path": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+      "localSha256": "5e01409465dedb68bdbea4d91adbd526acc639d55cbe36779052af31ef494736",
+      "pr93Sha256": "1d79d699c7445508b631c4e5bc65fc0cbae741fd2989c2d5ea7f213562272b05",
+      "localBytes": 17853,
+      "pr93Bytes": 34342
+    },
+    {
+      "path": "src/server/ai/workforce/batches/batch2Accounting.ts",
+      "localSha256": "db062e648744d060189506433030b1e249985a245be5b68fe15272bee908a04d",
+      "pr93Sha256": "8d1bcf71981c43777672358ae8b25a1639c6c978cdb3f1cbf1d7101a1b34a912",
+      "localBytes": 8197,
+      "pr93Bytes": 17194
+    },
+    {
+      "path": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+      "localSha256": "1d82d7631fec38975541bea476cdcc0d7e8923dedf0011fee15dd87726e865e8",
+      "pr93Sha256": "ab6ad3c68e6bda6acf1640b7fa5bacd33b62dbe743f49d96c224c4712663e39b",
+      "localBytes": 17132,
+      "pr93Bytes": 40413
+    },
+    {
+      "path": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+      "localSha256": "aede00c3ab315a6cc5dfa900c931c6270ffa197c8c567ef4c26a31c27ff80370",
+      "pr93Sha256": "e3cbe44e27c875ca5ae6d7e4eecc35e33834aa550c7ed493e9765ea34ac88197",
+      "localBytes": 12780,
+      "pr93Bytes": 25303
+    },
+    {
+      "path": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+      "localSha256": "d7c64fdc3bdd9fe47f3a29409ff0c5dad2a833c961f51abf85eeb1b4a0f85a3b",
+      "pr93Sha256": "2743afe069e5505ab5685b70afcbbc41e0afe2d81b85bdea66637a80bca52517",
+      "localBytes": 8001,
+      "pr93Bytes": 19382
+    },
+    {
+      "path": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+      "localSha256": "8e1f28ec867121db1f3f44c7740e862bed7f8106588dcd9dcf091db3e9f1b761",
+      "pr93Sha256": "41f66a88e0d8988058721bd060a9b60ef610b6aa77f2c77ea1ad8ad9e06aade3",
+      "localBytes": 11359,
+      "pr93Bytes": 24177
+    },
+    {
+      "path": "src/server/ai/workforce/dispatcher.ts",
+      "localSha256": "4d30cf732b7a5734f6e54a9713a07d8e714c3d972b49bee2b2ed36e80ce6531b",
+      "pr93Sha256": "61a7cedc52d6bed04b3c80b354e64167f4e34dc1e44c48d1a75d077b19def88f",
+      "localBytes": 4391,
+      "pr93Bytes": 4463
+    },
+    {
+      "path": "src/server/app.ts",
+      "localSha256": "58f0c0864333ac5d6348c7965865121c9687a4462a1f6303bf137c1e4278a334",
+      "pr93Sha256": "bfea508610f1c9eb251be7d0b68006a8417db937de0c7a3f640bebdaf1138ecb",
+      "localBytes": 12114,
+      "pr93Bytes": 9309
+    },
+    {
+      "path": "src/server/db/database.ts",
+      "localSha256": "6ba6077b20c0e01d31f1e24c320e078ab5da846651ebfedb86f247ff374f217e",
+      "pr93Sha256": "bcda0d4e26ef1d028349316b41620e17ab97c8ce2cea300c4a55bee8fbe3e2d0",
+      "localBytes": 41824,
+      "pr93Bytes": 36941
+    },
+    {
+      "path": "src/server/routes/auth.routes.ts",
+      "localSha256": "caaae354acc9f01ece5254df9bfe568838669e54402532497d5cef7df60ef1c1",
+      "pr93Sha256": "4577207e7c78822dfa3e97b54b2d8948a37e9001455f2625499d14831ef71fa3",
+      "localBytes": 18433,
+      "pr93Bytes": 27165
+    },
+    {
+      "path": "src/server/routes/onboardingAndCollection.routes.ts",
+      "localSha256": "a36c7c4db305c96a9d3fab01e450fa7d6c090ba712b5430f9487c68c6f7ab621",
+      "pr93Sha256": "7ba33d7c3b228f474f0ea0f0b30dc2ba500d9f049181e4399e93bfca6944ab5c",
+      "localBytes": 28781,
+      "pr93Bytes": 26452
+    },
+    {
+      "path": "src/server/routes/vaultAndLedger.routes.ts",
+      "localSha256": "6304221414be9840f7e3718fcacdefc0c4f80de0fa0d26ff1e8423150794b17c",
+      "pr93Sha256": "6afdc5724899f87a0bc3d184a9b27d3695ef0804fe6c54f723365b16eb4ccfef",
+      "localBytes": 45077,
+      "pr93Bytes": 30090
+    },
+    {
+      "path": "src/server/taxguard/accountantDocumentReview.service.ts",
+      "localSha256": "00a5585a0353ef773c99c7ff0335890afb60db016488e6f38942f63cfd645f3f",
+      "pr93Sha256": "862b234881cfaa434084e24c12231a68f822d291de76e49caf801555b7e9c562",
+      "localBytes": 465,
+      "pr93Bytes": 19289
+    },
+    {
+      "path": "src/server/taxguard/persistence.types.ts",
+      "localSha256": "bb07798e2d0c9e921ce2333dbb5201c3123fd0beb8684ff990655c2b6d1932b3",
+      "pr93Sha256": "b81a5d7e69463b896f4c72f7c44a691dd95e23749f1e269737974d0a28730188",
+      "localBytes": 465,
+      "pr93Bytes": 23373
+    },
+    {
+      "path": "src/server/taxguard/taxQuestionnaire.ts",
+      "localSha256": "c93820837d8e27fd5541739fa904e8b534b7c4f4b76cd7ec0e7e2d4ac43205ea",
+      "pr93Sha256": "b4aa6747c07fdd259280ad6504e7a9e03a37fb3216948735ca60a71cddf19cb5",
+      "localBytes": 970,
+      "pr93Bytes": 21732
+    },
+    {
+      "path": "src/services/aiWorkforceService.ts",
+      "localSha256": "20ec678ab2dd7bf41e936690af8d32042664a2d9a7ec3382d2b9069df69c840f",
+      "pr93Sha256": "f7c273d1e8e6b24f229b4676beb2e902fe651b1b4eacaa72d6055a1c5f891eed",
+      "localBytes": 3510,
+      "pr93Bytes": 7047
+    },
+    {
+      "path": "src/services/api.ts",
+      "localSha256": "4cf8bb86d65507e16d900e586b8433d3938dd72bb1fc5975428b82daba2a303b",
+      "pr93Sha256": "ef2b2a42346a8df2850b2e17f60a4a075c73fc6cc6cb859441a61edaec81d067",
+      "localBytes": 16161,
+      "pr93Bytes": 53045
+    },
+    {
+      "path": "src/services/appointmentsService.ts",
+      "localSha256": "e75c3e4ce50c37ba139fc1c62f77e78c6f2049c7a59caeef7522290073ce8dcb",
+      "pr93Sha256": "ac5230ef9f1037c7682d229d2529dbda349771ad003cb0de27889cb072ff89cb",
+      "localBytes": 6287,
+      "pr93Bytes": 10290
+    },
+    {
+      "path": "src/services/billingApiService.ts",
+      "localSha256": "37970922ad7b063f95e578e59bdf6f4980e0ba65d2d8fa3c18b71b154be32bd7",
+      "pr93Sha256": "ce92c8a53a5fdf2a9a8c2992c1232caf9d823366e75df7cbcd11d2bcb6af8938",
+      "localBytes": 5125,
+      "pr93Bytes": 8914
+    },
+    {
+      "path": "src/services/bookkeepingService.ts",
+      "localSha256": "a0103104289b5c182705d5cc32d8cb06371c0c18ebc583d419a62e7f4377e50d",
+      "pr93Sha256": "aefe4d40b92642f0b98caadf30b6c70c0d1d5c1b3c597b6d316145d966a4ed5f",
+      "localBytes": 9540,
+      "pr93Bytes": 15230
+    },
+    {
+      "path": "src/services/bookToTaxService.ts",
+      "localSha256": "741a618b8f8da773d323b4318ab043547ad3e893638be24ba0df331af1eccecd",
+      "pr93Sha256": "4e6ce4dd4bf40513a38267fa1bf02fd959b35782a56a9c5e604694f32b7f6fe6",
+      "localBytes": 3681,
+      "pr93Bytes": 5330
+    },
+    {
+      "path": "src/services/caseService.ts",
+      "localSha256": "16c2636d358774d06a4c5594e73d22603e7662dfe16ad62d5cd26337c356c778",
+      "pr93Sha256": "4ebe7bb5318d192661283fde192e5eb611f17ff595e25a4b0b580ccdb92b2965",
+      "localBytes": 3667,
+      "pr93Bytes": 8905
+    },
+    {
+      "path": "src/services/clearLegacyWorkflowHints.ts",
+      "localSha256": "9ed2e17372907776868d6ef1bce16ced4a1e5a956d67385a87bb46f7891dbc8c",
+      "pr93Sha256": "0a8c71eb1be5c6070e6118fe1d3468f24238c12e30bd424393ca10573786a416",
+      "localBytes": 418,
+      "pr93Bytes": 520
+    },
+    {
+      "path": "src/services/clientPortalContracts.ts",
+      "localSha256": "451bac78f21bf84f966718c0492248f46c3912688e233d0258fe1b30886d99e0",
+      "pr93Sha256": "a84d8612eb1382d4982f92a03d0641d710c6df68901b5c9dd7f0301e2a1a1db4",
+      "localBytes": 2772,
+      "pr93Bytes": 5634
+    },
+    {
+      "path": "src/services/collectionClient.ts",
+      "localSha256": "943907b78e066d9d5f303692606e9e92708caecbcc9b9b32fb2017560d1d4538",
+      "pr93Sha256": "fff0ede51b278f9a0dbdd85005273f8bf96c8b800369a5d3d865a29aed97d2f0",
+      "localBytes": 300,
+      "pr93Bytes": 1734
+    },
+    {
+      "path": "src/services/communicationsService.ts",
+      "localSha256": "c5035f3a2c468fbdd1d39e62305649493d28b11605468dc0a18732f1f787aa8d",
+      "pr93Sha256": "089bcbd24b05bf2e3d6a77046e9154cc9fba9cc2d8f82fb6ac24ebfd90377bd5",
+      "localBytes": 3696,
+      "pr93Bytes": 4943
+    },
+    {
+      "path": "src/services/documentRequestService.ts",
+      "localSha256": "15aedf016e2da1fc1bb3c05a53ed18abb5c070a7143ff0939923d9f7dd651dc2",
+      "pr93Sha256": "74e96bca7db15a00d6f3574ce89049315eaffe84b08bd52b5a6a469b73c81ef9",
+      "localBytes": 4895,
+      "pr93Bytes": 7414
+    },
+    {
+      "path": "src/services/jobService.ts",
+      "localSha256": "e92ca0b981463c277ea1575e5e0f2fb0dcdcddf3e9dd5c9b8a09b23a242d2eb0",
+      "pr93Sha256": "081d6b43439dd6a1a1ef102556361bc27ac4d027c397b1a548ee8107aefcfa59",
+      "localBytes": 1708,
+      "pr93Bytes": 3511
+    },
+    {
+      "path": "src/services/liveWorkflowApi.ts",
+      "localSha256": "d1c2c6ee82cab1598eca3ce970f7edd07b38f99adcbd9d396aaf3cdbc624a1b3",
+      "pr93Sha256": "597c6993e698eef7833be2b568c1e8a1a4629e814fd340067608fa939f91e1b7",
+      "localBytes": 1299,
+      "pr93Bytes": 6386
+    },
+    {
+      "path": "src/services/liveWorkflowAuthority.ts",
+      "localSha256": "4eec3ae23680928cb353742b09f5d048e988c27075b00401edfa1ad5766d962c",
+      "pr93Sha256": "404fec335571a669977987b54d1f1429c264a7ed2421274e3a75a23d2604a16b",
+      "localBytes": 2076,
+      "pr93Bytes": 4706
+    },
+    {
+      "path": "src/services/liveWorkflowRouteGuard.ts",
+      "localSha256": "0d164e0b9d007eaeab8a5269866c19cb1ba1e10ff46f6b3a9da77b552943a0ef",
+      "pr93Sha256": "680ac8a8041b922e818f1be1e0bfaaa0a9834fe0260edfb51d246a40a8b722f4",
+      "localBytes": 1193,
+      "pr93Bytes": 1684
+    },
+    {
+      "path": "src/services/onboardingApi.ts",
+      "localSha256": "4f377f89d095420ff833d6f4577b4dfc187d71f7791767107e96d9085fc6c858",
+      "pr93Sha256": "25657f2224d6b07e7cf47a83965f8f02d8939482930f2e7d3aace04d50aac5fd",
+      "localBytes": 2970,
+      "pr93Bytes": 5380
+    },
+    {
+      "path": "src/services/practiceService.ts",
+      "localSha256": "65f444b5d3f62ff9556518c24058715135f38d61c0563990a1807ee9a12f73b0",
+      "pr93Sha256": "a9beb62a03b30e31927f78195f3ec9f937e5cd6866c2d7046952fde7664d69b5",
+      "localBytes": 7454,
+      "pr93Bytes": 13819
+    },
+    {
+      "path": "src/services/providerIdentityBoundary.ts",
+      "localSha256": "aa6417ef44fa7d8a9aea85a45a9bc6c4fb4a44bed99cf55e8202decc676d3551",
+      "pr93Sha256": "011709cdd4033cb78bff41adc2a336c9c8e58169b136cf2a13ae42ea5e7e6cc8",
+      "localBytes": 1697,
+      "pr93Bytes": 2367
+    },
+    {
+      "path": "src/services/staffInvitationApi.ts",
+      "localSha256": "0a63323821b956cd041ee502a10a93b8b1c00191378ef23dad2bd85488bea0af",
+      "pr93Sha256": "46a8ff37de674a3eecf197d5e2b42ddab9a45095fa7939721aaf65b3d3db1f4d",
+      "localBytes": 2337,
+      "pr93Bytes": 6272
+    },
+    {
+      "path": "src/services/staffInvitationLifecycle.ts",
+      "localSha256": "1ad62a4b4bac52148fdbc86f9faaaebeadfffa62d8a4126dc1b8a1c0e1d5c0bf",
+      "pr93Sha256": "571c16f5e764b95f9f74f50b6bf9699b10134385cbe572fedfbca127fe14a92b",
+      "localBytes": 1028,
+      "pr93Bytes": 1465
+    },
+    {
+      "path": "src/services/staffOnboardingApi.ts",
+      "localSha256": "e6c752d14d38b920ccbc5483de7c6d57958d3e7f91dece83c832694264d83611",
+      "pr93Sha256": "122b5877fef0310d6505295d2c9dd53f80e793c0f6ca0355840589ddfcb20b59",
+      "localBytes": 1659,
+      "pr93Bytes": 4141
+    },
+    {
+      "path": "src/services/staffRecoveryEnrollmentApi.ts",
+      "localSha256": "3f769b2935be37b1e346b7feafcd204fd1b95fc81b1746a84e08d95498f6e972",
+      "pr93Sha256": "9daffd32c0d4374eef5c8cd4d54fa7b5d7196425402070f7e9ea550a73600d9e",
+      "localBytes": 1464,
+      "pr93Bytes": 5065
+    },
+    {
+      "path": "src/services/stageOneOnboardingService.ts",
+      "localSha256": "83e06f280ac10fa270e9ac64381be974d09517d704a660c4a538275ffcca10d9",
+      "pr93Sha256": "f20948560b76bf3a53f6280f1d67fa23e1ea1fe255cba47bb415d7b51ebb27ca",
+      "localBytes": 5969,
+      "pr93Bytes": 28818
+    },
+    {
+      "path": "src/services/stageThreeValidationService.ts",
+      "localSha256": "14541a37b7dcfae72323224776d418d6982a1d1a367c86a37c8554b896e27aa4",
+      "pr93Sha256": "cec6c41525a339e134ca3861a323365a45b7de47ef2b2e416dcd4c5b8581f27c",
+      "localBytes": 4715,
+      "pr93Bytes": 193059
+    },
+    {
+      "path": "src/services/stageTwoCollectionOperationsService.ts",
+      "localSha256": "ae5b11a9044747279be1b25a3b8a3a9b90865eb94e7fc472e8999195ad40bafb",
+      "pr93Sha256": "f16f04565fda2c43f57fe0efe0ba2f3f6605cc373510b46d1a4ef10ce694a39d",
+      "localBytes": 5539,
+      "pr93Bytes": 58433
+    },
+    {
+      "path": "src/services/stageTwoCollectionService.ts",
+      "localSha256": "523ffebad0eb822d6e37b3292dfa178c214776a307b01b5aec334ffd8d855bfd",
+      "pr93Sha256": "1ebf8b5959da682936acceee60e6fa2daa2f91203393e5960048186c2cb27bd9",
+      "localBytes": 4470,
+      "pr93Bytes": 53894
+    },
+    {
+      "path": "src/services/stageTwoDocumentIntelligenceService.ts",
+      "localSha256": "afc1cb4c38f0380eddf3eb6f9d802ee986c2582ca832272247166003173cafad",
+      "pr93Sha256": "bbc6de9b43596a877d0140feb58aba3ec0d8373a22069fd1591cfef0c3d23cfb",
+      "localBytes": 1193,
+      "pr93Bytes": 76123
+    },
+    {
+      "path": "src/services/stageTwoIntakeSecurityService.ts",
+      "localSha256": "2831865e98f36baf3ce70c5b04dd676cd8c7c32b7f44f2bbc78a73d3f35c5ffa",
+      "pr93Sha256": "0665a4e41502e702c986b924df9c871c081c98e0712e3cc0e242c8fe1cb97b9d",
+      "localBytes": 1924,
+      "pr93Bytes": 45448
+    },
+    {
+      "path": "src/services/stageTwoOrchestratorService.ts",
+      "localSha256": "87e5bf1d04028ead592888699e49ddaac680310fdea275dd57edb90ff6be1e0d",
+      "pr93Sha256": "be3d159a0ce0cec38db2f0e9456e77458afea93715b05296c1fd91254e667a2a",
+      "localBytes": 1227,
+      "pr93Bytes": 28273
+    },
+    {
+      "path": "src/services/stageTwoReconciliationService.ts",
+      "localSha256": "19516dbbacd30cbe6523a7823ee7a8a343e68adce65060b708333e72d3064b10",
+      "pr93Sha256": "937b992da9ab2dc0187a1a853aa1b317963361f02892fe0a24a5fa942bbfb98f",
+      "localBytes": 792,
+      "pr93Bytes": 54191
+    },
+    {
+      "path": "src/services/taxDocumentRequirementEngine.ts",
+      "localSha256": "478b45b7b2fa4928dcef9f94cbcefc8b83f5ff94c2709ced5facea9e10f29637",
+      "pr93Sha256": "f4916e9869d1258000e265328159175d208a29a19b54fca89052d28491af5483",
+      "localBytes": 5666,
+      "pr93Bytes": 41210
+    },
+    {
+      "path": "src/services/taxEngineService.ts",
+      "localSha256": "5e36cf2894ddae29d9a3474d577519b66f5788e2fd6d5565adfaa5b91598a63b",
+      "pr93Sha256": "4321939511295a9a084d666909d112af8f1d7f24f8f8845fcf31fb8b58e0e48e",
+      "localBytes": 23349,
+      "pr93Bytes": 61042
+    },
+    {
+      "path": "src/services/vaultService.ts",
+      "localSha256": "d4eef3ca363a46559e85ca502c2506b7fbbe882afce7cdd7c6d5c883a57a7ad1",
+      "pr93Sha256": "232b99cad04883907de0b064b0b61fce7d3e5be62654964f0380ca4f64228f90",
+      "localBytes": 4739,
+      "pr93Bytes": 7116
+    },
+    {
+      "path": "src/supabase/auth.ts",
+      "localSha256": "bffb46cf44df0a51795774ee1aaa75273611fc8f27d6f8583ba9123160e99563",
+      "pr93Sha256": "14723c334432500e9b6efdb403655a9b447aa55c406eb3e9c65e89d1f4d4e2bd",
+      "localBytes": 11446,
+      "pr93Bytes": 42667
+    },
+    {
+      "path": "src/supabase/clientMfa.ts",
+      "localSha256": "1735a2535ca4234575bf93afa527df7c3b910fa6f452f09db9fdf17d8cbfc2df",
+      "pr93Sha256": "f7ec42a26f2021c03c967d1b2c638f690596d1f5cfd4747938997b14a432455d",
+      "localBytes": 3332,
+      "pr93Bytes": 6880
+    },
+    {
+      "path": "src/supabase/config.ts",
+      "localSha256": "680c87d792f8e5a83d1b757b89bef4252d8b1c35be2d340cc643ee2a52e5ad8e",
+      "pr93Sha256": "76cac5bfca1dfc98f5b1e97cf6fba31fd340e5cd42702d2b160a3431a2903dc3",
+      "localBytes": 757,
+      "pr93Bytes": 6321
+    },
+    {
+      "path": "src/supabase/mfaEnrollment.ts",
+      "localSha256": "4daba408da6389f7867220d20dc56c39d690bf9d4920d2629c533696cf3e99c5",
+      "pr93Sha256": "d4ccd97442a0ffeb585960e9def140991da31044a7eea0456f689eab668d3cd2",
+      "localBytes": 1722,
+      "pr93Bytes": 2636
+    },
+    {
+      "path": "src/supabase/storage.ts",
+      "localSha256": "eeb4fff80e9c1654ba15917402a4ed0dd90fcd6ddd4a92e518cbee0def7bc025",
+      "pr93Sha256": "b6d8ed7b5d3f8abad78db7829a0297c68f8f5080bcdf95c7f5239e735016f07c",
+      "localBytes": 685,
+      "pr93Bytes": 958
+    },
+    {
+      "path": "src/taxForms/access.ts",
+      "localSha256": "6a80e7a3d315d334f2e8b73673950abbdf077ed1282c21267376b858ddac526f",
+      "pr93Sha256": "e6b3a03a2fdf31ad6e531d217512ccbff711912a934a2fb7f70552facc5e8709",
+      "localBytes": 620,
+      "pr93Bytes": 1003
+    },
+    {
+      "path": "src/taxForms/registry.ts",
+      "localSha256": "cb2672e6a687b5ebca355b19ad3c15bc1b6d49bdd23384b010a97ae2d2d41ab3",
+      "pr93Sha256": "b26749dc727bc5718ca59035479e4314d50bd3cb55d33074d6aa8c807619722a",
+      "localBytes": 657,
+      "pr93Bytes": 3732
+    },
+    {
+      "path": "src/taxForms/types.ts",
+      "localSha256": "9fd9cc0ccdd2d38a84ac8154bb34870d73db5e0ea4916d9c8542571f0981b6f0",
+      "pr93Sha256": "2b8a385996e7fc2d895ee167e2916bbfe216795a87bfaed3cf3853ae5a48d1d5",
+      "localBytes": 787,
+      "pr93Bytes": 4279
+    },
+    {
+      "path": "src/taxguard/stageCapabilities.ts",
+      "localSha256": "922c014f66445c899e2d358bec3393d7805ebf5e5626f335dbf8a7a5f2bdf3fd",
+      "pr93Sha256": "b576daf7a89591a37813ea5e83e70edbe2f8bf7e4cea80c2fbec55586625ff81",
+      "localBytes": 1460,
+      "pr93Bytes": 7827
+    },
+    {
+      "path": "src/taxguard/views/TaxGuardDiscrepanciesView.tsx",
+      "localSha256": "194e95532e5ade53255aafe437f8d0ed0d6463fec7f1c2bd880be33d434100d0",
+      "pr93Sha256": "7a8cfed83b7de9fdfe3484d27db55fae0a3df26abac503394a0f16a5e7593072",
+      "localBytes": 1030,
+      "pr93Bytes": 6854
+    },
+    {
+      "path": "src/tests/aiWorkforceBatches.test.ts",
+      "localSha256": "a2e0cafa17dced5c8ec1e2f5f712e224a6f6a03f9238ba48c564d520f3a40eff",
+      "pr93Sha256": "b252814c2b762c39a70e69c19b480835b96140c58f4c2bdbde8910483aa5a9f3",
+      "localBytes": 16202,
+      "pr93Bytes": 21714
+    },
+    {
+      "path": "src/tests/operationalBackend.db.http.test.ts",
+      "localSha256": "842114fc6b44abc8e8369ab500918738b6fa7b8903e8eced56861c0d8409e0ae",
+      "pr93Sha256": "c148a89968b57ee6493ad216733922f1bf02ea4ecb2efe9b58aa6ca8d05b9f8c",
+      "localBytes": 32894,
+      "pr93Bytes": 33058
+    },
+    {
+      "path": "src/theme/tokens.ts",
+      "localSha256": "4eb4116cf542a3af482d490dd8c62b8a088ca2b0752bbbbd308a94bc15b1f7bb",
+      "pr93Sha256": "70e90dc18f6406d834008dcba6d06ce6ef6f9223d3f5b36eb17d7564e6a9c520",
+      "localBytes": 238,
+      "pr93Bytes": 4176
+    },
+    {
+      "path": "src/types/accountingIntake.ts",
+      "localSha256": "bb5b722a72939c4f61f719ef7bbeb60639f71e1b457ad7bc435a8334343f93c6",
+      "pr93Sha256": "e43834d6f8c98f32959611545ee4b91f77d795851d0bbf4a119125b4472c3a0f",
+      "localBytes": 875,
+      "pr93Bytes": 7967
+    },
+    {
+      "path": "src/types/bookkeeperDashboard.ts",
+      "localSha256": "6305fb7addbf777ad296fa029d206292ebfdf62c77b3737fa222208fe426344b",
+      "pr93Sha256": "eb332083c8cee6a43b5187ca9b57ded8f1dba844e1ab22d248501c91d3a66537",
+      "localBytes": 257,
+      "pr93Bytes": 1103
+    },
+    {
+      "path": "src/types/calendar.ts",
+      "localSha256": "285c33a2e67300844cbeb3ed458ff061594a638b64f5e245b62fe7737bc9773c",
+      "pr93Sha256": "fdbf87649a255bf9ee9254629eea6efa7786efe90e272f39c819fde863da66e1",
+      "localBytes": 610,
+      "pr93Bytes": 5597
+    },
+    {
+      "path": "src/types/clientPortal.ts",
+      "localSha256": "cbd5e122ffdc9f5cc980059e6e182f314b90241496869f72542e3e41641c5ca4",
+      "pr93Sha256": "13f7b44f4d8b406adf899a6bc2d1370a7f799c100a423a65335a0cf93eac4d8a",
+      "localBytes": 547,
+      "pr93Bytes": 19460
+    },
+    {
+      "path": "src/types/clientServiceDashboard.ts",
+      "localSha256": "13319a4fdbb09f0d25c47f81d51dd0531602ec025205a2f38bb8221456df07f0",
+      "pr93Sha256": "c49c538c6f7255c84e01bd140e43b6298fc7e63a4c111033a298e2b0ce7e1775",
+      "localBytes": 852,
+      "pr93Bytes": 1375
+    },
+    {
+      "path": "src/types/consultationRoom.ts",
+      "localSha256": "541b29ea186f070e2ac59ecb81078a1d5f7c4954bbcdc991c3f3bc2ae7809cd0",
+      "pr93Sha256": "89cb0224f9e6b0261adca425c03d3032e30a304b6fa4af7298bf2f9df69ac755",
+      "localBytes": 1010,
+      "pr93Bytes": 5062
+    },
+    {
+      "path": "src/types/index.ts",
+      "localSha256": "5e9276485fb43b5f3ec85ed0764b8fec0afda26f4d56324c2ef9e6ab06d5ec28",
+      "pr93Sha256": "6e2087e1c4271aadda7b1ad8d39190ed30bff36ad646be86032c7121e9393f9e",
+      "localBytes": 7870,
+      "pr93Bytes": 26565
+    },
+    {
+      "path": "src/types/intake.ts",
+      "localSha256": "ef27dda142b41ecd31c9c30ecd02f1fc18d42feadd1f8aa14f1f68fbd0121f02",
+      "pr93Sha256": "5dc09a3cbbd94ad9352f1971c484dff9437c216a6ce40a54421b0312958b45de",
+      "localBytes": 1468,
+      "pr93Bytes": 13196
+    },
+    {
+      "path": "src/types/onboarding.ts",
+      "localSha256": "0b8d490ac260a14d661cb30269aa787f9622b3b38f6824e1cc8a3e50113fd7e2",
+      "pr93Sha256": "0af469df3955e204951319719887faf870afcc010f539ccdce5abdc94b896159",
+      "localBytes": 752,
+      "pr93Bytes": 11602
+    },
+    {
+      "path": "src/types/practiceManagerDashboard.ts",
+      "localSha256": "eeaa4bba1643431938c42c36c4bba3d5008e9b5e039a82693169bd65a1feaf77",
+      "pr93Sha256": "4b29957c214f2880ee819b7ef3a65a7a4d72168a088d85b65c192a49219c6a4b",
+      "localBytes": 921,
+      "pr93Bytes": 658
+    },
+    {
+      "path": "src/types/reviewerDashboard.ts",
+      "localSha256": "3bb8b5a2831f2293eaef8a239776a63449f8907f631699f42930de0c9255e484",
+      "pr93Sha256": "e314bd796da78022bf9f5b0b235a5e85bae5fabd4f0edb7fda4299381f9b7a16",
+      "localBytes": 1440,
+      "pr93Bytes": 1519
+    },
+    {
+      "path": "src/types/staffAccess.ts",
+      "localSha256": "212d38ca33a71bcfda806aec33060d3d0a40ca3392bd96107472598dabc8111e",
+      "pr93Sha256": "224d876f6914e708ec684986f06ce27ecd8976deaf9c531267ea7a3c5f993ee3",
+      "localBytes": 1280,
+      "pr93Bytes": 1456
+    },
+    {
+      "path": "src/types/staffRecovery.ts",
+      "localSha256": "38808e7fb6dd34793ced7c0897f7a33fd9dbeaa5a7015e06f53cf16e141a8310",
+      "pr93Sha256": "53d314d25d950d6ff49aa5a7c9b4a47036c404ce8503abb6115da9143efc3207",
+      "localBytes": 158,
+      "pr93Bytes": 1543
+    },
+    {
+      "path": "src/types/staffSessions.ts",
+      "localSha256": "9c07a50dfd73146c73739dda2f6e6cbdedb47087a43e2ca115fb894494e77f43",
+      "pr93Sha256": "e43a701913cafa972cda362b6976e3375b013140cebb41bd988ef6f22d3ccc87",
+      "localBytes": 519,
+      "pr93Bytes": 503
+    },
+    {
+      "path": "src/utils/assets.ts",
+      "localSha256": "f6049f4662c385510684001f159296689761828be0357c4d641cdab1c5b87d91",
+      "pr93Sha256": "93645aaa91aa0c3762b424e91701dc0db4710026f0a44453efeabacf2f59cd92",
+      "localBytes": 617,
+      "pr93Bytes": 4599
+    },
+    {
+      "path": "src/utils/phoneFormat.ts",
+      "localSha256": "3e75f30b339888e3390f55c41184736b77bf46609558ce06a35a5d01d591e570",
+      "pr93Sha256": "bcf5d207b94d58e36ae8d740cb12f3934df3b42e63e51debb3b5cb27931188d6",
+      "localBytes": 3577,
+      "pr93Bytes": 13655
+    },
+    {
+      "path": "src/utils/telemetry.ts",
+      "localSha256": "774ec318134042a4e17b5035ee45397342dcaee04e537d5b1e8a5ab20f02f625",
+      "pr93Sha256": "d546dfd65c65a8e9c62a1044ae958fa9dd588a4fcb5cbede4a459abb8c43d08d",
+      "localBytes": 312,
+      "pr93Bytes": 2273
+    },
+    {
+      "path": "tsconfig.json",
+      "localSha256": "483d57b2e6e7f285765870d334293362836b2d765d42af2966c46500d2bfbe84",
+      "pr93Sha256": "4076c07a955b04cb630013234f872980a84e2a4544cd3abcfdb4fd4bf7e89ce8",
+      "localBytes": 742,
+      "pr93Bytes": 579
+    }
+  ],
+  "pr93SupabaseMigrationsNotInLocal": [
+    {
+      "path": "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+      "sha256": "168f9766b3afa275bd05a30a64318c5b18c4f863083a247b2f121003a33329eb",
+      "bytes": 23528
+    },
+    {
+      "path": "supabase/migrations/20260929000000_taxguard_complete_lifecycle_schema.sql",
+      "sha256": "4f944bfcef459770c2b3a6d788d378139f74e6b1dd65660271d4089f0940157f",
+      "bytes": 19779
+    },
+    {
+      "path": "supabase/migrations/20260930000000_taxguard_bookkeeping_schema.sql",
+      "sha256": "4a712a7d611ba2202af6ffa1a1d535e3c92bac0c0d4205e5ce2353cac92d6128",
+      "bytes": 13472
+    },
+    {
+      "path": "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+      "sha256": "a6527231f32396c03402531359fd1e8dbd9d635a18b34122c8e1eb273f62e299",
+      "bytes": 20292
+    },
+    {
+      "path": "supabase/migrations/20261002000000_taxguard_storage_and_assignment_governance.sql",
+      "sha256": "543db1932c60fa8dfb60e63a5b8b8c237f0b4712d0fb3e6ea8ffc603f9608ab7",
+      "bytes": 9990
+    },
+    {
+      "path": "supabase/migrations/20261004000000_taxguard_private_storage_client_scope.sql",
+      "sha256": "90780bf578434c53288f7849120e9855884174f1f71419646b4c570048caaa8b",
+      "bytes": 5578
+    },
+    {
+      "path": "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+      "sha256": "b3bb51afa024f476a4cf0e878903f486e003b16a7dd5100692804fb66c9f725b",
+      "bytes": 56480
+    },
+    {
+      "path": "supabase/migrations/20261008010000_taxguard_ai_governance_decisions.sql",
+      "sha256": "2e590660fd13c165151cecd66219d847176b33ab4f716f60910b39a3cac8ac9f",
+      "bytes": 2629
+    },
+    {
+      "path": "supabase/migrations/20261008020000_taxguard_ai_orchestration_history.sql",
+      "sha256": "32d8730396806e999fadcb56f849c312967c30d5b61a99111ccc02fd860cf965",
+      "bytes": 6356
+    },
+    {
+      "path": "supabase/migrations/20261008030000_taxguard_ai_gateway_admission.sql",
+      "sha256": "a901ea2c5e2121d86d24c70ec67b0a61ddd13498246612aab415314f56949172",
+      "bytes": 10000
+    },
+    {
+      "path": "supabase/migrations/20261008040000_taxguard_ai_capability_execution.sql",
+      "sha256": "1e18fec249898388a6a78c8ef44ff5488521ca708b9b5b422e8226fbbec77ac6",
+      "bytes": 9571
+    },
+    {
+      "path": "supabase/migrations/20261008050000_taxguard_ai_execution_ledger.sql",
+      "sha256": "40d1d79e86d987dd91f19ad5426ab1f7f7b5bdda8ef5b024f9b2f71f636c0e6c",
+      "bytes": 12623
+    },
+    {
+      "path": "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql",
+      "sha256": "c0c0ef4caf1c575b71323c2db1fd805a1facecb2f2d7a3fabb6a88c30fc23016",
+      "bytes": 393
+    },
+    {
+      "path": "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql",
+      "sha256": "7582783d335ada6515646b78ab6d3afc93a427a567b1fe48c31078e22687dd7f",
+      "bytes": 4734
+    }
+  ],
+  "pr93TestFilesNotInLocalCount": 250,
+  "brandingIntegrity": {
+    "destriaCorporateAssetsPreserved": true,
+    "whiteLabelLeakageCount": 0
+  }
+}

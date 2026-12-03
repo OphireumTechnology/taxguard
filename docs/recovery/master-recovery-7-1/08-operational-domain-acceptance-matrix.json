@@ -1,0 +1,166 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "totalDomains": 20,
+  "domains": [
+    {
+      "id": "01",
+      "domain": "Case Management & Assignments",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Cases, queue, assignments, hold/resume, archive, renewal persisted in PostgreSQL (PGlite)."
+    },
+    {
+      "id": "02",
+      "domain": "18-Stage Tax Operating Workflow",
+      "classification": "PGLITE_DB_VERIFIED_WITH_EXTERNAL_GATES",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Sequential enforcement, append-only stage events, maker-checker at Stages 6 & 10, fail-closed 503 at Stages 11 & 12."
+    },
+    {
+      "id": "03",
+      "domain": "Client Registration & Onboarding",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Idempotent registration, unique TG-YYYY-XXXXXX Client ID, interrupted provisioning recovery, IRC 7216 consent, Identity Verification Wizard, prod 410 lockdown & email dispatch fail-closed 503."
+    },
+    {
+      "id": "04",
+      "domain": "Tax Questionnaires",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Questionnaire persistence and deterministic requirement generation verified."
+    },
+    {
+      "id": "05",
+      "domain": "Document Requirements",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Requirement lifecycle (MISSING -> UPLOADED -> VERIFIED/WAIVED) verified."
+    },
+    {
+      "id": "06",
+      "domain": "Stage 02 Document Collection",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Collection status tracking & upload registration verified."
+    },
+    {
+      "id": "07",
+      "domain": "W-2 and W-2C Evidence Matching",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Variance math and W-2C supersession matching verified."
+    },
+    {
+      "id": "08",
+      "domain": "Stage 03 Reconciliation",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Stage 03 validation persistence and exception tracking verified."
+    },
+    {
+      "id": "09",
+      "domain": "Document Vault",
+      "classification": "PGLITE_DB_VERIFIED_STORAGE_PENDING",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Metadata, SHA-256 integrity, confidentiality filtering verified; private Supabase Storage signed URLs fail closed 503 until commissioned."
+    },
+    {
+      "id": "10",
+      "domain": "Bookkeeping Ledger & Accounting Security",
+      "classification": "PGLITE_DB_VERIFIED_EXTERNAL_SYNC_BLOCKED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Integer-cent double-entry, period locks, POSTED_JOURNAL_IMMUTABLE triggers, balanced reversals, evidence-bound external sync maker-checker, ambiguous timeout lock, live external sync blocked 503."
+    },
+    {
+      "id": "11",
+      "domain": "Book-to-Tax (M-1 / M-3)",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Permanent/temporary adjustment calculation and independent reviewer approval verified."
+    },
+    {
+      "id": "12",
+      "domain": "Deterministic Tax Engine",
+      "classification": "PGLITE_DB_VERIFIED_EFILE_BLOCKED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Deterministic Form 1040 math, SHA-256 evidence lock, independent final authorization verified; live IRS MeF transmission permanently blocked 503."
+    },
+    {
+      "id": "13",
+      "domain": "Reviewer Authority & Maker-Checker",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "DB CHECK constraints + route enforcement block self-approval across ledger, book-to-tax, tax engine, AI advisories, and workflow."
+    },
+    {
+      "id": "14",
+      "domain": "Billing & Invoicing",
+      "classification": "PGLITE_DB_VERIFIED_PAYMENTS_BLOCKED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Idempotent invoice creation & issuance verified; live payment charging permanently blocked 503."
+    },
+    {
+      "id": "15",
+      "domain": "Client & Internal Communications",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Thread persistence and strict INTERNAL_STAFF_ONLY visibility isolation verified."
+    },
+    {
+      "id": "16",
+      "domain": "Appointments & Public Consultations",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Idempotent intake, honeypot, consent, 8 KB payload limit, appointment scheduling verified."
+    },
+    {
+      "id": "17",
+      "domain": "Background Jobs Queue",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Idempotent job queueing and status transitions verified."
+    },
+    {
+      "id": "18",
+      "domain": "Retention Archive Packages",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "SHA-256 manifest archival with >=3 year retention constraint verified."
+    },
+    {
+      "id": "19",
+      "domain": "Annual Return Renewals",
+      "classification": "PGLITE_DB_VERIFIED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Carry-forward next-year case creation with strict year+1 constraint verified."
+    },
+    {
+      "id": "20",
+      "domain": "AI Governance, Workforce & Careers/Audit",
+      "classification": "PGLITE_DB_VERIFIED_LLM_UNCOMMISSIONED",
+      "restartPersistenceVerified": true,
+      "hostedSupabaseVerified": false,
+      "notes": "Kill switches, append-only audit triggers, 60 deterministic local agents + A39 fail-closed 503; private hosted LLM inference remains uncommissioned."
+    }
+  ]
+}

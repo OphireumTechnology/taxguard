@@ -12,10 +12,13 @@ import type { TaxGuardDatabase } from './db/database';
 import { applySecurityHeaders } from './middleware/securityHeaders';
 import {
   createAuthMiddleware,
+  GOVERNANCE_ADMIN_ROLES,
   GOVERNANCE_READ_ROLES,
+  requireAal2,
   requireRoles,
 } from './middleware/auth';
 import { createAuthRouter } from './routes/localExperimentalAuth.routes';
+import { createClientRegistrationRouter } from './routes/clientRegistration.routes';
 import { createStaffAccessRouter } from './routes/staffAccess.routes';
 import { createPublicConsultationsRouter } from './routes/publicConsultations.routes';
 import { createAiGovernanceRouter } from './routes/aiGovernance.routes';
@@ -65,6 +68,21 @@ const CAREERS_CATALOG = [
   },
 ];
 
+async function checkDatabaseWithTimeout(db: TaxGuardDatabase, timeoutMs = 4000): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const queryPromise = db.query('SELECT 1 AS ok').then(() => true);
+    const timeoutPromise = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    return await Promise.race([queryPromise, timeoutPromise]);
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export function createTaxGuardApp(db: TaxGuardDatabase): Express {
   const app = express();
 
@@ -80,10 +98,59 @@ export function createTaxGuardApp(db: TaxGuardDatabase): Express {
   // Standard JSON body parser for remaining API routes
   app.use('/api', express.json({ limit: '1mb' }));
 
+  // Liveness probe — strictly minimal, no secrets, no-store (reconciled with PR #93)
+  app.get('/api/health/live', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'alive' });
+  });
+
+  // Readiness probe — timeout-bounded DB check, no secrets or error details leaked
+  app.get('/api/health/ready', async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ready = await checkDatabaseWithTimeout(db, 4000);
+    if (ready) {
+      res.status(200).json({ status: 'ready' });
+      return;
+    }
+    res.status(503).json({ status: 'not_ready' });
+  });
+
+  // Privileged diagnostics probe — requires active admin + AAL2 MFA, zero secret leakage
+  app.get(
+    '/api/health/diagnostics',
+    requireRoles(db, GOVERNANCE_ADMIN_ROLES, 'HEALTH_DIAGNOSTICS_ROLE_DENIED'),
+    requireAal2(db),
+    async (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const dbOk = await checkDatabaseWithTimeout(db, 4000);
+      res.status(dbOk ? 200 : 503).json({
+        status: dbOk ? 'healthy' : 'degraded',
+        nodeVersion: process.version,
+        runtimeMode: process.env.NODE_ENV || 'development',
+        database: {
+          driver: db.driver,
+          durable: db.durable,
+          connected: dbOk,
+          hostedPostgresConfigured: Boolean(process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL),
+        },
+        providers: {
+          supabaseAuth: Boolean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) ? 'configured' : 'unconfigured',
+          emailDispatch: Boolean(process.env.RESEND_API_KEY || process.env.SMTP_HOST) ? 'configured' : 'unconfigured',
+          privateAiInference: Boolean(process.env.LOCAL_INFERENCE_ENDPOINT) ? 'configured' : 'unconfigured',
+          irsMefEfile: 'disabled',
+          livePayments: 'disabled',
+          externalAccountingSync: 'disabled',
+        },
+        timestamp: new Date().toISOString(),
+      });
+    }
+  );
+
   // Health probe verifying live PostgreSQL connectivity
   app.get('/api/health', async (_req: Request, res: Response) => {
-    try {
-      await db.query('SELECT 1 AS ok');
+    res.setHeader('Cache-Control', 'no-store');
+    const ok = await checkDatabaseWithTimeout(db, 4000);
+    if (ok) {
       res.json({
         status: 'ok',
         healthStatus: 'healthy',
@@ -96,7 +163,7 @@ export function createTaxGuardApp(db: TaxGuardDatabase): Express {
         serverTimestamp: new Date().toISOString(),
         timestamp: new Date().toISOString(),
       });
-    } catch {
+    } else {
       res.status(503).json({
         status: 'degraded',
         healthStatus: 'unhealthy',
@@ -111,8 +178,9 @@ export function createTaxGuardApp(db: TaxGuardDatabase): Express {
     }
   });
 
-  // Durable auth, staff access, AI governance, AI workforce, and all 20 operational domain routers
+  // Durable auth, client registration/provisioning, staff access, AI governance, AI workforce, and all 20 operational domain routers
   app.use('/api/auth', createAuthRouter(db));
+  app.use('/api', createClientRegistrationRouter(db));
   app.use('/api', createStaffAccessRouter(db));
   app.use('/api/ai-governance', createAiGovernanceRouter(db));
   app.use('/api/ai-workforce', createAiWorkforceRouter(db));

@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "nodeVersionObserved": "v22.23.5",
+  "dependencyDifferenceCount": 0,
+  "dependencyDifferences": [],
+  "intentionalScriptDifference": {
+    "script": "dev",
+    "local": "tsx server.ts",
+    "pr93": "vite --port 3000 --host 0.0.0.0",
+    "rationale": "AI Studio runtime requires full-stack Express + Vite middleware via tsx server.ts on port 3000."
+  },
+  "lockfileStatus": {
+    "localHasPackageLock": false,
+    "pr93HasPackageLock": true
+  }
+}

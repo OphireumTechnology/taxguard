@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-12-03T08:42:18.380Z",
+  "localDatabaseRuntime": "PGlite (@electric-sql/pglite) durable on-disk (.taxguard-data/pgdata) & isolated in-memory for Vitest — NOT hosted Supabase PostgreSQL",
+  "canonicalTablesCount": 41,
+  "canonicalTables": [
+    "taxguard_schema_migrations",
+    "taxguard_users",
+    "taxguard_sessions",
+    "taxguard_staff_invitations",
+    "taxguard_mfa_recovery_requests",
+    "taxguard_password_recovery_requests",
+    "taxguard_clients",
+    "taxguard_onboarding_dossiers",
+    "taxguard_profile_amendments",
+    "taxguard_questionnaires",
+    "taxguard_cases",
+    "taxguard_case_assignments",
+    "taxguard_case_stage_events",
+    "taxguard_document_requirements",
+    "taxguard_documents",
+    "taxguard_w2_reconciliations",
+    "taxguard_stage3_validations",
+    "taxguard_ledger_accounts",
+    "taxguard_ledger_periods",
+    "taxguard_ledger_entries",
+    "taxguard_ledger_lines",
+    "taxguard_book_to_tax_items",
+    "taxguard_tax_calculations",
+    "taxguard_reviewer_decisions",
+    "taxguard_billing_invoices",
+    "taxguard_communications",
+    "taxguard_appointments",
+    "taxguard_jobs",
+    "taxguard_archive_packages",
+    "taxguard_renewals",
+    "taxguard_careers_applicants",
+    "taxguard_consultation_requests",
+    "taxguard_ai_kill_switches",
+    "taxguard_ai_workforce_advisories",
+    "taxguard_ai_workforce_decisions",
+    "taxguard_ai_governance_decisions",
+    "taxguard_ai_security_events",
+    "taxguard_audit_events",
+    "taxguard_registration_provisions",
+    "taxguard_identity_verifications",
+    "taxguard_accounting_sync_receipts"
+  ],
+  "rlsEnabledTablesCount": 15,
+  "rlsEnabledTables": [
+    "taxguard_users",
+    "taxguard_sessions",
+    "taxguard_registration_provisions",
+    "taxguard_identity_verifications",
+    "taxguard_clients",
+    "taxguard_cases",
+    "taxguard_case_stage_events",
+    "taxguard_documents",
+    "taxguard_ledger_entries",
+    "taxguard_accounting_sync_receipts",
+    "taxguard_tax_calculations",
+    "taxguard_billing_invoices",
+    "taxguard_ai_workforce_advisories",
+    "taxguard_ai_security_events",
+    "taxguard_audit_events"
+  ],
+  "immutabilityTriggers": [
+    {
+      "trigger": "trg_taxguard_audit_events_immutable",
+      "table": "taxguard_audit_events"
+    },
+    {
+      "trigger": "trg_taxguard_case_stage_events_immutable",
+      "table": "taxguard_case_stage_events"
+    },
+    {
+      "trigger": "trg_taxguard_posted_journal_immutable",
+      "table": "taxguard_ledger_entries"
+    },
+    {
+      "trigger": "trg_taxguard_posted_line_immutable",
+      "table": "taxguard_ledger_lines"
+    }
+  ],
+  "pr93OfficialSupabaseMigrations": [
+    "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+    "supabase/migrations/20260929000000_taxguard_complete_lifecycle_schema.sql",
+    "supabase/migrations/20260930000000_taxguard_bookkeeping_schema.sql",
+    "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+    "supabase/migrations/20261002000000_taxguard_storage_and_assignment_governance.sql",
+    "supabase/migrations/20261004000000_taxguard_private_storage_client_scope.sql",
+    "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+    "supabase/migrations/20261008010000_taxguard_ai_governance_decisions.sql",
+    "supabase/migrations/20261008020000_taxguard_ai_orchestration_history.sql",
+    "supabase/migrations/20261008030000_taxguard_ai_gateway_admission.sql",
+    "supabase/migrations/20261008040000_taxguard_ai_capability_execution.sql",
+    "supabase/migrations/20261008050000_taxguard_ai_execution_ledger.sql",
+    "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql",
+    "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+  ],
+  "reconciliationNotes": [
+    "Local database.ts tables use `taxguard_*` namespace and are strictly additive with PR #93 `supabase/migrations/*.sql`.",
+    "Hosted Supabase schema verification and RLS policy execution under Supabase JWT claims (`auth.uid()`) remain pending hosted staging commissioning."
+  ]
+}
