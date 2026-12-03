@@ -6,14 +6,24 @@ export function reviewVersion(index){
  if(!Number.isInteger(index)||index<1||index>9999)throw new Error('REVIEW_VERSION_INVALID');
  return new Date(Date.UTC(2026,9,16,0,0,index)).toISOString().replace(/[-:TZ.]/g,'').slice(0,14);
 }
+export function versionAfter(core,index){
+ if(!/^\d{14}$/.test(core)||!Number.isInteger(index)||index<1||index>9999)throw new Error('REVIEW_VERSION_INVALID');
+ const t=Date.UTC(+core.slice(0,4),+core.slice(4,6)-1,+core.slice(6,8),+core.slice(8,10),+core.slice(10,12),+core.slice(12,14)+index);
+ return new Date(t).toISOString().replace(/[-:TZ.]/g,'').slice(0,14);
+}
 export function assertReviewDigest(entry,sql){if(canonicalTextHash(sql)!==entry.sha256)throw new Error('REVIEW_SOURCE_DIGEST_MISMATCH');}
 export function buildReviewBundle(){
  const manifest=buildMigrationManifest();
  if(fs.readFileSync('docs/development/staging-migration-manifest.json','utf8').replace(/\r\n/g,'\n')!==JSON.stringify(manifest,null,2)+'\n')throw new Error('CANONICAL_MANIFEST_STALE');
- let proposal=0;
+ // A proposal ordered after a core migration whose version is past the review namespace (one authored after the
+ // final core file) is mapped to the seconds after that core version, so the review order stays sorted and no
+ // core version is remapped. Earlier proposals keep their existing review versions.
+ let proposal=0,floor='',afterFloor=0;
  const entries=manifest.entries.map(entry=>{
   const sql=fs.readFileSync(entry.file,'utf8');assertReviewDigest(entry,sql);
-  const version=entry.kind==='core'?entry.version:reviewVersion(++proposal);
+  let version;
+  if(entry.kind==='core'){version=entry.version;floor=version;afterFloor=0;}
+  else{version=reviewVersion(++proposal);if(version<=floor)version=versionAfter(floor,++afterFloor);}
   return {file:`${version}_${entry.kind==='core'?'':'review_'}${path.basename(entry.file).slice(15)}`,source:entry.file,sourceSha256:entry.sha256,version,sql};
  });
  if(new Set(entries.map(e=>e.file)).size!==entries.length||entries.map(e=>e.file).join('\n')!==entries.map(e=>e.file).sort().join('\n'))throw new Error('REVIEW_ORDER_INVALID');

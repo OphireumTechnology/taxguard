@@ -213,12 +213,14 @@ function list(dir) {
     if (entry.isDirectory()) list(file);
     else if (/\.(md|sql)$/.test(entry.name) && !file.includes('taxguard-master-traceability')) {
       const content = fs.readFileSync(path.join(root, file), 'utf8');
-      inventory.push({ file, sha256: createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex'), bytes: Buffer.byteLength(content),
+      inventory.push({ file, sha256: createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex'), bytes: Buffer.byteLength(content.replace(/\r\n/g, '\n')),
         headings: file.endsWith('.md') ? content.split(/\r?\n/).filter(line => /^#{1,3} /.test(line)) : [] });
     }
   }
 }
 list('docs'); list('supabase/migrations');
+// Directory listing order differs by platform; byte order keeps the inventory identical on Windows, macOS and Linux.
+inventory.sort((x, y) => (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
 const artifact = { scope: 'Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers.',
   classifications: [valid, insufficient, missing, synthetic, infra, policy], requirements: rows, source_inventory: inventory,
   evidence_versions: Object.fromEntries([...new Set(rows.flatMap(row => [...row.implementation, ...row.tests]))].sort().map(file => [file,
