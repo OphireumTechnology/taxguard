@@ -490,19 +490,6 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
-    // Re-check live evidence version, status, and quarantine before recording decision.
-    const liveEvidence = await this.env.loadEvidence(
-      actor.tenant_id,
-      scope,
-      advisory.evidence_pins.map(p => p.source_id),
-    );
-    const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
-    if (staleness.stale) {
-      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
-        reason: staleness.reason,
-      });
-    }
-
     // Final live session recheck right before atomic commit (revocation guard).
     const freshActor = await this.env.verifyActor(token);
     assertActiveActor(freshActor);
@@ -549,6 +536,19 @@ export class A10DuplicateWorkflowService {
 
     const freshKillSwitches = await this.env.getKillSwitches(freshActor.tenant_id);
     assertKillSwitchClear(freshKillSwitches, 'A10', 3, ['document.read']);
+    // Re-check live evidence version, status, and quarantine before recording decision.
+    const liveEvidence = await this.env.loadEvidence(
+      actor.tenant_id,
+      scope,
+      advisory.evidence_pins.map(p => p.source_id),
+    );
+    const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
+    if (staleness.stale) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
+        reason: staleness.reason,
+      });
+    }
+
     return this.store.recordDecisionAtomic(record);
   }
 }
