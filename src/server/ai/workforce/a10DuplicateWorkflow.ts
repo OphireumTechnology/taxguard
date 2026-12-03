@@ -132,7 +132,7 @@ export class A10DuplicateWorkflowService {
           });
 
     const pinnedSourceIds = pins.map(pin => pin.source_id);
-    const submit = async (key: string) => {
+    const submit = async (key: string, replacedJobId?: string) => {
       const result = await this.store.createOrGetJob({
         job_id: randomUUID(),
         idempotency_key: key,
@@ -148,6 +148,7 @@ export class A10DuplicateWorkflowService {
         metadata_payload: {
           purpose: 'DOCUMENT_DUPLICATE_CHECK',
           submission_request_id: rawInput.request_id,
+          ...(replacedJobId ? { replaced_job_id: replacedJobId } : {}),
           evidence_count: pins.length,
           evidence_fingerprint: fingerprint,
         },
@@ -171,7 +172,8 @@ export class A10DuplicateWorkflowService {
     const result = await submit(idempotencyKey);
     if (!rawInput.idempotency_key?.trim() && result.job.status === 'STALE' &&
         result.job.error_code === 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS') {
-      return submit(sha256Json({ replaced_job_id: result.job.job_id, idempotency_key: idempotencyKey }));
+      const replacedJobId = result.job.job_id;
+      return submit(sha256Json({ replaced_job_id: replacedJobId, idempotency_key: idempotencyKey }), replacedJobId);
     }
     return result;
   }

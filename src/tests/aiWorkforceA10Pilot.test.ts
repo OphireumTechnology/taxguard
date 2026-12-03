@@ -1187,7 +1187,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       const submission = {
         request_id: 'sql-pilot-submit', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
       };
+      const { job: original } = await service.submitDuplicateCheckJob('tok_preparer', submission);
+      await store.updateJobStatus(BASE_SCOPE.tenant_id, original.job_id, 'STALE', {
+        error_code: 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS',
+      });
       const { job } = await service.submitDuplicateCheckJob('tok_preparer', submission);
+      expect(job.job_id).not.toBe(original.job_id);
+      expect(await store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({
+        metadata_payload: { replaced_job_id: original.job_id },
+      });
       const repeated = await service.submitDuplicateCheckJob('tok_preparer', {
         ...submission, request_id: 'sql-pilot-retry', evidence_source_ids: [SRC_1.toUpperCase(), SRC_2],
       });
