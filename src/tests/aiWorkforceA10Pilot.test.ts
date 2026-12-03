@@ -412,6 +412,30 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
   });
 
+  it('withholds a mismatched decision receipt and leaves the saved decision available for inspection', async () => {
+    const h = createPilotHarness();
+    h.setSynthetic({ allow_a10_synthetic_staging_decisions: true, synthetic_reviewer_roles: ['reviewer'], approval_ticket_ref: 'STAGING-A10-TEST' });
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'decision-receipt-job', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+    const save = h.store.recordDecisionAtomic.bind(h.store);
+    vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
+      ...await save(record),
+      reviewer_uid: 'wrong-reviewer',
+    }));
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'decision-receipt', scope: BASE_SCOPE, advisory_id: advisory.advisory_id,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Reviewed the pinned duplicate evidence.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 500 });
+    const [inspection] = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
+    expect(inspection.decisions).toEqual([expect.objectContaining({
+      reviewer_uid: h.actors.get('tok_reviewer')!.uid,
+      bound_evidence_versions: advisory.evidence_pins,
+    })]);
+  });
+
   it('marks the job stale if evidence changes just before completion', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {

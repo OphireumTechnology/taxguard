@@ -567,6 +567,18 @@ export class A10DuplicateWorkflowService {
       });
     }
 
-    return this.store.recordDecisionAtomic(record);
+    const saved = await this.store.recordDecisionAtomic(record);
+    if (saved.decision_id !== record.decision_id || saved.advisory_id !== record.advisory_id ||
+        saved.tenant_id !== record.tenant_id || saved.client_id !== record.client_id ||
+        saved.tax_case_id !== record.tax_case_id || saved.tax_year !== record.tax_year ||
+        saved.agent_id !== 'A10' || saved.reviewer_uid !== record.reviewer_uid ||
+        saved.reviewer_role !== record.reviewer_role || saved.decision !== record.decision ||
+        saved.rationale !== record.rationale || saved.authoritative_mutation !== false ||
+        saved.synthetic_staging_gate_used !== record.synthetic_staging_gate_used ||
+        saved.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
+        sha256Json(saved.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 500);
+    }
+    return saved;
   }
 }
