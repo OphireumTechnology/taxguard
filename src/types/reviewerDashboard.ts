@@ -1,70 +1,23 @@
-export interface ReviewScope {
-  tenantId?: string;
-  clientId?: string;
-  engagementId?: string;
-  taxYear: number;
-  [key: string]: any;
-}
-
-export interface ReviewerArtifact {
-  id: string;
-  name?: string;
-  type?: string;
-  status?: string;
-  updatedAt?: string;
-  [key: string]: any;
-}
-
-export interface ReviewerReturn {
-  id?: string;
-  returnId: string;
-  returnType?: string;
-  jurisdiction?: string;
-  caseId?: string;
-  clientId?: string;
-  clientName?: string;
-  taxYear: number;
-  formType?: string;
-  status?: string;
-  assignedReviewerId?: string;
-  submittedAt?: string;
-  [key: string]: any;
-}
-
+import type { DraftReturnEntity } from '../server/taxguard/persistence.types';
+export interface ReviewScope { tenantId: string; clientId: string; engagementId: string; taxYear: number }
 export interface ReviewerQueueCase {
-  id: string;
-  caseId?: string;
-  clientId?: string;
-  clientName: string;
-  preparerName?: string;
-  scope: ReviewScope;
-  taxYear?: number;
-  activeStage: number;
-  stage?: number;
-  status?: string;
-  reviewStatus?: string;
-  highRisk?: boolean;
-  dueDate?: string;
-  priority?: string;
-  assignedAccountantName?: string;
-  artifacts?: ReviewerArtifact[];
-  [key: string]: any;
+  id: string; scope: ReviewScope; clientName: string; preparerId: string; preparerName: string;
+  activeStage: number; caseStatus: string; reviewStatus: string; priority?: string; dueDate?: string;
+  highRisk: boolean; openExceptions: number; reviewerUid: string; decisionAllowed: boolean;
 }
-
+export interface ReviewerArtifact { id: string; [key: string]: any }
+export type ReviewerReturn = Omit<DraftReturnEntity, 'status'> & { status: string };
 export interface ReviewerSnapshot {
   scope: ReviewScope;
-  case: {
-    activeStage: number;
-    version?: number;
-    revision?: number;
-    [key: string]: any;
-  };
-  decisionsAvailable?: boolean;
-  independentReviewer?: boolean;
-  cases?: ReviewerQueueCase[];
-  returns: ReviewerReturn[];
-  artifacts?: ReviewerArtifact[];
-  summary?: Record<string, any>;
-  generatedAt?: string;
-  [key: string]: any;
+  case: { activeStage: number; revision: number; version?: number; preparerUid: string; reviewerUid: string; openExceptions: number; status?: string };
+  independentReviewer: boolean;
+  decisionsAvailable: boolean;
+  documents: ReviewerArtifact[]; returns: ReviewerReturn[]; workpapers: ReviewerArtifact[];
+  records: ReviewerArtifact[]; reconciliations: ReviewerArtifact[]; exceptions: ReviewerArtifact[];
+  resolutions: ReviewerArtifact[]; aiFindings: ReviewerArtifact[]; history: ReviewerArtifact[];
+  stages: ReviewerArtifact[]; extractedFields: ReviewerArtifact[]; provenance: ReviewerArtifact[];
+}
+export interface ReviewerDecision {
+  version: number; operationId: string; returnId: string; decision: 'APPROVE' | 'RETURN';
+  confirmed: boolean; reason: string; corrections?: string;
 }

@@ -15,7 +15,7 @@ import {
   GOVERNANCE_READ_ROLES,
   requireRoles,
 } from './middleware/auth';
-import { createAuthRouter } from './routes/auth.routes';
+import { createAuthRouter } from './routes/localExperimentalAuth.routes';
 import { createPublicConsultationsRouter } from './routes/publicConsultations.routes';
 import { createAiGovernanceRouter } from './routes/aiGovernance.routes';
 import { createAiWorkforceRouter } from './routes/aiWorkforce.routes';

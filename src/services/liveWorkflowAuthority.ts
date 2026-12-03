@@ -1,93 +1,249 @@
-import { LiveWorkflowApi } from './liveWorkflowApi';
+import {
+  LiveWorkflowApi,
+  LiveWorkflowEligibility,
+  LiveWorkflowState
+} from './liveWorkflowApi';
 
-export interface LiveWorkflowSnapshot {
-  status: 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
-  workflow: any;
-  eligibility: any;
+export type LiveWorkflowAuthorityStatus =
+  | 'idle'
+  | 'loading'
+  | 'ready'
+  | 'error';
+
+export interface LiveWorkflowAuthoritySnapshot {
+  status: LiveWorkflowAuthorityStatus;
+
+  taxYear: number | null;
+
+  workflow: LiveWorkflowState | null;
+
+  eligibility: LiveWorkflowEligibility | null;
+
   error: string | null;
-  taxYear: number;
-  updatedAt: number;
 }
 
-type Listener = (snapshot: LiveWorkflowSnapshot) => void;
+type Listener =
+  (snapshot: LiveWorkflowAuthoritySnapshot) => void;
 
-let snapshot: LiveWorkflowSnapshot = {
+let snapshot: LiveWorkflowAuthoritySnapshot = {
   status: 'idle',
+  taxYear: null,
   workflow: null,
   eligibility: null,
-  error: null,
-  taxYear: 2025,
-  updatedAt: 0,
+  error: null
 };
 
 const listeners = new Set<Listener>();
 
-function emit() {
-  for (const fn of listeners) {
-    try {
-      fn(snapshot);
-    } catch {
-      // ignore listener error
-    }
+function publish(): void {
+  for (const listener of listeners) {
+    listener(snapshot);
   }
 }
 
-export const LiveWorkflowAuthority = {
-  getSnapshot(): LiveWorkflowSnapshot {
+function update(
+  patch: Partial<LiveWorkflowAuthoritySnapshot>
+): void {
+
+  snapshot = {
+    ...snapshot,
+    ...patch
+  };
+
+  publish();
+}
+
+export class LiveWorkflowAuthority {
+
+  static getSnapshot():
+    LiveWorkflowAuthoritySnapshot {
+
     return snapshot;
-  },
-  subscribe(listener: Listener): () => void {
+  }
+
+  static subscribe(
+    listener: Listener
+  ): () => void {
+
     listeners.add(listener);
+
     return () => {
       listeners.delete(listener);
     };
-  },
-  seedFromServerBundle(workflow: any, eligibility: any, taxYear = 2025): void {
-    snapshot = {
-      status: 'ready',
-      workflow,
-      eligibility,
-      error: null,
-      taxYear,
-      updatedAt: Date.now(),
-    };
-    emit();
-  },
-  async hydrate(taxYear = 2025): Promise<LiveWorkflowSnapshot> {
-    snapshot = { ...snapshot, status: 'loading', taxYear, error: null };
-    emit();
-    try {
-      const res = await LiveWorkflowApi.getWorkflowState(taxYear);
-      snapshot = {
+  }
+
+  static seedFromServerBundle(
+    workflow: LiveWorkflowState,
+    eligibility: LiveWorkflowEligibility
+  ): LiveWorkflowAuthoritySnapshot {
+    if (
+      workflow &&
+      eligibility &&
+      workflow.clientId === eligibility.clientId &&
+      workflow.taxYear === eligibility.taxYear &&
+      workflow.revision === eligibility.revision
+    ) {
+      update({
         status: 'ready',
-        workflow: res?.workflow ?? res ?? null,
-        eligibility: res?.eligibility ?? null,
-        error: null,
+        taxYear: workflow.taxYear,
+        workflow,
+        eligibility,
+        error: null
+      });
+    }
+    return snapshot;
+  }
+
+  static async hydrate(
+    taxYear: number
+  ): Promise<LiveWorkflowAuthoritySnapshot> {
+    const hadSeededReadyState =
+      snapshot.status === 'ready' &&
+      snapshot.taxYear === taxYear &&
+      Boolean(snapshot.workflow) &&
+      Boolean(snapshot.eligibility);
+
+    if (!hadSeededReadyState) {
+      update({
+        status: 'loading',
         taxYear,
-        updatedAt: Date.now(),
-      };
-    } catch (err: any) {
-      snapshot = {
-        status: 'unavailable',
+        error: null
+      });
+    }
+
+    try {
+      let workflow: LiveWorkflowState;
+      let eligibility: LiveWorkflowEligibility;
+
+      try {
+        const bundle = await LiveWorkflowApi.getScopedWorkflowBundle(taxYear);
+        workflow = bundle.workflow;
+        eligibility = bundle.eligibility;
+      } catch {
+        const [wf, elig] = await Promise.all([
+          LiveWorkflowApi.getState(taxYear),
+          LiveWorkflowApi.getEligibility(taxYear)
+        ]);
+        workflow = wf;
+        eligibility = elig;
+      }
+
+      if (
+        workflow.clientId !==
+        eligibility.clientId
+      ) {
+        throw new Error(
+          'LIVE workflow identity mismatch.'
+        );
+      }
+
+      if (
+        workflow.taxYear !==
+        eligibility.taxYear
+      ) {
+        throw new Error(
+          'LIVE workflow tax-year mismatch.'
+        );
+      }
+
+      if (
+        workflow.revision !==
+        eligibility.revision
+      ) {
+        /*
+         * Fail closed instead of trusting stale UI state.
+         */
+        throw new Error(
+          'LIVE workflow revision changed. Refresh required.'
+        );
+      }
+
+      update({
+        status: 'ready',
+        taxYear,
+        workflow,
+        eligibility,
+        error: null
+      });
+
+      return snapshot;
+
+    } catch (error) {
+      if (hadSeededReadyState && snapshot.workflow && snapshot.eligibility) {
+        return snapshot;
+      }
+
+      update({
+        status: 'error',
+
         workflow: null,
         eligibility: null,
-        error: err?.message || 'Workflow authority is unavailable.',
-        taxYear,
-        updatedAt: Date.now(),
-      };
+
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unable to hydrate LIVE workflow.'
+      });
+
+      throw error;
     }
-    emit();
-    return snapshot;
-  },
-  clear(): void {
+  }
+
+  static clear(): void {
+
+    /*
+     * Memory-only cleanup.
+     *
+     * No authoritative LIVE workflow state is written
+     * to browser storage.
+     */
+
     snapshot = {
       status: 'idle',
+      taxYear: null,
       workflow: null,
       eligibility: null,
-      error: null,
-      taxYear: 2025,
-      updatedAt: Date.now(),
+      error: null
     };
-    emit();
-  },
-};
+
+    publish();
+  }
+
+  static canEnterStage(
+    stage: 1 | 2 | 3
+  ): boolean {
+
+    if (
+      snapshot.status !== 'ready' ||
+      !snapshot.eligibility
+    ) {
+      return false;
+    }
+
+    if (stage === 1) {
+      return snapshot.eligibility
+        .eligibility.stage1;
+    }
+
+    if (stage === 2) {
+      return snapshot.eligibility
+        .eligibility.stage2;
+    }
+
+    return snapshot.eligibility
+      .eligibility.stage3;
+  }
+
+  static getActiveStage():
+    1 | 2 | 3 | null {
+
+    if (
+      snapshot.status !== 'ready' ||
+      !snapshot.workflow
+    ) {
+      return null;
+    }
+
+    return snapshot.workflow.activeStage;
+  }
+}
