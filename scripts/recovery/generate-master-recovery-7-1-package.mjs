@@ -131,7 +131,9 @@ function main() {
     if (!fs.existsSync(localAbs)) continue;
     const oldFile = hasPr93 && fs.existsSync(prAbs) ? prAbs : '/dev/null';
     const d = safeExec('diff', ['-u', '--label', `a/${rel}`, '--label', `b/${rel}`, oldFile, localAbs]);
-    if (d.output.trim()) patchChunks.push(d.output.trim(), '');
+    if (!d.ok && d.code !== 1) throw new Error(`diff failed for ${rel}: ${d.output}`);
+    // Preserve unified diff context bytes and final newline; never trim patch content.
+    if (d.output.length) patchChunks.push(d.output.endsWith('\n') ? d.output.slice(0, -1) : d.output, '');
   }
   fs.writeFileSync(path.join(OUT_DIR, '01-source-reconciliation-patch.diff'), patchChunks.join('\n'));
 
