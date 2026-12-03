@@ -1256,7 +1256,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // CASE A — Supabase returned a valid session immediately; establish TaxGuard server session & provision Stage 01
       const { redirectPage } = await establishSupabaseServerSession(sbResult.accessToken, {
         navigateIfAuthRoute: true,
-        trackRegistrationStates: true
+        trackRegistrationStates: true,
+        portal: 'client'
       });
 
       return {

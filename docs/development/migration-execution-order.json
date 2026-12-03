@@ -856,6 +856,13 @@
       "dependsOn": [
         "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ]
     }
   ]
 }

@@ -67,7 +67,7 @@ describe('journey B: new client to engagement on durable contracts', () => {
         supportingDocumentsComplete: true, duplicateResolutionComplete: true, consentComplete: true, reviewComplete: true } });
     expect([forged.status, forged.body.code]).toEqual([503, 'DURABLE_ONBOARDING_PROVIDER_REQUIRED']);
     expect((await api(clientToken, 'GET', '/api/auth/me')).body.user.onboardingStatus).toBe('NOT_STARTED');
-    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toMatchObject({ clientId, status: 'DRAFT', revision: 0, consent: null });
+    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toMatchObject({ clientId, status: 'DRAFT', revision: 1, consent: null });
     // Stage 02 is closed on the server, not only in the portal.
     const stageTwo = await api(clientToken, 'GET', '/api/stage-two-three/questionnaire/2025');
     expect([stageTwo.status, stageTwo.body.code]).toEqual([403, 'STAGE_01_NOT_APPROVED']);

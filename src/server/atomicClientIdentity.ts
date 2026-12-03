@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { User } from '../types';
 import type { VerifiedSupabaseUser } from './supabase';
+import { onboardingStoreConfigured } from './taxguard/practice/practiceStoreConfig';
 import { AuthorityError, safeId } from './taxguard/authority.repository';
 
 const unavailable = () => new AuthorityError('CLIENT_IDENTITY_STORE_UNAVAILABLE', 503);
@@ -31,7 +32,8 @@ export async function provisionClientIdentity(client: SupabaseClient, tenantId: 
   const name = verified.displayName?.trim() || email;
   if (!boundedText(name,255)) throw denied();
   let response;
-  try { response = await client.rpc('taxguard_provision_client_identity', { p_tenant: tenantId, p_uid: verified.uid, p_email: email, p_name: name }); }
+  const rpc = onboardingStoreConfigured() ? 'taxguard_register_client_with_onboarding' : 'taxguard_provision_client_identity';
+  try { response = await client.rpc(rpc, { p_tenant: tenantId, p_uid: verified.uid, p_email: email, p_name: name }); }
   catch { throw unavailable(); }
   if (response?.error) {
     if (response.error.code === 'P0001') {

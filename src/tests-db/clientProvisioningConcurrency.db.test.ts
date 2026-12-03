@@ -21,6 +21,30 @@ beforeAll(async () => {
 });
 afterAll(async () => { await db?.stop(); });
 
+describe('atomic registration with Stage 01', () => {
+  it('persists one owned draft under concurrent registration and preserves saved progress on replay', async () => {
+    const uid = 'registered-onboarding';
+    const register = () => pgRpc(db.pool).rpc('taxguard_register_client_with_onboarding', {
+      p_tenant: A, p_uid: uid, p_email: uid + '@example.test', p_name: 'Synthetic Client',
+    });
+    const attempts = await Promise.all(Array.from({ length: 6 }, register));
+    for (const attempt of attempts) expect(attempt.error).toBeNull();
+    const clientId = attempts[0].data.clientId;
+    expect(new Set(attempts.map(attempt => attempt.data.clientId))).toEqual(new Set([clientId]));
+    const draft = () => db.pool.query(
+      'SELECT owner_uid, status, revision, legal_name FROM taxguard_client_onboarding WHERE tenant_id = $1 AND client_id = $2',
+      [A, clientId],
+    );
+    expect((await draft()).rows).toEqual([{ owner_uid: uid, status: 'DRAFT', revision: 1, legal_name: null }]);
+    const saved = await pgRpc(db.pool).rpc('taxguard_onb_save', {
+      p_tenant: A, p_client: clientId, p_actor: uid, p_revision: 1, p_fields: { legalName: 'Synthetic Progress' },
+    });
+    expect(saved.error).toBeNull();
+    expect((await register()).data).toMatchObject({ clientId, resumed: true });
+    expect((await draft()).rows).toEqual([{ owner_uid: uid, status: 'DRAFT', revision: 2, legal_name: 'Synthetic Progress' }]);
+  });
+});
+
 describe('concurrent first-time provisioning', () => {
   it('simultaneous first sign-ins of one identity create exactly one client; replay returns it; no other tenant sees it', async () => {
     const attempts = await Promise.all(Array.from({ length: 8 }, () => provision(A, 'race-same')));

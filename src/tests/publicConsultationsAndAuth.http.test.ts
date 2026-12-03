@@ -47,8 +47,13 @@ describe('TaxGuard AI HTTP Contract, Auth, RBAC & Durable Consultations', () => 
   }, 30000);
 
   afterAll(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-    await db.close();
+    if (server) {
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      });
+    }
+    await db?.close();
   });
 
   it('serves /api/health with database connectivity and strict security headers', async () => {
