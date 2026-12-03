@@ -496,7 +496,11 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       scope: { ...advisory.scope, tax_year: advisory.scope.tax_year - 1 },
     });
     await expect(replay()).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
-    for (const mismatch of [{ job_id: 'unrelated-job' }, { evidence_fingerprint: 'different-evidence-set' }]) {
+    for (const mismatch of [
+      { job_id: 'unrelated-job' },
+      { evidence_fingerprint: 'different-evidence-set' },
+      { evidence_pins: advisory.evidence_pins.slice(1) },
+    ]) {
       lookup.mockResolvedValueOnce({ ...advisory, ...mismatch });
       await expect(replay()).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
     }
