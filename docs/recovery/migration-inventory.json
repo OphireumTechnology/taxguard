@@ -1,0 +1,1948 @@
+{
+  "generatedAt": "2026-12-03T06:30:49.394Z",
+  "count": 108,
+  "rollbackCount": 3,
+  "rlsEnabledMigrations": 44,
+  "totalTablesDeclared": 93,
+  "totalFunctionsDeclared": 618,
+  "migrations": [
+    {
+      "filename": "20261012000000_taxguard_staff_session_assurance.sql",
+      "version": "20261012000000",
+      "sha256": "7c4a077ff30fb90c71e3731dc5e0dd195bc64974fc91c2b1cebf8e9dc3bbde51",
+      "bytes": 1235,
+      "tablesCreated": [],
+      "functionsDefined": [],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012010000_taxguard_staff_invitations.sql",
+      "version": "20261012010000",
+      "sha256": "c482a5719e9481a24ba3c43700cf80a8d6202f6ec1d05dbf2b35ef002f81f3b2",
+      "bytes": 2776,
+      "tablesCreated": [
+        "taxguard_staff_invitations"
+      ],
+      "functionsDefined": [],
+      "rlsPoliciesCount": 1,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012020000_taxguard_staff_acceptance.sql",
+      "version": "20261012020000",
+      "sha256": "0afd83a05fafc498780b8a36bc57a736dce97b2e9da639374c5eeef52c735269",
+      "bytes": 4192,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "taxguard_accept_staff_invitation",
+        "taxguard_approve_staff_activation"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012030000_taxguard_staff_invitation_management.sql",
+      "version": "20261012030000",
+      "sha256": "b25cb872bd890f922d0a262953912aad158f30ccd28abf97f1ba8441a2f9fbc0",
+      "bytes": 4678,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "taxguard_create_staff_invitation",
+        "taxguard_revoke_staff_invitation"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012040000_taxguard_staff_membership_lifecycle.sql",
+      "version": "20261012040000",
+      "sha256": "e12fafb172622d0b2329239a677ade9168d4d0bf63400606b481c38da86b86a6",
+      "bytes": 4885,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "taxguard_change_staff_membership_status"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012050000_taxguard_staff_access_directory.sql",
+      "version": "20261012050000",
+      "sha256": "5c70a7997162086f2e2818e66308377f09e50f5dece09cc50a67c1ca613862f2",
+      "bytes": 5869,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_list_staff_members",
+        "public.taxguard_list_staff_invitations"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012060000_taxguard_atomic_client_identity.sql",
+      "version": "20261012060000",
+      "sha256": "6fc3f9f7f94faaf0edbcac38e1630499e1dbc2a323b9e536e6f3580a41847363",
+      "bytes": 18292,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_provision_client_identity",
+        "taxguard_create_staff_invitation",
+        "taxguard_accept_staff_invitation"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012070000_taxguard_client_intake_drafts.sql",
+      "version": "20261012070000",
+      "sha256": "82996fd5ce158d4fd72422c929851014fb6f35c456eaa25358a5b53d6ae5dc3c",
+      "bytes": 15008,
+      "tablesCreated": [
+        "public.taxguard_client_intake_drafts",
+        "public.taxguard_client_intake_requests"
+      ],
+      "functionsDefined": [
+        "public.taxguard_client_intake_operation",
+        "public.taxguard_save_client_intake",
+        "public.taxguard_submit_client_intake",
+        "public.taxguard_get_client_intake"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012080000_taxguard_session_transactions.sql",
+      "version": "20261012080000",
+      "sha256": "9ccf1da2022e6b4ae82b1be846dd5edd2049c5b321ba924aa77e4d5a7ea35f05",
+      "bytes": 6915,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_create_session",
+        "public.taxguard_revoke_session"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012090000_taxguard_client_profile_updates.sql",
+      "version": "20261012090000",
+      "sha256": "17748ef32286e0a0a28e2092b08c6c6de2c88072eb1dc6947a09ab5700916d93",
+      "bytes": 6937,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_update_client_profile"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012100000_taxguard_mfa_recovery_requests.sql",
+      "version": "20261012100000",
+      "sha256": "caeab54c0d1452f01c59691012038526ef187994ec4f0088d349016721195086",
+      "bytes": 15907,
+      "tablesCreated": [
+        "public.taxguard_mfa_recovery_requests",
+        "public.taxguard_mfa_reset_jobs"
+      ],
+      "functionsDefined": [
+        "public.taxguard_request_mfa_recovery",
+        "public.taxguard_approve_mfa_recovery"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012110000_taxguard_mfa_recovery_directory.sql",
+      "version": "20261012110000",
+      "sha256": "05f0a62ef975a91f45745cb096512c126dfc32721b51eba4b71978abec7c94bc",
+      "bytes": 5806,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_list_mfa_recoveries"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012230000_taxguard_session_management.sql",
+      "version": "20261012230000",
+      "sha256": "5669368336e07a8b0aed420a69429d2aff1f084fdceb3ff46917aa58d5d84f29",
+      "bytes": 12142,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_session_actor",
+        "public.taxguard_list_own_sessions",
+        "public.taxguard_revoke_own_session",
+        "public.taxguard_revoke_other_own_sessions",
+        "public.taxguard_list_own_security_events",
+        "public.taxguard_admin_revoke_member_sessions"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012240000_taxguard_durable_ledger.sql",
+      "version": "20261012240000",
+      "sha256": "31cf9259ac5980e27bc780d268af1271a0f2a9e60197847753161a18741e5030",
+      "bytes": 68050,
+      "tablesCreated": [
+        "public.taxguard_ledger_counters",
+        "public.taxguard_ledger_accounts",
+        "public.taxguard_ledger_periods",
+        "public.taxguard_ledger_entries",
+        "public.taxguard_ledger_lines",
+        "public.taxguard_ledger_bank_transactions",
+        "public.taxguard_ledger_reconciliations",
+        "public.taxguard_ledger_reconciliation_items"
+      ],
+      "functionsDefined": [
+        "public.taxguard_ledger_assert_balanced",
+        "public.taxguard_ledger_lines_immutable",
+        "public.taxguard_ledger_assert_period_open",
+        "public.taxguard_ledger_entries_guard",
+        "public.taxguard_ledger_periods_guard",
+        "public.taxguard_ledger_reconciliation_guard",
+        "public.taxguard_ledger_actor",
+        "public.taxguard_ledger_is_reviewer",
+        "public.taxguard_ledger_audit",
+        "public.taxguard_ledger_cents",
+        "public.taxguard_ledger_entry_json",
+        "public.taxguard_ledger_insert_entry",
+        "public.taxguard_ledger_create_accounts",
+        "public.taxguard_ledger_set_account_active",
+        "public.taxguard_ledger_open_period",
+        "public.taxguard_ledger_close_period",
+        "public.taxguard_ledger_reopen_period",
+        "public.taxguard_ledger_post_entry",
+        "public.taxguard_ledger_review_entry",
+        "public.taxguard_ledger_reverse_entry",
+        "public.taxguard_ledger_ingest_transactions",
+        "public.taxguard_ledger_categorize_transaction",
+        "public.taxguard_ledger_start_reconciliation",
+        "public.taxguard_ledger_set_cleared",
+        "public.taxguard_ledger_reconciliation_json",
+        "public.taxguard_ledger_finalize_reconciliation",
+        "public.taxguard_ledger_read",
+        "public.taxguard_ledger_trial_balance",
+        "public.taxguard_ledger_history"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012250000_taxguard_practice_management.sql",
+      "version": "20261012250000",
+      "sha256": "5e2cb940cfc8dcd3cb6f57132b3513ce449b376f36233020b43fea3b6e448ddd",
+      "bytes": 43402,
+      "tablesCreated": [
+        "public.taxguard_engagement_notes"
+      ],
+      "functionsDefined": [
+        "public.taxguard_practice_notes_append_only",
+        "public.taxguard_practice_is_manager",
+        "public.taxguard_practice_actor",
+        "public.taxguard_practice_can_see",
+        "public.taxguard_practice_client_access",
+        "public.taxguard_practice_audit",
+        "public.taxguard_practice_text",
+        "public.taxguard_practice_list_clients",
+        "public.taxguard_practice_client_detail",
+        "public.taxguard_practice_set_client_status",
+        "public.taxguard_practice_set_client_type",
+        "public.taxguard_practice_create_engagement",
+        "public.taxguard_practice_set_engagement_status",
+        "public.taxguard_practice_add_tax_year",
+        "public.taxguard_practice_assign",
+        "public.taxguard_practice_unassign",
+        "public.taxguard_practice_add_note",
+        "public.taxguard_practice_create_task",
+        "public.taxguard_practice_set_task_status",
+        "public.taxguard_practice_add_deadline",
+        "public.taxguard_practice_resolve_deadline"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012260000_taxguard_case_workflow.sql",
+      "version": "20261012260000",
+      "sha256": "507aa879c96ee9b049afe9a4bc31ee6fa53a4e1a7d92118e4c9ad47fda711c74",
+      "bytes": 32355,
+      "tablesCreated": [
+        "public.taxguard_case_stage_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_case_events_append_only",
+        "public.taxguard_case_stage_policy",
+        "public.taxguard_case_actor",
+        "public.taxguard_case_audit",
+        "public.taxguard_case_system_checks",
+        "public.taxguard_case_evidence_checks",
+        "public.taxguard_case_create",
+        "public.taxguard_case_advance",
+        "public.taxguard_case_return",
+        "public.taxguard_case_set_hold",
+        "public.taxguard_case_detail",
+        "public.taxguard_case_add_note",
+        "public.taxguard_case_queue",
+        "public.taxguard_case_status_report"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012270000_taxguard_document_vault.sql",
+      "version": "20261012270000",
+      "sha256": "ea14fb2d5840356a865c41840b0ecbbc85b5565825a165dacc541458426d4a98",
+      "bytes": 28770,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_doc_actor",
+        "public.taxguard_doc_audit",
+        "public.taxguard_doc_json",
+        "public.taxguard_doc_begin_upload",
+        "public.taxguard_doc_complete_upload",
+        "public.taxguard_doc_record_scan",
+        "public.taxguard_doc_review",
+        "public.taxguard_doc_authorize_download",
+        "public.taxguard_doc_propose_extraction",
+        "public.taxguard_doc_verify_extraction",
+        "public.taxguard_doc_list",
+        "public.taxguard_doc_detail",
+        "public.taxguard_doc_upload_targets",
+        "public.taxguard_doc_review_queue"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012280000_taxguard_billing.sql",
+      "version": "20261012280000",
+      "sha256": "f374f756a4a49915f9f6c49ede3d3294cc0a18ce10610b577c034074a14c8f6f",
+      "bytes": 34598,
+      "tablesCreated": [
+        "public.taxguard_invoice_counters",
+        "public.taxguard_service_price_history",
+        "public.taxguard_invoice_credits"
+      ],
+      "functionsDefined": [
+        "public.taxguard_bill_append_only",
+        "public.taxguard_bill_text",
+        "public.taxguard_bill_money",
+        "public.taxguard_bill_actor",
+        "public.taxguard_bill_audit",
+        "public.taxguard_bill_recompute",
+        "public.taxguard_bill_invoice_json",
+        "public.taxguard_bill_load",
+        "public.taxguard_bill_upsert_service",
+        "public.taxguard_bill_create_invoice",
+        "public.taxguard_bill_add_line",
+        "public.taxguard_bill_remove_line",
+        "public.taxguard_bill_transition",
+        "public.taxguard_bill_record_payment",
+        "public.taxguard_bill_refund",
+        "public.taxguard_bill_request_credit",
+        "public.taxguard_bill_decide_credit",
+        "public.taxguard_bill_list",
+        "public.taxguard_bill_catalog",
+        "public.taxguard_bill_ar_aging"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012290000_taxguard_book_to_tax.sql",
+      "version": "20261012290000",
+      "sha256": "d46af054b3fc43da28ab7d63777ac2cd7b9768e0cbdd53d1f8fa1644e931be34",
+      "bytes": 33340,
+      "tablesCreated": [
+        "public.taxguard_b2t_categories",
+        "public.taxguard_b2t_mapping_sets",
+        "public.taxguard_b2t_mappings",
+        "public.taxguard_b2t_adjustments",
+        "public.taxguard_b2t_workpapers"
+      ],
+      "functionsDefined": [
+        "public.taxguard_b2t_mappings_guard",
+        "public.taxguard_b2t_workpaper_guard",
+        "public.taxguard_b2t_audit",
+        "public.taxguard_b2t_family",
+        "public.taxguard_b2t_set_json",
+        "public.taxguard_b2t_upsert_category",
+        "public.taxguard_b2t_categories_list",
+        "public.taxguard_b2t_open_set",
+        "public.taxguard_b2t_set_mapping",
+        "public.taxguard_b2t_review_set",
+        "public.taxguard_b2t_prepare_adjustment",
+        "public.taxguard_b2t_review_adjustment",
+        "public.taxguard_b2t_generate_workpaper",
+        "public.taxguard_b2t_review_workpaper",
+        "public.taxguard_b2t_overview"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012300000_taxguard_bookkeeper_workqueue.sql",
+      "version": "20261012300000",
+      "sha256": "616596e3f0f3a31727a92c20f36e48cc9cac2748699a86148a648eae3943371e",
+      "bytes": 4431,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_work_queue"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012310000_taxguard_document_requests.sql",
+      "version": "20261012310000",
+      "sha256": "8048e088de31b4e86d1b8cfce94935efedb9ea86bd498f2930107ff09f7ba088",
+      "bytes": 39806,
+      "tablesCreated": [
+        "public.taxguard_docreq_templates",
+        "public.taxguard_doc_requests",
+        "public.taxguard_doc_request_links",
+        "public.taxguard_client_notifications"
+      ],
+      "functionsDefined": [
+        "public.taxguard_docreq_links_append_only",
+        "public.taxguard_client_notifications_guard",
+        "public.taxguard_docreq_audit",
+        "public.taxguard_docreq_notify",
+        "public.taxguard_docreq_json",
+        "public.taxguard_docreq_refresh",
+        "public.taxguard_docreq_document_changed",
+        "public.taxguard_docreq_insert",
+        "public.taxguard_docreq_staff",
+        "public.taxguard_docreq_create",
+        "public.taxguard_docreq_template_upsert",
+        "public.taxguard_docreq_template_list",
+        "public.taxguard_docreq_apply_template",
+        "public.taxguard_docreq_list",
+        "public.taxguard_docreq_link",
+        "public.taxguard_docreq_resolve",
+        "public.taxguard_docreq_remind",
+        "public.taxguard_docreq_missing",
+        "public.taxguard_docreq_review_queue",
+        "public.taxguard_client_notifications_list",
+        "public.taxguard_client_notification_mark_read",
+        "public.taxguard_case_evidence_checks"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012320000_taxguard_role_dashboards.sql",
+      "version": "20261012320000",
+      "sha256": "1c99c8005aaade7be0db994cdb5522baaae2e934cac670a8aa3a049a1457f3bc",
+      "bytes": 11833,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_dash_my_work",
+        "public.taxguard_dash_practice_summary"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012330000_taxguard_tax_engine_foundation.sql",
+      "version": "20261012330000",
+      "sha256": "2dc0fe8dd4caffd0dfe1c4a882bc4bdcbce699b086c7a2cbe0c6b599e4c8f60c",
+      "bytes": 28923,
+      "tablesCreated": [
+        "public.taxguard_tax_sources",
+        "public.taxguard_tax_rule_sets",
+        "public.taxguard_tax_calc_runs"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_rule_sets_guard",
+        "public.taxguard_tax_calc_runs_guard",
+        "public.taxguard_tax_audit",
+        "public.taxguard_tax_actor",
+        "public.taxguard_tax_rule_set_json",
+        "public.taxguard_tax_unverified_sources",
+        "public.taxguard_tax_source_register",
+        "public.taxguard_tax_source_verify",
+        "public.taxguard_tax_source_list",
+        "public.taxguard_tax_rule_set_draft",
+        "public.taxguard_tax_rule_set_transition",
+        "public.taxguard_tax_rule_set_get",
+        "public.taxguard_tax_rule_set_list",
+        "public.taxguard_tax_run_record",
+        "public.taxguard_tax_run_review",
+        "public.taxguard_tax_run_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012340000_taxguard_mfa_recovery_completion.sql",
+      "version": "20261012340000",
+      "sha256": "590e0a88aeb2b6b8a98810c2d13d2ea0411ac2c654f31d2dbd1a19313eabf99e",
+      "bytes": 48190,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_privileged_max_age_seconds",
+        "public.taxguard_privileged_session",
+        "public.taxguard_mfa_job_claim",
+        "public.taxguard_mfa_job_report",
+        "public.taxguard_mfa_job_for_target",
+        "public.taxguard_mfa_job_enrollment_proof",
+        "public.taxguard_complete_mfa_recovery",
+        "public.taxguard_cancel_mfa_recovery",
+        "public.taxguard_retry_mfa_reset_job",
+        "public.taxguard_request_mfa_recovery",
+        "public.taxguard_approve_mfa_recovery",
+        "public.taxguard_list_mfa_recoveries"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012350000_taxguard_staff_access_hardening.sql",
+      "version": "20261012350000",
+      "sha256": "e29548e6080c23d20686731373d169447e006853bf886b9227d6a6c204530be9",
+      "bytes": 17749,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "taxguard_change_staff_membership_status",
+        "taxguard_approve_staff_activation",
+        "taxguard_accept_staff_invitation",
+        "taxguard_create_staff_invitation",
+        "taxguard_revoke_staff_invitation"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012360000_taxguard_tax_rule_verification_cases.sql",
+      "version": "20261012360000",
+      "sha256": "66d094bf951c57ba1ab22b15011660ebc3975038eac825a7234ae4d3587ce310",
+      "bytes": 16889,
+      "tablesCreated": [
+        "public.taxguard_tax_rule_set_tests",
+        "public.taxguard_tax_rule_set_test_runs"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_rule_tests_guard",
+        "public.taxguard_tax_rule_test_runs_guard",
+        "public.taxguard_tax_rule_tests_hash",
+        "public.taxguard_tax_require_passing_tests",
+        "public.taxguard_tax_rule_test_add",
+        "public.taxguard_tax_rule_test_remove",
+        "public.taxguard_tax_rule_test_list",
+        "public.taxguard_tax_rule_test_run_record",
+        "public.taxguard_tax_rule_set_transition"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261012370000_taxguard_mfa_recovery_history.sql",
+      "version": "20261012370000",
+      "sha256": "192c371b3115f1d688ac648a621fac8f0273801ed77bc1888bd733d33f38f508",
+      "bytes": 6097,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_staff_admin_session",
+        "public.taxguard_mfa_recovery_history",
+        "public.taxguard_mfa_recovery_step"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261012380000_taxguard_tax_rule_coverage.sql",
+      "version": "20261012380000",
+      "sha256": "67fb1a439834f14e511ce0d5d6a770fe2e1a3a2c0e6395841a389d67e40d0104",
+      "bytes": 5288,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_tax_rule_coverage",
+        "public.taxguard_tax_require_passing_tests",
+        "public.taxguard_tax_rule_coverage_get"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261013390000_taxguard_client_messaging.sql",
+      "version": "20261013390000",
+      "sha256": "4a25205d45b272e4f10d4b06c320d9cf0cedda1c9da2709c1a4dab0e077eadeb",
+      "bytes": 22551,
+      "tablesCreated": [
+        "public.taxguard_comm_reads"
+      ],
+      "functionsDefined": [
+        "public.taxguard_comm_message_guard",
+        "public.taxguard_comm_thread_guard",
+        "public.taxguard_comm_audit",
+        "public.taxguard_comm_body",
+        "public.taxguard_comm_visibility",
+        "public.taxguard_comm_message_json",
+        "public.taxguard_comm_thread_json",
+        "public.taxguard_comm_insert",
+        "public.taxguard_comm_thread_for",
+        "public.taxguard_comm_thread_create",
+        "public.taxguard_comm_post",
+        "public.taxguard_comm_threads",
+        "public.taxguard_comm_messages",
+        "public.taxguard_comm_mark_read",
+        "public.taxguard_comm_set_status",
+        "public.taxguard_comm_staff_inbox"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261014400000_taxguard_appointments.sql",
+      "version": "20261014400000",
+      "sha256": "f83c63d714704af3c4eed2efac8048f5d28100a848ee116d0fa270ec041cceae",
+      "bytes": 30933,
+      "tablesCreated": [
+        "public.taxguard_appointments",
+        "public.taxguard_appointment_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_apt_events_append_only",
+        "public.taxguard_apt_guard",
+        "public.taxguard_apt_fail",
+        "public.taxguard_apt_key",
+        "public.taxguard_apt_staff",
+        "public.taxguard_apt_json",
+        "public.taxguard_apt_event",
+        "public.taxguard_apt_window",
+        "public.taxguard_apt_check_conflicts",
+        "public.taxguard_apt_check_staff",
+        "public.taxguard_apt_text",
+        "public.taxguard_apt_locked",
+        "public.taxguard_apt_replayed",
+        "public.taxguard_apt_create",
+        "public.taxguard_apt_get",
+        "public.taxguard_apt_list_client",
+        "public.taxguard_apt_schedule",
+        "public.taxguard_apt_update",
+        "public.taxguard_apt_reschedule",
+        "public.taxguard_apt_transition"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261014410000_taxguard_audit_center.sql",
+      "version": "20261014410000",
+      "sha256": "8cf40f767b71840957632cb0ae570f19d07e520061e3afe75c8f4a019fdb5ba1",
+      "bytes": 8873,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_audit_center_admin",
+        "public.taxguard_audit_center_redact",
+        "public.taxguard_audit_center_row",
+        "public.taxguard_audit_center_list",
+        "public.taxguard_audit_center_event",
+        "public.taxguard_audit_center_categories"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261014420000_taxguard_legal_coordination.sql",
+      "version": "20261014420000",
+      "sha256": "f77b9ce1cbf2dc2fa6849b95af96ab1a81d59aad900175f277b6cd6f147dc09d",
+      "bytes": 24797,
+      "tablesCreated": [
+        "public.taxguard_legal_matters",
+        "public.taxguard_legal_matter_documents",
+        "public.taxguard_legal_matter_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_legal_append_only",
+        "public.taxguard_legal_guard",
+        "public.taxguard_legal_fail",
+        "public.taxguard_legal_text",
+        "public.taxguard_legal_json",
+        "public.taxguard_legal_event",
+        "public.taxguard_legal_key",
+        "public.taxguard_legal_staff_actor",
+        "public.taxguard_legal_locked",
+        "public.taxguard_legal_replayed",
+        "public.taxguard_legal_create",
+        "public.taxguard_legal_list",
+        "public.taxguard_legal_update",
+        "public.taxguard_legal_transition",
+        "public.taxguard_legal_link_document"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261014430000_taxguard_consultation_requests.sql",
+      "version": "20261014430000",
+      "sha256": "a1d44eeec7b12098b9209f507c90a77879e5c6f5b2b7833e3df3c6ec9af572a0",
+      "bytes": 20676,
+      "tablesCreated": [
+        "public.taxguard_consultation_requests",
+        "public.taxguard_consultation_request_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_consult_events_append_only",
+        "public.taxguard_consult_guard",
+        "public.taxguard_consult_fail",
+        "public.taxguard_consult_reviewer",
+        "public.taxguard_consult_event",
+        "public.taxguard_consult_json",
+        "public.taxguard_consult_submit",
+        "public.taxguard_consult_list",
+        "public.taxguard_consult_decide",
+        "public.taxguard_consult_convert"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261014440000_taxguard_client_portal_reads.sql",
+      "version": "20261014440000",
+      "sha256": "55a0546a2f404234c80e2d32f58bf0a46622445fe92bf0ba5dd6fdf8aca786e8",
+      "bytes": 5267,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_portal_engagements",
+        "public.taxguard_legal_json"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261014450000_taxguard_reassignment_requests.sql",
+      "version": "20261014450000",
+      "sha256": "375e06c14ab55f59c65cf5581514c2a07dae868bee2ba258799dd013e01e1601",
+      "bytes": 12876,
+      "tablesCreated": [
+        "public.taxguard_reassignment_requests",
+        "public.taxguard_reassignment_request_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_rar_append_only",
+        "public.taxguard_rar_guard",
+        "public.taxguard_rar_fail",
+        "public.taxguard_rar_json",
+        "public.taxguard_rar_event",
+        "public.taxguard_rar_create",
+        "public.taxguard_rar_list_client",
+        "public.taxguard_rar_queue",
+        "public.taxguard_rar_review"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261014460000_taxguard_audit_security_view.sql",
+      "version": "20261014460000",
+      "sha256": "03764d6e417a9da28b4218a6b94a8fd64afbb6b6138e95e68d7715d60c713b93",
+      "bytes": 4423,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_audit_center_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261014470000_taxguard_billing_client_projection.sql",
+      "version": "20261014470000",
+      "sha256": "fd9dc9e6372c5bbfb6cee648f84881993af987f6b4b99bcf1b96a495856ff5e9",
+      "bytes": 8415,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_client_invoice_json",
+        "public.taxguard_bill_view",
+        "public.taxguard_bill_list",
+        "public.taxguard_bill_record_payment"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261014480000_taxguard_security_events.sql",
+      "version": "20261014480000",
+      "sha256": "a712964ecd311b10b8f43569bad65289a8ae7a841e611682171f394a38825209",
+      "bytes": 10246,
+      "tablesCreated": [
+        "public.taxguard_security_event_windows"
+      ],
+      "functionsDefined": [
+        "public.taxguard_security_event_detail",
+        "public.taxguard_security_event_record",
+        "public.taxguard_security_event_summary",
+        "public.taxguard_audit_center_redact"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261014490000_taxguard_data_api_lockdown.sql",
+      "version": "20261014490000",
+      "sha256": "10e2144dfb7a56e1b4bae28a5d755a5f9f9472ad0da91b78a9b304b4bc932290",
+      "bytes": 4863,
+      "tablesCreated": [],
+      "functionsDefined": [],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261014500000_taxguard_document_scan_requests.sql",
+      "version": "20261014500000",
+      "sha256": "ccf679c42fefbfdb3d91a6b3275e689227cc4a7121d1ebd768c6054fccb0cfa3",
+      "bytes": 8833,
+      "tablesCreated": [
+        "public.taxguard_doc_scan_requests"
+      ],
+      "functionsDefined": [
+        "public.taxguard_doc_scan_request",
+        "public.taxguard_doc_scan_complete",
+        "public.taxguard_doc_scan_backlog"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261015000000_taxguard_security_event_outbox.sql",
+      "version": "20261015000000",
+      "sha256": "5dae223342815e934bf6c1a3fd1947e2f297518e0bfec867fc8d763ee8b63394",
+      "bytes": 8924,
+      "tablesCreated": [
+        "public.taxguard_security_outbox"
+      ],
+      "functionsDefined": [
+        "public.taxguard_security_enqueue",
+        "public.taxguard_security_dispatch",
+        "public.taxguard_security_outbox_metrics",
+        "public.taxguard_security_outbox_guard"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261015010000_taxguard_billing_pages.sql",
+      "version": "20261015010000",
+      "sha256": "476ac22518ac6ba8b537ca926cbccec9b3a5e0090b244b98a42e9381b0cde978",
+      "bytes": 3050,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_page",
+        "public.taxguard_bill_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261015020000_taxguard_collection_questionnaires.sql",
+      "version": "20261015020000",
+      "sha256": "18f22efe61db9dc99150ece54f9c066b9d175bd13a6c2fbbf4cd78ce17a476e2",
+      "bytes": 15432,
+      "tablesCreated": [
+        "public.taxguard_collection_questionnaires",
+        "public.taxguard_collection_history",
+        "public.taxguard_collection_waiver_claims"
+      ],
+      "functionsDefined": [
+        "public.taxguard_collection_scope",
+        "public.taxguard_collection_get",
+        "public.taxguard_collection_save",
+        "public.taxguard_collection_claim",
+        "public.taxguard_collection_history_guard"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261015030000_taxguard_collection_requests.sql",
+      "version": "20261015030000",
+      "sha256": "d62bda3e7b8ca5e9eb6f0189453eccb0dca42c9fd0a94cf6e76f8911b36d2984",
+      "bytes": 8747,
+      "tablesCreated": [
+        "public.taxguard_collection_replies"
+      ],
+      "functionsDefined": [
+        "public.taxguard_collection_request_json",
+        "public.taxguard_collection_request_operation"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261015030851_taxguard_document_client_confidentiality.sql",
+      "version": "20261015030851",
+      "sha256": "6a3b838d8b075cafa072399779ecbeed6789ef4013f26fab51525e01b946c36d",
+      "bytes": 6348,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_doc_client_json",
+        "public.taxguard_doc_list",
+        "public.taxguard_doc_detail",
+        "public.taxguard_doc_review_with_reason"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261015040000_taxguard_mfa_lifecycle_canonical.sql",
+      "version": "20261015040000",
+      "sha256": "f049d6fa3f04dc4d00a484fe6ce193e036fddedcbd5e66017bbf30a7ba9cf4b8",
+      "bytes": 2037,
+      "tablesCreated": [],
+      "functionsDefined": [],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261015050000_taxguard_document_scan_jobs.sql",
+      "version": "20261015050000",
+      "sha256": "3adc1a2b663c26c15ac8eac96685bb82c6ca721895f3d91b794321025fb20eb7",
+      "bytes": 5543,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_doc_scan_envelope_guard",
+        "public.taxguard_doc_scan_complete"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261015060000_taxguard_audit_custody_overlay.sql",
+      "version": "20261015060000",
+      "sha256": "861fb4254bbb0f30b9bd00044ea6023c30a00279caf8d1377b507d2362fac46c",
+      "bytes": 6580,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_doc_detail",
+        "public.taxguard_security_record",
+        "public.taxguard_security_immutable"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261015070000_taxguard_billing_access_overlay.sql",
+      "version": "20261015070000",
+      "sha256": "b01be3c7a49f6e55f7a98c0d5ea9ea10a592487caf3d3ee8d1cb2888aed1e8a8",
+      "bytes": 4987,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_record_payment",
+        "public.taxguard_bill_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261016000000_taxguard_portal_case_stages.sql",
+      "version": "20261016000000",
+      "sha256": "6978fcb35b55de43fea9f89b183c76ff3add8ce94abd76f72b149f3e796efbd8",
+      "bytes": 6257,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_portal_case_stages"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261016010000_taxguard_portal_consultations.sql",
+      "version": "20261016010000",
+      "sha256": "1a662df6d1fdba046dd513eb119770dea44d6c706d7b3569adeffdda709de8a5",
+      "bytes": 3951,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_portal_consultations"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261016020000_taxguard_staff_onboarding_status.sql",
+      "version": "20261016020000",
+      "sha256": "53b6d07f9497ac6e0e2813b42bccbbf4cd97aadad314849362f029699f282007",
+      "bytes": 3338,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_staff_onboarding_status"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261016030000_taxguard_appointment_rooms.sql",
+      "version": "20261016030000",
+      "sha256": "69809d805f04def2ba177842e579f7d937f91ef0337b4df29ebb9bb8bea395ec",
+      "bytes": 9736,
+      "tablesCreated": [
+        "public.taxguard_appointment_room_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_room_events_append_only",
+        "public.taxguard_room_participant",
+        "public.taxguard_room_state",
+        "public.taxguard_apt_room",
+        "public.taxguard_apt_room_event"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261016040000_taxguard_notification_preferences.sql",
+      "version": "20261016040000",
+      "sha256": "38bd830bd3e69f684532d29d7f82bc4919221e64645d1ec46051b882b7830699",
+      "bytes": 9531,
+      "tablesCreated": [
+        "public.taxguard_client_notification_prefs"
+      ],
+      "functionsDefined": [
+        "public.taxguard_reminders_enabled",
+        "public.taxguard_notification_prefs",
+        "public.taxguard_notification_pref_set",
+        "public.taxguard_client_notifications_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261016050000_taxguard_contact_intake.sql",
+      "version": "20261016050000",
+      "sha256": "ac43fa7caf02e29034cf27ee7bfba9094abc00279700372a0591afe6172b12bd",
+      "bytes": 9864,
+      "tablesCreated": [
+        "public.taxguard_contact_intake_policies",
+        "public.taxguard_contact_messages"
+      ],
+      "functionsDefined": [
+        "public.taxguard_contact_submit",
+        "public.taxguard_contact_list",
+        "public.taxguard_contact_purge_expired"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261017000000_taxguard_membership_session_proof.sql",
+      "version": "20261017000000",
+      "sha256": "5ec6dd644c6a35f96795855431e8a88ab9097360b093a423f998d3df27ebe868",
+      "bytes": 4655,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_create_staff_invitation_proven",
+        "public.taxguard_revoke_staff_invitation_proven",
+        "public.taxguard_approve_staff_activation_proven",
+        "public.taxguard_change_staff_membership_status_proven"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018000000_taxguard_case_validate_replacement_evidence.sql",
+      "version": "20261018000000",
+      "sha256": "70cae21a66ee77bab855b9ae8d4c60b985f70f4785c267d875a4b9f6d7207776",
+      "bytes": 3141,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_case_evidence_checks"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018010000_taxguard_billing_refund_records.sql",
+      "version": "20261018010000",
+      "sha256": "1ab7f87708517728447be53daf6bcfe373704d63d86b70f20eea74deef6ff4ee",
+      "bytes": 6321,
+      "tablesCreated": [
+        "public.taxguard_invoice_refunds"
+      ],
+      "functionsDefined": [
+        "public.taxguard_invoice_refunds_immutable",
+        "public.taxguard_bill_refund_keyed"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261018020000_taxguard_client_id_sequence_initialize.sql",
+      "version": "20261018020000",
+      "sha256": "13501313f224d840f8204357d47ff5a5a6ece78b27a02ad2dd48b334e7a551cd",
+      "bytes": 2044,
+      "tablesCreated": [],
+      "functionsDefined": [],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018030000_taxguard_client_onboarding.sql",
+      "version": "20261018030000",
+      "sha256": "03929e4ebdfa7240b67043eb0478d0678bd5339bf7c3fcc8423314d4351a9347",
+      "bytes": 29987,
+      "tablesCreated": [
+        "public.taxguard_onb_consent_versions",
+        "public.taxguard_client_onboarding"
+      ],
+      "functionsDefined": [
+        "public.taxguard_onb_client_owner",
+        "public.taxguard_onb_duplicates",
+        "public.taxguard_onb_identity_verified",
+        "public.taxguard_onb_current_consent",
+        "public.taxguard_onb_requirements",
+        "public.taxguard_onb_view",
+        "public.taxguard_onb_blank",
+        "public.taxguard_onb_get",
+        "public.taxguard_onb_text",
+        "public.taxguard_onb_save",
+        "public.taxguard_onb_submit",
+        "public.taxguard_onb_decide",
+        "public.taxguard_onb_queue",
+        "public.taxguard_onb_client_ready",
+        "public.taxguard_case_system_checks"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261018040000_taxguard_billing_transition_audit.sql",
+      "version": "20261018040000",
+      "sha256": "6ae0c34b36a2efe17fed537b8026a1693cbf94a2251a1ce2cbc48d70a9ae0a84",
+      "bytes": 5034,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_transition"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018050000_taxguard_case_workpaper_evidence.sql",
+      "version": "20261018050000",
+      "sha256": "4f7259155265d9e08558ef7d01e2aafccdfb63edd3d6a420bd2c31eb7265ffdf",
+      "bytes": 3869,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_case_evidence_checks"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018060000_taxguard_engagement_scoped_access.sql",
+      "version": "20261018060000",
+      "sha256": "eaf770b74db8d57304995185127e8938048e5566a58242d8255b4395691d5132",
+      "bytes": 21551,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_staff_scope",
+        "public.taxguard_doc_list",
+        "public.taxguard_doc_detail",
+        "public.taxguard_doc_authorize_download",
+        "public.taxguard_doc_review",
+        "public.taxguard_doc_review_queue",
+        "public.taxguard_doc_upload_targets",
+        "public.taxguard_doc_begin_upload",
+        "public.taxguard_doc_verify_extraction",
+        "public.taxguard_collection_scope"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018070000_taxguard_ledger_year_scope.sql",
+      "version": "20261018070000",
+      "sha256": "79b95bbe709418a6228c3e591fcc70067a2ff481f3ad9cda86048368457d36c3",
+      "bytes": 53042,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_year_scope",
+        "public.taxguard_ledger_year_guard",
+        "public.taxguard_ledger_event_year",
+        "public.taxguard_ledger_year_insert_guard",
+        "public.taxguard_ledger_read",
+        "public.taxguard_ledger_trial_balance",
+        "public.taxguard_ledger_work_queue",
+        "public.taxguard_ledger_open_period",
+        "public.taxguard_ledger_close_period",
+        "public.taxguard_ledger_reopen_period",
+        "public.taxguard_ledger_review_entry",
+        "public.taxguard_ledger_categorize_transaction",
+        "public.taxguard_ledger_start_reconciliation",
+        "public.taxguard_ledger_set_cleared",
+        "public.taxguard_ledger_finalize_reconciliation",
+        "public.taxguard_ledger_history",
+        "public.taxguard_b2t_open_set",
+        "public.taxguard_b2t_overview",
+        "public.taxguard_b2t_generate_workpaper",
+        "public.taxguard_b2t_set_mapping",
+        "public.taxguard_b2t_review_set",
+        "public.taxguard_b2t_review_adjustment",
+        "public.taxguard_b2t_review_workpaper"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018080000_taxguard_document_request_scope.sql",
+      "version": "20261018080000",
+      "sha256": "90c0d56bd08da7e2f0563d8cee8a673506a6ae810026a50c89692c04629590f3",
+      "bytes": 20011,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_docreq_insert",
+        "public.taxguard_docreq_list",
+        "public.taxguard_docreq_link",
+        "public.taxguard_docreq_resolve",
+        "public.taxguard_docreq_remind",
+        "public.taxguard_docreq_missing",
+        "public.taxguard_docreq_review_queue",
+        "public.taxguard_docreq_json"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018090000_taxguard_case_assignment_liveness.sql",
+      "version": "20261018090000",
+      "sha256": "a089345f7d80254a3b05f8da7205c74f973ae4d02e716f30c99be1ad558534fc",
+      "bytes": 19925,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_case_slot_live",
+        "public.taxguard_case_actor",
+        "public.taxguard_case_queue",
+        "public.taxguard_case_status_report",
+        "public.taxguard_dash_my_work",
+        "public.taxguard_tax_run_list",
+        "public.taxguard_tax_run_record",
+        "public.taxguard_tax_run_review"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018100000_taxguard_practice_client_scope.sql",
+      "version": "20261018100000",
+      "sha256": "79a3b7c4b26a7df36cf51ec7fae06c4634db9b1611e08542b97dbb051c30e2f2",
+      "bytes": 22658,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_practice_year",
+        "public.taxguard_staff_record_scope",
+        "public.taxguard_practice_item_scope",
+        "public.taxguard_practice_event_scope",
+        "public.taxguard_practice_client_detail",
+        "public.taxguard_practice_add_note",
+        "public.taxguard_practice_create_task",
+        "public.taxguard_practice_add_deadline",
+        "public.taxguard_practice_resolve_deadline"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018105000_taxguard_case_restaff.sql",
+      "version": "20261018105000",
+      "sha256": "bbdf927c8f47db44ebbd49317fc2f907004882a8a233e5478fc27f87ec1e724b",
+      "bytes": 6125,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_case_restaff"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018110000_taxguard_financial_reporting.sql",
+      "version": "20261018110000",
+      "sha256": "3c61b709074f434cfdb75a46b77cb52b4c414b268ee506bc78cd4172ea084ffb",
+      "bytes": 3958,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_general_ledger"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018120000_taxguard_report_cent_transport.sql",
+      "version": "20261018120000",
+      "sha256": "06490e4f5adb47834b4c390c528b288096d9a0071b8ba97c80551ec3bb757185",
+      "bytes": 2324,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_trial_balance_exact",
+        "public.taxguard_ledger_general_ledger_exact"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018130000_taxguard_ledger_report_year_guard.sql",
+      "version": "20261018130000",
+      "sha256": "8d34fc2c56ba93c0a362608f4647b5e580d4e2d00e7ff6d1a949f0070981368f",
+      "bytes": 4666,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_general_ledger"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018140000_taxguard_ai_agent_evaluation.sql",
+      "version": "20261018140000",
+      "sha256": "380cf9253a5865d6c046d14bf19cab81c8668cdaa2a8e7b1f8adccb309e05e7e",
+      "bytes": 10809,
+      "tablesCreated": [
+        "ai_evaluation_dimensions",
+        "ai_evaluation_suites",
+        "ai_evaluation_runs",
+        "ai_evaluation_results"
+      ],
+      "functionsDefined": [
+        "ai_evaluation_results_guard",
+        "ai_evaluation_runs_guard",
+        "ai_evaluation_complete",
+        "ai_agent_version_activation_gate"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261018150000_taxguard_tax_research.sql",
+      "version": "20261018150000",
+      "sha256": "1b5a08a8de616749bbbfa39c6fa75d88c0974f10cd30685bc472e66b63a0ff8b",
+      "bytes": 15542,
+      "tablesCreated": [
+        "public.taxguard_tax_research_memos",
+        "public.taxguard_tax_research_citations"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_research_guard",
+        "public.taxguard_tax_research_json",
+        "public.taxguard_tax_research_scope",
+        "public.taxguard_tax_research_open",
+        "public.taxguard_tax_research_cite",
+        "public.taxguard_tax_research_submit",
+        "public.taxguard_tax_research_review",
+        "public.taxguard_tax_research_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261018160000_taxguard_return_diagnostics.sql",
+      "version": "20261018160000",
+      "sha256": "d9f4b2299809d9bc37c19ccd3bbc5a89c5b97e8322ea37c191edd9e832cf1d60",
+      "bytes": 16536,
+      "tablesCreated": [
+        "public.taxguard_diagnostic_rules",
+        "public.taxguard_case_diagnostic_runs",
+        "public.taxguard_case_diagnostics"
+      ],
+      "functionsDefined": [
+        "public.taxguard_case_diagnostics_guard",
+        "public.taxguard_case_diagnostics_json",
+        "public.taxguard_case_diagnostics_run",
+        "public.taxguard_case_diagnostics_list",
+        "public.taxguard_case_diagnostic_acknowledge",
+        "public.taxguard_case_diagnostics_gate"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261018170000_taxguard_risk_materiality.sql",
+      "version": "20261018170000",
+      "sha256": "03de3f05694be8a39e7d04cc3f55de803cc2d45f985421788a6f379fb5cd2cd0",
+      "bytes": 10079,
+      "tablesCreated": [
+        "public.taxguard_materiality_policies",
+        "public.taxguard_case_risk_assessments"
+      ],
+      "functionsDefined": [
+        "public.taxguard_risk_guard",
+        "public.taxguard_case_risk_assess",
+        "public.taxguard_case_risk_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261018180000_taxguard_case_validate_extraction_evidence.sql",
+      "version": "20261018180000",
+      "sha256": "fc948b7fa5c610d6af9cafa62e326bcc2d0b0fbae0a1ec31b48d1d58cc72f53e",
+      "bytes": 7405,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_case_evidence_checks",
+        "public.taxguard_doc_review_queue"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261018190000_taxguard_tax_calc_input_lineage.sql",
+      "version": "20261018190000",
+      "sha256": "0867b12a58af92fded4b3913c8fa62dbc85e8ab03180791bc5f3e1b33fc755e4",
+      "bytes": 17564,
+      "tablesCreated": [
+        "public.taxguard_tax_calc_input_lineage"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_lineage_immutable",
+        "public.taxguard_tax_evidence_resolve",
+        "public.taxguard_tax_run_citations",
+        "public.taxguard_tax_unresolved_citations",
+        "public.taxguard_tax_run_record",
+        "public.taxguard_tax_run_review",
+        "public.taxguard_tax_run_lineage"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019000000_taxguard_invoice_idempotency.sql",
+      "version": "20261019000000",
+      "sha256": "f177127a3fecfefe609401e129aca139baed8d10bcb56cf5f4235b1986f6e648",
+      "bytes": 3114,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_create_invoice"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019010000_taxguard_adjustment_idempotency.sql",
+      "version": "20261019010000",
+      "sha256": "0d5764f100fca5927026374ee470d45de4a0254fd564fdf83b9358c3a29cce8a",
+      "bytes": 3886,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_b2t_prepare_adjustment"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019020000_taxguard_refund_idempotency.sql",
+      "version": "20261019020000",
+      "sha256": "be8aebf26decc7a40b83f46722a8a77089cec613f2e47237f09e12c55fe48d10",
+      "bytes": 8428,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_refund_keyed",
+        "public.taxguard_bill_refund"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019030000_taxguard_billing_write_retries.sql",
+      "version": "20261019030000",
+      "sha256": "15c5b11b506dbbff85fcc827a5f7125d8d9a90d8e8c9f98308d23d296fb56970",
+      "bytes": 6875,
+      "tablesCreated": [
+        "public.taxguard_billing_write_receipts"
+      ],
+      "functionsDefined": [
+        "public.taxguard_bill_retry_result",
+        "public.taxguard_bill_retry_save",
+        "public.taxguard_bill_add_line_once",
+        "public.taxguard_bill_request_credit_once"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019040000_taxguard_ledger_write_retries.sql",
+      "version": "20261019040000",
+      "sha256": "ca382a2ea21ad636fcbb6d22c07201e4cb3071fa9286f09cbfb34aab316f78cc",
+      "bytes": 3416,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_retry_lock",
+        "public.taxguard_ledger_post_entry_once",
+        "public.taxguard_ledger_reverse_entry_once"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019050000_taxguard_line_removal_retries.sql",
+      "version": "20261019050000",
+      "sha256": "f60feabd1f5079e8cd7a7374097828928442513aad41deca138adfd9567f9da2",
+      "bytes": 3806,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_retry_result",
+        "public.taxguard_bill_remove_line_once"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019060000_taxguard_catalog_concurrency.sql",
+      "version": "20261019060000",
+      "sha256": "6aad8f03124633646d45f5dfcf2018d36a4452c41f0828ed117088d690b71de0",
+      "bytes": 1719,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_bill_upsert_service_serialized"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019080000_taxguard_ledger_replay_year_scope.sql",
+      "version": "20261019080000",
+      "sha256": "5482ae6bbbef7078377217832c1b12a2155bb89fe7795f28d878d3f8ad61e26a",
+      "bytes": 7458,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_ledger_replay_year_guard",
+        "public.taxguard_ledger_post_entry_once",
+        "public.taxguard_ledger_reverse_entry_once",
+        "public.taxguard_b2t_prepare_adjustment"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019090000_taxguard_onboarding_authority_after_wait.sql",
+      "version": "20261019090000",
+      "sha256": "e9ce3623936e487b2bd1218225d2bb1b172941448e10d7f6f5de04e1dda11ef9",
+      "bytes": 12670,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_onb_save",
+        "public.taxguard_onb_submit",
+        "public.taxguard_onb_decide"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019100000_taxguard_tax_conclusions.sql",
+      "version": "20261019100000",
+      "sha256": "0d5d4fbb2cb1ed4e3109d49dd50009b9cb4e23c896437a614c9b68818fb5b066",
+      "bytes": 38741,
+      "tablesCreated": [
+        "public.taxguard_tax_conclusions",
+        "public.taxguard_tax_conclusion_links",
+        "public.taxguard_tax_form_line_sources"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_evidence_resolve",
+        "public.taxguard_tax_conclusion_guard",
+        "public.taxguard_tax_conclusion_source",
+        "public.taxguard_tax_conclusion_identity",
+        "public.taxguard_tax_conclusion_stale",
+        "public.taxguard_tax_conclusion_json",
+        "public.taxguard_tax_conclusion_scope",
+        "public.taxguard_tax_conclusion_link_all",
+        "public.taxguard_tax_conclusion_propose",
+        "public.taxguard_tax_conclusion_revise",
+        "public.taxguard_tax_conclusion_submit",
+        "public.taxguard_tax_conclusion_review",
+        "public.taxguard_tax_conclusion_list",
+        "public.taxguard_tax_conclusion_trace",
+        "public.taxguard_tax_evidence_trace",
+        "public.taxguard_tax_conclusion_readiness"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019110000_taxguard_tax_form_mapping.sql",
+      "version": "20261019110000",
+      "sha256": "a057a6c26c592668f9311a01e90e1b37b54ca0ab1524dec170898aee0ad43542",
+      "bytes": 37243,
+      "tablesCreated": [
+        "public.taxguard_tax_form_rules",
+        "public.taxguard_tax_form_mappings",
+        "public.taxguard_tax_form_values"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_form_jurisdiction_supported",
+        "public.taxguard_tax_form_guard",
+        "public.taxguard_tax_form_rule_invalid",
+        "public.taxguard_tax_form_rule_json",
+        "public.taxguard_tax_form_rule_draft",
+        "public.taxguard_tax_form_rule_transition",
+        "public.taxguard_tax_form_rule_get",
+        "public.taxguard_tax_form_rule_list",
+        "public.taxguard_tax_form_derive",
+        "public.taxguard_tax_form_values_sha",
+        "public.taxguard_tax_form_stored",
+        "public.taxguard_tax_form_mapping_stale",
+        "public.taxguard_tax_form_mapping_json",
+        "public.taxguard_tax_form_map",
+        "public.taxguard_tax_form_mapping_list",
+        "public.taxguard_tax_form_mapping_get"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019115000_taxguard_tax_approval_authority.sql",
+      "version": "20261019115000",
+      "sha256": "0a53351cdd3a38b235ef2fd463047cdf529806f3350983e04929b6a57cdfbf54",
+      "bytes": 11597,
+      "tablesCreated": [
+        "public.taxguard_tax_approval_policies",
+        "public.taxguard_tax_professional_eligibility",
+        "public.taxguard_tax_function_designations"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_approval_history_guard",
+        "public.taxguard_tax_approval_authority"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019120000_taxguard_tax_returns.sql",
+      "version": "20261019120000",
+      "sha256": "e6f13206e1821e6b59ec8a1c101f25cb63d3fe24ace5abba5ec195c5c431c53f",
+      "bytes": 39570,
+      "tablesCreated": [
+        "public.taxguard_tax_return_templates",
+        "public.taxguard_tax_return_versions"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_return_guard",
+        "public.taxguard_tax_return_template_invalid",
+        "public.taxguard_tax_return_template_json",
+        "public.taxguard_tax_return_template_draft",
+        "public.taxguard_tax_return_template_transition",
+        "public.taxguard_tax_return_template_get",
+        "public.taxguard_tax_return_template_list",
+        "public.taxguard_tax_return_derive",
+        "public.taxguard_tax_return_forms_sha",
+        "public.taxguard_tax_return_stale",
+        "public.taxguard_tax_return_json",
+        "public.taxguard_tax_return_prepare",
+        "public.taxguard_tax_return_transition",
+        "public.taxguard_tax_return_list",
+        "public.taxguard_tax_return_get",
+        "public.taxguard_tax_return_stage_facts"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019130000_taxguard_form_rule_approval_authority.sql",
+      "version": "20261019130000",
+      "sha256": "700f9aadebf0bab24bb606bf08d03c854676ffdc9df3dda86cd81e4156b438e3",
+      "bytes": 8145,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_tax_form_guard",
+        "public.taxguard_tax_form_rule_json",
+        "public.taxguard_tax_form_rule_transition"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019140000_taxguard_tax_return_verification.sql",
+      "version": "20261019140000",
+      "sha256": "40bf768636afef9312640e50582f2a7924ae04c7b22daf48372256523a10ff18",
+      "bytes": 18342,
+      "tablesCreated": [
+        "public.taxguard_tax_return_verifications"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_return_verification_guard",
+        "public.taxguard_tax_return_verification_runs",
+        "public.taxguard_tax_return_verification_inputs",
+        "public.taxguard_tax_return_verify",
+        "public.taxguard_tax_return_verification_list",
+        "public.taxguard_tax_return_transition"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019150000_taxguard_return_level_diagnostics.sql",
+      "version": "20261019150000",
+      "sha256": "00e6eae068282f0c86f7920141b0cdc64df2057e1565128f78067a09b17badf2",
+      "bytes": 11713,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_case_diagnostics_run",
+        "public.taxguard_tax_return_derive"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019160000_taxguard_return_risk_assessment.sql",
+      "version": "20261019160000",
+      "sha256": "315ab14ac93953e32d19bdc2e3a3d644ebcc4c9d5e46297a0026024df684f294",
+      "bytes": 14436,
+      "tablesCreated": [
+        "public.taxguard_tax_return_risk_assessments"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_return_risk_guard",
+        "public.taxguard_tax_return_risk_json",
+        "public.taxguard_tax_return_risk_assess",
+        "public.taxguard_tax_return_risk_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019170000_taxguard_return_quality_control.sql",
+      "version": "20261019170000",
+      "sha256": "5951b40d4e7b00d61aaf592552f20e376b4961a61433bbc3e79d4d650aab24df",
+      "bytes": 27167,
+      "tablesCreated": [
+        "public.taxguard_tax_qc_checklists",
+        "public.taxguard_tax_return_qc_assignments",
+        "public.taxguard_tax_return_qc_reviews"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_return_qc_guard",
+        "public.taxguard_tax_qc_checklist_current",
+        "public.taxguard_tax_return_qc_live",
+        "public.taxguard_tax_return_qc_scope",
+        "public.taxguard_tax_return_qc_assign",
+        "public.taxguard_tax_return_qc_unassign",
+        "public.taxguard_tax_return_qc_queue",
+        "public.taxguard_tax_return_qc_context",
+        "public.taxguard_tax_return_qc_record",
+        "public.taxguard_tax_return_qc_list",
+        "public.taxguard_tax_return_final_readiness"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019180000_taxguard_return_final_authorization.sql",
+      "version": "20261019180000",
+      "sha256": "b090a5debf56f5fa4f3eeea8636ceb76d16fa90f23ad60d9b2b50f5c2a901326",
+      "bytes": 33419,
+      "tablesCreated": [
+        "public.taxguard_tax_final_attestations",
+        "public.taxguard_tax_return_final_assignments",
+        "public.taxguard_tax_return_final_authorizations"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_return_final_guard",
+        "public.taxguard_tax_final_attestation_current",
+        "public.taxguard_tax_return_final_live",
+        "public.taxguard_tax_return_final_excluded",
+        "public.taxguard_tax_return_final_scope",
+        "public.taxguard_tax_return_readiness_eval",
+        "public.taxguard_tax_return_final_status",
+        "public.taxguard_tax_return_final_readiness",
+        "public.taxguard_tax_return_final_assign",
+        "public.taxguard_tax_return_final_unassign",
+        "public.taxguard_tax_return_final_queue",
+        "public.taxguard_tax_return_final_context",
+        "public.taxguard_tax_return_final_authorize",
+        "public.taxguard_tax_return_final_list"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019190000_taxguard_return_signature_package.sql",
+      "version": "20261019190000",
+      "sha256": "d2b27d45720e01fcea2824023c9dca591c8c59aa12f7622cb420140de878289b",
+      "bytes": 24168,
+      "tablesCreated": [
+        "public.taxguard_tax_signature_consents",
+        "public.taxguard_tax_return_signature_packages"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_return_signature_guard",
+        "public.taxguard_tax_signature_consent_current",
+        "public.taxguard_tax_return_signature_live",
+        "public.taxguard_tax_return_signature_authorized",
+        "public.taxguard_tax_return_signature_json",
+        "public.taxguard_tax_return_signature_status",
+        "public.taxguard_tax_return_final_readiness",
+        "public.taxguard_tax_return_signature_candidates",
+        "public.taxguard_tax_return_signature_context",
+        "public.taxguard_tax_return_signature_release",
+        "public.taxguard_tax_return_signature_withdraw",
+        "public.taxguard_tax_return_signature_list",
+        "public.taxguard_portal_signature_packages"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019200000_taxguard_return_comparison.sql",
+      "version": "20261019200000",
+      "sha256": "26cfb96df32709578414cac8ee153e868f79cf1c8bfd4bcaba4acac8071a1c91",
+      "bytes": 10763,
+      "tablesCreated": [
+        "public.taxguard_tax_variance_policies"
+      ],
+      "functionsDefined": [
+        "public.taxguard_tax_variance_policy_guard",
+        "public.taxguard_tax_return_value_rows",
+        "public.taxguard_tax_return_value_diff",
+        "public.taxguard_tax_return_comparison"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019210000_taxguard_return_review_queue.sql",
+      "version": "20261019210000",
+      "sha256": "7aae9c89f227359a491ec907a188a802ccf6f2de24fcade2de8b531c7731e014",
+      "bytes": 3202,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_tax_return_review_queue"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019220000_taxguard_tax_run_liveness.sql",
+      "version": "20261019220000",
+      "sha256": "e30b7f3bddd3b2dbb01d4ed79afe0caba3d01425aac1e7d11b3ff5323ca4562c",
+      "bytes": 7503,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_tax_run_record",
+        "public.taxguard_tax_run_lineage"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019230000_taxguard_staff_client_scope.sql",
+      "version": "20261019230000",
+      "sha256": "81672896f24ce6779e3eedf6d24b029256901398772ee0cb8b32629992a5c564",
+      "bytes": 16542,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_portal_case_stages",
+        "public.taxguard_portal_engagements",
+        "public.taxguard_practice_list_clients",
+        "public.taxguard_case_create"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019231000_taxguard_signature_package_staff_scope.sql",
+      "version": "20261019231000",
+      "sha256": "1e3173ceba171d9f60cc19854b1f69e5655f52a84f32c857b50a93943a64e508",
+      "bytes": 2408,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_portal_signature_packages"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019240000_taxguard_durable_job_queue.sql",
+      "version": "20261019240000",
+      "sha256": "14b9bec92acedda4c6b2877d64bfd2137415be345e40209e6d8e2acdfa66a641",
+      "bytes": 23082,
+      "tablesCreated": [
+        "public.taxguard_durable_job_events"
+      ],
+      "functionsDefined": [
+        "public.taxguard_job_events_append_only",
+        "public.taxguard_job_is_admin",
+        "public.taxguard_job_visible",
+        "public.taxguard_job_json",
+        "public.taxguard_job_event",
+        "public.taxguard_job_enqueue",
+        "public.taxguard_job_list",
+        "public.taxguard_job_retry",
+        "public.taxguard_job_cancel",
+        "public.taxguard_job_claim",
+        "public.taxguard_job_held",
+        "public.taxguard_job_complete",
+        "public.taxguard_job_fail"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019250000_taxguard_task_reassignment_workload.sql",
+      "version": "20261019250000",
+      "sha256": "5e44b2b17c7890b4c134411c555ca9a15e05c0a5096de0e111ff686dbe338858",
+      "bytes": 8004,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_practice_reassign_task",
+        "public.taxguard_dash_workload"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019260000_taxguard_deadline_escalation.sql",
+      "version": "20261019260000",
+      "sha256": "f369ce446715453b2fa6c2969b3ca2ae498779c5cdd667c9d55a7d84ffca48df",
+      "bytes": 5096,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_deadline_level",
+        "public.taxguard_practice_deadline_escalations"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019270000_taxguard_staff_notifications.sql",
+      "version": "20261019270000",
+      "sha256": "5726c663aa6512f600602ce2488f39b669ba4524356fb37287774eb91197b4ba",
+      "bytes": 14510,
+      "tablesCreated": [
+        "public.taxguard_staff_notifications"
+      ],
+      "functionsDefined": [
+        "public.taxguard_staff_notify_task",
+        "public.taxguard_practice_create_task",
+        "public.taxguard_practice_reassign_task",
+        "public.taxguard_staff_notifications_list",
+        "public.taxguard_staff_notification_mark_read"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": true
+    },
+    {
+      "filename": "20261019280000_taxguard_practice_search.sql",
+      "version": "20261019280000",
+      "sha256": "22eb6aa70ce9fd7300fa9d7309bb36d9a0a3b224fc0b1e465ca00dcaeeb2cde7",
+      "bytes": 4530,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_practice_search"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    },
+    {
+      "filename": "20261019290000_taxguard_summary_active_clients.sql",
+      "version": "20261019290000",
+      "sha256": "a3658567fe0424d20042477d682592959bb7a24c0e59c287581783d58e729cfe",
+      "bytes": 6430,
+      "tablesCreated": [],
+      "functionsDefined": [
+        "public.taxguard_dash_practice_summary"
+      ],
+      "rlsPoliciesCount": 0,
+      "enablesRls": false
+    }
+  ]
+}

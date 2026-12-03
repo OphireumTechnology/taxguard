@@ -16,9 +16,15 @@ import {
   requireRoles,
 } from './middleware/auth';
 import { createAuthRouter } from './routes/localExperimentalAuth.routes';
+import { createStaffAccessRouter } from './routes/staffAccess.routes';
 import { createPublicConsultationsRouter } from './routes/publicConsultations.routes';
 import { createAiGovernanceRouter } from './routes/aiGovernance.routes';
 import { createAiWorkforceRouter } from './routes/aiWorkforce.routes';
+import { createCasesWorkflowRouter } from './routes/casesWorkflow.routes';
+import { createOnboardingAndCollectionRouter } from './routes/onboardingAndCollection.routes';
+import { createVaultAndLedgerRouter } from './routes/vaultAndLedger.routes';
+import { createPracticeOperationsRouter } from './routes/practiceOperations.routes';
+import { createFrontendBridgeRouter } from './routes/frontendBridge.routes';
 
 const CAREERS_CATALOG = [
   {
@@ -105,10 +111,16 @@ export function createTaxGuardApp(db: TaxGuardDatabase): Express {
     }
   });
 
-  // Durable auth, AI governance, and AI workforce routers
+  // Durable auth, staff access, AI governance, AI workforce, and all 20 operational domain routers
   app.use('/api/auth', createAuthRouter(db));
+  app.use('/api', createStaffAccessRouter(db));
   app.use('/api/ai-governance', createAiGovernanceRouter(db));
   app.use('/api/ai-workforce', createAiWorkforceRouter(db));
+  app.use('/api', createFrontendBridgeRouter(db));
+  app.use('/api', createCasesWorkflowRouter(db));
+  app.use('/api', createOnboardingAndCollectionRouter(db));
+  app.use('/api', createVaultAndLedgerRouter(db));
+  app.use('/api', createPracticeOperationsRouter(db));
 
   // Authenticated tenant audit trail read
   app.get(

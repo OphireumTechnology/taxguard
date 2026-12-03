@@ -28,6 +28,8 @@ const preparerA: AuthenticatedActor = {
   role: 'preparer',
   status: 'active',
   mfaVerified: true,
+  aal: 'aal2',
+  authProvider: 'local_dev',
 };
 
 const reviewerA: AuthenticatedActor = {
@@ -39,6 +41,8 @@ const reviewerA: AuthenticatedActor = {
   role: 'reviewer',
   status: 'active',
   mfaVerified: true,
+  aal: 'aal2',
+  authProvider: 'local_dev',
 };
 
 const adminA: AuthenticatedActor = {
@@ -50,6 +54,8 @@ const adminA: AuthenticatedActor = {
   role: 'admin',
   status: 'active',
   mfaVerified: true,
+  aal: 'aal2',
+  authProvider: 'local_dev',
 };
 
 const scopeA = {
