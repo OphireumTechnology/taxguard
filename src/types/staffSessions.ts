@@ -1,12 +1,17 @@
-export const SESSION_REVOCATION_REASONS = [
+export type SessionRevocationReason =
+  | 'security_incident'
+  | 'lost_or_stolen_device'
+  | 'offboarding'
+  | 'role_change'
+  | 'administrative_review';
+
+export const SESSION_REVOCATION_REASONS: SessionRevocationReason[] = [
   'security_incident',
   'lost_or_stolen_device',
   'offboarding',
   'role_change',
   'administrative_review',
-] as const;
-
-export type SessionRevocationReason = (typeof SESSION_REVOCATION_REASONS)[number];
+];
 
 export interface DurableSessionRecord {
   sessionId: string;
@@ -15,7 +20,4 @@ export interface DurableSessionRecord {
   expiresAt: string;
   assuranceLevel: 'aal1' | 'aal2';
   current: boolean;
-  ipAddress?: string | null;
-  userAgent?: string | null;
-  [key: string]: any;
 }

@@ -1,233 +1,382 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
 
 export interface ChartOfAccountItem {
   id: string;
   accountNumber: string;
   accountName: string;
-  code?: string;
-  name?: string;
-  type?: string;
   accountType?: string;
-  balanceCents?: number;
-  active?: boolean;
-  [key: string]: any;
+  isActive?: boolean;
 }
 
-export interface GeneralLedgerAccountItem extends ChartOfAccountItem {
-  debitCents?: number;
-  creditCents?: number;
+export interface JournalEntryLine {
+  accountId: string;
+  debit: number;
+  credit: number;
+  description?: string;
 }
 
 export interface JournalEntryItem {
   id: string;
-  entryNumber?: string;
-  date?: string;
-  postingDate?: string;
+  entryId: string;
+  entryNumber: string;
+  postingDate: string;
   description: string;
+  totalDebit: number;
+  totalCredit: number;
+  creatorUid: string;
   status: string;
-  lines?: Array<Record<string, any>>;
-  [key: string]: any;
+  version: number;
+  source?: string;
+  reviewNote?: string | null;
+  reversedByEntryId?: string | null;
+  reversalOfEntryId?: string | null;
+  replacesEntryId?: string | null;
+  lines?: JournalEntryLine[];
 }
 
 export interface BankTransactionItem {
   id: string;
-  transactionId?: string;
-  date?: string;
-  transactionDate?: string;
-  description: string;
-  amountCents: number;
-  status?: string;
+  transactionId: string;
   accountId?: string;
-  [key: string]: any;
+  transactionDate: string;
+  description: string;
+  amount: number;
+  amountCents: number;
+  classificationStatus: string;
+  duplicateStatus?: string;
+  aiProposal?: {
+    suggestedAccountId: string;
+    reasoning: string;
+  };
 }
 
 export interface TrialBalanceReportItem {
   accountId: string;
-  accountCode?: string;
-  accountNumber?: string;
+  accountNumber: string;
   accountName: string;
-  accountType?: string;
-  debitCents: number;
-  creditCents: number;
-  [key: string]: any;
+  accountType: string;
+  debit: number;
+  credit: number;
+  balance: number;
 }
 
 export interface FinancialStatementsData {
-  incomeStatement?: Record<string, any>;
-  balanceSheet?: Record<string, any>;
-  trialBalance?: TrialBalanceReportItem[];
-  [key: string]: any;
+  profitAndLoss: {
+    grossRevenue: number;
+    costOfGoodsSold: number;
+    grossProfit: number;
+    totalOperatingExpenses: number;
+    netIncome: number;
+  };
+  balanceSheet: {
+    assets: { totalCurrentAssets: number; totalAssets: number };
+    liabilities: { totalLiabilities: number };
+    equity: { totalEquity: number };
+  };
 }
 
 export interface AccountingPeriodItem {
   id: string;
-  taxYear: number;
-  periodName?: string;
+  periodId: string;
+  periodName: string;
+  startDate: string;
+  endDate: string;
   status: string;
-  closedAt?: string | null;
-  [key: string]: any;
+  preparedEntries?: number;
+  uncategorizedTransactions?: number;
+}
+
+export interface GeneralLedgerLine {
+  entryId: string;
+  postingDate: string;
+  entryNumber: string;
+  description: string;
+  debit: number;
+  credit: number;
+  runningBalance: number;
+}
+
+export interface GeneralLedgerAccountItem {
+  accountId: string;
+  accountNumber: string;
+  accountName: string;
+  endingBalance: number;
+  lines: GeneralLedgerLine[];
 }
 
 export interface LedgerHistoryEvent {
-  id: string;
   action: string;
-  actorName?: string;
-  timestamp: string;
-  details?: string;
-  [key: string]: any;
+  actorUid: string;
+  actorRole?: string;
+  at: string;
+}
+
+export interface OpenReconciliationItem {
+  id: string;
+  reconciliationId: string;
+  accountId: string;
+  statementDate: string;
+  statementStart: string;
+  statementEnd: string;
+  endingBalance: number;
+  clearedCount: number;
+  varianceCents: number;
+  status: string;
 }
 
 export interface LedgerWorkQueue {
-  items?: Array<Record<string, any>>;
-  uncategorized?: Array<Record<string, any>>;
-  pendingReview?: Array<Record<string, any>>;
-  [key: string]: any;
+  uncategorized: BankTransactionItem[];
+  possibleDuplicates: number;
+  awaitingReview: JournalEntryItem[];
+  returnedToMe: JournalEntryItem[];
+  openReconciliations: OpenReconciliationItem[];
+  periods: AccountingPeriodItem[];
 }
 
 export class BookkeepingRequestError extends Error {
   status: number;
-  code: string;
-  constructor(message: string, status = 500, code = 'BOOKKEEPING_ERROR') {
-    super(message);
+  code?: string;
+  constructor(status: number, code?: string, message?: string) {
+    super(message || code || 'Bookkeeping request failed.');
     this.name = 'BookkeepingRequestError';
     this.status = status;
     this.code = code;
   }
 }
 
+async function call<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  options: { body?: unknown; key?: string } = {}
+): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new BookkeepingRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/bookkeeping${path}`), {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+      ...(options.key ? { 'Idempotency-Key': options.key } : {}),
+    },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new BookkeepingRequestError(res.status, data?.code, data?.error || data?.message);
+  }
+  return data as T;
+}
+
 export const bookkeepingService = {
   newIdempotencyKey(): string {
     return 'bk-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
   },
-  async listAccounts(clientId: string, ..._args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/accounts`);
+
+  getWorkQueue(clientId: string, taxYear: number): Promise<LedgerWorkQueue> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/work-queue?taxYear=${taxYear}`);
   },
-  async getChartOfAccounts(clientId: string, ..._args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/accounts`);
+
+  getChartOfAccounts(clientId: string, taxYear: number): Promise<{ accounts: ChartOfAccountItem[] }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/chart-of-accounts?taxYear=${taxYear}`);
   },
-  async listJournalEntries(clientId: string, ..._args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries`);
+
+  getTransactions(clientId: string): Promise<{ transactions: BankTransactionItem[] }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/transactions`);
   },
-  async getJournalEntries(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries${qs}`);
+
+  getJournalEntries(clientId: string, taxYear: number): Promise<{ entries: JournalEntryItem[] }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/journal-entries?taxYear=${taxYear}`);
   },
-  async searchJournal(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/search${qs}`);
+
+  getTrialBalance(
+    clientId: string,
+    taxYear: number
+  ): Promise<{
+    trialBalance: {
+      items: TrialBalanceReportItem[];
+      isBalanced: boolean;
+      totalEndingDebit: number;
+      totalEndingCredit: number;
+    };
+  }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/trial-balance?taxYear=${taxYear}`);
   },
-  async getGeneralLedger(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/general-ledger${qs}`);
+
+  getFinancialStatements(clientId: string, taxYear: number): Promise<{ statements: FinancialStatementsData }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/financial-statements?taxYear=${taxYear}`);
   },
-  async getLedgerHistory(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/ledger-history${qs}`);
+
+  getPeriods(clientId: string, taxYear: number): Promise<{ periods: AccountingPeriodItem[] }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/periods?taxYear=${taxYear}`);
   },
-  async getTrialBalance(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/trial-balance${qs}`);
-  },
-  async getFinancialStatements(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/financial-statements${qs}`);
-  },
-  async getReports(clientId: string, taxYear?: number, ..._args: any[]) {
-    const qs = taxYear ? `?taxYear=${taxYear}` : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reports${qs}`);
-  },
-  async getTransactions(clientId: string, ...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/transactions${qs}`);
-  },
-  async getWorkQueue(...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/bookkeeping/work-queue${qs}`);
-  },
-  async getPeriods(clientId: string, ..._args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods`);
-  },
-  async openPeriod(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods/open`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  openPeriod(
+    clientId: string,
+    taxYear: number,
+    periodName: string,
+    startDate: string,
+    endDate: string
+  ): Promise<AccountingPeriodItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/periods/open`, {
+      body: { taxYear, periodName, startDate, endDate },
     });
   },
-  async closePeriod(clientId: string, periodId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(String(periodId))}/close`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  closePeriod(
+    clientId: string,
+    taxYear: number,
+    periodId: string,
+    status: 'SOFT_CLOSED' | 'HARD_CLOSED' | string
+  ): Promise<AccountingPeriodItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(periodId)}/close`, {
+      body: { taxYear, status },
     });
   },
-  async reopenPeriod(clientId: string, periodId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(String(periodId))}/reopen`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  reopenPeriod(clientId: string, taxYear: number, periodId: string, reason: string): Promise<AccountingPeriodItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(periodId)}/reopen`, {
+      body: { taxYear, reason },
     });
   },
-  async categorize(clientId: string, txId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/transactions/${encodeURIComponent(String(txId))}/categorize`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  postJournalEntry(
+    clientId: string,
+    taxYear: number,
+    payload: Record<string, unknown>,
+    key?: string
+  ): Promise<JournalEntryItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/journal-entries`, {
+      body: { taxYear, ...payload },
+      key: key || this.newIdempotencyKey(),
     });
   },
-  async categorizeTransaction(clientId: string, txId: any, ...args: any[]) {
-    return bookkeepingService.categorize(clientId, txId, ...args);
-  },
-  async postJournalEntry(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  approveJournalEntry(clientId: string, taxYear: number, entryId: string, version: number): Promise<JournalEntryItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(entryId)}/approve`, {
+      body: { taxYear, version },
     });
   },
-  async approveJournalEntry(clientId: string, entryId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/approve`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  rejectJournalEntry(
+    clientId: string,
+    taxYear: number,
+    entryId: string,
+    reason: string,
+    version: number
+  ): Promise<JournalEntryItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(entryId)}/reject`, {
+      body: { taxYear, version, reason },
     });
   },
-  async rejectJournalEntry(clientId: string, entryId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/reject`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  requestJournalCorrection(
+    clientId: string,
+    taxYear: number,
+    entryId: string,
+    note: string,
+    version: number
+  ): Promise<JournalEntryItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(entryId)}/return`, {
+      body: { taxYear, version, note },
     });
   },
-  async requestJournalCorrection(clientId: string, entryId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/correction`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  reverseJournalEntry(
+    clientId: string,
+    taxYear: number,
+    entryId: string,
+    postingDate: string,
+    reason: string,
+    key?: string
+  ): Promise<JournalEntryItem> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(entryId)}/reverse`, {
+      body: { taxYear, postingDate, reason },
+      key: key || this.newIdempotencyKey(),
     });
   },
-  async reverseJournalEntry(clientId: string, entryId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/reverse`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  categorize(
+    clientId: string,
+    taxYear: number,
+    transactionId: string,
+    accountId: string,
+    note?: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/transactions/${encodeURIComponent(transactionId)}/categorize`, {
+      body: { taxYear, accountId, ...(note ? { note } : {}) },
+      key: this.newIdempotencyKey(),
     });
   },
-  async startReconciliation(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reconciliations`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  categorizeTransaction(
+    clientId: string,
+    taxYear: number,
+    transactionId: string,
+    accountId: string,
+    note?: string
+  ): Promise<unknown> {
+    return this.categorize(clientId, taxYear, transactionId, accountId, note);
+  },
+
+  startReconciliation(clientId: string, taxYear: number, payload: Record<string, unknown>): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/reconciliations/start`, {
+      body: { taxYear, ...payload },
     });
   },
-  async finalizeReconciliation(clientId: string, recId: any, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reconciliations/${encodeURIComponent(String(recId))}/finalize`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  finalizeReconciliation(
+    clientId: string,
+    taxYear: number,
+    reconciliationId: string,
+    payload: Record<string, unknown> = {}
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/reconciliations/${encodeURIComponent(reconciliationId)}/finalize`, {
+      body: { taxYear, ...payload },
     });
   },
-  async executeReadOnlySync(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/sync`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  searchJournal(
+    clientId: string,
+    taxYear: number,
+    filter: string | { q?: string; status?: string; fromDate?: string; toDate?: string }
+  ): Promise<{ entries: JournalEntryItem[] }> {
+    const params = new URLSearchParams({ taxYear: String(taxYear) });
+    if (typeof filter === 'string') {
+      if (filter) params.set('q', filter);
+    } else {
+      if (filter.q) params.set('q', filter.q);
+      if (filter.status) params.set('status', filter.status);
+      if (filter.fromDate) params.set('fromDate', filter.fromDate);
+      if (filter.toDate) params.set('toDate', filter.toDate);
+    }
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/journal-entries/search?${params.toString()}`);
+  },
+
+  getGeneralLedger(
+    clientId: string,
+    taxYear: number,
+    accountId?: string
+  ): Promise<{ accounts: GeneralLedgerAccountItem[] }> {
+    const q = new URLSearchParams({ taxYear: String(taxYear) });
+    if (accountId) q.set('accountId', accountId);
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/general-ledger?${q.toString()}`);
+  },
+
+  getLedgerHistory(clientId: string, taxYear: number): Promise<{ events: LedgerHistoryEvent[] }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/history?taxYear=${taxYear}`);
+  },
+
+  executeReadOnlySync(
+    providerOrClientId: string,
+    clientId?: string
+  ): Promise<{ syncedCount: number; syncedAccounts: number; syncedTransactions: number }> {
+    const targetClient = clientId || providerOrClientId;
+    const provider = clientId ? providerOrClientId : undefined;
+    return call('POST', `/clients/${encodeURIComponent(targetClient)}/sync`, {
+      body: provider ? { provider } : {},
     });
   },
 };

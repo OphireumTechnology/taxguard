@@ -1,77 +1,90 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../services/api';
+import { getStoredToken } from '../services/api';
 import type { User } from '../types';
 import type { StaffInvitationRecord, StaffMemberRecord } from '../types/staffAccess';
 
-export function staffSessionKey(user?: User | null, ..._args: any[]): string {
-  return `${user?.id ?? 'anon'}:${user?.role ?? 'guest'}:${user?.tenantId ?? 'default'}:${user?.lastLoginAt ?? ''}`;
+const STAFF_ADMIN_ROLES = new Set(['admin', 'administrator', 'founder', 'super_admin', 'super_administrator']);
+
+export function staffSessionKey(user: User | null, authStatus: string, token: string | null): string {
+  return `${authStatus}:${user?.id || 'anon'}:${user?.tenantId || ''}:${token || ''}`;
 }
 
-export function canManageStaff(user?: User | null, ..._args: any[]): boolean {
+export function canManageStaff(user: User | null, authStatus: string, token: string | null): boolean {
   return Boolean(
-    user &&
+    authStatus === 'AUTHENTICATED' &&
+      user &&
       user.status === 'active' &&
-      ['admin', 'super_admin', 'super_administrator', 'practice_manager'].includes(user.role)
+      token &&
+      STAFF_ADMIN_ROLES.has(String(user.role || '').toLowerCase()),
   );
 }
 
-export function useStaffAccessDirectory(user?: User | null, ..._args: any[]): any {
-  const [members, setMembers] = useState<StaffMemberRecord[]>([]);
-  const [invitations, setInvitations] = useState<StaffInvitationRecord[]>([]);
+export function useStaffAccessDirectory(user: User | null, authStatus: string, externalRefresh = 0) {
+  const token = getStoredToken();
+  const sessionKey = staffSessionKey(user, authStatus, token);
+  const allowed = canManageStaff(user, authStatus, token);
   const [kind, setKind] = useState<'members' | 'invitations'>('members');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState<Record<string, any>>({ limit: 25 });
+  const [query, setQuery] = useState<{ status?: string; limit: number; cursor?: string }>({ limit: 25 });
+  const [reloadTick, setReloadTick] = useState(0);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'unavailable' | 'error'>('loading');
+  const [items, setItems] = useState<Array<StaffMemberRecord | StaffInvitationRecord>>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
 
-  const key = staffSessionKey(user);
-  const allowed = canManageStaff(user);
-
-  const refresh = useCallback(async () => {
-    if (!allowed) {
-      setMembers([]);
-      setInvitations([]);
-      return;
-    }
-    setLoading(true);
-    setStatus('loading');
-    setError(null);
-    try {
-      const res = await apiRequest<{ members?: StaffMemberRecord[]; invitations?: StaffInvitationRecord[] }>(
-        '/api/admin/staff/directory'
-      );
-      setMembers(Array.isArray(res?.members) ? res.members : []);
-      setInvitations(Array.isArray(res?.invitations) ? res.invitations : []);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load staff access directory.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, [allowed]);
+  const refresh = useCallback(() => setReloadTick((n) => n + 1), []);
 
   useEffect(() => {
-    void refresh();
-  }, [key, refresh]);
+    if (!allowed) {
+      setStatus('unavailable');
+      setItems([]);
+      return;
+    }
+    const controller = new AbortController();
+    setStatus('loading');
+    const qs = new URLSearchParams({ kind, limit: String(query.limit) });
+    if (query.status) qs.set('status', query.status);
+    if (query.cursor) qs.set('cursor', query.cursor);
+
+    fetch(`/api/staff-access/directory?${qs.toString()}`, {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+    })
+      .then(async (res) => {
+        if (res.status === 503) {
+          setStatus('unavailable');
+          setItems([]);
+          return;
+        }
+        if (!res.ok) throw new Error('Directory failed');
+        const body = await res.json();
+        const rows = Array.isArray(body?.items) ? body.items : [];
+        setItems(rows);
+        setNextCursor(body?.nextCursor ?? null);
+        setStatus(rows.length === 0 ? 'empty' : 'ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus('error');
+          setItems([]);
+        }
+      });
+    return () => controller.abort();
+  }, [allowed, kind, query.status, query.limit, query.cursor, token, externalRefresh, reloadTick]);
 
   return {
     allowed,
+    sessionKey,
     kind,
     setKind,
-    members,
-    invitations,
-    items: kind === 'invitations' ? invitations : members,
-    status,
     query,
-    setQuery,
-    nextCursor: null as string | null,
+    setStatus: (s: string) => setQuery((q) => ({ ...q, status: s || undefined, cursor: undefined })),
+    setLimit: (limit: number) => setQuery((q) => ({ ...q, limit, cursor: undefined })),
     firstPage: () => setQuery((q) => ({ ...q, cursor: undefined })),
-    nextPage: () => {},
-    loading,
-    error,
+    nextPage: () => {
+      if (nextCursor) setQuery((q) => ({ ...q, cursor: nextCursor }));
+    },
+    nextCursor,
+    status,
+    items,
     refresh,
-    reload: refresh,
-    sessionKey: key,
   };
 }

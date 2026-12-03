@@ -1,81 +1,97 @@
-import { useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../services/api';
+import { useEffect, useState } from 'react';
+import { getStoredToken } from '../services/api';
 import type { User } from '../types';
 import type { BookkeeperSnapshot } from '../types/bookkeeperDashboard';
 
-export function useBookkeeperDashboardData(..._args: any[]) {
-  const [snapshot, setSnapshot] = useState<BookkeeperSnapshot | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const BOOKKEEPER_ROLES = new Set([
+  'bookkeeper',
+  'accountant',
+  'admin',
+  'administrator',
+  'founder',
+  'super_admin',
+  'super_administrator',
+]);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setStatus('loading');
-    setError(null);
-    try {
-      const res = await apiRequest<BookkeeperSnapshot>('/api/workspace/bookkeeper/dashboard');
-      setSnapshot(res);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load bookkeeper dashboard.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function useBookkeeperClientGrants(user: User | null, authLifecycleState: string) {
+  const [clients, setClients] = useState<string[]>([]);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return {
-    eligible: true,
-    allowed: true,
-    status,
-    snapshot,
-    data: snapshot,
-    loading,
-    error,
-    refresh,
-    reload: refresh,
-  };
-}
-
-export function useBookkeeperClientGrants(userOrClientId?: User | string | null, ..._args: any[]) {
-  const [grants, setGrants] = useState<string[]>([]);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const targetId = typeof userOrClientId === 'string' ? userOrClientId : userOrClientId?.id ?? null;
-
-  const refresh = useCallback(async () => {
-    if (!targetId) {
-      setGrants([]);
+    const token = getStoredToken();
+    if (authLifecycleState !== 'AUTHENTICATED' || !user || !token) {
+      setClients([]);
       return;
     }
-    setLoading(true);
-    setStatus('loading');
-    setError(null);
-    try {
-      const res = await apiRequest<{ grants?: string[]; clients?: string[] }>(
-        `/api/workspace/bookkeeper/clients/${encodeURIComponent(targetId)}/grants`
-      );
-      const list = Array.isArray(res?.clients) ? res.clients : Array.isArray(res?.grants) ? res.grants : [];
-      setGrants(list);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load client bookkeeping grants.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, [targetId]);
+    const controller = new AbortController();
+    fetch('/api/workspace/bookkeeper/grants', {
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}`, 'x-session-token': token },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Grants unavailable');
+        const data = await res.json();
+        setClients(Array.isArray(data?.clients) ? data.clients : []);
+        setError(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    return () => controller.abort();
+  }, [user, authLifecycleState]);
+
+  return { clients, error };
+}
+
+export function useBookkeeperDashboardData(
+  user: User | null,
+  authLifecycleState: string,
+  clientId: string,
+  year: string,
+  period: string,
+  refresh: number,
+) {
+  const token = getStoredToken();
+  const allowed = Boolean(
+    authLifecycleState === 'AUTHENTICATED' &&
+      user &&
+      user.status === 'active' &&
+      user.tenantId &&
+      token &&
+      BOOKKEEPER_ROLES.has(String(user.role || '').toLowerCase()),
+  );
+  const eligible = allowed && Boolean(clientId && Number(year) >= 2022);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [data, setData] = useState<BookkeeperSnapshot | null>(null);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!eligible) {
+      setData(null);
+      setStatus('idle');
+      return;
+    }
+    const controller = new AbortController();
+    setStatus('loading');
+    const qs = new URLSearchParams({ clientId, taxYear: year });
+    if (period) qs.set('period', period);
+    fetch(`/api/workspace/bookkeeper?${qs.toString()}`, {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unavailable');
+        const body = await res.json();
+        setData(body?.snapshot ?? body);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setData(null);
+          setStatus('error');
+        }
+      });
+    return () => controller.abort();
+  }, [eligible, clientId, year, period, token, refresh]);
 
-  return { clients: grants, grants, items: grants, status, loading, error, refresh, reload: refresh };
+  return { allowed, eligible, status, data };
 }

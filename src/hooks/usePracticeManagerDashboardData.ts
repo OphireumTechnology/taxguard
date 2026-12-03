@@ -1,41 +1,61 @@
-import { useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../services/api';
-import type { PracticeManagerSnapshot } from '../types/practiceManagerDashboard';
+import { useEffect, useState } from 'react';
+import { getStoredToken } from '../services/api';
+import type { User } from '../types';
+import type { ManagerDashboardData } from '../components/workspace/practiceManagerModel';
 
-export function usePracticeManagerDashboardData(..._args: any[]) {
-  const [snapshot, setSnapshot] = useState<PracticeManagerSnapshot | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const MANAGER_ROLES = new Set([
+  'practice_manager',
+  'admin',
+  'administrator',
+  'founder',
+  'super_admin',
+  'super_administrator',
+]);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setStatus('loading');
-    setError(null);
-    try {
-      const res = await apiRequest<PracticeManagerSnapshot>('/api/workspace/practice-manager/dashboard');
-      setSnapshot(res);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load practice manager dashboard.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function usePracticeManagerDashboardData(
+  user: User | null,
+  authLifecycleState: string,
+  year: string,
+  refresh: number,
+) {
+  const token = getStoredToken();
+  const allowed = Boolean(
+    authLifecycleState === 'AUTHENTICATED' &&
+      user &&
+      user.status === 'active' &&
+      user.tenantId &&
+      token &&
+      MANAGER_ROLES.has(String(user.role || '').toLowerCase()),
+  );
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [data, setData] = useState<ManagerDashboardData | null>(null);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!allowed) {
+      setStatus('error');
+      setData(null);
+      return;
+    }
+    const controller = new AbortController();
+    setStatus('loading');
+    fetch(`/api/workspace/practice-manager?taxYear=${encodeURIComponent(year)}`, {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unavailable');
+        const body = await res.json();
+        setData(body?.data ?? body);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus('error');
+          setData(null);
+        }
+      });
+    return () => controller.abort();
+  }, [allowed, year, token, refresh]);
 
-  return {
-    allowed: true,
-    status,
-    snapshot,
-    data: snapshot,
-    loading,
-    error,
-    refresh,
-    reload: refresh,
-  };
+  return { allowed, status, data };
 }

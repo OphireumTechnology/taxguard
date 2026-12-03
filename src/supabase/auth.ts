@@ -1,6 +1,12 @@
-import { supabase, isSupabaseConfigured } from './config';
-
-export type AuthLifecycleState = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
+export type ControlledAuthErrorCode =
+  | 'INVALID_CREDENTIALS'
+  | 'EMAIL_VERIFICATION_REQUIRED'
+  | 'ACCOUNT_LOCKED'
+  | 'MFA_REQUIRED'
+  | 'PROVIDER_UNAVAILABLE'
+  | 'VALIDATION_ERROR'
+  | 'VALIDATION_FAILED'
+  | string;
 
 export type RegistrationResultState =
   | 'IDLE'
@@ -13,51 +19,15 @@ export type RegistrationResultState =
   | 'READY'
   | 'FAILED';
 
-export type ControlledAuthErrorCode =
-  | 'VALIDATION_FAILED'
-  | 'INVALID_CREDENTIALS'
-  | 'EMAIL_VERIFICATION_REQUIRED'
-  | 'DUPLICATE_REGISTRATION'
-  | 'REGISTRATION_FAILED'
-  | 'SESSION_ESTABLISHMENT_FAILED'
-  | 'CLIENT_INITIALIZATION_FAILED'
-  | 'CASE_INITIALIZATION_FAILED'
-  | 'STAFF_MFA_ENROLLMENT_REQUIRED'
-  | 'MFA_REQUIRED'
-  | 'LOCAL_AUTH_UNAVAILABLE'
-  | 'AUTH_UNAVAILABLE'
-  | 'RATE_LIMITED'
-  | string;
-
 export const ADMIN_PASSWORD_MIN_LENGTH = 12;
 
-export function sanitizeAuthErrorMessage(
-  input: unknown,
-  fallbackCode: ControlledAuthErrorCode = 'AUTH_UNAVAILABLE'
-): { code: ControlledAuthErrorCode; message: string } {
-  const raw =
-    typeof input === 'string'
-      ? input
-      : input && typeof input === 'object' && 'message' in input
-        ? String((input as { message?: unknown }).message || '')
-        : '';
-  const cleaned = raw.trim();
-  if (!cleaned) {
-    return { code: fallbackCode, message: 'Unable to complete authentication request. Please try again.' };
-  }
-  if (/invalid login credentials/i.test(cleaned)) {
-    return { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' };
-  }
-  if (/email not confirmed/i.test(cleaned)) {
-    return { code: 'EMAIL_VERIFICATION_REQUIRED', message: 'Please verify your email address before signing in.' };
-  }
-  return { code: fallbackCode, message: cleaned };
-}
+export type PasswordStrengthLevel = 'weak' | 'fair' | 'strong' | 'very_strong';
 
-export function validateAdminPasswordStrength(password: string): {
+export interface AdminPasswordStrengthResult {
   valid: boolean;
-  message: string;
-  strength: 'weak' | 'fair' | 'strong' | 'very_strong';
+  errors: string[];
+  message?: string;
+  strength: PasswordStrengthLevel;
   checks: {
     minLength: boolean;
     uppercase: boolean;
@@ -65,9 +35,9 @@ export function validateAdminPasswordStrength(password: string): {
     number: boolean;
     special: boolean;
   };
-  errors: string[];
-  error?: string;
-} {
+}
+
+export function validateAdminPasswordStrength(password: string): AdminPasswordStrengthResult {
   const checks = {
     minLength: password.length >= ADMIN_PASSWORD_MIN_LENGTH,
     uppercase: /[A-Z]/.test(password),
@@ -76,280 +46,118 @@ export function validateAdminPasswordStrength(password: string): {
     special: /[^A-Za-z0-9]/.test(password),
   };
   const errors: string[] = [];
-  if (!checks.minLength) errors.push(`Password must be at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`);
-  if (!checks.uppercase) errors.push('Include at least one uppercase letter.');
-  if (!checks.lowercase) errors.push('Include at least one lowercase letter.');
-  if (!checks.number) errors.push('Include at least one number.');
-  if (!checks.special) errors.push('Include at least one special character.');
-  const passed = Object.values(checks).filter(Boolean).length;
-  const strength =
-    passed <= 2 ? 'weak' : passed <= 4 ? 'fair' : password.length >= 16 ? 'very_strong' : 'strong';
+  if (!checks.minLength) errors.push(`At least ${ADMIN_PASSWORD_MIN_LENGTH} characters required.`);
+  if (!checks.uppercase) errors.push('Include an uppercase letter.');
+  if (!checks.lowercase) errors.push('Include a lowercase letter.');
+  if (!checks.number) errors.push('Include a number.');
+  if (!checks.special) errors.push('Include a special character.');
+
+  const passedCount = Object.values(checks).filter(Boolean).length;
+  const strength: PasswordStrengthLevel =
+    passedCount <= 2
+      ? 'weak'
+      : passedCount < 5
+      ? 'fair'
+      : password.length >= 16
+      ? 'very_strong'
+      : 'strong';
+
   return {
     valid: errors.length === 0,
-    message: errors[0] || 'Password meets enterprise security requirements.',
+    errors,
+    message: errors[0],
     strength,
     checks,
-    errors,
-    error: errors[0],
   };
 }
 
-export function validateRegistrationInput(
-  nameOrInput:
-    | string
-    | {
-        name?: string;
-        firstName?: string;
-        lastName?: string;
-        email?: string;
-        password?: string;
-        confirmPassword?: string;
-        phone?: string;
-        [key: string]: any;
-      },
-  emailArg?: string,
-  passwordArg?: string,
-  confirmPasswordArg?: string
-): {
-  valid: boolean;
-  code?: ControlledAuthErrorCode;
-  errors: Record<string, string>;
+export function validateRegistrationInput(input: {
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+  requireConfirmPassword?: boolean;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  legalFirstName?: string;
+  legalLastName?: string;
+  phone?: string;
+  acceptedTerms?: boolean;
+  requireTerms?: boolean;
+  category?: string;
+  company?: string;
+}): { valid: boolean; error?: string; code?: string; message?: string } {
+  const email = (input.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const msg = 'Please enter a valid email address.';
+    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  }
+  const pw = input.password || '';
+  if (pw.length < 8) {
+    const msg = 'Password must be at least 8 characters long.';
+    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  }
+  if (!/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/[0-9]/.test(pw)) {
+    const msg = 'Password must contain uppercase, lowercase, and numeric characters.';
+    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  }
+  if (input.requireConfirmPassword && input.confirmPassword !== undefined && input.confirmPassword !== pw) {
+    const msg = 'Password confirmation does not match.';
+    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  }
+  if (input.requireTerms && !input.acceptedTerms) {
+    const msg = 'You must accept the engagement terms to continue.';
+    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  }
+  return { valid: true };
+}
+
+export interface PasswordResetRequestResult {
+  success: boolean;
   error?: string;
   message?: string;
-} {
-  const input: Record<string, any> =
-    typeof nameOrInput === 'object' && nameOrInput !== null
-      ? nameOrInput
-      : { name: nameOrInput, email: emailArg, password: passwordArg, confirmPassword: confirmPasswordArg };
-  const fullName = String(
-    input.name || [input.firstName, input.lastName].filter(Boolean).join(' ') || ''
-  ).trim();
-  const email = String(input.email || '').trim();
-  const password = String(input.password || '');
-  const errors: Record<string, string> = {};
-  if (fullName.length < 2) errors.name = 'Please enter your full name.';
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = 'Please enter a valid email address.';
-  }
-  if (!password || password.length < 8) {
-    errors.password = 'Password must be at least 8 characters.';
-  }
-  if (input.confirmPassword !== undefined && password !== input.confirmPassword) {
-    errors.confirmPassword = 'Passwords do not match.';
-  }
-  const firstError = Object.values(errors)[0];
-  const valid = Object.keys(errors).length === 0;
-  return {
-    valid,
-    ...(valid ? {} : { code: 'VALIDATION_FAILED' }),
-    errors,
-    error: firstError,
-    message: firstError,
-  };
+  rateLimited?: boolean;
+  cooldownSeconds?: number;
+  auditEvent?: { timestamp?: string; [key: string]: unknown };
 }
 
-export async function getSupabaseAccessToken(): Promise<string | null> {
-  if (!isSupabaseConfigured() || !supabase) return null;
+export async function requestPasswordReset(email: string): Promise<PasswordResetRequestResult> {
+  if (!email.trim()) return { success: false, error: 'Enter your account email address.' };
   try {
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function loginWithEmail(
-  email: string,
-  password: string
-): Promise<{
-  success: boolean;
-  accessToken?: string;
-  emailVerificationRequired?: boolean;
-  code?: ControlledAuthErrorCode;
-  error?: string;
-}> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return {
-      success: false,
-      code: 'AUTH_UNAVAILABLE',
-      error: 'Authentication provider is not configured in this environment.',
-    };
-  }
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      const s = sanitizeAuthErrorMessage(error, 'INVALID_CREDENTIALS');
-      return {
-        success: false,
-        emailVerificationRequired: s.code === 'EMAIL_VERIFICATION_REQUIRED',
-        code: s.code,
-        error: s.message,
-      };
-    }
-    return { success: true, accessToken: data.session?.access_token };
-  } catch (err) {
-    const s = sanitizeAuthErrorMessage(err, 'AUTH_UNAVAILABLE');
-    return { success: false, code: s.code, error: s.message };
-  }
-}
-
-export async function registerWithEmail(
-  name: string,
-  email: string,
-  password: string,
-  phone?: string,
-  companyName?: string
-): Promise<{
-  success: boolean;
-  accessToken?: string;
-  emailVerificationRequired?: boolean;
-  duplicateRegistration?: boolean;
-  code?: ControlledAuthErrorCode;
-  error?: string;
-}> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return {
-      success: false,
-      code: 'AUTH_UNAVAILABLE',
-      error: 'Registration provider is not configured in this environment.',
-    };
-  }
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          name,
-          ...(phone ? { phone } : {}),
-          ...(companyName ? { companyName } : {}),
-        },
-      },
+    const res = await fetch('/api/auth/password-reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
     });
-    if (error) {
-      const dup = /already registered/i.test(error.message || '');
-      const s = sanitizeAuthErrorMessage(error, dup ? 'DUPLICATE_REGISTRATION' : 'REGISTRATION_FAILED');
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
       return {
         success: false,
-        duplicateRegistration: dup,
-        code: s.code,
-        error: s.message,
+        error: body.error || 'Password recovery is unavailable in local runtime.',
+        rateLimited: Boolean(body.rateLimited),
+        cooldownSeconds: typeof body.cooldownSeconds === 'number' ? body.cooldownSeconds : undefined,
+        auditEvent: body.auditEvent,
       };
     }
-    if (!data.session) {
-      return { success: true, emailVerificationRequired: true };
-    }
-    return { success: true, accessToken: data.session.access_token };
-  } catch (err) {
-    const s = sanitizeAuthErrorMessage(err, 'AUTH_UNAVAILABLE');
-    return { success: false, code: s.code, error: s.message };
+    return {
+      success: true,
+      message: body.message,
+      cooldownSeconds: typeof body.cooldownSeconds === 'number' ? body.cooldownSeconds : undefined,
+      auditEvent: body.auditEvent,
+    };
+  } catch {
+    return { success: false, error: 'Password recovery service could not be reached.' };
   }
+}
+
+export async function requestAdminPasswordRecovery(email: string): Promise<PasswordResetRequestResult> {
+  return requestPasswordReset(email);
 }
 
 export async function logout(): Promise<void> {
-  if (!isSupabaseConfigured() || !supabase) return;
-  await supabase.auth.signOut().catch(() => {});
-}
-
-export async function supabaseMfaStatus(): Promise<{
-  currentLevel: string | null;
-  nextLevel: string | null;
-  needsChallenge: boolean;
-}> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { currentLevel: null, nextLevel: null, needsChallenge: false };
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem('taxguard_session_token');
+    window.localStorage.removeItem('token');
+    window.localStorage.removeItem('taxguard_current_user');
   }
-  try {
-    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    const currentLevel = data?.currentLevel ?? null;
-    const nextLevel = data?.nextLevel ?? null;
-    return {
-      currentLevel,
-      nextLevel,
-      needsChallenge: currentLevel === 'aal1' && nextLevel === 'aal2',
-    };
-  } catch {
-    return { currentLevel: null, nextLevel: null, needsChallenge: false };
-  }
-}
-
-export async function verifySupabaseMfa(
-  code: string
-): Promise<{ success: boolean; accessToken?: string; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'MFA verification is unavailable.' };
-  }
-  try {
-    const { data: factors } = await supabase.auth.mfa.listFactors();
-    const totp = factors?.totp?.[0];
-    if (!totp) return { success: false, error: 'No authenticator factor found.' };
-    const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });
-    if (chErr || !challenge) return { success: false, error: sanitizeAuthErrorMessage(chErr).message };
-    const { error: verErr } = await supabase.auth.mfa.verify({
-      factorId: totp.id,
-      challengeId: challenge.id,
-      code: code.trim(),
-    });
-    if (verErr) return { success: false, error: sanitizeAuthErrorMessage(verErr).message };
-    const { data: sessionData } = await supabase.auth.getSession();
-    return { success: true, accessToken: sessionData.session?.access_token };
-  } catch (err) {
-    return { success: false, error: sanitizeAuthErrorMessage(err).message };
-  }
-}
-
-export async function resendVerificationEmail(
-  email: string
-): Promise<{ success: boolean; message: string; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, message: '', error: 'Email verification service is not configured.' };
-  }
-  try {
-    const { error } = await supabase.auth.resend({ type: 'signup', email });
-    if (error) return { success: false, message: '', error: sanitizeAuthErrorMessage(error).message };
-    return { success: true, message: 'Verification email sent.' };
-  } catch (err) {
-    return { success: false, message: '', error: sanitizeAuthErrorMessage(err).message };
-  }
-}
-
-export async function requestPasswordReset(
-  email: string,
-  redirectTo?: string
-): Promise<{
-  success: boolean;
-  message?: string;
-  error?: string;
-  rateLimited?: boolean;
-  cooldownSeconds?: number;
-  auditEvent?: { event: string; timestamp: string };
-}> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Password reset service is not configured.' };
-  }
-  try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
-    if (error) return { success: false, error: sanitizeAuthErrorMessage(error).message };
-    return {
-      success: true,
-      message: 'If an account matches this email, recovery instructions have been sent.',
-      auditEvent: { event: 'PASSWORD_RECOVERY_REQUESTED', timestamp: new Date().toISOString() },
-    };
-  } catch (err) {
-    return { success: false, error: sanitizeAuthErrorMessage(err).message };
-  }
-}
-
-export async function requestAdminPasswordRecovery(
-  email: string,
-  redirectTo?: string
-): Promise<{
-  success: boolean;
-  message?: string;
-  error?: string;
-  rateLimited?: boolean;
-  cooldownSeconds?: number;
-  auditEvent?: { event: string; timestamp: string };
-}> {
-  return requestPasswordReset(email, redirectTo);
 }

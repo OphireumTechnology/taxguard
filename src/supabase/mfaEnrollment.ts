@@ -1,43 +1,28 @@
-import { isSupabaseConfigured, supabase } from './config';
-
 export interface TotpEnrollment {
   factorId: string;
-  qrCode: string;
   secret: string;
-  uri?: string;
+  qrCode: string;
 }
 
-export async function beginTotpEnrollment(friendlyName = 'Staff Authenticator'): Promise<TotpEnrollment> {
-  if (!isSupabaseConfigured() || !supabase) {
-    throw new Error('Authenticator enrollment requires a configured identity provider.');
+export async function beginTotpEnrollment(): Promise<TotpEnrollment> {
+  const res = await fetch('/api/auth/mfa/enroll', { method: 'POST' });
+  if (!res.ok) {
+    throw new Error('Staff authenticator enrollment is unavailable without a configured identity provider.');
   }
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName });
-  if (error || !data) throw new Error(error?.message || 'Failed to start TOTP enrollment.');
-  return {
-    factorId: data.id,
-    qrCode: data.totp.qr_code,
-    secret: data.totp.secret,
-    uri: data.totp.uri,
-  };
+  return res.json();
 }
 
-export async function confirmTotpEnrollment(factorId: string, code: string): Promise<{ accessToken?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    throw new Error('Authenticator verification requires a configured identity provider.');
-  }
-  const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId });
-  if (chErr || !challenge) throw new Error(chErr?.message || 'Failed to challenge authenticator.');
-  const { error: verErr } = await supabase.auth.mfa.verify({
-    factorId,
-    challengeId: challenge.id,
-    code: code.trim(),
+export async function confirmTotpEnrollment(factorId: string, code: string): Promise<void> {
+  const res = await fetch('/api/auth/mfa/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ factorId, code }),
   });
-  if (verErr) throw new Error(verErr.message || 'Invalid verification code.');
-  const { data: sessionData } = await supabase.auth.getSession();
-  return { accessToken: sessionData.session?.access_token };
+  if (!res.ok) {
+    throw new Error('Authenticator verification failed.');
+  }
 }
 
-export async function cancelTotpEnrollment(factorId: string): Promise<void> {
-  if (!isSupabaseConfigured() || !supabase) return;
-  await supabase.auth.mfa.unenroll({ factorId }).catch(() => {});
+export async function cancelTotpEnrollment(_factorId: string): Promise<void> {
+  return;
 }

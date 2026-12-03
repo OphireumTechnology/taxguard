@@ -1,122 +1,187 @@
-import { useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../services/api';
-import type { ClientServiceCase, ClientServiceSnapshot } from '../types/clientServiceDashboard';
+import { useEffect, useState } from 'react';
+import { getStoredToken } from '../services/api';
+import type { User } from '../types';
 
-export function useClientServiceDashboardData(..._args: any[]) {
-  const [snapshot, setSnapshot] = useState<ClientServiceSnapshot | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const SERVICE_ROLES = new Set([
+  'client_service',
+  'operations',
+  'practice_manager',
+  'admin',
+  'administrator',
+  'founder',
+  'super_admin',
+  'super_administrator',
+]);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setStatus('loading');
-    setError(null);
-    try {
-      const res = await apiRequest<ClientServiceSnapshot>('/api/workspace/client-service/dashboard');
-      setSnapshot(res);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load client service dashboard.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return {
-    allowed: true,
-    scopeKey: 'client-service',
-    sessionKey: 'client-service',
-    status,
-    snapshot,
-    data: snapshot,
-    loading,
-    error,
-    refresh,
-    reload: refresh,
-  };
+export interface ClientServiceCase {
+  id: string;
+  clientId: string;
+  engagementId: string;
+  taxYear: number;
+  stage: number;
+  status: string;
+  documents: Record<string, number>;
 }
 
-export function useClientServiceDetail(clientId?: string | null, ..._args: any[]) {
-  const [detail, setDetail] = useState<any>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export interface ClientServiceRequest {
+  id: string;
+  caseKey: string;
+  type: string;
+  status: string;
+  priority: string;
+  dueDate?: string;
+  createdAt?: string;
+}
 
-  const refresh = useCallback(async () => {
-    if (!clientId) {
-      setDetail(null);
+export interface ClientServiceThread {
+  id: string;
+  caseKey: string;
+  category: string;
+  status: string;
+  unread: number;
+  lastMessageAt?: string;
+}
+
+export interface ClientServiceDashboardData {
+  tenantId: string;
+  cases: ClientServiceCase[];
+  requests: ClientServiceRequest[];
+  threads: ClientServiceThread[];
+  followUps: Array<{ id: string; caseKey: string; type: string; status: string; dueDate?: string; owner?: string }>;
+  escalations: Array<{ id: string; caseKey: string; category: string; level: number; status: string; createdAt?: string }>;
+}
+
+export function useClientServiceDashboardData(
+  user: User | null,
+  authLifecycleState: string,
+  year: string,
+  refresh: number,
+) {
+  const token = getStoredToken();
+  const allowed = Boolean(
+    authLifecycleState === 'AUTHENTICATED' &&
+      user &&
+      user.status === 'active' &&
+      user.tenantId &&
+      token &&
+      SERVICE_ROLES.has(String(user.role || '').toLowerCase()),
+  );
+  const sessionKey = `${user?.id || 'anon'}:${user?.tenantId || ''}:${token || ''}`;
+  const scopeKey = `${sessionKey}:${year}`;
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [data, setData] = useState<ClientServiceDashboardData | null>(null);
+
+  useEffect(() => {
+    if (!allowed) {
+      setStatus('error');
+      setData(null);
       return;
     }
-    setLoading(true);
+    const controller = new AbortController();
     setStatus('loading');
-    setError(null);
-    try {
-      const res = await apiRequest(`/api/workspace/client-service/clients/${encodeURIComponent(clientId)}`);
-      setDetail(res);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load client detail.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, [clientId]);
+    fetch(`/api/workspace/client-service?taxYear=${encodeURIComponent(year)}`, {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unavailable');
+        const body = await res.json();
+        setData(body?.data ?? body);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus('error');
+          setData(null);
+        }
+      });
+    return () => controller.abort();
+  }, [allowed, year, token, refresh]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return { detail, data: detail, status, loading, error, refresh, reload: refresh };
+  return { allowed, status, data, sessionKey, scopeKey };
 }
 
-export function useClientServiceSearch(...args: any[]) {
-  const queryArg = typeof args[0] === 'string' ? args[0] : typeof args[3] === 'string' ? args[3] : '';
-  const [results, setResults] = useState<ClientServiceCase[]>([]);
+export function useClientServiceDetail(
+  tenantId: string | undefined,
+  scopeKey: string,
+  selected: ClientServiceCase | undefined,
+  kind: 'conversation' | 'request',
+  targetId: string,
+  refresh: number,
+) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const trimmed = (queryArg || '').trim();
-  const valid = trimmed.length >= 2;
+  const [data, setData] = useState<any>(null);
 
   useEffect(() => {
-    if (!valid) {
-      setResults([]);
+    if (!tenantId || !selected || !targetId) {
+      setStatus('idle');
+      setData(null);
+      return;
+    }
+    const token = getStoredToken();
+    const controller = new AbortController();
+    setStatus('loading');
+    fetch(`/api/workspace/client-service/${kind}/${encodeURIComponent(targetId)}`, {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unavailable');
+        const body = await res.json();
+        setData(body);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus('error');
+          setData(null);
+        }
+      });
+    return () => controller.abort();
+  }, [tenantId, scopeKey, selected, kind, targetId, refresh]);
+
+  return { status, data };
+}
+
+export function useClientServiceSearch(
+  allowed: boolean,
+  tenantId: string | undefined,
+  sessionKey: string,
+  query: string,
+  year: string,
+  refresh: number,
+) {
+  const valid = query.trim().length >= 2;
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [matches, setMatches] = useState<ClientServiceCase[]>([]);
+
+  useEffect(() => {
+    if (!allowed || !tenantId || !valid) {
+      setMatches([]);
       setStatus('idle');
       return;
     }
-    let active = true;
-    setLoading(true);
+    const token = getStoredToken();
+    const controller = new AbortController();
     setStatus('loading');
-    apiRequest<{ items?: ClientServiceCase[]; matches?: ClientServiceCase[] }>(
-      `/api/workspace/client-service/search?q=${encodeURIComponent(trimmed)}`
-    )
-      .then((res) => {
-        if (active) {
-          const list = Array.isArray(res?.matches) ? res.matches : Array.isArray(res?.items) ? res.items : [];
-          setResults(list);
-          setStatus('ready');
-        }
+    fetch(`/api/workspace/client-service/search?q=${encodeURIComponent(query.trim())}&taxYear=${encodeURIComponent(year)}`, {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unavailable');
+        const body = await res.json();
+        setMatches(Array.isArray(body?.matches) ? body.matches : []);
+        setStatus('ready');
       })
-      .catch((err: any) => {
-        if (active) {
-          setError(err?.message || 'Search failed.');
+      .catch(() => {
+        if (!controller.signal.aborted) {
           setStatus('error');
+          setMatches([]);
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
-    return () => {
-      active = false;
-    };
-  }, [trimmed, valid]);
+    return () => controller.abort();
+  }, [allowed, tenantId, sessionKey, query, valid, year, refresh]);
 
-  return { valid, matches: results, results, items: results, status, loading, error };
+  return { valid, status, matches };
 }

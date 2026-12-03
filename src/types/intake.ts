@@ -1,69 +1,55 @@
+export type USStateCode =
+  | 'AL' | 'AK' | 'AZ' | 'AR' | 'CA' | 'CO' | 'CT' | 'DE' | 'DC' | 'FL'
+  | 'GA' | 'HI' | 'ID' | 'IL' | 'IN' | 'IA' | 'KS' | 'KY' | 'LA' | 'ME'
+  | 'MD' | 'MA' | 'MI' | 'MN' | 'MS' | 'MO' | 'MT' | 'NE' | 'NV' | 'NH'
+  | 'NJ' | 'NM' | 'NY' | 'NC' | 'ND' | 'OH' | 'OK' | 'OR' | 'PA' | 'RI'
+  | 'SC' | 'SD' | 'TN' | 'TX' | 'UT' | 'VT' | 'VA' | 'WA' | 'WV' | 'WI'
+  | 'WY' | string;
+
 export type USEntityType =
-  | 'individual'
-  | 'sole_proprietor'
-  | 'single_member_llc'
-  | 'partnership'
-  | 'multi_member_llc'
-  | 's_corporation'
-  | 'c_corporation'
-  | 'trust_estate'
-  | 'nonprofit'
-  | 'all'
+  | 'SOLE_PROPRIETORSHIP'
+  | 'SINGLE_MEMBER_LLC'
+  | 'MULTI_MEMBER_LLC'
+  | 'PARTNERSHIP'
+  | 'S_CORPORATION'
+  | 'C_CORPORATION'
+  | 'NONPROFIT'
+  | 'TRUST_ESTATE'
   | string;
 
-export type USStateCode = string;
-
 export interface OwnerOrOfficer {
-  id?: string;
-  name: string;
+  id: string;
+  fullName: string;
   title?: string;
-  ownershipPercent?: number;
-  ssnLast4?: string;
+  role?: string;
+  ownershipPercentage: number;
+  ssnOrTinMasked?: string;
   email?: string;
+  phone?: string;
+  address?: string;
+  isTaxMattersPartner?: boolean;
+  isAuthorizedSigner?: boolean;
   [key: string]: any;
 }
 
 export interface FullClientIntakeDossier {
   id?: string;
-  clientId?: string;
+  clientId: string;
   taxYear?: number;
-  entityType?: USEntityType;
-  legalName?: string;
+  legalBusinessName?: string;
   dbaName?: string;
   ein?: string;
-  primaryState?: USStateCode;
-  additionalStates?: USStateCode[];
-  owners?: OwnerOrOfficer[];
-  status?: string;
-  [key: string]: any;
-}
-
-export interface GovernedResearchRule {
-  id: string;
-  entityType: USEntityType;
-  taxYear: number;
-  jurisdictionLevel: 'federal' | 'state' | 'local' | string;
-  jurisdictionCode: string;
-  triggerCondition: string;
-  requiredDocumentName: string;
-  documentCategory: string;
-  officialSourceCitation: string;
-  sourceUrl?: string;
-  dateLastVerified?: string;
-  professionalApprover?: string;
-  ruleVersion?: string;
-  [key: string]: any;
-}
-
-export interface AccountingStagingRecord {
-  id: string;
-  clientId?: string;
-  taxYear?: number;
-  accountCode?: string;
-  accountName?: string;
-  category?: string;
-  amount?: number;
-  status?: string;
-  sourceDocumentId?: string;
+  entityType?: USEntityType;
+  formationState?: USStateCode;
+  primaryOperatingState?: USStateCode;
+  businessPhone?: string;
+  businessEmail?: string;
+  businessAddress?: Record<string, any>;
+  ownersAndContacts: OwnerOrOfficer[];
+  bankAccounts?: Array<Record<string, any>>;
+  accountingPreferences?: Record<string, any>;
+  crossBorderFlags?: Record<string, any>;
+  financialDocuments?: Array<Record<string, any>>;
+  attestation?: Record<string, any>;
   [key: string]: any;
 }

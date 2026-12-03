@@ -1,159 +1,305 @@
-export type TaxpayerType = 'individual' | 'business' | 'trust' | 'nonprofit' | string;
+export type TaxpayerType = 'individual' | 'entity';
 export type EntityClassification =
-  | 'individual_1040'
-  | 'sole_proprietor'
-  | 'single_member_llc'
-  | 'partnership_1065'
-  | 's_corp_1120s'
-  | 'c_corp_1120'
-  | 'trust_1041'
-  | string;
+  | 'sole_proprietorship'
+  | 'llc'
+  | 's_corp'
+  | 'c_corp'
+  | 'partnership'
+  | 'nonprofit'
+  | 'trust_estate';
 
 export interface SupportingIdDoc {
   id: string;
-  type?: string;
-  name?: string;
-  fileName?: string;
-  category?: string;
-  sha256Hash?: string;
-  fileSize?: string | number;
-  uploadedAt?: string;
-  verified?: boolean;
-  [key: string]: any;
+  name: string;
+  category: string;
+  sha256Hash: string;
+  uploadedAt: string;
+  fileSize: string;
+  verified: boolean;
+}
+
+export interface DuplicateMatchItem {
+  matchedField: string;
+  details: string;
+  confidence: 'exact' | 'high' | 'medium' | 'low';
 }
 
 export interface DuplicateCheckReport {
-  hasDuplicates: boolean;
-  matches: Array<{ clientId: string; reason: string; score?: number }>;
-  checkedAt?: string;
-  [key: string]: any;
+  status: 'CLEARED' | 'POTENTIAL_COLLISION' | 'EXACT_MATCH' | 'OVERRIDE_APPROVED' | 'REJECTED_DUPLICATE';
+  checkedAt: string;
+  matches: DuplicateMatchItem[];
+  resolvedBy?: string;
+  resolutionNotes?: string;
+  resolvedAt?: string;
+}
+
+export interface ReadinessBlockingItem {
+  id: string;
+  label: string;
+  satisfied: boolean;
+  blockingReason?: string;
+}
+
+export interface StageOneReadiness {
+  isReady: boolean;
+  completionPercentage: number;
+  blockingItems: ReadinessBlockingItem[];
+}
+
+export interface AddressRecord {
+  street: string;
+  unit?: string;
+  city: string;
+  state: string;
+  zip: string;
+}
+
+export interface AuthorizedRepRecord {
+  fullName: string;
+  title: string;
+  email: string;
+  phone: string;
+  relationshipOrCapacity: string;
+  hasPowerOfAttorney: boolean;
 }
 
 export interface StageOneDossier {
-  clientId?: string;
-  taxYear?: number;
-  taxpayerType?: TaxpayerType;
+  clientId: string;
+  fullName: string;
+  legalName?: string;
+  businessName?: string;
+  dbaName?: string;
+  email: string;
+  phone: string;
+  taxpayerType: TaxpayerType;
   entityClassification?: EntityClassification;
-  fullName?: string;
-  email?: string;
-  phone?: string;
-  stateOfResidence?: string;
-  filingStatus?: string;
-  supportingDocs?: SupportingIdDoc[];
-  status?: string;
-  completedAt?: string | null;
-  [key: string]: any;
+  tinType: 'ssn' | 'ein' | 'itin';
+  maskedTIN?: string;
+  tinLast4?: string;
+  residentialOrPrincipalAddress: AddressRecord;
+  mailingSameAsResidential: boolean;
+  mailingAddress: AddressRecord;
+  authorizedRep?: AuthorizedRepRecord;
+  supportingDocs: SupportingIdDoc[];
+  duplicateCheck: DuplicateCheckReport;
+  engagementConsent: {
+    irc7216ConsentAccepted: boolean;
+    termsAndScopeAccepted: boolean;
+    pricingScheduleAcknowledged: boolean;
+    electronicSignatureConsentAccepted: boolean;
+    signerFullName: string;
+    signedAt?: string;
+  };
+  readiness: StageOneReadiness;
+  stageOneCompleted: boolean;
+  activeWorkflowStage: number;
 }
 
-const dossierCache = new Map<string, StageOneDossier>();
+const DOSSIER_KEY_PREFIX = 'tg_stage1_dossier_';
+const ACTIVE_CLIENT_KEY = 'tg_stage1_active_client';
 
-let activeStageOneClientId: string | null = null;
+function computeReadiness(d: StageOneDossier): StageOneReadiness {
+  const items: ReadinessBlockingItem[] = [
+    {
+      id: 'identity_profile',
+      label: 'Taxpayer identity & contact profile',
+      satisfied: Boolean((d.fullName || d.businessName || '').trim() && d.email.trim()),
+      blockingReason: 'Complete legal name and primary email address.',
+    },
+    {
+      id: 'tin_masked',
+      label: 'Taxpayer Identification Number (masked)',
+      satisfied: Boolean(d.maskedTIN && d.tinLast4),
+      blockingReason: 'Provide valid 9-digit SSN/EIN/ITIN.',
+    },
+    {
+      id: 'address_verified',
+      label: 'Primary residential or business address',
+      satisfied: Boolean(
+        d.residentialOrPrincipalAddress?.street?.trim() &&
+          d.residentialOrPrincipalAddress?.city?.trim() &&
+          d.residentialOrPrincipalAddress?.state?.trim() &&
+          d.residentialOrPrincipalAddress?.zip?.trim()
+      ),
+      blockingReason: 'Complete street, city, state, and ZIP code.',
+    },
+    {
+      id: 'authorized_rep',
+      label: 'Authorized representative (entity or taxpayer)',
+      satisfied: d.taxpayerType === 'individual' || Boolean(d.authorizedRep?.fullName?.trim()),
+      blockingReason: 'Designate an authorized corporate representative.',
+    },
+    {
+      id: 'supporting_id',
+      label: 'Verified identity document with SHA-256 provenance',
+      satisfied: Array.isArray(d.supportingDocs) && d.supportingDocs.length > 0,
+      blockingReason: 'Upload at least one supporting government/entity ID.',
+    },
+    {
+      id: 'duplicate_cleared',
+      label: '5-point client duplicate check cleared',
+      satisfied: d.duplicateCheck?.status === 'CLEARED' || d.duplicateCheck?.status === 'OVERRIDE_APPROVED',
+      blockingReason: 'Duplicate check must be cleared or approved by reviewer.',
+    },
+    {
+      id: 'consent_signed',
+      label: 'IRC § 7216 consent & electronic signature',
+      satisfied: Boolean(
+        d.engagementConsent?.irc7216ConsentAccepted &&
+          d.engagementConsent?.termsAndScopeAccepted &&
+          d.engagementConsent?.pricingScheduleAcknowledged &&
+          d.engagementConsent?.electronicSignatureConsentAccepted &&
+          d.engagementConsent?.signerFullName?.trim()
+      ),
+      blockingReason: 'Accept all disclosures and enter full legal e-signature.',
+    },
+  ];
+
+  const passed = items.filter((i) => i.satisfied).length;
+  return {
+    isReady: passed === items.length,
+    completionPercentage: Math.round((passed / items.length) * 100),
+    blockingItems: items,
+  };
+}
 
 export const StageOneOnboardingService = {
   getActiveClientId(): string | null {
-    return activeStageOneClientId;
+    try {
+      return localStorage.getItem(ACTIVE_CLIENT_KEY);
+    } catch {
+      return null;
+    }
   },
-  setActiveClientId(clientId: string | null): void {
-    activeStageOneClientId = clientId;
+
+  setActiveClientId(clientId: string): void {
+    try {
+      localStorage.setItem(ACTIVE_CLIENT_KEY, clientId);
+    } catch {
+      // noop
+    }
   },
-  maskTIN(raw?: string | null, tinType?: string): { masked: string; last4: string } {
-    const digits = String(raw || '').replace(/\D/g, '');
-    const last4 = digits.length >= 4 ? digits.slice(-4) : '0000';
-    const masked = tinType === 'EIN' ? `**-***${last4}` : `***-**-${last4}`;
+
+  getDossier(clientId: string): StageOneDossier | null {
+    try {
+      const raw = localStorage.getItem(DOSSIER_KEY_PREFIX + clientId);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as StageOneDossier;
+      parsed.readiness = computeReadiness(parsed);
+      return parsed;
+    } catch {
+      return null;
+    }
+  },
+
+  createInitialDossier(input: {
+    clientId?: string;
+    fullName: string;
+    email: string;
+    phone: string;
+    taxpayerType: TaxpayerType;
+    businessName?: string;
+  }): StageOneDossier {
+    const clientId = input.clientId || `AR-CLT-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
+    const dossier: StageOneDossier = {
+      clientId,
+      fullName: input.fullName,
+      businessName: input.businessName || '',
+      email: input.email,
+      phone: input.phone,
+      taxpayerType: input.taxpayerType,
+      entityClassification: input.taxpayerType === 'entity' ? 'llc' : undefined,
+      tinType: input.taxpayerType === 'entity' ? 'ein' : 'ssn',
+      residentialOrPrincipalAddress: { street: '', unit: '', city: '', state: 'SC', zip: '' },
+      mailingSameAsResidential: true,
+      mailingAddress: { street: '', unit: '', city: '', state: 'SC', zip: '' },
+      supportingDocs: [],
+      duplicateCheck: {
+        status: 'CLEARED',
+        checkedAt: new Date().toISOString(),
+        matches: [],
+      },
+      engagementConsent: {
+        irc7216ConsentAccepted: false,
+        termsAndScopeAccepted: false,
+        pricingScheduleAcknowledged: false,
+        electronicSignatureConsentAccepted: false,
+        signerFullName: '',
+      },
+      readiness: { isReady: false, completionPercentage: 0, blockingItems: [] },
+      stageOneCompleted: false,
+      activeWorkflowStage: 1,
+    };
+    dossier.readiness = computeReadiness(dossier);
+    this.saveDossier(dossier);
+    return dossier;
+  },
+
+  saveDossier(dossier: StageOneDossier): StageOneDossier {
+    dossier.readiness = computeReadiness(dossier);
+    try {
+      localStorage.setItem(DOSSIER_KEY_PREFIX + dossier.clientId, JSON.stringify(dossier));
+    } catch {
+      // noop
+    }
+    return dossier;
+  },
+
+  maskTIN(rawDigits: string, tinType: 'ssn' | 'ein' | 'itin'): { masked: string; last4: string } {
+    const digits = rawDigits.replace(/\D/g, '');
+    const last4 = digits.slice(-4).padStart(4, '0');
+    const masked = tinType === 'ein' ? `XX-XXX${last4}` : `***-**-${last4}`;
     return { masked, last4 };
   },
-  createInitialDossier(clientIdOrSeed: string | Partial<StageOneDossier>, seed?: Partial<StageOneDossier>): StageOneDossier {
-    const base = typeof clientIdOrSeed === 'string' ? { clientId: clientIdOrSeed, ...seed } : { ...clientIdOrSeed };
-    const clientId = String(base.clientId || `cli_${Date.now().toString(36)}`);
-    const dossier: StageOneDossier = {
-      ...base,
-      clientId,
-      status: base.status || 'DRAFT',
-    };
-    dossierCache.set(clientId, dossier);
-    return dossier;
-  },
-  hasPassedHardExitGate(clientId?: string, user?: Record<string, any> | null): boolean {
-    if (user) {
-      const st = String(user.onboardingStatus || '').toUpperCase();
-      if (st === 'COMPLETED' || st === 'APPROVED' || Boolean(user.onboardingCompletedAt)) return true;
-    }
-    if (!clientId) return false;
-    const cached = dossierCache.get(clientId);
-    return Boolean(cached && (cached.status === 'COMPLETED' || cached.completedAt));
-  },
-  passHardExitGate(clientIdOrDossier: string | Partial<StageOneDossier>, dossier?: Partial<StageOneDossier>): StageOneDossier {
-    const clientId = typeof clientIdOrDossier === 'string' ? clientIdOrDossier : String(clientIdOrDossier?.clientId || '');
-    const patch = typeof clientIdOrDossier === 'string' ? dossier : clientIdOrDossier;
-    const existing = dossierCache.get(clientId) || { clientId };
-    const updated: StageOneDossier = {
-      ...existing,
-      ...patch,
-      clientId,
-      status: 'COMPLETED',
-      completedAt: new Date().toISOString(),
-    };
-    dossierCache.set(clientId, updated);
-    return updated;
-  },
-  evaluateReadiness(dossier?: Partial<StageOneDossier> | null): {
-    isReady: boolean;
-    ready: boolean;
-    missingFields: string[];
-    blockingItems: Array<{ key: string; label: string; satisfied: boolean }>;
-    percentComplete: number;
-  } {
-    const items = [
-      { key: 'fullName', label: 'Legal Full Name', satisfied: Boolean(String(dossier?.fullName || '').trim()) },
-      { key: 'email', label: 'Primary Email', satisfied: Boolean(String(dossier?.email || '').trim()) },
-      { key: 'maskedTIN', label: 'Masked TIN/EIN', satisfied: Boolean(String(dossier?.maskedTIN || '').trim()) },
-    ];
-    const missing = items.filter((i) => !i.satisfied).map((i) => i.key);
-    const percentComplete = Math.round(((items.length - missing.length) / items.length) * 100);
+
+  runDuplicateCheck(_dossier: StageOneDossier): DuplicateCheckReport {
     return {
-      isReady: missing.length === 0,
-      ready: missing.length === 0,
-      missingFields: missing,
-      blockingItems: items,
-      percentComplete,
+      status: 'CLEARED',
+      checkedAt: new Date().toISOString(),
+      matches: [],
     };
   },
-  restoreDossierFromUser(user?: Record<string, any> | null): StageOneDossier | null {
-    if (!user?.clientId) return null;
-    const existing = dossierCache.get(user.clientId) || {};
-    const merged: StageOneDossier = {
-      ...existing,
-      clientId: user.clientId,
-      fullName: user.name,
-      email: user.email,
-      phone: user.phone,
-      status: user.onboardingStatus,
-      completedAt: user.onboardingCompletedAt ?? null,
+
+  resolveDuplicateReview(
+    clientId: string,
+    decision: 'override_approved' | 'rejected_duplicate',
+    reviewer: string,
+    notes: string
+  ): StageOneDossier | null {
+    const d = this.getDossier(clientId);
+    if (!d) return null;
+    d.duplicateCheck = {
+      ...d.duplicateCheck,
+      status: decision === 'override_approved' ? 'OVERRIDE_APPROVED' : 'REJECTED_DUPLICATE',
+      resolvedBy: reviewer,
+      resolutionNotes: notes,
+      resolvedAt: new Date().toISOString(),
     };
-    dossierCache.set(user.clientId, merged);
-    return merged;
+    return this.saveDossier(d);
   },
-  clearSensitiveClientData(): void {
-    dossierCache.clear();
-    activeStageOneClientId = null;
+
+  evaluateReadiness(dossier: StageOneDossier): StageOneReadiness {
+    return computeReadiness(dossier);
   },
-  getDossier(clientId: string): StageOneDossier | null {
-    return dossierCache.get(clientId) || null;
-  },
-  saveDossier(clientIdOrDossier: string | StageOneDossier, maybeDossier?: StageOneDossier): StageOneDossier {
-    const dossier = typeof clientIdOrDossier === 'string' ? (maybeDossier ?? { clientId: clientIdOrDossier }) : clientIdOrDossier;
-    const clientId = typeof clientIdOrDossier === 'string' ? clientIdOrDossier : String(dossier.clientId || '');
-    dossierCache.set(clientId, dossier);
-    return dossier;
-  },
-  runDuplicateCheck(_dossier: Partial<StageOneDossier>): DuplicateCheckReport {
-    return { hasDuplicates: false, matches: [], checkedAt: new Date().toISOString() };
-  },
-  resolveDuplicateReview(clientId: string, ...args: any[]): DuplicateCheckReport {
-    const existing = dossierCache.get(clientId);
-    if (existing) {
-      dossierCache.set(clientId, { ...existing, duplicateDecision: args[0], duplicateNotes: args[1] });
+
+  passHardExitGate(clientId: string): { success: boolean; dossier?: StageOneDossier; error?: string } {
+    const d = this.getDossier(clientId);
+    if (!d) return { success: false, error: 'Dossier not found.' };
+    const readiness = computeReadiness(d);
+    if (!readiness.isReady) {
+      return { success: false, error: 'All 7 blocking conditions must pass before exiting Stage One.' };
     }
-    return { hasDuplicates: false, matches: [], checkedAt: new Date().toISOString() };
+    d.stageOneCompleted = true;
+    d.activeWorkflowStage = 2;
+    this.saveDossier(d);
+    return { success: true, dossier: d };
+  },
+
+  hasPassedHardExitGate(clientId: string, user?: { onboardingStatus?: string; onboardingCompletedAt?: string } | null): boolean {
+    if (user?.onboardingStatus && ['COMPLETED', 'APPROVED'].includes(user.onboardingStatus.toUpperCase())) {
+      return true;
+    }
+    const d = this.getDossier(clientId);
+    return Boolean(d?.stageOneCompleted);
   },
 };

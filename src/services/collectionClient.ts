@@ -1,9 +1,24 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
 
-export async function submitWaiverClaim(...args: any[]): Promise<any> {
-  const payload = args.length === 1 && typeof args[0] === 'object' ? args[0] : { args };
-  return apiRequest('/api/collection/waiver-claims', {
+export async function submitWaiverClaim(
+  clientId: string,
+  taxYear: number,
+  requirementId: string,
+  reason: string,
+  engagementId?: string,
+): Promise<{ status: string }> {
+  const token = getStoredToken();
+  const res = await fetch('/api/client/collection/waivers', {
     method: 'POST',
-    body: payload,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {}),
+    },
+    body: JSON.stringify({ clientId, taxYear, requirementId, reason, engagementId }),
   });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body?.error || 'Could not record waiver claim.');
+  }
+  return body;
 }

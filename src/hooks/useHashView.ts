@@ -1,41 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export function useHashView<T extends string>(
-  first: any,
-  second?: any,
-  third?: any
+  paramName: string,
+  allowedValues: readonly T[],
+  defaultValue: T,
 ): [T, (next: T) => void] {
-  const allowedViews: readonly string[] | undefined = Array.isArray(second) ? second : undefined;
-  const defaultView: T = (third !== undefined ? third : Array.isArray(second) ? first : second ?? first) as T;
+  const read = (): T => {
+    if (typeof window === 'undefined') return defaultValue;
+    const rawHash = window.location.hash.replace(/^#/, '');
+    const params = new URLSearchParams(rawHash);
+    const val = params.get(paramName) as T | null;
+    if (val && allowedValues.includes(val)) return val;
+    return defaultValue;
+  };
 
-  const readHash = useCallback((): T => {
-    if (typeof window === 'undefined') return defaultView;
-    const raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
-    if (!raw) return defaultView;
-    if (!allowedViews || allowedViews.includes(raw)) {
-      return raw as T;
-    }
-    return defaultView;
-  }, [defaultView, allowedViews]);
-
-  const [view, setViewState] = useState<T>(readHash);
+  const [value, setValue] = useState<T>(read);
 
   useEffect(() => {
-    const onHashChange = () => setViewState(readHash());
+    const onHashChange = () => setValue(read());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [readHash]);
+  });
 
-  const setView = useCallback((next: T) => {
-    setViewState(next);
+  const update = (next: T) => {
+    setValue(next);
     if (typeof window !== 'undefined') {
-      try {
-        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${next}`);
-      } catch {
-        // ignore history error
-      }
+      const rawHash = window.location.hash.replace(/^#/, '');
+      const params = new URLSearchParams(rawHash);
+      params.set(paramName, next);
+      window.location.hash = params.toString();
     }
-  }, []);
+  };
 
-  return [view, setView];
+  return [value, update];
 }

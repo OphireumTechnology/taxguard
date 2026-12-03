@@ -1,358 +1,231 @@
-/**
- * DESTRIA TAX SERVICES, LLC - Canonical Production URL Routing Authority
- * 
- * Enforces clean pathname-based production routing:
- * - /portal (Client Portal canonical entry)
- * - /portal/login (Client login)
- * - /staff (Staff Portal canonical entry)
- * - /staff/login (Staff login)
- * 
- * Normalizes legacy hash URLs safely without redirect loops.
- * Protects staff workspaces with server-authoritative role verification.
- */
+export type CanonicalPageRoute =
+  | 'home'
+  | 'about'
+  | 'founder'
+  | 'services'
+  | 'industries'
+  | 'tax_strategies'
+  | 'pricing'
+  | 'book_consultation'
+  | 'resources'
+  | 'careers'
+  | 'job_detail'
+  | 'contact'
+  | 'privacy'
+  | 'terms'
+  | 'accessibility'
+  | 'security'
+  | 'disclaimers'
+  | 'cookies'
+  | 'portals'
+  | 'portal'
+  | 'client_portal'
+  | 'client_login'
+  | 'client_register'
+  | 'onboarding'
+  | 'client_onboarding'
+  | 'stage_one_onboard'
+  | 'login'
+  | 'register'
+  | 'staff'
+  | 'staff_portal'
+  | 'staff_login'
+  | 'staff_account_security'
+  | 'staff_onboarding'
+  | 'accountant_workspace'
+  | 'reviewer_workspace'
+  | 'senior_reviewer_workspace'
+  | 'reviewer_portal'
+  | 'bookkeeper_workspace'
+  | 'practice_manager_workspace'
+  | 'operations_workspace'
+  | 'tax_forms_library'
+  | 'ai_command_center'
+  | 'super_admin_console'
+  | 'admin_login'
+  | 'admin_command_center'
+  | 'admin_users'
+  | 'admin_security'
+  | 'admin_audit'
+  | 'admin_ai_control'
+  | 'admin_settings'
+  | 'admin_dashboard'
+  | 'admin_portal'
+  | 'public_v2'
+  | 'live_calendar'
+  | 'virtual_consultation_room'
+  | (string & {});
 
-import { PageRoute } from '../context/AppContext';
-
-export const CANONICAL_ROUTES = {
-  HOME: '/',
-  ABOUT: '/about',
-  SERVICES: '/services',
-  INDUSTRIES: '/industries',
-  TAX_STRATEGIES: '/tax-strategies',
-  BOOK_CONSULTATION: '/book-consultation',
-  PORTAL: '/portal',
-  PORTAL_LOGIN: '/portal/login',
-  PORTAL_REGISTER: '/portal/register',
-  PORTAL_DASHBOARD: '/portal/dashboard',
-  PORTAL_DOCUMENTS: '/portal/documents',
-  PORTAL_COLLECTION:'/portal/collection',
-  PORTAL_REQUESTS: '/portal/requests',
-  PORTAL_APPOINTMENTS: '/portal/appointments',
-  PORTAL_PROFILE: '/portal/profile',
-  STAFF: '/staff',
-  STAFF_LOGIN: '/staff/login',
-  STAFF_WORKSPACE: '/staff/workspace',
-  SUPER_ADMIN_CONSOLE: '/staff/super-admin',
-  AI_COMMAND_CENTER: '/admin/master/ai',
-  ADMIN_LOGIN: '/admin/login',
-  ADMIN_DASHBOARD: '/admin/dashboard',
-  ADMIN_USERS: '/admin/users',
-  ADMIN_SECURITY: '/admin/security',
-  ADMIN_AUDIT: '/admin/audit',
-  ADMIN_AI_CONTROL: '/admin/ai-control',
-  ADMIN_SETTINGS: '/admin/settings',
-  TAX_FORMS_LIBRARY: '/staff/forms',
-  STAFF_ACCOUNT_SECURITY: '/staff/account-security',
-  PORTALS_DIRECTORY: '/portals'
-} as const;
-
-export const ADMIN_PROTECTED_PAGE_ROUTES = new Set<PageRoute>([
-  'admin_command_center',
-  'admin_users',
-  'admin_security',
-  'admin_audit',
-  'admin_ai_control',
-  'admin_settings'
-]);
-
-export function isProtectedAdminPageRoute(page: PageRoute | string | null | undefined): boolean {
-  return Boolean(page && ADMIN_PROTECTED_PAGE_ROUTES.has(page as PageRoute));
+export interface CanonicalRouteMeta {
+  path: string;
+  title?: string;
 }
 
-export function isSuperAdministratorRole(role: string | null | undefined): boolean {
-  if (!role) return false;
-  const normalized = role.toLowerCase().trim();
-  return normalized === 'super_admin' || normalized === 'super_administrator';
-}
+export const CANONICAL_ROUTES: Record<string, CanonicalRouteMeta> = {
+  home: { path: '/', title: 'Home' },
+  about: { path: '/about', title: 'About Us' },
+  founder: { path: '/founder', title: 'Founder' },
+  services: { path: '/services', title: 'Services' },
+  industries: { path: '/industries', title: 'Industries' },
+  tax_strategies: { path: '/tax-strategies', title: 'Tax Strategies' },
+  pricing: { path: '/pricing', title: 'Pricing' },
+  book_consultation: { path: '/book-consultation', title: 'Book Consultation' },
+  resources: { path: '/resources', title: 'Resources' },
+  careers: { path: '/careers', title: 'Careers' },
+  job_detail: { path: '/careers/job', title: 'Career Detail' },
+  contact: { path: '/contact', title: 'Contact' },
+  privacy: { path: '/privacy', title: 'Privacy Policy' },
+  terms: { path: '/terms', title: 'Terms of Service' },
+  accessibility: { path: '/accessibility', title: 'Accessibility' },
+  security: { path: '/security', title: 'Security' },
+  disclaimers: { path: '/disclaimers', title: 'Disclaimers' },
+  cookies: { path: '/cookies', title: 'Cookie Policy' },
+  portals: { path: '/portals', title: 'Portals' },
+  portal: { path: '/portal', title: 'Client Portal' },
+  client_portal: { path: '/portal', title: 'Client Portal' },
+  client_login: { path: '/portal/login', title: 'Client Sign In' },
+  client_register: { path: '/portal/register', title: 'Client Registration' },
+  onboarding: { path: '/portal/onboarding', title: 'Onboarding' },
+  client_onboarding: { path: '/portal/onboarding', title: 'Onboarding' },
+  stage_one_onboard: { path: '/portal/onboarding', title: 'Stage 01 Onboarding' },
+  login: { path: '/portal/login', title: 'Sign In' },
+  register: { path: '/portal/register', title: 'Register' },
+  staff: { path: '/staff', title: 'Staff Workspace' },
+  staff_portal: { path: '/staff', title: 'Staff Workspace' },
+  staff_login: { path: '/staff/login', title: 'Staff Sign In' },
+  staff_account_security: { path: '/staff/account-security', title: 'Staff Account Security' },
+  staff_onboarding: { path: '/staff/onboarding', title: 'Staff Onboarding' },
+  accountant_workspace: { path: '/staff/accountant', title: 'Accountant Workspace' },
+  reviewer_workspace: { path: '/staff/reviewer', title: 'Reviewer Workspace' },
+  senior_reviewer_workspace: { path: '/staff/senior-reviewer', title: 'Senior Reviewer Workspace' },
+  reviewer_portal: { path: '/staff/reviewer', title: 'Reviewer Portal' },
+  bookkeeper_workspace: { path: '/staff/bookkeeper', title: 'Bookkeeper Workspace' },
+  practice_manager_workspace: { path: '/staff/practice-manager', title: 'Practice Manager Workspace' },
+  operations_workspace: { path: '/staff/operations', title: 'Operations Workspace' },
+  tax_forms_library: { path: '/staff/forms', title: 'Tax Forms Library' },
+  ai_command_center: { path: '/staff/ai-command', title: 'AI Command Center' },
+  super_admin_console: { path: '/staff/super-admin', title: 'Super Admin Console' },
+  admin_login: { path: '/admin/login', title: 'Administrator Login' },
+  admin_command_center: { path: '/admin/dashboard', title: 'Admin Command Center' },
+  admin_users: { path: '/admin/users', title: 'Admin Users' },
+  admin_security: { path: '/admin/security', title: 'Admin Security' },
+  admin_audit: { path: '/admin/audit', title: 'Admin Audit' },
+  admin_ai_control: { path: '/admin/ai-control', title: 'Admin AI Control' },
+  admin_settings: { path: '/admin/settings', title: 'Admin Settings' },
+  admin_dashboard: { path: '/admin/dashboard', title: 'Admin Dashboard' },
+  admin_portal: { path: '/admin', title: 'Admin Portal' },
+  public_v2: { path: '/v2', title: 'TaxGuard Public' },
+  live_calendar: { path: '/calendar', title: 'Consultation Calendar' },
+  virtual_consultation_room: { path: '/meeting', title: 'Virtual Consultation Room' },
+};
 
-export const AUTHORIZED_STAFF_ROLES = new Set([
-  'practice_manager',
-  'bookkeeper',
-  'accountant',
-  'preparer',
-  'reviewer',
-  'senior_reviewer',
-  'admin',
-  'super_admin',
-  'operations'
-]);
+const LEGACY_MAP: Record<string, { canonicalPath: string; page: CanonicalPageRoute }> = {
+  'client-portal': { canonicalPath: '/portal', page: 'portal' },
+  'client_portal': { canonicalPath: '/portal', page: 'portal' },
+  'client/login': { canonicalPath: '/portal/login', page: 'client_login' },
+  'client/register': { canonicalPath: '/portal/register', page: 'client_register' },
+  'staff-portal': { canonicalPath: '/staff', page: 'staff' },
+  'cpa-portal': { canonicalPath: '/staff', page: 'staff' },
+  'accountant-workspace': { canonicalPath: '/staff', page: 'staff' },
+  'reviewer-portal': { canonicalPath: '/staff', page: 'staff' },
+  'reviewer-workspace': { canonicalPath: '/staff', page: 'staff' },
+  'admin-portal': { canonicalPath: '/admin', page: 'admin_portal' },
+};
 
-/**
- * Checks if a given role is an authorized staff role.
- * Role determination must always come from server-authoritative session state, never URL.
- */
-export function canAccessStaffWorkspace(role: string | null | undefined): boolean {
-  if (!role) return false;
-  return AUTHORIZED_STAFF_ROLES.has(role.toLowerCase().trim());
-}
-
-/**
- * Determines the authoritative workspace for an authenticated staff member.
- */
-export function resolveAuthoritativeStaffWorkspace(
-  role: string | null | undefined
-): 'admin_dashboard' | 'reviewer_workspace' | 'accountant_workspace' | 'bookkeeper_workspace' | 'practice_manager_workspace' | 'operations_workspace' | null {
-  if (!role || !canAccessStaffWorkspace(role)) return null;
-  const normalized = role.toLowerCase().trim();
-  if (normalized === 'operations') return 'operations_workspace';
-  if (normalized === 'practice_manager') return 'practice_manager_workspace';
-  if (normalized === 'bookkeeper') return 'bookkeeper_workspace';
-  if (normalized === 'admin' || normalized === 'super_admin') {
-    return 'admin_dashboard';
-  }
-  if (normalized === 'reviewer' || normalized === 'senior_reviewer') {
-    return 'reviewer_workspace';
-  }
-  if (normalized === 'accountant' || normalized === 'preparer') return 'accountant_workspace';
-  return null;
-}
-
-/**
- * Normalizes legacy bookmarks/hash URLs safely to clean canonical pathnames.
- * Returns null if the URL is already canonical or not a legacy pattern.
- */
-export function normalizeLegacyUrl(
-  hashOrUrl: string | undefined | null,
-  pathname?: string | undefined | null
-): { canonicalPath: string; page: PageRoute } | null {
-  if (!hashOrUrl && !pathname) return null;
-
-  let rawHash = hashOrUrl || '';
-  let rawPath = pathname || '';
-
-  // If a full URL or compound path was provided in hashOrUrl
-  if (rawHash.includes('#')) {
-    const parts = rawHash.split('#');
-    if (!rawPath) rawPath = parts[0];
-    rawHash = parts[1] || '';
-  } else if (!rawPath && (rawHash.startsWith('/') || rawHash.includes('/'))) {
-    // If no explicit pathname was passed and hashOrUrl looks like a pathname
-    rawPath = rawHash;
-    rawHash = '';
-  }
-
-  const cleanHash = rawHash
-    .split('?')[0]
-    .replace(/^#\/?/, '')
-    .replace(/^\/+/, '')
-    .replace(/\/+$/, '')
-    .toLowerCase()
-    .trim();
-
-  const cleanPath = rawPath
-    .split('?')[0]
-    .split('#')[0]
-    .replace(/^\/+/, '')
-    .replace(/\/+$/, '')
-    .toLowerCase()
-    .trim();
-
-  // Legacy client authentication hash routes
-  if (
-    cleanHash === 'client/login' ||
-    cleanHash === 'login' ||
-    cleanHash === 'client_login' ||
-    cleanHash === 'client-login' ||
-    cleanHash === 'client/reset-password' ||
-    cleanHash === 'client-reset-password'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL_LOGIN, page: 'client_login' };
-  }
-
-  if (
-    cleanHash === 'client/register' ||
-    cleanHash === 'register' ||
-    cleanHash === 'client_register' ||
-    cleanHash === 'client-register'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL_REGISTER, page: 'client_register' };
-  }
-
-  // Legacy staff authentication hash routes
-  if (
-    cleanHash === 'accountant/login' ||
-    cleanHash === 'staff/login' ||
-    cleanHash === 'staff_login' ||
-    cleanHash === 'staff-login' ||
-    cleanHash === 'reviewer/login' ||
-    cleanHash === 'cpa/login'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.STAFF_LOGIN, page: 'staff_login' };
-  }
-
-  // Dedicated Super Administrator portal hash routes
-  if (
-    cleanHash === 'admin/login' ||
-    cleanHash === 'admin_login' ||
-    cleanHash === 'admin-login'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_LOGIN, page: 'admin_login' };
-  }
-
-  if (
-    cleanHash === 'admin/dashboard' ||
-    cleanHash === 'admin-dashboard' ||
-    cleanHash === 'admin_command_center'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_DASHBOARD, page: 'admin_command_center' };
-  }
-
-  if (cleanHash === 'admin/users' || cleanHash === 'admin_users') {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_USERS, page: 'admin_users' };
-  }
-  if (cleanHash === 'admin/security' || cleanHash === 'admin_security') {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_SECURITY, page: 'admin_security' };
-  }
-  if (cleanHash === 'admin/audit' || cleanHash === 'admin_audit') {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_AUDIT, page: 'admin_audit' };
-  }
-  if (cleanHash === 'admin/ai-control' || cleanHash === 'admin_ai_control') {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_AI_CONTROL, page: 'admin_ai_control' };
-  }
-  if (cleanHash === 'admin/settings' || cleanHash === 'admin_settings') {
-    return { canonicalPath: CANONICAL_ROUTES.ADMIN_SETTINGS, page: 'admin_settings' };
-  }
-
-  // Legacy public portal directory routes
-  if (
-    cleanHash === 'public-v2/portals' ||
-    cleanHash === 'public-v2/portal' ||
-    cleanHash === 'portals' ||
-    cleanHash === 'portal'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL, page: 'portal' };
-  }
-
-  // Legacy client dashboard routes
-  if (
-    cleanHash === 'client/dashboard' ||
-    cleanHash === 'client-portal' ||
-    cleanHash === 'client_portal' ||
-    cleanHash === 'stage_one_onboard' ||
-    cleanHash === 'stage-one-onboard' ||
-    cleanHash === 'onboarding' ||
-    cleanHash === 'client_onboarding' ||
-    cleanHash === 'client-onboarding'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL, page: 'portal' };
-  }
-
-  // Legacy staff dashboard routes
-  if (
-    cleanHash === 'accountant/dashboard' ||
-    cleanHash === 'accountant-workspace' ||
-    cleanHash === 'reviewer/dashboard' ||
-    cleanHash === 'reviewer-workspace' ||
-    cleanHash === 'reviewer-portal' ||
-    cleanHash === 'admin-portal' ||
-    cleanHash === 'staff-portal' ||
-    cleanHash === 'staff'
-  ) {
-    return { canonicalPath: CANONICAL_ROUTES.STAFF, page: 'staff' };
-  }
-
-  // Pathname legacy compatibility (e.g. /client/login requested directly)
-  if (cleanPath === 'client/login' || cleanPath === 'login') {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL_LOGIN, page: 'client_login' };
-  }
-  if (cleanPath === 'client/register' || cleanPath === 'register') {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL_REGISTER, page: 'client_register' };
-  }
-  if (cleanPath === 'accountant/login') {
-    return { canonicalPath: CANONICAL_ROUTES.STAFF_LOGIN, page: 'staff_login' };
-  }
-  if (cleanPath === 'public-v2/portals' || cleanPath === 'portals') {
-    return { canonicalPath: CANONICAL_ROUTES.PORTAL, page: 'portal' };
-  }
-
-  return null;
-}
-
-/**
- * Resolves browser pathname/hash into the canonical application PageRoute.
- */
-export function resolveCanonicalPageRoute(
-  pathname: string,
-  hash?: string
-): PageRoute {
-  // First normalize any legacy bookmark hash
+export function resolvePageFromUrl(pathname: string, hash = ''): CanonicalPageRoute | null {
   const legacy = normalizeLegacyUrl(hash, pathname);
-  if (legacy) return legacy.page;
+  if (legacy?.page) return legacy.page;
 
-  const clean = (pathname || '')
-    .replace(/^\/+/, '')
-    .replace(/\/+$/, '')
-    .toLowerCase()
-    .trim();
+  const cleanHash = (hash || '').replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
+  const cleanPath = (pathname || '/').replace(/\/+$/, '').toLowerCase() || '/';
 
-  if (!clean || clean === 'index.html') return 'home';
-
-  // Canonical public routes
-  if (clean === 'about') return 'about';
-  if (clean === 'founder') return 'founder';
-  if (clean === 'services') return 'services';
-  if (clean === 'pricing') return 'pricing';
-  if (clean === 'industries') return 'industries';
-  if (clean === 'tax-strategies' || clean === 'tax_strategies') return 'tax_strategies';
-  if (clean === 'book-consultation' || clean === 'book_consultation' || clean === 'consultation') return 'book_consultation';
-  if (clean === 'resources' || clean === 'faq') return 'resources';
-  if (clean === 'careers') return 'careers';
-  if (clean === 'contact') return 'contact';
-  if (clean === 'privacy' || clean === 'privacy-policy' || clean === 'privacy_policy') return 'privacy';
-  if (clean === 'terms' || clean === 'terms-of-service' || clean === 'terms_of_service') return 'terms';
-  if (clean === 'accessibility' || clean === 'accessibility-statement' || clean === 'accessibility_statement') return 'accessibility';
-  if (clean === 'security' || clean === 'security-compliance' || clean === 'security_compliance' || clean === 'security-data-handling' || clean === 'security_data_handling') return 'security';
-  if (clean === 'disclaimers' || clean === 'circular-230' || clean === 'circular_230' || clean === 'professional-disclaimers' || clean === 'professional_disclaimers') return 'disclaimers';
-  if (clean === 'cookies') return 'cookies';
-
-  // Canonical paths
-  if (clean === 'portal') return 'portal';
-  if (clean === 'portal/login') return 'client_login';
-  if (clean === 'portal/register') return 'client_register';
-  if (
-    clean === 'portal/dashboard' ||
-    clean === 'portal/documents' ||
-    clean === 'portal/collection' ||
-    clean === 'portal/requests' ||
-    clean === 'portal/appointments' ||
-    clean === 'portal/profile'
-  ) {
-    return 'portal';
-  }
-  if (clean === 'staff') return 'staff';
-  if (clean === 'staff/login') return 'staff_login';
-  if (clean === 'staff/workspace') return 'staff';
-  if (clean === 'staff/super-admin') return 'super_admin_console';
-  if (clean === 'admin/master/ai') return 'ai_command_center';
-  if (clean === 'admin/login') return 'admin_login';
-  if (clean === 'admin/dashboard' || clean === 'admin') return 'admin_command_center';
-  if (clean === 'admin/users') return 'admin_users';
-  if (clean === 'admin/security') return 'admin_security';
-  if (clean === 'admin/audit') return 'admin_audit';
-  if (clean === 'admin/ai-control') return 'admin_ai_control';
-  if (clean === 'admin/settings') return 'admin_settings';
-  if (clean === 'staff/forms') return 'tax_forms_library';
-  if (clean === 'staff/account-security') return 'staff_account_security';
-
-  return 'not_found';
-}
-
-/**
- * Safely replaces the browser URL state with the clean canonical pathname.
- * Avoids infinite loops by comparing current location against target.
- */
-export function applyCanonicalUrl(targetPath: string, page?: PageRoute): void {
-  if (typeof window === 'undefined') return;
-
-  const currentPath = window.location.pathname;
-  const currentHash = window.location.hash;
-
-  // Only apply replaceState if the URL actually differs or contains an obsolete hash
-  if (currentPath !== targetPath || (currentHash && currentHash.length > 0)) {
-    try {
-      window.history.replaceState({ page: page || 'portal' }, '', targetPath);
-    } catch {
-      // Browser environment fallback
+  if (cleanHash) {
+    const normalizedHash = cleanHash.startsWith('/') ? cleanHash : `/${cleanHash}`;
+    for (const [key, meta] of Object.entries(CANONICAL_ROUTES)) {
+      if (meta.path === normalizedHash || key === cleanHash.replace(/-/g, '_')) {
+        return key;
+      }
     }
   }
+
+  for (const [key, meta] of Object.entries(CANONICAL_ROUTES)) {
+    if (meta.path === cleanPath) return key;
+  }
+
+  if (cleanPath.startsWith('/portal')) return 'portal';
+  if (cleanPath.startsWith('/staff')) return 'staff';
+  if (cleanPath.startsWith('/admin/login')) return 'admin_login';
+  if (cleanPath.startsWith('/admin')) return 'admin_dashboard';
+  return 'home';
+}
+
+export function normalizeLegacyUrl(
+  hash: string,
+  pathname: string,
+): { canonicalPath: string; page: CanonicalPageRoute } | null {
+  const cleanHash = (hash || '').replace(/^#\/?/, '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  const cleanPath = (pathname || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  const target = cleanHash || cleanPath;
+  if (!target) return null;
+  return LEGACY_MAP[target] || null;
+}
+
+export function applyCanonicalUrl(canonicalPath: string, page?: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (window.location.pathname !== canonicalPath) {
+      window.history.replaceState({ page }, '', canonicalPath);
+    }
+  } catch {
+    // ignore history errors
+  }
+}
+
+export function isSuperAdministratorRole(role?: string | null): boolean {
+  return role === 'super_admin' || role === 'super_administrator';
+}
+
+export function canAccessStaffWorkspace(role?: string | null): boolean {
+  return Boolean(
+    role &&
+      [
+        'accountant',
+        'cpa',
+        'reviewer',
+        'senior_reviewer',
+        'bookkeeper',
+        'practice_manager',
+        'operations',
+        'recruiter',
+        'admin',
+        'administrator',
+        'super_admin',
+        'super_administrator',
+        'compliance_officer',
+      ].includes(role),
+  );
+}
+
+export function resolveAuthoritativeStaffWorkspace(role?: string | null): string | null {
+  if (!role) return null;
+  if (role === 'admin' || role === 'administrator' || isSuperAdministratorRole(role)) return 'admin_dashboard';
+  if (role === 'operations' || role === 'recruiter') return 'operations_workspace';
+  if (role === 'practice_manager') return 'practice_manager_workspace';
+  if (role === 'bookkeeper') return 'bookkeeper_workspace';
+  if (role === 'reviewer' || role === 'senior_reviewer') return 'reviewer_workspace';
+  if (role === 'accountant' || role === 'cpa' || role === 'compliance_officer') return 'accountant_workspace';
+  return null;
+}
+
+export function isProtectedAdminPageRoute(page: string): boolean {
+  return [
+    'admin_command_center',
+    'admin_users',
+    'admin_security',
+    'admin_audit',
+    'admin_ai_control',
+    'admin_settings',
+    'admin_dashboard',
+    'admin_portal',
+  ].includes(page);
 }

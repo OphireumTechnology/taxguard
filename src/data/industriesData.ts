@@ -1,180 +1,180 @@
-import { IndustrySolutionRecord } from '../types';
+import type { IndustrySolutionRecord } from '../types';
 
 export const INDUSTRIES_DATA: IndustrySolutionRecord[] = [
   {
-    id: 'ind_construction',
-    name: 'Construction, General Contractors & Specialty Trades',
+    id: 'ind-construction',
     slug: 'construction-contractors',
-    tagline: 'Precision job costing, progress billing, subcontractor 1099 compliance, and WIP schedule reconciliations.',
-    description: 'Developed in direct alignment with commercial and residential builders like D Henze Construction, our specialized construction accounting suite masters the complexities of Percentage-of-Completion accounting, retainage tracking, mechanic lien waivers, and multi-county South Carolina licensing requirements.',
+    name: 'Construction & Contractors',
+    tagline: 'Job costing, percentage-of-completion accounting, and multi-state contractor compliance.',
+    description:
+      'General contractors, specialty trades, and commercial builders face complex WIP schedules, retainage tracking, 1099-NEC subcontractor compliance, and bonding-grade financial statements.',
     keyChallenges: [
-      'Cash flow volatility between progress billing milestones and supplier draws',
-      'Complex Work-in-Progress (WIP) schedules and over/under-billing adjustments',
-      'Subcontractor vs. employee classification scrutiny under IRS and SC DOL rules',
-      'Equipment capitalization, Section 179 expensing, and fleet fuel tax management'
+      'Work-in-progress (WIP) revenue recognition vs. cash/completed-contract tax elections',
+      'Tracking retainage receivables/payables and certified payroll across multi-state jobsites',
+      'High audit exposure on subcontractor classification and missing Forms W-9 / 1099-NEC',
     ],
     strategicSolutions: [
-      'Automated Percentage-of-Completion (PCM) and Completed-Contract accounting workflows',
-      'Subcontractor compliance portal: W-9 collection, Certificate of Insurance (COI) tracking, and Form 1099-NEC e-filing',
-      'Job cost allocation by cost code (labor, materials, equipment, subcontracts, overhead)',
-      'Heavy machinery Section 179 expensing and South Carolina contractor tax optimization'
+      'IRC § 460 contract accounting method evaluation (cash, completed contract, or PCM)',
+      'Job-level gross margin reconciliation tied directly to Schedule L / Form 1120-S',
+      'Section 179 and bonus depreciation timing for heavy equipment and fleet vehicles',
     ],
-    applicableForms: ['Form 1120-S / Form 1065', 'Schedule C', 'Form 1099-NEC', 'SC Form WH-1612', 'Form 4562'],
-    recommendedServicePlan: 'Enterprise / Custom Construction Advisory Retainer',
-    clientCaseExample: 'Standardized a regional general contractor with $4.8M gross billings by implementing job-level WIP tracking, recovering $64,000 in unbilled change orders, and eliminating year-end tax surprises through quarterly proactive tax planning.'
+    applicableForms: ['Form 1120-S / 1065', 'Form 4562', 'Form 1099-NEC', 'State Contractor License Schedules'],
+    recommendedServicePlan: 'Business Advisory & Accounting Suite',
+    clientCaseExample:
+      'Reconciled 14 active commercial WIP schedules and corrected retainage tax timing for a Southeast mechanical contractor.',
   },
   {
-    id: 'ind_real_estate',
-    name: 'Real Estate Developers, Investors & Property Managers',
+    id: 'ind-real-estate',
     slug: 'real-estate-investors',
-    tagline: 'Cost segregation, Section 1031 like-kind exchanges, and passive loss optimization.',
-    description: 'We guide real estate professionals, commercial syndicators, and residential multi-family property investors through advanced tax sheltering, property-by-property ledger maintenance, and statutory depreciation acceleration.',
+    name: 'Real Estate & Investors',
+    tagline: 'Portfolio tax strategy, cost segregation coordination, and partnership K-1 accuracy.',
+    description:
+      'Residential landlords, syndicators, developers, and short-term rental operators require precise basis tracking, passive loss grouping elections, and 1031 exchange documentation.',
     keyChallenges: [
-      'Managing passive activity loss limitations under IRC § 469',
-      'Depreciation recapture exposure upon property disposition',
-      'Navigating strict 45-day identification rules for Section 1031 like-kind exchanges',
-      'Short-term rental (STR) vs. long-term rental material participation rules'
+      'Navigating passive activity rules (IRC § 469) vs. Real Estate Professional Status (REPS)',
+      'Allocating purchase price between land, building, and personal property components',
+      'Multi-member LLC capital account (IRC § 704(b)) and debt basis reporting on Schedule K-1',
     ],
     strategicSolutions: [
-      'Certified engineering-based cost segregation studies to unlock 5- and 15-year property write-offs',
-      'Real Estate Professional Status (REPS) substantiation and material participation logs',
-      'Qualified Intermediary (QI) coordination for tax-deferred 1031 like-kind exchanges',
-      'Entity structuring utilizing multi-tiered LLCs for liability protection and capital account tracking'
+      'Property-by-property depreciation and cost segregation workpaper integration',
+      'Section 1031 like-kind exchange timeline and Form 8824 basis rollover tracking',
+      'Qualified Business Income (IRC § 199A) rental safe harbor documentation',
     ],
-    applicableForms: ['Form 1065 Schedule K-1', 'Form 8825', 'Form 8824 (Like-Kind Exchanges)', 'Form 4562'],
-    recommendedServicePlan: 'Corporate / Real Estate Advisory Retainer',
-    clientCaseExample: 'Executed an engineering cost segregation study on a newly acquired 12-unit residential complex in Columbia, SC, generating $185,000 in first-year bonus depreciation and shielding active rental cash flow completely from state and federal income taxes.'
+    applicableForms: ['Schedule E', 'Form 1065 & K-1', 'Form 8582', 'Form 8824', 'Form 4562'],
+    recommendedServicePlan: 'Comprehensive Tax Strategy & Portfolio Plan',
+    clientCaseExample:
+      'Structured multi-property depreciation schedules and verified basis rollovers across 6 rental LLCs.',
   },
   {
-    id: 'ind_healthcare',
-    name: 'Healthcare Practices, Physicians & Dental Clinics',
+    id: 'ind-healthcare',
     slug: 'healthcare-medical-practices',
-    tagline: 'S-Corporation reasonable compensation, medical equipment expensing, and practice cash flow optimization.',
-    description: 'Our healthcare accounting team understands the operational demands of independent medical clinics, dental practices, surgical centers, and private therapists, delivering HIPAA-conscious financial workflows and practice succession planning.',
+    name: 'Healthcare & Medical Practices',
+    tagline: 'Entity structuring, practice buy-in planning, and revenue-cycle ledger integrity.',
+    description:
+      'Physicians, dental groups, therapists, and specialty clinics navigate Specified Service Trade or Business (SSTB) rules, high compensation planning, and insurance payer adjustments.',
     keyChallenges: [
-      'High personal income tax exposure and Medicare surtax on practice earnings',
-      'Complex medical billing cycles, insurer clawbacks, and provider credentialing lags',
-      'High capital equipment costs (imaging machines, dental chairs, clinical IT)',
-      'Balancing partner buy-in/buy-out valuations and physician production bonuses'
+      'Phasing out of IRC § 199A QBI deduction due to SSTB income thresholds',
+      'Reconciling EMR billing collections, patient refunds, and payer write-offs to the GL',
+      'Equipment leasing vs. purchasing for clinical diagnostics and imaging systems',
     ],
     strategicSolutions: [
-      'Statistically defended S-Corporation reasonable compensation baselines using medical specialty benchmarks',
-      'Section 179 and bonus depreciation write-offs for clinical equipment purchases',
-      'Practice financial dashboarding tracking revenue per patient day and collection realization rates',
-      'Tiered defined-benefit cash balance retirement plans allowing up to $300k+ in pre-tax contributions'
+      'Cash-balance defined benefit + 401(k) layering to bring taxable income below SSTB thresholds',
+      'S-Corp reasonable compensation benchmarking backed by MGMA compensation data',
+      'Monthly clearing-account reconciliation between practice management systems and bank deposits',
     ],
-    applicableForms: ['Form 1120-S', 'Form W-2 / 941', 'Form 5500', 'SC Active Trade or Business Return'],
-    recommendedServicePlan: 'Executive Professional Practice Plan',
-    clientCaseExample: 'Restructured a three-doctor dental partnership into an S-Corporation with an integrated cash-balance pension plan, reducing aggregate annual tax liabilities by $112,000 while ensuring compliance with SC medical board and IRS guidelines.'
+    applicableForms: ['Form 1120-S / 1065', 'Form 941', 'Form 5500 Coordination', 'Form 8995-A'],
+    recommendedServicePlan: 'Practice CFO & Tax Advisory',
+    clientCaseExample:
+      'Restructured compensation and retirement contributions for a 4-provider dental practice while tightening payer reconciliation.',
   },
   {
-    id: 'ind_legal_professional',
-    name: 'Law Firms & Professional Service Practices',
+    id: 'ind-legal',
     slug: 'legal-professional-services',
-    tagline: 'IOLTA trust accounting compliance, partner equity distributions, and Pass-Through Entity Tax workarounds.',
-    description: 'Tailored for attorneys, engineering consultants, architecture firms, and executive advisors, ensuring uncompromising ethical trust accounting standards and multi-owner pass-through tax efficiency.',
+    name: 'Legal & Professional Services',
+    tagline: 'IOLTA trust accounting rigor, partner capital tracking, and multi-state nexus.',
+    description:
+      'Law firms, engineering consultancies, and architectural practices require strict separation of client trust funds, accurate partner draws, and multi-jurisdictional apportionment.',
     keyChallenges: [
-      'Strict South Carolina Bar IOLTA trust account reconciliation and audit requirements',
-      'Complex partner equity compensation, capital contributions, and draw schedules',
-      'State and local tax (SALT) $10,000 cap impact on high-earning firm partners',
-      'Tracking billable realization rates vs. work-in-progress receivables'
+      'Strict segregation of client IOLTA / retainer trust accounts from operating revenue',
+      'Partner guaranteed payments vs. distributive shares and state PTET elections',
+      'Remote staff creating multi-state payroll withholding and corporate nexus obligations',
     ],
     strategicSolutions: [
-      'Three-way monthly IOLTA trust reconciliations compliant with Rule 417 SCACR',
-      'South Carolina Pass-Through Entity Tax (PTET) elections creating federal deductions for state taxes',
-      'Partner capital account accounting under IRC § 704(b) and distribution forecasting',
-      'Time-and-billing software integrations with QuickBooks Online and firm management tools'
+      'Three-way IOLTA trust ledger reconciliation audit controls',
+      'State Pass-Through Entity Tax (PTET) modeling for partners across resident and source states',
+      'Accountable reimbursement plans for partner travel, CLE, and client development expenses',
     ],
-    applicableForms: ['Form 1065 / Schedule K-1', 'SC Form I-388 (Active Trade or Business)', 'Form 1099-NEC'],
-    recommendedServicePlan: 'Corporate / Professional Practice Plan',
-    clientCaseExample: 'Implemented a three-way automated IOLTA trust audit system for a trial law firm in Columbia, SC, eliminating audit risks and successfully electing SC PTET to pass $45,000 in federal deductions directly to firm partners.'
+    applicableForms: ['Form 1065 / 1120-S', 'Schedule K-1 / K-2', 'Multi-State Nonresident Returns'],
+    recommendedServicePlan: 'Partnership & Professional Advisory Plan',
+    clientCaseExample:
+      'Implemented monthly trust-ledger controls and multi-state partner withholding compliance for a regional litigation firm.',
   },
   {
-    id: 'ind_transportation',
-    name: 'Transportation, Logistics & Commercial Freight',
+    id: 'ind-logistics',
     slug: 'transportation-trucking-logistics',
-    tagline: 'Owner-operator accounting, multi-state IFTA fuel tax reconciliation, and per-diem deduction substantiation.',
-    description: 'Dedicated financial oversight for commercial freight carriers, independent owner-operators, freight brokers, and intermodal transport fleets navigating multi-jurisdiction compliance across the Southeast.',
+    name: 'Transportation, Trucking & Logistics',
+    tagline: 'IFTA fuel tax coordination, Form 2290 compliance, and per-diem optimization.',
+    description:
+      'Fleet operators, owner-operators, and freight brokers manage thin operating margins, heavy highway vehicle taxes, DOT per-diem substantiation, and multi-state mileage apportionment.',
     keyChallenges: [
-      'Multi-state IFTA fuel tax calculations, highway use taxes, and mileage audits',
-      'High fuel, maintenance, and insurance volatility impacting working capital',
-      'Rigorous driver per-diem deduction substantiation under IRS special transportation rules',
-      'Heavy vehicle acquisition financing, depreciation, and Form 2290 Heavy Highway Vehicle Use Tax'
+      'Substantiating DOT hours-of-service per-diem deductions under IRS Rev. Proc. rules',
+      'Tracking tractor/trailer financing, lease-to-own contracts, and MACRS depreciation',
+      'Managing IFTA quarterly fuel reports and Form 2290 Heavy Highway Vehicle Use Tax',
     ],
     strategicSolutions: [
-      'Quarterly IFTA tax filing calculations and ELD GPS mileage reconciliation',
-      'IRS special transportation per-diem allowance optimization ($69+/day statutory rates)',
-      'Heavy Highway Vehicle Use Tax Form 2290 electronic preparation and schedule 1 receipt verification',
-      'Equipment replacement tax modeling (Section 179 vs. MACRS for Class 8 commercial tractors)'
+      'Unit-level profitability tracking (revenue per mile vs. fuel, maintenance, and insurance)',
+      'Accurate DOT per-diem computation and ELD log substantiation packs',
+      'Owner-operator S-Corp payroll vs. sole-proprietorship self-employment tax comparison',
     ],
-    applicableForms: ['Form 2290 (Schedule 1)', 'Form 1120-S / Schedule C', 'SC IFTA Quarterly Return', 'Form 4562'],
-    recommendedServicePlan: 'Commercial Fleet Advisory Package',
-    clientCaseExample: 'Assisted an interstate freight carrier with 14 power units in restructuring dispatch and fuel records, resolving a $38,000 state fuel audit deficiency and saving $22,000 annually in substantiated driver per-diem deductions.'
+    applicableForms: ['Schedule C / Form 1120-S', 'Form 2290', 'Form 4562', 'IFTA Quarterly Filings'],
+    recommendedServicePlan: 'Fleet Accounting & Compliance Plan',
+    clientCaseExample:
+      'Standardized unit-level P&L reporting and DOT per-diem workpapers for a 12-truck regional carrier.',
   },
   {
-    id: 'ind_technology',
-    name: 'Technology, SaaS & E-Commerce Startups',
+    id: 'ind-tech',
     slug: 'technology-saas-ecommerce',
-    tagline: 'Federal R&D tax credits, sales tax economic nexus compliance, and multi-channel inventory accounting.',
-    description: 'Engineered for high-growth tech startups, software firms, and Shopify/Amazon multi-channel sellers requiring agile SaaS unit economics, Section 174 amortization compliance, and multi-state sales tax nexus mitigation.',
+    name: 'Technology, SaaS & E-Commerce',
+    tagline: 'Section 174 capitalization, R&D credits, and economic sales-tax nexus.',
+    description:
+      'Software companies and multi-channel e-commerce brands deal with deferred revenue, inventory COGS capitalization (IRC § 263A), marketplace sales tax nexus, and R&D rules.',
     keyChallenges: [
-      'Mandatory 5-year amortization of domestic software development costs under IRC § 174',
-      'Multi-state sales tax economic nexus thresholds triggered across hundreds of jurisdictions',
-      'Reconciling multi-currency Stripe, PayPal, and merchant settlement feeds with inventory reserves',
-      'Equity compensation management (ISO, NSO, 83(b) elections, and QSBS tracking)'
+      'Mandatory IRC § 174 software development capitalization and multi-year amortization',
+      'Post-Wayfair economic nexus sales tax collection across 45+ states',
+      'Reconciling Stripe, Shopify, Amazon FBA payouts, merchant fees, and chargebacks',
     ],
     strategicSolutions: [
-      'Comprehensive Research & Development (R&D) Tax Credit studies under IRC § 41 (offsetting up to $500k in payroll taxes)',
-      'Automated sales tax nexus monitoring and remittance via automated e-commerce tax engines',
-      'Section 1202 Qualified Small Business Stock (QSBS) setup for 100% federal capital gains exclusion',
-      'SaaS financial metrics reporting: MRR, ARR, churn rate, Customer Acquisition Cost (CAC), and runway projections'
+      'IRC § 41 R&D credit documentation aligned cleanly with § 174 amortization schedules',
+      'Accrual-basis SaaS MRR/ARR and deferred revenue reconciliation to Form 1120 / 1120-S',
+      'Gross-to-net merchant settlement clearing workflows for e-commerce marketplaces',
     ],
-    applicableForms: ['Form 6765 (R&D Credit)', 'Form 8974 (Payroll Offset)', 'Form 1120', 'Multi-State Sales Tax Returns'],
-    recommendedServicePlan: 'Venture & SaaS Growth Advisory',
-    clientCaseExample: 'Helped a Columbia-based SaaS platform claim $68,000 in federal R&D tax credits to offset employer payroll taxes, extending company runway by four months while structuring company equity to qualify for Section 1202 QSBS.'
+    applicableForms: ['Form 1120 / 1120-S', 'Form 6765 (R&D)', 'Form 8974', 'State Sales & Use Tax'],
+    recommendedServicePlan: 'Growth & Technology Tax Suite',
+    clientCaseExample:
+      'Reconciled multi-channel Stripe/Amazon settlements and prepared § 174 capitalization schedules for a SaaS startup.',
   },
   {
-    id: 'ind_hospitality',
-    name: 'Restaurants, Food Service & Hospitality',
+    id: 'ind-hospitality',
     slug: 'restaurants-hospitality',
-    tagline: 'FICA tip credit calculations, point-of-sale integrations, and prime cost inventory management.',
-    description: 'Full-spectrum accounting and tax compliance for independent restaurants, franchises, craft breweries, and hospitality groups managing tipped labor, high perishable inventory turns, and dynamic margins.',
+    name: 'Restaurants & Hospitality',
+    tagline: 'Tip credit capture (Form 8846), POS daily reconciliation, and prime cost control.',
+    description:
+      'Restaurants, catering groups, and boutique hospitality operators require daily POS-to-bank matching, payroll tip reporting, inventory costing, and FICA Tip Credit recovery.',
     keyChallenges: [
-      'Tipped wage compliance, Form 8027 tip reporting, and employee turnover',
-      'Maintaining healthy prime costs (cost of goods sold + labor) below 60%',
-      'Daily POS settlement reconciliation (Toast, Square, Clover) with physical cash and credit deposits',
-      'Alcohol and beverage excise tax compliance and local hospitality tax filings'
+      'Missing out on the federal IRC § 45B FICA Tip Credit due to incomplete payroll mapping',
+      'Reconciling Toast/Square/DoorDash settlements, gift card liabilities, and sales taxes',
+      'Controlling combined food and labor prime costs in a tight-margin environment',
     ],
     strategicSolutions: [
-      'IRC § 45B FICA Tip Credit optimization (claiming corporate tax credits for employer taxes paid on tips)',
-      'Automated point-of-sale sync with QuickBooks Online for daily sales and merchant fee reconciliation',
-      'Weekly food and beverage prime cost variance analysis to protect gross operating margins',
-      'South Carolina state and local hospitality/accommodations tax preparation and timely remittance'
+      'Automated Form 8846 Credit for Employer Social Security and Medicare Taxes Paid on Certain Employee Tips',
+      'Daily POS clearing-ledger design separating gross sales, tips payable, and delivery fees',
+      'Quarterly sales-tax liability verification against state revenue filings',
     ],
-    applicableForms: ['Form 8846 (FICA Tip Credit)', 'Form 8027', 'Form 941', 'SC Form ST-3 (Sales & Use Tax)'],
-    recommendedServicePlan: 'Hospitality Management & Tax Retainer',
-    clientCaseExample: 'Recovered $34,500 in retroactive FICA tip credits under Form 8846 for a regional restaurant group with two locations, while automating daily POS sales integration and lowering food waste by 4.2%.'
+    applicableForms: ['Form 1120-S / 1065', 'Form 8846', 'Form 8027', 'Form 941', 'State Sales Tax'],
+    recommendedServicePlan: 'Hospitality Bookkeeping & Tax Plan',
+    clientCaseExample:
+      'Recovered overlooked Form 8846 FICA tip credits and reconciled third-party delivery settlements across three locations.',
   },
   {
-    id: 'ind_nonprofit',
-    name: 'Non-Profits, Foundations & Faith-Based Organizations',
+    id: 'ind-nonprofit',
     slug: 'nonprofits-foundations',
-    tagline: 'IRS Form 990 preparation, 501(c)(3) governance compliance, and donor contribution tracking.',
-    description: 'Dedicated to preserving tax-exempt status for educational institutions, charities, religious bodies, and private foundations through rigorous fund accounting, public support tests, and board fiduciary reports.',
+    name: 'Nonprofits & Foundations',
+    tagline: 'Form 990 transparency, restricted grant tracking, and UBIT compliance.',
+    description:
+      '501(c)(3) charities, associations, and private foundations must maintain public support tests, track donor-restricted net assets, and evaluate unrelated business taxable income.',
     keyChallenges: [
-      'Maintaining public support status on Schedule A to prevent reclassification as a private foundation',
-      'Unrelated Business Income Tax (UBIT) exposure on commercial or advertising activities',
-      'Donor-restricted vs. unrestricted fund allocation under FASB ASC 958 accounting standards',
-      'Board compliance, conflict-of-interest disclosures, and public inspection transparency'
+      'Allocating functional expenses across Program Services, Management, and Fundraising',
+      'Tracking temporarily restricted grants vs. unrestricted operating funds',
+      'Monitoring Unrelated Business Income Tax (UBIT) exposure on non-mission revenue',
     ],
     strategicSolutions: [
-      'IRS Form 990, 990-EZ, and 990-PF preparation with Schedule A public support test verification',
-      'Fund accounting configuration tracking restricted grant expenditures and program expense ratios',
-      'UBIT review on commercial sponsorships and auxiliary business activities under Form 990-T',
-      'Executive compensation governance review to protect against excess benefit transactions under IRC § 4958'
+      'Fund-accounting chart of accounts structured cleanly for Form 990 Part IX & Schedule A',
+      'Public support ratio monitoring and board governance policy review (Conflict of Interest, Whistleblower)',
+      'Form 990-T analysis whenever sponsorship, advertising, or debt-financed income arises',
     ],
-    applicableForms: ['Form 990 / 990-EZ / 990-N', 'Form 990-T (UBIT)', 'SC Form Non-Profit Annual Report', 'Form 1023'],
-    recommendedServicePlan: 'Non-Profit Fiduciary & Tax Retainer',
-    clientCaseExample: 'Assisted a Columbia community foundation with $1.4M in endowed contributions in restructuring grant tracking, passing their IRS Form 990 public support audit with zero findings, and providing clean financial reports for state grant applications.'
-  }
+    applicableForms: ['Form 990 / 990-EZ / 990-PF', 'Form 990-T', 'State Charitable Solicitation Renewals'],
+    recommendedServicePlan: 'Nonprofit Compliance & Reporting Plan',
+    clientCaseExample:
+      'Restructured fund-level grant reporting and functional expense allocations ahead of annual Form 990 filing.',
+  },
 ];

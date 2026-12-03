@@ -1,19 +1,23 @@
-const STAFF_LIBRARY_ROLES = new Set([
+import type { User } from '../types';
+
+const ALLOWED_STAFF_ROLES = new Set([
   'accountant',
-  'preparer',
-  'bookkeeper',
   'reviewer',
   'senior_reviewer',
+  'bookkeeper',
   'practice_manager',
+  'client_service',
   'operations',
   'admin',
+  'administrator',
+  'founder',
   'super_admin',
   'super_administrator',
 ]);
 
-export function canReadTaxFormsLibrary(userOrRole?: string | { role?: string; status?: string } | null, _lifecycle?: string): boolean {
-  if (!userOrRole) return false;
-  if (typeof userOrRole === 'string') return STAFF_LIBRARY_ROLES.has(userOrRole);
-  if (userOrRole.status && userOrRole.status !== 'active') return false;
-  return Boolean(userOrRole.role && STAFF_LIBRARY_ROLES.has(userOrRole.role));
+export function canReadTaxFormsLibrary(user: User | null, authLifecycleState: string): boolean {
+  if (authLifecycleState !== 'AUTHENTICATED' || !user || user.status !== 'active') {
+    return false;
+  }
+  return ALLOWED_STAFF_ROLES.has(String(user.role || '').toLowerCase());
 }

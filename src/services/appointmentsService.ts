@@ -1,190 +1,317 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
 
 export type AppointmentCategory =
-  | 'TAX_CONSULTATION'
+  | 'CONSULTATION'
   | 'ONBOARDING'
-  | 'DOCUMENT_REVIEW'
-  | 'RETURN_REVIEW'
-  | 'ADVISORY'
-  | 'IRS_NOTICE'
-  | 'GENERAL'
-  | string;
+  | 'TAX_REVIEW'
+  | 'PLANNING'
+  | 'SIGNATURE'
+  | 'OTHER';
 
-export type AppointmentMode = 'VIDEO' | 'PHONE' | 'IN_OFFICE' | 'REMOTE' | string;
-export type RoomState = 'SCHEDULED' | 'WAITING' | 'OPEN' | 'IN_PROGRESS' | 'ENDED' | 'CLOSED' | string;
+export type AppointmentMode = 'REMOTE' | 'IN_PERSON' | 'PHONE';
+export type AppointmentStatus = 'REQUESTED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type RoomState =
+  | 'OPEN'
+  | 'NOT_YET_OPEN'
+  | 'NOT_CONFIRMED'
+  | 'NOT_REMOTE'
+  | 'CANCELLED'
+  | 'ENDED';
+
+export interface AppointmentHistoryEntry {
+  seq: number;
+  at: string;
+  action: string;
+  actorUid: string;
+  actorRole: string;
+}
 
 export interface Appointment {
-  id: string;
-  clientId?: string;
-  clientName?: string;
-  advisorId?: string;
-  advisorName?: string;
-  category?: AppointmentCategory;
-  mode?: AppointmentMode;
-  status: string;
-  startsAt?: string;
-  endsAt?: string;
-  timezone?: string;
-  title?: string;
-  notes?: string;
-  roomId?: string;
-  [key: string]: any;
+  appointmentId: string;
+  clientId: string;
+  clientName?: string | null;
+  title: string;
+  category: AppointmentCategory;
+  mode: AppointmentMode;
+  status: AppointmentStatus;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  staffUid?: string | null;
+  hasStaff?: boolean;
+  agenda?: string | null;
+  internalNote?: string | null;
+  meetingUrl?: string | null;
+  location?: string | null;
+  cancelReason?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  history?: AppointmentHistoryEntry[];
 }
 
 export interface ConsultationRoom {
-  id: string;
-  appointmentId?: string;
-  clientId?: string;
-  state: RoomState;
-  joinUrl?: string;
-  startsAt?: string;
-  endsAt?: string;
-  timezone?: string;
-  participants?: Array<Record<string, any>>;
-  [key: string]: any;
+  appointmentId: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  roomState: RoomState;
+  accessWindow: { opensAt: string; closesAt: string };
+  host: { assigned: boolean; displayName?: string | null };
+  hostPresent: boolean;
+  clientPresent: boolean;
+  joined: boolean;
+  meetingUrl?: string | null;
 }
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  TAX_CONSULTATION: 'Tax Consultation',
-  ONBOARDING: 'Client Onboarding',
-  DOCUMENT_REVIEW: 'Document Review',
-  RETURN_REVIEW: 'Return Review',
-  ADVISORY: 'Tax Advisory',
-  IRS_NOTICE: 'IRS Notice Consultation',
-  GENERAL: 'General Consultation',
+export const CATEGORY_LABEL: Record<AppointmentCategory, string> = {
+  CONSULTATION: 'Consultation',
+  ONBOARDING: 'Onboarding',
+  TAX_REVIEW: 'Tax review',
+  PLANNING: 'Tax planning',
+  SIGNATURE: 'Signature review',
+  OTHER: 'Other',
 };
 
-export const MODE_LABEL: Record<string, string> = {
-  VIDEO: 'Video Conference',
-  PHONE: 'Phone Call',
-  IN_OFFICE: 'In-Office Meeting',
-  REMOTE: 'Remote Session',
+export const MODE_LABEL: Record<AppointmentMode, string> = {
+  REMOTE: 'Video call',
+  IN_PERSON: 'In person',
+  PHONE: 'Phone call',
 };
 
-export const STATUS_LABEL: Record<string, string> = {
-  SCHEDULED: 'Scheduled',
+export const STATUS_LABEL: Record<AppointmentStatus, string> = {
+  REQUESTED: 'Requested',
   CONFIRMED: 'Confirmed',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
-  RESCHEDULED: 'Rescheduled',
-  NO_SHOW: 'No Show',
+  NO_SHOW: 'No-show',
 };
+
+export class AppointmentRequestError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message?: string) {
+    super(message || code);
+    this.name = 'AppointmentRequestError';
+    this.status = status;
+    this.code = code;
+  }
+}
 
 export function newAppointmentKey(): string {
   return 'apt-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 }
 
-export function appointmentErrorText(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to process appointment request.';
-}
-
-export function formatAppointmentTime(
-  input?: string | Appointment | ConsultationRoom | null,
-  timezone?: string
-): string {
-  if (!input) return 'Not scheduled';
-  const iso = typeof input === 'string' ? input : input.startsAt || input.scheduledAt;
-  const tz = timezone || (typeof input === 'object' ? input.timezone : undefined);
-  if (!iso) return 'Not scheduled';
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return String(iso);
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      ...(tz ? { timeZone: tz } : {}),
-    }).format(d);
-  } catch {
-    return String(iso);
+export function appointmentErrorText(error: unknown): string {
+  const code = (error as { code?: string })?.code ?? '';
+  switch (code) {
+    case 'APPOINTMENT_CONFLICT':
+      return 'That time conflicts with another appointment for this advisor.';
+    case 'APPOINTMENT_VERSION_CONFLICT':
+      return 'This appointment changed since it was loaded. Refresh and try again.';
+    case 'APPOINTMENT_TRANSITION_INVALID':
+      return 'This appointment cannot be changed to that status.';
+    case 'APPOINTMENT_STAFF_NOT_ELIGIBLE':
+      return 'The selected staff member is not eligible for this client.';
+    case 'APPOINTMENT_NOTICE_TOO_SHORT':
+      return 'Appointments require at least 30 minutes advance notice.';
+    case 'APPOINTMENT_STORE_UNAVAILABLE':
+      return 'Scheduling is not available in this environment.';
+    case 'AUTH_REQUIRED':
+      return 'Sign in to view or manage appointments.';
+    default:
+      return (error as { message?: string })?.message || 'The server did not confirm this appointment change.';
   }
 }
 
-export function zonedLocalToIso(localDateTime: string, _timezone?: string): string {
-  const d = new Date(localDateTime);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+export function formatAppointmentTime(
+  a: { startsAt: string; endsAt: string; timezone: string },
+  viewerZone?: string
+): string {
+  try {
+    const start = new Date(a.startsAt);
+    const end = new Date(a.endsAt);
+    const tz = viewerZone || a.timezone || 'UTC';
+    const datePart = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(start);
+    const startPart = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(start);
+    const endPart = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    }).format(end);
+    return `${datePart}, ${startPart} – ${endPart}`;
+  } catch {
+    return `${a.startsAt} – ${a.endsAt}`;
+  }
 }
 
-export interface AppointmentCreateDraft {
-  title: string;
-  category: AppointmentCategory;
-  mode: AppointmentMode;
-  startsAt: string;
-  endsAt: string;
-  timezone: string;
-  agenda?: string;
-  staffUid?: string;
-  meetingUrl?: string;
-  location?: string;
-  internalNote?: string;
-  confirm?: boolean;
-  [key: string]: any;
+export function zonedLocalToIso(localDateTime: string, timezone: string): string | null {
+  if (!localDateTime || !timezone) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(localDateTime.trim());
+  if (!match) return null;
+  const [, y, m, d, hh, mm] = match;
+  try {
+    // Validate timezone using Intl
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(new Date());
+    const utcCandidate = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), 0));
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+        .formatToParts(utcCandidate)
+        .map((p) => [p.type, p.value])
+    );
+    const zonedMs = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      0
+    );
+    const offset = zonedMs - utcCandidate.getTime();
+    const target = new Date(utcCandidate.getTime() - offset);
+    return Number.isNaN(target.getTime()) ? null : target.toISOString();
+  } catch {
+    return null;
+  }
 }
 
-export interface AppointmentsServiceApi {
-  list: (params?: Record<string, any>) => Promise<any>;
-  create: (clientId: string, draft: AppointmentCreateDraft, idempotencyKey?: string) => Promise<Appointment>;
-  cancel: (id: string, reason?: string) => Promise<any>;
-  getRoom: (appointmentId: string) => Promise<any>;
-  transition: (...args: any[]) => Promise<Appointment>;
-  [key: string]: (...args: any[]) => Promise<any>;
+async function call<T>(
+  method: 'GET' | 'POST' | 'PATCH',
+  path: string,
+  options: { body?: unknown; key?: string; signal?: AbortSignal } = {}
+): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new AppointmentRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/scheduling${path}`), {
+    method,
+    cache: 'no-store',
+    signal: options.signal,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+      ...(options.key ? { 'Idempotency-Key': options.key } : {}),
+    },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new AppointmentRequestError(res.status, data?.code || 'APPOINTMENT_REQUEST_FAILED', data?.error || data?.message);
+  }
+  return data as T;
 }
 
-export const appointmentsService: AppointmentsServiceApi = {
-  async list(params?: Record<string, any>) {
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/appointments${qs}`);
+export const appointmentsService = {
+  listForClient(clientId: string, signal?: AbortSignal): Promise<Appointment[]> {
+    return call<Appointment[]>('GET', `/clients/${encodeURIComponent(clientId)}/appointments`, { signal });
   },
-  async listForClient(clientId: string, params?: Record<string, any>) {
-    const q = new URLSearchParams({ clientId, ...(params as Record<string, string>) }).toString();
-    return apiRequest(`/api/appointments?${q}`);
+
+  schedule(fromIso: string, toIso: string, staffUid?: string, signal?: AbortSignal): Promise<Appointment[]> {
+    const q = new URLSearchParams({ from: fromIso, to: toIso, ...(staffUid ? { staffUid } : {}) });
+    return call<Appointment[]>('GET', `/schedule?${q.toString()}`, { signal });
   },
-  async get(appointmentId: string, clientId?: string) {
-    const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
-    return apiRequest(`/api/appointments/${encodeURIComponent(appointmentId)}${qs}`);
+
+  get(clientId: string, appointmentId: string): Promise<Appointment> {
+    return call<Appointment>('GET', `/clients/${encodeURIComponent(clientId)}/appointments/${encodeURIComponent(appointmentId)}`);
   },
-  async create(clientId: string, draft: AppointmentCreateDraft, idempotencyKey?: string) {
-    return apiRequest<Appointment>('/api/appointments', {
-      method: 'POST',
-      body: { clientId, ...draft },
-      idempotencyKey,
-    });
+
+  create(
+    clientId: string,
+    draft: {
+      title: string;
+      category: AppointmentCategory;
+      mode: AppointmentMode;
+      startsAt: string;
+      endsAt: string;
+      timezone: string;
+      agenda?: string;
+      staffUid?: string;
+      internalNote?: string;
+      meetingUrl?: string;
+      location?: string;
+      confirm?: boolean;
+    },
+    key: string
+  ): Promise<Appointment> {
+    return call<Appointment>('POST', `/clients/${encodeURIComponent(clientId)}/appointments`, { body: draft, key });
   },
-  async update(clientId: string, appointmentId: string, payload: Record<string, any>, idempotencyKey?: string) {
-    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}`, {
-      method: 'PATCH',
-      body: { clientId, ...payload },
-      idempotencyKey,
-    });
+
+  transition(
+    clientId: string,
+    appointmentId: string,
+    version: number,
+    action: 'confirm' | 'complete' | 'no_show' | 'cancel',
+    key: string,
+    reason?: string
+  ): Promise<Appointment> {
+    return call<Appointment>(
+      'POST',
+      `/clients/${encodeURIComponent(clientId)}/appointments/${encodeURIComponent(appointmentId)}/transition`,
+      { body: { version, action, ...(reason ? { reason } : {}) }, key }
+    );
   },
-  async schedule(clientId: string, appointmentId: string, payload: Record<string, any>, idempotencyKey?: string) {
-    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/schedule`, {
-      method: 'POST',
-      body: { clientId, ...payload },
-      idempotencyKey,
-    });
+
+  reschedule(
+    clientId: string,
+    appointmentId: string,
+    version: number,
+    body: { startsAt: string; endsAt: string; timezone: string; staffUid?: string },
+    key: string
+  ): Promise<Appointment> {
+    return call<Appointment>(
+      'POST',
+      `/clients/${encodeURIComponent(clientId)}/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+      { body: { version, ...body }, key }
+    );
   },
-  async reschedule(clientId: string, appointmentId: string, payload: Record<string, any>, idempotencyKey?: string) {
-    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/reschedule`, {
-      method: 'POST',
-      body: { clientId, ...payload },
-      idempotencyKey,
-    });
+
+  update(
+    clientId: string,
+    appointmentId: string,
+    version: number,
+    body: { agenda?: string | null; internalNote?: string | null; meetingUrl?: string | null; location?: string | null },
+    key: string
+  ): Promise<Appointment> {
+    return call<Appointment>(
+      'PATCH',
+      `/clients/${encodeURIComponent(clientId)}/appointments/${encodeURIComponent(appointmentId)}`,
+      { body: { version, ...body }, key }
+    );
   },
-  async cancel(id: string, reason?: string) {
-    return apiRequest(`/api/appointments/${encodeURIComponent(id)}/cancel`, {
-      method: 'POST',
-      body: { reason },
-    });
+
+  room(clientId: string, appointmentId: string): Promise<ConsultationRoom> {
+    return call<ConsultationRoom>(
+      'GET',
+      `/clients/${encodeURIComponent(clientId)}/appointments/${encodeURIComponent(appointmentId)}/room`
+    );
   },
-  async getRoom(appointmentId: string) {
-    return apiRequest(`/api/appointments/${encodeURIComponent(appointmentId)}/room`);
-  },
-  async transition(clientId: string, appointmentId: string, version: number, action: string, idempotencyKey?: string, reason?: string) {
-    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/${encodeURIComponent(action)}`, {
-      method: 'POST',
-      body: { clientId, version, ...(reason ? { reason } : {}) },
-      idempotencyKey,
-    });
+
+  roomEvent(clientId: string, appointmentId: string, event: 'join' | 'leave'): Promise<ConsultationRoom> {
+    return call<ConsultationRoom>(
+      'POST',
+      `/clients/${encodeURIComponent(clientId)}/appointments/${encodeURIComponent(appointmentId)}/room/events`,
+      { body: { event } }
+    );
   },
 };

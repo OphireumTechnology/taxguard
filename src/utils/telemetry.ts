@@ -1,14 +1,13 @@
 export function reportClientError(
-  error: Error,
+  error: Error | string,
   incidentId?: string,
   context?: Record<string, unknown>
 ): void {
   if (import.meta.env.DEV) {
-    console.warn('[Telemetry] Client error captured:', {
+    console.warn('[ClientErrorTelemetry]', {
       incidentId,
-      name: error?.name,
-      message: error?.message,
-      ...context,
+      message: typeof error === 'string' ? error : error?.message,
+      context,
     });
   }
 }

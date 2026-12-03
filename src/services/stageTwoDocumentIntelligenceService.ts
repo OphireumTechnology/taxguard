@@ -1,53 +1,92 @@
 export const CONTROLLED_TAX_CATEGORIES = [
-  'w2',
-  '1099_nec',
-  '1099_misc',
-  '1099_int',
-  '1099_div',
-  '1099_b',
-  '1099_r',
-  '1098_mortgage',
-  'k1_passthrough',
-  'business_ledger',
-  'bank_statement',
-  'receipts_expenses',
-  'prior_year_return',
-  'identity_verification',
-  'irs_notice',
-  'other',
+  'W-2',
+  '1099-NEC',
+  '1099-MISC',
+  '1099-INT',
+  '1099-DIV',
+  '1099-B',
+  '1099-R',
+  '1099-K',
+  '1098',
+  '1098-T',
+  '1095-A',
+  'Schedule K-1',
+  'Prior Year Tax Return',
+  'Bank Statement',
+  'Profit & Loss',
+  'Balance Sheet',
+  'Trial Balance',
+  'Business Records',
+  'Tax Return & Supporting Schedule',
 ] as const;
 
 export type TaxDocumentCategory = (typeof CONTROLLED_TAX_CATEGORIES)[number] | string;
 
-export type HumanReviewAction = 'approve' | 'reject' | 'reclassify' | 'request_replacement' | string;
+export type HumanReviewAction =
+  | 'ACCEPT'
+  | 'CORRECT'
+  | 'RECLASSIFY'
+  | 'MARK_DUPLICATE'
+  | 'MARK_SUPERSEDED'
+  | 'REQUEST_REPLACEMENT'
+  | 'ESCALATE'
+  | 'REJECT';
 
 export interface ExtractedFieldProvenance {
-  field: string;
-  value: string | number | null;
+  fieldKey: string;
+  fieldLabel: string;
+  extractedValue: string | number | null;
   confidence: number;
-  page?: number;
-  sourceSnippet?: string;
-  [key: string]: any;
+  confidenceTier: 'HIGH_CONFIDENCE' | 'REVIEW_REQUIRED' | 'LOW_CONFIDENCE';
+  isMaterialField: boolean;
+  sourceReference?: string;
 }
 
 export interface DocumentIntelligenceRecord {
-  id: string;
   documentId: string;
-  category: TaxDocumentCategory;
-  confidence: number;
-  fields: ExtractedFieldProvenance[];
-  warnings?: string[];
-  analyzedAt?: string;
-  [key: string]: any;
+  ocrState: 'COMPLETED' | 'PENDING_OCR' | 'FAILED';
+  ocrArtifact: {
+    pageCount: number;
+    engine: string;
+    completedAt: string;
+  };
+  aiDetectedCategory: TaxDocumentCategory;
+  classificationConfidence: number;
+  classificationConflict: boolean;
+  humanReviewRequired: boolean;
+  duplicateDetection: {
+    isDuplicate: boolean;
+    duplicateType: 'NONE' | 'EXACT_HASH' | 'SEMANTIC';
+    matchedDocumentId?: string;
+  };
+  versionIntelligence: {
+    versionNumber: number;
+    relationship: 'ORIGINAL' | 'CORRECTED' | 'SUPERSEDED';
+    requiresDownstreamRevalidation: boolean;
+  };
+  extractedData: {
+    documentType: TaxDocumentCategory;
+    [key: string]: ExtractedFieldProvenance | TaxDocumentCategory | unknown;
+  };
 }
 
 export interface HumanReviewQueueItem {
-  id: string;
+  reviewItemId: string;
   documentId: string;
-  fileName: string;
-  suggestedCategory: TaxDocumentCategory;
-  confidence: number;
-  status: string;
-  intelligence?: DocumentIntelligenceRecord;
-  [key: string]: any;
+  clientId: string;
+  taxYear: number;
+  filename: string;
+  clientClaimedCategory: string;
+  aiDetectedCategory: TaxDocumentCategory;
+  reviewReasons: Array<
+    | 'CATEGORY_CONFLICT'
+    | 'LOW_CONFIDENCE_MATERIAL_FIELD'
+    | 'DUPLICATE_SUSPECTED'
+    | 'VERSION_REVIEW'
+  >;
+  flaggedFields: ExtractedFieldProvenance[];
+  status: 'PENDING_REVIEW' | 'IN_REVIEW' | 'ESCALATED' | 'REVIEWED' | 'REJECTED';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  justification?: string;
 }

@@ -1,17 +1,15 @@
-import { useMemo } from 'react';
-import { useApp } from '../context/AppContext';
+import { useEffect, useState } from 'react';
+import { getStoredToken } from '../services/api';
 
-export function useClientPanelSession(..._args: any[]): any {
-  const { currentUser, authLifecycleState } = useApp();
-  return useMemo(
-    () => ({
-      user: currentUser,
-      clientId: currentUser?.clientId ?? null,
-      authenticated: authLifecycleState === 'AUTHENTICATED' && Boolean(currentUser),
-      allowed: authLifecycleState === 'AUTHENTICATED' && Boolean(currentUser),
-      key: `${authLifecycleState}:${currentUser?.id ?? 'anon'}:${currentUser?.clientId ?? 'none'}`,
-      sessionKey: `${authLifecycleState}:${currentUser?.id ?? 'anon'}:${currentUser?.clientId ?? 'none'}`,
-    }),
-    [currentUser, authLifecycleState]
-  );
+export function useClientPanelSession(clientId?: string) {
+  const [sessionKey, setSessionKey] = useState<string>(() => `${clientId || ''}:${getStoredToken() || ''}`);
+
+  useEffect(() => {
+    const update = () => setSessionKey(`${clientId || ''}:${getStoredToken() || ''}`);
+    update();
+    window.addEventListener('storage', update);
+    return () => window.removeEventListener('storage', update);
+  }, [clientId]);
+
+  return sessionKey;
 }

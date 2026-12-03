@@ -1,19 +1,17 @@
-import { isSupabaseConfigured, supabase } from './config';
+import type { DocumentItem } from '../types';
+import { getStoredToken } from '../services/api';
 
-export async function getSecureDownloadUrl(
-  docOrPath: string | { storagePath?: string; id?: string; [key: string]: any },
-  bucket = 'tax-documents',
-  expiresInSeconds = 300
-): Promise<string | null> {
-  const storagePath = typeof docOrPath === 'string' ? docOrPath : docOrPath?.storagePath || docOrPath?.id || '';
-  if (!isSupabaseConfigured() || !supabase || !storagePath) return null;
-  try {
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .createSignedUrl(storagePath, expiresInSeconds);
-    if (error) return null;
-    return data?.signedUrl ?? null;
-  } catch {
-    return null;
+export async function getSecureDownloadUrl(docItem: DocumentItem): Promise<string> {
+  const token = getStoredToken();
+  const res = await fetch(`/api/vault/documents/${encodeURIComponent(docItem.id)}/download`, {
+    headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+  });
+  if (!res.ok) {
+    throw new Error('Document download authorization was denied or vault storage is offline.');
   }
+  const data = await res.json();
+  if (!data?.url) {
+    throw new Error('Signed download URL unavailable.');
+  }
+  return data.url;
 }

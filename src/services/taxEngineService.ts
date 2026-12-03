@@ -1,363 +1,452 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
 
-export const AUTHORITY_LEVELS = [
-  'IRC_STATUTE',
-  'TREASURY_REGULATION',
-  'REVENUE_RULING',
-  'REVENUE_PROCEDURE',
-  'IRS_NOTICE',
-  'CASE_LAW',
-  'IRS_PUBLICATION',
-] as const;
+export const AUTHORITY_LEVELS = ['AUTHORITATIVE', 'SECONDARY', 'INTERNAL_GUIDANCE', 'AI_INFERENCE'] as const;
+export type AuthorityLevel = (typeof AUTHORITY_LEVELS)[number];
 
-export type AuthorityLevel = (typeof AUTHORITY_LEVELS)[number] | string;
-
-export const AUTHORITY_LABELS: Record<string, string> = {
-  IRC_STATUTE: 'Internal Revenue Code (Statutory)',
-  TREASURY_REGULATION: 'Treasury Regulation',
-  REVENUE_RULING: 'IRS Revenue Ruling',
-  REVENUE_PROCEDURE: 'IRS Revenue Procedure',
-  IRS_NOTICE: 'IRS Notice / Announcement',
-  CASE_LAW: 'Tax Court / Federal Case Law',
-  IRS_PUBLICATION: 'IRS Publication / Form Instructions',
+export const AUTHORITY_LABELS: Record<AuthorityLevel, string> = {
+  AUTHORITATIVE: 'Authoritative law / IRS guidance',
+  SECONDARY: 'Secondary commentary',
+  INTERNAL_GUIDANCE: 'Internal practice guidance',
+  AI_INFERENCE: 'AI inference (non-authoritative)',
 };
 
-export const AUTHORITY_TYPES = AUTHORITY_LEVELS;
+export const AUTHORITY_TYPES = [
+  'irc_section',
+  'treasury_regulation',
+  'revenue_ruling',
+  'revenue_procedure',
+  'notice',
+  'publication',
+  'form_instructions',
+  'state_statute',
+] as const;
 
 export const CONCLUSION_TYPES = [
-  'INCOME_CLASSIFICATION',
+  'INCOME_INCLUSION',
   'DEDUCTION_ELIGIBILITY',
-  'CREDIT_QUALIFICATION',
-  'ENTITY_TREATMENT',
-  'STATE_NEXUS',
-  'CARRYFORWARD',
+  'CREDIT_ELIGIBILITY',
+  'FILING_STATUS',
+  'ELECTION',
+  'BASIS_DETERMINATION',
+  'OTHER',
 ] as const;
 
-export const RISK_OUTCOME_LABELS: Record<string, string> = {
-  LOW: 'Low Risk',
-  MODERATE: 'Moderate Risk',
-  ELEVATED: 'Elevated Risk',
-  HIGH: 'High Risk — Reviewer Sign-Off Required',
-  BLOCKED: 'Blocked — Unresolved Material Issue',
-};
-
-export const RISK_REASON_LABELS: Record<string, string> = {
-  MISSING_EVIDENCE: 'Missing authoritative source evidence',
-  STALE_CONCLUSION: 'Conclusion requires re-verification after input change',
-  MATERIAL_VARIANCE: 'Material variance from prior year',
-  HIGH_AUDIT_EXPOSURE: 'Elevated IRS audit exposure indicator',
-  UNRESOLVED_DIAGNOSTIC: 'Open critical diagnostic',
+export const RETURN_PROBLEM_LABELS: Record<string, string> = {
+  STALE_MAPPING: 'Underlying form mapping is stale',
+  DIAGNOSTIC_BLOCKER: 'Case has blocking diagnostics',
+  UNVERIFIED_CALCULATIONS: 'Return calculations have not been verified',
+  CALCULATION_DISCREPANCY: 'Calculated line differs from verified rule output',
 };
 
 export const RETURN_RISK_REASON_LABELS: Record<string, string> = {
-  ...RISK_REASON_LABELS,
-  UNVERIFIED_CALCULATION: 'Tax calculation not yet verified',
-  QC_PENDING: 'Independent quality control review pending',
+  RETURN_HUMAN_REVIEW_REQUIRED: 'Independent human review required.',
+  UNSUPPORTED_POSITION: 'One or more positions lack verified support.',
+  HIGH_MATERIALITY: 'Amount at stake exceeds practice materiality threshold.',
+  MISSING_POLICY: 'No approved materiality policy configured.',
+  CALCULATION_DISCREPANCY: 'Calculation verification found a discrepancy.',
 };
 
-export const RETURN_PROBLEM_LABELS: Record<string, string> = {
-  MISSING_INPUT: 'Missing required input',
-  UNMAPPED_LINE: 'Unmapped form line',
-  BALANCE_MISMATCH: 'Book-to-tax or schedule mismatch',
-  DIAGNOSTIC_BLOCKER: 'Blocking return diagnostic',
-  STALE_DRAFT: 'Draft return is stale relative to latest calculation',
+export const RISK_OUTCOME_LABELS: Record<string, string> = {
+  HUMAN_REVIEW_REQUIRED: 'Human review required',
+  BLOCKED: 'Blocked',
+  CLEARED_FOR_REVIEW: 'Cleared for reviewer',
 };
 
-export type ConclusionLinkType = 'DOCUMENT' | 'WORKPAPER' | 'CALCULATION' | 'MEMO' | string;
-export type FinalOutcome = 'AUTHORIZED' | 'REJECTED' | 'CHANGES_REQUESTED' | string;
+export const RISK_REASON_LABELS: Record<string, string> = {
+  NO_APPROVED_POLICY: 'No approved materiality policy is in effect.',
+  ABOVE_MATERIALITY: 'Amount exceeds practice materiality threshold.',
+  UNSUPPORTED_POSITION: 'A position lacks verified support.',
+};
 
-export interface TaxSource {
-  id: string;
-  citation: string;
-  title?: string;
-  authorityLevel?: AuthorityLevel;
-  url?: string;
-  [key: string]: any;
+export type ConclusionLinkType = 'EVIDENCE' | 'CALCULATION' | 'RESEARCH' | 'WORKPAPER';
+export type FinalOutcome = 'AUTHORIZED' | 'DECLINED';
+
+export interface CalculationRun {
+  run_id: string;
+  created_at: string;
+  synthetic?: boolean;
+  outputs: Record<string, unknown>;
+  status: string;
+  review_note?: string | null;
+  requested_by: string;
+  reviewed_by?: string | null;
 }
 
-export interface ResearchMemo {
-  id: string;
-  caseId?: string;
-  title: string;
-  issue?: string;
-  conclusion?: string;
-  authorityLevel?: AuthorityLevel;
-  sources?: TaxSource[];
-  status?: string;
-  createdAt?: string;
-  [key: string]: any;
+export interface RunLineage {
+  recorded: boolean;
+  complete: boolean;
+  citations: Array<{
+    factPath: string;
+    value?: string | number | boolean | null;
+    ref: string;
+    resolution: Record<string, unknown>;
+  }>;
 }
 
 export interface TaxConclusion {
-  id?: string;
   conclusionId: string;
-  caseId?: string;
   type: string;
-  version?: number;
-  title?: string;
-  statement?: string;
-  amount?: string;
-  summary?: string;
+  version: number;
   status: string;
-  stale: Array<{ type: string; ref: string; reason: string }>;
-  staleReason?: string;
-  evidenceLinks?: Array<Record<string, any>>;
-  [key: string]: any;
+  statement: string;
+  amount?: string | null;
+  preparedBy: string;
+  reviewedBy?: string | null;
+  reviewNote?: string | null;
+  stale: Array<{ type: ConclusionLinkType; ref: string; reason: string }>;
 }
 
 export interface ConclusionInput {
   type: string;
-  title?: string;
-  statement?: string;
-  amount?: string | number;
-  summary?: string;
-  links?: Array<{ type?: string; ref?: string; linkType?: ConclusionLinkType; targetId?: string; [key: string]: any }>;
-  [key: string]: any;
+  statement: string;
+  amount?: string | null;
+  links: Array<{ type: ConclusionLinkType; ref: string }>;
 }
 
 export interface ConclusionReadiness {
   ready: boolean;
-  approvedCount: number;
-  staleCount: number;
-  missingCount: number;
-  [key: string]: any;
+  conclusions: number;
+  blockers: Array<{ conclusionId: string; version: number; reasons: string[] }>;
 }
 
 export interface ConclusionTrace {
-  conclusionId: string;
-  evidence: Array<Record<string, any>>;
-  [key: string]: any;
+  conclusion: TaxConclusion;
+  sources: Array<{
+    type: ConclusionLinkType;
+    ref: string;
+    snapshot: Record<string, unknown>;
+    current: Record<string, unknown>;
+    detail?: {
+      outputs?: Record<string, unknown>;
+      inputs?: Array<{ factPath: string; value: unknown; ref: string; resolution: Record<string, unknown> }>;
+      question?: string;
+      citations?: Array<{ authorityLevel: string; sourceId?: string; reference?: string }>;
+    };
+  }>;
+  versions: Array<{ conclusionId: string; version: number; status: string; reviewedBy?: string | null }>;
+  audit: Array<{ action: string; version?: number; actorUid: string; at: string }>;
+  formLines: Array<{ formId: string; line: string }>;
 }
 
 export interface FormRule {
-  id: string;
-  formCode: string;
-  lineNumber: string;
-  description?: string;
-  expression?: string;
-  status?: string;
-  [key: string]: any;
+  ruleId: string;
+  status: string;
+  returnFamily: string;
+  formId: string;
+  formVersion: string;
+  version: number;
+  lines: number;
+  jurisdiction: string;
+  jurisdictionCode: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
 }
 
 export interface FormMapping {
-  id?: string;
   mappingId: string;
-  formId?: string;
-  formVersion?: string;
-  formCode?: string;
-  lineNumber?: string;
-  valueCents?: number;
-  value?: any;
-  ruleId?: string;
-  ruleVersion?: number;
-  ruleSha256?: string;
-  version?: number;
-  mappedBy?: string;
-  createdAt?: string;
+  formId: string;
+  formVersion: string;
+  version: number;
   status: string;
-  stale: Array<Record<string, any>>;
-  missing: Array<{ line: string; [key: string]: any }>;
-  problems?: string[];
-  [key: string]: any;
+  mappedBy: string;
+  createdAt: string;
+  ruleVersion: number;
+  ruleSha256: string;
+  replayed?: boolean;
+  stale: Array<Record<string, unknown>>;
+  missing: Array<{ line: string }>;
+  values?: Array<{
+    schedule: string;
+    line: string;
+    field: string;
+    value: string;
+    valueType: string;
+    sources: Array<{
+      conclusionId: string;
+      conclusionVersion: number;
+      conclusionType: string;
+      value: string;
+      runId: string;
+      ruleSetId: string;
+      ruleSetVersion: number;
+      ruleSetSha256: string;
+      evidence: Array<{ ref: string }>;
+    }>;
+  }>;
 }
 
 export interface ReturnTemplate {
-  id?: string;
   templateRuleId: string;
   templateId: string;
-  version?: number;
-  forms?: number;
-  returnFamily?: string;
-  jurisdiction?: string;
-  jurisdictionCode?: string;
-  effectiveFrom?: string;
+  status: string;
+  returnFamily: string;
+  version: number;
+  forms: number;
+  jurisdiction: string;
+  jurisdictionCode: string;
+  effectiveFrom: string;
   effectiveTo?: string | null;
-  status?: string;
-  formCode?: string;
-  taxYear?: number;
-  name?: string;
-  [key: string]: any;
 }
 
 export interface ReturnVersion {
-  id?: string;
   returnVersionId: string;
   caseId?: string;
-  version?: number;
-  versionNumber?: number;
-  templateId?: string;
-  templateVersion?: number;
-  templateSha256?: string;
-  formCode?: string;
   taxYear?: number;
-  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'SUPERSEDED' | 'STALE';
-  stale: Array<Record<string, any>>;
-  forms: Array<{
-    formId: string;
-    formVersion: string;
-    mappingId: string;
-    mappingVersion: number;
-    valuesSha256?: string;
-    [key: string]: any;
-  }>;
-  missing: Array<{ formId: string; formVersion: string; [key: string]: any }>;
-  problems?: Array<Record<string, any>>;
-  verificationStatus?: string;
-  riskOutcome?: string;
-  finalAuthorizationStatus?: string;
-  preparedBy?: string;
-  reviewedBy?: string;
-  reviewNote?: string;
-  createdAt?: string;
-  [key: string]: any;
-}
-
-export interface CalculationRun {
-  id: string;
-  caseId?: string;
-  status: string;
-  createdAt?: string;
-  outputs?: Record<string, any>;
-  [key: string]: any;
-}
-
-export interface RunLineage {
-  runId: string;
-  inputs: Array<Record<string, any>>;
-  [key: string]: any;
-}
-
-export interface CaseDiagnostics {
-  caseId?: string;
-  items: Array<Record<string, any>>;
-  blockingCount?: number;
-  warningCount?: number;
-  [key: string]: any;
-}
-
-export interface RiskAssessment {
-  id?: string;
-  outcome: string;
-  reasons: string[];
-  materialityThresholdCents?: number;
-  [key: string]: any;
-}
-
-export interface QcQueueItem {
-  id: string;
-  returnVersionId?: string;
-  caseId?: string;
-  clientName?: string;
-  taxYear?: number;
-  status: string;
-  riskReasons?: string[];
-  [key: string]: any;
-}
-
-export interface QcContext {
-  item?: QcQueueItem;
-  checklist?: {
-    checklistVersion?: string;
-    items: Array<Record<string, any>>;
-    [key: string]: any;
-  } & Record<string, any>;
-  [key: string]: any;
-}
-
-export interface QcResultInput {
-  outcome: string;
-  notes?: string;
-  [key: string]: any;
-}
-
-export interface FinalQueueItem {
-  id: string;
-  returnVersionId?: string;
-  caseId?: string;
-  clientName?: string;
-  taxYear?: number;
-  status: string;
-  [key: string]: any;
-}
-
-export interface FinalContext {
-  item?: FinalQueueItem;
-  readiness?: Record<string, any>;
-  [key: string]: any;
-}
-
-export interface SignatureContext {
-  id?: string;
-  returnVersionId?: string;
-  status: string;
-  signers?: Array<Record<string, any>>;
-  [key: string]: any;
+  templateId: string;
+  version: number;
+  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'SUPERSEDED';
+  preparedBy: string;
+  createdAt: string;
+  templateVersion: number;
+  templateSha256: string;
+  reviewedBy?: string | null;
+  reviewNote?: string | null;
+  replayed?: boolean;
+  stale: Array<{ reason: string; formId?: string; [key: string]: unknown }>;
+  forms: Array<{ formId: string; formVersion: string; mappingId: string; mappingVersion: number; valuesSha256?: string }>;
+  missing: Array<{ formId: string; formVersion: string }>;
+  lineage?: FormMapping[];
 }
 
 export interface ComparisonLine {
-  lineCode: string;
-  label?: string;
-  leftCents?: number;
-  rightCents?: number;
-  deltaCents?: number;
-  status?: string;
-  [key: string]: any;
+  kind: 'UNCHANGED' | 'ADDED' | 'REMOVED' | 'CHANGED';
+  formId: string;
+  formVersion: string;
+  priorFormVersion?: string;
+  schedule: string;
+  line: string;
+  field: string;
+  currentValue?: string | null;
+  priorValue?: string | null;
+  variance?: boolean;
 }
 
 export interface ReturnComparison {
-  leftVersionId: string;
-  rightVersionId: string;
-  lines: ComparisonLine[];
-  [key: string]: any;
+  templateId: string;
+  varianceCheck: 'APPLIED' | 'NOT_CONFIGURED';
+  variancePolicyVersion?: number | null;
+  previousVersion?: { version: number; lines: ComparisonLine[] } | null;
+  priorYear: {
+    taxYear: number;
+    status: 'AVAILABLE' | 'NOT_AVAILABLE';
+    templateId?: string;
+    version?: number;
+    stale?: boolean;
+    lines: ComparisonLine[];
+  };
 }
 
-export interface ReviewQueueItem {
-  id: string;
-  caseId?: string;
-  clientId?: string;
-  clientName?: string;
-  taxYear?: number;
-  status: string;
-  verification: any;
-  stale: boolean;
-  risk: any;
-  riskReasons?: string[];
-  [key: string]: any;
+export interface CaseDiagnostics {
+  diagnosedAt: string | null;
+  ready: boolean;
+  blocking: number;
+  errors: number;
+  diagnostics: Array<{
+    diagnostic_id: string;
+    severity: 'INFO' | 'WARNING' | 'ERROR' | 'BLOCKING';
+    rule_code: string;
+    rule_version: number;
+    message: string;
+    status: 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+    detected_at: string;
+    acknowledged_by?: string | null;
+    acknowledgement_note?: string | null;
+  }>;
+}
+
+export interface RiskAssessment {
+  assessment_id: string;
+  outcome: string;
+  amount_cents: number;
+  materiality: string;
+  risk_level: string;
+  policy_version: number | null;
+  assessed_by: string;
+  assessed_at: string;
+  reason_codes: string[];
+}
+
+export interface ResearchMemo {
+  memo_id: string;
+  question: string;
+  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+  prepared_by: string;
+  reviewed_by?: string | null;
+  created_at: string;
+  returnUse: string;
+  conclusion?: string | null;
+  review_note?: string | null;
+  version: number;
+  citations: Array<{
+    citation_no: number;
+    authority_level: AuthorityLevel;
+    source_id?: string | null;
+    reference?: string | null;
+    note: string;
+    added_by: string;
+  }>;
+}
+
+export interface TaxSource {
+  source_id: string;
+  jurisdiction: 'federal' | 'state';
+  jurisdiction_code: string;
+  authority_type: string;
+  title: string;
+  issuer: string;
+  citation: string;
+  url?: string | null;
+  tax_years: number[];
+  status: 'PROPOSED' | 'VERIFIED' | 'REJECTED';
+  registered_by: string;
+  verified_by?: string | null;
+  synthetic?: boolean;
 }
 
 export interface RuleSetSummary {
-  id: string;
-  name: string;
+  ruleSetId: string;
+  jurisdiction: string;
+  jurisdictionCode: string;
+  returnFamily: string;
   taxYear: number;
-  status: string;
-  [key: string]: any;
+  version: number;
+  status: 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+  preparedBy: string;
+  reviewedBy?: string | null;
+  synthetic?: boolean;
 }
 
 export interface RuleSetDetail extends RuleSetSummary {
-  rules?: FormRule[];
-  sources?: TaxSource[];
-  [key: string]: any;
+  contentSha256: string;
+  sourceIds: string[];
+  reviewNote?: string | null;
+  definition: {
+    parameters?: Array<{
+      key: string;
+      filingStatus?: string;
+      value: string | number | boolean;
+      unit?: string;
+      sourceId?: string;
+      citation?: string;
+    }>;
+  };
 }
 
 export interface RuleSetCoverage {
-  coveredCount: number;
-  totalCount: number;
-  items?: Array<Record<string, any>>;
-  [key: string]: any;
+  missingOutputs: string[];
+  missingFilingStatuses: string[];
 }
 
 export interface RuleSetTests {
-  passedCount: number;
-  failedCount: number;
-  cases?: Array<Record<string, any>>;
-  [key: string]: any;
+  testsSha256: string;
+  tests: Array<{
+    testId: string;
+    name: string;
+    filingStatus?: string;
+    expected: Record<string, unknown>;
+    sourceId: string;
+    citation: string;
+  }>;
+  latestRun?: {
+    passedCount: number;
+    testCount: number;
+    testsSha256: string;
+    engineVersion: string;
+    runBy: string;
+    runAt: string;
+    results: Array<{
+      testId: string;
+      passed: boolean;
+      error?: string;
+      mismatches?: Array<{ output: string; expected: unknown; actual?: unknown }>;
+    }>;
+  } | null;
+}
+
+export interface QcQueueItem {
+  assignmentId: string;
+  returnVersionId: string;
+  caseId: string;
+  templateId: string;
+  version: number;
+  taxYear: number;
+  latestOutcome: 'QC_PASSED' | 'QC_RETURNED' | null;
+}
+
+export interface QcResultInput {
+  code: string;
+  result: 'PASS' | 'FAIL';
+  note?: string;
+}
+
+export interface QcContext {
+  returnVersion: ReturnVersion;
+  verification?: { result: string } | null;
+  risk?: { outcome: string; reasonCodes: string[] } | null;
+  checklist?: {
+    checklistVersion: number;
+    items: Array<{ code: string; text: string }>;
+  } | null;
+}
+
+export interface FinalQueueItem {
+  assignmentId: string;
+  returnVersionId: string;
+  caseId: string;
+  templateId: string;
+  version: number;
+  taxYear: number;
+  latestOutcome: FinalOutcome | null;
+}
+
+export interface FinalContext {
+  returnVersion: ReturnVersion;
+  readiness: {
+    ready: boolean;
+    finalAuthorization?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  attestation?: {
+    attestationVersion: number;
+    text: string;
+  } | null;
+}
+
+export interface ReviewQueueItem {
+  returnVersionId: string;
+  caseId: string;
+  templateId: string;
+  version: number;
+  taxYear: number;
+  preparedBy: string;
+  submittedAt: string;
+  stale: boolean;
+  verification?: { result: string } | null;
+  risk?: { outcome: string; reasonCodes: string[] } | null;
+}
+
+export interface SignatureContext {
+  readiness: {
+    signaturePackage?: {
+      package?: {
+        releasedBy: string;
+        signerUids: string[];
+        consentVersion: number;
+      } | null;
+    } | null;
+    [key: string]: unknown;
+  };
+  releasable: { releasable: boolean; reason?: string };
+  consent?: { consentVersion: number; text: string } | null;
+  candidates: Array<{ uid: string; name?: string | null }>;
 }
 
 export class TaxEngineRequestError extends Error {
   status: number;
   code: string;
-  constructor(message: string, status = 500, code = 'TAX_ENGINE_ERROR') {
-    super(message);
+  constructor(status: number, code: string, message?: string) {
+    super(message || code);
     this.name = 'TaxEngineRequestError';
     this.status = status;
     this.code = code;
@@ -365,365 +454,311 @@ export class TaxEngineRequestError extends Error {
 }
 
 export function taxEngineMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to complete tax engine request.';
+  if (err instanceof TaxEngineRequestError) {
+    return err.message || err.code;
+  }
+  return err instanceof Error ? err.message : 'Tax engine request failed.';
 }
 
-export function dollarsToCents(input: string | number): number {
-  const num = typeof input === 'number' ? input : Number(String(input || '').replace(/[^0-9.-]/g, ''));
-  return Number.isFinite(num) ? Math.round(num * 100) : 0;
+export function dollarsToCents(raw: string): number | null {
+  const cleaned = raw.trim().replace(/[$,]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const val = Math.round(Number(cleaned) * 100);
+  return Number.isFinite(val) && val >= 0 ? val : null;
 }
 
-export function isSha256(value: string): boolean {
-  return /^[a-f0-9]{64}$/i.test((value || '').trim());
+export function isSha256(val: string): boolean {
+  return /^[a-f0-9]{64}$/i.test(val.trim());
 }
 
-export function parseAssignments(raw: string): Array<[string, number]> {
-  const pairs: Array<[string, number]> = [];
-  for (const line of (raw || '').split('\n')) {
+export function parseAssignments(raw: string): Array<[string, number]> | null {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return [];
+  const seen = new Set<string>();
+  const out: Array<[string, number]> = [];
+  for (const line of lines) {
     const idx = line.indexOf('=');
-    if (idx > 0) {
-      const k = line.slice(0, idx).trim();
-      const v = Number(line.slice(idx + 1).trim());
-      if (k) pairs.push([k, Number.isFinite(v) ? v : 0]);
-    }
+    if (idx <= 0) return null;
+    const key = line.slice(0, idx).trim();
+    const numStr = line.slice(idx + 1).trim();
+    const num = Number(numStr);
+    if (!key || seen.has(key) || !Number.isFinite(num)) return null;
+    seen.add(key);
+    out.push([key, num]);
   }
-  return pairs;
+  return out;
 }
 
-export function conclusionBadge(input?: string | TaxConclusion | null): string {
-  const status = typeof input === 'string' ? input : input?.status;
-  return (status || 'pending').replace(/_/g, ' ');
+export function conclusionBadge(k: Pick<TaxConclusion, 'status' | 'stale'>): string {
+  if (k.status === 'SUPERSEDED') return 'SUPERSEDED';
+  return k.stale.length > 0 ? 'STALE' : k.status;
 }
 
-export function staleReason(reason?: string | null): string {
-  return reason ? RISK_REASON_LABELS[reason] || reason : 'Input changed since approval';
+export function evidenceText(res?: Record<string, unknown> | null): string {
+  if (!res) return 'Evidence unresolved';
+  if (res.resolved === false) return String(res.reason || 'Unresolved evidence');
+  return String(res.label || res.status || 'Verified evidence');
 }
 
-export function evidenceText(item: Record<string, any>): string {
-  return item?.label || item?.title || item?.documentName || item?.targetId || 'Evidence record';
-}
-
-export function formProblemText(problem: any): string {
-  if (typeof problem === 'string') return RETURN_PROBLEM_LABELS[problem] || problem;
-  return problem?.message || RETURN_PROBLEM_LABELS[problem?.code] || problem?.code || 'Form mapping issue';
-}
-
-export function returnProblemText(problem: any): string {
-  return formProblemText(problem);
-}
-
-export function returnRiskText(outcome?: any): string {
-  if (typeof outcome === 'string') return RISK_OUTCOME_LABELS[outcome] || outcome;
-  if (outcome && typeof outcome === 'object') {
-    const key = outcome.outcome || outcome.level || outcome.status;
-    return (key && RISK_OUTCOME_LABELS[key]) || key || 'Not assessed';
+export function staleReason(reason: string): string {
+  switch (reason) {
+    case 'SOURCE_UPDATED':
+      return 'Source record changed after linking';
+    case 'EVIDENCE_WITHDRAWN':
+      return 'Cited evidence was withdrawn or superseded';
+    default:
+      return reason.replace(/_/g, ' ').toLowerCase();
   }
-  return 'Not assessed';
 }
 
-export function verificationText(status?: any): string {
-  const val = typeof status === 'string' ? status : status?.status || 'UNVERIFIED';
-  return String(val).replace(/_/g, ' ');
+export function finalAuthorizationText(r: Record<string, unknown>): string {
+  const fa = r.finalAuthorization as { outcome?: string } | undefined;
+  return fa?.outcome ? String(fa.outcome).toLowerCase() : 'pending final authorization';
 }
 
-export function readinessText(status?: any): string {
-  if (typeof status === 'string') return status.replace(/_/g, ' ');
-  if (status && typeof status === 'object') return status.ready ? 'Ready' : status.reason || 'Not Ready';
-  return 'Not Ready';
+export function readinessText(r: Record<string, unknown>): string {
+  return r.ready ? 'ready' : 'not ready';
 }
 
-export function finalAuthorizationText(status?: any): string {
-  if (typeof status === 'string') return status.replace(/_/g, ' ');
-  if (status && typeof status === 'object') return status.status || status.outcome || 'Pending';
-  return 'Pending';
+export function returnProblemText(p: Record<string, unknown>): string {
+  const code = String(p.code || '');
+  return RETURN_PROBLEM_LABELS[code] || String(p.message || code || 'Issue detected');
 }
 
-export function signaturePackageText(status?: any): string {
-  if (typeof status === 'string') return status.replace(/_/g, ' ');
-  if (status && typeof status === 'object') return status.status || 'Not Released';
-  return 'Not Released';
+export function returnRiskText(r: Record<string, unknown>): string {
+  return `${String(r.outcome || 'UNKNOWN').toLowerCase()}`;
 }
 
-export function comparisonLineText(line: ComparisonLine): string {
-  return line.label || line.lineCode || 'Line item';
+export function verificationText(r: Record<string, unknown>): string {
+  return String(r.result || r.status || 'completed').toLowerCase();
 }
 
-export interface TaxEngineServiceApi {
-  listRuleSets: () => Promise<any>;
-  listReviewQueue: () => Promise<any>;
-  listQcQueue: () => Promise<any>;
-  listFinalAuthorizationQueue: () => Promise<any>;
-  prepareReturn: (caseId: string, templateRuleId: string) => Promise<any>;
-  transitionReturn: (returnVersionId: string, action: string, note?: string) => Promise<any>;
-  verifyReturn: (returnVersionId: string) => Promise<any>;
-  assessReturnRisk: (returnVersionId: string, amountCents: number) => Promise<any>;
-  returnReadiness: (returnVersionId: string) => Promise<any>;
-  assignQc: (returnVersionId: string, qcUid: string) => Promise<any>;
-  assignFinalAuthorizer: (returnVersionId: string, authorizerUid: string) => Promise<any>;
-  [key: string]: (...args: any[]) => Promise<any>;
+export function formProblemText(p: Record<string, unknown>): string {
+  return String(p.message || p.reason || p.code || 'Source changed');
 }
 
-export const taxEngineService: TaxEngineServiceApi = {
-  async listRuleSets() {
-    return apiRequest('/api/tax-engine/rule-sets');
+export function comparisonLineText(l: ComparisonLine): string {
+  return `${l.formId} ${l.schedule} line ${l.line} (${l.field}): ${l.priorValue ?? '—'} → ${l.currentValue ?? '—'}`;
+}
+
+export function signaturePackageText(r: Record<string, unknown>): string {
+  const sp = r.signaturePackage as { status?: string } | undefined;
+  return sp?.status ? String(sp.status).toLowerCase() : 'not released';
+}
+
+async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new TaxEngineRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/tax-engine${path}`), {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new TaxEngineRequestError(res.status, data?.code || 'TAX_ENGINE_FAILED', data?.error || data?.message);
+  }
+  return data as T;
+}
+
+export const taxEngineService = {
+  caseRuns(caseId: string): Promise<CalculationRun[]> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/runs`);
   },
-  async ruleSets() {
-    return apiRequest('/api/tax-engine/rule-sets');
+  runLineage(runId: string): Promise<RunLineage> {
+    return call('GET', `/runs/${encodeURIComponent(runId)}/lineage`);
   },
-  async ruleSet(id: string) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(id)}`);
+  reviewRun(runId: string, decision: 'approve' | 'reject', note: string): Promise<unknown> {
+    return call('POST', `/runs/${encodeURIComponent(runId)}/review`, { decision, note });
   },
-  async draftRuleSet(payload: Record<string, any>) {
-    return apiRequest('/api/tax-engine/rule-sets', { method: 'POST', body: payload });
+  caseConclusions(caseId: string): Promise<TaxConclusion[]> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/conclusions`);
   },
-  async transition(ruleSetId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/transition`, {
-      method: 'POST',
-      body: payload,
-    });
+  conclusionReadiness(caseId: string): Promise<ConclusionReadiness> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/conclusions/readiness`);
   },
-  async coverage(ruleSetId: string) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/coverage`);
+  proposeConclusion(caseId: string, body: ConclusionInput): Promise<TaxConclusion> {
+    return call('POST', `/cases/${encodeURIComponent(caseId)}/conclusions`, body);
   },
-  async tests(ruleSetId: string) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests`);
+  reviseConclusion(conclusionId: string, body: ConclusionInput): Promise<TaxConclusion> {
+    return call('POST', `/conclusions/${encodeURIComponent(conclusionId)}/revise`, body);
   },
-  async addTest(ruleSetId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests`, {
-      method: 'POST',
-      body: payload,
-    });
+  submitConclusion(conclusionId: string): Promise<TaxConclusion> {
+    return call('POST', `/conclusions/${encodeURIComponent(conclusionId)}/submit`);
   },
-  async removeTest(ruleSetId: string, testId: string) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests/${encodeURIComponent(testId)}`, {
-      method: 'DELETE',
-    });
+  reviewConclusion(conclusionId: string, decision: 'approve' | 'return' | 'reject', note: string): Promise<TaxConclusion> {
+    return call('POST', `/conclusions/${encodeURIComponent(conclusionId)}/review`, { decision, note });
   },
-  async runTests(ruleSetId: string) {
-    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests/run`, { method: 'POST' });
+  traceConclusion(conclusionId: string): Promise<ConclusionTrace> {
+    return call('GET', `/conclusions/${encodeURIComponent(conclusionId)}/trace`);
   },
-  async sources(params?: Record<string, any>) {
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/tax-engine/sources${qs}`);
+  caseFormMappings(caseId: string): Promise<FormMapping[]> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/form-mappings`);
   },
-  async registerSource(payload: Record<string, any>) {
-    return apiRequest('/api/tax-engine/sources', { method: 'POST', body: payload });
+  formMapping(mappingId: string): Promise<FormMapping> {
+    return call('GET', `/form-mappings/${encodeURIComponent(mappingId)}`);
   },
-  async verifySource(sourceId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/sources/${encodeURIComponent(sourceId)}/verify`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
+  formRules(taxYear: number): Promise<FormRule[]> {
+    return call('GET', `/form-rules?taxYear=${taxYear}`);
   },
-  async formRules(params?: Record<string, any>) {
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/tax-engine/form-rules${qs}`);
+  mapForm(caseId: string, ruleId: string): Promise<FormMapping> {
+    return call('POST', `/cases/${encodeURIComponent(caseId)}/form-mappings`, { ruleId });
   },
-  async returnTemplates(params?: Record<string, any>) {
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/tax-engine/return-templates${qs}`);
+  caseReturns(caseId: string): Promise<ReturnVersion[]> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/returns`);
   },
-  async listReviewQueue() {
-    return apiRequest('/api/tax-engine/review-queue');
+  returnVersion(returnVersionId: string): Promise<ReturnVersion> {
+    return call('GET', `/returns/${encodeURIComponent(returnVersionId)}`);
   },
-  async reviewQueue() {
-    return apiRequest('/api/tax-engine/review-queue');
+  returnTemplates(taxYear: number): Promise<ReturnTemplate[]> {
+    return call('GET', `/return-templates?taxYear=${taxYear}`);
   },
-  async listQcQueue() {
-    return apiRequest('/api/tax-engine/qc-queue');
+  prepareReturn(caseId: string, templateRuleId: string): Promise<ReturnVersion> {
+    return call('POST', `/cases/${encodeURIComponent(caseId)}/returns`, { templateRuleId });
   },
-  async qcQueue() {
-    return apiRequest('/api/tax-engine/qc-queue');
+  transitionReturn(returnVersionId: string, action: 'submit' | 'approve' | 'return', note?: string): Promise<ReturnVersion> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/transition`, { action, ...(note ? { note } : {}) });
   },
-  async listFinalAuthorizationQueue() {
-    return apiRequest('/api/tax-engine/final-authorization-queue');
+  verifyReturn(returnVersionId: string): Promise<Record<string, unknown>> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/verify`);
   },
-  async finalQueue() {
-    return apiRequest('/api/tax-engine/final-authorization-queue');
+  assessReturnRisk(returnVersionId: string, amountCents: number): Promise<Record<string, unknown>> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/risk`, { amountCents });
   },
-  async caseRuns(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/runs`);
+  returnReadiness(returnVersionId: string): Promise<Record<string, unknown>> {
+    return call('GET', `/returns/${encodeURIComponent(returnVersionId)}/readiness`);
   },
-  async runLineage(runId: string) {
-    return apiRequest(`/api/tax-engine/runs/${encodeURIComponent(runId)}/lineage`);
+  assignQc(returnVersionId: string, qcUid: string): Promise<{ qcUid: string }> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/assign-qc`, { qcUid });
   },
-  async reviewRun(runId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/runs/${encodeURIComponent(runId)}/review`, { method: 'POST', body: payload });
+  assignFinalAuthorizer(returnVersionId: string, authorizerUid: string): Promise<{ authorizerUid: string }> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/assign-final`, { authorizerUid });
   },
-  async caseConclusions(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/conclusions`);
+  returnComparison(returnVersionId: string): Promise<ReturnComparison> {
+    return call('GET', `/returns/${encodeURIComponent(returnVersionId)}/comparison`);
   },
-  async proposeConclusion(caseId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/conclusions`, {
-      method: 'POST',
-      body: payload,
-    });
+  reviewQueue(): Promise<ReviewQueueItem[]> {
+    return call('GET', '/queues/review');
   },
-  async reviseConclusion(conclusionId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/revise`, {
-      method: 'POST',
-      body: payload,
-    });
+  qcQueue(): Promise<QcQueueItem[]> {
+    return call('GET', '/queues/qc');
   },
-  async submitConclusion(conclusionId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/submit`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
+  qcContext(returnVersionId: string): Promise<QcContext> {
+    return call('GET', `/returns/${encodeURIComponent(returnVersionId)}/qc`);
   },
-  async reviewConclusion(conclusionId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/review`, {
-      method: 'POST',
-      body: payload,
-    });
+  recordQc(returnVersionId: string, results: QcResultInput[], note?: string): Promise<{ outcome: 'QC_PASSED' | 'QC_RETURNED' | null }> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/qc`, { results, ...(note ? { note } : {}) });
   },
-  async traceConclusion(conclusionId: string) {
-    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/trace`);
+  finalQueue(): Promise<FinalQueueItem[]> {
+    return call('GET', '/queues/final');
   },
-  async conclusionReadiness(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/conclusion-readiness`);
+  finalContext(returnVersionId: string): Promise<FinalContext> {
+    return call('GET', `/returns/${encodeURIComponent(returnVersionId)}/final`);
   },
-  async caseDiagnostics(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/diagnostics`);
+  decideFinal(
+    returnVersionId: string,
+    body: { outcome: FinalOutcome; attestationVersion: number; acknowledged: boolean; note?: string }
+  ): Promise<{ outcome: FinalOutcome | null }> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/final`, body);
   },
-  async runDiagnostics(caseId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/diagnostics/run`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
+  signatureContext(returnVersionId: string): Promise<SignatureContext> {
+    return call('GET', `/returns/${encodeURIComponent(returnVersionId)}/signature`);
   },
-  async acknowledgeDiagnostic(diagnosticId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/diagnostics/${encodeURIComponent(diagnosticId)}/acknowledge`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
+  releaseSignaturePackage(
+    returnVersionId: string,
+    body: { consentVersion: number; acknowledged: boolean; signers: string[] }
+  ): Promise<unknown> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/signature/release`, body);
   },
-  async caseFormMappings(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/form-mappings`);
+  withdrawSignaturePackage(returnVersionId: string, reason: string): Promise<unknown> {
+    return call('POST', `/returns/${encodeURIComponent(returnVersionId)}/signature/withdraw`, { reason });
   },
-  async formMapping(mappingId: string) {
-    return apiRequest(`/api/tax-engine/form-mappings/${encodeURIComponent(mappingId)}`);
+  caseDiagnostics(caseId: string): Promise<CaseDiagnostics> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/diagnostics`);
   },
-  async mapForm(caseId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/form-mappings`, {
-      method: 'POST',
-      body: payload,
-    });
+  runDiagnostics(caseId: string): Promise<CaseDiagnostics> {
+    return call('POST', `/cases/${encodeURIComponent(caseId)}/diagnostics/run`);
   },
-  async caseResearch(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/research`);
+  acknowledgeDiagnostic(diagnosticId: string, note: string): Promise<unknown> {
+    return call('POST', `/diagnostics/${encodeURIComponent(diagnosticId)}/acknowledge`, { note });
   },
-  async openResearch(caseId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/research`, {
-      method: 'POST',
-      body: payload,
-    });
+  caseRisk(caseId: string): Promise<RiskAssessment[]> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/risk`);
   },
-  async citeResearch(researchId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/research/${encodeURIComponent(researchId)}/cite`, {
-      method: 'POST',
-      body: payload,
-    });
+  assessRisk(caseId: string, amountCents: number, unsupportedPosition: boolean): Promise<RiskAssessment> {
+    return call('POST', `/cases/${encodeURIComponent(caseId)}/risk`, { amountCents, unsupportedPosition });
   },
-  async submitResearch(researchId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/research/${encodeURIComponent(researchId)}/submit`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
+  caseResearch(caseId: string): Promise<ResearchMemo[]> {
+    return call('GET', `/cases/${encodeURIComponent(caseId)}/research`);
   },
-  async reviewResearch(researchId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/research/${encodeURIComponent(researchId)}/review`, {
-      method: 'POST',
-      body: payload,
-    });
+  sources(): Promise<TaxSource[]> {
+    return call('GET', '/sources');
   },
-  async caseRisk(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/risk`);
+  openResearch(caseId: string, question: string): Promise<ResearchMemo> {
+    return call('POST', `/cases/${encodeURIComponent(caseId)}/research`, { question });
   },
-  async assessRisk(caseId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/risk`, {
-      method: 'POST',
-      body: payload,
-    });
+  citeResearch(
+    memoId: string,
+    body: { authorityLevel: AuthorityLevel; sourceId?: string; reference?: string; note: string }
+  ): Promise<unknown> {
+    return call('POST', `/research/${encodeURIComponent(memoId)}/citations`, body);
   },
-  async caseReturns(caseId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/returns`);
+  submitResearch(memoId: string, conclusion: string, version: number): Promise<unknown> {
+    return call('POST', `/research/${encodeURIComponent(memoId)}/submit`, { conclusion, version });
   },
-  async returnVersion(returnVersionId: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}`);
+  reviewResearch(memoId: string, decision: 'approve' | 'reject', note: string, version: number): Promise<unknown> {
+    return call('POST', `/research/${encodeURIComponent(memoId)}/review`, { decision, note, version });
   },
-  async returnComparison(returnVersionId: string, otherVersionId?: string) {
-    const qs = otherVersionId ? `?compareTo=${encodeURIComponent(otherVersionId)}` : '';
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/comparison${qs}`);
+  verifySource(sourceId: string, sha256: string): Promise<TaxSource> {
+    return call('POST', `/sources/${encodeURIComponent(sourceId)}/verify`, { sha256 });
   },
-  async prepareReturn(caseId: string, templateRuleId: string) {
-    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/returns`, {
-      method: 'POST',
-      body: { templateRuleId },
-    });
+  registerSource(body: {
+    sourceId: string;
+    jurisdiction: 'federal' | 'state';
+    jurisdictionCode: string;
+    authorityType: string;
+    title: string;
+    issuer: string;
+    citation: string;
+    url?: string;
+    taxYears: number[];
+  }): Promise<TaxSource> {
+    return call('POST', '/sources', body);
   },
-  async transitionReturn(returnVersionId: string, action: string, note?: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/transition`, {
-      method: 'POST',
-      body: { action, note },
-    });
+  ruleSets(taxYear?: number): Promise<RuleSetSummary[]> {
+    const q = taxYear ? `?taxYear=${taxYear}` : '';
+    return call('GET', `/rule-sets${q}`);
   },
-  async verifyReturn(returnVersionId: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/verify`, { method: 'POST' });
+  ruleSet(ruleSetId: string): Promise<RuleSetDetail> {
+    return call('GET', `/rule-sets/${encodeURIComponent(ruleSetId)}`);
   },
-  async assessReturnRisk(returnVersionId: string, amountCents: number) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/risk`, {
-      method: 'POST',
-      body: { amountCents },
-    });
+  coverage(ruleSetId: string): Promise<RuleSetCoverage> {
+    return call('GET', `/rule-sets/${encodeURIComponent(ruleSetId)}/coverage`);
   },
-  async returnReadiness(returnVersionId: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/readiness`);
+  tests(ruleSetId: string): Promise<RuleSetTests> {
+    return call('GET', `/rule-sets/${encodeURIComponent(ruleSetId)}/tests`);
   },
-  async assignQc(returnVersionId: string, qcUid: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/assign-qc`, {
-      method: 'POST',
-      body: { qcUid },
-    });
+  draftRuleSet(definition: unknown): Promise<RuleSetDetail> {
+    return call('POST', '/rule-sets', { definition });
   },
-  async qcContext(returnVersionId: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/qc`);
+  addTest(ruleSetId: string, body: Record<string, unknown>): Promise<unknown> {
+    return call('POST', `/rule-sets/${encodeURIComponent(ruleSetId)}/tests`, body);
   },
-  async recordQc(returnVersionId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/qc`, {
-      method: 'POST',
-      body: payload,
-    });
+  removeTest(ruleSetId: string, testId: string): Promise<unknown> {
+    return call('DELETE', `/rule-sets/${encodeURIComponent(ruleSetId)}/tests/${encodeURIComponent(testId)}`);
   },
-  async assignFinalAuthorizer(returnVersionId: string, authorizerUid: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/assign-final-authorizer`, {
-      method: 'POST',
-      body: { authorizerUid },
-    });
+  runTests(ruleSetId: string): Promise<unknown> {
+    return call('POST', `/rule-sets/${encodeURIComponent(ruleSetId)}/tests/run`);
   },
-  async finalContext(returnVersionId: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/final-authorization`);
-  },
-  async decideFinal(returnVersionId: string, payload: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/final-authorization`, {
-      method: 'POST',
-      body: payload,
-    });
-  },
-  async signatureContext(returnVersionId: string) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/signature-package`);
-  },
-  async releaseSignaturePackage(returnVersionId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/signature-package/release`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
-  },
-  async withdrawSignaturePackage(returnVersionId: string, payload?: Record<string, any>) {
-    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/signature-package/withdraw`, {
-      method: 'POST',
-      body: payload ?? {},
-    });
+  transition(ruleSetId: string, action: 'submit' | 'approve' | 'reject', note?: string): Promise<unknown> {
+    return call('POST', `/rule-sets/${encodeURIComponent(ruleSetId)}/transition`, { action, ...(note ? { note } : {}) });
   },
 };

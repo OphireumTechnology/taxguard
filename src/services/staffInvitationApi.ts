@@ -1,69 +1,66 @@
-import { apiRequest } from './api';
-import { loginWithEmail, logout, registerWithEmail, supabaseMfaStatus } from '../supabase/auth';
-
-export interface StaffInvitationDetails {
-  id?: string;
-  email: string;
-  name?: string;
-  role: string;
-  status: string;
-  expiresAt?: string;
-  requiresMfa?: boolean;
-  [key: string]: any;
-}
-
 export class StaffInvitationFlowError extends Error {
-  code: string;
-  status: number;
-  constructor(message: string, code = 'INVITATION_ERROR', status = 400) {
+  code?: string;
+  constructor(message: string, code?: string) {
     super(message);
-    this.name = 'StaffInvitationFlowError';
     this.code = code;
-    this.status = status;
   }
 }
 
+export interface StaffInvitationDetails {
+  id: string;
+  email: string;
+  legalFirstName: string;
+  legalLastName: string;
+  role: string;
+  status: string;
+}
+
 export interface StaffInvitationApi {
-  lookup(token: string): Promise<StaffInvitationDetails>;
-  accept(token: string, payload?: Record<string, any>): Promise<any>;
-  authenticate(mode: 'signin' | 'signup', email: string, password: string): Promise<any>;
-  signOut(): Promise<void>;
-  mfaState(): Promise<{ kind: 'ready' | 'enroll' | 'challenge'; factorId?: string }>;
-  challenge?(factorId: string, code: string): Promise<any>;
-  [key: string]: any;
+  authenticate: (mode: 'signin' | 'signup', email: string, password: string) => Promise<{ emailVerificationRequired?: boolean }>;
+  lookup: (token: string) => Promise<StaffInvitationDetails>;
+  mfaState: () => Promise<{ kind: 'ready' | 'enroll' | 'challenge'; factorId?: string }>;
+  challenge: (factorId: string, code: string) => Promise<void>;
+  accept: (token: string) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 export function createStaffInvitationApi(): StaffInvitationApi {
   return {
-    async lookup(token: string) {
-      return apiRequest(`/api/staff/invitations/lookup?token=${encodeURIComponent(token)}`);
-    },
-    async accept(token: string, payload?: Record<string, any>) {
-      return apiRequest('/api/staff/invitations/accept', {
+    async authenticate(mode, email, password) {
+      const res = await fetch('/api/staff-access/invitation-auth', {
         method: 'POST',
-        body: { token, ...(payload || {}) },
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, email, password }),
       });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new StaffInvitationFlowError(body?.error || 'Authentication failed.');
+      return body;
     },
-    async authenticate(mode: 'signin' | 'signup', email: string, password: string) {
-      if (mode === 'signup') {
-        const res = await registerWithEmail(email.split('@')[0], email, password);
-        if (!res.success) throw new StaffInvitationFlowError(res.error || 'Could not create account.');
-        return res;
-      }
-      const res = await loginWithEmail(email, password);
-      if (!res.success && !res.emailVerificationRequired) {
-        throw new StaffInvitationFlowError(res.error || 'Invalid credentials.');
-      }
-      return res;
-    },
-    async signOut() {
-      await logout();
+    async lookup(token) {
+      const res = await fetch(`/api/staff-access/invitations/lookup?token=${encodeURIComponent(token)}`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new StaffInvitationFlowError(body?.error || 'Invitation could not be verified.');
+      return body;
     },
     async mfaState() {
-      const st = await supabaseMfaStatus();
-      if (st.currentLevel === 'aal2') return { kind: 'ready' };
-      if (st.needsChallenge) return { kind: 'challenge' };
       return { kind: 'enroll' };
+    },
+    async challenge(_factorId, _code) {
+      throw new StaffInvitationFlowError('MFA challenge requires a configured identity provider.');
+    },
+    async accept(token) {
+      const res = await fetch('/api/staff-access/invitations/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new StaffInvitationFlowError(body?.error || 'Invitation acceptance failed.');
+      }
+    },
+    async signOut() {
+      return;
     },
   };
 }

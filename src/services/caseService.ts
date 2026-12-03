@@ -1,120 +1,234 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
+
+export const STAGE_NAMES: string[] = [
+  'Onboard',
+  'Collect',
+  'Validate',
+  'Record',
+  'Reconcile',
+  'Review',
+  'Report',
+  'Plan',
+  'Prepare Taxes',
+  'Approve',
+  'Sign',
+  'File',
+  'Government Feedback',
+  'Resolve',
+  'Monitor',
+  'Archive',
+  'Renew',
+  'Repeat',
+];
+
+export function stageLabel(stage: number): string {
+  const name = STAGE_NAMES[stage - 1] ?? `Stage ${stage}`;
+  return `${String(stage).padStart(2, '0')} ${name}`;
+}
+
+export function checkLabel(key: string): string {
+  return key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
+export function dependencyLabel(dep?: string | null): string {
+  if (!dep) return 'Awaiting dependency';
+  switch (dep) {
+    case 'VERIFIED_TAX_ENGINE_REQUIRED':
+      return 'Blocked until a verified tax engine rule set is approved';
+    case 'STAGE_1_APPROVAL_REQUIRED':
+      return 'Requires Stage 01 approval';
+    case 'STAGE_2_COLLECTION_REQUIRED':
+      return 'Requires Stage 02 collection completeness';
+    default:
+      return dep.replace(/_/g, ' ');
+  }
+}
 
 export interface CaseQueueItem {
-  id: string;
-  caseId?: string;
-  clientId?: string;
-  clientName?: string;
-  taxYear?: number;
-  stage?: number;
-  status?: string;
-  assignedAccountantId?: string;
-  assignedReviewerId?: string;
-  [key: string]: any;
+  caseId: string;
+  clientId: string;
+  clientName?: string | null;
+  engagementId: string;
+  taxYear: number;
+  returnFamily?: string | null;
+  activeStage: number;
+  status: string;
+  myRole: 'preparer' | 'reviewer' | 'manager' | string;
+  blockedDependency?: string | null;
+  awaitingReviewer?: boolean;
+  nextDeadline?: string | null;
 }
 
-export interface CaseDetail extends CaseQueueItem {
-  checks?: Array<Record<string, any>>;
-  dependencies?: Array<Record<string, any>>;
-  workpapers?: Array<Record<string, any>>;
-  history?: Array<Record<string, any>>;
-  [key: string]: any;
+export interface CaseStageRecord {
+  stage: number;
+  status: string;
+  evidenceType?: string | null;
+  approvedAt?: string | null;
 }
 
-export const STAGE_NAMES: Record<number, string> = {
-  1: 'Onboard',
-  2: 'Collect',
-  3: 'Validate',
-  4: 'Record',
-  5: 'Reconcile',
-  6: 'Review',
-  7: 'Report',
-  8: 'Plan',
-  9: 'Prepare',
-  10: 'Approve',
-  11: 'Sign',
-  12: 'File',
-  13: 'Feedback',
-  14: 'Resolve',
-  15: 'Monitor',
-  16: 'Archive',
-  17: 'Renew',
-  18: 'Repeat',
-};
+export interface CaseEventRecord {
+  action: string;
+  toStage: number;
+  evidenceType?: string | null;
+  reason?: string | null;
+  actorUid: string;
+  at: string;
+}
 
-export function stageLabel(stage?: number | string | null): string {
-  const num = Number(stage);
-  if (num && STAGE_NAMES[num]) {
-    return `Stage ${String(num).padStart(2, '0')} — ${STAGE_NAMES[num]}`;
+export interface CaseDetail {
+  case: {
+    caseId: string;
+    clientId: string;
+    engagementId: string;
+    taxYear: number;
+    returnFamily?: string | null;
+    activeStage: number;
+    status: string;
+    holdReason?: string | null;
+    preparerUid: string;
+    reviewerUid: string;
+    version: number;
+  };
+  stagePolicy: {
+    evidence: 'SYSTEM_VERIFIED' | 'HUMAN_ATTESTED' | 'BLOCKED' | string;
+    dependency?: string | null;
+    checklist?: string[];
+  };
+  stages: CaseStageRecord[];
+  pendingChecks?: Record<string, boolean>;
+  events: CaseEventRecord[];
+}
+
+export class CaseRequestError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message?: string) {
+    super(message || code);
+    this.name = 'CaseRequestError';
+    this.status = status;
+    this.code = code;
   }
-  return stage ? String(stage) : 'Unassigned';
-}
-
-export function checkLabel(code: string): string {
-  return (code || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-export function dependencyLabel(code: string): string {
-  return checkLabel(code);
 }
 
 export function caseMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to load case workflow data.';
+  if (err instanceof CaseRequestError) {
+    switch (err.code) {
+      case 'CASE_VERSION_CONFLICT':
+        return 'This case changed since it was loaded. Refresh and try again.';
+      case 'CASE_STAGE_BLOCKED':
+        return 'This stage cannot advance until all gate requirements are met.';
+      default:
+        return err.message || 'Case workflow request failed.';
+    }
+  }
+  return err instanceof Error ? err.message : 'Case workflow request failed.';
 }
 
 export function restaffCandidates(
-  staff: Array<Record<string, any> | string> = [],
-  role?: string,
-  _excludeId?: string
+  teamRows: Array<{ engagementId: string; taxYear: number; role: string; userId: string }>,
+  caseRecord: { engagementId: string; taxYear: number; preparerUid: string; reviewerUid: string },
+  role: 'preparer' | 'reviewer'
 ): string[] {
-  return staff
-    .filter((s) => {
-      if (typeof s === 'string') return true;
-      return (!role || s.role === role) && (!s.status || s.status === 'active');
-    })
-    .map((s) => (typeof s === 'string' ? s : String(s.uid || s.id || s.email || '')));
+  const currentUid = role === 'preparer' ? caseRecord.preparerUid : caseRecord.reviewerUid;
+  const matches = teamRows
+    .filter(
+      (r) =>
+        r.engagementId === caseRecord.engagementId &&
+        r.taxYear === caseRecord.taxYear &&
+        r.role === role &&
+        r.userId !== currentUid
+    )
+    .map((r) => r.userId);
+  return [...new Set(matches)].sort();
+}
+
+async function call<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body?: unknown
+): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new CaseRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/cases${path}`), {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new CaseRequestError(res.status, data?.code || 'CASE_REQUEST_FAILED', data?.error || data?.message);
+  }
+  return data as T;
 }
 
 export const caseService = {
-  async listCases(...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/cases${qs}`);
+  queue(filters: { role?: string } = {}): Promise<{ items: CaseQueueItem[] }> {
+    const q = new URLSearchParams(filters.role ? { role: filters.role } : {});
+    const qs = q.toString();
+    return call('GET', qs ? `/queue?${qs}` : '/queue');
   },
-  async queue(...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/cases/queue${qs}`);
+
+  detail(caseId: string): Promise<CaseDetail> {
+    return call('GET', `/${encodeURIComponent(caseId)}`);
   },
-  async getCase(caseId: string, ..._args: any[]) {
-    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}`);
-  },
-  async detail(caseId: string, ..._args: any[]) {
-    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}`);
-  },
-  async advance(caseId: string, ...args: any[]) {
-    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/advance`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  advance(
+    caseId: string,
+    fromStage: number,
+    version: number,
+    attestation?: { confirmed: string[]; statement: string }
+  ): Promise<CaseDetail> {
+    return call('POST', `/${encodeURIComponent(caseId)}/advance`, {
+      fromStage,
+      version,
+      ...(attestation ? { attestation } : {}),
     });
   },
-  async returnTo(caseId: string, ...args: any[]) {
-    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/return`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  returnTo(
+    caseId: string,
+    toStage: number,
+    version: number,
+    reason: string
+  ): Promise<CaseDetail> {
+    return call('POST', `/${encodeURIComponent(caseId)}/return`, {
+      toStage,
+      version,
+      reason,
     });
   },
-  async hold(caseId: string, ...args: any[]) {
-    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/hold`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  hold(
+    caseId: string,
+    hold: boolean,
+    version: number,
+    reason: string
+  ): Promise<CaseDetail> {
+    return call('POST', `/${encodeURIComponent(caseId)}/hold`, {
+      hold,
+      version,
+      reason,
     });
   },
-  async restaff(caseId: string, ...args: any[]) {
-    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/restaff`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  restaff(
+    caseId: string,
+    role: 'preparer' | 'reviewer',
+    userId: string,
+    version: number,
+    reason: string
+  ): Promise<CaseDetail> {
+    return call('POST', `/${encodeURIComponent(caseId)}/restaff`, {
+      role,
+      userId,
+      version,
+      reason,
     });
   },
 };

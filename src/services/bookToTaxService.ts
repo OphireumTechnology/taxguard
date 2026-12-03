@@ -1,107 +1,235 @@
-import { apiRequest } from './api';
-
-export interface B2tMappingEntry {
-  accountId: string;
-  categoryCode: string;
-  [key: string]: any;
-}
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
 
 export interface B2tMappingSet {
   setId: string;
   version: number;
   status: string;
-  mappings: B2tMappingEntry[];
-  [key: string]: any;
+  rowVersion?: number;
+  reviewerNote?: string | null;
+  mappings: Array<{ accountId: string; categoryCode: string }>;
+}
+
+export interface B2tWorkpaper {
+  workpaperId: string;
+  status: string;
+  rowVersion?: number;
+  createdAt: string;
+  reconciled: boolean;
+  unmappedAccounts: number;
+  generatedBy: string;
+  reviewerNote?: string | null;
+  snapshot: {
+    categories: Array<{
+      categoryCode: string;
+      label: string;
+      bookCents: number;
+      adjustmentCents: number;
+      taxBasisCents: number;
+    }>;
+    unmapped: Array<{
+      accountNumber: string;
+      netCents: number;
+    }>;
+  };
 }
 
 export interface B2tOverview {
-  caseId?: string;
-  taxYear?: number;
-  bookIncomeCents?: number;
-  taxableIncomeCents?: number;
+  taxYear: number;
+  clientId: string;
   mappingSets: B2tMappingSet[];
-  adjustments: Array<Record<string, any>>;
-  mappings?: B2tMappingEntry[];
-  status?: string;
-  [key: string]: any;
+  adjustments: Array<{
+    adjustmentId: string;
+    categoryCode: string;
+    adjustmentType: string;
+    description: string;
+    amountCents: number;
+    status: string;
+    rowVersion?: number;
+    reviewerNote?: string | null;
+  }>;
+  workpapers: B2tWorkpaper[];
 }
 
 export class BookToTaxRequestError extends Error {
   status: number;
   code: string;
-  constructor(message: string, status = 500, code = 'B2T_ERROR') {
-    super(message);
+  constructor(status: number, code: string, message?: string) {
+    super(message || code);
     this.name = 'BookToTaxRequestError';
     this.status = status;
     this.code = code;
   }
 }
 
-export function bookToTaxMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to complete book-to-tax operation.';
-}
-
-export function centsText(cents?: number | null): string {
-  const value = typeof cents === 'number' && Number.isFinite(cents) ? cents / 100 : 0;
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
-}
-
 export function newB2tKey(): string {
   return 'b2t-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 }
 
+export function centsText(cents: number): string {
+  const neg = cents < 0;
+  const abs = Math.abs(Math.round(cents));
+  const dollars = (abs / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${neg ? '-' : ''}$${dollars}`;
+}
+
+export function bookToTaxMessage(err: unknown): string {
+  if (err instanceof BookToTaxRequestError) {
+    switch (err.code) {
+      case 'BOOK_TO_TAX_UNAVAILABLE':
+        return 'Book-to-tax workspace is not enabled in this environment.';
+      case 'VERSION_CONFLICT':
+        return 'Record changed since last load. Refresh and try again.';
+      default:
+        return err.message || 'Book-to-tax request failed.';
+    }
+  }
+  return err instanceof Error ? err.message : 'Book-to-tax request failed.';
+}
+
+async function call<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  options: { body?: unknown; key?: string } = {}
+): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new BookToTaxRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/book-to-tax${path}`), {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+      ...(options.key ? { 'Idempotency-Key': options.key } : {}),
+    },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new BookToTaxRequestError(res.status, data?.code || 'B2T_REQUEST_FAILED', data?.error || data?.message);
+  }
+  return data as T;
+}
+
 export const bookToTaxApi = {
-  async getOverview(clientId: string, taxYear?: number, ..._args: any[]) {
-    const qs = taxYear ? `?taxYear=${taxYear}` : '';
-    return apiRequest(`/api/book-to-tax/${encodeURIComponent(clientId)}${qs}`);
+  overview(clientId: string, taxYear: number, returnFamily?: string): Promise<B2tOverview> {
+    const q = new URLSearchParams({ taxYear: String(taxYear), ...(returnFamily ? { returnFamily } : {}) });
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/overview?${q.toString()}`);
   },
-  async overview(clientId: string, taxYear?: number, ..._args: any[]) {
-    return bookToTaxApi.getOverview(clientId, taxYear);
+
+  categories(returnFamily?: string): Promise<{ items: Array<{ categoryCode: string; label: string; schedule?: string }> }> {
+    const q = returnFamily ? `?returnFamily=${encodeURIComponent(returnFamily)}` : '';
+    return call('GET', `/categories${q}`);
   },
-  async categories(..._args: any[]) {
-    return apiRequest('/api/book-to-tax/categories');
-  },
-  async openSet(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/${encodeURIComponent(clientId)}/sets`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  openSet(clientId: string, taxYear: number, returnFamily?: string, key?: string): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/sets`, {
+      body: { taxYear, ...(returnFamily ? { returnFamily } : {}) },
+      key,
     });
   },
-  async setMapping(setId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/mappings`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  setMapping(
+    clientId: string,
+    setId: string,
+    accountId: string,
+    categoryCode: string | null,
+    rowVersion?: number
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/sets/${encodeURIComponent(setId)}/mappings`, {
+      body: { accountId, categoryCode, ...(rowVersion !== undefined ? { rowVersion } : {}) },
     });
   },
-  async prepareAdjustment(setId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/adjustments`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  reviewSet(
+    clientId: string,
+    setId: string,
+    decision: 'submit' | 'approve' | 'return' | 'reject',
+    noteOrVersion?: string | number,
+    note?: string
+  ): Promise<unknown> {
+    const resolvedNote = typeof noteOrVersion === 'string' ? noteOrVersion : note;
+    const rowVersion = typeof noteOrVersion === 'number' ? noteOrVersion : undefined;
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/sets/${encodeURIComponent(setId)}/review`, {
+      body: {
+        decision,
+        ...(rowVersion !== undefined ? { rowVersion } : {}),
+        ...(resolvedNote ? { note: resolvedNote } : {}),
+      },
     });
   },
-  async reviewAdjustment(adjustmentId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/adjustments/${encodeURIComponent(adjustmentId)}/review`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  prepareAdjustment(
+    clientId: string,
+    body: {
+      taxYear: number;
+      returnFamily: string;
+      categoryCode: string;
+      amount: string;
+      adjustmentType: string;
+      description: string;
+    },
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/adjustments`, {
+      body,
+      key,
     });
   },
-  async generateWorkpaper(setId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/workpaper`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  reviewAdjustment(
+    clientId: string,
+    adjustmentId: string,
+    decisionOrApproved: boolean | 'approve' | 'return' | 'reject',
+    noteOrVersion?: string | number,
+    note?: string
+  ): Promise<unknown> {
+    const decision =
+      typeof decisionOrApproved === 'boolean'
+        ? decisionOrApproved
+          ? 'approve'
+          : 'reject'
+        : decisionOrApproved;
+    const resolvedNote = typeof noteOrVersion === 'string' ? noteOrVersion : note;
+    const rowVersion = typeof noteOrVersion === 'number' ? noteOrVersion : undefined;
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/adjustments/${encodeURIComponent(adjustmentId)}/review`, {
+      body: {
+        decision,
+        ...(rowVersion !== undefined ? { rowVersion } : {}),
+        ...(resolvedNote ? { note: resolvedNote } : {}),
+      },
     });
   },
-  async reviewWorkpaper(workpaperId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/workpapers/${encodeURIComponent(workpaperId)}/review`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  generateWorkpaper(clientId: string, taxYear: number, returnFamily?: string, key?: string): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/workpaper`, {
+      body: { taxYear, ...(returnFamily ? { returnFamily } : {}) },
+      key,
     });
   },
-  async reviewSet(setId: string, ...args: any[]) {
-    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/review`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  reviewWorkpaper(
+    clientId: string,
+    workpaperId: string,
+    decisionOrApproved: boolean | 'approve' | 'return' | 'reject',
+    noteOrVersion?: string | number,
+    note?: string
+  ): Promise<unknown> {
+    const decision =
+      typeof decisionOrApproved === 'boolean'
+        ? decisionOrApproved
+          ? 'approve'
+          : 'reject'
+        : decisionOrApproved;
+    const resolvedNote = typeof noteOrVersion === 'string' ? noteOrVersion : note;
+    const rowVersion = typeof noteOrVersion === 'number' ? noteOrVersion : undefined;
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/workpapers/${encodeURIComponent(workpaperId)}/review`, {
+      body: {
+        decision,
+        ...(rowVersion !== undefined ? { rowVersion } : {}),
+        ...(resolvedNote ? { note: resolvedNote } : {}),
+      },
     });
   },
 };

@@ -1,29 +1,22 @@
 export function guardLiveWorkflowStage(
-  requestedOrSnapshot: any,
-  activeStage?: any,
-  stageStates?: Record<string, string>
-): { allowed: boolean; targetStage: number; reason?: string } {
-  if (typeof requestedOrSnapshot === 'object' && requestedOrSnapshot !== null) {
-    const active = Number(requestedOrSnapshot.workflow?.activeStage || 1);
-    const req = Number(activeStage || active);
+  context: {
+    status: string;
+    taxYear: number;
+    workflow: any;
+    eligibility: any;
+    error?: string | null;
+  },
+  targetStage: number,
+): { allowed: boolean; reason?: string } {
+  if (context.status !== 'ready' || !context.workflow) {
+    return { allowed: false, reason: context.error || 'Workflow authority is unavailable.' };
+  }
+  const activeStage = Number(context.workflow.activeStage || 1);
+  if (targetStage > activeStage) {
     return {
-      allowed: req <= active,
-      targetStage: Math.min(req, active),
-      ...(req > active ? { reason: `Complete Stage ${String(active).padStart(2, '0')} first.` } : {}),
+      allowed: false,
+      reason: `Stage ${String(targetStage).padStart(2, '0')} is locked until Stage ${String(activeStage).padStart(2, '0')} completes.`,
     };
   }
-  const requestedStage = Number(requestedOrSnapshot || 1);
-  const maxAllowed = Math.max(1, Number(activeStage || 1));
-  if (requestedStage <= maxAllowed) {
-    return { allowed: true, targetStage: requestedStage };
-  }
-  const key = `stage${requestedStage}`;
-  if (stageStates && stageStates[key] && stageStates[key] !== 'LOCKED') {
-    return { allowed: true, targetStage: requestedStage };
-  }
-  return {
-    allowed: false,
-    targetStage: maxAllowed,
-    reason: `Complete Stage ${String(maxAllowed).padStart(2, '0')} before entering Stage ${String(requestedStage).padStart(2, '0')}.`,
-  };
+  return { allowed: true };
 }

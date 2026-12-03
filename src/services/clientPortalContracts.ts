@@ -1,91 +1,94 @@
-import { apiRequest } from './api';
-
-export interface PortalEngagement {
-  id?: string;
-  engagementId?: string;
-  title?: string;
-  taxYear?: number;
-  taxYears?: Array<{ taxYear: number; [key: string]: any }>;
-  status: string;
-  entityType?: string;
-  filingType?: string;
-  updatedAt?: string;
-  [key: string]: any;
-}
-
-export interface CaseStages {
-  activeStage: number;
-  stages: Array<{
-    stage: number;
-    label: string;
-    status: string;
-    completedAt?: string | null;
-    [key: string]: any;
-  }>;
-  [key: string]: any;
-}
+import { getStoredToken } from './api';
 
 export interface ConsultationHistoryItem {
-  id: string;
-  reference?: string;
-  topic?: string;
-  status: string;
-  mode?: string;
-  scheduledAt?: string;
-  createdAt?: string;
-  [key: string]: any;
+  requestId: string;
+  topic: string;
+  createdAt: string;
+  appointment?: {
+    status: string;
+    startsAt: string;
+    timezone?: string;
+    mode: string;
+  } | null;
 }
 
 export interface SignaturePackageStatus {
-  id: string;
-  title?: string;
-  formName?: string;
-  taxYear?: number;
-  status: string;
-  sentAt?: string;
-  signedAt?: string | null;
-  expiresAt?: string | null;
-  [key: string]: any;
+  packageId: string;
+  taxYear: number;
+  releasedAt: string;
+  status?: string;
 }
 
-export function portalErrorMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to load portal data right now.';
+export interface PortalEngagement {
+  engagementId: string;
+  title: string;
+  taxYear: number;
+  engagementStatus: string;
 }
 
-export const clientPortalContracts: Record<string, any> = {
-  async getCaseStages(clientId: string, taxYear?: number): Promise<CaseStages> {
-    const qs = taxYear ? `?taxYear=${taxYear}` : '';
-    return apiRequest(`/api/portal/clients/${encodeURIComponent(clientId)}/case-stages${qs}`);
+export interface CaseStages {
+  caseExists: boolean;
+  activeStage: number;
+  caseStatus: string;
+  stages: Array<{ stage: number; status: string; completedAt?: string }>;
+  activeStagePolicy?: {
+    evidence: 'SYSTEM_VERIFIED' | 'HUMAN_ATTESTED' | string;
+    checklist: string[];
+  };
+  activeStageChecks?: Record<string, boolean>;
+  evidence: {
+    verifiedDocuments: number;
+    documentsInReview: number;
+    documentsNeedingAction: number;
+    openDocumentRequests: number;
+  };
+  team: {
+    preparerAssigned: boolean;
+    reviewerAssigned: boolean;
+    independentReview: boolean;
+  };
+}
+
+export function portalErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unable to load portal records.';
+}
+
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const token = getStoredToken();
+  const res = await fetch(url, {
+    signal,
+    headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.error || 'Portal contract request failed.');
+  return body as T;
+}
+
+export const clientPortalContracts = {
+  consultations(clientId: string, after?: string) {
+    const qs = new URLSearchParams({ clientId });
+    if (after) qs.set('after', after);
+    return fetchJson<{ items: ConsultationHistoryItem[]; nextCursor: string | null }>(
+      `/api/portal/contracts/consultations?${qs.toString()}`,
+    );
   },
-  async caseStages(...args: any[]): Promise<any> {
-    return apiRequest(`/api/portal/case-stages${args[0] ? `?engagementId=${encodeURIComponent(String(args[0]))}` : ''}`);
+  signaturePackages(clientId: string) {
+    return fetchJson<SignaturePackageStatus[]>(
+      `/api/portal/contracts/signature-packages?clientId=${encodeURIComponent(clientId)}`,
+    );
   },
-  async getConsultationHistory(clientId?: string): Promise<{ items: ConsultationHistoryItem[] }> {
-    const path = clientId
-      ? `/api/portal/clients/${encodeURIComponent(clientId)}/consultations`
-      : '/api/portal/consultations';
-    return apiRequest(path);
+  engagements(clientId: string, signal?: AbortSignal) {
+    return fetchJson<{ items: PortalEngagement[] }>(
+      `/api/portal/contracts/engagements?clientId=${encodeURIComponent(clientId)}`,
+      signal,
+    );
   },
-  async consultations(..._args: any[]): Promise<any> {
-    return apiRequest('/api/portal/consultations');
-  },
-  async getSignaturePackages(clientId?: string): Promise<{ items: SignaturePackageStatus[] }> {
-    const path = clientId
-      ? `/api/portal/clients/${encodeURIComponent(clientId)}/signature-packages`
-      : '/api/portal/signature-packages';
-    return apiRequest(path);
-  },
-  async signaturePackages(..._args: any[]): Promise<any> {
-    return apiRequest('/api/portal/signature-packages');
-  },
-  async getEngagements(clientId?: string): Promise<{ items: PortalEngagement[] }> {
-    const path = clientId
-      ? `/api/portal/clients/${encodeURIComponent(clientId)}/engagements`
-      : '/api/portal/engagements';
-    return apiRequest(path);
-  },
-  async engagements(..._args: any[]): Promise<any> {
-    return apiRequest('/api/portal/engagements');
+  caseStages(clientId: string, engagementId: string, taxYear: number, signal?: AbortSignal) {
+    const qs = new URLSearchParams({
+      clientId,
+      engagementId,
+      taxYear: String(taxYear),
+    });
+    return fetchJson<CaseStages>(`/api/portal/contracts/case-stages?${qs.toString()}`, signal);
   },
 };

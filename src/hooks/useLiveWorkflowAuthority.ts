@@ -1,25 +1,63 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LiveWorkflowAuthority, type LiveWorkflowSnapshot } from '../services/liveWorkflowAuthority';
+import { getStoredToken } from '../services/api';
+import { useApp } from '../context/AppContext';
 
-export function useLiveWorkflowAuthority(taxYear: any = 2025, ..._args: any[]): any {
-  const yr = typeof taxYear === 'number' ? taxYear : 2025;
-  const [snapshot, setSnapshot] = useState<LiveWorkflowSnapshot>(() => LiveWorkflowAuthority.getSnapshot());
+export interface LiveWorkflowAuthorityState {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  taxYear: number;
+  activeStage: number | null;
+  workflow: any | null;
+  eligibility: any | null;
+  error: string | null;
+  refresh: () => Promise<void>;
+}
+
+export function useLiveWorkflowAuthority(taxYear: number): LiveWorkflowAuthorityState {
+  const { currentUser, authLifecycleState } = useApp();
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('loading');
+  const [workflow, setWorkflow] = useState<any | null>(null);
+  const [eligibility, setEligibility] = useState<any | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const token = getStoredToken();
+    if (authLifecycleState !== 'AUTHENTICATED' || !currentUser || !token) {
+      setWorkflow(null);
+      setEligibility(null);
+      setError('Authenticated client session is required.');
+      setStatus('error');
+      return;
+    }
+    setStatus('loading');
+    setError(null);
+    try {
+      const res = await fetch(`/api/workflow/authority?taxYear=${taxYear}`, {
+        headers: { Authorization: `Bearer ${token}`, 'x-session-token': token },
+      });
+      if (!res.ok) throw new Error('Authoritative workflow state could not be verified.');
+      const data = await res.json();
+      setWorkflow(data?.workflow ?? null);
+      setEligibility(data?.eligibility ?? null);
+      setStatus('ready');
+    } catch (e) {
+      setWorkflow(null);
+      setEligibility(null);
+      setError(e instanceof Error ? e.message : 'Authoritative workflow state could not be verified.');
+      setStatus('error');
+    }
+  }, [authLifecycleState, currentUser, taxYear]);
 
   useEffect(() => {
-    const unsub = LiveWorkflowAuthority.subscribe(setSnapshot);
-    if (snapshot.status === 'idle' || snapshot.taxYear !== yr) {
-      void LiveWorkflowAuthority.hydrate(yr);
-    }
-    return unsub;
-  }, [yr]);
-
-  const refresh = useCallback(() => LiveWorkflowAuthority.hydrate(yr), [yr]);
+    void load();
+  }, [load]);
 
   return {
-    ...snapshot,
-    snapshot,
-    refresh,
-    reload: refresh,
-    loading: snapshot.status === 'loading',
+    status,
+    taxYear,
+    activeStage: typeof workflow?.activeStage === 'number' ? workflow.activeStage : null,
+    workflow,
+    eligibility,
+    error,
+    refresh: load,
   };
 }

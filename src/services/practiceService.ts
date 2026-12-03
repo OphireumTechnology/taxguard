@@ -1,223 +1,379 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
 
-export type EscalationLevelName = 'normal' | 'warning' | 'urgent' | 'critical' | string;
+export const DEADLINE_CATEGORIES = [
+  'federal_filing',
+  'state_filing',
+  'extension',
+  'estimated_payment',
+  'internal_prep',
+  'client_request',
+] as const;
 
-export const DEADLINE_AUTHORITIES = ['IRS', 'STATE', 'LOCAL', 'FIRM'] as const;
-export const DEADLINE_CATEGORIES = ['FILING', 'EXTENSION', 'ESTIMATED_TAX', 'PAYROLL', 'INFORMATION_RETURN', 'INTERNAL'] as const;
+export const DEADLINE_AUTHORITIES = ['STATUTORY', 'INTERNAL', 'ENGAGEMENT'] as const;
 
 export const ENGAGEMENT_TRANSITIONS: Record<string, string[]> = {
-  intake: ['onboarding', 'collecting'],
-  onboarding: ['collecting', 'in_progress'],
-  collecting: ['in_progress', 'preparing'],
-  in_progress: ['review', 'ready_for_signature'],
-  preparing: ['review'],
-  review: ['ready_for_signature', 'in_progress'],
-  ready_for_signature: ['filed', 'review'],
-  filed: ['completed', 'archived'],
-  completed: ['archived'],
+  draft: ['active', 'cancelled'],
+  active: ['on_hold', 'completed', 'cancelled'],
+  on_hold: ['active', 'cancelled'],
+  completed: [],
+  cancelled: [],
 };
 
+export type EscalationLevelName = 'NORMAL' | 'APPROACHING' | 'DUE_SOON' | 'OVERDUE' | 'CRITICAL';
+
 export interface PracticeClientRow {
-  id: string;
-  clientId?: string;
-  name: string;
-  email?: string;
-  entityType?: string;
-  status?: string;
-  assignedAccountantId?: string;
-  assignedAccountantName?: string;
-  [key: string]: any;
-}
-
-export interface PracticeClientEngagement {
-  engagementId: string;
-  title: string;
+  clientId: string;
+  name?: string | null;
+  clientType: string;
   status: string;
-  taxYears: Array<{ taxYear: number; [key: string]: any }>;
-  [key: string]: any;
+  engagements: number;
+  team: Array<{ role: string; userId: string }>;
+  openTasks: number;
+  nextDeadline?: string | null;
 }
 
-export interface PracticeClientDetail extends PracticeClientRow {
-  engagements?: PracticeClientEngagement[];
-  deadlines?: Array<Record<string, any>>;
-  tasks?: Array<Record<string, any>>;
-  [key: string]: any;
+export interface PracticeClientDetail {
+  client: {
+    clientId: string;
+    name?: string | null;
+    clientType: string;
+    status: string;
+  };
+  engagements: Array<{
+    engagementId: string;
+    title: string;
+    type: string;
+    status: string;
+    version: number;
+    taxYears: Array<{ taxYear: number; status?: string }>;
+  }>;
+  team: Array<{
+    assignmentId: string;
+    engagementId: string;
+    taxYear: number;
+    role: string;
+    userId: string;
+  }>;
+  tasks: Array<{
+    taskId: string;
+    title: string;
+    status: string;
+    assignedUserId?: string | null;
+    dueDate?: string | null;
+    version: number;
+  }>;
+  deadlines: Array<{
+    deadlineId: string;
+    title: string;
+    category: string;
+    dueDate: string;
+    authorityType: string;
+    taxYear?: number | null;
+    status: string;
+    provenance?: { sourceCitation?: string | null };
+  }>;
+  notes: Array<{
+    noteId: string;
+    body: string;
+    authorUid: string;
+    authorRole: string;
+    createdAt: string;
+  }>;
+  activity: Array<{
+    action: string;
+    actorUid: string;
+    at: string;
+  }>;
 }
 
 export interface PracticeSummary {
-  activeClients?: number;
-  openEngagements?: number;
-  pendingReviews?: number;
-  upcomingDeadlines?: number;
-  [key: string]: any;
-}
-
-export interface PracticeSearch {
-  clients?: PracticeClientRow[];
-  cases?: Array<Record<string, any>>;
-  documents?: Array<Record<string, any>>;
-  [key: string]: any;
-}
-
-export interface MyWork {
-  tasks?: Array<Record<string, any>>;
-  deadlines?: Array<Record<string, any>>;
-  cases?: Array<Record<string, any>>;
-  [key: string]: any;
+  asOf: string;
+  activeClients: number;
+  casesByStage: Array<{ stage: number; active: number; onHold: number }>;
+  deadlines: { dueThisWeek: number; overdue: number };
+  tasks: { open: number; overdue: number };
+  documentRequests: { open: number; submitted: number; overdue: number };
+  documentsAwaitingReview: number;
+  documentsAwaitingScan: number;
+  receivables: { openInvoices: number; balanceDue: string; awaitingApproval: number };
+  staffCaseCounts: Array<{ userId: string; asPreparer: number; asReviewer: number }>;
+  definitions: Record<string, string>;
 }
 
 export interface Workload {
-  staff?: Array<Record<string, any>>;
-  unassignedTasks?: Array<Record<string, any>>;
-  [key: string]: any;
+  userId?: string;
+  role: string;
+  openTasks: number;
+  overdueTasks: number;
+  byStatus: Record<string, number>;
+  assignedClients: number;
+  assignedEngagements: number;
+  clientWideAssignments: number;
+  definitions: Record<string, string>;
 }
 
 export interface DeadlineEscalations {
-  items?: Array<Record<string, any>>;
-  summary?: Record<string, number>;
-  [key: string]: any;
+  counts: Record<EscalationLevelName, number>;
+  deadlines: Array<{
+    deadlineId: string;
+    levelName: EscalationLevelName;
+    title: string;
+    clientId: string;
+    taxYear?: number | null;
+    authorityType: string;
+    dueDate: string;
+    hoursUntilDue: number;
+  }>;
+  thresholds: {
+    approachingHours: number;
+    dueSoonHours: number;
+    criticalOverdueHours: number;
+    statutoryOverdueIsCritical: boolean;
+    source: string;
+  };
+}
+
+export interface PracticeSearch {
+  query: string;
+  totalMatches: number;
+  matches: Array<{
+    entityType: 'client' | 'case' | 'task' | 'document_request';
+    id: string;
+    label: string;
+    clientId: string;
+    taxYear?: number | null;
+    status: string;
+  }>;
 }
 
 export interface StaffNotifications {
-  items?: Array<Record<string, any>>;
-  unreadCount?: number;
-  [key: string]: any;
+  unread: number;
+  notifications: Array<{
+    notificationId: string;
+    available: boolean;
+    createdBy: string;
+    readAt: string | null;
+    task?: {
+      taskId: string;
+      title: string;
+      assignedToMe: boolean;
+    } | null;
+  }>;
+}
+
+export interface MyWork {
+  cases: Array<{
+    caseId: string;
+    clientId: string;
+    clientName?: string | null;
+    taxYear: number;
+    activeStage: number;
+    status: string;
+    myRole: string;
+    awaitingMe: boolean;
+    evidence: 'SYSTEM_VERIFIED' | 'HUMAN_ATTESTED' | 'BLOCKED' | string;
+  }>;
+  documentsToReview: Array<{ documentId: string; version: number; fileName: string; clientId: string; taxYear: number }>;
+  requestsOutstanding: Array<{ requestId: string; title: string; clientId: string; taxYear: number; overdue?: boolean }>;
+  entriesAwaitingMyReview: Array<{ entryId: string; entryNumber: string; description: string; clientId: string }>;
+  entriesReturnedToMe: Array<{ entryId: string; entryNumber: string; description: string; clientId: string }>;
+  bookToTaxAwaitingReview: number;
+  definitions: Record<string, string>;
 }
 
 export class PracticeRequestError extends Error {
   status: number;
   code: string;
-  constructor(message: string, status = 500, code = 'PRACTICE_ERROR') {
-    super(message);
+  constructor(status: number, code: string, message?: string) {
+    super(message || code);
     this.name = 'PracticeRequestError';
     this.status = status;
     this.code = code;
   }
 }
 
-export function practiceMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to complete practice management request.';
-}
-
 export function newPracticeKey(): string {
   return 'prac-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 }
 
+export function practiceMessage(err: unknown): string {
+  if (err instanceof PracticeRequestError) {
+    switch (err.code) {
+      case 'PRACTICE_UNAVAILABLE':
+        return 'Durable practice operations are not enabled in this workspace.';
+      case 'VERSION_CONFLICT':
+        return 'Record changed since last load. Refresh and try again.';
+      default:
+        return err.message || 'Practice request failed.';
+    }
+  }
+  return err instanceof Error ? err.message : 'Practice request failed.';
+}
+
+async function call<T>(
+  method: 'GET' | 'POST' | 'PATCH',
+  path: string,
+  options: { body?: unknown; key?: string } = {}
+): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new PracticeRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/practice${path}`), {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+      ...(options.key ? { 'Idempotency-Key': options.key } : {}),
+    },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new PracticeRequestError(res.status, data?.code || 'PRACTICE_REQUEST_FAILED', data?.error || data?.message);
+  }
+  return data as T;
+}
+
 export const practiceService = {
-  async getSummary(..._args: any[]) {
-    return apiRequest('/api/practice/summary');
+  listClients(params: { q?: string; status?: string; cursor?: string } = {}): Promise<{ items: PracticeClientRow[]; nextCursor: string | null }> {
+    const q = new URLSearchParams();
+    if (params.q) q.set('q', params.q);
+    if (params.status) q.set('status', params.status);
+    if (params.cursor) q.set('cursor', params.cursor);
+    const qs = q.toString();
+    return call('GET', qs ? `/clients?${qs}` : '/clients');
   },
-  async summary(..._args: any[]) {
-    return apiRequest('/api/practice/summary');
+
+  clientDetail(clientId: string): Promise<PracticeClientDetail> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}`);
   },
-  async listClients(...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/practice/clients${qs}`);
+
+  createEngagement(
+    clientId: string,
+    body: { title: string; type: string; taxYears: number[] },
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/engagements`, { body, key });
   },
-  async getClient(clientId: string, ..._args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}`);
-  },
-  async clientDetail(clientId: string, ..._args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}`);
-  },
-  async setClientStatus(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}/status`, {
-      method: 'PATCH',
-      body: { status: args[0], args },
+
+  setEngagementStatus(
+    clientId: string,
+    engagementId: string,
+    status: string,
+    version: number,
+    reason?: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/engagements/${encodeURIComponent(engagementId)}/status`, {
+      body: { status, version, ...(reason ? { reason } : {}) },
     });
   },
-  async createEngagement(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}/engagements`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  addTaxYear(clientId: string, engagementId: string, taxYear: number): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/engagements/${encodeURIComponent(engagementId)}/tax-years`, {
+      body: { taxYear },
     });
   },
-  async setEngagementStatus(engagementId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/engagements/${encodeURIComponent(engagementId)}/status`, {
-      method: 'PATCH',
-      body: { status: args[0], args },
+
+  assign(
+    clientId: string,
+    engagementId: string,
+    body: { taxYear: number; role: string; userId: string; reason: string },
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/engagements/${encodeURIComponent(engagementId)}/assign`, {
+      body,
+      key,
     });
   },
-  async addTaxYear(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}/tax-years`, {
-      method: 'POST',
-      body: { taxYear: args[0], args },
+
+  createTask(
+    clientId: string,
+    body: { title: string; assignedUserId?: string; dueDate?: string },
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/tasks`, { body, key });
+  },
+
+  setTaskStatus(
+    clientId: string,
+    taskId: string,
+    status: string,
+    version: number
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/tasks/${encodeURIComponent(taskId)}/status`, {
+      body: { status, version },
     });
   },
-  async assign(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}/assign`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  reassignTask(
+    clientId: string,
+    taskId: string,
+    assignedUserId: string | null,
+    version: number,
+    reason?: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/tasks/${encodeURIComponent(taskId)}/reassign`, {
+      body: { assignedUserId, version, ...(reason ? { reason } : {}) },
     });
   },
-  async addNote(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}/notes`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+
+  addDeadline(
+    clientId: string,
+    body: { title: string; category: string; dueDate: string; authorityType: string; sourceCitation?: string; taxYear?: number },
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/deadlines`, { body, key });
+  },
+
+  resolveDeadline(
+    clientId: string,
+    deadlineId: string,
+    status: 'MET' | 'WAIVED',
+    reason?: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/deadlines/${encodeURIComponent(deadlineId)}/resolve`, {
+      body: { status, ...(reason ? { reason } : {}) },
     });
   },
-  async addDeadline(clientId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/clients/${encodeURIComponent(clientId)}/deadlines`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
-    });
+
+  addNote(clientId: string, body: string): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/notes`, { body: { body } });
   },
-  async resolveDeadline(deadlineId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/deadlines/${encodeURIComponent(deadlineId)}/resolve`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
-    });
+
+  setClientStatus(clientId: string, status: 'active' | 'archived', reason: string): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/status`, { body: { status, reason } });
   },
-  async createTask(...args: any[]) {
-    return apiRequest('/api/practice/tasks', {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
-    });
+
+  summary(taxYear?: number): Promise<PracticeSummary> {
+    const q = taxYear ? `?taxYear=${taxYear}` : '';
+    return call('GET', `/summary${q}`);
   },
-  async setTaskStatus(taskId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/tasks/${encodeURIComponent(taskId)}/status`, {
-      method: 'PATCH',
-      body: { status: args[0], args },
-    });
+
+  myWork(): Promise<MyWork> {
+    return call('GET', '/my-work');
   },
-  async reassignTask(taskId: string, ...args: any[]) {
-    return apiRequest(`/api/practice/tasks/${encodeURIComponent(taskId)}/reassign`, {
-      method: 'POST',
-      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
-    });
+
+  workload(userId?: string): Promise<Workload> {
+    const q = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return call('GET', `/workload${q}`);
   },
-  async search(query: string, ..._args: any[]) {
-    return apiRequest(`/api/practice/search?q=${encodeURIComponent(query)}`);
+
+  deadlineEscalations(minLevel = 1): Promise<DeadlineEscalations> {
+    return call('GET', `/deadlines/escalations?minLevel=${minLevel}`);
   },
-  async getMyWork(..._args: any[]) {
-    return apiRequest('/api/practice/my-work');
+
+  notifications(): Promise<StaffNotifications> {
+    return call('GET', '/notifications');
   },
-  async myWork(..._args: any[]) {
-    return apiRequest('/api/practice/my-work');
+
+  markNotificationRead(notificationId: string): Promise<void> {
+    return call('POST', `/notifications/${encodeURIComponent(notificationId)}/read`);
   },
-  async getWorkload(..._args: any[]) {
-    return apiRequest('/api/practice/workload');
-  },
-  async workload(..._args: any[]) {
-    return apiRequest('/api/practice/workload');
-  },
-  async getDeadlineEscalations(..._args: any[]) {
-    return apiRequest('/api/practice/escalations');
-  },
-  async deadlineEscalations(..._args: any[]) {
-    return apiRequest('/api/practice/escalations');
-  },
-  async getNotifications(..._args: any[]) {
-    return apiRequest('/api/practice/notifications');
-  },
-  async notifications(..._args: any[]) {
-    return apiRequest('/api/practice/notifications');
-  },
-  async markNotificationRead(notificationId: string, ..._args: any[]) {
-    return apiRequest(`/api/practice/notifications/${encodeURIComponent(notificationId)}/read`, {
-      method: 'POST',
-    });
+
+  search(query: string, limit = 25): Promise<PracticeSearch> {
+    const q = new URLSearchParams({ q: query, limit: String(limit) });
+    return call('GET', `/search?${q.toString()}`);
   },
 };

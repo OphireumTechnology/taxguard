@@ -1,54 +1,76 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
 
-export const JOB_STATUSES = ['queued', 'running', 'completed', 'failed', 'dead_letter', 'cancelled'] as const;
+export const JOB_STATUSES = [
+  'pending',
+  'queued',
+  'running',
+  'completed',
+  'failed',
+  'dead_letter',
+  'cancelled',
+] as const;
+
 export type JobStatus = (typeof JOB_STATUSES)[number] | string;
 
 export interface DurableJob {
   id: string;
-  type: string;
+  jobType: string;
+  clientId?: string | null;
+  caseId?: string | null;
   status: JobStatus;
-  attempts?: number;
-  maxAttempts?: number;
-  error?: string | null;
-  payload?: Record<string, any>;
-  createdAt?: string;
-  updatedAt?: string;
-  [key: string]: any;
+  attemptCount: number;
+  maxAttempts: number;
+  lastErrorCode?: string | null;
+  lastErrorMessage?: string | null;
+  createdAt: string;
 }
 
 export class JobRequestError extends Error {
   status: number;
-  code: string;
-  constructor(message: string, status = 500, code = 'JOB_ERROR') {
-    super(message);
-    this.name = 'JobRequestError';
+  constructor(status: number, message?: string) {
+    super(message || `Job request failed (${status})`);
     this.status = status;
-    this.code = code;
   }
 }
 
-export function jobMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to load or update background job queue.';
-}
-
-export function jobActions(jobOrStatus: DurableJob | JobStatus): { retry: boolean; cancel: boolean } {
-  const status = typeof jobOrStatus === 'string' ? jobOrStatus : jobOrStatus?.status;
+export function jobActions(status: JobStatus): { retry: boolean; cancel: boolean } {
+  const s = String(status || '').toLowerCase();
   return {
-    retry: status === 'failed' || status === 'dead_letter',
-    cancel: status === 'queued' || status === 'running',
+    retry: s === 'failed' || s === 'dead_letter',
+    cancel: ['pending', 'queued', 'running', 'failed'].includes(s),
   };
 }
 
+export function jobMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Job queue operation failed.';
+}
+
+async function jobFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {}),
+    },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new JobRequestError(res.status, body?.error || 'Job service unavailable');
+  return body as T;
+}
+
 export const jobService = {
-  async list(params?: Record<string, any>) {
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/admin/jobs${qs}`);
+  list(params: { status?: JobStatus; limit?: number; offset?: number } = {}) {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    if (params.offset !== undefined) qs.set('offset', String(params.offset));
+    return jobFetch<{ total: number; jobs: DurableJob[] }>(`/api/admin/jobs?${qs.toString()}`);
   },
-  async retry(id: string) {
-    return apiRequest(`/api/admin/jobs/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+  retry(id: string) {
+    return jobFetch<DurableJob>(`/api/admin/jobs/${encodeURIComponent(id)}/retry`, { method: 'POST' });
   },
-  async cancel(id: string) {
-    return apiRequest(`/api/admin/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  cancel(id: string) {
+    return jobFetch<DurableJob>(`/api/admin/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   },
 };

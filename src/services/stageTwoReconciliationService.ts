@@ -1,36 +1,34 @@
+import { ChecklistRequirement, StageTwoCollectionService } from './stageTwoCollectionService';
+
 export interface ReconciledRequirementCard {
-  id: string;
-  title: string;
-  category: string;
-  required: boolean;
+  requirement: ChecklistRequirement;
   status: string;
-  documentCount?: number;
-  waived?: boolean;
-  notes?: string;
-  [key: string]: any;
+  matchedDocumentIds: string[];
 }
 
 export interface StageTwoAuthoritativeSnapshot {
   clientId: string;
   taxYear: number;
   cards: ReconciledRequirementCard[];
-  percentComplete: number;
-  missingCount: number;
-  verifiedCount: number;
-  updatedAt: string;
-  [key: string]: any;
+  generatedAt: string;
 }
 
 export const StageTwoReconciliationService = {
-  getSnapshot(clientId: string, taxYear = 2025): StageTwoAuthoritativeSnapshot {
+  buildAuthoritativeSnapshot(clientId: string, taxYear: number): StageTwoAuthoritativeSnapshot {
+    const reqs = StageTwoCollectionService.getRequirements(clientId, taxYear);
+    const uploads = StageTwoCollectionService.getUploadedDocuments(clientId, taxYear);
+    const cards: ReconciledRequirementCard[] = reqs.map((req) => ({
+      requirement: req,
+      status: req.status,
+      matchedDocumentIds: uploads
+        .filter((u) => u.associatedRequirementId === req.requirementId)
+        .map((u) => u.documentId),
+    }));
     return {
       clientId,
       taxYear,
-      cards: [],
-      percentComplete: 0,
-      missingCount: 0,
-      verifiedCount: 0,
-      updatedAt: new Date().toISOString(),
+      cards,
+      generatedAt: new Date().toISOString(),
     };
   },
 };

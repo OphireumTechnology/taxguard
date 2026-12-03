@@ -1,32 +1,53 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '../services/api';
+import { useEffect, useState } from 'react';
+import {
+  emptyDashboardData,
+  type ClientDashboardData,
+} from '../components/portal/dashboard/clientDashboardModel';
+import { getStoredToken } from '../services/api';
+import type { User } from '../types';
 
-export function useClientDashboardData(taxYear: any = 2025, ..._args: any[]): any {
-  const [data, setData] = useState<any>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('loading');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setStatus('loading');
-    setError(null);
-    try {
-      const yr = typeof taxYear === 'number' ? taxYear : 2025;
-      const res = await api.clientDashboard.read(yr);
-      setData(res);
-      setStatus('ready');
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load client dashboard data.');
-      setStatus('error');
-    } finally {
-      setLoading(false);
-    }
-  }, [taxYear]);
+export function useClientDashboardData(
+  user: User | null,
+  authLifecycleState: string,
+  clientId: string,
+  taxYear: number,
+  refresh: number,
+): ClientDashboardData {
+  const [data, setData] = useState<ClientDashboardData>(() => emptyDashboardData('loading'));
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    const token = getStoredToken();
+    if (authLifecycleState !== 'AUTHENTICATED' || !user || !clientId || !token) {
+      setData(emptyDashboardData('unavailable'));
+      return;
+    }
+    const controller = new AbortController();
+    setData(emptyDashboardData('loading'));
+    fetch(`/api/client/dashboard?clientId=${encodeURIComponent(clientId)}&taxYear=${taxYear}`, {
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}`, 'x-session-token': token },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Dashboard read unavailable');
+        const body = await res.json();
+        setData({
+          documents: { status: 'ready', data: Array.isArray(body?.documents) ? body.documents : [] },
+          engagements: { status: 'ready', data: Array.isArray(body?.engagements) ? body.engagements : [] },
+          messages: { status: 'ready', data: Array.isArray(body?.messages) ? body.messages : [] },
+          appointments: { status: 'ready', data: Array.isArray(body?.appointments) ? body.appointments : [] },
+          invoices: { status: 'ready', data: Array.isArray(body?.invoices) ? body.invoices : [] },
+          questionnaire: { status: 'ready', data: body?.questionnaire ?? null },
+          requirements: { status: 'ready', data: Array.isArray(body?.requirements) ? body.requirements : [] },
+          requests: { status: 'ready', data: Array.isArray(body?.requests) ? body.requests : [] },
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setData(emptyDashboardData('unavailable'));
+        }
+      });
+    return () => controller.abort();
+  }, [user, authLifecycleState, clientId, taxYear, refresh]);
 
-  return { allowed: true, status, data, loading, error, refresh, reload: refresh };
+  return data;
 }

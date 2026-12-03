@@ -1,56 +1,75 @@
-import { apiRequest } from './api';
+import { getStoredToken } from './api';
 
-export interface StaffOnboardingStatus {
-  status: string;
-  currentStep?: string;
-  steps?: Array<{ key: string; label?: string; completed: boolean; status?: string }>;
-  role?: string;
-  approvedAt?: string | null;
-  [key: string]: any;
-}
+export type StaffOnboardingStepKey =
+  | 'VERIFY_EMAIL'
+  | 'ACCEPT_INVITATION'
+  | 'ENROLL_MFA'
+  | 'ADMIN_APPROVAL'
+  | 'ASSIGN_CLIENTS'
+  | 'READY';
 
-export const STEP_TEXT: Record<string, { title: string; detail: string }> = {
-  invitation_accepted: {
-    title: 'Invitation Accepted',
-    detail: 'Staff invitation verified and accepted.',
+export const STEP_TEXT: Record<StaffOnboardingStepKey, { title: string; detail: string }> = {
+  VERIFY_EMAIL: {
+    title: 'Verify work email',
+    detail: 'Confirm your invited work email address with the identity provider.',
   },
-  mfa_enrolled: {
-    title: 'Authenticator Enrolled',
-    detail: 'Multi-factor authenticator factor verified.',
+  ACCEPT_INVITATION: {
+    title: 'Accept staff invitation',
+    detail: 'Complete invitation verification using your administrator-issued one-time code.',
   },
-  profile_completed: {
-    title: 'Profile Submitted',
-    detail: 'Professional profile and credentials submitted.',
+  ENROLL_MFA: {
+    title: 'Enroll authenticator (MFA)',
+    detail: 'Set up an authenticator app so every sign-in uses AAL2 verification.',
   },
-  admin_approved: {
-    title: 'Administrator Approved',
-    detail: 'Independent Super Administrator approval completed.',
+  ADMIN_APPROVAL: {
+    title: 'Await independent administrator approval',
+    detail: 'An administrator must approve your membership before client records open.',
   },
-  active: {
-    title: 'Workspace Active',
-    detail: 'Authorized workspace access activated.',
+  ASSIGN_CLIENTS: {
+    title: 'Practice assignment',
+    detail: 'Your practice manager assigns cases and client grants for your role.',
+  },
+  READY: {
+    title: 'Onboarding complete',
+    detail: 'Your membership, authenticator, and assignments are active.',
   },
 };
 
 export class StaffOnboardingError extends Error {
-  status: number;
   code: string;
-  constructor(message: string, status = 500, code = 'STAFF_ONBOARDING_ERROR') {
-    super(message);
-    this.name = 'StaffOnboardingError';
-    this.status = status;
+  constructor(code: string, message?: string) {
+    super(message || code);
     this.code = code;
   }
 }
 
-export const staffOnboardingApi: Record<string, any> = {
-  async getStatus(): Promise<StaffOnboardingStatus> {
-    return apiRequest('/api/staff/onboarding/status');
+export interface StaffOnboardingStatus {
+  membershipStatus: string;
+  role?: string | null;
+  invitationAcceptedAt?: string | null;
+  mfa: {
+    sessionAssurance: string;
+    verifiedFactors: number | null;
+  };
+  activeAssignments: number;
+  assignedClients: number;
+  nextSteps: StaffOnboardingStepKey[];
+}
+
+export const staffOnboardingApi = {
+  available(): boolean {
+    return Boolean(getStoredToken());
   },
   async status(): Promise<StaffOnboardingStatus> {
-    return apiRequest('/api/staff/onboarding/status');
-  },
-  async submit(payload: Record<string, any>) {
-    return apiRequest('/api/staff/onboarding/submit', { method: 'POST', body: payload });
+    const token = getStoredToken();
+    if (!token) throw new StaffOnboardingError('PROVIDER_TOKEN_REQUIRED');
+    const res = await fetch('/api/staff-access/onboarding-status', {
+      headers: { Authorization: `Bearer ${token}`, 'x-session-token': token },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new StaffOnboardingError(body?.code || 'UNAVAILABLE', body?.error || 'Onboarding status failed');
+    }
+    return body as StaffOnboardingStatus;
   },
 };

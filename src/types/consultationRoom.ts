@@ -1,24 +1,37 @@
+export interface ConsultationRoom {
+  id: string;
+  roomId?: string;
+  appointmentId?: string;
+  title?: string;
+  status: 'scheduled' | 'waiting' | 'active' | 'ended' | string;
+  hostName?: string;
+  clientName?: string;
+  scheduledAt?: string;
+  documents?: MeetingDocumentReview[];
+  participants?: MeetingParticipant[];
+  [key: string]: any;
+}
+
 export interface MeetingParticipant {
   id: string;
+  userId?: string;
   name: string;
-  role: string;
-  isHost?: boolean;
-  audioEnabled?: boolean;
-  videoEnabled?: boolean;
-  joinedAt?: string;
+  role: 'host' | 'participant' | 'client' | 'advisor' | string;
+  status?: 'waiting' | 'admitted' | 'connected' | 'left' | string;
+  audioMuted?: boolean;
+  videoMuted?: boolean;
   [key: string]: any;
 }
 
 export interface MeetingDocumentReview {
   id: string;
-  name: string;
+  documentId?: string;
+  title?: string;
   fileName?: string;
-  url?: string;
   mimeType?: string;
-  pageCount?: number;
   watermarkText?: string;
+  url?: string;
   status?: string;
-  annotations?: Array<Record<string, any>>;
   [key: string]: any;
 }
 
@@ -27,23 +40,7 @@ export interface MeetingChatMessage {
   senderId?: string;
   senderName: string;
   senderRole?: string;
-  message: string;
-  text?: string;
+  content: string;
   timestamp: string;
-  [key: string]: any;
-}
-
-export interface ConsultationRoom {
-  id: string;
-  appointmentId?: string;
-  clientId?: string;
-  title?: string;
-  status: string;
-  roomCode?: string;
-  participants?: MeetingParticipant[];
-  documents?: MeetingDocumentReview[];
-  messages?: MeetingChatMessage[];
-  scheduledStart?: string;
-  scheduledEnd?: string;
   [key: string]: any;
 }

@@ -1,125 +1,249 @@
-import { apiRequest } from './api';
-
-export interface Invoice {
-  id: string;
-  invoiceNumber?: string;
-  clientId?: string;
-  clientName?: string;
-  status: string;
-  totalCents?: number;
-  amountDueCents?: number;
-  amountPaidCents?: number;
-  amount?: number;
-  currency?: string;
-  dueDate?: string;
-  issuedAt?: string;
-  paidAt?: string;
-  lines?: Array<Record<string, any>>;
-  [key: string]: any;
-}
+import { getStoredToken } from './api';
+import { apiEndpoint } from '../config/apiEndpoint';
 
 export interface AgingRow {
   clientId: string;
   clientName?: string;
-  currentCents: number;
-  days30Cents: number;
-  days60Cents: number;
-  days90PlusCents: number;
-  totalCents: number;
-  [key: string]: any;
+  totalDue: string;
+  current: string;
+  days1to30: string;
+  days31to60: string;
+  days61to90: string;
+  over90: string;
+  openInvoices: number;
 }
 
-export const ISSUED_INVOICE_STATUSES: readonly string[] = ['ISSUED', 'SENT', 'PARTIALLY_PAID', 'OVERDUE', 'PAID'];
+export interface InvoiceLine {
+  lineNo: number;
+  serviceCode?: string;
+  description: string;
+  quantity: string;
+  unitRate: string;
+  amount: string;
+  rateOverrideReason?: string | null;
+}
+
+export interface InvoicePayment {
+  paymentId: string;
+  amount: string;
+  refundedAmount: string;
+  method: string;
+  status: string;
+}
+
+export interface InvoiceCredit {
+  creditId: string;
+  amount: string;
+  status: string;
+  requestedBy: string;
+  reason: string;
+}
+
+export interface Invoice {
+  invoiceId: string;
+  invoiceNumber?: string | null;
+  clientId: string;
+  status: string;
+  issueDate?: string | null;
+  dueDate: string;
+  total: string;
+  amountPaid: string;
+  balanceDue: string;
+  currency?: string;
+  rowVersion: number;
+  reviewNote?: string | null;
+  lines: InvoiceLine[];
+  payments: InvoicePayment[];
+  credits: InvoiceCredit[];
+}
+
+export const ISSUED_INVOICE_STATUSES = ['ISSUED', 'PARTIALLY_PAID', 'PAST_DUE', 'PAID'];
 
 export class BillingRequestError extends Error {
   status: number;
   code: string;
-  constructor(message: string, status = 500, code = 'BILLING_ERROR') {
-    super(message);
+  constructor(status: number, code: string, message?: string) {
+    super(message || code);
     this.name = 'BillingRequestError';
     this.status = status;
     this.code = code;
   }
 }
 
-export function billingMessage(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return 'Unable to complete billing request.';
-}
-
 export function newBillingKey(): string {
   return 'bill-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 }
 
-export function saveBlob(blob: Blob, filename: string): void {
-  if (typeof window === 'undefined') return;
+export function billingMessage(err: unknown): string {
+  if (err instanceof BillingRequestError) {
+    switch (err.code) {
+      case 'BILLING_UNAVAILABLE':
+        return 'Billing is not enabled in this workspace.';
+      case 'INVOICE_VERSION_CONFLICT':
+        return 'This invoice changed since it was loaded. Refresh and try again.';
+      case 'IDEMPOTENCY_KEY_CONFLICT':
+        return 'This request was already submitted.';
+      default:
+        return err.message || 'Billing request failed.';
+    }
+  }
+  return err instanceof Error ? err.message : 'Billing request failed.';
+}
+
+export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename;
+  a.download = fileName;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 1000);
+}
+
+async function call<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  options: { body?: unknown; key?: string } = {}
+): Promise<T> {
+  const token = getStoredToken();
+  if (!token) throw new BillingRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+  const res = await fetch(apiEndpoint(`/api/billing${path}`), {
+    method,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-session-token': token,
+      'Content-Type': 'application/json',
+      ...(options.key ? { 'Idempotency-Key': options.key } : {}),
+    },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new BillingRequestError(res.status, data?.code || 'BILLING_REQUEST_FAILED', data?.error || data?.message);
+  }
+  return data as T;
 }
 
 export const billingApi = {
-  async listInvoices(...args: any[]) {
-    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/billing/invoices${qs}`);
+  aging(): Promise<{ clients: AgingRow[]; pendingApproval: number }> {
+    return call('GET', '/aging');
   },
-  async invoices(...args: any[]) {
-    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
-    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-    return apiRequest(`/api/billing/invoices${qs}`);
+
+  catalog(): Promise<{ items: Array<{ serviceCode: string; name: string; baseFee: string; isActive: boolean }> }> {
+    return call('GET', '/catalog');
   },
-  async listClientInvoices(clientId?: string, ..._args: any[]) {
-    const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
-    return apiRequest(`/api/billing/client/invoices${qs}`);
+
+  invoices(clientId: string): Promise<{ items: Invoice[] }> {
+    return call('GET', `/clients/${encodeURIComponent(clientId)}/invoices`);
   },
-  async catalog(..._args: any[]) {
-    return apiRequest('/api/billing/catalog');
+
+  create(clientId: string, dueDate: string, key: string): Promise<Invoice> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/invoices`, { body: { dueDate }, key });
   },
-  async aging(..._args: any[]) {
-    return apiRequest('/api/billing/aging');
+
+  addLine(
+    clientId: string,
+    invoiceId: string,
+    line: { serviceCode: string; quantity: string; unitRate?: string; overrideReason?: string },
+    key: string
+  ): Promise<Invoice> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/invoices/${encodeURIComponent(invoiceId)}/lines`, {
+      body: line,
+      key,
+    });
   },
-  async getAging(..._args: any[]) {
-    return apiRequest('/api/billing/aging');
+
+  transition(
+    clientId: string,
+    invoiceId: string,
+    action: 'submit' | 'approve' | 'return' | 'void',
+    rowVersion: number,
+    note?: string
+  ): Promise<Invoice> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/invoices/${encodeURIComponent(invoiceId)}/transition`, {
+      body: { action, rowVersion, ...(note ? { note } : {}) },
+    });
   },
-  async create(...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { clientId: args[0], ...(args[1] || {}) };
-    return apiRequest('/api/billing/invoices', { method: 'POST', body: payload });
+
+  recordPayment(
+    clientId: string,
+    invoiceId: string,
+    amount: string,
+    method: string,
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/invoices/${encodeURIComponent(invoiceId)}/payments`, {
+      body: { amount, method },
+      key,
+    });
   },
-  async addLine(invoiceId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/lines`, { method: 'POST', body: payload });
+
+  requestCredit(
+    clientId: string,
+    invoiceId: string,
+    amount: string,
+    reason: string,
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/invoices/${encodeURIComponent(invoiceId)}/credits`, {
+      body: { amount, reason },
+      key,
+    });
   },
-  async transition(invoiceId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { action: args[0], args };
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/transition`, { method: 'POST', body: payload });
+
+  decideCredit(clientId: string, creditId: string, approve: boolean): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/credits/${encodeURIComponent(creditId)}/decision`, {
+      body: { approve },
+    });
   },
-  async recordPayment(invoiceId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/payments`, { method: 'POST', body: payload });
+
+  recordRefund(
+    clientId: string,
+    paymentId: string,
+    amount: string,
+    reason: string,
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/payments/${encodeURIComponent(paymentId)}/refunds`, {
+      body: { amount, reason },
+      key,
+    });
   },
-  async recordRefund(invoiceId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/refunds`, { method: 'POST', body: payload });
+
+  paySandbox(
+    clientId: string,
+    invoiceId: string,
+    amount: string,
+    cardNumber: string,
+    key: string
+  ): Promise<unknown> {
+    return call('POST', `/clients/${encodeURIComponent(clientId)}/invoices/${encodeURIComponent(invoiceId)}/sandbox-pay`, {
+      body: { amount, cardNumber },
+      key,
+    });
   },
-  async requestCredit(invoiceId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/credits`, { method: 'POST', body: payload });
-  },
-  async decideCredit(creditId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
-    return apiRequest(`/api/billing/credits/${encodeURIComponent(creditId)}/decide`, { method: 'POST', body: payload });
-  },
-  async paySandbox(invoiceId: string, ...args: any[]) {
-    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/pay-sandbox`, { method: 'POST', body: payload });
-  },
-  async document(invoiceId: string, kind = 'invoice', ..._args: any[]) {
-    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/document?kind=${encodeURIComponent(String(kind))}`);
+
+  async document(clientId: string, invoiceId: string): Promise<Blob> {
+    const token = getStoredToken();
+    if (!token) throw new BillingRequestError(401, 'AUTH_REQUIRED', 'Sign in required.');
+    const res = await fetch(
+      apiEndpoint(`/api/billing/clients/${encodeURIComponent(clientId)}/invoices/${encodeURIComponent(invoiceId)}/document`),
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-session-token': token,
+        },
+      }
+    );
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new BillingRequestError(res.status, data?.code || 'BILLING_DOCUMENT_FAILED', data?.error || data?.message);
+    }
+    return res.blob();
   },
 };

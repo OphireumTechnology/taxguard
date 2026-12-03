@@ -1,23 +1,12 @@
 export function latestRequestGate() {
-  let seq = 0;
+  let latestId = 0;
   return {
     begin(): number {
-      seq += 1;
-      return seq;
+      latestId += 1;
+      return latestId;
     },
-    isLatest(ticket: number): boolean {
-      return ticket === seq;
-    },
-    next() {
-      seq += 1;
-      const ticket = seq;
-      return {
-        isLatest: () => ticket === seq,
-        ticket,
-      };
-    },
-    invalidate() {
-      seq += 1;
+    isLatest(token: number): boolean {
+      return token === latestId;
     },
   };
 }
