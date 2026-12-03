@@ -5892,6 +5892,17 @@
       ]
     },
     {
+      "file": "docs/development/master-recovery-7.9-supabase-reconciliation.md",
+      "sha256": "fe9f42310612ed76d85b053ac475eaeb4ab4e28a75726b8c9756eb5d411e1192",
+      "bytes": 3708,
+      "headings": [
+        "# Master Recovery 7.9, Phase 05: Supabase project reconciliation (read-only evidence)",
+        "## 1. What is established",
+        "## 2. What is not established (needs owner authorization for read-only access)",
+        "## 3. Discrepancies to resolve"
+      ]
+    },
+    {
       "file": "docs/development/mfa-recovery-completion.md",
       "sha256": "cb9299ba723e7712f16beb865258702de383509d74f0400a44a313b5520d5155",
       "bytes": 9715,
