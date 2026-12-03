@@ -1,45 +1,40 @@
 import { apiRequest } from './api';
 
-export type RecoveryStep =
-  | 'none'
-  | 'awaiting_approval'
-  | 'awaiting_reset'
-  | 'reset_failed'
-  | 'ready_for_enrollment'
-  | 'awaiting_reactivation';
+export type RecoveryStep = 'lookup' | 'authenticate' | 'enroll' | 'verify' | 'complete' | string;
 
 export class RecoveryEnrollmentError extends Error {
-  constructor(
-    public readonly code: string,
-    message?: string
-  ) {
-    super(message || code);
+  status: number;
+  code: string;
+  constructor(message: string, status = 400, code = 'RECOVERY_ENROLLMENT_ERROR') {
+    super(message);
     this.name = 'RecoveryEnrollmentError';
+    this.status = status;
+    this.code = code;
   }
 }
 
 export interface RecoveryEnrollmentApi {
-  available(): boolean;
-  signIn(email: string, password: string): Promise<void>;
-  step(): Promise<RecoveryStep>;
-  submit(): Promise<void>;
-  signOut(): Promise<void>;
+  status(token?: string): Promise<any>;
+  begin(payload?: Record<string, any>): Promise<any>;
+  verifyCode(payload: Record<string, any>): Promise<any>;
+  cancel(payload?: Record<string, any>): Promise<any>;
+  [key: string]: any;
 }
 
 export function createRecoveryEnrollmentApi(): RecoveryEnrollmentApi {
   return {
-    available: () => false,
-    async signIn() {
-      throw new RecoveryEnrollmentError('RECOVERY_UNAVAILABLE', 'MFA recovery is not enabled in this environment.');
+    async status(token?: string) {
+      const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+      return apiRequest(`/api/staff/mfa-recovery/enrollment${qs}`);
     },
-    async step(): Promise<RecoveryStep> {
-      return 'none';
+    async begin(payload?: Record<string, any>) {
+      return apiRequest('/api/staff/mfa-recovery/enrollment/begin', { method: 'POST', body: payload || {} });
     },
-    async submit() {
-      await apiRequest('/staff-access/recovery/submit', { method: 'POST' });
+    async verifyCode(payload: Record<string, any>) {
+      return apiRequest('/api/staff/mfa-recovery/enrollment/verify', { method: 'POST', body: payload });
     },
-    async signOut() {
-      return;
+    async cancel(payload?: Record<string, any>) {
+      return apiRequest('/api/staff/mfa-recovery/enrollment/cancel', { method: 'POST', body: payload || {} });
     },
   };
 }

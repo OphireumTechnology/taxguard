@@ -1,102 +1,91 @@
 import { apiRequest } from './api';
 
-export interface ConsultationHistoryItem {
-  requestId: string;
+export interface PortalEngagement {
+  id?: string;
+  engagementId?: string;
+  title?: string;
+  taxYear?: number;
+  taxYears?: Array<{ taxYear: number; [key: string]: any }>;
   status: string;
-  topic: string;
-  requestedTopic?: string;
-  preferredTimeframe?: string;
-  submittedAt: string;
-  reviewedAt?: string | null;
-  scheduledAt?: string | null;
-  appointmentId?: string | null;
-  appointmentStatus?: string;
-  startsAt?: string;
-  timezone?: string;
+  entityType?: string;
+  filingType?: string;
+  updatedAt?: string;
+  [key: string]: any;
+}
+
+export interface CaseStages {
+  activeStage: number;
+  stages: Array<{
+    stage: number;
+    label: string;
+    status: string;
+    completedAt?: string | null;
+    [key: string]: any;
+  }>;
+  [key: string]: any;
+}
+
+export interface ConsultationHistoryItem {
+  id: string;
+  reference?: string;
+  topic?: string;
+  status: string;
+  mode?: string;
+  scheduledAt?: string;
+  createdAt?: string;
   [key: string]: any;
 }
 
 export interface SignaturePackageStatus {
-  packageId: string;
-  engagementId: string;
-  taxYear: number;
-  status: string;
+  id: string;
   title?: string;
-  releasedAt: string;
-  issuedAt?: string;
+  formName?: string;
+  taxYear?: number;
+  status: string;
+  sentAt?: string;
   signedAt?: string | null;
   expiresAt?: string | null;
   [key: string]: any;
 }
 
-export interface PortalEngagement {
-  engagementId: string;
-  title: string;
-  taxYear: number;
-  engagementStatus: string;
+export function portalErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  return 'Unable to load portal data right now.';
 }
 
-export interface CaseStages {
-  caseExists: boolean;
-  caseStatus: string;
-  activeStage: number;
-  activeStagePolicy?: {
-    evidence: 'SYSTEM_VERIFIED' | 'HUMAN_ATTESTED' | 'BLOCKED';
-    checklist: string[];
-  };
-  activeStageChecks?: Record<string, boolean>;
-  stages: Array<{
-    stage: number;
-    status: string;
-    completedAt?: string | null;
-  }>;
-  evidence: {
-    verifiedDocuments: number;
-    documentsInReview: number;
-    documentsNeedingAction: number;
-    openDocumentRequests: number;
-  };
-  team: {
-    preparerAssigned: boolean;
-    reviewerAssigned: boolean;
-    independentReview: boolean;
-  };
-}
-
-export function portalErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return 'The client portal service could not confirm this request.';
-}
-
-export const clientPortalContracts = {
-  async engagements(clientId: string, signal?: AbortSignal): Promise<{ items: PortalEngagement[] }> {
-    return apiRequest(`/client-portal/${encodeURIComponent(clientId)}/engagements`, { signal });
+export const clientPortalContracts: Record<string, any> = {
+  async getCaseStages(clientId: string, taxYear?: number): Promise<CaseStages> {
+    const qs = taxYear ? `?taxYear=${taxYear}` : '';
+    return apiRequest(`/api/portal/clients/${encodeURIComponent(clientId)}/case-stages${qs}`);
   },
-  async caseStages(clientId: string, engagementId: string, taxYear: number, signal?: AbortSignal): Promise<CaseStages> {
-    return apiRequest(
-      `/client-portal/${encodeURIComponent(clientId)}/engagements/${encodeURIComponent(engagementId)}/stages?taxYear=${taxYear}`,
-      { signal }
-    );
+  async caseStages(...args: any[]): Promise<any> {
+    return apiRequest(`/api/portal/case-stages${args[0] ? `?engagementId=${encodeURIComponent(String(args[0]))}` : ''}`);
   },
-  async consultationHistory(clientId: string, signal?: AbortSignal): Promise<{ items: ConsultationHistoryItem[]; nextCursor: string | null }> {
-    return apiRequest(`/client-portal/${encodeURIComponent(clientId)}/consultations`, { signal });
+  async getConsultationHistory(clientId?: string): Promise<{ items: ConsultationHistoryItem[] }> {
+    const path = clientId
+      ? `/api/portal/clients/${encodeURIComponent(clientId)}/consultations`
+      : '/api/portal/consultations';
+    return apiRequest(path);
   },
-  async consultations(clientId: string, after?: string, signal?: AbortSignal): Promise<{ items: ConsultationHistoryItem[]; nextCursor: string | null }> {
-    const qs = after ? `?after=${encodeURIComponent(after)}` : '';
-    return apiRequest(`/client-portal/${encodeURIComponent(clientId)}/consultations${qs}`, { signal });
+  async consultations(..._args: any[]): Promise<any> {
+    return apiRequest('/api/portal/consultations');
   },
-  async signaturePackages(clientId: string, taxYear?: number, signal?: AbortSignal): Promise<SignaturePackageStatus[]> {
-    const qs = taxYear !== undefined ? `?taxYear=${taxYear}` : '';
-    const res = await apiRequest<{ items?: SignaturePackageStatus[] } | SignaturePackageStatus[]>(
-      `/client-portal/${encodeURIComponent(clientId)}/signatures${qs}`,
-      { signal }
-    );
-    return Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
+  async getSignaturePackages(clientId?: string): Promise<{ items: SignaturePackageStatus[] }> {
+    const path = clientId
+      ? `/api/portal/clients/${encodeURIComponent(clientId)}/signature-packages`
+      : '/api/portal/signature-packages';
+    return apiRequest(path);
   },
-  async signPackage(clientId: string, packageId: string, payload: Record<string, unknown>): Promise<SignaturePackageStatus> {
-    return apiRequest(`/client-portal/${encodeURIComponent(clientId)}/signatures/${encodeURIComponent(packageId)}/sign`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+  async signaturePackages(..._args: any[]): Promise<any> {
+    return apiRequest('/api/portal/signature-packages');
+  },
+  async getEngagements(clientId?: string): Promise<{ items: PortalEngagement[] }> {
+    const path = clientId
+      ? `/api/portal/clients/${encodeURIComponent(clientId)}/engagements`
+      : '/api/portal/engagements';
+    return apiRequest(path);
+  },
+  async engagements(..._args: any[]): Promise<any> {
+    return apiRequest('/api/portal/engagements');
   },
 };

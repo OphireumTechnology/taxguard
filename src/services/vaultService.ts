@@ -1,154 +1,112 @@
 import { apiRequest } from './api';
 
-export const ACCEPTED_TYPES: readonly string[] = [
+export const ACCEPTED_TYPES = [
   'application/pdf',
   'image/jpeg',
   'image/png',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'image/webp',
   'text/csv',
-];
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+] as const;
 
 export const DOCUMENT_CATEGORIES = [
-  'income',
-  'identity',
-  'entity',
-  'bank_statement',
-  'deduction',
+  'w2',
+  '1099',
+  '1098',
+  'k1',
+  'business_records',
+  'bank_statements',
+  'deductions',
   'prior_return',
-  'correspondence',
+  'identity',
+  'notices',
   'other',
 ] as const;
 
 export interface VaultDocument {
-  documentId: string;
-  clientId: string;
-  clientName?: string;
-  engagementId: string;
-  taxYear: number;
-  category: string;
-  fileName: string;
-  version: number;
-  rowVersion: number;
+  id: string;
+  clientId?: string;
+  fileName?: string;
+  originalName?: string;
+  category?: string;
+  taxYear?: number;
+  mimeType?: string;
+  sizeBytes?: number;
   status: string;
-  quarantineStatus?: string;
-  clientReason?: string | null;
-  uploadedBy?: string;
-  uploaderRole?: string;
-  canReview?: boolean;
-  undecidedProposals?: number;
-  createdAt: string;
+  scanStatus?: string;
+  uploadedAt?: string;
+  sha256?: string;
+  notes?: string;
+  [key: string]: any;
 }
 
 export interface VaultExtraction {
-  fieldId: string;
-  version: number;
-  fieldKey: string;
-  proposedValue: unknown;
-  verifiedValue?: unknown;
-  confidence: number;
-  provider: string;
-  decision?: 'ACCEPTED' | 'CORRECTED' | 'REJECTED' | string | null;
+  id: string;
+  documentId: string;
+  status: string;
+  confidence?: number;
+  fields?: Record<string, any>;
+  extractedAt?: string;
+  [key: string]: any;
 }
 
 export class VaultRequestError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: string,
-    message?: string
-  ) {
-    super(message || code);
+  status: number;
+  code: string;
+  constructor(statusOrMessage: number | string, codeOrStatus?: string | number, code = 'VAULT_ERROR') {
+    const isStatusFirst = typeof statusOrMessage === 'number';
+    const message = isStatusFirst
+      ? typeof codeOrStatus === 'string'
+        ? codeOrStatus
+        : `Vault request failed (${statusOrMessage})`
+      : statusOrMessage;
+    super(message);
     this.name = 'VaultRequestError';
+    this.status = isStatusFirst ? statusOrMessage : typeof codeOrStatus === 'number' ? codeOrStatus : 500;
+    this.code = isStatusFirst ? (typeof codeOrStatus === 'string' ? codeOrStatus : code) : code;
   }
 }
 
 export function newVaultKey(): string {
-  return `vault_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  return 'vlt-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 }
 
-export function documentStatusText(status: string): string {
+export function vaultMessage(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  return 'Unable to access the encrypted document vault.';
+}
+
+export function documentStatusText(status?: string): string {
   const map: Record<string, string> = {
-    SCAN_PENDING: 'Security scan pending',
-    REJECTED_MALWARE: 'Blocked by security scan',
-    PENDING_REVIEW: 'Pending staff review',
-    APPROVED: 'Accepted',
-    REJECTED: 'Rejected',
-    REPLACEMENT_REQUESTED: 'Replacement requested',
+    UPLOADED: 'Uploaded',
+    SCANNING: 'Security Scanning',
+    CLEAN: 'Verified Clean',
+    QUARANTINED: 'Quarantined',
+    UNDER_REVIEW: 'Under Review',
+    APPROVED: 'Approved',
+    REJECTED: 'Replacement Requested',
   };
-  return map[status] || status.replace(/_/g, ' ');
+  return map[(status || '').toUpperCase()] || status || 'Pending';
 }
 
-export function vaultMessage(error: unknown): string {
-  if (error instanceof VaultRequestError) return error.message;
-  if (error instanceof Error) return error.message;
-  return 'The document vault could not confirm this request.';
-}
-
-export const vaultService = {
-  async list(clientId: string): Promise<{ items: VaultDocument[] }> {
-    return apiRequest(`/vault/clients/${encodeURIComponent(clientId)}/documents`);
+export const vaultService: Record<string, any> = new Proxy(
+  {
+    async listDocuments(params?: Record<string, any>) {
+      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+      return apiRequest(`/api/vault/documents${qs}`);
+    },
+    async uploadDocument(formData: FormData, idempotencyKey?: string) {
+      return apiRequest('/api/vault/documents', { method: 'POST', body: formData, idempotencyKey });
+    },
+    async getDownloadUrl(documentId: string) {
+      return apiRequest(`/api/vault/documents/${encodeURIComponent(documentId)}/download`);
+    },
   },
-  async uploadTargets(
-    clientId: string
-  ): Promise<{ items: Array<{ engagementId: string; title: string; taxYear: number }> }> {
-    return apiRequest(`/vault/clients/${encodeURIComponent(clientId)}/upload-targets`);
-  },
-  async upload(
-    clientId: string,
-    file: File,
-    meta: { engagementId: string; taxYear: number; category: string; documentId?: string },
-    idempotencyKey: string
-  ): Promise<{ documentId: string; version: number; status: string }> {
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('engagementId', meta.engagementId);
-    fd.append('taxYear', String(meta.taxYear));
-    fd.append('category', meta.category);
-    if (meta.documentId) fd.append('documentId', meta.documentId);
-    fd.append('idempotencyKey', idempotencyKey);
-    const res = await fetch(`/api/vault/clients/${encodeURIComponent(clientId)}/documents`, {
-      method: 'POST',
-      body: fd,
-    });
-    if (!res.ok) throw new VaultRequestError(res.status, 'UPLOAD_FAILED', 'Upload failed.');
-    return res.json();
-  },
-  async download(clientId: string, documentId: string, version: number): Promise<{ url: string }> {
-    return apiRequest(
-      `/vault/clients/${encodeURIComponent(clientId)}/documents/${encodeURIComponent(documentId)}/download?version=${version}`
-    );
-  },
-  async reviewQueue(): Promise<{ items: VaultDocument[] }> {
-    return apiRequest('/vault/review-queue');
-  },
-  async detail(
-    clientId: string,
-    documentId: string
-  ): Promise<{ document: VaultDocument; extractions: VaultExtraction[] }> {
-    return apiRequest(`/vault/clients/${encodeURIComponent(clientId)}/documents/${encodeURIComponent(documentId)}`);
-  },
-  async verifyField(
-    clientId: string,
-    fieldId: string,
-    decision: 'ACCEPTED' | 'CORRECTED' | 'REJECTED',
-    verifiedValue?: unknown
-  ): Promise<unknown> {
-    return apiRequest(`/vault/clients/${encodeURIComponent(clientId)}/fields/${encodeURIComponent(fieldId)}/verify`, {
-      method: 'POST',
-      body: JSON.stringify({ decision, verifiedValue }),
-    });
-  },
-  async review(
-    clientId: string,
-    documentId: string,
-    version: number,
-    decision: 'approve' | 'reject' | 'request_replacement',
-    rowVersion: number,
-    internalNote?: string,
-    clientReason?: string
-  ): Promise<unknown> {
-    return apiRequest(`/vault/clients/${encodeURIComponent(clientId)}/documents/${encodeURIComponent(documentId)}/${decision}`, {
-      method: 'POST',
-      body: JSON.stringify({ version, rowVersion, internalNote, clientReason }),
-    });
-  },
-};
+  {
+    get(target: Record<string, any>, prop: string) {
+      if (prop in target) return target[prop];
+      return async (..._args: any[]) => apiRequest(`/api/vault/${prop}`);
+    },
+  }
+);

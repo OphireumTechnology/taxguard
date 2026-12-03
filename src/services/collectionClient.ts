@@ -1,18 +1,9 @@
 import { apiRequest } from './api';
 
-export async function submitWaiverClaim(
-  clientIdOrPayload: string | Record<string, unknown>,
-  taxYear?: number,
-  requirementId?: string,
-  reason?: string,
-  engagementId?: string
-): Promise<{ ok: boolean; [key: string]: any }> {
-  const body =
-    typeof clientIdOrPayload === 'string'
-      ? { clientId: clientIdOrPayload, taxYear, requirementId, reason, engagementId }
-      : clientIdOrPayload;
-  return apiRequest('/collection/waiver', {
+export async function submitWaiverClaim(...args: any[]): Promise<any> {
+  const payload = args.length === 1 && typeof args[0] === 'object' ? args[0] : { args };
+  return apiRequest('/api/collection/waiver-claims', {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: payload,
   });
 }

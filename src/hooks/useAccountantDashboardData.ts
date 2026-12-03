@@ -1,68 +1,68 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../services/api';
 import type { User } from '../types';
 import type { AccountantCase } from '../components/workspace/accountantDashboardModel';
-import { api } from '../services/api';
 
-const ACCOUNTANT_ROLES = new Set([
-  'accountant',
-  'cpa',
-  'tax_preparer',
-  'preparer',
-  'admin',
-  'super_admin',
-  'super_administrator',
-]);
-
-export function accountantAccess(
-  user: User | null | undefined,
-  authLifecycleState: string
-): boolean {
+export function accountantAccess(user?: User | null, ..._args: any[]): boolean {
   return Boolean(
-    authLifecycleState === 'AUTHENTICATED' &&
-      user &&
+    user &&
       user.status === 'active' &&
-      ACCOUNTANT_ROLES.has(user.role)
+      ['accountant', 'preparer', 'practice_manager', 'admin', 'super_admin', 'super_administrator'].includes(user.role)
   );
 }
 
-export function useAccountantDashboardData(
-  currentUser: User | null,
-  authLifecycleState: string,
-  refresh = 0
-) {
-  const allowed = accountantAccess(currentUser, authLifecycleState);
-  const session = `${currentUser?.id || ''}:${currentUser?.tenantId || ''}:${authLifecycleState}`;
-  const [rows, setRows] = useState<AccountantCase[]>([]);
+export interface AccountantDashboardDataState {
+  allowed: boolean;
+  session: { user?: User | null; [key: string]: any };
+  rows: AccountantCase[];
+  unavailableFields: string[];
+  data: any;
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+  reload: () => Promise<void>;
+}
+
+export function useAccountantDashboardData(user?: User | null, ..._args: any[]): AccountantDashboardDataState {
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [unavailableFields] = useState<string[]>([]);
+
+  const allowed = accountantAccess(user);
+
+  const refresh = useCallback(async () => {
+    if (!allowed) return;
+    setLoading(true);
+    setStatus('loading');
+    setError(null);
+    try {
+      const res = await apiRequest('/api/workspace/accountant/dashboard');
+      setData(res);
+      setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load accountant dashboard.');
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
+  }, [allowed]);
 
   useEffect(() => {
-    let active = true;
-    if (!allowed) {
-      setRows([]);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    api.accountant
-      ?.getCases?.()
-      .then((res: any) => {
-        if (!active) return;
-        setRows(Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : []);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setRows([]);
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [allowed, session, refresh]);
+    void refresh();
+  }, [refresh]);
 
-  return { allowed, session, rows, loading, error, unavailableFields };
+  return {
+    allowed,
+    session: { user },
+    rows: Array.isArray(data?.rows) ? (data.rows as AccountantCase[]) : [],
+    unavailableFields: Array.isArray(data?.unavailableFields) ? (data.unavailableFields as string[]) : [],
+    data,
+    status,
+    loading,
+    error,
+    refresh,
+    reload: refresh,
+  };
 }

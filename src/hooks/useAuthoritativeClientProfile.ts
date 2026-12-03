@@ -1,81 +1,42 @@
 import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../services/api';
 import type { User } from '../types';
-import { api, getStoredToken } from '../services/api';
 
-export interface AuthoritativeClientProfileState {
-  allowed: boolean;
-  key: string;
-  status: 'loading' | 'ready' | 'error';
-  data: Record<string, any> | null;
-  error: string | null;
-}
+export function useAuthoritativeClientProfile(user?: User | null, ..._args: any[]): any {
+  const [profile, setProfile] = useState<any>(user ?? null);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>(user ? 'ready' : 'idle');
+  const [error, setError] = useState<string | null>(null);
 
-export function useAuthoritativeClientProfile(
-  currentUser: User | null,
-  authLifecycleState: string,
-  refresh = 0
-): AuthoritativeClientProfileState {
-  const token = getStoredToken();
-  const allowed = Boolean(
-    authLifecycleState === 'AUTHENTICATED' &&
-      currentUser &&
-      currentUser.status === 'active'
-  );
-  const key = `${currentUser?.id || 'anon'}:${currentUser?.clientId || ''}:${authLifecycleState}:${refresh}`;
+  const key = `${user?.id ?? 'anon'}:${user?.clientId ?? 'none'}`;
+  const allowed = Boolean(user && user.status === 'active');
 
-  const [state, setState] = useState<AuthoritativeClientProfileState>({
-    allowed,
-    key,
-    status: allowed ? 'loading' : 'ready',
-    data: null,
-    error: null,
-  });
-
-  const load = useCallback(async () => {
-    if (!allowed || !token) {
-      setState({ allowed, key, status: 'ready', data: null, error: null });
-      return;
-    }
-    setState((prev) => ({ ...prev, allowed, key, status: 'loading', error: null }));
+  const refresh = useCallback(async () => {
+    if (!user?.id) return;
+    setLoading(true);
+    setStatus('loading');
+    setError(null);
     try {
-      const profile = await api.auth.getAuthoritativeProfile();
-      setState({
-        allowed,
-        key,
-        status: 'ready',
-        data: (profile as Record<string, any>) || {
-          userId: currentUser?.id,
-          clientId: currentUser?.clientId,
-          email: currentUser?.email,
-          legalName: currentUser?.name,
-          firstName: currentUser?.firstName,
-          lastName: currentUser?.lastName,
-          phone: currentUser?.phone,
-        },
-        error: null,
-      });
-    } catch (err) {
-      setState({
-        allowed,
-        key,
-        status: 'ready',
-        data: {
-          userId: currentUser?.id,
-          clientId: currentUser?.clientId,
-          email: currentUser?.email,
-          legalName: currentUser?.name,
-          firstName: currentUser?.firstName,
-          lastName: currentUser?.lastName,
-          phone: currentUser?.phone,
-        },
-        error: err instanceof Error ? err.message : null,
-      });
+      const res = await apiRequest('/api/client/profile');
+      if (res?.profile || res) {
+        setProfile(res.profile ?? res);
+      }
+      setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || null);
+      setProfile((prev: any) => prev ?? user ?? null);
+      setStatus('ready');
+    } finally {
+      setLoading(false);
     }
-  }, [allowed, token, key, currentUser]);
+  }, [user]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (user) {
+      setProfile((prev: any) => prev ?? user);
+      setStatus('ready');
+    }
+  }, [user]);
 
-  return state;
+  return { profile, data: profile, status, allowed, key, loading, error, refresh, reload: refresh };
 }

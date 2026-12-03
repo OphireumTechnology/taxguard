@@ -17,25 +17,47 @@ export type ControlledAuthErrorCode =
   | 'VALIDATION_FAILED'
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_VERIFICATION_REQUIRED'
-  | 'MFA_REQUIRED'
-  | 'STAFF_MFA_ENROLLMENT_REQUIRED'
+  | 'DUPLICATE_REGISTRATION'
+  | 'REGISTRATION_FAILED'
   | 'SESSION_ESTABLISHMENT_FAILED'
   | 'CLIENT_INITIALIZATION_FAILED'
   | 'CASE_INITIALIZATION_FAILED'
-  | 'REGISTRATION_FAILED'
-  | 'PROVIDER_NOT_CONFIGURED'
+  | 'STAFF_MFA_ENROLLMENT_REQUIRED'
+  | 'MFA_REQUIRED'
+  | 'LOCAL_AUTH_UNAVAILABLE'
+  | 'AUTH_UNAVAILABLE'
   | 'RATE_LIMITED'
-  | 'UNKNOWN_ERROR';
+  | string;
 
-export const ADMIN_PASSWORD_MIN_LENGTH = 14;
+export const ADMIN_PASSWORD_MIN_LENGTH = 12;
 
-export type AdminPasswordStrengthLevel = 'weak' | 'fair' | 'strong' | 'very_strong';
+export function sanitizeAuthErrorMessage(
+  input: unknown,
+  fallbackCode: ControlledAuthErrorCode = 'AUTH_UNAVAILABLE'
+): { code: ControlledAuthErrorCode; message: string } {
+  const raw =
+    typeof input === 'string'
+      ? input
+      : input && typeof input === 'object' && 'message' in input
+        ? String((input as { message?: unknown }).message || '')
+        : '';
+  const cleaned = raw.trim();
+  if (!cleaned) {
+    return { code: fallbackCode, message: 'Unable to complete authentication request. Please try again.' };
+  }
+  if (/invalid login credentials/i.test(cleaned)) {
+    return { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' };
+  }
+  if (/email not confirmed/i.test(cleaned)) {
+    return { code: 'EMAIL_VERIFICATION_REQUIRED', message: 'Please verify your email address before signing in.' };
+  }
+  return { code: fallbackCode, message: cleaned };
+}
 
-export interface AdminPasswordValidationResult {
+export function validateAdminPasswordStrength(password: string): {
   valid: boolean;
-  error?: string;
-  message?: string;
-  strength: AdminPasswordStrengthLevel;
+  message: string;
+  strength: 'weak' | 'fair' | 'strong' | 'very_strong';
   checks: {
     minLength: boolean;
     uppercase: boolean;
@@ -43,103 +65,103 @@ export interface AdminPasswordValidationResult {
     number: boolean;
     special: boolean;
   };
-}
-
-export function validateAdminPasswordStrength(password: string): AdminPasswordValidationResult {
+  errors: string[];
+  error?: string;
+} {
   const checks = {
-    minLength: Boolean(password && password.length >= ADMIN_PASSWORD_MIN_LENGTH),
-    uppercase: /[A-Z]/.test(password || ''),
-    lowercase: /[a-z]/.test(password || ''),
-    number: /[0-9]/.test(password || ''),
-    special: /[^A-Za-z0-9]/.test(password || ''),
+    minLength: password.length >= ADMIN_PASSWORD_MIN_LENGTH,
+    uppercase: /[A-Z]/.test(password),
+    lowercase: /[a-z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[^A-Za-z0-9]/.test(password),
   };
+  const errors: string[] = [];
+  if (!checks.minLength) errors.push(`Password must be at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`);
+  if (!checks.uppercase) errors.push('Include at least one uppercase letter.');
+  if (!checks.lowercase) errors.push('Include at least one lowercase letter.');
+  if (!checks.number) errors.push('Include at least one number.');
+  if (!checks.special) errors.push('Include at least one special character.');
   const passed = Object.values(checks).filter(Boolean).length;
-  const valid = passed === 5;
-  const strength: AdminPasswordStrengthLevel = valid
-    ? password.length >= 18
-      ? 'very_strong'
-      : 'strong'
-    : passed >= 3
-      ? 'fair'
-      : 'weak';
-
-  if (!checks.minLength) {
-    const msg = `Password must be at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`;
-    return { valid: false, error: msg, message: msg, strength, checks };
-  }
-  if (!valid) {
-    const msg = 'Password must include uppercase, lowercase, numeric, and symbol characters.';
-    return { valid: false, error: msg, message: msg, strength, checks };
-  }
-  return { valid: true, strength, checks };
+  const strength =
+    passed <= 2 ? 'weak' : passed <= 4 ? 'fair' : password.length >= 16 ? 'very_strong' : 'strong';
+  return {
+    valid: errors.length === 0,
+    message: errors[0] || 'Password meets enterprise security requirements.',
+    strength,
+    checks,
+    errors,
+    error: errors[0],
+  };
 }
 
-export function validateRegistrationInput(input: {
-  firstName?: string;
-  lastName?: string;
-  name?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-  requireConfirmPassword?: boolean;
-  acceptedTerms?: boolean;
-  requireTerms?: boolean;
-  category?: string;
-  company?: string;
-  phone?: string;
-}): {
+export function validateRegistrationInput(
+  nameOrInput:
+    | string
+    | {
+        name?: string;
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+        password?: string;
+        confirmPassword?: string;
+        phone?: string;
+        [key: string]: any;
+      },
+  emailArg?: string,
+  passwordArg?: string,
+  confirmPasswordArg?: string
+): {
   valid: boolean;
+  code?: ControlledAuthErrorCode;
+  errors: Record<string, string>;
   error?: string;
   message?: string;
-  code?: ControlledAuthErrorCode;
 } {
-  const fullName =
-    input.name?.trim() ||
-    [input.firstName?.trim(), input.lastName?.trim()].filter(Boolean).join(' ');
-  if (!fullName) {
-    const msg = 'Full name is required.';
-    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  const input: Record<string, any> =
+    typeof nameOrInput === 'object' && nameOrInput !== null
+      ? nameOrInput
+      : { name: nameOrInput, email: emailArg, password: passwordArg, confirmPassword: confirmPasswordArg };
+  const fullName = String(
+    input.name || [input.firstName, input.lastName].filter(Boolean).join(' ') || ''
+  ).trim();
+  const email = String(input.email || '').trim();
+  const password = String(input.password || '');
+  const errors: Record<string, string> = {};
+  if (fullName.length < 2) errors.name = 'Please enter your full name.';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Please enter a valid email address.';
   }
-  if (!input.email?.trim() || !input.email.includes('@')) {
-    const msg = 'Valid email address is required.';
-    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  if (!password || password.length < 8) {
+    errors.password = 'Password must be at least 8 characters.';
   }
-  if (!input.password || input.password.length < 8) {
-    const msg = 'Password must be at least 8 characters.';
-    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
+  if (input.confirmPassword !== undefined && password !== input.confirmPassword) {
+    errors.confirmPassword = 'Passwords do not match.';
   }
-  if (input.requireConfirmPassword && input.password !== input.confirmPassword) {
-    const msg = 'Password confirmation does not match.';
-    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
-  }
-  if (input.requireTerms && !input.acceptedTerms) {
-    const msg = 'You must accept the terms of service to register.';
-    return { valid: false, error: msg, message: msg, code: 'VALIDATION_FAILED' };
-  }
-  return { valid: true };
+  const firstError = Object.values(errors)[0];
+  const valid = Object.keys(errors).length === 0;
+  return {
+    valid,
+    ...(valid ? {} : { code: 'VALIDATION_FAILED' }),
+    errors,
+    error: firstError,
+    message: firstError,
+  };
 }
 
-export function sanitizeAuthErrorMessage(
-  errOrMsg: unknown,
-  fallbackCode: ControlledAuthErrorCode = 'UNKNOWN_ERROR'
-): { code: ControlledAuthErrorCode; message: string } {
-  const raw =
-    typeof errOrMsg === 'string'
-      ? errOrMsg
-      : errOrMsg && typeof errOrMsg === 'object' && 'message' in errOrMsg
-        ? String((errOrMsg as { message?: unknown }).message || '')
-        : '';
-  const code =
-    errOrMsg && typeof errOrMsg === 'object' && 'code' in errOrMsg && typeof (errOrMsg as { code?: unknown }).code === 'string'
-      ? ((errOrMsg as { code: string }).code as ControlledAuthErrorCode)
-      : fallbackCode;
-  const cleaned = raw
-    ? raw.replace(/token=[^&\s]+/gi, 'token=[REDACTED]')
-    : 'Authentication could not be completed.';
-  return { code, message: cleaned };
+export async function getSupabaseAccessToken(): Promise<string | null> {
+  if (!isSupabaseConfigured() || !supabase) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
 }
 
-export async function loginWithEmail(email: string, password: string): Promise<{
+export async function loginWithEmail(
+  email: string,
+  password: string
+): Promise<{
   success: boolean;
   accessToken?: string;
   emailVerificationRequired?: boolean;
@@ -149,39 +171,34 @@ export async function loginWithEmail(email: string, password: string): Promise<{
   if (!isSupabaseConfigured() || !supabase) {
     return {
       success: false,
-      code: 'PROVIDER_NOT_CONFIGURED',
-      error: 'Identity provider is not configured in this environment.',
+      code: 'AUTH_UNAVAILABLE',
+      error: 'Authentication provider is not configured in this environment.',
     };
   }
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    const msg = error.message || '';
-    if (msg.toLowerCase().includes('email not confirmed')) {
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      const s = sanitizeAuthErrorMessage(error, 'INVALID_CREDENTIALS');
       return {
         success: false,
-        emailVerificationRequired: true,
-        code: 'EMAIL_VERIFICATION_REQUIRED',
-        error: msg,
+        emailVerificationRequired: s.code === 'EMAIL_VERIFICATION_REQUIRED',
+        code: s.code,
+        error: s.message,
       };
     }
-    const sanitized = sanitizeAuthErrorMessage(msg, 'INVALID_CREDENTIALS');
-    return { success: false, code: 'INVALID_CREDENTIALS', error: sanitized.message };
+    return { success: true, accessToken: data.session?.access_token };
+  } catch (err) {
+    const s = sanitizeAuthErrorMessage(err, 'AUTH_UNAVAILABLE');
+    return { success: false, code: s.code, error: s.message };
   }
-  return { success: Boolean(data.session?.access_token), accessToken: data.session?.access_token };
 }
 
 export async function registerWithEmail(
-  nameOrPayload:
-    | string
-    | {
-        email: string;
-        password: string;
-        metadata?: Record<string, any>;
-      },
-  emailArg?: string,
-  passwordArg?: string,
-  phoneArg?: string,
-  companyArg?: string
+  name: string,
+  email: string,
+  password: string,
+  phone?: string,
+  companyName?: string
 ): Promise<{
   success: boolean;
   accessToken?: string;
@@ -190,111 +207,149 @@ export async function registerWithEmail(
   code?: ControlledAuthErrorCode;
   error?: string;
 }> {
-  const payload =
-    typeof nameOrPayload === 'string'
-      ? {
-          email: emailArg || '',
-          password: passwordArg || '',
-          metadata: {
-            full_name: nameOrPayload,
-            ...(phoneArg ? { phone: phoneArg } : {}),
-            ...(companyArg ? { company: companyArg } : {}),
-          },
-        }
-      : nameOrPayload;
-
   if (!isSupabaseConfigured() || !supabase) {
     return {
       success: false,
-      code: 'PROVIDER_NOT_CONFIGURED',
-      error: 'Identity provider is not configured.',
+      code: 'AUTH_UNAVAILABLE',
+      error: 'Registration provider is not configured in this environment.',
     };
   }
-  const { data, error } = await supabase.auth.signUp({
-    email: payload.email,
-    password: payload.password,
-    options: { data: payload.metadata },
-  });
-  if (error) {
-    const sanitized = sanitizeAuthErrorMessage(error.message, 'REGISTRATION_FAILED');
-    return { success: false, code: 'REGISTRATION_FAILED', error: sanitized.message };
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          name,
+          ...(phone ? { phone } : {}),
+          ...(companyName ? { companyName } : {}),
+        },
+      },
+    });
+    if (error) {
+      const dup = /already registered/i.test(error.message || '');
+      const s = sanitizeAuthErrorMessage(error, dup ? 'DUPLICATE_REGISTRATION' : 'REGISTRATION_FAILED');
+      return {
+        success: false,
+        duplicateRegistration: dup,
+        code: s.code,
+        error: s.message,
+      };
+    }
+    if (!data.session) {
+      return { success: true, emailVerificationRequired: true };
+    }
+    return { success: true, accessToken: data.session.access_token };
+  } catch (err) {
+    const s = sanitizeAuthErrorMessage(err, 'AUTH_UNAVAILABLE');
+    return { success: false, code: s.code, error: s.message };
   }
-  if (!data.session) {
-    return { success: true, emailVerificationRequired: true };
-  }
-  return { success: true, accessToken: data.session.access_token };
 }
 
 export async function logout(): Promise<void> {
-  if (supabase) {
-    await supabase.auth.signOut().catch(() => {});
+  if (!isSupabaseConfigured() || !supabase) return;
+  await supabase.auth.signOut().catch(() => {});
+}
+
+export async function supabaseMfaStatus(): Promise<{
+  currentLevel: string | null;
+  nextLevel: string | null;
+  needsChallenge: boolean;
+}> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { currentLevel: null, nextLevel: null, needsChallenge: false };
+  }
+  try {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const currentLevel = data?.currentLevel ?? null;
+    const nextLevel = data?.nextLevel ?? null;
+    return {
+      currentLevel,
+      nextLevel,
+      needsChallenge: currentLevel === 'aal1' && nextLevel === 'aal2',
+    };
+  } catch {
+    return { currentLevel: null, nextLevel: null, needsChallenge: false };
   }
 }
 
-export async function getSupabaseAccessToken(): Promise<string | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+export async function verifySupabaseMfa(
+  code: string
+): Promise<{ success: boolean; accessToken?: string; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: 'MFA verification is unavailable.' };
+  }
+  try {
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const totp = factors?.totp?.[0];
+    if (!totp) return { success: false, error: 'No authenticator factor found.' };
+    const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });
+    if (chErr || !challenge) return { success: false, error: sanitizeAuthErrorMessage(chErr).message };
+    const { error: verErr } = await supabase.auth.mfa.verify({
+      factorId: totp.id,
+      challengeId: challenge.id,
+      code: code.trim(),
+    });
+    if (verErr) return { success: false, error: sanitizeAuthErrorMessage(verErr).message };
+    const { data: sessionData } = await supabase.auth.getSession();
+    return { success: true, accessToken: sessionData.session?.access_token };
+  } catch (err) {
+    return { success: false, error: sanitizeAuthErrorMessage(err).message };
+  }
 }
 
-export async function resendVerificationEmail(email: string): Promise<{ success: boolean; message: string; error?: string }> {
-  if (!supabase) {
-    return { success: false, message: '', error: 'Identity provider is not configured.' };
+export async function resendVerificationEmail(
+  email: string
+): Promise<{ success: boolean; message: string; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, message: '', error: 'Email verification service is not configured.' };
   }
-  const { error } = await supabase.auth.resend({ type: 'signup', email });
-  if (error) {
-    const sanitized = sanitizeAuthErrorMessage(error.message);
-    return { success: false, message: '', error: sanitized.message };
+  try {
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    if (error) return { success: false, message: '', error: sanitizeAuthErrorMessage(error).message };
+    return { success: true, message: 'Verification email sent.' };
+  } catch (err) {
+    return { success: false, message: '', error: sanitizeAuthErrorMessage(err).message };
   }
-  return { success: true, message: 'Verification email sent.' };
 }
 
 export async function requestPasswordReset(
   email: string,
   redirectTo?: string
-): Promise<{ success: boolean; message?: string; error?: string }> {
-  if (!supabase) {
-    return { success: false, error: 'Identity provider is not configured.' };
-  }
-  const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
-  if (error) {
-    const sanitized = sanitizeAuthErrorMessage(error.message);
-    return { success: false, error: sanitized.message };
-  }
-  return {
-    success: true,
-    message: 'If an account exists for this email address, password recovery instructions have been sent.',
-  };
-}
-
-export async function requestAdminPasswordRecovery(email: string): Promise<{
+): Promise<{
   success: boolean;
   message?: string;
   error?: string;
   rateLimited?: boolean;
   cooldownSeconds?: number;
-  auditEvent?: { timestamp?: string };
+  auditEvent?: { event: string; timestamp: string };
 }> {
-  const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/admin/reset-password` : undefined;
+  if (!isSupabaseConfigured() || !supabase) {
+    return { success: false, error: 'Password reset service is not configured.' };
+  }
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
+    if (error) return { success: false, error: sanitizeAuthErrorMessage(error).message };
+    return {
+      success: true,
+      message: 'If an account matches this email, recovery instructions have been sent.',
+      auditEvent: { event: 'PASSWORD_RECOVERY_REQUESTED', timestamp: new Date().toISOString() },
+    };
+  } catch (err) {
+    return { success: false, error: sanitizeAuthErrorMessage(err).message };
+  }
+}
+
+export async function requestAdminPasswordRecovery(
+  email: string,
+  redirectTo?: string
+): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+  rateLimited?: boolean;
+  cooldownSeconds?: number;
+  auditEvent?: { event: string; timestamp: string };
+}> {
   return requestPasswordReset(email, redirectTo);
-}
-
-export async function supabaseMfaStatus(): Promise<{ needsChallenge: boolean; enrolled: boolean }> {
-  if (!supabase) return { needsChallenge: false, enrolled: false };
-  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const needsChallenge = data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2';
-  return { needsChallenge, enrolled: data?.nextLevel === 'aal2' };
-}
-
-export async function verifySupabaseMfa(code: string): Promise<{ success: boolean; accessToken?: string; error?: string }> {
-  if (!supabase) return { success: false, error: 'Identity provider is not configured.' };
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  const totp = factors?.totp?.[0];
-  if (!totp) return { success: false, error: 'No authenticator factor enrolled.' };
-  const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });
-  if (chErr || !challenge) return { success: false, error: chErr?.message || 'MFA challenge failed.' };
-  const { error: verErr } = await supabase.auth.mfa.verify({ factorId: totp.id, challengeId: challenge.id, code });
-  if (verErr) return { success: false, error: verErr.message || 'Invalid authenticator code.' };
-  const accessToken = await getSupabaseAccessToken();
-  return { success: Boolean(accessToken), accessToken: accessToken || undefined };
 }

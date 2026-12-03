@@ -1,30 +1,20 @@
-export interface ReviewExtractedField {
-  fieldId: string;
-  fieldLabel: string;
-  proposedValue: unknown;
-  verifiedValue?: unknown;
-  correctionReason?: string;
-  confidence: number;
-  key?: string;
-  label?: string;
-  value?: string;
-  [key: string]: any;
-}
-
 export interface ReviewItemDetails {
   id: string;
-  documentId: string;
-  fileName: string;
+  documentId?: string;
+  fileName?: string;
   category?: string;
   status: string;
+  taxYear?: number;
   notes?: string;
-  extractedFields?: ReviewExtractedField[];
+  reviewedBy?: string;
+  reviewedAt?: string;
   [key: string]: any;
 }
 
 export interface ClientCaseRequestRecord {
   id: string;
-  clientId: string;
+  clientId?: string;
+  caseId?: string;
   title: string;
   description?: string;
   status: string;

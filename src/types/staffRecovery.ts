@@ -1,5 +1,6 @@
 export interface StaffRecoveryQuery {
-  status?: '' | 'pending_approval' | 'approved' | 'completed' | 'cancelled';
+  status?: string;
+  category?: string;
   search?: string;
   limit?: number;
   cursor?: string;

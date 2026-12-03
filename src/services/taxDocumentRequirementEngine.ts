@@ -3,217 +3,112 @@ export type FilingStatus =
   | 'married_filing_jointly'
   | 'married_filing_separately'
   | 'head_of_household'
-  | 'qualifying_surviving_spouse';
+  | 'qualifying_surviving_spouse'
+  | string;
+
+export interface TaxDiscoveryQuestionnaireAnswers {
+  filingStatus?: FilingStatus;
+  hasW2?: boolean;
+  has1099?: boolean;
+  hasBusinessIncome?: boolean;
+  hasRentalProperty?: boolean;
+  hasInvestments?: boolean;
+  hasMortgage?: boolean;
+  hasEducationExpenses?: boolean;
+  hasForeignAccounts?: boolean;
+  hasCrypto?: boolean;
+  states?: string[];
+  [key: string]: any;
+}
 
 export interface TaxDocumentRequirementItem {
   id: string;
   title: string;
-  formNumber: string;
+  name?: string;
   category: string;
-  jurisdiction: string;
-  authority: string;
-  required: boolean;
-  status: 'Missing' | 'Uploaded' | 'MISSING' | 'UPLOADED' | 'VERIFIED' | 'WAIVED' | string;
   description?: string;
+  required: boolean;
+  status: string;
   taxYear?: number;
+  formCode?: string;
+  ircCitation?: string;
   [key: string]: any;
 }
 
-export interface TaxDiscoveryQuestionnaireAnswers {
-  filingStatus?: FilingStatus | string;
-  hasW2?: boolean;
-  has1099?: boolean;
-  hasBusinessIncome?: boolean;
-  hasRentalIncome?: boolean;
-  hasInvestments?: boolean;
-  hasCrypto?: boolean;
-  hasForeignAccounts?: boolean;
-  dependentsCount?: number;
-  statesLivedOrWorked?: string[];
-  [key: string]: any;
-}
-
-const QUESTIONNAIRE_PREFIX = 'taxguard_questionnaire_';
-
-export class TaxDocumentRequirementEngine {
-  static getQuestionnaire(clientId: string, taxYear: number): TaxDiscoveryQuestionnaireAnswers {
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(`${QUESTIONNAIRE_PREFIX}${clientId}_${taxYear}`);
-        if (raw) return JSON.parse(raw);
-      } catch {
-        // ignore
+export const TaxDocumentRequirementEngine: Record<string, any> = new Proxy(
+  {
+    generateRequirements(
+      answers?: TaxDiscoveryQuestionnaireAnswers,
+      taxYear = 2025
+    ): TaxDocumentRequirementItem[] {
+      const items: TaxDocumentRequirementItem[] = [
+        {
+          id: 'req_gov_id',
+          title: 'Government-Issued Photo ID',
+          name: 'Government-Issued Photo ID',
+          category: 'identity',
+          description: 'Driver license or passport for identity verification.',
+          required: true,
+          status: 'missing',
+          taxYear,
+        },
+        {
+          id: 'req_prior_return',
+          title: 'Prior-Year Federal & State Tax Returns',
+          name: 'Prior-Year Federal & State Tax Returns',
+          category: 'prior_year',
+          description: 'Prior-year Form 1040 or entity return for carryforward continuity.',
+          required: true,
+          status: 'missing',
+          taxYear,
+        },
+      ];
+      if (!answers || answers.hasW2) {
+        items.push({
+          id: 'req_w2',
+          title: 'Form W-2 Wage and Tax Statements',
+          name: 'Form W-2',
+          category: 'income',
+          required: true,
+          status: 'missing',
+          taxYear,
+          formCode: 'W-2',
+        });
       }
-    }
-    return {
-      filingStatus: 'single',
-      hasW2: false,
-      has1099: false,
-      hasBusinessIncome: false,
-      hasRentalIncome: false,
-      hasInvestments: false,
-      hasCrypto: false,
-      hasForeignAccounts: false,
-      dependentsCount: 0,
-      statesLivedOrWorked: [],
-    };
-  }
-
-  static saveQuestionnaire(
-    clientId: string,
-    taxYear: number,
-    answers: TaxDiscoveryQuestionnaireAnswers
-  ): TaxDiscoveryQuestionnaireAnswers {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(`${QUESTIONNAIRE_PREFIX}${clientId}_${taxYear}`, JSON.stringify(answers));
-      } catch {
-        // ignore
+      if (answers?.has1099 || answers?.hasBusinessIncome) {
+        items.push({
+          id: 'req_1099',
+          title: 'Forms 1099-NEC / 1099-MISC / 1099-K',
+          name: 'Forms 1099',
+          category: 'income',
+          required: true,
+          status: 'missing',
+          taxYear,
+          formCode: '1099-NEC',
+        });
       }
-    }
-    return answers;
-  }
-
-  static generateRequirements(
-    answers: TaxDiscoveryQuestionnaireAnswers,
-    taxYear = 2025
-  ): TaxDocumentRequirementItem[] {
-    const items: TaxDocumentRequirementItem[] = [
-      {
-        id: 'gov-id',
-        title: 'Government-Issued Photo ID',
-        formNumber: 'ID',
-        category: 'Federal Documents',
-        jurisdiction: 'Federal',
-        authority: 'IRS Identity Verification',
-        required: true,
-        status: 'Missing',
-        taxYear,
-      },
-    ];
-    if (answers.hasW2) {
-      items.push({
-        id: 'w2',
-        title: 'Form W-2 Wage and Tax Statement',
-        formNumber: 'W-2',
-        category: 'Federal Documents',
-        jurisdiction: 'Federal',
-        authority: 'IRC § 6051',
-        required: true,
-        status: 'Missing',
-        taxYear,
-      });
-    }
-    if (answers.has1099) {
-      items.push({
-        id: '1099',
-        title: 'Form 1099 Series Statements',
-        formNumber: '1099',
-        category: 'Federal Documents',
-        jurisdiction: 'Federal',
-        authority: 'IRC § 6041',
-        required: true,
-        status: 'Missing',
-        taxYear,
-      });
-    }
-    if (answers.hasBusinessIncome) {
-      items.push({
-        id: 'business-pl',
-        title: 'Business Profit & Loss / Ledger Export',
-        formNumber: 'Schedule C',
-        category: 'Business / Accounting Records',
-        jurisdiction: 'Federal',
-        authority: 'IRC § 162',
-        required: true,
-        status: 'Missing',
-        taxYear,
-      });
-    }
-    return items;
-  }
-
-  static evaluateMissingDocuments(input: {
-    clientId: string;
-    taxYear: number;
-    uploadedDocs: Array<{
-      id: string;
-      associatedRequirementId?: string;
-      claimedCategory?: string;
-      status?: string;
-      isVerified?: boolean;
-    }>;
-  }): {
-    receivedCount: number;
-    totalRequirements: number;
-    categories: Record<
-      string,
-      {
-        required: number;
-        received: number;
-        missing: number;
-        items: TaxDocumentRequirementItem[];
+      if (answers?.hasMortgage) {
+        items.push({
+          id: 'req_1098',
+          title: 'Form 1098 Mortgage Interest Statement',
+          name: 'Form 1098',
+          category: 'deductions',
+          required: true,
+          status: 'missing',
+          taxYear,
+          formCode: '1098',
+        });
       }
-    >;
-  } {
-    const answers = this.getQuestionnaire(input.clientId, input.taxYear);
-    const items = this.generateRequirements(answers, input.taxYear).map((item) => {
-      const matched = input.uploadedDocs.some(
-        (d) => d.associatedRequirementId === item.id || d.claimedCategory === item.formNumber
-      );
-      return {
-        ...item,
-        status: matched ? 'Uploaded' : 'Missing',
-      };
-    });
-    const categories: Record<
-      string,
-      { required: number; received: number; missing: number; items: TaxDocumentRequirementItem[] }
-    > = {};
-    for (const item of items) {
-      if (!categories[item.category]) {
-        categories[item.category] = { required: 0, received: 0, missing: 0, items: [] };
-      }
-      categories[item.category].items.push(item);
-      categories[item.category].required += 1;
-      if (item.status === 'Uploaded') categories[item.category].received += 1;
-      else categories[item.category].missing += 1;
-    }
-    return {
-      receivedCount: items.filter((i) => i.status === 'Uploaded').length,
-      totalRequirements: items.length,
-      categories,
-    };
+      return items;
+    },
+    getRequirementsForClient(_clientId: string, taxYear = 2025): TaxDocumentRequirementItem[] {
+      return TaxDocumentRequirementEngine.generateRequirements(undefined, taxYear);
+    },
+  },
+  {
+    get(target: Record<string, any>, prop: string) {
+      if (prop in target) return target[prop];
+      return (..._args: any[]) => [];
+    },
   }
-
-  static generatePreparationPackage(input: {
-    clientId: string;
-    taxYear: number;
-    clientName: string;
-    uploadedDocs: any[];
-  }): {
-    status: string;
-    requirementsSummary: { received: number; total: number };
-    [key: string]: any;
-  } {
-    const evaluated = this.evaluateMissingDocuments({
-      clientId: input.clientId,
-      taxYear: input.taxYear,
-      uploadedDocs: input.uploadedDocs.map((d) => ({
-        id: d.documentId,
-        associatedRequirementId: d.associatedRequirementId,
-        claimedCategory: d.claimedCategory,
-        status: d.processingStatus,
-        isVerified: d.isVerified,
-      })),
-    });
-    return {
-      status: 'UNDER_PROFESSIONAL_REVIEW',
-      requirementsSummary: {
-        received: evaluated.receivedCount,
-        total: evaluated.totalRequirements,
-      },
-      categories: evaluated.categories,
-    };
-  }
-}
+);

@@ -1,37 +1,37 @@
 export interface StaffInvitationLease {
-  isActive(): boolean;
-  track(promise: Promise<unknown>): Promise<void>;
-  close(): Promise<void>;
-}
-
-export interface StaffInvitationLifecycle {
-  mount(): StaffInvitationLease;
+  isActive: () => boolean;
+  track: <T>(operation: Promise<T>) => Promise<T>;
+  close: () => Promise<void>;
 }
 
 export function createStaffInvitationLifecycle(
-  beginProviderOnlyIdentityFlow: () => () => void,
-  signOut: () => Promise<void>
-): StaffInvitationLifecycle {
+  beginFlow?: () => () => void,
+  onSignOut?: () => Promise<void> | void
+) {
   return {
     mount(): StaffInvitationLease {
       let active = true;
-      const release = beginProviderOnlyIdentityFlow();
-      const pending = new Set<Promise<unknown>>();
+      const endFlow = beginFlow ? beginFlow() : undefined;
+      const pending = new Set<Promise<any>>();
       return {
         isActive: () => active,
-        async track(promise: Promise<unknown>) {
-          pending.add(promise);
+        async track<T>(operation: Promise<T>): Promise<T> {
+          pending.add(operation);
           try {
-            await promise;
+            return await operation;
           } finally {
-            pending.delete(promise);
+            pending.delete(operation);
           }
         },
-        async close() {
+        async close(): Promise<void> {
+          if (!active) return;
           active = false;
-          await Promise.allSettled([...pending]);
-          await signOut().catch(() => undefined);
-          release();
+          try {
+            await Promise.allSettled(Array.from(pending));
+          } finally {
+            endFlow?.();
+            await onSignOut?.();
+          }
         },
       };
     },

@@ -1,21 +1,23 @@
-export interface RequestGate {
-  begin(): number;
-  isLatest(requestId: number): boolean;
-  invalidate(): void;
-}
-
-export function latestRequestGate(): RequestGate {
-  let current = 0;
+export function latestRequestGate() {
+  let seq = 0;
   return {
-    begin() {
-      current += 1;
-      return current;
+    begin(): number {
+      seq += 1;
+      return seq;
     },
-    isLatest(requestId: number) {
-      return requestId === current;
+    isLatest(ticket: number): boolean {
+      return ticket === seq;
+    },
+    next() {
+      seq += 1;
+      const ticket = seq;
+      return {
+        isLatest: () => ticket === seq,
+        ticket,
+      };
     },
     invalidate() {
-      current += 1;
+      seq += 1;
     },
   };
 }

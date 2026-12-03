@@ -1,40 +1,36 @@
 export type AccountingDocumentClassification =
   | 'BANK_STATEMENT'
   | 'CREDIT_CARD_STATEMENT'
-  | 'GENERAL_LEDGER'
-  | 'TRIAL_BALANCE'
-  | 'PROFIT_AND_LOSS'
-  | 'BALANCE_SHEET'
-  | 'PAYROLL_REGISTER'
   | 'INVOICE'
   | 'RECEIPT'
-  | 'EXPENSE_RECEIPT'
-  | 'FORM_W2'
-  | 'FORM_1099'
-  | 'TAX_DOCUMENT'
-  | 'NON_ACCOUNTING'
+  | 'PAYROLL_REPORT'
+  | 'GENERAL_LEDGER'
+  | 'PROFIT_AND_LOSS'
+  | 'BALANCE_SHEET'
   | 'OTHER_ACCOUNTING'
-  | 'W2'
-  | '1099'
-  | 'OTHER';
+  | string;
 
 export interface CanonicalAccountingExtractionEnvelope {
-  id: string;
-  documentId: string;
-  classification: AccountingDocumentClassification;
-  confidence: number;
-  fields: Record<string, unknown>;
-  extractedAt: string;
+  id?: string;
+  documentId?: string;
+  classification?: AccountingDocumentClassification;
+  vendorName?: string;
+  transactionDate?: string;
+  totalAmount?: number;
+  currency?: string;
+  lineItems?: Array<Record<string, any>>;
+  warnings?: string[];
+  confidence?: number;
   [key: string]: any;
 }
 
 export interface AccountingReviewQueueItem {
   id: string;
-  documentId: string;
-  fileName: string;
-  classification: AccountingDocumentClassification;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'NEEDS_REVIEW';
-  confidence?: number;
+  documentId?: string;
+  fileName?: string;
+  status: string;
+  classification?: AccountingDocumentClassification;
+  extraction?: CanonicalAccountingExtractionEnvelope;
   createdAt?: string;
   [key: string]: any;
 }

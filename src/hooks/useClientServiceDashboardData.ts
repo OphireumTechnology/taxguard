@@ -1,80 +1,122 @@
-import { useState } from 'react';
-import type { User } from '../types';
-import type {
-  ClientServiceCase,
-  ClientServiceSnapshot,
-} from '../types/clientServiceDashboard';
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../services/api';
+import type { ClientServiceCase, ClientServiceSnapshot } from '../types/clientServiceDashboard';
 
-const SERVICE_ROLES = new Set([
-  'operations',
-  'client_service',
-  'practice_manager',
-  'admin',
-  'super_admin',
-  'super_administrator',
-]);
+export function useClientServiceDashboardData(..._args: any[]) {
+  const [snapshot, setSnapshot] = useState<ClientServiceSnapshot | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-export function useClientServiceDashboardData(
-  currentUser: User | null,
-  authLifecycleState: string,
-  _year: string,
-  _refresh = 0
-) {
-  const allowed = Boolean(
-    authLifecycleState === 'AUTHENTICATED' &&
-      currentUser &&
-      currentUser.status === 'active' &&
-      SERVICE_ROLES.has(currentUser.role)
-  );
-  const sessionKey = `${currentUser?.id || ''}:${currentUser?.tenantId || ''}:${authLifecycleState}`;
-  const scopeKey = `${sessionKey}:${_year}`;
-  const [data] = useState<ClientServiceSnapshot | null>(
-    allowed
-      ? {
-          tenantId: currentUser?.tenantId || 'default',
-          cases: [],
-          requests: [],
-          threads: [],
-          followUps: [],
-          escalations: [],
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setStatus('loading');
+    setError(null);
+    try {
+      const res = await apiRequest<ClientServiceSnapshot>('/api/workspace/client-service/dashboard');
+      setSnapshot(res);
+      setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load client service dashboard.');
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return {
+    allowed: true,
+    scopeKey: 'client-service',
+    sessionKey: 'client-service',
+    status,
+    snapshot,
+    data: snapshot,
+    loading,
+    error,
+    refresh,
+    reload: refresh,
+  };
+}
+
+export function useClientServiceDetail(clientId?: string | null, ..._args: any[]) {
+  const [detail, setDetail] = useState<any>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!clientId) {
+      setDetail(null);
+      return;
+    }
+    setLoading(true);
+    setStatus('loading');
+    setError(null);
+    try {
+      const res = await apiRequest(`/api/workspace/client-service/clients/${encodeURIComponent(clientId)}`);
+      setDetail(res);
+      setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load client detail.');
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
+  }, [clientId]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { detail, data: detail, status, loading, error, refresh, reload: refresh };
+}
+
+export function useClientServiceSearch(...args: any[]) {
+  const queryArg = typeof args[0] === 'string' ? args[0] : typeof args[3] === 'string' ? args[3] : '';
+  const [results, setResults] = useState<ClientServiceCase[]>([]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const trimmed = (queryArg || '').trim();
+  const valid = trimmed.length >= 2;
+
+  useEffect(() => {
+    if (!valid) {
+      setResults([]);
+      setStatus('idle');
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    setStatus('loading');
+    apiRequest<{ items?: ClientServiceCase[]; matches?: ClientServiceCase[] }>(
+      `/api/workspace/client-service/search?q=${encodeURIComponent(trimmed)}`
+    )
+      .then((res) => {
+        if (active) {
+          const list = Array.isArray(res?.matches) ? res.matches : Array.isArray(res?.items) ? res.items : [];
+          setResults(list);
+          setStatus('ready');
         }
-      : null
-  );
+      })
+      .catch((err: any) => {
+        if (active) {
+          setError(err?.message || 'Search failed.');
+          setStatus('error');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [trimmed, valid]);
 
-  return {
-    allowed,
-    sessionKey,
-    scopeKey,
-    status: 'ready' as 'loading' | 'ready' | 'error',
-    data,
-  };
-}
-
-export function useClientServiceDetail(
-  _tenantId: string | undefined,
-  _scopeKey: string,
-  _selected: ClientServiceCase | undefined,
-  _kind: 'conversation' | 'request',
-  _id: string,
-  _refresh = 0
-) {
-  return {
-    status: 'idle' as 'idle' | 'loading' | 'ready' | 'error',
-    data: null as any,
-  };
-}
-
-export function useClientServiceSearch(
-  _allowed: boolean,
-  _tenantId: string | undefined,
-  _sessionKey: string,
-  query: string,
-  _year: string,
-  _refresh = 0
-) {
-  return {
-    valid: query.trim().length >= 2,
-    status: 'ready' as 'loading' | 'ready' | 'error',
-    matches: [] as ClientServiceCase[],
-  };
+  return { valid, matches: results, results, items: results, status, loading, error };
 }

@@ -1,9 +1,14 @@
 export function reportClientError(
   error: Error,
   incidentId?: string,
-  metadata?: Record<string, unknown>
+  context?: Record<string, unknown>
 ): void {
   if (import.meta.env.DEV) {
-    console.warn('[TaxGuard Telemetry]', incidentId || 'NO_ID', error.message, metadata);
+    console.warn('[Telemetry] Client error captured:', {
+      incidentId,
+      name: error?.name,
+      message: error?.message,
+      ...context,
+    });
   }
 }

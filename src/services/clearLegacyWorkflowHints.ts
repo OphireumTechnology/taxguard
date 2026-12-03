@@ -1,12 +1,17 @@
 export function clearLegacyWorkflowHints(): void {
   if (typeof window === 'undefined') return;
-  try {
-    const keys = ['taxguard_legacy_stage', 'ar_tax_stage_hint'];
-    for (const k of keys) {
-      localStorage.removeItem(k);
-      sessionStorage.removeItem(k);
+  const legacyKeys = [
+    'taxguard_legacy_stage',
+    'ar_tax_portal_active_tab',
+    'ar_tax_workspace_tab',
+    'taxguard_workflow_hint',
+  ];
+  for (const key of legacyKeys) {
+    try {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    } catch {
+      // ignore storage errors
     }
-  } catch {
-    // ignore
   }
 }

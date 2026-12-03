@@ -1,26 +1,29 @@
 import { apiRequest } from './api';
 
 export interface OnboardingFields {
-  taxpayerType?: string;
-  legalName?: string;
-  street?: string;
-  city?: string;
-  state?: string;
-  postalCode?: string;
-  repName?: string;
-  repTitle?: string;
-  tinType?: string;
-  tinLast4?: string;
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  entityType?: string;
+  filingStatus?: string;
+  stateOfResidence?: string;
+  taxYear?: number;
+  [key: string]: any;
+}
+
+export interface OnboardingRequirements {
+  profile: boolean;
+  tin: boolean;
+  address: boolean;
+  representative: boolean;
+  identityDocument: boolean;
+  consentAvailable: boolean;
 }
 
 export interface OnboardingView {
-  clientId: string;
-  status: 'DRAFT' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED';
-  revision: number;
-  taxpayerType?: string;
-  legalName?: string;
-  tinType?: string;
-  tinMasked?: string;
+  clientId?: string;
+  status: 'DRAFT' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'APPROVED' | string;
+  requirements: OnboardingRequirements;
   address: {
     street?: string;
     city?: string;
@@ -31,71 +34,58 @@ export interface OnboardingView {
     fullName?: string;
     title?: string;
   } | null;
-  requirements: {
-    profile: boolean;
-    tin: boolean;
-    address: boolean;
-    representative: boolean;
-    identityDocument: boolean;
-    consentAvailable: boolean;
-  };
-  consent?: {
-    version: string;
-    title?: string;
-    body?: string;
-    text?: string;
-  } | null;
-  consentVersion?: string | null;
-  consentSigner?: string | null;
-  consentAt?: string | null;
-  possibleDuplicates?: string[];
+  taxpayerType?: string;
+  legalName?: string;
+  tinType?: string;
   clientReason?: string | null;
+  fields?: OnboardingFields;
+  submittedAt?: string | null;
+  approvedAt?: string | null;
+  notes?: string | null;
+  [key: string]: any;
 }
 
 export interface OnboardingQueueItem {
+  id: string;
   clientId: string;
-  legalName?: string;
+  clientName?: string;
+  email?: string;
+  status: string;
   submittedAt?: string;
-  identityDocument: boolean;
-  possibleDuplicates: number;
+  [key: string]: any;
 }
 
-export function onboardingMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return 'The onboarding service could not confirm this request.';
+export function onboardingMessage(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  return 'Unable to complete onboarding request.';
 }
 
-export const onboardingApi = {
-  async mine(): Promise<OnboardingView> {
-    return apiRequest('/onboarding/mine');
+export const onboardingApi: Record<string, any> = new Proxy(
+  {
+    async getStatus(clientId?: string) {
+      const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
+      return apiRequest(`/api/onboarding/durable${qs}`);
+    },
+    async saveDraft(payload: OnboardingFields) {
+      return apiRequest('/api/onboarding/durable/draft', { method: 'POST', body: payload });
+    },
+    async submit(payload: OnboardingFields) {
+      return apiRequest('/api/onboarding/durable/submit', { method: 'POST', body: payload });
+    },
+    async listQueue() {
+      return apiRequest('/api/onboarding/durable/queue');
+    },
+    async decide(id: string, decision: string, notes?: string) {
+      return apiRequest(`/api/onboarding/durable/queue/${encodeURIComponent(id)}/decide`, {
+        method: 'POST',
+        body: { decision, notes },
+      });
+    },
   },
-  async save(revision: number, fields: OnboardingFields): Promise<OnboardingView> {
-    return apiRequest('/onboarding/mine', {
-      method: 'PUT',
-      body: JSON.stringify({ revision, fields }),
-    });
-  },
-  async submit(revision: number, consentVersion: string, signerName: string): Promise<OnboardingView> {
-    return apiRequest('/onboarding/mine/submit', {
-      method: 'POST',
-      body: JSON.stringify({ revision, consentVersion, signerName }),
-    });
-  },
-  async queue(): Promise<{ items: OnboardingQueueItem[] }> {
-    return apiRequest('/onboarding/queue');
-  },
-  async client(clientId: string): Promise<OnboardingView> {
-    return apiRequest(`/onboarding/clients/${encodeURIComponent(clientId)}`);
-  },
-  async decide(
-    clientId: string,
-    revision: number,
-    decision: 'approve' | 'request_changes',
-    payload: { clientReason?: string; internalNote?: string; duplicateOverride?: boolean }
-  ): Promise<OnboardingView> {
-    return apiRequest(`/onboarding/clients/${encodeURIComponent(clientId)}/${decision}`, {
-      method: 'POST',
-      body: JSON.stringify({ revision, ...payload }),
-    });
-  },
-};
+  {
+    get(target: Record<string, any>, prop: string) {
+      if (prop in target) return target[prop];
+      return async (..._args: any[]) => apiRequest(`/api/onboarding/durable/${prop}`);
+    },
+  }
+);

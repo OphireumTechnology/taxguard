@@ -1,158 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-  }
-
-  body {
-    font-family: var(--font-sans);
     background-color: #071D3A;
     color: #F8F7F3;
   }
-}
 
-.destria-tech-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(212, 168, 67, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(96, 165, 250, 0.08) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-@keyframes destriaDashFlow {
-  0% {
-    stroke-dashoffset: 160;
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    background-color: #071D3A;
+    color: #F8F7F3;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes destriaFloat {
-  0%, 100% {
-    transform: translateY(0px);
-    opacity: 0.65;
-  }
-  50% {
-    transform: translateY(-6px);
-    opacity: 1;
-  }
-}
-
-@keyframes destriaOrbit {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes destriaOrbitReverse {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes destriaPulseGlow {
-  0%, 100% {
-    opacity: 0.75;
-    filter: drop-shadow(0 0 4px rgba(229, 181, 82, 0.35));
-  }
-  50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 10px rgba(229, 181, 82, 0.75));
-  }
-}
-
-@keyframes destriaScanBeam {
-  0% {
-    transform: translateY(0%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.8;
-  }
-  85% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateY(220px);
-    opacity: 0;
-  }
-}
-
-@keyframes destriaFadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.destria-neural-stream,
-.destria-ecosystem-stream {
-  stroke-dasharray: 8 6;
-  animation: destriaDashFlow 14s linear infinite;
-}
-
-.destria-particle-float {
-  animation: destriaFloat 4.5s ease-in-out infinite;
-}
-
-.destria-orbit-slow {
-  transform-origin: center;
-  animation: destriaOrbit 36s linear infinite;
-}
-
-.destria-orbit-reverse {
-  transform-origin: center;
-  animation: destriaOrbitReverse 48s linear infinite;
-}
-
-.destria-checkpoint-glow {
-  animation: destriaPulseGlow 2.8s ease-in-out infinite;
-}
-
-.destria-card-scan-beam,
-.destria-scan-line {
-  animation: destriaScanBeam 4.2s ease-in-out infinite;
-}
-
-.destria-hero-enter {
-  animation: destriaFadeInUp 0.6s ease-out both;
 }
 
 .destria-brand-emblem {
-  filter: drop-shadow(0 2px 10px rgba(212, 168, 67, 0.18));
-}
-
-.destria-motion-paused *,
-.destria-motion-paused {
-  animation-play-state: paused !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .destria-neural-stream,
-  .destria-ecosystem-stream,
-  .destria-particle-float,
-  .destria-orbit-slow,
-  .destria-orbit-reverse,
-  .destria-checkpoint-glow,
-  .destria-card-scan-beam,
-  .destria-scan-line,
-  .destria-hero-enter {
-    animation: none !important;
-  }
+  border-radius: 9999px;
+  object-fit: contain;
 }

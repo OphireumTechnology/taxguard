@@ -2,27 +2,33 @@ export interface MeetingParticipant {
   id: string;
   name: string;
   role: string;
+  isHost?: boolean;
+  audioEnabled?: boolean;
+  videoEnabled?: boolean;
   joinedAt?: string;
-  isMuted?: boolean;
-  isCameraOff?: boolean;
   [key: string]: any;
 }
 
 export interface MeetingDocumentReview {
   id: string;
-  documentId: string;
-  fileName: string;
+  name: string;
+  fileName?: string;
+  url?: string;
+  mimeType?: string;
   pageCount?: number;
-  watermarkedUrl?: string;
+  watermarkText?: string;
   status?: string;
+  annotations?: Array<Record<string, any>>;
   [key: string]: any;
 }
 
 export interface MeetingChatMessage {
   id: string;
-  senderId: string;
+  senderId?: string;
   senderName: string;
-  content: string;
+  senderRole?: string;
+  message: string;
+  text?: string;
   timestamp: string;
   [key: string]: any;
 }
@@ -32,9 +38,12 @@ export interface ConsultationRoom {
   appointmentId?: string;
   clientId?: string;
   title?: string;
-  status: 'waiting' | 'active' | 'ended';
-  participants: MeetingParticipant[];
-  documents: MeetingDocumentReview[];
-  messages: MeetingChatMessage[];
+  status: string;
+  roomCode?: string;
+  participants?: MeetingParticipant[];
+  documents?: MeetingDocumentReview[];
+  messages?: MeetingChatMessage[];
+  scheduledStart?: string;
+  scheduledEnd?: string;
   [key: string]: any;
 }

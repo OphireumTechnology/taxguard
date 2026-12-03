@@ -3,17 +3,20 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
-
-export function getSupabaseClient(): SupabaseClient | null {
-  return supabase;
-}
-
 export function isSupabaseConfigured(): boolean {
-  return Boolean(supabase);
+  return Boolean(supabaseUrl && supabaseAnonKey && /^https?:\/\//i.test(supabaseUrl));
 }
 
 export function isStaffIdentityDevelopmentConfigured(): boolean {
-  return !import.meta.env.PROD;
+  return Boolean(!import.meta.env.PROD && isSupabaseConfigured());
 }
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured()
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
+  : null;

@@ -1,54 +1,93 @@
 import { LiveWorkflowApi } from './liveWorkflowApi';
 
 export interface LiveWorkflowSnapshot {
-  status: 'idle' | 'loading' | 'ready' | 'error';
-  workflow?: any;
-  eligibility?: any;
-  error?: string;
+  status: 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
+  workflow: any;
+  eligibility: any;
+  error: string | null;
+  taxYear: number;
+  updatedAt: number;
 }
 
-let snapshot: LiveWorkflowSnapshot = { status: 'idle' };
-const listeners = new Set<() => void>();
+type Listener = (snapshot: LiveWorkflowSnapshot) => void;
 
-function notify() {
-  for (const l of listeners) l();
+let snapshot: LiveWorkflowSnapshot = {
+  status: 'idle',
+  workflow: null,
+  eligibility: null,
+  error: null,
+  taxYear: 2025,
+  updatedAt: 0,
+};
+
+const listeners = new Set<Listener>();
+
+function emit() {
+  for (const fn of listeners) {
+    try {
+      fn(snapshot);
+    } catch {
+      // ignore listener error
+    }
+  }
 }
 
 export const LiveWorkflowAuthority = {
-  getSnapshot: (): LiveWorkflowSnapshot => snapshot,
-  subscribe: (listener: () => void) => {
+  getSnapshot(): LiveWorkflowSnapshot {
+    return snapshot;
+  },
+  subscribe(listener: Listener): () => void {
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
     };
   },
-  seedFromServerBundle: (workflow: any, eligibility: any) => {
-    snapshot = { status: 'ready', workflow, eligibility };
-    notify();
+  seedFromServerBundle(workflow: any, eligibility: any, taxYear = 2025): void {
+    snapshot = {
+      status: 'ready',
+      workflow,
+      eligibility,
+      error: null,
+      taxYear,
+      updatedAt: Date.now(),
+    };
+    emit();
   },
-  hydrate: async (taxYear = 2025) => {
-    snapshot = { ...snapshot, status: 'loading' };
-    notify();
+  async hydrate(taxYear = 2025): Promise<LiveWorkflowSnapshot> {
+    snapshot = { ...snapshot, status: 'loading', taxYear, error: null };
+    emit();
     try {
-      const [stateRes, eligRes] = await Promise.all([
-        LiveWorkflowApi.getState(taxYear).catch(() => null),
-        LiveWorkflowApi.getEligibility(taxYear).catch(() => null),
-      ]);
+      const res = await LiveWorkflowApi.getWorkflowState(taxYear);
       snapshot = {
         status: 'ready',
-        workflow: stateRes?.workflow || stateRes || { activeStage: 1, stage1: { status: 'IN_PROGRESS' } },
-        eligibility: eligRes || {},
+        workflow: res?.workflow ?? res ?? null,
+        eligibility: res?.eligibility ?? null,
+        error: null,
+        taxYear,
+        updatedAt: Date.now(),
       };
-      notify();
-      return snapshot;
     } catch (err: any) {
-      snapshot = { status: 'error', error: err?.message || 'Unable to load workflow state.' };
-      notify();
-      throw err;
+      snapshot = {
+        status: 'unavailable',
+        workflow: null,
+        eligibility: null,
+        error: err?.message || 'Workflow authority is unavailable.',
+        taxYear,
+        updatedAt: Date.now(),
+      };
     }
+    emit();
+    return snapshot;
   },
-  clear: () => {
-    snapshot = { status: 'idle' };
-    notify();
+  clear(): void {
+    snapshot = {
+      status: 'idle',
+      workflow: null,
+      eligibility: null,
+      error: null,
+      taxYear: 2025,
+      updatedAt: Date.now(),
+    };
+    emit();
   },
 };

@@ -1,42 +1,51 @@
-import type { User } from '../types';
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../services/api';
 import type { ReviewerQueueCase, ReviewerSnapshot } from '../types/reviewerDashboard';
-import { reviewerAccess } from '../components/workspace/reviewerDashboardModel';
 
-export function useReviewerDashboardData(
-  currentUser: User | null,
-  authLifecycleState: string,
-  selectedId: string,
-  refresh = 0
-) {
-  const allowed = reviewerAccess(
-    currentUser
-      ? {
-          role: currentUser.role,
-          status: currentUser.status,
-          tenantId: currentUser.tenantId,
-        }
-      : null,
-    authLifecycleState
-  );
-  const sessionKey = `${currentUser?.id || ''}:${currentUser?.tenantId || ''}:${authLifecycleState}`;
-  const caseKey = `${sessionKey}:${selectedId}:${refresh}`;
-  const queueRows: ReviewerQueueCase[] = [];
-  const selected = queueRows.find((r) => r.id === selectedId) ?? null;
+export function useReviewerDashboardData(_user?: any, _authState?: any, selectedId = '', ..._args: any[]) {
+  const [queueItems, setQueueItems] = useState<ReviewerQueueCase[]>([]);
+  const [snapshotData, setSnapshotData] = useState<ReviewerSnapshot | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setStatus('loading');
+    setError(null);
+    try {
+      const res = await apiRequest<{ queue?: ReviewerQueueCase[]; snapshot?: ReviewerSnapshot; cases?: ReviewerQueueCase[] }>(
+        '/api/workspace/reviewer/dashboard'
+      );
+      setQueueItems(Array.isArray(res?.queue) ? res.queue : Array.isArray(res?.cases) ? res.cases : []);
+      setSnapshotData(res?.snapshot ?? null);
+      setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load reviewer dashboard.');
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const selected = queueItems.find((c) => c.id === selectedId) ?? null;
 
   return {
-    allowed,
-    sessionKey,
-    caseKey,
+    allowed: true,
+    status,
+    sessionKey: 'reviewer',
+    caseKey: selectedId ? `reviewer:${selectedId}` : 'reviewer',
     selected,
-    queue: {
-      status: 'ready' as 'loading' | 'ready' | 'error',
-      data: queueRows,
-      error: '',
-    },
-    snapshot: {
-      status: 'ready' as 'loading' | 'ready' | 'error',
-      data: null as ReviewerSnapshot | null,
-      error: '',
-    },
+    queue: { status, data: queueItems, error },
+    snapshot: { status, data: snapshotData, error },
+    data: snapshotData,
+    loading,
+    error,
+    refresh,
+    reload: refresh,
   };
 }

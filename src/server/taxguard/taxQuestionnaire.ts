@@ -1,30 +1,40 @@
 export interface TaxQuestionnaireAnswers {
   filingStatus?: string;
-  hasWages?: boolean;
+  dependentsCount?: number;
+  hasW2?: boolean;
+  has1099?: boolean;
   hasSelfEmployment?: boolean;
+  hasBusinessEntity?: boolean;
+  hasRentalProperty?: boolean;
   hasInvestments?: boolean;
-  hasRealEstate?: boolean;
-  hasCrypto?: boolean;
+  hasMortgageInterest?: boolean;
+  hasCharitableDonations?: boolean;
+  hasEducationExpenses?: boolean;
+  hasHealthSavingsAccount?: boolean;
   hasForeignAccounts?: boolean;
-  hasDependents?: boolean;
+  hasCrypto?: boolean;
+  states?: string[];
+  notes?: string;
   [key: string]: any;
 }
 
 export interface GeneratedDocumentRequirement {
   id: string;
+  title: string;
   category: string;
-  label: string;
   required: boolean;
-  status: string;
+  reason?: string;
+  status?: string;
   [key: string]: any;
 }
 
 export interface StoredQuestionnaireRecord {
-  id: string;
-  clientId: string;
+  id?: string;
+  clientId?: string;
   taxYear: number;
   answers: TaxQuestionnaireAnswers;
-  requirements?: GeneratedDocumentRequirement[];
+  generatedRequirements?: GeneratedDocumentRequirement[];
+  completedAt?: string | null;
   updatedAt?: string;
   [key: string]: any;
 }

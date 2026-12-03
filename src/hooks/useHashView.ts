@@ -1,36 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export function useHashView<T extends string>(
-  paramName: string,
-  allowed: readonly T[],
-  fallback: T
+  first: any,
+  second?: any,
+  third?: any
 ): [T, (next: T) => void] {
-  const read = useCallback((): T => {
-    if (typeof window === 'undefined') return fallback;
-    const hash = window.location.hash || '';
-    const queryIndex = hash.indexOf('?');
-    const params = new URLSearchParams(
-      queryIndex >= 0 ? hash.slice(queryIndex + 1) : window.location.search
-    );
-    const val = params.get(paramName) as T | null;
-    if (val && allowed.includes(val)) return val;
-    return fallback;
-  }, [paramName, allowed, fallback]);
+  const allowedViews: readonly string[] | undefined = Array.isArray(second) ? second : undefined;
+  const defaultView: T = (third !== undefined ? third : Array.isArray(second) ? first : second ?? first) as T;
 
-  const [value, setValue] = useState<T>(read);
+  const readHash = useCallback((): T => {
+    if (typeof window === 'undefined') return defaultView;
+    const raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
+    if (!raw) return defaultView;
+    if (!allowedViews || allowedViews.includes(raw)) {
+      return raw as T;
+    }
+    return defaultView;
+  }, [defaultView, allowedViews]);
+
+  const [view, setViewState] = useState<T>(readHash);
 
   useEffect(() => {
-    const onHash = () => setValue(read());
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, [read]);
+    const onHashChange = () => setViewState(readHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [readHash]);
 
-  const update = useCallback(
-    (next: T) => {
-      setValue(next);
-    },
-    []
-  );
+  const setView = useCallback((next: T) => {
+    setViewState(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${next}`);
+      } catch {
+        // ignore history error
+      }
+    }
+  }, []);
 
-  return [value, update];
+  return [view, setView];
 }

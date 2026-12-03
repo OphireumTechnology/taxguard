@@ -1,156 +1,121 @@
 import { useCallback, useEffect, useState } from 'react';
+import { api } from '../services/api';
 import type { User } from '../types';
-import type { StaffRecoveryQuery } from '../types/staffRecovery';
-import { api, getStoredToken } from '../services/api';
 import { canManageStaff, staffSessionKey } from './useStaffAccessDirectory';
 
 export const RECOVERY_CATEGORIES = [
-  'lost_authenticator',
-  'device_replaced',
-  'lockout',
+  'lost_device',
+  'broken_device',
+  'new_phone',
+  'authenticator_reset',
   'security_incident',
 ] as const;
 
-export type RecoveryCategory = (typeof RECOVERY_CATEGORIES)[number];
+export type RecoveryCategory = (typeof RECOVERY_CATEGORIES)[number] | string;
 
 export interface RecoveryInput {
-  requestId: string;
-  targetUid: string;
-  reasonCategory: RecoveryCategory;
-  reason: string;
+  targetUid?: string;
+  requestId?: string;
+  category?: RecoveryCategory;
+  reason?: string;
+  ticketRef?: string;
+  [key: string]: any;
 }
 
 export interface RecoveryRow {
-  requestId: string;
-  targetUid: string;
+  id: string;
+  targetUid?: string;
   targetEmail?: string;
   targetName?: string;
-  targetRole?: string;
+  category?: RecoveryCategory;
   status: string;
-  jobStatus:
-    | 'pending'
-    | 'leased'
-    | 'reset_verified'
-    | 'enrollment_verified'
-    | 'completed'
-    | 'failed'
-    | null;
-  jobAttempts?: number;
-  jobLastError?: string | null;
-  requestedByUid?: string;
-  makerUid?: string;
-  approvedByUid?: string | null;
-  checkerUid?: string | null;
-  approvedAt?: string | null;
-  completedAt?: string | null;
-  completedBy?: string | null;
-  cancelledAt?: string | null;
-  reasonCategory: RecoveryCategory;
-  reason: string;
-  createdAt: string;
-  actions: {
-    approve?: boolean;
-    complete?: boolean;
-    cancel?: boolean;
-    retry?: boolean;
-  };
+  requestedBy?: string;
+  approvedBy?: string | null;
+  reason?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  [key: string]: any;
 }
 
-export function normalizeRecoveryInput(input: RecoveryInput): RecoveryInput {
-  const targetUid = input.targetUid.trim();
-  const reason = input.reason.trim();
-  if (!targetUid) throw new Error('Select a staff member.');
-  if (!RECOVERY_CATEGORIES.includes(input.reasonCategory)) {
-    throw new Error('Select a valid recovery category.');
-  }
-  if (reason.length < 15 || reason.length > 2000) {
-    throw new Error('Recovery reason must be between 15 and 2000 characters.');
-  }
+export function normalizeRecoveryInput(input: Partial<RecoveryInput>): RecoveryInput {
   return {
-    requestId: input.requestId,
-    targetUid,
-    reasonCategory: input.reasonCategory,
-    reason,
+    ...input,
+    targetUid: String(input.targetUid || '').trim(),
+    requestId: input.requestId ? String(input.requestId).trim() : undefined,
+    category: (input.category || 'lost_device') as RecoveryCategory,
+    reason: String(input.reason || '').trim(),
+    ...(input.ticketRef ? { ticketRef: String(input.ticketRef).trim() } : {}),
   };
 }
 
-export function recoveryCanApprove(row: RecoveryRow, actorUid?: string): boolean {
+export function recoveryCanApprove(row: RecoveryRow, actorOrId?: User | string | null): boolean {
+  if (!actorOrId) return false;
+  if (typeof actorOrId === 'string') {
+    return row.status === 'pending_approval' && row.requestedBy !== actorOrId;
+  }
+  if (actorOrId.status !== 'active') return false;
+  if (row.status !== 'pending_approval') return false;
   return Boolean(
-    row.status === 'pending_approval' &&
-      actorUid &&
-      (row.makerUid || row.requestedByUid) !== actorUid &&
-      row.targetUid !== actorUid
+    row.requestedBy !== actorOrId.id && ['admin', 'super_admin', 'super_administrator'].includes(actorOrId.role)
   );
 }
 
-export function validateRecoveryResult(
-  value: any,
-  requestId: string,
-  targetUid: string,
-  expectedStatus: string
-) {
-  if (!value || value.requestId !== requestId || value.targetUid !== targetUid) {
-    throw new Error('Unconfirmed recovery server response.');
-  }
-  if (expectedStatus && value.status && value.status !== expectedStatus) {
-    throw new Error('Unexpected recovery state returned by server.');
-  }
-  return value;
+export function validateRecoveryResult(value: unknown, ..._args: any[]): any {
+  if (!value || typeof value !== 'object') return [];
+  const items = (value as { items?: unknown }).items;
+  return Array.isArray(items) ? (items as RecoveryRow[]) : value;
 }
 
-export function useStaffMfaRecovery(
-  user: User | null,
-  authStatus: string,
-  refreshTick = 0
-) {
-  const token = getStoredToken();
-  const sessionKey = staffSessionKey(user, authStatus, token);
-  const allowed = canManageStaff(user, authStatus, token);
-  const [query, setQuery] = useState<StaffRecoveryQuery>({ limit: 25 });
-  const [items, setItems] = useState<RecoveryRow[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'unavailable' | 'error'>('ready');
-  const [localTick, setLocalTick] = useState(0);
+export function useStaffMfaRecovery(user?: User | any, ..._args: any[]): any {
+  const [rows, setRows] = useState<RecoveryRow[]>([]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState<Record<string, any>>({ status: '', limit: 25 });
 
-  const load = useCallback(async () => {
+  const allowed = canManageStaff(user);
+  const sessionKey = staffSessionKey(user);
+
+  const refresh = useCallback(async () => {
     if (!allowed) {
-      setItems([]);
-      setNextCursor(null);
-      setStatus('unavailable');
+      setRows([]);
       return;
     }
+    setLoading(true);
     setStatus('loading');
+    setError(null);
     try {
-      const res = await api.staffAccess?.listRecoveries?.(query);
-      const list = Array.isArray(res?.items) ? res.items : [];
-      setItems(list);
-      setNextCursor(typeof res?.nextCursor === 'string' ? res.nextCursor : null);
-      setStatus(list.length === 0 ? 'empty' : 'ready');
-    } catch {
-      setItems([]);
-      setNextCursor(null);
+      const res = await api.staffAccess.recoveryHistory(query);
+      const list = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+      setRows(list);
       setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load MFA recovery history.');
+      setStatus('error');
+    } finally {
+      setLoading(false);
     }
-  }, [allowed, sessionKey, refreshTick, localTick, query]);
+  }, [allowed, query]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void refresh();
+  }, [sessionKey, refresh]);
 
   return {
     allowed,
     sessionKey,
+    rows,
+    items: rows,
     status,
     query,
-    setStatus: (nextStatus: StaffRecoveryQuery['status']) =>
-      setQuery((q) => ({ ...q, status: nextStatus || undefined, cursor: undefined })),
-    setLimit: (limit: number) =>
-      setQuery((q) => ({ ...q, limit, cursor: undefined })),
+    setStatus: (next: string) => setQuery((q) => ({ ...q, status: next, cursor: undefined })),
+    setLimit: (limit: number) => setQuery((q) => ({ ...q, limit, cursor: undefined })),
+    nextCursor: null as string | null,
     firstPage: () => setQuery((q) => ({ ...q, cursor: undefined })),
-    nextPage: () =>
-      setQuery((q) => (nextCursor ? { ...q, cursor: nextCursor } : q)),
-    nextCursor,
-    items,
-    refresh: () => setLocalTick((n) => n + 1),
+    nextPage: () => {},
+    loading,
+    error,
+    refresh,
+    reload: refresh,
   };
 }

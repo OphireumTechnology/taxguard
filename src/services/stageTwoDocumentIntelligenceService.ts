@@ -1,78 +1,53 @@
-export type TaxDocumentCategory = string;
+export const CONTROLLED_TAX_CATEGORIES = [
+  'w2',
+  '1099_nec',
+  '1099_misc',
+  '1099_int',
+  '1099_div',
+  '1099_b',
+  '1099_r',
+  '1098_mortgage',
+  'k1_passthrough',
+  'business_ledger',
+  'bank_statement',
+  'receipts_expenses',
+  'prior_year_return',
+  'identity_verification',
+  'irs_notice',
+  'other',
+] as const;
 
-export const CONTROLLED_TAX_CATEGORIES: readonly TaxDocumentCategory[] = [
-  'W-2',
-  '1099-NEC',
-  '1099-MISC',
-  '1099-INT',
-  '1099-DIV',
-  '1099-B',
-  '1099-R',
-  'K-1',
-  '1098',
-  'Bank Statement',
-  'Profit & Loss',
-  'Balance Sheet',
-  'Government ID',
-  'Prior-Year Tax Return',
-  'Business Records',
-  'Tax Return & Supporting Schedule',
-  'Other',
-];
+export type TaxDocumentCategory = (typeof CONTROLLED_TAX_CATEGORIES)[number] | string;
+
+export type HumanReviewAction = 'approve' | 'reject' | 'reclassify' | 'request_replacement' | string;
 
 export interface ExtractedFieldProvenance {
-  fieldKey: string;
-  fieldLabel?: string;
-  label: string;
-  value: unknown;
-  extractedValue?: unknown;
+  field: string;
+  value: string | number | null;
   confidence: number;
-  isMaterialField?: boolean;
-  pageNumber?: number;
-  boundingBox?: number[];
-  verified?: boolean;
-  verifiedBy?: string;
+  page?: number;
+  sourceSnippet?: string;
   [key: string]: any;
 }
 
 export interface DocumentIntelligenceRecord {
+  id: string;
   documentId: string;
   category: TaxDocumentCategory;
-  aiDetectedCategory?: TaxDocumentCategory;
   confidence: number;
-  extractedFields: ExtractedFieldProvenance[];
-  processedAt: string;
+  fields: ExtractedFieldProvenance[];
+  warnings?: string[];
+  analyzedAt?: string;
   [key: string]: any;
 }
 
-export type HumanReviewAction =
-  | 'ACCEPT'
-  | 'CORRECT'
-  | 'RECLASSIFY'
-  | 'MARK_DUPLICATE'
-  | 'MARK_SUPERSEDED'
-  | 'REQUEST_REPLACEMENT'
-  | 'ESCALATE'
-  | 'REJECT'
-  | 'APPROVE';
-
 export interface HumanReviewQueueItem {
-  itemId: string;
+  id: string;
   documentId: string;
   fileName: string;
-  filename?: string;
-  category: TaxDocumentCategory;
-  aiDetectedCategory: TaxDocumentCategory;
-  reason: string;
-  reviewReasons: string[];
-  flaggedFields: Array<{
-    fieldKey: string;
-    fieldLabel?: string;
-    extractedValue?: unknown;
-    confidence: number;
-    isMaterialField?: boolean;
-  }>;
-  status: 'PENDING_REVIEW' | 'IN_REVIEW' | 'ESCALATED' | 'REVIEWED' | 'PENDING' | 'APPROVED' | 'REJECTED' | string;
-  createdAt: string;
+  suggestedCategory: TaxDocumentCategory;
+  confidence: number;
+  status: string;
+  intelligence?: DocumentIntelligenceRecord;
   [key: string]: any;
 }

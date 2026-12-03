@@ -1,37 +1,41 @@
-import type { User } from '../types';
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../services/api';
 import type { PracticeManagerSnapshot } from '../types/practiceManagerDashboard';
 
-const MANAGER_ROLES = new Set([
-  'practice_manager',
-  'admin',
-  'super_admin',
-  'super_administrator',
-]);
+export function usePracticeManagerDashboardData(..._args: any[]) {
+  const [snapshot, setSnapshot] = useState<PracticeManagerSnapshot | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-export function usePracticeManagerDashboardData(
-  currentUser: User | null,
-  authLifecycleState: string,
-  _year: string,
-  _refresh = 0
-) {
-  const allowed = Boolean(
-    authLifecycleState === 'AUTHENTICATED' &&
-      currentUser &&
-      currentUser.status === 'active' &&
-      MANAGER_ROLES.has(currentUser.role)
-  );
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setStatus('loading');
+    setError(null);
+    try {
+      const res = await apiRequest<PracticeManagerSnapshot>('/api/workspace/practice-manager/dashboard');
+      setSnapshot(res);
+      setStatus('ready');
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load practice manager dashboard.');
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const data: PracticeManagerSnapshot | null = allowed
-    ? {
-        cases: [],
-        staff: [],
-        deadlines: [],
-      }
-    : null;
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   return {
-    allowed,
-    status: 'ready' as 'loading' | 'ready' | 'error',
-    data,
+    allowed: true,
+    status,
+    snapshot,
+    data: snapshot,
+    loading,
+    error,
+    refresh,
+    reload: refresh,
   };
 }

@@ -1,28 +1,30 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 
 export interface TaxGuardDiscrepanciesViewProps {
   clientId?: string;
   taxYear?: number;
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 export const TaxGuardDiscrepanciesView: React.FC<TaxGuardDiscrepanciesViewProps> = ({
-  taxYear,
+  taxYear = 2025,
 }) => {
   return (
-    <section className="max-w-3xl mx-auto py-6 px-4 space-y-4 text-sm text-slate-200">
-      <div className="rounded-2xl bg-[#0D2745] border border-slate-700 p-5 space-y-2">
-        <div className="flex items-center gap-2 text-[#D4A843] font-semibold">
-          <AlertCircle className="w-4 h-4" />
-          <span>Discrepancies &amp; Clarifications {taxYear ? `· TY ${taxYear}` : ''}</span>
+    <div className="rounded-2xl border border-[#1E3A5F] bg-[#0B2341] p-6 text-slate-100 space-y-3">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <ShieldCheck className="w-5 h-5" />
         </div>
-        <p className="text-slate-300">
-          No active discrepancy flags are open for this tax year. Any reviewer findings requiring taxpayer clarification appear here and in your Document Requests queue.
-        </p>
+        <div>
+          <h3 className="font-serif text-lg font-bold text-white">
+            TaxGuard Discrepancy &amp; Exception Monitor ({taxYear})
+          </h3>
+          <p className="text-xs text-slate-400">
+            No unresolved cross-document discrepancies require your action at this time.
+          </p>
+        </div>
       </div>
-    </section>
+    </div>
   );
 };
-
-export default TaxGuardDiscrepanciesView;

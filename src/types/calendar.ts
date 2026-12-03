@@ -1,31 +1,24 @@
 export type AppointmentTypeCode =
-  | 'new_client_consultation'
-  | 'founder_consultation'
-  | 'individual_tax_consultation'
-  | 'business_tax_consultation'
-  | 'tax_planning_session'
-  | 'bookkeeping_consultation'
-  | 'payroll_consultation'
-  | 'irs_notice_consultation'
-  | 'accounting_software_setup'
-  | 'document_review'
-  | 'return_review'
-  | 'follow_up_meeting'
-  | 'internal_staff_meeting'
-  | 'virtual'
-  | 'phone'
-  | 'in_office'
-  | 'consultation'
-  | 'review';
+  | 'INITIAL_CONSULTATION'
+  | 'TAX_PLANNING'
+  | 'DOCUMENT_REVIEW'
+  | 'RETURN_REVIEW'
+  | 'BOOKKEEPING_REVIEW'
+  | 'IRS_NOTICE'
+  | 'GENERAL'
+  | string;
 
 export interface AvailableTimeSlot {
-  id: string;
+  id?: string;
   date: string;
   startTime: string;
   endTime: string;
-  label?: string;
-  available: boolean;
-  accountantId?: string;
+  startIso?: string;
+  endIso?: string;
+  timezone?: string;
+  advisorId?: string;
+  advisorName?: string;
+  available?: boolean;
   [key: string]: any;
 }
 
@@ -33,7 +26,7 @@ export interface CalendarConnection {
   id: string;
   provider: string;
   email?: string;
-  status: 'connected' | 'disconnected';
-  lastSyncedAt?: string;
+  status: string;
+  connectedAt?: string;
   [key: string]: any;
 }
