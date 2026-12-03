@@ -15,6 +15,7 @@
 
 import crypto from 'crypto';
 import { CANONICAL_AGENTS } from '../../ai/registry';
+import type { AgentId } from '../../ai/types';
 import { buildWorkforceMatrix, type WorkforceMatrixRow } from '../../ai/workforceMatrix';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAiSecurityEvent, recordAuditEvent } from '../db/database';
@@ -23,6 +24,7 @@ import {
   GOVERNANCE_READ_ROLES,
   type AuthenticatedActor,
 } from '../middleware/auth';
+import { dispatchSpecializedAgent } from './workforce/dispatcher';
 
 export class WorkforceError extends Error {
   readonly status: number;
@@ -135,134 +137,47 @@ function computeEvidenceFingerprint(input: {
     .digest('hex');
 }
 
-function buildDeterministicAdvisoryContent(
+function runSpecializedAgentHandler(
   row: WorkforceMatrixRow,
+  actor: AuthenticatedActor,
   scope: WorkforceScopeInput,
   workflowStage: number,
   payload: Record<string, unknown>
 ): {
+  status: string;
   summary: string;
   findings: Record<string, unknown>[];
   authorityCitations: string[];
   riskLevel: string;
 } {
-  const baseCitations: string[] = [];
-  const findings: Record<string, unknown>[] = [];
-  let riskLevel = 'MATERIAL';
+  const specialized = dispatchSpecializedAgent({
+    agentId: row.agentId as AgentId,
+    tenantId: scope.tenant_id,
+    clientId: scope.client_id,
+    taxCaseId: scope.tax_case_id,
+    taxYear: scope.tax_year,
+    workflowStage,
+    actorUid: actor.userId,
+    actorRole: actor.role,
+    payload: payload as Record<string, any>,
+  });
 
-  switch (row.batchId) {
-    case 'BATCH_1_FOUNDATION_COLLECTION': {
-      baseCitations.push('IRC §7216 (Consent & Disclosure Boundaries)', 'IRS Pub. 4557 (Safeguarding Taxpayer Data)');
-      const evidenceIds = Array.isArray(payload.evidence_source_ids) ? payload.evidence_source_ids : [];
-      findings.push({
-        check: `${row.agentId}_FOUNDATION_VERIFICATION`,
-        workflow_stage: workflowStage,
-        evidence_count: evidenceIds.length,
-        advisory_only: true,
-        human_review_required: true,
-        note: `Bounded intake/evidence evaluation completed for tax year ${scope.tax_year}.`,
-      });
-      return {
-        summary: `${row.agentId} (${row.overviewName}): Prepared advisory intake/collection checklist for case ${scope.tax_case_id} (TY ${scope.tax_year}, stage ${workflowStage}). Human reviewer verification required before advancing.`,
-        findings,
-        authorityCitations: baseCitations,
-        riskLevel,
-      };
-    }
+  const findings: Record<string, unknown>[] = specialized.findings.map((f) => ({
+    code: f.code,
+    severity: f.severity,
+    message: f.message,
+    ...(f.evidenceIds ? { evidenceIds: [...f.evidenceIds] } : {}),
+    ...(f.metrics ? { metrics: f.metrics } : {}),
+    structuredResult: specialized.structuredResult,
+  }));
 
-    case 'BATCH_2_ACCOUNTING': {
-      baseCitations.push('IRC §446 (Accounting Methods)', 'ASC 205 / Schedule M-1 Book-to-Tax Reconciliation');
-      const bookCents = Number(payload.book_income_cents ?? 0);
-      const bankCents = Number(payload.bank_ending_cents ?? 0);
-      const ledgerCents = Number(payload.ledger_ending_cents ?? 0);
-      const varianceCents = Number.isFinite(bankCents - ledgerCents) ? bankCents - ledgerCents : 0;
-      if (varianceCents !== 0) riskLevel = 'HIGH';
-      findings.push({
-        check: `${row.agentId}_ACCOUNTING_TIE_OUT`,
-        book_income_cents: Number.isFinite(bookCents) ? bookCents : 0,
-        reconciliation_variance_cents: varianceCents,
-        ledger_mutated: false,
-        note: 'Accountant review and posting authorization remain mandatory.',
-      });
-      return {
-        summary: `${row.agentId} (${row.overviewName}): Generated integer-cent accounting advisory (variance: ${varianceCents} cents) for case ${scope.tax_case_id}. No ledger entries were posted.`,
-        findings,
-        authorityCitations: baseCitations,
-        riskLevel,
-      };
-    }
-
-    case 'BATCH_3_TAX_PREPARATION': {
-      baseCitations.push('IRC §61 (Gross Income)', 'IRC §63 (Taxable Income)', 'Circular 230 §10.34 (Standards for Tax Returns)');
-      const grossIncomeCents = Number(payload.gross_income_cents ?? 0);
-      const totalTaxCents = Number(payload.computed_total_tax_cents ?? 0);
-      findings.push({
-        check: `${row.agentId}_TAX_PREP_DIAGNOSTIC`,
-        tax_year: scope.tax_year,
-        gross_income_cents: Number.isFinite(grossIncomeCents) ? grossIncomeCents : 0,
-        computed_total_tax_cents: Number.isFinite(totalTaxCents) ? totalTaxCents : 0,
-        return_written: false,
-        note: 'Deterministic advisory proposal only; licensed preparer/CPA/EA approval required.',
-      });
-      return {
-        summary: `${row.agentId} (${row.overviewName}): Prepared tax calculation/mapping diagnostic for TY ${scope.tax_year} case ${scope.tax_case_id}. Return remains unaltered pending human preparer review.`,
-        findings,
-        authorityCitations: baseCitations,
-        riskLevel: 'HIGH',
-      };
-    }
-
-    case 'BATCH_4_REVIEW_RELEASE': {
-      baseCitations.push('Circular 230 §10.22 (Diligence as to Accuracy)', 'IRS Form 8879 E-File Signature Authorization');
-      findings.push({
-        check: `${row.agentId}_REVIEW_RELEASE_GATE`,
-        workflow_stage: workflowStage,
-        autonomous_sign_or_file_permitted: false,
-        live_transmission_disabled: true,
-        note: 'All final approvals, signatures, and e-file authorizations require explicit human CPA/EA sign-off.',
-      });
-      return {
-        summary: `${row.agentId} (${row.overviewName}): Completed pre-release QC and review readiness checks for case ${scope.tax_case_id}. Signing and filing remain human-only gates.`,
-        findings,
-        authorityCitations: baseCitations,
-        riskLevel: 'HIGH',
-      };
-    }
-
-    case 'BATCH_5_PRACTICE_OPERATIONS': {
-      baseCitations.push('Destria Tax Services Practice Governance Policy', 'IRC §6072 (Statutory Filing Deadlines)');
-      findings.push({
-        check: `${row.agentId}_PRACTICE_OPS_PROPOSAL`,
-        workflow_stage: workflowStage,
-        outbound_sent: false,
-        payment_charged: false,
-        note: 'Operational draft prepared for staff confirmation; no external message or billing charge executed.',
-      });
-      return {
-        summary: `${row.agentId} (${row.overviewName}): Prepared practice operations proposal for case ${scope.tax_case_id} (stage ${workflowStage}). Staff confirmation required before external action.`,
-        findings,
-        authorityCitations: baseCitations,
-        riskLevel: 'LOW',
-      };
-    }
-
-    case 'BATCH_6_ADMIN_GOVERNANCE':
-    default: {
-      baseCitations.push('NIST AI RMF 1.0 (Govern & Measure)', 'TaxGuard AI Governance Control Plane Policy');
-      findings.push({
-        check: `${row.agentId}_GOVERNANCE_MONITOR`,
-        tenant_id: scope.tenant_id,
-        policy_mutated: false,
-        note: 'Read-only governance and security analysis completed for authorized administrator review.',
-      });
-      return {
-        summary: `${row.agentId} (${row.overviewName}): Completed tenant governance and compliance posture analysis for tenant ${scope.tenant_id}. Advisory only; no security policy was modified.`,
-        findings,
-        authorityCitations: baseCitations,
-        riskLevel: 'MATERIAL',
-      };
-    }
-  }
+  return {
+    status: specialized.status,
+    summary: specialized.summary,
+    findings,
+    authorityCitations: [...specialized.authorityCitations],
+    riskLevel: specialized.riskLevel,
+  };
 }
 
 function rowToAdvisory(row: Record<string, any>): ClientWorkforceAdvisory {
@@ -470,8 +385,8 @@ export async function executeWorkforceAgent(
     };
   }
 
-  // Deterministic bounded advisory generation
-  const content = buildDeterministicAdvisoryContent(matrixRow, scope, workflowStage, payload);
+  // Specialized deterministic per-agent execution (all 60 active agents across Batches 1–6)
+  const content = runSpecializedAgentHandler(matrixRow, actor, scope, workflowStage, payload);
   const permittedDecisions = parsePermittedDecisions(matrixRow.humanReviewerAndPermittedDecisions);
   const requiredReviewerRole = parseRequiredReviewerRole(matrixRow.humanReviewerAndPermittedDecisions);
   const evidenceFingerprint = computeEvidenceFingerprint({
@@ -492,9 +407,9 @@ export async function executeWorkforceAgent(
         authority_citations, evidence_fingerprint, requested_by
       ) VALUES (
         $1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, 'REVIEW_REQUIRED', $11,
-        $12, $13::jsonb, $14, $15::jsonb,
-        $16::jsonb, $17, $18
+        $7, $8, $9, $10, $11, $12,
+        $13, $14::jsonb, $15, $16::jsonb,
+        $17::jsonb, $18, $19
       )
       RETURNING *`,
       [
@@ -508,6 +423,7 @@ export async function executeWorkforceAgent(
         matrixRow.overviewName,
         matrixRow.batchId,
         workflowStage,
+        content.status,
         content.riskLevel,
         requiredReviewerRole,
         JSON.stringify(permittedDecisions),

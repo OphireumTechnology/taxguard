@@ -130,6 +130,24 @@ export const api = {
       if (res?.token) setStoredToken(res.token);
       return res;
     },
+    async mfaVerify(code: string): Promise<any> {
+      return apiRequest('/api/auth/mfa/verify', {
+        method: 'POST',
+        body: { code },
+      });
+    },
+    async requestPasswordRecovery(email: string): Promise<any> {
+      return apiRequest('/api/auth/password-recovery/request', {
+        method: 'POST',
+        body: { email },
+      });
+    },
+    async completePasswordRecovery(token: string, newPassword: string): Promise<any> {
+      return apiRequest('/api/auth/password-recovery/complete', {
+        method: 'POST',
+        body: { token, newPassword },
+      });
+    },
   },
   careers: {
     async getJobs(..._args: any[]): Promise<any> {

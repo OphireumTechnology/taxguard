@@ -44,7 +44,7 @@ describe('TaxGuard AI HTTP Contract, Auth, RBAC & Durable Consultations', () => 
     const addr = server.address();
     if (!addr || typeof addr === 'string') throw new Error('Failed to bind ephemeral port');
     baseUrl = `http://127.0.0.1:${addr.port}`;
-  });
+  }, 30000);
 
   afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));

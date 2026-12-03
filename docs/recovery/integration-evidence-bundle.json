@@ -1,0 +1,2058 @@
+{
+  "directive": "TAXGUARD AI MASTER RECOVERY 4.1",
+  "generatedAt": "2026-12-03T06:30:49.508Z",
+  "readinessClassification": {
+    "localAndAutomatedRegression": "VERIFIED_LOCALLY",
+    "hostedStagingAcceptance": "PENDING_OWNER_HOSTED_STAGING",
+    "productionCommissioning": "BLOCKED_PENDING_EXTERNAL_PROVIDERS_AND_OWNER_APPROVAL"
+  },
+  "sourceCheckpoint": {
+    "totalBytes": 109826702,
+    "manifestRootSha256": "60579dbbdf9f5d011435b00745cf96779e94a9a058a7aebd8071e82413ce4661",
+    "excludedPatterns": [
+      "^\\.env($|\\.(?!example$))",
+      "\\.(pem|key|p12|pfx|crt|jks|sqlite|sqlite3|db|db-wal|db-shm)$",
+      "^firebase-adminsdk.*\\.json$",
+      "service-account.*\\.json$"
+    ]
+  },
+  "apiRouteInventory": {
+    "totalRoutes": 152,
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/ai-governance/control-center/master-plan-image",
+        "sourceFile": "src/server/routes/aiGovernance.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/ai-governance/kill-switches",
+        "sourceFile": "src/server/routes/aiGovernance.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ai-governance/kill-switches",
+        "sourceFile": "src/server/routes/aiGovernance.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/ai-governance/control-center/:view",
+        "sourceFile": "src/server/routes/aiGovernance.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ai-workforce/agents/:id/execute",
+        "sourceFile": "src/server/routes/aiWorkforce.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/ai-workforce/cases/:caseId/advisories",
+        "sourceFile": "src/server/routes/aiWorkforce.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ai-workforce/advisories/:id/decisions",
+        "sourceFile": "src/server/routes/aiWorkforce.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/ai-workforce/a10/inspections",
+        "sourceFile": "src/server/routes/aiWorkforce.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/local-login-status",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/supabase-session",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/mfa/verify",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/password-recovery/request",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/password-recovery/complete",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "sourceFile": "src/server/routes/auth.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/cases",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/cases/:caseId",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/stages/advance",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/stages/return",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/reviewer/cases/:caseId/decision",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/archive",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/renew",
+        "sourceFile": "src/server/routes/casesWorkflow.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/cases/queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/advance",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/return",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/hold",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/cases/:caseId/restaff",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/onboarding/durable/mine",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/onboarding/durable/draft",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/onboarding/durable/queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/onboarding/durable/queue/:dossierId/decide",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/document-requests",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/document-requests/missing",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/document-requests/templates",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/document-requests/:requirementId/resolve",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/notifications",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/vault/review-queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/vault/upload-targets",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/vault/documents/:documentId",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/vault/documents/:documentId/download",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/bookkeeping/work-queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/bookkeeping/:clientId/accounts",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/bookkeeping/:clientId/periods",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/bookkeeping/:clientId/journal-entries",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/bookkeeping/:clientId/trial-balance",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/book-to-tax/categories",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/book-to-tax/:clientId",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-engine/review-queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-engine/qc-queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-engine/final-authorization-queue",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-engine/cases/:caseId/runs",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-engine/rule-sets",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/client/invoices",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/aging",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/catalog",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/invoices/:invoiceId/payments",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/communications/threads",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/communications/inbox",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/appointments/:appointmentId/cancel",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/jobs",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/jobs/:jobId/retry",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/jobs/:jobId/cancel",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/practice/clients",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/practice/my-work",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/practice/workload",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/practice/escalations",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/admin/users/:userId/status",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/security/negative-tests",
+        "sourceFile": "src/server/routes/frontendBridge.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/onboarding/state",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/onboarding/step",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/onboarding/submit",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/client/profile",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/client/profile/amendment",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/client/questionnaire",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/client/questionnaire",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/document-requirements",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/document-requirements",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/document-requirements/:requirementId",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/client/collection-requests",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/client/collection-requests/:id",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/stage2/w2-reconciliation",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/stage2/w2-reconciliation/:caseId",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/stage3/validate",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/stage3/validations/:caseId",
+        "sourceFile": "src/server/routes/onboardingAndCollection.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/billing/invoices",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/invoices",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/invoices/:invoiceId/issue",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/billing/invoices/:invoiceId/charge",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/communications",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/communications",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/appointments",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/appointments",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/appointments/:appointmentId",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/jobs",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/jobs/:jobId/process",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/practice/summary",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/practice/search",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/clients/:clientId/reassign",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/client/dashboard/:section?",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/careers/apply",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/careers/applicants",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/careers/applicants/:id",
+        "sourceFile": "src/server/routes/practiceOperations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/public/consultation-requests/consent",
+        "sourceFile": "src/server/routes/publicConsultations.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/public/consultation-requests",
+        "sourceFile": "src/server/routes/publicConsultations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/consultation-requests",
+        "sourceFile": "src/server/routes/publicConsultations.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/staff/invitations",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/invitations",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/invitations/:id/revoke",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/staff-access/invitations/accept",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/members/:uid/approve",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/members/:uid/status",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/admin/users/:uid/status",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/staff/sessions",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/staff/sessions/:sessionId",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/staff/sessions/revoke-others",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/members/:uid/revoke-sessions",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/staff/security-events",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/staff/mfa-recovery",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/mfa-recovery",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/mfa-recovery/:id/approve",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/mfa-recovery/:id/complete",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/mfa-recovery/:id/cancel",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/staff/mfa-recovery/:id/retry",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/super-admin/session",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/super-admin/dashboard-view",
+        "sourceFile": "src/server/routes/staffAccess.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/vault/documents",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/vault/documents",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/vault/documents/:documentId/review",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/vault/documents/:documentId/signed-url",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/ledger/accounts",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ledger/accounts",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ledger/periods",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ledger/periods/:periodId/close",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ledger/entries",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/ledger/entries/:entryId/post",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/ledger/trial-balance",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/book-to-tax",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/book-to-tax",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/book-to-tax/:itemId/approve",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tax-engine/calculate",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-engine/cases/:caseId/calculations",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tax-engine/calculations/:calcId/final-authorize",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "POST",
+        "path": "/api/tax-engine/calculations/:calcId/transmit-efile",
+        "sourceFile": "src/server/routes/vaultAndLedger.routes.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "sourceFile": "src/server/app.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/audit-logs",
+        "sourceFile": "src/server/app.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/provider-readiness",
+        "sourceFile": "src/server/app.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/careers/jobs",
+        "sourceFile": "src/server/app.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/careers/jobs/:id",
+        "sourceFile": "src/server/app.ts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/tax-forms",
+        "sourceFile": "src/server/app.ts"
+      }
+    ]
+  },
+  "serviceToRouteMapping": {
+    "totalServiceModules": 34,
+    "proxyPlaceholderCount": 0,
+    "modules": [
+      {
+        "serviceModule": "src/services/aiWorkforceService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/ai-workforce/a10/inspections:param",
+          "/api/ai-workforce/a10/jobs/:param/process",
+          "/api/ai-workforce/advisories/:param/decisions",
+          "/api/ai-workforce/agents/:param/execute",
+          "/api/ai-workforce/agents/A10/execute",
+          "/api/ai-workforce/cases/:param/advisories",
+          "/api/ai-workforce/cases/:param/advisories:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/api.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/admin/audit-logs:param",
+          "/api/admin/clients/:param/reassign",
+          "/api/admin/plans/:param/price",
+          "/api/admin/staff/invitations",
+          "/api/admin/staff/invitations/:param/revoke",
+          "/api/admin/staff/members/:param/approve",
+          "/api/admin/staff/members/:param/revoke-sessions",
+          "/api/admin/staff/members/:param/status",
+          "/api/admin/staff/mfa-recovery",
+          "/api/admin/staff/mfa-recovery/:param/approve",
+          "/api/admin/staff/mfa-recovery/:param/cancel",
+          "/api/admin/staff/mfa-recovery/:param/complete",
+          "/api/admin/staff/mfa-recovery/:param/retry",
+          "/api/admin/staff/mfa-recovery:param",
+          "/api/admin/super-admin/dashboard-view",
+          "/api/admin/super-admin/session",
+          "/api/admin/users/:param/status",
+          "/api/ai-governance/control-center/:param:param",
+          "/api/ai-governance/control-center/master-plan-image",
+          "/api/ai-governance/kill-switches",
+          "/api/auth/",
+          "/api/auth/login",
+          "/api/auth/logout",
+          "/api/auth/me",
+          "/api/auth/mfa/verify",
+          "/api/auth/password-recovery/complete",
+          "/api/auth/password-recovery/request",
+          "/api/auth/supabase-session",
+          "/api/careers/applicants",
+          "/api/careers/applicants/:param",
+          "/api/careers/apply",
+          "/api/careers/jobs",
+          "/api/careers/jobs/:param",
+          "/api/client/collection-requests",
+          "/api/client/collection-requests/:param",
+          "/api/client/collection-requests/:param/respond",
+          "/api/client/dashboard/:param:param",
+          "/api/client/dashboard:param",
+          "/api/client/profile",
+          "/api/client/profile/amendment",
+          "/api/client/questionnaire",
+          "/api/health",
+          "/api/onboarding/state",
+          "/api/onboarding/step",
+          "/api/onboarding/submit",
+          "/api/reviewer/cases/:param/decision",
+          "/api/security/negative-tests",
+          "/api/staff/security-events:param",
+          "/api/staff/sessions",
+          "/api/staff/sessions/:param",
+          "/api/staff/sessions/revoke-others",
+          "/api/tax-forms"
+        ]
+      },
+      {
+        "serviceModule": "src/services/appointmentsService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/appointments",
+          "/api/appointments/:param",
+          "/api/appointments/:param/:param",
+          "/api/appointments/:param/cancel",
+          "/api/appointments/:param/reschedule",
+          "/api/appointments/:param/room",
+          "/api/appointments/:param/schedule",
+          "/api/appointments/:param:param",
+          "/api/appointments:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/billingApiService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/billing/aging",
+          "/api/billing/catalog",
+          "/api/billing/client/invoices:param",
+          "/api/billing/credits/:param/decide",
+          "/api/billing/invoices",
+          "/api/billing/invoices/:param/credits",
+          "/api/billing/invoices/:param/lines",
+          "/api/billing/invoices/:param/pay-sandbox",
+          "/api/billing/invoices/:param/payments",
+          "/api/billing/invoices/:param/refunds",
+          "/api/billing/invoices/:param/transition",
+          "/api/billing/invoices:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/bookToTaxService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/book-to-tax/:param/sets",
+          "/api/book-to-tax/:param:param",
+          "/api/book-to-tax/adjustments/:param/review",
+          "/api/book-to-tax/categories",
+          "/api/book-to-tax/sets/:param/adjustments",
+          "/api/book-to-tax/sets/:param/mappings",
+          "/api/book-to-tax/sets/:param/review",
+          "/api/book-to-tax/sets/:param/workpaper",
+          "/api/book-to-tax/workpapers/:param/review"
+        ]
+      },
+      {
+        "serviceModule": "src/services/bookkeepingService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/bookkeeping/:param/accounts",
+          "/api/bookkeeping/:param/financial-statements:param",
+          "/api/bookkeeping/:param/general-ledger:param",
+          "/api/bookkeeping/:param/journal-entries",
+          "/api/bookkeeping/:param/journal-entries/:param/approve",
+          "/api/bookkeeping/:param/journal-entries/:param/correction",
+          "/api/bookkeeping/:param/journal-entries/:param/reject",
+          "/api/bookkeeping/:param/journal-entries/:param/reverse",
+          "/api/bookkeeping/:param/journal-entries/search:param",
+          "/api/bookkeeping/:param/journal-entries:param",
+          "/api/bookkeeping/:param/ledger-history:param",
+          "/api/bookkeeping/:param/periods",
+          "/api/bookkeeping/:param/periods/:param/close",
+          "/api/bookkeeping/:param/periods/:param/reopen",
+          "/api/bookkeeping/:param/periods/open",
+          "/api/bookkeeping/:param/reconciliations",
+          "/api/bookkeeping/:param/reconciliations/:param/finalize",
+          "/api/bookkeeping/:param/reports:param",
+          "/api/bookkeeping/:param/sync",
+          "/api/bookkeeping/:param/transactions/:param/categorize",
+          "/api/bookkeeping/:param/transactions:param",
+          "/api/bookkeeping/:param/trial-balance:param",
+          "/api/bookkeeping/work-queue:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/caseService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/cases/:param",
+          "/api/cases/:param/advance",
+          "/api/cases/:param/hold",
+          "/api/cases/:param/restaff",
+          "/api/cases/:param/return",
+          "/api/cases/queue:param",
+          "/api/cases:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/clearLegacyWorkflowHints.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/clientPortalContracts.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/portal/case-stages:param",
+          "/api/portal/clients/:param/case-stages:param",
+          "/api/portal/clients/:param/consultations",
+          "/api/portal/clients/:param/engagements",
+          "/api/portal/clients/:param/signature-packages",
+          "/api/portal/consultations",
+          "/api/portal/engagements",
+          "/api/portal/signature-packages"
+        ]
+      },
+      {
+        "serviceModule": "src/services/collectionClient.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/collection/waiver-claims"
+        ]
+      },
+      {
+        "serviceModule": "src/services/communicationsService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/communications/inbox:param",
+          "/api/communications/threads",
+          "/api/communications/threads/:param",
+          "/api/communications/threads/:param/messages",
+          "/api/communications/threads/:param/read",
+          "/api/communications/threads/:param/status",
+          "/api/communications/threads:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/documentRequestService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/document-requests",
+          "/api/document-requests/:param/link",
+          "/api/document-requests/:param/remind",
+          "/api/document-requests/:param/resolve",
+          "/api/document-requests/missing:param",
+          "/api/document-requests/templates",
+          "/api/document-requests/templates/:param/apply",
+          "/api/document-requests:param",
+          "/api/notifications/:param/read",
+          "/api/notifications/hidden-count",
+          "/api/notifications/preferences",
+          "/api/notifications:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/jobService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/admin/jobs/:param/cancel",
+          "/api/admin/jobs/:param/retry",
+          "/api/admin/jobs:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/liveWorkflowApi.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/workflow/provision",
+          "/api/workflow/stage/:param/advance",
+          "/api/workflow/stage1",
+          "/api/workflow/stage1/complete"
+        ]
+      },
+      {
+        "serviceModule": "src/services/liveWorkflowAuthority.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/liveWorkflowRouteGuard.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/onboardingApi.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/onboarding/durable/draft",
+          "/api/onboarding/durable/mine",
+          "/api/onboarding/durable/queue",
+          "/api/onboarding/durable/queue/:param/decide",
+          "/api/onboarding/durable/submit",
+          "/api/onboarding/durable:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/practiceService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/practice/clients/:param",
+          "/api/practice/clients/:param/assign",
+          "/api/practice/clients/:param/deadlines",
+          "/api/practice/clients/:param/engagements",
+          "/api/practice/clients/:param/notes",
+          "/api/practice/clients/:param/status",
+          "/api/practice/clients/:param/tax-years",
+          "/api/practice/clients:param",
+          "/api/practice/deadlines/:param/resolve",
+          "/api/practice/engagements/:param/status",
+          "/api/practice/escalations",
+          "/api/practice/my-work",
+          "/api/practice/notifications",
+          "/api/practice/notifications/:param/read",
+          "/api/practice/summary",
+          "/api/practice/tasks",
+          "/api/practice/tasks/:param/reassign",
+          "/api/practice/tasks/:param/status",
+          "/api/practice/workload"
+        ]
+      },
+      {
+        "serviceModule": "src/services/providerIdentityBoundary.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/staffInvitationApi.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/staff/invitations/accept"
+        ]
+      },
+      {
+        "serviceModule": "src/services/staffInvitationLifecycle.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/staffOnboardingApi.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/staff/onboarding/status",
+          "/api/staff/onboarding/submit"
+        ]
+      },
+      {
+        "serviceModule": "src/services/staffRecoveryEnrollmentApi.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/staff/mfa-recovery/enrollment/begin",
+          "/api/staff/mfa-recovery/enrollment/cancel",
+          "/api/staff/mfa-recovery/enrollment/verify",
+          "/api/staff/mfa-recovery/enrollment:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/stageOneOnboardingService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageThreeValidationService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageTwoCollectionOperationsService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageTwoCollectionService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageTwoDocumentIntelligenceService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageTwoIntakeSecurityService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageTwoOrchestratorService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/stageTwoReconciliationService.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/taxDocumentRequirementEngine.ts",
+        "usesApiRequest": false,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": []
+      },
+      {
+        "serviceModule": "src/services/taxEngineService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/tax-engine/cases/:param/conclusion-readiness",
+          "/api/tax-engine/cases/:param/conclusions",
+          "/api/tax-engine/cases/:param/diagnostics",
+          "/api/tax-engine/cases/:param/diagnostics/run",
+          "/api/tax-engine/cases/:param/form-mappings",
+          "/api/tax-engine/cases/:param/research",
+          "/api/tax-engine/cases/:param/returns",
+          "/api/tax-engine/cases/:param/risk",
+          "/api/tax-engine/cases/:param/runs",
+          "/api/tax-engine/conclusions/:param/review",
+          "/api/tax-engine/conclusions/:param/revise",
+          "/api/tax-engine/conclusions/:param/submit",
+          "/api/tax-engine/conclusions/:param/trace",
+          "/api/tax-engine/diagnostics/:param/acknowledge",
+          "/api/tax-engine/final-authorization-queue",
+          "/api/tax-engine/form-mappings/:param",
+          "/api/tax-engine/form-rules:param",
+          "/api/tax-engine/qc-queue",
+          "/api/tax-engine/research/:param/cite",
+          "/api/tax-engine/research/:param/review",
+          "/api/tax-engine/research/:param/submit",
+          "/api/tax-engine/return-templates:param",
+          "/api/tax-engine/returns/:param",
+          "/api/tax-engine/returns/:param/assign-final-authorizer",
+          "/api/tax-engine/returns/:param/assign-qc",
+          "/api/tax-engine/returns/:param/comparison:param",
+          "/api/tax-engine/returns/:param/final-authorization",
+          "/api/tax-engine/returns/:param/qc",
+          "/api/tax-engine/returns/:param/readiness",
+          "/api/tax-engine/returns/:param/risk",
+          "/api/tax-engine/returns/:param/signature-package",
+          "/api/tax-engine/returns/:param/signature-package/release",
+          "/api/tax-engine/returns/:param/signature-package/withdraw",
+          "/api/tax-engine/returns/:param/transition",
+          "/api/tax-engine/returns/:param/verify",
+          "/api/tax-engine/review-queue",
+          "/api/tax-engine/rule-sets",
+          "/api/tax-engine/rule-sets/:param",
+          "/api/tax-engine/rule-sets/:param/coverage",
+          "/api/tax-engine/rule-sets/:param/tests",
+          "/api/tax-engine/rule-sets/:param/tests/:param",
+          "/api/tax-engine/rule-sets/:param/tests/run",
+          "/api/tax-engine/rule-sets/:param/transition",
+          "/api/tax-engine/runs/:param/lineage",
+          "/api/tax-engine/runs/:param/review",
+          "/api/tax-engine/sources",
+          "/api/tax-engine/sources/:param/verify",
+          "/api/tax-engine/sources:param"
+        ]
+      },
+      {
+        "serviceModule": "src/services/vaultService.ts",
+        "usesApiRequest": true,
+        "usesProxyPlaceholder": false,
+        "apiEndpointsReferenced": [
+          "/api/vault/documents",
+          "/api/vault/documents/:param",
+          "/api/vault/documents/:param/download",
+          "/api/vault/documents/:param/review",
+          "/api/vault/documents/:param/verify-field",
+          "/api/vault/documents:param",
+          "/api/vault/review-queue:param",
+          "/api/vault/upload-targets:param"
+        ]
+      }
+    ]
+  },
+  "databaseSchemaInventory": {
+    "tableCount": 38,
+    "tables": [
+      "taxguard_schema_migrations",
+      "taxguard_users",
+      "taxguard_sessions",
+      "taxguard_staff_invitations",
+      "taxguard_mfa_recovery_requests",
+      "taxguard_password_recovery_requests",
+      "taxguard_clients",
+      "taxguard_onboarding_dossiers",
+      "taxguard_profile_amendments",
+      "taxguard_questionnaires",
+      "taxguard_cases",
+      "taxguard_case_assignments",
+      "taxguard_case_stage_events",
+      "taxguard_document_requirements",
+      "taxguard_documents",
+      "taxguard_w2_reconciliations",
+      "taxguard_stage3_validations",
+      "taxguard_ledger_accounts",
+      "taxguard_ledger_periods",
+      "taxguard_ledger_entries",
+      "taxguard_ledger_lines",
+      "taxguard_book_to_tax_items",
+      "taxguard_tax_calculations",
+      "taxguard_reviewer_decisions",
+      "taxguard_billing_invoices",
+      "taxguard_communications",
+      "taxguard_appointments",
+      "taxguard_jobs",
+      "taxguard_archive_packages",
+      "taxguard_renewals",
+      "taxguard_careers_applicants",
+      "taxguard_consultation_requests",
+      "taxguard_ai_kill_switches",
+      "taxguard_ai_workforce_advisories",
+      "taxguard_ai_workforce_decisions",
+      "taxguard_ai_governance_decisions",
+      "taxguard_ai_security_events",
+      "taxguard_audit_events"
+    ],
+    "rlsEnabledCount": 12,
+    "rlsTables": [
+      "taxguard_users",
+      "taxguard_sessions",
+      "taxguard_clients",
+      "taxguard_cases",
+      "taxguard_case_stage_events",
+      "taxguard_documents",
+      "taxguard_ledger_entries",
+      "taxguard_tax_calculations",
+      "taxguard_billing_invoices",
+      "taxguard_ai_workforce_advisories",
+      "taxguard_ai_security_events",
+      "taxguard_audit_events"
+    ],
+    "immutableTriggers": [
+      {
+        "trigger": "trg_taxguard_audit_events_immutable",
+        "table": "taxguard_audit_events"
+      },
+      {
+        "trigger": "trg_taxguard_case_stage_events_immutable",
+        "table": "taxguard_case_stage_events"
+      }
+    ]
+  },
+  "migrationInventorySummary": {
+    "canonicalMigrationCount": 0,
+    "rollbackFileCount": 0,
+    "appliedToProduction": false
+  },
+  "aiWorkforceMatrix": {
+    "totalCanonicalAgents": 61,
+    "activeSpecializedAgents": 60,
+    "reservedFailClosedAgents": [
+      "A39"
+    ],
+    "agents": [
+      {
+        "agentId": "A00",
+        "handlerName": "runA00SupervisorOrchestrator",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A00/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A01",
+        "handlerName": "runA01ClientOnboarding",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A01/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A02",
+        "handlerName": "runA02IdentityVerification",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A02/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A03",
+        "handlerName": "runA03Engagement",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A03/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A04",
+        "handlerName": "runA04TaxOrganizer",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A04/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A05",
+        "handlerName": "runA05DocumentIntake",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A05/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A06",
+        "handlerName": "runA06DocumentClassification",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A06/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A07",
+        "handlerName": "runA07OcrExtraction",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A07/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A08",
+        "handlerName": "runA08DocumentValidation",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A08/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A09",
+        "handlerName": "runA09MissingDocument",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A09/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A10",
+        "handlerName": "runA10DuplicateDetection",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A10/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A11",
+        "handlerName": "runA11EvidenceChain",
+        "implementationFile": "src/server/ai/workforce/batches/batch1FoundationCollection.ts",
+        "executionRoute": "/api/ai-workforce/agents/A11/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A12",
+        "handlerName": "runA12Bookkeeping",
+        "implementationFile": "src/server/ai/workforce/batches/batch2Accounting.ts",
+        "executionRoute": "/api/ai-workforce/agents/A12/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A13",
+        "handlerName": "runA13Reconciliation",
+        "implementationFile": "src/server/ai/workforce/batches/batch2Accounting.ts",
+        "executionRoute": "/api/ai-workforce/agents/A13/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A14",
+        "handlerName": "runA14JournalEntry",
+        "implementationFile": "src/server/ai/workforce/batches/batch2Accounting.ts",
+        "executionRoute": "/api/ai-workforce/agents/A14/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A15",
+        "handlerName": "runA15FinancialStatement",
+        "implementationFile": "src/server/ai/workforce/batches/batch2Accounting.ts",
+        "executionRoute": "/api/ai-workforce/agents/A15/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A16",
+        "handlerName": "runA16BookToTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch2Accounting.ts",
+        "executionRoute": "/api/ai-workforce/agents/A16/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A17",
+        "handlerName": "runA17TaxResearch",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A17/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A18",
+        "handlerName": "runA18FederalTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A18/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A19",
+        "handlerName": "runA19StateTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A19/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A20",
+        "handlerName": "runA20EntityTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A20/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A21",
+        "handlerName": "runA21IndividualTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A21/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A22",
+        "handlerName": "runA22Deduction",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A22/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A23",
+        "handlerName": "runA23Credit",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A23/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A24",
+        "handlerName": "runA24Depreciation",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A24/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A25",
+        "handlerName": "runA25PayrollTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A25/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A26",
+        "handlerName": "runA26EstimatedTax",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A26/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A27",
+        "handlerName": "runA27TaxPlanning",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A27/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A28",
+        "handlerName": "runA28CalculationVerification",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A28/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A29",
+        "handlerName": "runA29ReturnPreparation",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A29/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A30",
+        "handlerName": "runA30FormMapping",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A30/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A31",
+        "handlerName": "runA31ReturnDiagnostics",
+        "implementationFile": "src/server/ai/workforce/batches/batch3TaxPreparation.ts",
+        "executionRoute": "/api/ai-workforce/agents/A31/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A32",
+        "handlerName": "runA32Exception",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A32/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A33",
+        "handlerName": "runA33RiskMateriality",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A33/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A34",
+        "handlerName": "runA34ReviewerSupport",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A34/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A35",
+        "handlerName": "runA35QualityControl",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A35/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A36",
+        "handlerName": "runA36SignatureReadiness",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A36/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A37",
+        "handlerName": "runA37FilingReadiness",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A37/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A38",
+        "handlerName": "runA38FilingManifest",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A38/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A39",
+        "handlerName": "runA39GovernmentResponseReserved",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A39/execute",
+        "status": "RESERVED_FAIL_CLOSED_503",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A40",
+        "handlerName": "runA40RejectionResolution",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A40/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A41",
+        "handlerName": "runA41TaxNotice",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A41/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A42",
+        "handlerName": "runA42Amendment",
+        "implementationFile": "src/server/ai/workforce/batches/batch4ReviewRelease.ts",
+        "executionRoute": "/api/ai-workforce/agents/A42/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A43",
+        "handlerName": "runA43ClientCommunication",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A43/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A44",
+        "handlerName": "runA44Appointment",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A44/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A45",
+        "handlerName": "runA45TaskProposal",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A45/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A46",
+        "handlerName": "runA46Deadline",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A46/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A47",
+        "handlerName": "runA47Billing",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A47/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A48",
+        "handlerName": "runA48PaymentReconciliation",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A48/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A49",
+        "handlerName": "runA49Archive",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A49/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A50",
+        "handlerName": "runA50Renewal",
+        "implementationFile": "src/server/ai/workforce/batches/batch5PracticeOperations.ts",
+        "executionRoute": "/api/ai-workforce/agents/A50/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A51",
+        "handlerName": "runA51AuditTrail",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A51/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A52",
+        "handlerName": "runA52Compliance",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A52/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A53",
+        "handlerName": "runA53Privacy",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A53/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A54",
+        "handlerName": "runA54Security",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A54/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A55",
+        "handlerName": "runA55AccessControl",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A55/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A56",
+        "handlerName": "runA56AiGovernance",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A56/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A57",
+        "handlerName": "runA57HallucinationVerification",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A57/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A58",
+        "handlerName": "runA58SystemHealth",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A58/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A59",
+        "handlerName": "runA59ProviderIntegration",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A59/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      },
+      {
+        "agentId": "A60",
+        "handlerName": "runA60PracticeIntelligence",
+        "implementationFile": "src/server/ai/workforce/batches/batch6AdminGovernance.ts",
+        "executionRoute": "/api/ai-workforce/agents/A60/execute",
+        "status": "SPECIALIZED_HANDLER_VERIFIED",
+        "humanApprovalRequired": true,
+        "dbPersistenceTable": "taxguard_ai_workforce_advisories"
+      }
+    ]
+  },
+  "workflow18Stages": [
+    {
+      "stage": 1,
+      "label": "Onboard",
+      "route": "POST /api/onboarding/submit & POST /api/cases",
+      "persistence": "taxguard_onboarding_dossiers, taxguard_cases",
+      "gate": "IRC §7216 + Engagement Signed"
+    },
+    {
+      "stage": 2,
+      "label": "Collect",
+      "route": "POST /api/vault/documents & POST /api/stage2/w2-reconciliation",
+      "persistence": "taxguard_documents, taxguard_document_requirements, taxguard_w2_reconciliations",
+      "gate": "SHA-256 + Clean-Scan Metadata"
+    },
+    {
+      "stage": 3,
+      "label": "Validate",
+      "route": "POST /api/stage3/validate",
+      "persistence": "taxguard_stage3_validations",
+      "gate": "Completeness & W-2/W-2C Reconciliation"
+    },
+    {
+      "stage": 4,
+      "label": "Record",
+      "route": "POST /api/ledger/entries & POST /api/ledger/entries/:entryId/post",
+      "persistence": "taxguard_ledger_accounts, taxguard_ledger_entries, taxguard_ledger_lines",
+      "gate": "Posted Balanced Ledger or Individual Attestation"
+    },
+    {
+      "stage": 5,
+      "label": "Reconcile",
+      "route": "GET /api/ledger/trial-balance & POST /api/ledger/periods/:periodId/close",
+      "persistence": "taxguard_ledger_periods",
+      "gate": "Balanced Trial Balance (Debits === Credits)"
+    },
+    {
+      "stage": 6,
+      "label": "Adjust & Review",
+      "route": "POST /api/book-to-tax & POST /api/cases/:caseId/stages/advance",
+      "persistence": "taxguard_book_to_tax_items, taxguard_case_stage_events",
+      "gate": "Independent Reviewer (Maker-Checker)"
+    },
+    {
+      "stage": 7,
+      "label": "Calculate",
+      "route": "POST /api/tax-engine/calculate",
+      "persistence": "taxguard_tax_calculations",
+      "gate": "Deterministic 2025 Brackets + SHA-256 Lineage"
+    },
+    {
+      "stage": 8,
+      "label": "Draft Return",
+      "route": "GET /api/tax-engine/cases/:caseId/calculations",
+      "persistence": "taxguard_tax_calculations",
+      "gate": "Draft Return Lineage Verification"
+    },
+    {
+      "stage": 9,
+      "label": "Diagnostics & Prepare",
+      "route": "POST /api/ai-workforce/agents/A31/execute",
+      "persistence": "taxguard_ai_workforce_advisories",
+      "gate": "Zero Critical Diagnostics"
+    },
+    {
+      "stage": 10,
+      "label": "QC & Final Review",
+      "route": "POST /api/reviewer/cases/:caseId/decision & POST /api/tax-engine/calculations/:calcId/final-authorize",
+      "persistence": "taxguard_reviewer_decisions",
+      "gate": "Independent CPA/Reviewer (Maker-Checker)"
+    },
+    {
+      "stage": 11,
+      "label": "Sign",
+      "route": "POST /api/cases/:caseId/stages/advance (Stage 11)",
+      "persistence": "taxguard_case_stage_events",
+      "gate": "External E-Sign Fail-Closed 503 OR Human manualWetSignatureVerified"
+    },
+    {
+      "stage": 12,
+      "label": "File",
+      "route": "POST /api/tax-engine/calculations/:calcId/transmit-efile",
+      "persistence": "taxguard_case_stage_events",
+      "gate": "PERMANENTLY FAIL-CLOSED 503 EXTERNAL_PROVIDER_UNCONFIGURED (IRS MeF)"
+    },
+    {
+      "stage": 13,
+      "label": "Acknowledge",
+      "route": "POST /api/cases/:caseId/stages/advance",
+      "persistence": "taxguard_case_stage_events",
+      "gate": "Post-Filing Acceptance Tracking"
+    },
+    {
+      "stage": 14,
+      "label": "Resolve Notices / Rejections",
+      "route": "POST /api/ai-workforce/agents/A40/execute & A41",
+      "persistence": "taxguard_ai_workforce_advisories",
+      "gate": "A39 Strictly Reserved Fail-Closed 503"
+    },
+    {
+      "stage": 15,
+      "label": "Deliver & Bill",
+      "route": "POST /api/billing/invoices & POST /api/billing/invoices/:invoiceId/issue",
+      "persistence": "taxguard_billing_invoices",
+      "gate": "Live Payment Capture Fail-Closed 503"
+    },
+    {
+      "stage": 16,
+      "label": "Archive",
+      "route": "POST /api/cases/:caseId/archive",
+      "persistence": "taxguard_archive_packages",
+      "gate": "7-Year Retention Manifest SHA-256"
+    },
+    {
+      "stage": 17,
+      "label": "Renewal Plan",
+      "route": "POST /api/cases/:caseId/renew",
+      "persistence": "taxguard_renewals",
+      "gate": "Carry-Forward Item Verification"
+    },
+    {
+      "stage": 18,
+      "label": "Repeat / Carry-Forward",
+      "route": "POST /api/cases/:caseId/renew",
+      "persistence": "taxguard_cases, taxguard_renewals",
+      "gate": "Next-Tax-Year Case Provisioning"
+    }
+  ],
+  "securityValidationSummary": {
+    "localAuthRestrictedToNonProduction": true,
+    "supabaseAuthFailClosedWhenUnconfigured": true,
+    "mfaAal2EnforcedForPrivilegedRoutes": true,
+    "makerCheckerEnforced": [
+      "Stage 6",
+      "Stage 10",
+      "Ledger Posting",
+      "Book-to-Tax Approval",
+      "Final Tax Authorization",
+      "MFA Recovery",
+      "Staff Approval",
+      "AI Advisory Decisions"
+    ],
+    "appendOnlyImmutabilityTriggers": [
+      {
+        "trigger": "trg_taxguard_audit_events_immutable",
+        "table": "taxguard_audit_events"
+      },
+      {
+        "trigger": "trg_taxguard_case_stage_events_immutable",
+        "table": "taxguard_case_stage_events"
+      }
+    ],
+    "rlsEnabledTableCount": 12,
+    "a39ReservedFailClosed": true,
+    "whiteLabelViolations": 0,
+    "secretScanHits": 0
+  },
+  "knownIntegrationConflicts": [
+    "Workspace import has no .git directory; npm run security:secrets (which invokes git ls-files) exits 128 and must be supplemented by filesystem secret scan until merged into canonical GitHub repository.",
+    "Historical 1,807 / 6,051 test claims from upstream GitHub repository are not present in this AI Studio workspace import; 84 genuine PostgreSQL/HTTP/unit tests across 5 suites now verify all WP01–WP08 controls.",
+    "Playwright Chromium binary availability depends on host environment; headless browser specs require hosted CI/staging runner with installed Playwright browsers."
+  ],
+  "remainingExternalDependencies": [
+    "Hosted Supabase Auth & PostgreSQL (VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL) — fail-closed 503 until configured.",
+    "Private Object Storage Signed URLs (Supabase Storage / S3) — fail-closed 503 EXTERNAL_PROVIDER_UNCONFIGURED.",
+    "IRS MeF / State E-File Transmission (Stage 12) — permanently fail-closed 503 pending EFIN & owner commissioning.",
+    "Live Payment Processor (Stripe / ACH capture) — permanently fail-closed 503 pending owner commissioning.",
+    "External E-Signature Provider (Stage 11) — fail-closed 503 unless human manualWetSignatureVerified attestation is recorded.",
+    "Private OCR & Private AI Model Runtime — fail-closed unless explicitly commissioned by owner.",
+    "Agent A39 — permanently reserved and fail-closed 503 AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION."
+  ]
+}
