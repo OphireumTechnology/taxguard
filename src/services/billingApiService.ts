@@ -63,24 +63,63 @@ export function saveBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export const billingApi: Record<string, any> = new Proxy(
-  {
-    async listInvoices(params?: Record<string, any>) {
-      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-      return apiRequest(`/api/billing/invoices${qs}`);
-    },
-    async listClientInvoices(clientId?: string) {
-      const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
-      return apiRequest(`/api/billing/client/invoices${qs}`);
-    },
-    async getAging() {
-      return apiRequest('/api/billing/aging');
-    },
+export const billingApi = {
+  async listInvoices(...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/billing/invoices${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/billing/${prop}`);
-    },
-  }
-);
+  async invoices(...args: any[]) {
+    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/billing/invoices${qs}`);
+  },
+  async listClientInvoices(clientId?: string, ..._args: any[]) {
+    const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
+    return apiRequest(`/api/billing/client/invoices${qs}`);
+  },
+  async catalog(..._args: any[]) {
+    return apiRequest('/api/billing/catalog');
+  },
+  async aging(..._args: any[]) {
+    return apiRequest('/api/billing/aging');
+  },
+  async getAging(..._args: any[]) {
+    return apiRequest('/api/billing/aging');
+  },
+  async create(...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { clientId: args[0], ...(args[1] || {}) };
+    return apiRequest('/api/billing/invoices', { method: 'POST', body: payload });
+  },
+  async addLine(invoiceId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/lines`, { method: 'POST', body: payload });
+  },
+  async transition(invoiceId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { action: args[0], args };
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/transition`, { method: 'POST', body: payload });
+  },
+  async recordPayment(invoiceId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/payments`, { method: 'POST', body: payload });
+  },
+  async recordRefund(invoiceId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/refunds`, { method: 'POST', body: payload });
+  },
+  async requestCredit(invoiceId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/credits`, { method: 'POST', body: payload });
+  },
+  async decideCredit(creditId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
+    return apiRequest(`/api/billing/credits/${encodeURIComponent(creditId)}/decide`, { method: 'POST', body: payload });
+  },
+  async paySandbox(invoiceId: string, ...args: any[]) {
+    const payload = typeof args[0] === 'object' && args[0] ? args[0] : { args };
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/pay-sandbox`, { method: 'POST', body: payload });
+  },
+  async document(invoiceId: string, kind = 'invoice', ..._args: any[]) {
+    return apiRequest(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/document?kind=${encodeURIComponent(String(kind))}`);
+  },
+};

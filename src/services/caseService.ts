@@ -76,19 +76,45 @@ export function restaffCandidates(
     .map((s) => (typeof s === 'string' ? s : String(s.uid || s.id || s.email || '')));
 }
 
-export const caseService: Record<string, any> = new Proxy(
-  {
-    async listCases() {
-      return apiRequest('/api/cases');
-    },
-    async getCase(caseId: string) {
-      return apiRequest(`/api/cases/${encodeURIComponent(caseId)}`);
-    },
+export const caseService = {
+  async listCases(...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/cases${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/cases/${prop}`);
-    },
-  }
-);
+  async queue(...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/cases/queue${qs}`);
+  },
+  async getCase(caseId: string, ..._args: any[]) {
+    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}`);
+  },
+  async detail(caseId: string, ..._args: any[]) {
+    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}`);
+  },
+  async advance(caseId: string, ...args: any[]) {
+    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/advance`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async returnTo(caseId: string, ...args: any[]) {
+    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/return`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async hold(caseId: string, ...args: any[]) {
+    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/hold`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async restaff(caseId: string, ...args: any[]) {
+    return apiRequest(`/api/cases/${encodeURIComponent(caseId)}/restaff`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+};

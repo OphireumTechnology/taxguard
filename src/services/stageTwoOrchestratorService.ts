@@ -19,33 +19,28 @@ export interface StageTwoCollectionSummaryReport {
   [key: string]: any;
 }
 
-export const StageTwoOrchestratorService: Record<string, any> = new Proxy(
-  {
-    generateSummaryReport(clientId: string, taxYear = 2025): StageTwoCollectionSummaryReport {
-      return {
-        clientId,
-        taxYear,
-        generatedAt: new Date().toISOString(),
-        percentComplete: 0,
-        totalRequired: 0,
-        totalCompleted: 0,
-        totalMissing: 0,
-        openExceptions: 0,
-        incomeSummary: {
-          employmentCount: 0,
-          interestCount: 0,
-          dividendsCount: 0,
-          brokerageCount: 0,
-          businessCount: 0,
-        },
-        sections: [],
-      };
-    },
+export const StageTwoOrchestratorService = {
+  generateSummaryReport(clientId: string, taxYear = 2025): StageTwoCollectionSummaryReport {
+    return {
+      clientId,
+      taxYear,
+      generatedAt: new Date().toISOString(),
+      percentComplete: 0,
+      totalRequired: 0,
+      totalCompleted: 0,
+      totalMissing: 0,
+      openExceptions: 0,
+      incomeSummary: {
+        employmentCount: 0,
+        interestCount: 0,
+        dividendsCount: 0,
+        brokerageCount: 0,
+        businessCount: 0,
+      },
+      sections: [],
+    };
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return (..._args: any[]) => null;
-    },
-  }
-);
+  generateCollectionReport(clientId: string, taxYear = 2025): StageTwoCollectionSummaryReport {
+    return StageTwoOrchestratorService.generateSummaryReport(clientId, taxYear);
+  },
+};

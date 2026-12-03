@@ -21,24 +21,16 @@ export interface StageTwoAuthoritativeSnapshot {
   [key: string]: any;
 }
 
-export const StageTwoReconciliationService: Record<string, any> = new Proxy(
-  {
-    getSnapshot(clientId: string, taxYear = 2025): StageTwoAuthoritativeSnapshot {
-      return {
-        clientId,
-        taxYear,
-        cards: [],
-        percentComplete: 0,
-        missingCount: 0,
-        verifiedCount: 0,
-        updatedAt: new Date().toISOString(),
-      };
-    },
+export const StageTwoReconciliationService = {
+  getSnapshot(clientId: string, taxYear = 2025): StageTwoAuthoritativeSnapshot {
+    return {
+      clientId,
+      taxYear,
+      cards: [],
+      percentComplete: 0,
+      missingCount: 0,
+      verifiedCount: 0,
+      updatedAt: new Date().toISOString(),
+    };
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return (..._args: any[]) => null;
-    },
-  }
-);
+};

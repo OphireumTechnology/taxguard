@@ -95,23 +95,139 @@ export class BookkeepingRequestError extends Error {
   }
 }
 
-export const bookkeepingService: Record<string, any> = new Proxy(
-  {
-    async listAccounts(clientId: string) {
-      return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/accounts`);
-    },
-    async listJournalEntries(clientId: string) {
-      return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries`);
-    },
-    async getReports(clientId: string, taxYear?: number) {
-      const qs = taxYear ? `?taxYear=${taxYear}` : '';
-      return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reports${qs}`);
-    },
+export const bookkeepingService = {
+  newIdempotencyKey(): string {
+    return 'bk-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/bookkeeping/${prop}`);
-    },
-  }
-);
+  async listAccounts(clientId: string, ..._args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/accounts`);
+  },
+  async getChartOfAccounts(clientId: string, ..._args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/accounts`);
+  },
+  async listJournalEntries(clientId: string, ..._args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries`);
+  },
+  async getJournalEntries(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries${qs}`);
+  },
+  async searchJournal(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/search${qs}`);
+  },
+  async getGeneralLedger(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/general-ledger${qs}`);
+  },
+  async getLedgerHistory(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/ledger-history${qs}`);
+  },
+  async getTrialBalance(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/trial-balance${qs}`);
+  },
+  async getFinancialStatements(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/financial-statements${qs}`);
+  },
+  async getReports(clientId: string, taxYear?: number, ..._args: any[]) {
+    const qs = taxYear ? `?taxYear=${taxYear}` : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reports${qs}`);
+  },
+  async getTransactions(clientId: string, ...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/transactions${qs}`);
+  },
+  async getWorkQueue(...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/bookkeeping/work-queue${qs}`);
+  },
+  async getPeriods(clientId: string, ..._args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods`);
+  },
+  async openPeriod(clientId: string, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods/open`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async closePeriod(clientId: string, periodId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(String(periodId))}/close`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async reopenPeriod(clientId: string, periodId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(String(periodId))}/reopen`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async categorize(clientId: string, txId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/transactions/${encodeURIComponent(String(txId))}/categorize`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async categorizeTransaction(clientId: string, txId: any, ...args: any[]) {
+    return bookkeepingService.categorize(clientId, txId, ...args);
+  },
+  async postJournalEntry(clientId: string, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async approveJournalEntry(clientId: string, entryId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/approve`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async rejectJournalEntry(clientId: string, entryId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/reject`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async requestJournalCorrection(clientId: string, entryId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/correction`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async reverseJournalEntry(clientId: string, entryId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/journal-entries/${encodeURIComponent(String(entryId))}/reverse`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async startReconciliation(clientId: string, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reconciliations`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async finalizeReconciliation(clientId: string, recId: any, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/reconciliations/${encodeURIComponent(String(recId))}/finalize`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async executeReadOnlySync(clientId: string, ...args: any[]) {
+    return apiRequest(`/api/bookkeeping/${encodeURIComponent(clientId)}/sync`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+};

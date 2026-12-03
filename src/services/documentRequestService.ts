@@ -60,26 +60,78 @@ export function requestStatusText(status?: string): string {
   return map[(status || '').toUpperCase()] || status || 'Open';
 }
 
-export const documentRequestService: Record<string, any> = new Proxy(
-  {
-    async list(params?: Record<string, any>) {
-      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-      return apiRequest(`/api/document-requests${qs}`);
-    },
-    async create(payload: Record<string, any>) {
-      return apiRequest('/api/document-requests', { method: 'POST', body: payload });
-    },
-    async getPreferences() {
-      return apiRequest('/api/notifications/preferences');
-    },
-    async updatePreferences(payload: NotificationPreferences) {
-      return apiRequest('/api/notifications/preferences', { method: 'PATCH', body: payload });
-    },
+export const documentRequestService = {
+  async list(...args: any[]) {
+    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/document-requests${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/document-requests/${prop}`);
-    },
-  }
-);
+  async missing(...args: any[]) {
+    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/document-requests/missing${qs}`);
+  },
+  async create(...args: any[]) {
+    const body = typeof args[0] === 'object' && args[0] ? args[0] : { clientId: args[0], ...(args[1] || {}) };
+    return apiRequest('/api/document-requests', { method: 'POST', body });
+  },
+  async link(requestId: string, ...args: any[]) {
+    return apiRequest(`/api/document-requests/${encodeURIComponent(requestId)}/link`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async remind(requestId: string, ...args: any[]) {
+    return apiRequest(`/api/document-requests/${encodeURIComponent(requestId)}/remind`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async resolve(requestId: string, ...args: any[]) {
+    return apiRequest(`/api/document-requests/${encodeURIComponent(requestId)}/resolve`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async templates(..._args: any[]) {
+    return apiRequest('/api/document-requests/templates');
+  },
+  async saveTemplate(...args: any[]) {
+    return apiRequest('/api/document-requests/templates', {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async applyTemplate(templateId: string, ...args: any[]) {
+    return apiRequest(`/api/document-requests/templates/${encodeURIComponent(templateId)}/apply`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async notifications(...args: any[]) {
+    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/notifications${qs}`);
+  },
+  async markRead(notificationId: string, ..._args: any[]) {
+    return apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'POST' });
+  },
+  async hiddenCount(..._args: any[]) {
+    return apiRequest('/api/notifications/hidden-count');
+  },
+  async getPreferences(..._args: any[]) {
+    return apiRequest('/api/notifications/preferences');
+  },
+  async preferences(..._args: any[]) {
+    return apiRequest('/api/notifications/preferences');
+  },
+  async updatePreferences(payload: NotificationPreferences, ..._args: any[]) {
+    return apiRequest('/api/notifications/preferences', { method: 'PATCH', body: payload });
+  },
+  async setPreference(...args: any[]) {
+    return apiRequest('/api/notifications/preferences', {
+      method: 'PATCH',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+};

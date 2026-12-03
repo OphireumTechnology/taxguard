@@ -65,55 +65,89 @@ export interface TaxYearCollectionWorkspaceContext {
   [key: string]: any;
 }
 
-export const StageTwoCollectionService: Record<string, any> = new Proxy(
-  {
-    getWorkspaceContext(clientId: string, taxYear = 2025): TaxYearCollectionWorkspaceContext {
-      return {
+export const StageTwoCollectionService = {
+  getWorkspaceContext(clientId: string, taxYear = 2025, ..._args: any[]): TaxYearCollectionWorkspaceContext {
+    return {
+      clientId,
+      taxYear,
+      requirements: [],
+      documents: [],
+      readiness: {
         clientId,
         taxYear,
-        requirements: [],
-        documents: [],
-        readiness: {
-          clientId,
-          taxYear,
-          percentComplete: 0,
-          requiredCount: 0,
-          completedCount: 0,
-          missingCount: 0,
-          exceptionCount: 0,
-          readyForStageThree: false,
-          blockingReasons: [],
-        },
-      };
-    },
-    getRequirements(_clientId: string, _taxYear = 2025): ChecklistRequirement[] {
-      return [];
-    },
-    getUploadedDocuments(_clientId: string, _taxYear = 2025): StageTwoUploadedDocument[] {
-      return [];
-    },
-    computeReadiness(
-      requirements: ChecklistRequirement[] = [],
-      _documents: StageTwoUploadedDocument[] = []
-    ): CollectionReadinessReport {
-      const required = requirements.filter((r) => r.required);
-      const completed = required.filter((r) => ['verified', 'uploaded', 'waived', 'not_applicable'].includes(r.status || ''));
-      const missing = required.length - completed.length;
-      return {
-        percentComplete: required.length ? Math.round((completed.length / required.length) * 100) : 100,
-        requiredCount: required.length,
-        completedCount: completed.length,
-        missingCount: missing,
+        percentComplete: 0,
+        requiredCount: 0,
+        completedCount: 0,
+        missingCount: 0,
         exceptionCount: 0,
-        readyForStageThree: missing === 0,
-        blockingReasons: missing > 0 ? [`${missing} required document(s) outstanding.`] : [],
-      };
-    },
+        readyForStageThree: false,
+        blockingReasons: [],
+      },
+    };
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return (..._args: any[]) => [];
-    },
-  }
-);
+  getRequirements(..._args: any[]): ChecklistRequirement[] {
+    return [];
+  },
+  saveRequirements(...args: any[]): ChecklistRequirement[] {
+    const reqs = args.find((a) => Array.isArray(a));
+    return Array.isArray(reqs) ? reqs : [];
+  },
+  updateRequirementStatus(...args: any[]): Record<string, any> {
+    return { status: String(args[args.length - 1] || 'missing') };
+  },
+  getUploadedDocuments(..._args: any[]): StageTwoUploadedDocument[] {
+    return [];
+  },
+  getStagedSecurityDocuments(..._args: any[]): any[] {
+    return [];
+  },
+  getQuarantinedDocuments(..._args: any[]): any[] {
+    return [];
+  },
+  getHumanReviewQueue(..._args: any[]): any[] {
+    return [];
+  },
+  getIntelligenceRecord(..._args: any[]): Record<string, any> | null {
+    return null;
+  },
+  ingestDocumentUpload(...args: any[]): StageTwoUploadedDocument {
+    const payload = args.find((a) => a && typeof a === 'object' && !Array.isArray(a)) || {};
+    return {
+      id: `doc_${Date.now().toString(36)}`,
+      fileName: String(payload?.fileName || payload?.originalFileName || 'uploaded_document'),
+      status: 'uploaded',
+      uploadedAt: new Date().toISOString(),
+      ...payload,
+    };
+  },
+  dispositionQuarantinedDocument(..._args: any[]): Record<string, any> {
+    return { updated: false };
+  },
+  executeHumanReviewAction(..._args: any[]): Record<string, any> {
+    return { updated: false };
+  },
+  computeReadiness(
+    requirements: ChecklistRequirement[] = [],
+    ..._args: any[]
+  ): CollectionReadinessReport {
+    const list = Array.isArray(requirements) ? requirements : [];
+    const required = list.filter((r) => r.required);
+    const completed = required.filter((r) =>
+      ['verified', 'uploaded', 'waived', 'not_applicable'].includes(r.status || '')
+    );
+    const missing = required.length - completed.length;
+    return {
+      percentComplete: required.length ? Math.round((completed.length / required.length) * 100) : 100,
+      requiredCount: required.length,
+      completedCount: completed.length,
+      missingCount: missing,
+      exceptionCount: 0,
+      readyForStageThree: missing === 0,
+      blockingReasons: missing > 0 ? [`${missing} required document(s) outstanding.`] : [],
+    };
+  },
+  evaluateCollectionReadiness(...args: any[]): CollectionReadinessReport {
+    const reqs = Array.isArray(args[0]) ? args[0] : [];
+    return StageTwoCollectionService.computeReadiness(reqs);
+  },
+};

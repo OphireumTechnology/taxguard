@@ -51,17 +51,57 @@ export function newB2tKey(): string {
   return 'b2t-' + (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 }
 
-export const bookToTaxApi: Record<string, any> = new Proxy(
-  {
-    async getOverview(clientId: string, taxYear?: number) {
-      const qs = taxYear ? `?taxYear=${taxYear}` : '';
-      return apiRequest(`/api/book-to-tax/${encodeURIComponent(clientId)}${qs}`);
-    },
+export const bookToTaxApi = {
+  async getOverview(clientId: string, taxYear?: number, ..._args: any[]) {
+    const qs = taxYear ? `?taxYear=${taxYear}` : '';
+    return apiRequest(`/api/book-to-tax/${encodeURIComponent(clientId)}${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/book-to-tax/${prop}`);
-    },
-  }
-);
+  async overview(clientId: string, taxYear?: number, ..._args: any[]) {
+    return bookToTaxApi.getOverview(clientId, taxYear);
+  },
+  async categories(..._args: any[]) {
+    return apiRequest('/api/book-to-tax/categories');
+  },
+  async openSet(clientId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/${encodeURIComponent(clientId)}/sets`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async setMapping(setId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/mappings`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async prepareAdjustment(setId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/adjustments`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async reviewAdjustment(adjustmentId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/adjustments/${encodeURIComponent(adjustmentId)}/review`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async generateWorkpaper(setId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/workpaper`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async reviewWorkpaper(workpaperId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/workpapers/${encodeURIComponent(workpaperId)}/review`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async reviewSet(setId: string, ...args: any[]) {
+    return apiRequest(`/api/book-to-tax/sets/${encodeURIComponent(setId)}/review`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+};

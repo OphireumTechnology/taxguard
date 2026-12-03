@@ -60,32 +60,39 @@ export function onboardingMessage(err: unknown): string {
   return 'Unable to complete onboarding request.';
 }
 
-export const onboardingApi: Record<string, any> = new Proxy(
-  {
-    async getStatus(clientId?: string) {
-      const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
-      return apiRequest(`/api/onboarding/durable${qs}`);
-    },
-    async saveDraft(payload: OnboardingFields) {
-      return apiRequest('/api/onboarding/durable/draft', { method: 'POST', body: payload });
-    },
-    async submit(payload: OnboardingFields) {
-      return apiRequest('/api/onboarding/durable/submit', { method: 'POST', body: payload });
-    },
-    async listQueue() {
-      return apiRequest('/api/onboarding/durable/queue');
-    },
-    async decide(id: string, decision: string, notes?: string) {
-      return apiRequest(`/api/onboarding/durable/queue/${encodeURIComponent(id)}/decide`, {
-        method: 'POST',
-        body: { decision, notes },
-      });
-    },
+export const onboardingApi = {
+  async getStatus(clientId?: string, ..._args: any[]) {
+    const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
+    return apiRequest(`/api/onboarding/durable${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/onboarding/durable/${prop}`);
-    },
-  }
-);
+  async mine(..._args: any[]) {
+    return apiRequest('/api/onboarding/durable/mine');
+  },
+  async client(clientId: string, ..._args: any[]) {
+    return apiRequest(`/api/onboarding/durable?clientId=${encodeURIComponent(clientId)}`);
+  },
+  async saveDraft(payload: OnboardingFields, ..._args: any[]) {
+    return apiRequest('/api/onboarding/durable/draft', { method: 'POST', body: payload });
+  },
+  async save(...args: any[]) {
+    const payload = typeof args[0] === 'string' ? args[1] : args[0];
+    return apiRequest('/api/onboarding/durable/draft', { method: 'POST', body: payload });
+  },
+  async submit(...args: any[]) {
+    const payload = typeof args[0] === 'string' ? args[1] : args[0];
+    return apiRequest('/api/onboarding/durable/submit', { method: 'POST', body: payload });
+  },
+  async listQueue(..._args: any[]) {
+    return apiRequest('/api/onboarding/durable/queue');
+  },
+  async queue(..._args: any[]) {
+    return apiRequest('/api/onboarding/durable/queue');
+  },
+  async decide(id: string, decision: string, notesOrPayload?: any, ..._args: any[]) {
+    const extra = typeof notesOrPayload === 'object' && notesOrPayload !== null ? notesOrPayload : { notes: notesOrPayload };
+    return apiRequest(`/api/onboarding/durable/queue/${encodeURIComponent(id)}/decide`, {
+      method: 'POST',
+      body: { decision, ...extra },
+    });
+  },
+};

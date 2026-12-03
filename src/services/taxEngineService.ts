@@ -464,25 +464,266 @@ export interface TaxEngineServiceApi {
   [key: string]: (...args: any[]) => Promise<any>;
 }
 
-export const taxEngineService: TaxEngineServiceApi = new Proxy(
-  {
-    async listRuleSets() {
-      return apiRequest('/api/tax-engine/rule-sets');
-    },
-    async listReviewQueue() {
-      return apiRequest('/api/tax-engine/review-queue');
-    },
-    async listQcQueue() {
-      return apiRequest('/api/tax-engine/qc-queue');
-    },
-    async listFinalAuthorizationQueue() {
-      return apiRequest('/api/tax-engine/final-authorization-queue');
-    },
-  } as TaxEngineServiceApi,
-  {
-    get(target: TaxEngineServiceApi, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/tax-engine/${prop}`);
-    },
-  }
-);
+export const taxEngineService: TaxEngineServiceApi = {
+  async listRuleSets() {
+    return apiRequest('/api/tax-engine/rule-sets');
+  },
+  async ruleSets() {
+    return apiRequest('/api/tax-engine/rule-sets');
+  },
+  async ruleSet(id: string) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(id)}`);
+  },
+  async draftRuleSet(payload: Record<string, any>) {
+    return apiRequest('/api/tax-engine/rule-sets', { method: 'POST', body: payload });
+  },
+  async transition(ruleSetId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/transition`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async coverage(ruleSetId: string) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/coverage`);
+  },
+  async tests(ruleSetId: string) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests`);
+  },
+  async addTest(ruleSetId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async removeTest(ruleSetId: string, testId: string) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests/${encodeURIComponent(testId)}`, {
+      method: 'DELETE',
+    });
+  },
+  async runTests(ruleSetId: string) {
+    return apiRequest(`/api/tax-engine/rule-sets/${encodeURIComponent(ruleSetId)}/tests/run`, { method: 'POST' });
+  },
+  async sources(params?: Record<string, any>) {
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/tax-engine/sources${qs}`);
+  },
+  async registerSource(payload: Record<string, any>) {
+    return apiRequest('/api/tax-engine/sources', { method: 'POST', body: payload });
+  },
+  async verifySource(sourceId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/sources/${encodeURIComponent(sourceId)}/verify`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+  async formRules(params?: Record<string, any>) {
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/tax-engine/form-rules${qs}`);
+  },
+  async returnTemplates(params?: Record<string, any>) {
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/tax-engine/return-templates${qs}`);
+  },
+  async listReviewQueue() {
+    return apiRequest('/api/tax-engine/review-queue');
+  },
+  async reviewQueue() {
+    return apiRequest('/api/tax-engine/review-queue');
+  },
+  async listQcQueue() {
+    return apiRequest('/api/tax-engine/qc-queue');
+  },
+  async qcQueue() {
+    return apiRequest('/api/tax-engine/qc-queue');
+  },
+  async listFinalAuthorizationQueue() {
+    return apiRequest('/api/tax-engine/final-authorization-queue');
+  },
+  async finalQueue() {
+    return apiRequest('/api/tax-engine/final-authorization-queue');
+  },
+  async caseRuns(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/runs`);
+  },
+  async runLineage(runId: string) {
+    return apiRequest(`/api/tax-engine/runs/${encodeURIComponent(runId)}/lineage`);
+  },
+  async reviewRun(runId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/runs/${encodeURIComponent(runId)}/review`, { method: 'POST', body: payload });
+  },
+  async caseConclusions(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/conclusions`);
+  },
+  async proposeConclusion(caseId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/conclusions`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async reviseConclusion(conclusionId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/revise`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async submitConclusion(conclusionId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/submit`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+  async reviewConclusion(conclusionId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/review`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async traceConclusion(conclusionId: string) {
+    return apiRequest(`/api/tax-engine/conclusions/${encodeURIComponent(conclusionId)}/trace`);
+  },
+  async conclusionReadiness(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/conclusion-readiness`);
+  },
+  async caseDiagnostics(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/diagnostics`);
+  },
+  async runDiagnostics(caseId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/diagnostics/run`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+  async acknowledgeDiagnostic(diagnosticId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/diagnostics/${encodeURIComponent(diagnosticId)}/acknowledge`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+  async caseFormMappings(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/form-mappings`);
+  },
+  async formMapping(mappingId: string) {
+    return apiRequest(`/api/tax-engine/form-mappings/${encodeURIComponent(mappingId)}`);
+  },
+  async mapForm(caseId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/form-mappings`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async caseResearch(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/research`);
+  },
+  async openResearch(caseId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/research`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async citeResearch(researchId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/research/${encodeURIComponent(researchId)}/cite`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async submitResearch(researchId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/research/${encodeURIComponent(researchId)}/submit`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+  async reviewResearch(researchId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/research/${encodeURIComponent(researchId)}/review`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async caseRisk(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/risk`);
+  },
+  async assessRisk(caseId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/risk`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async caseReturns(caseId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/returns`);
+  },
+  async returnVersion(returnVersionId: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}`);
+  },
+  async returnComparison(returnVersionId: string, otherVersionId?: string) {
+    const qs = otherVersionId ? `?compareTo=${encodeURIComponent(otherVersionId)}` : '';
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/comparison${qs}`);
+  },
+  async prepareReturn(caseId: string, templateRuleId: string) {
+    return apiRequest(`/api/tax-engine/cases/${encodeURIComponent(caseId)}/returns`, {
+      method: 'POST',
+      body: { templateRuleId },
+    });
+  },
+  async transitionReturn(returnVersionId: string, action: string, note?: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/transition`, {
+      method: 'POST',
+      body: { action, note },
+    });
+  },
+  async verifyReturn(returnVersionId: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/verify`, { method: 'POST' });
+  },
+  async assessReturnRisk(returnVersionId: string, amountCents: number) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/risk`, {
+      method: 'POST',
+      body: { amountCents },
+    });
+  },
+  async returnReadiness(returnVersionId: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/readiness`);
+  },
+  async assignQc(returnVersionId: string, qcUid: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/assign-qc`, {
+      method: 'POST',
+      body: { qcUid },
+    });
+  },
+  async qcContext(returnVersionId: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/qc`);
+  },
+  async recordQc(returnVersionId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/qc`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async assignFinalAuthorizer(returnVersionId: string, authorizerUid: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/assign-final-authorizer`, {
+      method: 'POST',
+      body: { authorizerUid },
+    });
+  },
+  async finalContext(returnVersionId: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/final-authorization`);
+  },
+  async decideFinal(returnVersionId: string, payload: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/final-authorization`, {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async signatureContext(returnVersionId: string) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/signature-package`);
+  },
+  async releaseSignaturePackage(returnVersionId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/signature-package/release`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+  async withdrawSignaturePackage(returnVersionId: string, payload?: Record<string, any>) {
+    return apiRequest(`/api/tax-engine/returns/${encodeURIComponent(returnVersionId)}/signature-package/withdraw`, {
+      method: 'POST',
+      body: payload ?? {},
+    });
+  },
+};

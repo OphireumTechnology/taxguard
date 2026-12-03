@@ -260,17 +260,53 @@ export const api = {
     },
   },
   caseAuthority: {
-    async getAiControlCenter(..._args: any[]): Promise<any> {
-      return apiRequest('/api/admin/ai/control-center');
+    async getAiControlCenter(
+      view: string,
+      query?: Record<string, string | number | boolean | undefined>,
+      signal?: AbortSignal
+    ): Promise<any> {
+      const params = new URLSearchParams();
+      if (query) {
+        for (const [k, v] of Object.entries(query)) {
+          if (v !== undefined && v !== null && v !== '') {
+            params.set(k, String(v));
+          }
+        }
+      }
+      const qs = params.toString();
+      return apiRequest(`/api/ai-governance/control-center/${encodeURIComponent(view)}${qs ? `?${qs}` : ''}`, {
+        signal,
+      });
     },
-    async listAiKillSwitches(..._args: any[]): Promise<any> {
-      return apiRequest('/api/admin/ai/kill-switches');
+    async listAiKillSwitches(signal?: AbortSignal): Promise<any> {
+      return apiRequest('/api/ai-governance/kill-switches', { signal });
     },
-    async activateAiKillSwitch(payload?: Record<string, any>, ..._args: any[]): Promise<any> {
-      return apiRequest('/api/admin/ai/kill-switches', { method: 'POST', body: payload || {} });
+    async activateAiKillSwitch(payload: Record<string, any>, signal?: AbortSignal): Promise<any> {
+      return apiRequest('/api/ai-governance/kill-switches', {
+        method: 'POST',
+        body: payload,
+        signal,
+      });
     },
-    async getAiCommandCenterMasterPlanImage(..._args: any[]): Promise<any> {
-      return apiRequest('/api/admin/ai/master-plan-image');
+    async getAiCommandCenterMasterPlanImage(signal?: AbortSignal): Promise<Blob> {
+      const token = getStoredToken();
+      const response = await fetch(apiEndpoint('/api/ai-governance/control-center/master-plan-image'), {
+        method: 'GET',
+        headers: {
+          Accept: 'image/png',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        signal,
+        cache: 'no-store',
+      });
+      if (!response.ok) {
+        throw new ApiRequestError(
+          `Failed to load master plan image (${response.status})`,
+          response.status,
+          `HTTP_${response.status}`
+        );
+      }
+      return response.blob();
     },
   },
   staffAccess: {

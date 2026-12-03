@@ -90,23 +90,51 @@ export function documentStatusText(status?: string): string {
   return map[(status || '').toUpperCase()] || status || 'Pending';
 }
 
-export const vaultService: Record<string, any> = new Proxy(
-  {
-    async listDocuments(params?: Record<string, any>) {
-      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-      return apiRequest(`/api/vault/documents${qs}`);
-    },
-    async uploadDocument(formData: FormData, idempotencyKey?: string) {
-      return apiRequest('/api/vault/documents', { method: 'POST', body: formData, idempotencyKey });
-    },
-    async getDownloadUrl(documentId: string) {
-      return apiRequest(`/api/vault/documents/${encodeURIComponent(documentId)}/download`);
-    },
+export const vaultService = {
+  async listDocuments(...args: any[]) {
+    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/vault/documents${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/vault/${prop}`);
-    },
-  }
-);
+  async list(...args: any[]) {
+    return vaultService.listDocuments(...args);
+  },
+  async detail(documentId: string, ..._args: any[]) {
+    return apiRequest(`/api/vault/documents/${encodeURIComponent(documentId)}`);
+  },
+  async uploadTargets(...args: any[]) {
+    const params = typeof args[0] === 'string' ? { clientId: args[0] } : args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/vault/upload-targets${qs}`);
+  },
+  async uploadDocument(body: any, ...args: any[]) {
+    const idempotencyKey = typeof args[0] === 'string' ? args[0] : undefined;
+    return apiRequest('/api/vault/documents', { method: 'POST', body, idempotencyKey });
+  },
+  async upload(...args: any[]) {
+    return vaultService.uploadDocument(args[0], ...args.slice(1));
+  },
+  async getDownloadUrl(documentId: string, ..._args: any[]) {
+    return apiRequest(`/api/vault/documents/${encodeURIComponent(documentId)}/download`);
+  },
+  async download(documentId: string, ..._args: any[]) {
+    return vaultService.getDownloadUrl(documentId);
+  },
+  async reviewQueue(...args: any[]) {
+    const params = args[0] && typeof args[0] === 'object' ? args[0] : undefined;
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/vault/review-queue${qs}`);
+  },
+  async review(documentId: string, ...args: any[]) {
+    return apiRequest(`/api/vault/documents/${encodeURIComponent(documentId)}/review`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+  async verifyField(documentId: string, ...args: any[]) {
+    return apiRequest(`/api/vault/documents/${encodeURIComponent(documentId)}/verify-field`, {
+      method: 'POST',
+      body: typeof args[0] === 'object' && args[0] ? args[0] : { args },
+    });
+  },
+};

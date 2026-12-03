@@ -40,23 +40,15 @@ export function jobActions(jobOrStatus: DurableJob | JobStatus): { retry: boolea
   };
 }
 
-export const jobService: Record<string, any> = new Proxy(
-  {
-    async list(params?: Record<string, any>) {
-      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-      return apiRequest(`/api/admin/jobs${qs}`);
-    },
-    async retry(id: string) {
-      return apiRequest(`/api/admin/jobs/${encodeURIComponent(id)}/retry`, { method: 'POST' });
-    },
-    async cancel(id: string) {
-      return apiRequest(`/api/admin/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
-    },
+export const jobService = {
+  async list(params?: Record<string, any>) {
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/admin/jobs${qs}`);
   },
-  {
-    get(target: Record<string, any>, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/admin/jobs/${prop}`);
-    },
-  }
-);
+  async retry(id: string) {
+    return apiRequest(`/api/admin/jobs/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+  },
+  async cancel(id: string) {
+    return apiRequest(`/api/admin/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  },
+};

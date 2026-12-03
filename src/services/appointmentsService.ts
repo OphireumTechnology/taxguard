@@ -130,40 +130,61 @@ export interface AppointmentsServiceApi {
   [key: string]: (...args: any[]) => Promise<any>;
 }
 
-export const appointmentsService: AppointmentsServiceApi = new Proxy(
-  {
-    async list(params?: Record<string, any>) {
-      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
-      return apiRequest(`/api/appointments${qs}`);
-    },
-    async create(clientId: string, draft: AppointmentCreateDraft, idempotencyKey?: string) {
-      return apiRequest<Appointment>('/api/appointments', {
-        method: 'POST',
-        body: { clientId, ...draft },
-        idempotencyKey,
-      });
-    },
-    async cancel(id: string, reason?: string) {
-      return apiRequest(`/api/appointments/${encodeURIComponent(id)}/cancel`, {
-        method: 'POST',
-        body: { reason },
-      });
-    },
-    async getRoom(appointmentId: string) {
-      return apiRequest(`/api/appointments/${encodeURIComponent(appointmentId)}/room`);
-    },
-    async transition(clientId: string, appointmentId: string, version: number, action: string, idempotencyKey?: string, reason?: string) {
-      return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/${encodeURIComponent(action)}`, {
-        method: 'POST',
-        body: { clientId, version, ...(reason ? { reason } : {}) },
-        idempotencyKey,
-      });
-    },
-  } as AppointmentsServiceApi,
-  {
-    get(target: AppointmentsServiceApi, prop: string) {
-      if (prop in target) return target[prop];
-      return async (..._args: any[]) => apiRequest(`/api/appointments/${prop}`);
-    },
-  }
-);
+export const appointmentsService: AppointmentsServiceApi = {
+  async list(params?: Record<string, any>) {
+    const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+    return apiRequest(`/api/appointments${qs}`);
+  },
+  async listForClient(clientId: string, params?: Record<string, any>) {
+    const q = new URLSearchParams({ clientId, ...(params as Record<string, string>) }).toString();
+    return apiRequest(`/api/appointments?${q}`);
+  },
+  async get(appointmentId: string, clientId?: string) {
+    const qs = clientId ? `?clientId=${encodeURIComponent(clientId)}` : '';
+    return apiRequest(`/api/appointments/${encodeURIComponent(appointmentId)}${qs}`);
+  },
+  async create(clientId: string, draft: AppointmentCreateDraft, idempotencyKey?: string) {
+    return apiRequest<Appointment>('/api/appointments', {
+      method: 'POST',
+      body: { clientId, ...draft },
+      idempotencyKey,
+    });
+  },
+  async update(clientId: string, appointmentId: string, payload: Record<string, any>, idempotencyKey?: string) {
+    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}`, {
+      method: 'PATCH',
+      body: { clientId, ...payload },
+      idempotencyKey,
+    });
+  },
+  async schedule(clientId: string, appointmentId: string, payload: Record<string, any>, idempotencyKey?: string) {
+    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/schedule`, {
+      method: 'POST',
+      body: { clientId, ...payload },
+      idempotencyKey,
+    });
+  },
+  async reschedule(clientId: string, appointmentId: string, payload: Record<string, any>, idempotencyKey?: string) {
+    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/reschedule`, {
+      method: 'POST',
+      body: { clientId, ...payload },
+      idempotencyKey,
+    });
+  },
+  async cancel(id: string, reason?: string) {
+    return apiRequest(`/api/appointments/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+  async getRoom(appointmentId: string) {
+    return apiRequest(`/api/appointments/${encodeURIComponent(appointmentId)}/room`);
+  },
+  async transition(clientId: string, appointmentId: string, version: number, action: string, idempotencyKey?: string, reason?: string) {
+    return apiRequest<Appointment>(`/api/appointments/${encodeURIComponent(appointmentId)}/${encodeURIComponent(action)}`, {
+      method: 'POST',
+      body: { clientId, version, ...(reason ? { reason } : {}) },
+      idempotencyKey,
+    });
+  },
+};
