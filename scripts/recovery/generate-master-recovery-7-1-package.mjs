@@ -113,7 +113,7 @@ function main() {
     'src/server/routes/vaultAndLedger.routes.ts',
     'src/server/routes/clientRegistration.routes.ts',
     'src/tests/masterRecovery71.acceptance.db.http.test.ts',
-    'docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql',
+    'docs/recovery/master-recovery-7-1/unreviewed-proposed-migration/20261203000000_master_recovery_7_1_reconciliation.sql',
     'scripts/recovery/verify-compiled-runtime-7-1.mjs',
     'scripts/recovery/run-browser-acceptance-7-1.mjs',
   ];

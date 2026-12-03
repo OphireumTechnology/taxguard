@@ -663,7 +663,7 @@ describe('Master Recovery 7.1 — Registration, Auth, Persistence, Accounting Se
     it('executes 20261203000000_master_recovery_7_1_reconciliation.sql idempotently on fresh and existing DBs', async () => {
       const migrationPath = path.resolve(
         process.cwd(),
-        'docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql'
+        'docs/recovery/master-recovery-7-1/unreviewed-proposed-migration/20261203000000_master_recovery_7_1_reconciliation.sql'
       );
       const sql = fs.readFileSync(migrationPath, 'utf8');
 

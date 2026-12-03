@@ -47,7 +47,10 @@ describe('TaxGuard AI HTTP Contract, Auth, RBAC & Durable Consultations', () => 
   }, 30000);
 
   afterAll(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    // fetch keeps loopback sockets alive; close() alone waits for them to time out.
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+    server.closeAllConnections();
+    await closed;
     await db.close();
   });
 

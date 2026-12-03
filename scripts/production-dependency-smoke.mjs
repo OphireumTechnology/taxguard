@@ -12,7 +12,7 @@ try {
     await cp(name, join(root, name), { recursive: true });
   }
   const env = { PATH: process.env.PATH, HOME: root, NODE_ENV: 'production', CI: 'true' };
-  const install = spawn('npm', ['ci', '--omit=dev', '--include=optional', '--ignore-scripts'], { cwd: root, env, stdio: 'inherit' });
+  const install = spawn('npm', ['ci', '--omit=dev', '--include=optional', '--ignore-scripts'], { cwd: root, env, stdio: 'inherit', shell: process.platform === 'win32' });
   const [code] = await once(install, 'exit');
   if (code !== 0) throw new Error('Production dependency installation failed');
   for (const name of ['vite', '@electric-sql/pglite']) {

@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { clearStoredToken, setStoredToken } from '../src/services/api';
 import { bookkeepingService } from '../src/services/bookkeepingService';
 import { AccountingSyncService } from '../src/server/taxguard/bookkeeping/accountingSync.service';
+import { accountingProvider } from '../src/server/taxguard/bookkeeping/accountingProviders';
 import { globalDurableIdempotencyService } from '../src/server/taxguard/operations/durableIdempotency.service';
 
 vi.mock('../src/server/taxguard/operations/durableIdempotency.service', () => ({
@@ -43,22 +44,20 @@ it('refuses to report provider completion when the response lacks explicit succe
 });
 
 // The production-mode guard must reject before consulting idempotency or a provider.
+// Since DEF-014..DEF-018 the write path is durable (accountingSyncStore.ts, route /sync/write-commit) and the
+// route refuses an uncommissioned provider before the store is touched (src/tests/accountingSyncHttp.test.ts).
+// This contract keeps the original guarantee at the service boundary: in production no adapter exists for any
+// provider, and no process-local write or read path remains that could report a write or invent counts.
 it('refuses concurrent external writes while the provider is unavailable', async () => {
   vi.stubEnv('NODE_ENV', 'production');
   const transport = vi.fn();
   vi.stubGlobal('fetch', transport);
-  const service = new AccountingSyncService();
+  const service = new AccountingSyncService() as unknown as Record<string, unknown>;
 
-  const submit = (key: string) => service.executeWriteBack(
-    'XERO', 'synthetic-tenant', 'synthetic-client', key, ['synthetic-entry'], 'synthetic-staff',
-  );
-  for (const result of await Promise.allSettled([
-    submit('synthetic-retry'), submit('synthetic-retry'), submit(''),
-  ])) {
-    expect(result).toMatchObject({
-      status: 'rejected',
-      reason: { message: expect.stringContaining('ACCOUNTING_PROVIDER_NOT_AVAILABLE') },
-    });
+  const lookups = await Promise.all(['XERO', 'XERO', 'QUICKBOOKS'].map(async name => accountingProvider(name as 'XERO' | 'QUICKBOOKS')));
+  expect(lookups).toEqual([null, null, null]);
+  for (const removed of ['executeWriteBack', 'executeReadOnlySync', 'authorizeWriteByClient', 'prepareWriteByAccountant', 'approveWriteByReviewer', 'confirmWriteExplicitly']) {
+    expect(service[removed], removed).toBeUndefined();
   }
   expect(globalDurableIdempotencyService.acquire).not.toHaveBeenCalled();
   expect(transport).not.toHaveBeenCalled();
