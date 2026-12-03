@@ -159,7 +159,7 @@ if (PROVIDER_PROFILE) {
       'mfaEnabled',true,'isVerified',true));`);
 }
 const anonKey = 'e2e-synthetic-anon-key-' + Math.random().toString(36).slice(2);
-const BROWSER_AUTH = /^\/auth\/v1\/(token|logout|user|factors(\/[0-9a-f-]{36}(\/(challenge|verify))?)?)$/;
+const BROWSER_AUTH = /^\/auth\/v1\/(signup|token|logout|user|factors(\/[0-9a-f-]{36}(\/(challenge|verify))?)?)$/;
 const objects = new Map<string, Buffer>();
 const shim = http.createServer((req, res) => {
   const cors: Record<string, string> = PROVIDER_PROFILE ? { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version',

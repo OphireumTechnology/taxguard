@@ -6,7 +6,7 @@
 import { Router, type RequestHandler, type Response } from 'express';
 import { authenticateToken, type AuthenticatedRequest } from '../auth';
 import { getSupabaseAdmin } from '../supabase';
-import { practiceStoreConfigured } from '../taxguard/practice/practiceStoreConfig';
+import { onboardingStoreConfigured } from '../taxguard/practice/practiceStoreConfig';
 import { OnboardingError, OnboardingStore } from '../taxguard/onboarding/onboardingStore';
 
 export interface OnboardingRouterDeps { store?: () => OnboardingStore; enabled?: () => boolean; authenticate?: RequestHandler }
@@ -15,7 +15,7 @@ export function createOnboardingRouter(deps: OnboardingRouterDeps = {}) {
   const router = Router();
   let cached: OnboardingStore | null = null;
   const store = () => deps.store?.() ?? (cached ??= new OnboardingStore(getSupabaseAdmin() as any));
-  const enabled = deps.enabled ?? practiceStoreConfigured;
+  const enabled = deps.enabled ?? onboardingStoreConfigured;
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!enabled()) return res.status(503).json({ code: 'ONBOARDING_STORE_UNAVAILABLE' });

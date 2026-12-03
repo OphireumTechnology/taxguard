@@ -28,7 +28,39 @@ export type SupabaseBrowserConfigIssue =
   | 'URL_INSECURE'
   | 'PLACEHOLDER_VALUE'
   | 'PROTECTED_PRODUCTION_DESTINATION'
-  | 'URL_CREDENTIALS';
+  | 'URL_CREDENTIALS'
+  | 'SECRET_KEY_IN_BROWSER';
+
+export type SupabaseBrowserKeyKind = 'publishable' | 'legacy_anon' | 'secret' | 'unrecognized';
+
+function jwtRole(key: string): string | undefined {
+  const parts = key.split('.');
+  if (parts.length !== 3) return undefined;
+  try {
+    const json = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = json + '='.repeat((4 - (json.length % 4)) % 4);
+    const role = JSON.parse(atob(padded))?.role;
+    return typeof role === 'string' ? role : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Classifies the key given to the browser. Both public formats work: the newer
+ * `sb_publishable_…` key and the legacy anon JWT. A server-only key (`sb_secret_…`
+ * or a JWT whose role is `service_role`) must never reach a browser bundle.
+ * Never returns or logs the key itself.
+ */
+export function classifySupabaseBrowserKey(rawKey?: string): SupabaseBrowserKeyKind {
+  const key = (rawKey || '').trim();
+  if (key.startsWith('sb_secret_')) return 'secret';
+  if (key.startsWith('sb_publishable_')) return 'publishable';
+  const role = jwtRole(key);
+  if (role === 'service_role' || role === 'supabase_admin') return 'secret';
+  if (role === 'anon') return 'legacy_anon';
+  return 'unrecognized';
+}
 
 export interface SupabaseBrowserConfig {
   configured: boolean;
@@ -71,6 +103,8 @@ export function resolveSupabaseBrowserConfig(rawUrl?: string, rawAnonKey?: strin
     }
   }
   if (!anonKey) issues.push('ANON_KEY_MISSING');
+  // Fail closed: with a server-only key the browser client stays unconfigured and sends nothing.
+  else if (classifySupabaseBrowserKey(anonKey) === 'secret') issues.push('SECRET_KEY_IN_BROWSER');
   if ((url && looksLikePlaceholder(url)) || (anonKey && looksLikePlaceholder(anonKey))) {
     issues.push('PLACEHOLDER_VALUE');
   }

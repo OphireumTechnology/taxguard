@@ -137,8 +137,11 @@ const response = await fetch(apiEndpoint(endpoint), {
     err.status = response.status;
     err.code = errorData.code || (response.status === 405 ? 'METHOD_NOT_ALLOWED' : undefined);
     err.data = errorData;
-    // Local diagnostics only: correlates a refused request with its server log line.
-    err.requestId = response.headers?.get?.('x-taxguard-request-id') || undefined;
+    // Cross-origin responses can carry the sanitized reference in the JSON body.
+    const requestId = errorData.requestId;
+    err.requestId = typeof requestId === 'string' && /^[a-f0-9]{32}$/.test(requestId)
+      ? requestId
+      : response.headers?.get?.('x-taxguard-request-id') || undefined;
     throw err;
   }
 

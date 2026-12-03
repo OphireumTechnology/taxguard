@@ -24,7 +24,7 @@ import type pg from 'pg';
 
 type Send = (status: number, body: unknown, headers?: Record<string, string>) => void;
 type Factor = { id: string; status: 'verified' | 'unverified'; factor_type: 'totp'; friendly_name: string; created_at: string; updated_at: string; secret?: string; lastStep?: number };
-type ProviderUser = { id: string; email: string; factors: Factor[]; name: string; password?: string; signInAgeSeconds?: number };
+type ProviderUser = { id: string; email: string; factors: Factor[]; name: string; password?: string; signInAgeSeconds?: number; pendingEmail?: boolean; signupRedirect?: string };
 const users = new Map<string, ProviderUser>();
 const tokens = new Map<string, { uid: string; aal: 'aal1' | 'aal2'; primary: number }>();
 const refreshTokens = new Map<string, { uid: string; aal: 'aal1' | 'aal2'; primary: number }>();
@@ -36,8 +36,8 @@ const unbase32 = (s: string) => { let bits = 0, v = 0; const out: number[] = [];
 const totp = (secret: string, step: number) => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(step)); const h = createHmac('sha1', unbase32(secret)).update(b).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0'); };
 /** Public factor shape: never the secret or replay state. */
 const publicFactor = (f: Factor) => ({ id: f.id, status: f.status, factor_type: f.factor_type, friendly_name: f.friendly_name, created_at: f.created_at, updated_at: f.updated_at });
-const userJson = (u: ProviderUser, primary: number) => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: '2026-01-01T00:00:00Z',
-  confirmed_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date(primary * 1000).toISOString(), app_metadata: { provider: 'email' }, user_metadata: { full_name: u.name },
+const userJson = (u: ProviderUser, primary: number) => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: u.pendingEmail ? null : '2026-01-01T00:00:00Z',
+  confirmed_at: u.pendingEmail ? null : '2026-01-01T00:00:00Z', last_sign_in_at: new Date(primary * 1000).toISOString(), app_metadata: { provider: 'email' }, user_metadata: { full_name: u.name },
   factors: u.factors.map(publicFactor), identities: [], created_at: '2026-01-01T00:00:00Z', updated_at: new Date().toISOString() });
 function session(u: ProviderUser, aal: 'aal1' | 'aal2', primary: number) {
   const access = mintAt(u.id, aal, primary, u.email); const refresh = randomBytes(24).toString('base64url');
@@ -132,12 +132,50 @@ export async function handleProviderEmulation(method: string, url: URL, headers:
     const u = users.get(body.uid); if (!u) { send(404, { code: 'E2E_NO_PROVIDER_USER' }); return true; }
     u.signInAgeSeconds = Math.max(0, Number(body.seconds) || 0); send(200, { uid: u.id, signInAgeSeconds: u.signInAgeSeconds }); return true;
   }
+  if (method === 'POST' && path === '/e2e/registration-counts') {
+    const email = String(body.email || '').toLowerCase();
+    const matching = [...users.values()].filter(user => user.email === email);
+    const ids = matching.map(user => user.id);
+    const { rows: [counts] } = await pool.query(`
+      SELECT (SELECT count(*)::int FROM taxguard_identities WHERE uid = ANY($1)) AS identity,
+        (SELECT count(*)::int FROM taxguard_members WHERE uid = ANY($1)) AS membership,
+        (SELECT count(*)::int FROM taxguard_clients WHERE owner_uid = ANY($1)) AS client,
+        (SELECT count(*)::int FROM taxguard_client_onboarding WHERE owner_uid = ANY($1)) AS dossier`, [ids]);
+    send(200, { provider: matching.length, ...counts }); return true;
+  }
+  if (method === 'POST' && path === '/e2e/confirm-registration') {
+    const user = [...users.values()].find(u => u.email === body.email && u.pendingEmail);
+    if (!user || !user.signupRedirect) { send(404, { code: 'E2E_NO_PENDING_REGISTRATION' }); return true; }
+    user.pendingEmail = false;
+    const auth = session(user, 'aal1', now());
+    const redirect = new URL(user.signupRedirect);
+    redirect.hash = new URLSearchParams({
+      access_token: auth.access_token, refresh_token: auth.refresh_token,
+      expires_in: String(auth.expires_in), token_type: auth.token_type, type: 'signup',
+    }).toString();
+    send(200, { callback: redirect.href, accessToken: auth.access_token }); return true;
+  }
+  if (method === 'POST' && path === '/auth/v1/signup') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const redirect = url.searchParams.get('redirect_to');
+    if (!email.endsWith('@example.test') || typeof body.password !== 'string' ||
+        redirect !== 'http://127.0.0.1:' + process.env.PORT + '/portal/login') {
+      send(400, { code: 'validation_failed', msg: 'Invalid isolated registration request' }); return true;
+    }
+    const existing = [...users.values()].find(user => user.email === email);
+    if (existing) { send(200, userJson(existing, now())); return true; }
+    const user: ProviderUser = { id: randomUUID(), email, name: String(body.data?.full_name || email),
+      password: body.password, factors: [], pendingEmail: true, signupRedirect: redirect };
+    users.set(user.id, user);
+    send(200, { ...userJson(user, now()), identities: [{ id: user.id, user_id: user.id, provider: 'email' }] }); return true;
+  }
   // ---- browser-facing provider API -------------------------------------------------------------
   if (method === 'POST' && path === '/auth/v1/token') {
     const grant = url.searchParams.get('grant_type');
     if (grant === 'password') {
       const u = [...users.values()].find(x => x.email === String(body.email || '').trim().toLowerCase());
       if (!u || !u.password || u.password !== body.password) { send(400, { error: 'invalid_grant', error_description: 'Invalid login credentials', code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); return true; }
+      if (u.pendingEmail) { send(400, { code: 'email_not_confirmed', msg: 'Email not confirmed' }); return true; }
       send(200, session(u, 'aal1', now() - (u.signInAgeSeconds ?? 0))); return true;
     }
     if (grant === 'refresh_token') {
