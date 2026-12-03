@@ -11,6 +11,42 @@
     "CODEX_HANDOFF": "Billing: invoice records carry an engagement, but taxguard_bill_* is redefined by Codex's Phase 15 work; engagement scope belongs in those definitions (phase14-phase15-billing-overlap.md)."
   },
   "functions": {
+    "taxguard_accounting_sync_approve": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Reviewer approval of a prepared write-back: assigned active reviewer, never the stored preparer (maker-checker, CHECK constraint), bound to payload hash and evidence version. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_begin_write": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Starts an idempotent write-back execution: checks tenant, client and reviewer authority before any key lookup, keys unique per tenant/client/provider/operation. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_cancel": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Cancellation of an open write-back authorization before execution by the client owner or assigned staff of that client. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_client_authorize": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Accounting write-back authorization by the client owner (taxguard_clients.owner_uid) for its own client; tenant and client bound in SQL. Client-level ledger sync with no engagement or tax year (DEF-014..017, proposal 20261203000000)."
+    },
+    "taxguard_accounting_sync_confirm": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Explicit confirmation of an approved write-back by an assigned reviewer who is not the preparer. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_finish_write": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Records the provider outcome of a PENDING execution of one client, by an assigned active reviewer of that client in its tenant. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_prepare": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Preparation of an accounting write-back by assigned active staff (taxguard_ledger_actor staff matrix) for one client; records the stored preparer, payload hash and evidence version. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_read_state": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Reads the open write-back authorization and latest execution for one client, for the client owner or assigned staff. Client-level ledger sync, no engagement or tax year."
+    },
+    "taxguard_accounting_sync_reconcile": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Resolves an OUTCOME_UNKNOWN execution from a provider lookup, by an assigned reviewer of that client. Client-level ledger sync, no engagement or tax year."
+    },
     "taxguard_admin_revoke_member_sessions": {
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Staff identity, sessions, MFA recovery, membership, audit centre and security events."

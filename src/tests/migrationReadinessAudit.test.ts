@@ -21,7 +21,14 @@ const name = (f: string) => f.split('/').pop()!.replace(/\.sql$/, '');
 describe('migration readiness audit', () => {
   it('applies every file in the canonical order, with and without Supabase default privileges', () => {
     expect(m.summary.core).toBe(14);
-    expect(m.files.map((f: any) => f.kind)).toEqual([...Array(13).fill('core'), ...Array(m.summary.proposals).fill('proposal'), 'core', 'separate-proposal']);
+    // 13 core, the proposals, the final core migration, proposals authored after it (applied last, so no core version is
+    // ever remapped; see productionVersionMap.test.ts), then the separate draft.
+    const kinds: string[] = m.files.map((f: any) => f.kind);
+    const lastCore = kinds.lastIndexOf('core');
+    expect(kinds.slice(0, 13)).toEqual(Array(13).fill('core'));
+    expect(kinds.slice(13, lastCore)).toEqual(Array(lastCore - 13).fill('proposal'));
+    expect(kinds.slice(lastCore + 1)).toEqual([...Array(kinds.length - lastCore - 2).fill('proposal'), 'separate-proposal']);
+    expect(kinds.filter(k => k === 'proposal')).toHaveLength(m.summary.proposals);
     expect(m.files.filter((f: any) => !f.appliesInOrder).map((f: any) => f.file)).toEqual([]);
     // Explicit prerequisites govern order; newer corrective IDs can precede dependent IDs.
     const proposals = m.files.filter((f: any) => f.kind === 'proposal').map((f: any) => name(f.file));

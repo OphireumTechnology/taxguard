@@ -856,6 +856,15 @@
       "dependsOn": [
         "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
+        "docs/proposed-migrations/20261015060000_taxguard_audit_custody_overlay.sql",
+        "docs/proposed-migrations/20261019230000_taxguard_staff_client_scope.sql"
+      ]
     }
   ]
 }
