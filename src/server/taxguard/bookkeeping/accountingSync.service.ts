@@ -5,21 +5,13 @@
  */
 
 import { AccountingSyncState, SyncConflictState } from './types';
-import { globalDurableIdempotencyService } from '../operations/durableIdempotency.service';
 
 export class AccountingSyncService {
   private syncStates = new Map<string, AccountingSyncState>();
-  private idempotencyStore = new Map<string, {
-    success: boolean;
-    provider: string;
-    committedEntriesCount: number;
-    idempotencyKey: string;
-    auditStatus: 'AUDIT_RECORDED';
-    auditEventId: string;
-  }>();
+  private preparers = new Map<string, string>();
 
   private getKey(provider: 'QUICKBOOKS' | 'XERO', tenantId: string, clientId: string): string {
-    return `${provider}_${tenantId}_${clientId}`;
+    return JSON.stringify([provider, tenantId, clientId]);
   }
 
   getSyncState(provider: 'QUICKBOOKS' | 'XERO', tenantId: string, clientId: string): AccountingSyncState {
@@ -27,15 +19,11 @@ export class AccountingSyncService {
     const existing = this.syncStates.get(key);
     if (existing) return existing;
 
-    const credentialsPresent = provider === 'QUICKBOOKS'
-      ? Boolean(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET)
-      : Boolean(process.env.XERO_CLIENT_ID && process.env.XERO_CLIENT_SECRET);
-
     const initial: AccountingSyncState = {
       provider,
       tenantId,
       clientId,
-      isConnected: process.env.NODE_ENV !== 'production' && credentialsPresent,
+      isConnected: false,
       isReadOnly: true, // MANDATORY READ-ONLY DEFAULT
       conflictState: 'NO_CONFLICT',
       writeAuthorization: {
@@ -69,56 +57,14 @@ export class AccountingSyncService {
     conflictState: SyncConflictState;
     readOnly: true;
   }> {
-    const isConfigured = provider === 'QUICKBOOKS'
-      ? Boolean(process.env.QUICKBOOKS_CLIENT_ID && process.env.QUICKBOOKS_CLIENT_SECRET)
-      : Boolean(process.env.XERO_CLIENT_ID && process.env.XERO_CLIENT_SECRET);
-
+    // No commissioned provider adapter exists. Credentials alone are not evidence of a connection.
     const state = this.getSyncState(provider, tenantId, clientId);
-
-    if (!isConfigured) {
-      // Truthful reporting: provider is not commissioned
-      state.isConnected = false;
-      return {
-        success: false,
-        provider,
-        syncedAccounts: 0,
-        syncedTransactions: 0,
-        conflictState: 'NO_CONFLICT',
-        readOnly: true,
-      };
-    }
-
-    if (process.env.NODE_ENV === 'production') {
-      state.isConnected = false;
-      state.syncedAccountsCount = 0;
-      state.syncedTransactionsCount = 0;
-      state.lastSyncAt = undefined;
-      this.syncStates.set(this.getKey(provider, tenantId, clientId), state);
-      return {
-        success: false,
-        provider,
-        syncedAccounts: 0,
-        syncedTransactions: 0,
-        conflictState: 'NO_CONFLICT',
-        readOnly: true,
-      };
-    }
-
-    // In a configured environment, pull chart of accounts and bank feeds
-    state.lastSyncAt = new Date().toISOString();
-    state.syncedAccountsCount = 38;
-    state.syncedTransactionsCount = 142;
-    state.conflictState = 'NO_CONFLICT';
-    this.syncStates.set(this.getKey(provider, tenantId, clientId), state);
-
-    return {
-      success: true,
-      provider,
-      syncedAccounts: 38,
-      syncedTransactions: 142,
-      conflictState: 'NO_CONFLICT',
-      readOnly: true,
-    };
+    state.isConnected = false;
+    state.syncedAccountsCount = 0;
+    state.syncedTransactionsCount = 0;
+    state.lastSyncAt = undefined;
+    return { success: false, provider, syncedAccounts: 0, syncedTransactions: 0,
+      conflictState: state.conflictState, readOnly: true };
   }
 
   // ============================================================
@@ -128,7 +74,8 @@ export class AccountingSyncService {
   // Stage 1: Client Authorization
   authorizeWriteByClient(provider: 'QUICKBOOKS' | 'XERO', tenantId: string, clientId: string, clientUid: string): AccountingSyncState {
     const state = this.getSyncState(provider, tenantId, clientId);
-    state.writeAuthorization.clientAuthorized = true;
+    state.writeAuthorization = { clientAuthorized: true, accountantPrepared: false, reviewerApproved: false, explicitlyConfirmed: false };
+    this.preparers.delete(this.getKey(provider, tenantId, clientId));
     this.syncStates.set(this.getKey(provider, tenantId, clientId), state);
     return state;
   }
@@ -139,7 +86,11 @@ export class AccountingSyncService {
     if (!state.writeAuthorization.clientAuthorized) {
       throw new Error('STAGE_1_REQUIRED: Client must authorize ledger write modifications before accountant preparation.');
     }
+    this.preparers.set(this.getKey(provider, tenantId, clientId), accountantUid);
     state.writeAuthorization.accountantPrepared = true;
+    state.writeAuthorization.reviewerApproved = false;
+    state.writeAuthorization.explicitlyConfirmed = false;
+    state.writeAuthorization.confirmationPhrase = undefined;
     this.syncStates.set(this.getKey(provider, tenantId, clientId), state);
     return state;
   }
@@ -157,7 +108,7 @@ export class AccountingSyncService {
       throw new Error('STAGES_1_AND_2_REQUIRED: Prior client and accountant stages must be satisfied.');
     }
     // Maker-checker separation: accountant who prepared cannot approve as reviewer
-    if (reviewerUid === accountantUid) {
+    if (!this.preparers.has(this.getKey(provider, tenantId, clientId)) || reviewerUid === this.preparers.get(this.getKey(provider, tenantId, clientId))) {
       throw new Error('MAKER_CHECKER_VIOLATION: Accountant who prepared journal posting schedule cannot approve their own submission.');
     }
 
@@ -205,79 +156,12 @@ export class AccountingSyncService {
     auditStatus: 'AUDIT_RECORDED';
     auditEventId: string;
   }> {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('ACCOUNTING_PROVIDER_NOT_AVAILABLE: Live ledger write-back is not implemented.');
+    if (!/^[A-Za-z0-9_.:-]{8,128}$/.test(idempotencyKey)) {
+      throw new Error('IDEMPOTENCY_KEY_REQUIRED');
     }
-
-    // 1. Check in-memory store
-    if (this.idempotencyStore.has(idempotencyKey)) {
-      return this.idempotencyStore.get(idempotencyKey)!;
-    }
-
-    // 2. Check durable PostgreSQL-backed idempotency service
-    const durableCheck = await globalDurableIdempotencyService.acquire(
-      tenantId,
-      `ACCOUNTING_WRITE_${provider}`,
-      provider,
-      idempotencyKey,
-      `${clientId}:${journalEntryIds.join(',')}`
-    );
-
-    if (durableCheck.status === 'COMPLETED' && durableCheck.resultReference) {
-      const replayed = durableCheck.resultReference as {
-        success: boolean;
-        provider: string;
-        committedEntriesCount: number;
-        idempotencyKey: string;
-        auditStatus: 'AUDIT_RECORDED';
-        auditEventId: string;
-      };
-      this.idempotencyStore.set(idempotencyKey, replayed);
-      return replayed;
-    }
-
-    const state = this.getSyncState(provider, tenantId, clientId);
-    const auth = state.writeAuthorization;
-
-    if (!auth.clientAuthorized || !auth.accountantPrepared || !auth.reviewerApproved || !auth.explicitlyConfirmed) {
-      if (durableCheck.status === 'ACQUIRED') {
-        await globalDurableIdempotencyService.fail(
-          tenantId,
-          `ACCOUNTING_WRITE_${provider}`,
-          idempotencyKey,
-          'WRITE_PIPELINE_INCOMPLETE'
-        );
-      }
-      throw new Error('WRITE_PIPELINE_INCOMPLETE: All 4 prior security checkpoints must be satisfied before remote write execution.');
-    }
-
-    // Reset single-use confirmation phrase to prevent replay
-    auth.explicitlyConfirmed = false;
-    this.syncStates.set(this.getKey(provider, tenantId, clientId), state);
-
-    const result = {
-      success: true,
-      provider,
-      committedEntriesCount: journalEntryIds.length,
-      idempotencyKey,
-      auditStatus: 'AUDIT_RECORDED' as const,
-      auditEventId: `audit_sync_${idempotencyKey}`,
-    };
-
-    this.idempotencyStore.set(idempotencyKey, result);
-
-    // Persist result into durable idempotency store
-    if (durableCheck.status === 'ACQUIRED') {
-      await globalDurableIdempotencyService.complete(
-        tenantId,
-        `ACCOUNTING_WRITE_${provider}`,
-        idempotencyKey,
-        result,
-        result.auditEventId
-      );
-    }
-
-    return result;
+    // Never claim a remote write or audit receipt without a commissioned adapter,
+    // durable authorization, payload binding and provider-side retry reconciliation.
+    throw new Error('ACCOUNTING_PROVIDER_NOT_AVAILABLE: Live ledger write-back is not implemented.');
   }
 
   // ============================================================

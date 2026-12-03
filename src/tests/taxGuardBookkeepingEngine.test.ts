@@ -556,7 +556,7 @@ describe('TaxGuard Bookkeeping & General Ledger Engine', () => {
       expect(xeroState.isReadOnly).toBe(true);
     });
 
-    it('enforces all 5 security stages before allowing write-back to remote accounting ledgers', async () => {
+    it('enforces authorization stages and refuses uncommissioned remote accounting writes', async () => {
       const idempotencyKey = 'sync_write_idemp_001';
 
       // Attempting write-back without client authorization fails at Stage 1
@@ -572,7 +572,7 @@ describe('TaxGuard Bookkeeping & General Ledger Engine', () => {
 
       // Stage 3: Reviewer approves with maker-checker (accountant cannot self-approve)
       expect(() => {
-        syncService.approveWriteByReviewer('QUICKBOOKS', tenantId, clientId, 'accountant_alice', 'accountant_alice');
+        syncService.approveWriteByReviewer('QUICKBOOKS', tenantId, clientId, 'accountant_alice', 'spoofed_preparer');
       }).toThrow('MAKER_CHECKER_VIOLATION');
 
       syncService.approveWriteByReviewer('QUICKBOOKS', tenantId, clientId, 'reviewer_charlie', 'accountant_alice');
@@ -584,19 +584,15 @@ describe('TaxGuard Bookkeeping & General Ledger Engine', () => {
 
       syncService.confirmWriteExplicitly('QUICKBOOKS', tenantId, clientId, 'CONFIRM_WRITE_TO_LEDGER');
 
-      // Stage 5: Commit write-back succeeds
-      const commitRes = await syncService.executeWriteBack(
-        'QUICKBOOKS',
-        tenantId,
-        clientId,
-        idempotencyKey,
-        ['je_001', 'je_002'],
-        'accountant_alice'
-      );
-
-      expect(commitRes.success).toBe(true);
-      expect(commitRes.committedEntriesCount).toBe(2);
-      expect(commitRes.auditStatus).toBe('AUDIT_RECORDED');
+      // No real provider is commissioned: neither retries nor another tenant can receive a fake receipt.
+      for (const tenant of [tenantId, 'other_tenant', tenantId]) {
+        await expect(syncService.executeWriteBack('QUICKBOOKS', tenant, clientId, idempotencyKey,
+          ['je_001', 'je_002'], 'accountant_alice')).rejects.toThrow('ACCOUNTING_PROVIDER_NOT_AVAILABLE');
+      }
+      await expect(syncService.executeWriteBack('QUICKBOOKS', tenantId, clientId, '',
+        ['je_001'], 'accountant_alice')).rejects.toThrow('IDEMPOTENCY_KEY_REQUIRED');
+      const read = await syncService.executeReadOnlySync('QUICKBOOKS', tenantId, clientId, idempotencyKey);
+      expect(read).toMatchObject({ success: false, syncedAccounts: 0, syncedTransactions: 0 });
     });
 
     it('detects synchronization conflicts between TaxGuard and external provider', () => {

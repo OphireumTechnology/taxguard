@@ -532,11 +532,12 @@ bookkeepingRouter.post('/sync/read-only', authenticateToken, blockRecruiterFromT
   const idempotencyKey = req.body.idempotencyKey || `sync_${Date.now()}`;
 
   const result = await globalAccountingSyncService.executeReadOnlySync(provider, tenantId, clientId, idempotencyKey);
-  return res.json(result);
+  return res.status(result.success ? 200 : 503).json(result);
 });
 
 bookkeepingRouter.post('/sync/write-authorize/client', authenticateToken, (req: AuthenticatedRequest, res: Response) => {
   const { tenantId, clientId, user } = resolveScope(req);
+  if (!['client'].includes(user.role)) return res.status(403).json({ code: 'SYNC_ROLE_DENIED' });
   const provider = req.body.provider || 'QUICKBOOKS';
   const state = globalAccountingSyncService.authorizeWriteByClient(provider, tenantId, clientId, user.id);
   return res.json({ message: 'Stage 1 client write authorization recorded.', state });
@@ -544,6 +545,7 @@ bookkeepingRouter.post('/sync/write-authorize/client', authenticateToken, (req: 
 
 bookkeepingRouter.post('/sync/write-authorize/accountant', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
   const { tenantId, clientId, user } = resolveScope(req);
+  if (!['accountant', 'cpa'].includes(user.role)) return res.status(403).json({ code: 'SYNC_ROLE_DENIED' });
   const provider = req.body.provider || 'QUICKBOOKS';
   try {
     const state = globalAccountingSyncService.prepareWriteByAccountant(provider, tenantId, clientId, user.id);
@@ -556,7 +558,7 @@ bookkeepingRouter.post('/sync/write-authorize/accountant', authenticateToken, bl
 bookkeepingRouter.post('/sync/write-authorize/reviewer', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
   const { tenantId, clientId, user } = resolveScope(req);
   const provider = req.body.provider || 'QUICKBOOKS';
-  const accountantUid = req.body.accountantUid;
+  const accountantUid = ''; // Legacy argument is ignored; service uses stored preparer.
 
   if (!['reviewer', 'senior_reviewer', 'admin', 'super_admin'].includes(user.role)) {
     return res.status(403).json({ error: 'Reviewer credentials required for Stage 3 write approval.' });
@@ -585,14 +587,17 @@ bookkeepingRouter.post('/sync/write-authorize/confirm', authenticateToken, block
 
 bookkeepingRouter.post('/sync/write-commit', authenticateToken, blockRecruiterFromTaxRecords, async (req: AuthenticatedRequest, res: Response) => {
   const { tenantId, clientId, user } = resolveScope(req);
+  if (!['accountant', 'cpa'].includes(user.role)) return res.status(403).json({ code: 'SYNC_ROLE_DENIED' });
+  if (!['client'].includes(user.role)) return res.status(403).json({ code: 'SYNC_ROLE_DENIED' });
   const provider = req.body.provider || 'QUICKBOOKS';
-  const idempotencyKey = req.body.idempotencyKey || `commit_${Date.now()}`;
+  const idempotencyKey = req.get('Idempotency-Key') || '';
+  if (!/^[A-Za-z0-9_.:-]{8,128}$/.test(idempotencyKey)) return res.status(400).json({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
   const entryIds = req.body.journalEntryIds || [];
 
   try {
     const result = await globalAccountingSyncService.executeWriteBack(provider, tenantId, clientId, idempotencyKey, entryIds, user.id);
     return res.json(result);
   } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed to commit write to remote accounting provider.' });
+    return res.status(503).json({ code: 'ACCOUNTING_PROVIDER_NOT_AVAILABLE' });
   }
 });
