@@ -344,6 +344,14 @@ export class A10DuplicateWorkflowService {
       const freshKillSwitches = await this.env.getKillSwitches(freshActor.tenant_id);
       assertKillSwitchClear(freshKillSwitches, 'A10', 3, ['document.read']);
 
+      const liveEvidence = await this.env.loadEvidence(freshActor.tenant_id, scope, job.evidence_source_ids);
+      if (detectStaleEvidence(pins, liveEvidence, scope).stale) {
+        await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
+          error_code: 'STALE_EVIDENCE_CONFLICT',
+        });
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      }
+
       const completedJob = await this.store.completeA10Job(advisory);
 
       return { job: completedJob, advisory };

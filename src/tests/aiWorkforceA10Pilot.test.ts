@@ -397,6 +397,24 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
   });
 
+  it('marks the job stale if evidence changes just before completion', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'evidence-changed-before-completion', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const running = await h.env.getKillSwitches(BASE_SCOPE.tenant_id);
+    const rows = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, job.evidence_source_ids);
+    vi.spyOn(h.env, 'getKillSwitches').mockResolvedValueOnce(running).mockImplementationOnce(async () => {
+      h.setEvidence(rows.map(row => ({ ...row, document_version: row.document_version + 1 })));
+      return running;
+    });
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({ status: 'STALE' });
+    expect(await h.store.listCaseAdvisories(BASE_SCOPE.tenant_id, BASE_SCOPE.tax_case_id, 'A10')).toEqual([]);
+  });
+
   it('does not save the advisory if the worker session is revoked during processing', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
