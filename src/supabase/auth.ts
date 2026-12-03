@@ -979,10 +979,7 @@ export async function requestAdminPasswordRecovery(
             internalStatus: 'RATE_LIMITED',
             deliveryStatus: 'NOT_DISPATCHED',
             cooldownSeconds: retrySec,
-            error:
-              typeof payload?.error === 'string' && payload.error
-                ? payload.error
-                : 'Recovery requests are temporarily rate-limited. Please wait before trying again.',
+            error: 'Recovery requests are temporarily rate-limited. Please wait before trying again.',
             auditEvent: {
               ...auditEvent,
               eventType: 'ADMIN_PASSWORD_RECOVERY_THROTTLED',
@@ -999,11 +996,8 @@ export async function requestAdminPasswordRecovery(
               providerUnavailable: true,
               code: 'AUTH_PROVIDER_UNAVAILABLE',
               internalStatus: 'AUTH_PROVIDER_UNAVAILABLE',
-              deliveryStatus: 'NOT_DISPATCHED',
-              error:
-                typeof payload?.error === 'string' && payload.error
-                  ? payload.error
-                  : ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE,
+              deliveryStatus: 'DELIVERY_UNCONFIRMED',
+              error: ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE,
               auditEvent: {
                 ...auditEvent,
                 eventType: 'ADMIN_PASSWORD_RECOVERY_UNAVAILABLE',
@@ -1257,14 +1251,10 @@ export async function checkRecoverySession(): Promise<{
         fullQuery.includes('otp_expired') ||
         fullQuery.includes('expired')
       ) {
-        const descMatch = fullQuery.match(/error_description=([^&]+)/);
-        const description = descMatch
-          ? decodeURIComponent(descMatch[1].replace(/\+/g, ' '))
-          : 'Email link is invalid or has expired.';
         return {
           isValid: false,
           isExpired: true,
-          error: description
+          error: 'Email link is invalid or has expired.'
         };
       }
     }
@@ -1284,7 +1274,7 @@ export async function checkRecoverySession(): Promise<{
   } catch (err: any) {
     return {
       isValid: false,
-      error: err?.message || 'Failed to verify recovery session.'
+      error: 'Failed to verify recovery session. Please request a new link.'
     };
   }
 }
