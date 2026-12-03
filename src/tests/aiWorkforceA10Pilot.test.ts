@@ -448,7 +448,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const { job } = await submit();
     load.mockResolvedValueOnce(rows).mockResolvedValueOnce(ambiguous);
     await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id))
-      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409, details: { reason: 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS' } });
     expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({ status: 'STALE' });
   });
 

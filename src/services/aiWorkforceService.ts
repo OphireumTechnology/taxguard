@@ -268,6 +268,9 @@ export function workforceErrorMessage(error: unknown): string {
       WORKFORCE_DATABASE_UNAVAILABLE:
         'The AI workforce database store is not configured in this environment.',
     };
+    if (error.code === 'STALE_EVIDENCE_CONFLICT' && error.details?.reason === 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS') {
+      return map.WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS;
+    }
     return map[error.code] ?? `AI workforce request refused (${error.code}).`;
   }
   return 'The AI workforce service is currently unavailable.';

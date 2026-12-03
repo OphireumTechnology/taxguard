@@ -437,6 +437,8 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
   it('directs staff to resolve ambiguous evidence before retrying A10', () => {
     const error = new AiWorkforceRequestError(409, 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS');
     expect(workforceErrorMessage(error)).toContain('reconcile the evidence records before retrying');
+    const stale = new AiWorkforceRequestError(409, 'STALE_EVIDENCE_CONFLICT', { reason: error.code });
+    expect(workforceErrorMessage(stale)).toBe(workforceErrorMessage(error));
   });
 
   it('exports frontend service and website UI panels cleanly', () => {

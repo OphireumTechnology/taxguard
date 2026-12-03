@@ -226,8 +226,9 @@ export class A10DuplicateWorkflowService {
         const liveEvidence = await this.env.loadEvidence(
           actor.tenant_id, scope, existingAdvisory.evidence_pins.map(pin => pin.source_id),
         );
-        if (detectStaleEvidence(existingAdvisory.evidence_pins, liveEvidence, scope).stale) {
-          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+        const staleness = detectStaleEvidence(existingAdvisory.evidence_pins, liveEvidence, scope);
+        if (staleness.stale) {
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
         }
         return { job, advisory: existingAdvisory };
       }
@@ -345,11 +346,12 @@ export class A10DuplicateWorkflowService {
       assertKillSwitchClear(freshKillSwitches, 'A10', 3, ['document.read']);
 
       const liveEvidence = await this.env.loadEvidence(freshActor.tenant_id, scope, job.evidence_source_ids);
-      if (detectStaleEvidence(pins, liveEvidence, scope).stale) {
+      const staleness = detectStaleEvidence(pins, liveEvidence, scope);
+      if (staleness.stale) {
         await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
           error_code: 'STALE_EVIDENCE_CONFLICT',
         });
-        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
 
       const completedJob = await this.store.completeA10Job(advisory);
