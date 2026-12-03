@@ -454,6 +454,23 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
   });
 
+  it('replaces a legacy ambiguous job once after its evidence is reconciled', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'legacy-ambiguity', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2] };
+    const submit = () => h.service.submitDuplicateCheckJob('tok_preparer', input);
+    const { job } = await submit();
+    await h.store.updateJobStatus(BASE_SCOPE.tenant_id, job.job_id, 'STALE', {
+      error_code: 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS',
+    });
+
+    const replacement = await submit();
+    expect(replacement.job.job_id).not.toBe(job.job_id);
+    expect(await submit()).toEqual({ job: replacement.job, created: false });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, replacement.job.job_id))
+      .resolves.toMatchObject({ job: { status: 'COMPLETED' } });
+    expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({ status: 'STALE' });
+  });
+
   it.each(['version', 'record identity'])('marks the job stale if evidence %s changes before completion', async change => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {

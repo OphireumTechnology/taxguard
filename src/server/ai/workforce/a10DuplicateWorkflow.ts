@@ -132,37 +132,46 @@ export class A10DuplicateWorkflowService {
           });
 
     const pinnedSourceIds = pins.map(pin => pin.source_id);
-    const result = await this.store.createOrGetJob({
-      job_id: randomUUID(),
-      idempotency_key: idempotencyKey,
-      tenant_id: scope.tenant_id,
-      client_id: scope.client_id,
-      tax_case_id: scope.tax_case_id,
-      tax_year: scope.tax_year,
-      case_record_id: caseRecord.case_record_id,
-      agent_id: 'A10',
-      workflow_stage: 3,
-      requested_by: actor.uid,
-      evidence_source_ids: pinnedSourceIds,
-      metadata_payload: {
-        purpose: 'DOCUMENT_DUPLICATE_CHECK',
-        submission_request_id: rawInput.request_id,
-        evidence_count: pins.length,
-        evidence_fingerprint: fingerprint,
-      },
-      status: 'QUEUED',
-      advisory_id: null,
-      error_code: null,
-    });
-    const job = result.job;
-    if (job.tenant_id !== scope.tenant_id || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
-      job.idempotency_key !== idempotencyKey ||
-      job.client_id !== scope.client_id || job.tax_case_id !== scope.tax_case_id ||
-      job.tax_year !== scope.tax_year || job.case_record_id !== caseRecord.case_record_id ||
-      job.evidence_source_ids.length !== pinnedSourceIds.length ||
-      pinnedSourceIds.some(id => !job.evidence_source_ids.includes(id)) ||
-      job.metadata_payload.evidence_fingerprint !== fingerprint) {
-      throw new WorkforceError('WORKFORCE_IDEMPOTENCY_CONFLICT', 409);
+    const submit = async (key: string) => {
+      const result = await this.store.createOrGetJob({
+        job_id: randomUUID(),
+        idempotency_key: key,
+        tenant_id: scope.tenant_id,
+        client_id: scope.client_id,
+        tax_case_id: scope.tax_case_id,
+        tax_year: scope.tax_year,
+        case_record_id: caseRecord.case_record_id,
+        agent_id: 'A10',
+        workflow_stage: 3,
+        requested_by: actor.uid,
+        evidence_source_ids: pinnedSourceIds,
+        metadata_payload: {
+          purpose: 'DOCUMENT_DUPLICATE_CHECK',
+          submission_request_id: rawInput.request_id,
+          evidence_count: pins.length,
+          evidence_fingerprint: fingerprint,
+        },
+        status: 'QUEUED',
+        advisory_id: null,
+        error_code: null,
+      });
+      const job = result.job;
+      if (job.tenant_id !== scope.tenant_id || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+        job.idempotency_key !== key ||
+        job.client_id !== scope.client_id || job.tax_case_id !== scope.tax_case_id ||
+        job.tax_year !== scope.tax_year || job.case_record_id !== caseRecord.case_record_id ||
+        job.evidence_source_ids.length !== pinnedSourceIds.length ||
+        pinnedSourceIds.some(id => !job.evidence_source_ids.includes(id)) ||
+        job.metadata_payload.evidence_fingerprint !== fingerprint) {
+        throw new WorkforceError('WORKFORCE_IDEMPOTENCY_CONFLICT', 409);
+      }
+      return result;
+    };
+
+    const result = await submit(idempotencyKey);
+    if (!rawInput.idempotency_key?.trim() && result.job.status === 'STALE' &&
+        result.job.error_code === 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS') {
+      return submit(sha256Json({ replaced_job_id: result.job.job_id, idempotency_key: idempotencyKey }));
     }
     return result;
   }
