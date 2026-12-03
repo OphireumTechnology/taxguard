@@ -7375,7 +7375,7 @@
     {
       "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
       "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
-      "bytes": 2023,
+      "bytes": 1988,
       "headings": []
     },
     {

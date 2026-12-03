@@ -7,7 +7,7 @@
   "executionPlanSha256": "3ab3228003ec0f2a90c2e7d16e01a70bdd1489ee748a3630c5492ce15652d4de",
   "packetId": "a41bec7f7bc85c8c268210ab4a9ee207535aab10828e7c91b86f51af424ba237",
   "outputDirectory": "qa/migration-review/a41bec7f7bc85c8c268210ab4a9ee207535aab10828e7c91b86f51af424ba237",
-  "note": "Core versions preserved; proposed files mapped to a reserved valid review namespace. Owner approves final versions and bundle before any external application. Source SQL content is copied without rewriting history.",
+  "note": "Core versions preserved; proposed files use reserved valid review versions allocated in dependency order. Owner approves final versions and bundle before any external application. Source SQL content is copied without rewriting history.",
   "entries": [
     {
       "file": "20260928000000_taxguard_core_schema.sql",
