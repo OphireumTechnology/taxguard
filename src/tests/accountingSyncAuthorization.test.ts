@@ -248,7 +248,7 @@ describe('audit integrity and privileges', () => {
     const e = await f.store().beginWrite(A, P.reviewer, { ...a, idempotencyKey: 'ui-audit-key-0001' });
     await f.store().finishWrite(A, P.reviewer, { executionId: e.executionId, outcome: 'COMMITTED', providerReference: 'qb-audit', committedCount: 2 });
     const rows = (await f.pg.query<{ action: string; actor_uid: string }>(`SELECT action, actor_uid FROM taxguard_audit_log
-      WHERE tenant_id='tA' AND metadata->>'authorizationId'=$1 ORDER BY timestamp, id`, [a.authorizationId])).rows;
+      WHERE tenant_id='tA' AND metadata->>'authorizationId'=$1 ORDER BY event_sequence`, [a.authorizationId])).rows;
     expect(rows.map(r => [r.action, r.actor_uid])).toEqual([
       ['ACCOUNTING_WRITE_CLIENT_AUTHORIZED', P.ownerA], ['ACCOUNTING_WRITE_PREPARED', P.preparer], ['ACCOUNTING_WRITE_APPROVED', P.reviewer],
       ['ACCOUNTING_WRITE_CONFIRMED', P.reviewer], ['ACCOUNTING_WRITE_EXECUTION_STARTED', P.reviewer], ['ACCOUNTING_WRITE_COMMITTED', P.reviewer]]);

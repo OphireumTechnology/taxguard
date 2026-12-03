@@ -19,7 +19,7 @@ const call = (uid: string, method: 'GET' | 'POST', path: string, body?: unknown)
   headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }).then(async r => ({ status: r.status, body: await r.json() as any })); };
 const reassign = (uid: string, task: string, body: Record<string, unknown>) => call(uid, 'POST', `/clients/${C}/tasks/${task}/reassign`, body);
 const task = async (key: string) => (await db.pool.query(`SELECT assigned_user_id, version, status FROM taxguard_practice_tasks WHERE id = $1`, [key])).rows[0];
-const audits = async (taskId: string) => (await db.pool.query(`SELECT actor_uid, metadata FROM taxguard_audit_log WHERE action = 'PRACTICE_TASK_REASSIGNED' AND metadata->>'taskId' = $1 ORDER BY timestamp, id`, [taskId])).rows;
+const audits = async (taskId: string) => (await db.pool.query(`SELECT actor_uid, metadata FROM taxguard_audit_log WHERE action = 'PRACTICE_TASK_REASSIGNED' AND metadata->>'taskId' = $1 ORDER BY event_sequence`, [taskId])).rows;
 const workload = (uid: string, query = '') => call(uid, 'GET', '/workload' + query);
 
 beforeAll(async () => {

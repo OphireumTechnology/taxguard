@@ -4,7 +4,8 @@ import { applyProposals, pgliteRpc } from './pgliteRpc';
 import { SqlAccountingSyncStore } from '../../server/taxguard/bookkeeping/accountingSyncStore';
 
 /**
- * Isolated PGlite database with the core migrations, the durable ledger proposal (staff matrix and audit helpers)
+ * Isolated PGlite database with the core migrations, the durable ledger proposal (staff matrix and audit helpers),
+ * the audit custody overlay (event_sequence, a declared dependency of the accounting proposal)
  * and the accounting-sync authorization proposal. Synthetic tenants, clients and staff only.
  *
  * Tenants tA and tB both contain a client called c1, so identical identifiers in two tenants are exercised.
@@ -23,7 +24,7 @@ export async function accountingSyncFixture() {
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;`);
   for (const name of fs.readdirSync('supabase/migrations').filter(n => n.endsWith('.sql')).sort())
     await pg.exec(fs.readFileSync('supabase/migrations/' + name, 'utf8').replace(/CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+"[^"]+";/gi, ''));
-  await applyProposals(pg, /^(20261012240000|20261203000000)_/);
+  await applyProposals(pg, /^(20261012240000|20261015060000|20261203000000)_/);
   const P = SYNC_PEOPLE;
   await pg.exec(`INSERT INTO taxguard_tenants(id,name) VALUES('tA','Synthetic A'),('tB','Synthetic B');
     INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid) VALUES('tA','c1','${P.ownerA}'),('tA','c2','${P.ownerA2}'),('tB','c1','${P.ownerB}');
