@@ -5867,12 +5867,13 @@
     },
     {
       "file": "docs/development/master-recovery-7.7-registration.md",
-      "sha256": "a050711f83169d61a62f0bac6a4ab4d92d3732ff1b09f41656bfe4d762ba3332",
-      "bytes": 2273,
+      "sha256": "5723160deb2bd911f264e5df4ac9e60533ad46483a57ac641b08ff8ea3ffa12c",
+      "bytes": 2804,
       "headings": [
         "# TaxGuard AI Master Recovery 7.7",
         "## Registration flow",
-        "## Release prerequisites"
+        "## Release prerequisites",
+        "## Public production observations"
       ]
     },
     {
@@ -7374,7 +7375,7 @@
     {
       "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
       "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
-      "bytes": 1988,
+      "bytes": 2023,
       "headings": []
     },
     {

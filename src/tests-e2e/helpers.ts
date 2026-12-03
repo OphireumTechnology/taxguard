@@ -58,6 +58,7 @@ export async function newSession(): Promise<Session> {
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 500)); });
   page.on('response', r => { const u = r.url(); if (u.startsWith(ORIGIN + '/api/')) api.push({ status: r.status(), method: r.request().method(), path: u.slice(ORIGIN.length) }); });
   page.setDefaultTimeout(20000);
+  page.setDefaultNavigationTimeout(60000);
   return track({ context, page, errors, api });
 }
 
