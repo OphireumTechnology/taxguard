@@ -85,6 +85,9 @@ authRouter.use((req, res, next) => {
  * supplied by the browser.
  */
 authRouter.post('/supabase-session', async (req: Request, res: Response) => {
+  const requestId = randomBytes(16).toString('hex');
+  res.setHeader('X-TaxGuard-Request-Id', requestId);
+  res.setHeader('Cache-Control', 'no-store');
   const { accessToken, portal } = req.body || {};
   // The sign-in page that sent the request. It can only restrict: a staff sign-in never creates a client.
   if (portal !== undefined && portal !== 'staff' && portal !== 'client') {
@@ -106,10 +109,10 @@ authRouter.post('/supabase-session', async (req: Request, res: Response) => {
 
   try {
     verifiedUser = await verifySupabaseAccessToken(accessToken);
-  } catch (error: any) {
+  } catch {
     sessionVerificationFailures.recordFailure(source);
-    console.warn('[Supabase Session] Token verification failed:', error?.message);
-    return res.status(401).json({ error: 'Supabase authentication could not be verified.', code: 'INVALID_TOKEN' });
+    console.warn('[Supabase Session]', { requestId, phase: 'provider_verification', code: 'INVALID_TOKEN' });
+    return res.status(401).json({ error: 'Supabase authentication could not be verified.', code: 'INVALID_TOKEN', requestId });
   }
 
   const uid = verifiedUser.uid;
@@ -173,12 +176,13 @@ authRouter.post('/supabase-session', async (req: Request, res: Response) => {
       message: 'Live TaxGuard session established.'
     });
   } catch (error: any) {
-    console.error('[Supabase Session] Session establishment failed:', error);
     const status = error instanceof AuthorityError ? error.status : 503;
     const code = error instanceof AuthorityError ? error.code : 'AUTH_UNAVAILABLE';
+    console.warn('[Supabase Session]', { requestId, phase: 'session_establishment', code, status });
     return res.status(status).json({
       error: 'Live identity could not be established. Contact support.',
-      code
+      code,
+      requestId
     });
   }
 });

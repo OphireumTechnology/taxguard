@@ -865,6 +865,13 @@
         "docs/proposed-migrations/20261015060000_taxguard_audit_custody_overlay.sql",
         "docs/proposed-migrations/20261019230000_taxguard_staff_client_scope.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ]
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "1228961c79149cfecb54e21b4a88646f1df8ec83a2d6b823ad08c7e9a951ad64",
+  "executionPlanSha256": "3ab3228003ec0f2a90c2e7d16e01a70bdd1489ee748a3630c5492ce15652d4de",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -6765,6 +6765,41 @@
         "-- reconciliation, never a blind retry. RPCs are service_role only; tables are not readable by client-facing roles.",
         "-- Additive only. Requires proposal 20261012240000 (taxguard_ledger_actor, taxguard_ledger_is_reviewer, taxguard_ledger_audit).",
         "-- rollback: docs/proposed-migrations/rollback/20261203000000_taxguard_accounting_sync_authorization.rollback.sql"
+      ]
+    },
+    {
+      "order": 124,
+      "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
+      "kind": "proposal",
+      "version": "20261203000000",
+      "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_register_client_with_onboarding"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: disable TAXGUARD_STAGE_ONE_STORE and drop the wrapper; retain dossier data."
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_register_client_with_onboarding(text,text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_register_client_with_onboarding(text,text,text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL. Review before applying to any external database.",
+        "-- Rollback: disable TAXGUARD_STAGE_ONE_STORE and drop the wrapper; retain dossier data."
       ]
     }
   ]

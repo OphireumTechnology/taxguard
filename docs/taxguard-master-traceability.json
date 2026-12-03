@@ -5866,6 +5866,31 @@
       ]
     },
     {
+      "file": "docs/development/master-recovery-7.7-registration.md",
+      "sha256": "a050711f83169d61a62f0bac6a4ab4d92d3732ff1b09f41656bfe4d762ba3332",
+      "bytes": 2273,
+      "headings": [
+        "# TaxGuard AI Master Recovery 7.7",
+        "## Registration flow",
+        "## Release prerequisites"
+      ]
+    },
+    {
+      "file": "docs/development/master-recovery-7.8-report.md",
+      "sha256": "fd68fa18882c80e88313d93be5a084a7951676c9eb0682abdb0037e3fb795b6c",
+      "bytes": 7723,
+      "headings": [
+        "# Master Recovery 7.8 — consolidated integration candidate",
+        "## Release readiness classification",
+        "## Sources incorporated",
+        "## Conflict decisions",
+        "## Defects repaired in this consolidation",
+        "## Raw validation (fresh run on `faae1544`, Windows, Node 22.23.2, npm 10.9.8, 2026-12-03 10:17–10:39 UTC)",
+        "## Security, authorization and agents",
+        "## Remaining operational defects and blockers"
+      ]
+    },
+    {
       "file": "docs/development/mfa-recovery-completion.md",
       "sha256": "cb9299ba723e7712f16beb865258702de383509d74f0400a44a313b5520d5155",
       "bytes": 9715,
@@ -5896,8 +5921,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "0c6579e6dcf03ae04ec4dea6e2a82349ab67d2611cfcdfcbd1be745aa44fa876",
-      "bytes": 25401,
+      "sha256": "d98f60104f0d17398a5eb591108435efbec24b320ce4645e456dd812d22590ab",
+      "bytes": 25516,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7347,6 +7372,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261203000000_taxguard_registration_onboarding.sql",
+      "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
+      "bytes": 1988,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261014470000_taxguard_billing_client_projection.rollback.sql",
       "sha256": "2847cea1e7e1c6dc3856875e27174564aa99dab0942afbcaa280c3be4bc3bc64",
       "bytes": 4201,
@@ -8511,7 +8542,7 @@
     "src/server/taxguard/stageTwelveServerGate.ts": "efe0616bd2544b52ff8e04dacd7200e63f9e822183c75c640419964d9d26ebb5",
     "src/server/taxguard/stageTwoServerGate.ts": "810661f400800123896cd0e6a0ebcfc2857c8301cb77e4ccfbccd4130bf744da",
     "src/server/taxguard/transactionalDatabase.ts": "278c78abbaae208975c02ca38156c3f68a915a1b5e0a1c82e35fcba0c5696c97",
-    "src/services/api.ts": "ef2b2a42346a8df2850b2e17f60a4a075c73fc6cc6cb859441a61edaec81d067",
+    "src/services/api.ts": "32b1a7cbdd91a31678019bf130817a8f755fc3b3dc0847e399251f2aa4081936",
     "src/services/clearLegacyWorkflowHints.ts": "0a8c71eb1be5c6070e6118fe1d3468f24238c12e30bd424393ca10573786a416",
     "src/supabase/clientMfa.ts": "f7ec42a26f2021c03c967d1b2c638f690596d1f5cfd4747938997b14a432455d",
     "src/taxguard/calculation/TaxCalculationContract.ts": "f141423cd4bd088618cdd64b6ea76956666db74d3e56621ac2aa93d424a7e863",
@@ -8611,7 +8642,7 @@
     "src/tests/practiceManagementHttp.test.ts": "1004e5d96081e29a86c3cfe23c98ec19dcf08e319c07266cf06355bc578f1e72",
     "src/tests/practiceManagerAuthority.test.ts": "a114859bcc547c610a9ccc5dc16a959a7a02a6d1eaf92cd69de286bc5f49c93a",
     "src/tests/productAnonymousBrowserBoundary.test.ts": "91578815c784b5ad7451d1489243852a60c23ae2e604397b7c5ca3a868d293cf",
-    "src/tests/productionApiHttp.test.ts": "bc1e8b625f2d772d195cc4380d18ddebfeecccf821d098c320adb339c1b57fc5",
+    "src/tests/productionApiHttp.test.ts": "23afbdc52e63ada03db1b075c46b6bce186a57c90358e7e0a2997ed70f3694a8",
     "src/tests/productionRouteInventory.test.ts": "7ae158d22baca828a03dc072149a8e2fd9e43ba6425b68be7854068d78399201",
     "src/tests/productionStages04Through09.test.ts": "a488742073f604306666a2047561412e338501345f0609184f74bef57fea89ab",
     "src/tests/profileRecordedEvidence.test.ts": "33e83ae4ceee71cef3595f472444babd2d6db7f7739a5dec41fc9dc610ced144",
