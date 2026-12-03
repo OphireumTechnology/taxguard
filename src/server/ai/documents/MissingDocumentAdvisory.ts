@@ -46,7 +46,8 @@ export function inspectMissingDocuments(scope: Scope, manifest: Manifest) {
   const findings: { requirement_id: string; code: Finding; requirement_level: Requirement['requirementLevel'] }[] = [];
   for (const row of manifest.requirements) {
     if (!row || row.engagementId !== scope.engagementId || row.taxYear !== scope.taxYear
-      || typeof row.requirementId !== 'string' || !row.requirementId.trim() || seen.has(row.requirementId)
+      || typeof row.requirementId !== 'string' || !row.requirementId
+      || row.requirementId !== row.requirementId.trim() || seen.has(row.requirementId)
       || typeof row.status !== 'string' || !Object.prototype.hasOwnProperty.call(STATUS, row.status) || !LEVELS.has(row.requirementLevel)) throw new GovernanceError('AI_MANIFEST_INVALID');
 
     seen.add(row.requirementId);

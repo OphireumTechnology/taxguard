@@ -45,6 +45,11 @@ describe('A09 missing-document advisory', () => {
       .toThrow('AI_MANIFEST_SCOPE_INVALID');
   });
 
+  it('rejects whitespace aliases of requirement IDs before producing findings', () => {
+    expect(() => inspectMissingDocuments(scope, manifest(row('one', 'MISSING'), row(' one ', 'WAIVED'))))
+      .toThrow('AI_MANIFEST_INVALID');
+  });
+
   it('refuses out-of-scope, duplicate or unknown requirement records', () => {
     const item = row('one', 'EXPECTED');
     expect(() => inspectMissingDocuments({ ...scope, clientId: 'other' }, manifest(item))).toThrow('AI_MANIFEST_SCOPE_INVALID');
