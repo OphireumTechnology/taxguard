@@ -215,9 +215,8 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
       const evidenceConflict = error.status === 409 &&
         (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'STALE_EVIDENCE_CONFLICT');
       if (evidenceConflict) clearDraft();
-      if (evidenceConflict || error.code === 'WORKFORCE_KILL_SWITCH_ACTIVE') {
-        await loadAdvisories();
-      }
+      // A rejection may reflect a changed assignment, role, stage, or decision gate.
+      await loadAdvisories();
     } finally {
       setBusy(false);
     }
