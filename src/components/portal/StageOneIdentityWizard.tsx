@@ -123,10 +123,9 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
     setOnboardingAvailability('checking');
     LiveWorkflowApi.getScopedWorkflowBundle(taxYear)
       .then(() => { if (active) setOnboardingAvailability('available'); })
-      .catch((error: { code?: string }) => {
+      .catch(() => {
         if (!active) return;
-        if (error?.code !== 'DURABLE_ONBOARDING_PROVIDER_REQUIRED') { setOnboardingAvailability('available'); return; }
-        // Durable deployment: use the durable store when it answers; otherwise stay explicitly unavailable.
+        // An unreachable or unauthorized workflow cannot authorize a browser dossier.
         onboardingApi.mine()
           .then(() => { if (active) setOnboardingAvailability('durable'); })
           .catch(() => { if (active) setOnboardingAvailability('unavailable'); });

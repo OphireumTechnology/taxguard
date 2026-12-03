@@ -491,6 +491,22 @@ export async function verifySupabaseMfa(code: string): Promise<{ success: boolea
   return data.session?.access_token ? { success: true, accessToken: data.session.access_token } : { success: false, error: 'The verified session could not be read. Sign in again.' };
 }
 
+/**
+ * Where Supabase sends a client after they confirm their email address.
+ *
+ * Must be a path without a fragment. In the implicit flow the provider appends
+ * `#access_token=…&type=signup` to this URL. A redirect that already has a fragment
+ * (the former `/#/stage_one_onboard`) produces `#/stage_one_onboard#access_token=…`,
+ * which supabase-js parses as a key named `/stage_one_onboard#access_token`, so no
+ * session is ever established. `/portal/login` is a client auth entry route: once the
+ * session exists, AppContext routes the client to Stage 01 or the dashboard.
+ * The URL must be in the Supabase project's redirect allow-list.
+ */
+export function clientEmailConfirmationRedirect(origin?: string): string {
+  const base = (origin || (typeof window !== 'undefined' ? window.location.origin : '') || 'https://destriataxservices.com').replace(/\/+$/, '');
+  return `${base}/portal/login`;
+}
+
 export async function registerWithEmail(
   name: string,
   email: string,
@@ -529,13 +545,12 @@ export async function registerWithEmail(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
 
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
       password: pass,
       options: {
-        emailRedirectTo: `${defaultOrigin}/#/stage_one_onboard`,
+        emailRedirectTo: clientEmailConfirmationRedirect(),
         data: {
           full_name: name.trim(),
           phone: phone || '',
@@ -642,7 +657,6 @@ export async function resendVerificationEmail(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
 
     const resendFn = (supabase.auth as any).resend;
     if (typeof resendFn !== 'function') {
@@ -653,7 +667,7 @@ export async function resendVerificationEmail(
         type: 'signup',
         email: normalizedEmail,
         options: {
-          emailRedirectTo: `${defaultOrigin}/#/stage_one_onboard`
+          emailRedirectTo: clientEmailConfirmationRedirect()
         }
       });
 
@@ -704,7 +718,7 @@ export async function requestPasswordReset(
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
+    const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://destriataxservices.com';
     const redirectUrl = redirectTo || `${defaultOrigin}/#/client/reset-password`;
 
     // Dispatch Supabase password reset

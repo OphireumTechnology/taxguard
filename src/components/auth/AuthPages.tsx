@@ -64,10 +64,8 @@ export const ClientLoginPage: React.FC = () => {
   } = useApp();
 
   useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      (window.location.pathname !== '/portal/login' || window.location.hash)
-    ) {
+    // The provider SDK consumes the confirmation fragment on the canonical login path.
+    if (typeof window !== 'undefined' && window.location.pathname !== '/portal/login') {
       try {
         window.history.replaceState(null, '', '/portal/login');
       } catch {

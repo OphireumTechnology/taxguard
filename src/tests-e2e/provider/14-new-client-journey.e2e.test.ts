@@ -37,7 +37,7 @@ describe('journey B: new client to engagement on durable contracts', () => {
   it('a first portal sign-in provisions exactly one client identity; a later sign-in resumes it', async () => {
     expect(await findClient()).toEqual([]);
     const s = await newSession();
-    await s.page.goto(ORIGIN + '/portal/login');
+    await s.page.goto(ORIGIN + '/portal/login', { waitUntil: 'domcontentloaded' });
     await s.page.locator('input[type=email]').fill(EMAIL);
     await s.page.locator('input[type=password]').fill(PASSWORD);
     await s.page.getByRole('button', { name: 'Sign In Securely', exact: true }).click();
@@ -67,7 +67,7 @@ describe('journey B: new client to engagement on durable contracts', () => {
         supportingDocumentsComplete: true, duplicateResolutionComplete: true, consentComplete: true, reviewComplete: true } });
     expect([forged.status, forged.body.code]).toEqual([503, 'DURABLE_ONBOARDING_PROVIDER_REQUIRED']);
     expect((await api(clientToken, 'GET', '/api/auth/me')).body.user.onboardingStatus).toBe('NOT_STARTED');
-    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toMatchObject({ clientId, status: 'DRAFT', revision: 0, consent: null });
+    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toMatchObject({ clientId, status: 'DRAFT', revision: 1, consent: null });
     // Stage 02 is closed on the server, not only in the portal.
     const stageTwo = await api(clientToken, 'GET', '/api/stage-two-three/questionnaire/2025');
     expect([stageTwo.status, stageTwo.body.code]).toEqual([403, 'STAGE_01_NOT_APPROVED']);
@@ -81,8 +81,10 @@ describe('journey B: new client to engagement on durable contracts', () => {
     expect(realErrors(s)).toEqual([]);
     await s.context.close();
 
-    // Without the durable store the portal says onboarding is unavailable and offers no form.
+    // An unexpected workflow outage cannot activate a browser dossier when the durable store also fails.
     const off = await newSession();
+    await off.context.route(/\/api\/case-authority\/client-onboarding\/workflow(?:\?|$)/,
+      r => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'SYNTHETIC_WORKFLOW_OUTAGE' }) }));
     await off.context.route('**/api/stage-one/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'ONBOARDING_STORE_UNAVAILABLE' }) }));
     await off.context.addInitScript(t => { localStorage.setItem('artax_session_token', t); localStorage.setItem('token', t); localStorage.setItem('taxguard_environment', 'live'); }, clientToken);
     await off.page.goto(ORIGIN + '/portal/collection', { waitUntil: 'domcontentloaded' });
@@ -90,6 +92,7 @@ describe('journey B: new client to engagement on durable contracts', () => {
     await notice.waitFor();
     expect(await notice.innerText()).toContain(`Client ID: ${clientId}`);
     expect(await off.page.locator('input').count()).toBe(0);
+    expect(await off.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('artax_stage_one_dossier_')))).toEqual([]);
     await off.context.close();
   });
 

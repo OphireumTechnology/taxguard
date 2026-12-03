@@ -9,3 +9,9 @@ export function practiceStoreConfigured(): boolean {
   if (process.env.NODE_ENV === 'production' || process.env.TAXGUARD_PRACTICE_STORE !== 'durable' || !isSupabaseServerConfigured()) return false;
   return !(process.env.SUPABASE_URL || '').includes('cvrlhixxczerytiocxid');
 }
+
+/** Enable Stage 01 independently after its production database prerequisites are verified. */
+export function onboardingStoreConfigured(): boolean {
+  return practiceStoreConfigured() ||
+    (process.env.NODE_ENV === 'production' && process.env.TAXGUARD_STAGE_ONE_STORE === 'durable' && isSupabaseServerConfigured());
+}
