@@ -506,6 +506,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     }
     lookup.mockRestore();
     await expect(replay()).resolves.toMatchObject({ advisory });
+    const evidence = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, [SRC_1, SRC_2]);
+    h.setEvidence(evidence.map(row => ({ ...row, document_version: row.document_version + 1 })));
+    await expect(replay()).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({ status: 'COMPLETED' });
   });
 
   it('runs the full Stage 3 workflow: submit -> idempotent repeat -> process -> inspect -> owner-gated decision', async () => {

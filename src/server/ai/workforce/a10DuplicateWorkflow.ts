@@ -219,6 +219,12 @@ export class A10DuplicateWorkflowService {
         existingAdvisory.scope.tax_case_id === scope.tax_case_id &&
         existingAdvisory.scope.tax_year === scope.tax_year
       ) {
+        const liveEvidence = await this.env.loadEvidence(
+          actor.tenant_id, scope, existingAdvisory.evidence_pins.map(pin => pin.source_id),
+        );
+        if (detectStaleEvidence(existingAdvisory.evidence_pins, liveEvidence, scope).stale) {
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+        }
         return { job, advisory: existingAdvisory };
       }
       throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
