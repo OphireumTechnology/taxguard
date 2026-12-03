@@ -16,7 +16,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { Pool, type PoolClient } from 'pg';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite as PGliteInstance } from '@electric-sql/pglite';
 
 export interface QueryResultRow {
   [key: string]: any;
@@ -802,7 +802,11 @@ export async function createTaxGuardDatabase(options?: {
     return db;
   }
 
-  let pglite: PGlite;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Hosted PostgreSQL is required in production');
+  }
+  const { PGlite } = await import('@electric-sql/pglite');
+  let pglite: PGliteInstance;
   let durable = false;
   if (options?.inMemory) {
     pglite = new PGlite();
