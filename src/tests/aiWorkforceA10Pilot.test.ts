@@ -436,6 +436,22 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     })]);
   });
 
+  it('rejects ambiguous source rows on submission and completion', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'ambiguous-evidence', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2] };
+    const rows = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, input.evidence_source_ids);
+    const ambiguous = [{ ...rows[0], document_version: rows[0].document_version + 1 }, ...rows];
+    const load = vi.spyOn(h.env, 'loadEvidence').mockResolvedValueOnce(ambiguous);
+    const submit = () => h.service.submitDuplicateCheckJob('tok_preparer', input);
+
+    await expect(submit()).rejects.toMatchObject({ code: 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS', status: 409 });
+    const { job } = await submit();
+    load.mockResolvedValueOnce(rows).mockResolvedValueOnce(ambiguous);
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(await h.store.getJob(BASE_SCOPE.tenant_id, job.job_id)).toMatchObject({ status: 'STALE' });
+  });
+
   it.each(['version', 'record identity'])('marks the job stale if evidence %s changes before completion', async change => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
