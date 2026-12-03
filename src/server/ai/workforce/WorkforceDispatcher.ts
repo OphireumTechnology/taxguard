@@ -117,6 +117,9 @@ export class WorkforceDispatcher {
     if (spec.requires_case_scope) {
       caseRecord = await this.env.loadCase(actor.tenant_id, scope);
       assertCaseScopeMatch(caseRecord, scope, spec.workflow_stages);
+      // The agent runs in the case's real stage, not the stage the caller claimed: a stopped
+      // stage must not be evadable by sending a different workflow_stage.
+      assertKillSwitchClear(killSwitches, spec.agent_id, caseRecord.active_stage, spec.authorized_tools);
       const assigned = await this.env.isStaffAssigned(actor, caseRecord);
       if (!assigned) {
         throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
@@ -136,6 +139,92 @@ export class WorkforceDispatcher {
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
 
+    const effectiveStage = caseRecord?.active_stage ?? rawInput.workflow_stage;
+    const claim = await this.claimIdempotentExecution(rawInput.idempotency_key, {
+      spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload,
+    });
+    if (claim !== null && typeof claim === 'object') return claim.replay;
+    const jobId: string | null = typeof claim === 'string' ? claim : null;
+
+    try {
+      return await this.runAndPersist(spec, actor, scope, caseRecord, rawInput, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
+    } catch (error) {
+      if (jobId) {
+        const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_EXECUTION_FAILED';
+        await this.store.updateJobStatus(scope.tenant_id, jobId, 'FAILED', { error_code: code }).catch(() => undefined);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Durable duplicate-execution protection through ai_workforce_jobs
+   * (UNIQUE tenant_id, agent_id, idempotency_key). Runs only after every authorization check.
+   * Returns the new job id, a stored advisory to replay, or null when no key was sent.
+   */
+  private async claimIdempotentExecution(
+    idempotencyKey: unknown,
+    ctx: {
+      spec: WorkforceAgentSpec;
+      actor: import('./contracts').WorkforceActor;
+      scope: import('../../../ai/types').AICaseScope;
+      caseRecord: import('./contracts').WorkforceCaseRecord | null;
+      effectiveStage: number;
+      sourceIds: readonly string[];
+      safePayload: unknown;
+    },
+  ): Promise<string | { replay: WorkforceAdvisoryOutput } | null> {
+    if (idempotencyKey === undefined) return null;
+    if (typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_.:-]{8,128}$/.test(idempotencyKey)) {
+      throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
+    }
+    const { spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload } = ctx;
+    const requestFingerprint = sha256Json({
+      agent_id: spec.agent_id, scope, workflow_stage: effectiveStage,
+      evidence_source_ids: [...sourceIds].sort(), payload: safePayload,
+    });
+    const { job, created } = await this.store.createOrGetJob({
+      job_id: randomUUID(),
+      idempotency_key: idempotencyKey,
+      tenant_id: scope.tenant_id,
+      client_id: scope.client_id,
+      tax_case_id: scope.tax_case_id,
+      tax_year: scope.tax_year,
+      case_record_id: caseRecord?.case_record_id ?? 'TENANT_SCOPE',
+      agent_id: spec.agent_id,
+      workflow_stage: effectiveStage,
+      requested_by: actor.uid,
+      evidence_source_ids: [...sourceIds],
+      metadata_payload: { request_fingerprint: requestFingerprint },
+      status: 'PROCESSING',
+      advisory_id: null,
+      error_code: null,
+    });
+    if (created) return job.job_id;
+
+    const priorFingerprint = (job.metadata_payload as Record<string, unknown> | null)?.request_fingerprint;
+    if (job.requested_by !== actor.uid || priorFingerprint !== requestFingerprint) {
+      throw new WorkforceError('WORKFORCE_IDEMPOTENCY_KEY_REUSED', 409);
+    }
+    if (job.status === 'COMPLETED' && job.advisory_id) {
+      const stored = await this.store.getAdvisory(actor.tenant_id, job.advisory_id);
+      if (stored) return { replay: stored };
+    }
+    throw new WorkforceError(job.status === 'FAILED' ? 'WORKFORCE_PREVIOUS_ATTEMPT_FAILED' : 'WORKFORCE_EXECUTION_IN_PROGRESS', 409);
+  }
+
+  private async runAndPersist(
+    spec: WorkforceAgentSpec,
+    actor: import('./contracts').WorkforceActor,
+    scope: import('../../../ai/types').AICaseScope,
+    caseRecord: import('./contracts').WorkforceCaseRecord | null,
+    rawInput: WorkforceExecutionInput,
+    verifiedEvidence: readonly import('./contracts').AuthorizedDocumentEvidence[],
+    safePayload: Readonly<Record<string, unknown>>,
+    pins: WorkforceAdvisoryOutput['evidence_pins'],
+    effectiveFingerprint: string,
+    jobId: string | null,
+  ): Promise<WorkforceAdvisoryOutput> {
     const domainResult = await spec.handler(
       {
         actor,
@@ -152,7 +241,7 @@ export class WorkforceDispatcher {
 
     const advisory: WorkforceAdvisoryOutput = {
       advisory_id: randomUUID(),
-      job_id: null,
+      job_id: jobId,
       agent_id: spec.agent_id,
       agent_name: spec.overview_name,
       batch_id: spec.batch_id,
@@ -175,7 +264,9 @@ export class WorkforceDispatcher {
       requested_by: actor.uid,
     };
 
-    return this.store.saveAdvisory(advisory);
+    const saved = await this.store.saveAdvisory(advisory);
+    if (jobId) await this.store.updateJobStatus(scope.tenant_id, jobId, 'COMPLETED', { advisory_id: saved.advisory_id });
+    return saved;
   }
 
   async recordHumanDecision(
