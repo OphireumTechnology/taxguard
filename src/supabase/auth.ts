@@ -645,7 +645,10 @@ export async function resendVerificationEmail(
     const defaultOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://artaxserv.com';
 
     const resendFn = (supabase.auth as any).resend;
-    if (typeof resendFn === 'function') {
+    if (typeof resendFn !== 'function') {
+      return { success: false, message: '', error: 'Verification email service is unavailable. Please try again later.' };
+    }
+    {
       const { error } = await resendFn.call(supabase.auth, {
         type: 'signup',
         email: normalizedEmail,
@@ -666,7 +669,7 @@ export async function resendVerificationEmail(
 
     return {
       success: true,
-      message: 'A new verification email has been sent. Please check your inbox and spam folder.'
+      message: 'A verification email request has been accepted. Please check your inbox and spam folder.'
     };
   } catch (err: any) {
     const sanitized = sanitizeAuthErrorMessage(err, 'AUTH_SERVICE_UNAVAILABLE');
