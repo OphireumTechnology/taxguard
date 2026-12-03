@@ -317,6 +317,9 @@ export class A10DuplicateWorkflowService {
         structured_data: {
           submission_request_id: typeof job.metadata_payload.submission_request_id === 'string'
             ? job.metadata_payload.submission_request_id : null,
+          ...(typeof job.metadata_payload.replaced_job_id === 'string'
+            ? { replaced_job_id: job.metadata_payload.replaced_job_id }
+            : {}),
           coverage: report.coverage,
           fraud_assessed: false,
           authoritative_mutation: false,
