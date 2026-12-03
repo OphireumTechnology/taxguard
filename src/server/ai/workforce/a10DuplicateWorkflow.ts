@@ -236,7 +236,10 @@ export class A10DuplicateWorkflowService {
     }
 
     if (job.status === 'STALE') {
-      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      const details = job.error_code === 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS'
+        ? { reason: job.error_code }
+        : undefined;
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, details);
     }
 
     try {
@@ -349,7 +352,9 @@ export class A10DuplicateWorkflowService {
       const staleness = detectStaleEvidence(pins, liveEvidence, scope);
       if (staleness.stale) {
         await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
-          error_code: 'STALE_EVIDENCE_CONFLICT',
+          error_code: staleness.reason === 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS'
+            ? staleness.reason
+            : 'STALE_EVIDENCE_CONFLICT',
         });
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
