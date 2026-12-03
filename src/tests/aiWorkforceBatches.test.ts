@@ -371,6 +371,28 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     expect(advisory.structured_data.missing_documents).toEqual(['W2']);
   });
 
+  it('recognizes equivalent A09 form names from the Stage Two manifest', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(3);
+    const advisory = await h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'req-a09-stage-two-form-aliases',
+      agent_id: 'A09',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [],
+      payload: {
+        expected_document_types: [
+          '1098', 'Form 1098', '1098-T', '1098T', '1098-E', 'Form 1098 E',
+          '1095-A', '1095A', '1099-S', '1099S', '1099-SA', '1099SA',
+          'Schedule K-1', 'Schedule K1', 'Form 941', '941',
+        ],
+      },
+    });
+    expect(advisory.structured_data.missing_documents).toEqual([
+      '1098', '1098-T', '1098-E', '1095-A', '1099-S', '1099-SA', 'SCHEDULE K-1', 'FORM 941',
+    ]);
+  });
+
   it('links A09 coverage only to matching case evidence', async () => {
     const h = createDispatcherHarness(' ');
     h.setStage(3);

@@ -483,7 +483,13 @@ export function runA09MissingDocument(
     const wageForm = /^W[ _-]*2(?:[ _-]*(G))?$/.exec(form);
     if (wageForm) return wageForm[1] ? 'W2G' : 'W2';
     if (/^SSA[ _-]*1099$/.test(form)) return 'SSA-1099';
-    const variant = /^1099[ _-]*(NEC|INT|DIV|B|R|MISC|K|G|SA)$/.exec(form);
+    if (/^1095[ _-]*A$/.test(form)) return '1095-A';
+    if (form === '1098') return '1098';
+    const loanOrTuitionForm = /^1098[ _-]*([ET])$/.exec(form);
+    if (loanOrTuitionForm) return `1098-${loanOrTuitionForm[1]}`;
+    if (/^SCHEDULE[ _-]+K[ _-]*1$/.test(form)) return 'SCHEDULE K-1';
+    if (form === '941') return 'FORM 941';
+    const variant = /^1099[ _-]*(NEC|INT|DIV|B|R|MISC|K|G|SA|S)$/.exec(form);
     return variant ? `1099-${variant[1]}` : normalized;
   };
   const expected = [...new Set(strArray(requirements).map(canonicalType))];
