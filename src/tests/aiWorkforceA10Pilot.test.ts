@@ -499,6 +499,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(replay()).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
     for (const mismatch of [
       { job_id: 'unrelated-job' },
+      { requested_by: 'unrelated-requester' },
       { evidence_fingerprint: 'different-evidence-set' },
       { evidence_pins: advisory.evidence_pins.slice(1) },
     ]) {
