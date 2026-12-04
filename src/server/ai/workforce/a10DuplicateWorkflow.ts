@@ -442,6 +442,14 @@ export class A10DuplicateWorkflowService {
         decision.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
         decision.reviewer_uid !== advisory.requested_by &&
+        typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
+        typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
+        A10_PERMITTED_DECISIONS.includes(decision.decision) &&
+        typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
+        decision.rationale.length <= 2000 &&
+        decision.authoritative_mutation === false &&
+        typeof decision.synthetic_staging_gate_used === 'boolean' &&
+        typeof decision.recorded_at === 'string' && Number.isFinite(Date.parse(decision.recorded_at)) &&
         decision.tenant_id === scope.tenant_id &&
         decision.client_id === scope.client_id &&
         decision.tax_case_id === scope.tax_case_id &&
