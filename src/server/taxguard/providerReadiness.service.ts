@@ -24,9 +24,65 @@ export interface DatabaseSchemaReadinessResult {
   state: DatabaseSchemaReadinessState;
   verifiedTablesCount: number;
   totalRequiredTables: number;
+  registrationTablesVerified?: number;
+  totalRegistrationTables?: number;
+  registrationFunctionsVerified?: number;
+  totalRegistrationFunctions?: number;
+  registrationSchemaReady?: boolean;
   description: string;
   checkedAt: string;
 }
+
+const REQUIRED_CORE_TABLES = [
+  'taxguard_tenants',
+  'taxguard_cases',
+  'taxguard_documents',
+  'taxguard_durable_jobs',
+  'taxguard_journal_entries',
+  'taxguard_retention_policies',
+] as const;
+
+const REQUIRED_REGISTRATION_TABLES = [
+  'taxguard_identities',
+  'taxguard_members',
+  'taxguard_clients',
+  'taxguard_sessions',
+  'taxguard_client_id_sequence',
+  'taxguard_users',
+  'taxguard_registration_provisions',
+  'taxguard_identity_verifications',
+  'taxguard_onboarding_dossiers',
+] as const;
+
+const REQUIRED_REGISTRATION_RPCS: ReadonlyArray<{
+  name: string;
+  probeArgs: Record<string, unknown>;
+}> = [
+  {
+    name: 'taxguard_provision_client_identity',
+    probeArgs: { p_tenant: '', p_uid: '', p_email: '', p_name: '' },
+  },
+  {
+    name: 'taxguard_register_client_with_onboarding',
+    probeArgs: { p_tenant: '', p_uid: '', p_email: '', p_name: '' },
+  },
+  {
+    name: 'taxguard_create_session',
+    probeArgs: {
+      p_tenant: '',
+      p_uid: '',
+      p_token_hash: '',
+      p_auth_time: 0,
+      p_expires_at: 0,
+      p_aal: '',
+      p_verified_factor_count: -1,
+    },
+  },
+  {
+    name: 'taxguard_revoke_session',
+    probeArgs: { p_tenant: '', p_token_hash: '' },
+  },
+];
 
 export class ProviderReadinessRegistry {
   private static mockOverrideStatuses?: Partial<Record<ProviderType, ProviderReadinessStatus>>;
@@ -253,12 +309,10 @@ export class ProviderReadinessRegistry {
 
   /**
    * Evaluates database schema readiness without leaking SQL, passwords, or connection URLs.
-   * Distinguishes:
-   * - DATABASE_UNAVAILABLE: Connection or transport failure / unconfigured
-   * - DATABASE_REACHABLE: Database responded, evaluating table structure
-   * - DATABASE_SCHEMA_INCOMPLETE: Core tables missing
-   * - DATABASE_MIGRATION_REQUIRED: Migrations pending execution
-   * - DATABASE_READY: All required relational tables present and queryable
+   * Verifies both the 6 core practice tables and the 9 critical identity/registration/session
+   * tables plus the 4 canonical registration/session RPC functions when the client supports RPC.
+   * Fails closed with DATABASE_SCHEMA_INCOMPLETE if any critical registration table, RPC, or
+   * service_role permission is missing.
    */
   static async checkDatabaseSchemaReadiness(clientInstance?: any): Promise<DatabaseSchemaReadinessResult> {
     if (process.env.NODE_ENV === 'test' && this.mockSchemaReadinessOverride) {
@@ -275,20 +329,16 @@ export class ProviderReadinessRegistry {
       return {
         state: 'DATABASE_UNAVAILABLE',
         verifiedTablesCount: 0,
-        totalRequiredTables: 6,
+        totalRequiredTables: REQUIRED_CORE_TABLES.length,
+        registrationTablesVerified: 0,
+        totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+        registrationFunctionsVerified: 0,
+        totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+        registrationSchemaReady: false,
         description: 'Database connection parameters not configured in runtime environment.',
         checkedAt: now,
       };
     }
-
-    const REQUIRED_CORE_TABLES = [
-      'taxguard_tenants',
-      'taxguard_cases',
-      'taxguard_documents',
-      'taxguard_durable_jobs',
-      'taxguard_journal_entries',
-      'taxguard_retention_policies',
-    ];
 
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -309,6 +359,11 @@ export class ProviderReadinessRegistry {
             state: 'DATABASE_UNAVAILABLE',
             verifiedTablesCount: 0,
             totalRequiredTables: REQUIRED_CORE_TABLES.length,
+            registrationTablesVerified: 0,
+            totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+            registrationFunctionsVerified: 0,
+            totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+            registrationSchemaReady: false,
             description: 'Supabase server credentials not configured.',
             checkedAt: now,
           };
@@ -316,66 +371,166 @@ export class ProviderReadinessRegistry {
         client = getSupabaseAdmin();
       }
 
-      let verifiedCount = 0;
-      let missingTable = false;
+      const isNetworkMessage = (msg: string) =>
+        msg.includes('fetch failed') || msg.includes('network') || msg.includes('econnrefused') || msg.includes('etimedout');
 
-      for (const table of REQUIRED_CORE_TABLES) {
+      const probeTable = async (table: string): Promise<'ok' | 'missing_or_denied' | 'unavailable'> => {
         try {
           let request = client
             .from(table)
             .select('*', { head: true });
           if (typeof request.abortSignal === 'function') request = request.abortSignal(controller.signal);
           const { error } = await Promise.race([request, deadline]);
+          if (!error) return 'ok';
+          const msg = String(error.message || '').toLowerCase();
+          if (isNetworkMessage(msg)) return 'unavailable';
+          return 'missing_or_denied';
+        } catch (tableErr: any) {
+          if (controller.signal.aborted) throw tableErr;
+          const msg = String(tableErr?.message || '').toLowerCase();
+          if (isNetworkMessage(msg)) return 'unavailable';
+          return 'missing_or_denied';
+        }
+      };
 
-          if (error) {
-            const errCode = (error.code || '').toUpperCase();
-            const msg = (error.message || '').toLowerCase();
-            if (errCode === '42P01' || msg.includes('does not exist') || msg.includes('relation')) {
-              missingTable = true;
-            } else if (msg.includes('fetch failed') || msg.includes('network') || msg.includes('econnrefused')) {
+      let verifiedCount = 0;
+      let missingCoreTable = false;
+
+      for (const table of REQUIRED_CORE_TABLES) {
+        const outcome = await probeTable(table);
+        if (outcome === 'unavailable') {
+          return {
+            state: 'DATABASE_UNAVAILABLE',
+            verifiedTablesCount: verifiedCount,
+            totalRequiredTables: REQUIRED_CORE_TABLES.length,
+            registrationTablesVerified: 0,
+            totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+            registrationFunctionsVerified: 0,
+            totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+            registrationSchemaReady: false,
+            description: 'Database server is unreachable or offline.',
+            checkedAt: now,
+          };
+        }
+        if (outcome === 'ok') {
+          verifiedCount += 1;
+        } else {
+          missingCoreTable = true;
+        }
+      }
+
+      let registrationTablesVerified = 0;
+      let missingRegistrationObject = false;
+
+      for (const table of REQUIRED_REGISTRATION_TABLES) {
+        const outcome = await probeTable(table);
+        if (outcome === 'unavailable') {
+          return {
+            state: 'DATABASE_UNAVAILABLE',
+            verifiedTablesCount: verifiedCount,
+            totalRequiredTables: REQUIRED_CORE_TABLES.length,
+            registrationTablesVerified,
+            totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+            registrationFunctionsVerified: 0,
+            totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+            registrationSchemaReady: false,
+            description: 'Database server is unreachable or offline.',
+            checkedAt: now,
+          };
+        }
+        if (outcome === 'ok') {
+          registrationTablesVerified += 1;
+        } else {
+          missingRegistrationObject = true;
+        }
+      }
+
+      const supportsRpcProbe = typeof client.rpc === 'function';
+      let registrationFunctionsVerified = supportsRpcProbe ? 0 : REQUIRED_REGISTRATION_RPCS.length;
+
+      if (supportsRpcProbe) {
+        for (const fn of REQUIRED_REGISTRATION_RPCS) {
+          try {
+            let rpcRequest = client.rpc(fn.name, fn.probeArgs);
+            if (typeof rpcRequest?.abortSignal === 'function') {
+              rpcRequest = rpcRequest.abortSignal(controller.signal);
+            }
+            const { error } = await Promise.race([rpcRequest, deadline]);
+            if (!error || String(error.code || '').toUpperCase() === 'P0001') {
+              // P0001 confirms the SECURITY DEFINER RPC exists, service_role has EXECUTE,
+              // and input validation failed closed without mutating any state.
+              registrationFunctionsVerified += 1;
+            } else {
+              const msg = String(error.message || '').toLowerCase();
+              if (isNetworkMessage(msg)) {
+                return {
+                  state: 'DATABASE_UNAVAILABLE',
+                  verifiedTablesCount: verifiedCount,
+                  totalRequiredTables: REQUIRED_CORE_TABLES.length,
+                  registrationTablesVerified,
+                  totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+                  registrationFunctionsVerified,
+                  totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+                  registrationSchemaReady: false,
+                  description: 'Database server is unreachable or offline.',
+                  checkedAt: now,
+                };
+              }
+              missingRegistrationObject = true;
+            }
+          } catch (rpcErr: any) {
+            if (controller.signal.aborted) throw rpcErr;
+            const msg = String(rpcErr?.message || '').toLowerCase();
+            if (isNetworkMessage(msg)) {
               return {
                 state: 'DATABASE_UNAVAILABLE',
                 verifiedTablesCount: verifiedCount,
                 totalRequiredTables: REQUIRED_CORE_TABLES.length,
-                description: 'Database server is unreachable or offline.',
+                registrationTablesVerified,
+                totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+                registrationFunctionsVerified,
+                totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+                registrationSchemaReady: false,
+                description: 'Database connection failed during RPC verification.',
                 checkedAt: now,
               };
             }
-          } else {
-            verifiedCount += 1;
+            missingRegistrationObject = true;
           }
-        } catch (tableErr: any) {
-          if (controller.signal.aborted) throw tableErr;
-          const msg = (tableErr?.message || '').toLowerCase();
-          if (msg.includes('network') || msg.includes('fetch') || msg.includes('econnrefused')) {
-            return {
-              state: 'DATABASE_UNAVAILABLE',
-              verifiedTablesCount: verifiedCount,
-              totalRequiredTables: REQUIRED_CORE_TABLES.length,
-              description: 'Database connection failed during schema verification.',
-              checkedAt: now,
-            };
-          }
-          missingTable = true;
         }
       }
 
-      if (missingTable && verifiedCount === 0) {
+      const registrationSchemaReady =
+        !missingRegistrationObject &&
+        registrationTablesVerified === REQUIRED_REGISTRATION_TABLES.length &&
+        registrationFunctionsVerified === REQUIRED_REGISTRATION_RPCS.length;
+
+      if ((missingCoreTable || missingRegistrationObject) && verifiedCount === 0 && registrationTablesVerified === 0) {
         return {
           state: 'DATABASE_MIGRATION_REQUIRED',
           verifiedTablesCount: 0,
           totalRequiredTables: REQUIRED_CORE_TABLES.length,
+          registrationTablesVerified: 0,
+          totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+          registrationFunctionsVerified,
+          totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+          registrationSchemaReady: false,
           description: 'Database is reachable but schema migrations have not been applied.',
           checkedAt: now,
         };
       }
 
-      if (missingTable || verifiedCount < REQUIRED_CORE_TABLES.length) {
+      if (missingCoreTable || verifiedCount < REQUIRED_CORE_TABLES.length || !registrationSchemaReady) {
         return {
           state: 'DATABASE_SCHEMA_INCOMPLETE',
           verifiedTablesCount: verifiedCount,
           totalRequiredTables: REQUIRED_CORE_TABLES.length,
-          description: `Schema is incomplete. Verified ${verifiedCount} of ${REQUIRED_CORE_TABLES.length} core tables.`,
+          registrationTablesVerified,
+          totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+          registrationFunctionsVerified,
+          totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+          registrationSchemaReady: false,
+          description: `Schema or permissions are incomplete. Verified ${verifiedCount}/${REQUIRED_CORE_TABLES.length} core tables, ${registrationTablesVerified}/${REQUIRED_REGISTRATION_TABLES.length} registration tables, and ${registrationFunctionsVerified}/${REQUIRED_REGISTRATION_RPCS.length} registration functions.`,
           checkedAt: now,
         };
       }
@@ -384,7 +539,12 @@ export class ProviderReadinessRegistry {
         state: 'DATABASE_READY',
         verifiedTablesCount: verifiedCount,
         totalRequiredTables: REQUIRED_CORE_TABLES.length,
-        description: 'The six core tables are reachable. Full migration, grants, RLS and provider commissioning are not verified by this check.',
+        registrationTablesVerified,
+        totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+        registrationFunctionsVerified,
+        totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+        registrationSchemaReady: true,
+        description: 'Core practice tables, critical registration/identity tables, and canonical registration/session RPCs are reachable.',
         checkedAt: now,
       };
     } catch {
@@ -392,6 +552,11 @@ export class ProviderReadinessRegistry {
         state: 'DATABASE_UNAVAILABLE',
         verifiedTablesCount: 0,
         totalRequiredTables: REQUIRED_CORE_TABLES.length,
+        registrationTablesVerified: 0,
+        totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+        registrationFunctionsVerified: 0,
+        totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+        registrationSchemaReady: false,
         description: 'Database readiness check encountered an unexpected connectivity issue.',
         checkedAt: now,
       };

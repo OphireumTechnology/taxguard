@@ -7444,8 +7444,8 @@
     },
     {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_PRODUCTION_HANDOFF.md",
-      "sha256": "a9ded1e5480cf472fb89e5a5db1c899b6b9104e8fd7fb16f977299c73567dac2",
-      "bytes": 53569,
+      "sha256": "a1378dd78199f03a72df64365187ead28bcf0629d3d247858a4465477d9a6bef",
+      "bytes": 53553,
       "headings": [
         "# TAXGUARD MASTER RECOVERY 10.1 — PRODUCTION COMMISSIONING HANDOFF",
         "## Executive Commissioning Summary",
@@ -7478,8 +7478,8 @@
     },
     {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_REPORT.md",
-      "sha256": "03a7527ee6a79000c89b485dc50a7b0249e40b1bc9014f279abece31ab111913",
-      "bytes": 49182,
+      "sha256": "0d4b600e62f0693d3db66d10559b2a931e6b5f742c13f083db9338623e2787b5",
+      "bytes": 49164,
       "headings": [
         "# TAXGUARD MASTER RECOVERY 10.0 — FINAL DEVELOPMENT & COMMISSIONING REPORT",
         "## Final Production Readiness Classification (Section 34)",
@@ -7502,6 +7502,78 @@
         "## G. Automated Test Evidence",
         "## H. Production Deployment Status",
         "## I. Remaining External Blockers"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_11_AUTHENTICATION_ACCEPTANCE.md",
+      "sha256": "2718ae467fa8ab97b9251b64b7de46057404d81d919295a1b2b74e4023f60779",
+      "bytes": 4799,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 11.0 — AUTHENTICATION & REGISTRATION ACCEPTANCE MATRIX",
+        "## 1. End-to-End Authentication & Registration Control Matrix",
+        "## 2. Live Production Acceptance Protocol (Execute Immediately After SQL Repair & Deploy)"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_11_DATABASE_RECONCILIATION.md",
+      "sha256": "8c81672f6a83b1b55645e22a95aea1e87b0c9e047c33e40769384f4f20c04943",
+      "bytes": 6278,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 11.0 — DATABASE RECONCILIATION REPORT",
+        "## 1. Confirmed Remote Production Baseline vs. Canonical Target",
+        "## 2. Client ID Sequence Preservation Proof",
+        "## 3. Isolated Real PostgreSQL 15.20 Dual-Path Execution Results",
+        "### Path A — Simulated Partial Production DB (Exact 9-Defect State)",
+        "### Path B — Full 127-File Canonical Migration Chain + Repair Idempotency",
+        "## 4. Live Supabase Commissioning Status"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_11_PRODUCTION_HANDOFF.md",
+      "sha256": "3e5fa86d0277d9a3236be9e21d59e7b20fa5cce01c7884a7e00acb374b666621",
+      "bytes": 8223,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 11.0 — PRODUCTION COMMISSIONING HANDOFF",
+        "## 1. Pre-Commissioning Checklist & Backups",
+        "## 2. Exact SQL Execution Order",
+        "### Option A — Targeted P0 Production Defect Repair (Fastest Unblock for All 9 Confirmed Defects)",
+        "### Option B — Full 127-File Canonical Migration Synchronization",
+        "## 3. Non-Destructive Rollback Procedure",
+        "## 4. Required Production Environment Variables (Names Only — Zero Secrets)",
+        "### Railway Backend (`api.destriataxservices.com`)",
+        "### GitHub Pages Frontend (`destriataxservices.com`)",
+        "## 5. GitHub, Railway, GitHub Pages & Resend Deployment Steps",
+        "## 6. Post-Commissioning Account Reconciliation & Live Acceptance"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_11_REPORT.md",
+      "sha256": "7e158212a4d7786c9862298f039d465b8f193330968dd2f41609fe77b6f2a8ce",
+      "bytes": 9528,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 11.0 — EXECUTIVE ENGINEERING & COMMISSIONING REPORT",
+        "## 1. Executive Summary & Truthful Classification",
+        "## 2. Repository Reconciliation (Phase 01)",
+        "## 3. Resolution of All 9 Confirmed Live Production P0 Defects (Phases 02–04)",
+        "## 4. Production Readiness Hardening (Phase 18)",
+        "## 5. Administrator Account Reconciliation Workflow (Phase 06)",
+        "## 6. Verification Evidence Summary",
+        "## 7. Remaining External Commissioning Dependencies"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_11_SECURITY_AUDIT.md",
+      "sha256": "c85283b74a20addb23b725e5c36b9546d85e141953d170bedc2039bf84b0e821",
+      "bytes": 4697,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 11.0 — SECURITY AUDIT & HARDENING REPORT",
+        "## 1. Security Controls Verified",
+        "### 1.1 Database Least-Privilege & Client-Role Lockdown (Isolated PG 15.20)",
+        "### 1.2 Authentication, Session & Reconciliation Access Control",
+        "### 1.3 Readiness Endpoint Non-Disclosure & Fail-Closed Guarantee (Phase 18)",
+        "### 1.4 AI Workforce & External Provider Fail-Closed Posture",
+        "### 1.5 Secret Scanning, White-Label & Branding Hygiene",
+        "## 2. Residual Operational Risks Requiring Live Verification"
       ]
     },
     {
@@ -7550,6 +7622,24 @@
       "headings": [
         "# Unreviewed proposed migration (Master Recovery 7.1, from main e901c878)"
       ]
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.rollback.sql",
+      "sha256": "d5ff69a120cf40f4463c34ed5a27899884e5e656423128c3d70a8a5c642bacc1",
+      "bytes": 2814,
+      "headings": []
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.sql",
+      "sha256": "f61fcf3ab7b091bbfc0a8bfb73a897d31f2ec1988476944447770c6652735c85",
+      "bytes": 37938,
+      "headings": []
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_recovery_11_production_verification.sql",
+      "sha256": "acc42fe5a57782867b7fc65c5a9ebcb6bc3860b24628cd1b8ecae7fa21adba4b",
+      "bytes": 3681,
+      "headings": []
     },
     {
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
@@ -8613,7 +8703,7 @@
     "src/server/taxguard/operations/durableIdempotency.service.ts": "36e14828cdae5a962a2b21b4fbcbf4742c433d6001393ab707470320d2317645",
     "src/server/taxguard/operations/durableJobQueue.service.ts": "185f6a504c3ad7903949086da8afed986c42bd21a66d59ce063985b052662f7d",
     "src/server/taxguard/operations/engagementBilling.service.ts": "fa33866e63357f72f5e034bce537cde6b1af7b878d1c8223e64b0ec22a5b4f70",
-    "src/server/taxguard/providerReadiness.service.ts": "0cc09977a3ea0c1d076908dc27585a5e349042f35ef5752addb137d6e8e89228",
+    "src/server/taxguard/providerReadiness.service.ts": "742e457f3290a5d94e0e1c917f37ee85e8a5b50d37e963abacc22b1ef22b4fda",
     "src/server/taxguard/stageEightServerGate.ts": "0df3b99d0c273d94e4181cd1e235936df375259e91a67de340cffaca4886f863",
     "src/server/taxguard/stageEighteenServerGate.ts": "ba92ef08d8c50ebe434bd3f55bf0167ca787a4360e7c842fc5d659983d8ca7fc",
     "src/server/taxguard/stageElevenServerGate.ts": "e1d632c317dd26bc1f7a8ce063cda73f3999bff5a52145591f0d42919ed6d7ba",

@@ -38,6 +38,11 @@ import {
   type AdminRecoveryHandlerDeps
 } from '../adminRecoveryLimiter';
 import { getSupabaseAdmin } from '../supabase';
+import { requireOperationalAdministrator } from '../operationalDiagnostics';
+import {
+  previewAccountReconciliation,
+  executeAccountReconciliation
+} from '../accountReconciliation';
 
 export const authRouter = Router();
 
@@ -49,6 +54,7 @@ const MAX_RESET_REQUESTS_PER_WINDOW = 3;
 const MAX_RESET_REQUESTS_PER_IP_WINDOW = 10;
 
 let adminRecoveryDispatcherOverride: AdminRecoveryHandlerDeps['dispatchRecovery'] | null = null;
+let accountReconciliationClientOverride: any = null;
 
 /** Test hook: clears reset throttling state between isolated tests. */
 export function clearPasswordResetThrottle(): void {
@@ -64,10 +70,22 @@ export function setAdminRecoveryDispatcherForTest(
   adminRecoveryDispatcherOverride = dispatcher;
 }
 
+/** Test hook: injects a synthetic Supabase admin client for account reconciliation tests (NODE_ENV=test only). */
+export function setAccountReconciliationClientForTest(client: any): void {
+  accountReconciliationClientOverride = client;
+}
+
 authRouter.use((req, res, next) => {
   if (
     process.env.NODE_ENV === 'production' &&
-    !['/supabase-session', '/me', '/logout', '/admin-recovery-request'].includes(req.path)
+    ![
+      '/supabase-session',
+      '/me',
+      '/logout',
+      '/admin-recovery-request',
+      '/admin/reconcile-accounts/preview',
+      '/admin/reconcile-accounts/execute'
+    ].includes(req.path)
   ) {
     return res.status(410).json({ error: 'Use Supabase Authentication for live account operations.', code: 'SUPABASE_AUTH_REQUIRED' });
   }
@@ -259,6 +277,119 @@ authRouter.post('/admin-recovery-request', async (req: Request, res: Response) =
   }
   return res.status(outcome.status).json(outcome.body);
 });
+
+/**
+ * Administrator-Controlled Existing Account Reconciliation — Read-Only Preview.
+ * Enforces administrator session + tenant isolation, never mutates accounts, never exposes PII.
+ */
+authRouter.post(
+  '/admin/reconcile-accounts/preview',
+  authenticateToken,
+  requireOperationalAdministrator,
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const actor = req.user!;
+    const actorTenantId = actor.tenantId || (process.env.TAXGUARD_TENANT_ID || '').trim() || 'tenantA';
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    if (body.tenantId !== undefined && String(body.tenantId).trim() !== actorTenantId) {
+      return res.status(403).json({
+        error: 'Cross-tenant account reconciliation is strictly prohibited.',
+        code: 'TENANT_SCOPE_DENIED'
+      });
+    }
+
+    const client =
+      process.env.NODE_ENV === 'test' && accountReconciliationClientOverride
+        ? accountReconciliationClientOverride
+        : isSupabaseServerConfigured()
+          ? getSupabaseAdmin()
+          : null;
+
+    if (!client) {
+      return res.status(503).json({
+        error: 'Durable account reconciliation store is not configured.',
+        code: 'ACCOUNT_RECONCILIATION_UNAVAILABLE'
+      });
+    }
+
+    try {
+      const summary = await previewAccountReconciliation(client, {
+        tenantId: actorTenantId,
+        actorUid: actor.id,
+        actorRole: actor.role,
+        accountUids: body.accountUids,
+        unprovisionedVerifiedAccounts: body.unprovisionedVerifiedAccounts
+      });
+      return res.status(200).json(summary);
+    } catch (error: any) {
+      const status = error instanceof AuthorityError ? error.status : 503;
+      const code = error instanceof AuthorityError ? error.code : 'ACCOUNT_RECONCILIATION_UNAVAILABLE';
+      return res.status(status).json({ error: 'Account reconciliation preview failed.', code });
+    }
+  }
+);
+
+/**
+ * Administrator-Controlled Existing Account Reconciliation — Idempotent Execution.
+ * Repairs non-conflicting incomplete client records while strictly refusing to merge conflicts,
+ * alter existing client IDs, reassign tenants, or delete auth accounts.
+ */
+authRouter.post(
+  '/admin/reconcile-accounts/execute',
+  authenticateToken,
+  requireOperationalAdministrator,
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const actor = req.user!;
+    const actorTenantId = actor.tenantId || (process.env.TAXGUARD_TENANT_ID || '').trim() || 'tenantA';
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    if (body.tenantId !== undefined && String(body.tenantId).trim() !== actorTenantId) {
+      return res.status(403).json({
+        error: 'Cross-tenant account reconciliation is strictly prohibited.',
+        code: 'TENANT_SCOPE_DENIED'
+      });
+    }
+
+    if (body.confirmExecution !== true) {
+      return res.status(400).json({
+        error: 'Explicit confirmExecution=true acknowledgement is required to run account reconciliation.',
+        code: 'RECONCILIATION_CONFIRMATION_REQUIRED'
+      });
+    }
+
+    const client =
+      process.env.NODE_ENV === 'test' && accountReconciliationClientOverride
+        ? accountReconciliationClientOverride
+        : isSupabaseServerConfigured()
+          ? getSupabaseAdmin()
+          : null;
+
+    if (!client) {
+      return res.status(503).json({
+        error: 'Durable account reconciliation store is not configured.',
+        code: 'ACCOUNT_RECONCILIATION_UNAVAILABLE'
+      });
+    }
+
+    try {
+      const summary = await executeAccountReconciliation(client, {
+        tenantId: actorTenantId,
+        actorUid: actor.id,
+        actorRole: actor.role,
+        accountUids: body.accountUids,
+        unprovisionedVerifiedAccounts: body.unprovisionedVerifiedAccounts,
+        reason: body.reason
+      });
+      return res.status(200).json(summary);
+    } catch (error: any) {
+      const status = error instanceof AuthorityError ? error.status : 503;
+      const code = error instanceof AuthorityError ? error.code : 'ACCOUNT_RECONCILIATION_UNAVAILABLE';
+      return res.status(status).json({ error: 'Account reconciliation execution failed.', code });
+    }
+  }
+);
 
 /**
  * Public registration must be completed with Supabase Authentication.

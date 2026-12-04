@@ -805,6 +805,15 @@
       ]
     },
     {
+      "id": "auth-admin-reconciliation",
+      "kind": "DURABLE",
+      "reason": "Administrator-controlled existing account reconciliation enforces AAL2 operational administrator authority, tenant isolation, read-only preview, conflict refusal, idempotent repair, and durable taxguard_audit_log recording without exposing PII.",
+      "routes": [
+        "POST /api/auth/admin/reconcile-accounts/preview",
+        "POST /api/auth/admin/reconcile-accounts/execute"
+      ]
+    },
+    {
       "id": "auth-local-retired",
       "kind": "RETIRED",
       "code": "SUPABASE_AUTH_REQUIRED",

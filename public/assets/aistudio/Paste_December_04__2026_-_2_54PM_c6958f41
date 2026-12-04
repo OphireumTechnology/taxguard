@@ -1,0 +1,1240 @@
+# TAXGUARD MASTER RECOVERY 11.0
+## Comprehensive Enterprise Defect Elimination, Authentication Recovery, Full-System Development and Production Commissioning
+
+### 1. MASTER DEVELOPMENT DIRECTIVE
+
+Act as the principal enterprise software architect, senior full-stack engineer, PostgreSQL database architect, cybersecurity engineer, DevOps engineer, AI workforce architect and quality assurance lead responsible for completing the entire TaxGuard enterprise platform.
+
+Immediately initiate:
+
+**TAXGUARD MASTER RECOVERY 11.0 — Comprehensive Enterprise Defect Elimination and Full Production Commissioning.**
+
+This is an implementation and recovery assignment, not merely an audit, planning, documentation or recommendation exercise.
+
+Audit, repair, develop, integrate and validate every remaining incomplete feature, defective function, missing database dependency, broken API, security weakness, integration failure and deployment inconsistency throughout the entire application.
+
+Continue implementing until all technically executable development is completed and all remaining external dependencies are explicitly identified.
+
+### 2. AUTHORITATIVE SYSTEM REFERENCES
+
+- Company: Destria Tax Services LLC
+- Application: TaxGuard
+- Production website: https://destriataxservices.com/
+- Production API: https://api.destriataxservices.com/
+- GitHub repository: https://github.com/OphireumTechnology/taxguard
+- GitHub Actions: https://github.com/OphireumTechnology/taxguard/actions
+- Production database: Supabase project `yialkjanoxqrlcsbykzc`
+- Backend infrastructure: Railway
+- Frontend infrastructure: GitHub Pages
+- Authentication: Supabase Auth
+- Transactional email: Resend and configured Supabase SMTP
+- Official telephone: +1 803 200 1257
+- Official email: info@destriataxservices.com
+
+Review the latest repository main branch, all relevant recovery branches, PR #100, CI #405 and the complete Master Recovery 10.0 and 10.1 documentation.
+
+Treat the latest validated repository source as authoritative while preserving legitimate concurrent development.
+
+### 3. NON-NEGOTIABLE PRESERVATION REQUIREMENTS
+
+Do not remove, replace, simplify or unnecessarily redesign any existing functional application component.
+
+Strictly preserve:
+
+- Destria Tax Services corporate branding.
+- Official company logo.
+- Existing navy-blue, gold and white color branding.
+- Existing public website design and animations.
+- Premium Pricing Experience 1.0.
+- Latest approved pricing and consultation arrangements.
+- Official telephone number +1 803 200 1257.
+- Public navigation and responsive header.
+- Client, staff and administration portals.
+- Existing dashboard designs.
+- Existing database records and issued client IDs.
+- Existing client documents and financial records.
+- Existing tenant memberships.
+- Existing security controls and MFA requirements.
+- Existing AI workforce A00–A60.
+- Existing accounting, taxation and advisory workflows.
+- Existing audit trails and historical records.
+- React dependency deduplication repairs.
+- Existing automated tests and traceability evidence.
+
+Do not restore outdated prices or the former telephone number +1-678-205-9486.
+
+Do not overwrite newer validated GitHub changes with outdated Google AI Studio workspace files.
+
+### 4. CONFIRMED PRODUCTION DEFECTS
+
+The latest remote production audit identified nine confirmed database defects.
+
+#### Permission defects
+
+1. `taxguard_client_id_sequence` exists but lacks required service-role read permission.
+2. `taxguard_users` exists but lacks required service-role read permission.
+
+#### Missing database tables
+
+3. `taxguard_registration_provisions`
+4. `taxguard_identity_verifications`
+5. `taxguard_onboarding_dossiers`
+
+#### Missing database functions
+
+6. `taxguard_provision_client_identity`
+7. `taxguard_register_client_with_onboarding`
+8. `taxguard_create_session`
+9. `taxguard_revoke_session`
+
+The following tables exist and have verified service-role read permissions:
+
+- `taxguard_identities`
+- `taxguard_members`
+- `taxguard_clients`
+- `taxguard_sessions`
+
+However, their complete write permissions, constraints, relationships, policies and runtime behavior must still be validated.
+
+The existing production registration and authentication infrastructure is incomplete despite successful source-code development and CI validation.
+
+Treat all nine confirmed defects as P0 production blockers.
+
+### 5. PHASE 01 — COMPLETE REPOSITORY RECONCILIATION
+
+Retrieve and audit the complete latest GitHub repository.
+
+Perform:
+
+- Repository tree comparison.
+- Branch reconciliation.
+- Commit history inspection.
+- Pull request reconciliation.
+- Missing file detection.
+- Duplicate file detection.
+- Conflicting implementation detection.
+- Deleted functionality recovery.
+- Import and export validation.
+- Dependency compatibility validation.
+- Route registration validation.
+- Database migration inventory.
+- Environment configuration inventory.
+- Test coverage inventory.
+- Deployment workflow inspection.
+
+Review PR #100 and its successful CI #405 evidence.
+
+Determine whether the corrective branch has already been merged.
+
+Do not create duplicate fixes for changes already incorporated into main.
+
+Preserve all validated Master Recovery 10.0 and 10.1 implementations.
+
+### 6. PHASE 02 — PRODUCTION DATABASE RECONCILIATION
+
+Audit the entire canonical migration chain, including all baseline migrations, proposed migrations, dependency manifests and rollback scripts.
+
+Review at minimum:
+
+- `20260928000000_taxguard_core_schema.sql`
+- `20261012060000_taxguard_atomic_client_identity.sql`
+- `20261012080000_taxguard_session_transactions.sql`
+- `20261012230000_taxguard_session_management.sql`
+- `20261018020000_taxguard_client_id_sequence_initialize.sql`
+- `20261203000100_taxguard_registration_onboarding.sql`
+- `20261204074900_master_recovery_85_registration_foundation.sql`
+- `20261204120000_taxguard_service_role_identity_grants.sql`
+
+Review:
+
+`docs/development/migration-execution-order.json`
+
+Determine the exact dependencies of every missing table, function, sequence, trigger, constraint, index and RLS policy.
+
+Generate a production-compatible migration package that:
+
+- Preserves existing production data.
+- Is additive wherever possible.
+- Is transactional wherever supported.
+- Is safely repeatable.
+- Detects incompatible existing schema objects.
+- Validates prerequisites before execution.
+- Prevents partial migration installation.
+- Records migration execution evidence.
+- Includes tested rollback or forward-repair procedures.
+
+Do not blindly execute all historical migrations.
+
+Do not drop, truncate or recreate production tables containing records.
+
+Do not reset permanent client ID counters.
+
+Managed production backup creation has previously been deferred by the owner because of the current subscription limitation. Document this exception, assess the risk of each migration and restrict production execution to validated non-destructive changes. Stop before any operation that cannot be safely reversed or reconciled.
+
+### 7. PHASE 03 — DATABASE PERMISSION AND RLS RECOVERY
+
+Repair the original SQLSTATE `42501` database permission failure and all remaining related permission defects.
+
+Audit actual backend operations and grant only the minimum necessary permissions to the correct server-side database role.
+
+Verify:
+
+- Schema usage permissions.
+- Table SELECT permissions.
+- Required INSERT permissions.
+- Required UPDATE permissions.
+- Sequence access.
+- Canonical RPC execution permissions.
+- Trigger execution behavior.
+- Function ownership.
+- Function search paths.
+- RLS enforcement.
+- Tenant-level authorization.
+- Anonymous-role restrictions.
+- Authenticated-role restrictions.
+- Service-role credential isolation.
+
+Do not grant unrestricted database access.
+
+Do not disable RLS to resolve permission failures.
+
+Do not grant sensitive identity tables to PUBLIC, anon or authenticated roles.
+
+Do not introduce unnecessary SECURITY DEFINER functions.
+
+Ensure all privileged functions enforce the intended identity, authorization and tenant boundaries.
+
+Test positive and negative permission scenarios using the actual intended database roles, not exclusively PostgreSQL superuser sessions.
+
+### 8. PHASE 04 — PERMANENT CLIENT ID SYSTEM
+
+Complete the permanent client ID allocation system.
+
+Audit existing client ID issuance history before initializing or modifying the counter.
+
+Implement and verify:
+
+- Unique permanent client IDs.
+- Atomic ID allocation.
+- Concurrency-safe counter operations.
+- Duplicate prevention.
+- Idempotent registration retries.
+- Existing ID preservation.
+- Correct counter initialization.
+- Transaction rollback behavior.
+- Client identity linkage.
+- Tenant membership linkage.
+- Audit evidence for ID issuance.
+
+Never reuse an issued client ID.
+
+Never initialize the counter to a default value without verifying existing issuance history.
+
+Test simultaneous registration requests and failed transaction recovery.
+
+### 9. PHASE 05 — COMPLETE CLIENT REGISTRATION
+
+Repair the entire client registration lifecycle.
+
+Required workflow:
+
+1. Client opens the registration page.
+2. Client enters required registration information.
+3. Frontend validates all required fields.
+4. Backend validates and sanitizes submitted information.
+5. Supabase Auth creates or safely reconciles the authentication identity.
+6. Confirmation email is generated when required.
+7. Client verifies the email address.
+8. Backend validates the verified authentication identity.
+9. Permanent client ID is allocated.
+10. Client identity is provisioned.
+11. Tenant membership is created.
+12. Client profile is created.
+13. Registration provisioning record is persisted.
+14. Identity verification record is initialized.
+15. Onboarding dossier is created.
+16. Required audit records are generated.
+17. Authenticated session is established.
+18. Client is redirected to the correct dashboard.
+19. Client can resume onboarding after logout and subsequent login.
+
+Install and validate:
+
+- `taxguard_provision_client_identity`
+- `taxguard_register_client_with_onboarding`
+- `taxguard_registration_provisions`
+- `taxguard_identity_verifications`
+- `taxguard_onboarding_dossiers`
+
+All database-side provisioning operations must be atomic where applicable.
+
+Because Supabase Auth and application database operations may span separate transactions, implement durable provisioning states and safe reconciliation rather than falsely treating the entire external authentication process as one database transaction.
+
+Handle:
+
+- Duplicate email addresses.
+- Existing verified identities.
+- Existing unverified identities.
+- Incomplete registrations.
+- Interrupted provisioning.
+- Expired confirmation links.
+- Repeated registration attempts.
+- Network interruptions.
+- Database timeouts.
+- Permission failures.
+- Concurrent submissions.
+- Invalid registration data.
+- Partial onboarding records.
+
+Do not display successful registration when required provisioning has failed.
+
+### 10. PHASE 06 — EXISTING ACCOUNT RECOVERY
+
+Develop and validate a safe account reconciliation mechanism for clients who previously registered but could not sign in.
+
+Identify incomplete relationships between:
+
+- Supabase Auth identities.
+- TaxGuard identities.
+- Client profiles.
+- Tenant memberships.
+- Permanent client IDs.
+- Registration provisioning records.
+- Identity verification records.
+- Onboarding dossiers.
+
+Implement an administrator-controlled reconciliation process with:
+
+- Read-only preview.
+- Conflict detection.
+- Existing identity preservation.
+- Duplicate account prevention.
+- Idempotent repair.
+- Transactional database updates.
+- Audit logging.
+- Recovery status reporting.
+
+Do not automatically merge conflicting identities.
+
+Do not delete existing authentication accounts.
+
+Do not assign a client to an unrelated tenant.
+
+Do not expose personal information in public recovery responses.
+
+### 11. PHASE 07 — CLIENT, STAFF AND ADMIN AUTHENTICATION
+
+Audit and repair all authentication routes, middleware, frontend state management and database dependencies.
+
+Review:
+
+- `src/server/routes/auth.routes.ts`
+- `src/server/atomicClientIdentity.ts`
+- `src/server/supabase-db.ts`
+- `src/server/auth.ts`
+- `src/server/durableSessionTransactions.ts`
+- `src/context/AppContext.tsx`
+
+Verify:
+
+- `/portal/register`
+- `/portal/login`
+- `/staff/login`
+- `/admin/login`
+- `/admin/reset-password`
+- `POST /api/auth/supabase-session`
+- `GET /api/auth/me`
+- `POST /api/auth/logout`
+
+Complete:
+
+- Client email and password authentication.
+- Verified email enforcement.
+- Staff invitation acceptance.
+- Administrator authentication.
+- Staff and administrator MFA.
+- Session token validation.
+- Secure session exchange.
+- Role-based dashboard redirection.
+- Invalid session handling.
+- Expired session handling.
+- Disabled account handling.
+- Account recovery.
+- Password reset.
+- Session revocation.
+- Rate limiting.
+- Brute-force protection.
+
+Remove all false-success authentication states.
+
+Never bypass MFA, verified identity requirements or authorization controls to make login appear functional.
+
+### 12. PHASE 08 — DURABLE SESSION MANAGEMENT
+
+Install and verify:
+
+- `taxguard_create_session`
+- `taxguard_revoke_session`
+- All canonical session dependencies.
+
+Complete durable session persistence and validation across all portals.
+
+Preserve the existing automatic inactivity protection:
+
+| Role | Idle timeout | Absolute timeout |
+|---|---:|---:|
+| Administrator | 30 minutes | 8 hours |
+| Staff | 45 minutes | 12 hours |
+| Client | 60 minutes | 12 hours |
+
+Verify:
+
+- Server-side timeout enforcement.
+- Browser inactivity detection.
+- Pre-expiration warnings.
+- Automatic dashboard locking.
+- Automatic logout.
+- Cross-tab logout synchronization.
+- Session renewal where authorized.
+- Secure session revocation.
+- Session restoration after page refresh.
+- Session invalidation after password recovery where required.
+- Protection against session fixation and replay.
+
+Do not rely exclusively on frontend timers for session security.
+
+### 13. PHASE 09 — EMAIL AND NOTIFICATION INFRASTRUCTURE
+
+Complete and verify all transactional email workflows.
+
+Include:
+
+- Client registration confirmation.
+- Verification email resend.
+- Password reset.
+- Staff invitations.
+- Administrator recovery.
+- Appointment confirmation.
+- Consultation requests.
+- Client onboarding notifications.
+- Document request notifications.
+- Workflow status notifications.
+- Security alerts.
+- Internal administrative notifications.
+
+Validate Supabase Auth SMTP and Resend configuration.
+
+Verify:
+
+- Authorized sender domain.
+- SPF.
+- DKIM.
+- DMARC configuration.
+- Approved redirect URLs.
+- Correct production links.
+- Expired token handling.
+- Delivery status.
+- Retry handling.
+- Duplicate notification prevention.
+- Secure email templates.
+- Delivery failure diagnostics.
+
+Do not expose API keys or SMTP credentials.
+
+Do not claim email delivery is working solely because a provider accepted a request. Require controlled mailbox receipt evidence for production acceptance.
+
+### 14. PHASE 10 — COMPLETE CLIENT PORTAL
+
+Audit and complete every client portal feature.
+
+Implement all missing or incomplete functions involving:
+
+- Client dashboard.
+- Profile management.
+- Household information.
+- Business information.
+- Taxpayer onboarding.
+- Tax-year selection.
+- Engagement management.
+- Document upload.
+- Secure document vault.
+- Document classification.
+- Missing document requests.
+- Tax preparation status.
+- Tax return review.
+- Client approvals.
+- Electronic signature workflows.
+- Appointment management.
+- Secure messaging.
+- Financial records.
+- Invoices and statements.
+- Payment history.
+- Tax planning.
+- Notifications.
+- Account security.
+- Privacy and consent management.
+- Support requests.
+
+Ensure every functional interface connects to a genuine authorized backend operation and durable data store.
+
+Remove misleading placeholder actions, simulated success messages and production mock data.
+
+### 15. PHASE 11 — COMPLETE STAFF PORTAL
+
+Audit and complete the entire staff operational environment.
+
+Include:
+
+- Staff onboarding.
+- Staff invitation lifecycle.
+- Staff directory.
+- Role assignment.
+- Client assignment.
+- Accountant workspace.
+- Bookkeeper workspace.
+- Tax preparer workspace.
+- Reviewer workspace.
+- Practice manager workspace.
+- Document review.
+- Client verification.
+- Work queues.
+- Task assignment.
+- Workload management.
+- Case escalation.
+- Internal notes.
+- Quality assurance.
+- Deadline management.
+- Tax return review.
+- Approval workflows.
+- Staff activity tracking.
+- Secure communication.
+- Performance reporting.
+- Audit evidence.
+
+Implement maker-checker separation and prevent unauthorized self-approval.
+
+Ensure staff access is limited to authorized clients, engagements and operational responsibilities.
+
+### 16. PHASE 12 — COMPLETE ADMINISTRATIVE CONTROL CENTER
+
+Complete all administrative features and operational control panels.
+
+Include:
+
+- User administration.
+- Client administration.
+- Staff administration.
+- Tenant administration.
+- Role and permission management.
+- Invitation management.
+- Account recovery.
+- Session administration.
+- Security monitoring.
+- Authentication diagnostics.
+- Database readiness monitoring.
+- Migration status monitoring.
+- Infrastructure health monitoring.
+- Email delivery monitoring.
+- Operational alerts.
+- Audit logs.
+- Incident management.
+- Application settings.
+- Feature flags.
+- AI workforce governance.
+- Financial administration.
+- System reporting.
+
+Provide actionable diagnostic information without exposing credentials, sensitive financial records or unnecessary personal information.
+
+Require appropriate authorization and MFA for privileged operations.
+
+### 17. PHASE 13 — COMPLETE TAXATION AND ACCOUNTING WORKFLOWS
+
+Audit and complete all existing and required tax and accounting modules within the approved application scope.
+
+Include:
+
+- Individual tax preparation.
+- Business tax preparation.
+- Taxpayer data collection.
+- W-2 and 1099 document processing.
+- Income and expense classification.
+- Deduction and credit analysis.
+- Federal and state tax workflow support.
+- Tax-year-specific calculations.
+- Bookkeeping.
+- General ledger.
+- Chart of accounts.
+- Journal entries.
+- Bank reconciliation.
+- Accounts receivable.
+- Accounts payable.
+- Financial statements.
+- Balance sheet.
+- Profit and loss reporting.
+- Cash flow reporting.
+- Period closing.
+- Book-to-tax adjustments.
+- Tax planning.
+- Estimated tax workflows.
+- Tax return quality control.
+- Filing readiness.
+- Client approval.
+- Document retention.
+
+Validate financial calculations using versioned rules and authoritative tax-year references.
+
+Do not fabricate tax rates, filing requirements or regulatory approvals.
+
+Do not enable live tax filing without the necessary authorized provider integrations, professional review and operational acceptance.
+
+### 18. PHASE 14 — COMPLETE THE TAXGUARD AI WORKFORCE A00–A60
+
+Audit every AI agent individually.
+
+For each agent, verify:
+
+- Defined responsibilities.
+- Functional implementation.
+- Registered execution handler.
+- Authorized tools.
+- Data access restrictions.
+- Input validation.
+- Output validation.
+- Workflow integration.
+- Durable job execution.
+- Evidence generation.
+- Error handling.
+- Retry handling.
+- Cost controls.
+- Model configuration.
+- Human approval requirements.
+- Audit logging.
+- Security restrictions.
+- Automated tests.
+
+Do not merely register agents or create dashboard placeholders.
+
+Build genuine missing agent functions within the approved scope.
+
+Preserve A39 as reserved and fail-closed unless its implementation has been separately authorized and its requirements established.
+
+Prioritize:
+
+- Client onboarding assistance.
+- Document classification.
+- OCR and extraction.
+- Identity verification assistance.
+- Tax document analysis.
+- Missing information detection.
+- Accounting reconciliation.
+- Tax preparation assistance.
+- Compliance analysis.
+- Quality control.
+- Reviewer assistance.
+- Client communication drafting.
+- Workflow orchestration.
+- Operational monitoring.
+
+Verify A10 reviewer acceptance against stored evidence versions and recorded reviewer decisions.
+
+Implement AI governance controls preventing unauthorized autonomous financial transactions, tax filings, signatures, identity approvals or disclosure of confidential information.
+
+### 19. PHASE 15 — DOCUMENT SECURITY AND STORAGE
+
+Complete and validate the secure document infrastructure.
+
+Include:
+
+- Private storage buckets.
+- Authorized file upload.
+- Authorized file retrieval.
+- File ownership.
+- Tenant isolation.
+- File size restrictions.
+- MIME type validation.
+- File signature validation.
+- Malware scanning integration.
+- Quarantine workflow.
+- Document versioning.
+- Document metadata.
+- OCR processing.
+- Document classification.
+- Signed URL expiration.
+- Access logging.
+- Retention policies.
+- Authorized deletion workflows.
+
+Prevent public exposure of tax returns, identification documents, Social Security numbers and financial information.
+
+If malware scanning or another required provider is unavailable, keep the affected workflow appropriately restricted and identify the external commissioning dependency.
+
+### 20. PHASE 16 — BILLING, PRICING AND CONSULTATION
+
+Preserve the latest approved Premium Pricing Experience 1.0.
+
+Audit:
+
+- Public pricing page.
+- Service plan cards.
+- Pricing configuration.
+- Consultation requests.
+- Service selection.
+- Engagement initiation.
+- Billing records.
+- Invoice generation.
+- Payment status.
+- Financial reporting.
+
+Make the pricing page clean, responsive, aligned and professionally organized.
+
+Ensure consistent card heights, spacing, typography and button placement.
+
+Do not restore outdated pricing.
+
+Do not invent new prices.
+
+Do not activate live payment collection unless separately authorized.
+
+Preserve existing payment feature flags and approved consultation-first arrangements.
+
+### 21. PHASE 17 — PUBLIC WEBSITE AND RESPONSIVE DESIGN
+
+Audit every public website route.
+
+Verify:
+
+- Homepage.
+- About pages.
+- Service pages.
+- Industry pages.
+- Tax strategy pages.
+- Pricing page.
+- Contact page.
+- Consultation pages.
+- Client registration.
+- Client login.
+- Staff login.
+- Administrator login.
+- Privacy and legal pages.
+- All existing navigation destinations.
+
+Repair:
+
+- Broken CSS.
+- Missing JavaScript assets.
+- Incorrect asset paths.
+- Broken images.
+- Missing fonts.
+- Scattered layouts.
+- Overflowing cards.
+- Header inconsistencies.
+- Dropdown menu defects.
+- Mobile responsiveness.
+- Broken direct-route navigation.
+- GitHub Pages SPA fallback.
+- Incorrect base paths.
+- Duplicate React instances.
+- Stale frontend bundles.
+
+Test desktop, tablet and mobile layouts.
+
+Ensure the official telephone number is displayed consistently as:
+
+**+1 803 200 1257**
+
+Telephone links must use:
+
+`tel:+18032001257`
+
+### 22. PHASE 18 — BACKEND STABILITY AND ERROR RECOVERY
+
+Audit the complete Railway backend application.
+
+Repair:
+
+- Unhandled promise rejections.
+- Uncaught exceptions.
+- Database connection failures.
+- Connection pool exhaustion.
+- Request timeout failures.
+- Authentication middleware failures.
+- Missing API routes.
+- Incorrect HTTP status codes.
+- Invalid response formats.
+- CORS configuration defects.
+- Duplicate route registration.
+- Startup failures.
+- Environment validation failures.
+- Memory leaks.
+- Unbounded retries.
+- Background job failures.
+
+Implement controlled error handling and sanitized operational diagnostics.
+
+Preserve and validate:
+
+- `/healthz`
+- `/api/health`
+- `/api/ready`
+- `/api/version`
+
+Readiness must accurately reflect required authentication and database dependencies.
+
+Do not return a false HTTP 200 readiness status when critical registration tables or functions are missing.
+
+### 23. PHASE 19 — ENTERPRISE CYBERSECURITY
+
+Perform a comprehensive security audit and implement all confirmed repairs.
+
+Include:
+
+- Authentication security.
+- Authorization security.
+- Tenant isolation.
+- Row-level security.
+- SQL injection prevention.
+- Cross-site scripting prevention.
+- CSRF protection where applicable.
+- Secure cookie configuration.
+- Session fixation prevention.
+- Credential protection.
+- Secret scanning.
+- Dependency vulnerability scanning.
+- API rate limiting.
+- Request validation.
+- File upload security.
+- Audit trail integrity.
+- Privilege escalation prevention.
+- Secure error handling.
+- Data leakage prevention.
+- Security header configuration.
+
+Evaluate applicable US tax preparation and financial information protection requirements, including relevant IRS safeguards guidance and FTC Safeguards Rule obligations.
+
+Implement technical controls and identify required organizational or legal compliance work separately.
+
+Do not claim formal regulatory compliance or certification solely because automated tests pass.
+
+### 24. PHASE 20 — GITHUB ACTIONS AND CI/CD RECOVERY
+
+Audit and repair every applicable GitHub Actions workflow.
+
+Include:
+
+- TaxGuard Development CI.
+- Deploy TaxGuard Production to GitHub Pages.
+- Google AI Studio Reconciliation.
+- Offline release readiness.
+- Production cutover validation.
+- Traceability verification.
+- Database migration validation.
+- Security testing.
+- Browser testing.
+
+Resolve all confirmed failures.
+
+Preserve existing test assertions and release gates.
+
+Do not:
+
+- Delete failing tests to obtain green status.
+- Skip mandatory tests.
+- Disable security checks.
+- Fabricate evidence.
+- Use continue-on-error to conceal release blockers.
+- Change test expectations merely to match defective behavior.
+
+Correct trailing whitespace, missing documentation, stale hashes, dependency manifests and traceability inventories.
+
+Regenerate evidence hashes using the actual final file contents.
+
+### 25. PHASE 21 — DATABASE-BACKED INTEGRATION TESTING
+
+Run the complete migration chain against an isolated PostgreSQL environment compatible with the actual production database.
+
+PGlite tests alone are not sufficient for production commissioning.
+
+Verify:
+
+- Fresh database installation.
+- Upgrade from existing production-compatible schema.
+- Existing record preservation.
+- Migration dependency order.
+- Migration repeatability.
+- Permission enforcement.
+- RLS enforcement.
+- Registration transactions.
+- Concurrent client ID allocation.
+- Session transactions.
+- Account reconciliation.
+- Tenant isolation.
+- Negative authorization tests.
+- Rollback or forward-repair behavior.
+
+Use synthetic test records and isolated environments.
+
+Never use actual confidential client information in automated test fixtures.
+
+### 26. PHASE 22 — FULL BROWSER ACCEPTANCE TESTING
+
+Implement and execute browser tests using supported Playwright browsers.
+
+Cover Chromium, Firefox and WebKit where supported.
+
+Mandatory scenarios:
+
+1. New client registration.
+2. Email confirmation.
+3. First successful login.
+4. Client dashboard access.
+5. Permanent client ID issuance.
+6. Onboarding persistence.
+7. Logout.
+8. Subsequent login.
+9. Password recovery.
+10. Expired confirmation link.
+11. Duplicate registration.
+12. Incomplete registration recovery.
+13. Staff invitation acceptance.
+14. Staff login with MFA.
+15. Administrator login with MFA.
+16. Unauthorized dashboard access.
+17. Cross-tenant access rejection.
+18. Session inactivity lock.
+19. Cross-tab logout.
+20. Secure document upload.
+21. Consultation request.
+22. Pricing page responsiveness.
+23. Direct URL refresh.
+24. Backend outage handling.
+25. Database permission failure handling.
+
+Record screenshots, traces, test logs and exact commit identifiers.
+
+Clearly distinguish executed tests from tests merely created or registered.
+
+### 27. PHASE 23 — RAILWAY PRODUCTION COMMISSIONING
+
+Verify the Railway production service is connected to the correct repository and validated deployment revision.
+
+Audit:
+
+- Build configuration.
+- Start command.
+- Node.js version.
+- Package manager.
+- Lockfile.
+- Docker configuration where applicable.
+- Runtime port.
+- Health check configuration.
+- Environment variables.
+- Supabase project alignment.
+- Backend service-role credentials.
+- Email provider configuration.
+- CORS allowlist.
+- Production API domain.
+- DNS and TLS.
+- Deployment logs.
+- Runtime logs.
+
+Eliminate duplicate installation commands and unnecessary build steps.
+
+Do not expose secret values in reports.
+
+Deploy only a validated revision after required database prerequisites are satisfied.
+
+Verify actual production API health, readiness and version responses.
+
+### 28. PHASE 24 — GITHUB PAGES PRODUCTION PUBLICATION
+
+Verify that GitHub Pages publishes the compiled production frontend from the intended validated commit.
+
+Audit:
+
+- Pages source configuration.
+- Build output directory.
+- Vite base configuration.
+- SPA fallback.
+- Custom domain.
+- CNAME.
+- Asset references.
+- Production environment variables.
+- API endpoint configuration.
+- Supabase public URL.
+- Supabase publishable or public anon key.
+- Password recovery redirect configuration.
+
+Ensure:
+
+`VITE_API_BASE_URL=https://api.destriataxservices.com`
+
+Verify the frontend connects to the correct production Supabase project.
+
+Never embed service-role credentials in frontend bundles.
+
+Ensure the published website is synchronized with the deployed backend and database schema.
+
+Verify the actual public website rather than relying solely on successful deployment workflow status.
+
+### 29. PHASE 25 — COMPLETE SYSTEM GAP ELIMINATION
+
+Perform an exhaustive inventory of every remaining feature across the entire application, including features not explicitly listed in this instruction.
+
+Search for:
+
+- TODO.
+- FIXME.
+- HACK.
+- NOT_IMPLEMENTED.
+- Placeholder.
+- Coming soon.
+- Mock data.
+- Fake success responses.
+- Empty event handlers.
+- Unimplemented API routes.
+- Missing database adapters.
+- Hardcoded demonstration records.
+- In-memory production persistence.
+- Disabled functional controls.
+- Missing form validation.
+- Missing error handling.
+- Unreachable pages.
+- Dead code.
+- Missing tests.
+- Broken integration contracts.
+
+Classify each finding as:
+
+- P0 — Critical production blocker.
+- P1 — Major functional or security defect.
+- P2 — Incomplete operational feature.
+- P3 — Quality, usability or performance improvement.
+
+Implement all legitimate missing functionality within the approved system architecture.
+
+Do not automatically remove intentional safety restrictions, reserved features or disabled live integrations.
+
+For features requiring unavailable credentials, external approvals or regulatory authorization, complete the safe implementation and integration preparation without fabricating operational success.
+
+### 30. PHASE 26 — PERFORMANCE AND RELIABILITY
+
+Audit and improve:
+
+- Frontend bundle size.
+- Lazy loading.
+- Route loading performance.
+- Database query efficiency.
+- Database indexes.
+- API latency.
+- Connection pooling.
+- Background job throughput.
+- Memory consumption.
+- Error recovery.
+- Retry strategies.
+- Pagination.
+- Caching.
+- Mobile performance.
+- Accessibility.
+- Keyboard navigation.
+- Loading states.
+- Empty states.
+- Error states.
+
+Prevent performance optimizations from weakening security or returning stale confidential data to unauthorized users.
+
+### 31. PHASE 27 — SOURCE SYNCHRONIZATION AND MERGE
+
+Create the recovery branch:
+
+`recovery/taxguard-master-11-full-commissioning`
+
+Reconcile the branch against the latest main before committing.
+
+Commit all actual implementation changes, migration packages, tests and documentation.
+
+Create a pull request titled:
+
+**TaxGuard Master Recovery 11.0 — Complete Enterprise Development, Authentication Recovery and Production Commissioning**
+
+Run all mandatory CI checks.
+
+Merge the validated recovery into main when:
+
+- Required CI checks pass.
+- Migration dependencies are verified.
+- Security regressions pass.
+- Repository protections are satisfied.
+- No unresolved critical defects remain in the release scope.
+- Required owner authorizations are satisfied.
+
+Do not merge unrelated or unvalidated development branches.
+
+If Google AI Studio cannot push to GitHub, export the complete updated source workspace and provide the exact synchronization instructions.
+
+### 32. PHASE 28 — PRODUCTION ACCEPTANCE SEQUENCE
+
+Execute the final commissioning in this order:
+
+1. Reconcile the latest repository source.
+2. Validate all migration dependencies.
+3. Verify existing production schema and records.
+4. Prepare and test non-destructive database repairs.
+5. Apply authorized production migrations.
+6. Verify all nine confirmed database defects are resolved.
+7. Verify permanent client ID allocation.
+8. Recover incomplete registrations safely.
+9. Validate authentication and session functions.
+10. Complete required automated tests.
+11. Merge validated source into main.
+12. Deploy the Railway backend.
+13. Verify API readiness and version.
+14. Publish the GitHub Pages frontend.
+15. Verify frontend and backend version alignment.
+16. Verify email confirmation delivery.
+17. Verify password recovery delivery.
+18. Perform controlled live client registration.
+19. Perform controlled live client login.
+20. Verify client dashboard and onboarding.
+21. Verify staff and administrator authentication.
+22. Verify tenant isolation.
+23. Verify security controls.
+24. Publish final commissioning evidence.
+
+Use an authorized test account and controlled mailbox for live acceptance.
+
+Do not perform unauthorized live payments, tax filings or irreversible financial operations.
+
+### 33. MANDATORY DELIVERABLES
+
+Create the following files:
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_REPORT.md`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_PRODUCTION_HANDOFF.md`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_DATABASE_RECONCILIATION.md`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_AUTHENTICATION_ACCEPTANCE.md`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_SECURITY_AUDIT.md`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_FEATURE_INVENTORY.json`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_MIGRATION_MANIFEST.json`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_TEST_EVIDENCE.json`
+
+`docs/recovery/TAXGUARD_MASTER_RECOVERY_11_DEPLOYMENT_EVIDENCE.json`
+
+Provide:
+
+- Complete changed-file inventory.
+- Original and final repository revisions.
+- Recovery branch URL.
+- Pull request URL.
+- Commit SHA.
+- Exact migration execution order.
+- Migration prerequisites.
+- Production verification SQL.
+- Rollback or forward-repair instructions.
+- Required environment variable names.
+- Actual test execution results.
+- Browser acceptance evidence.
+- Database permission verification.
+- Registration acceptance evidence.
+- Login acceptance evidence.
+- Railway deployment evidence.
+- GitHub Pages deployment evidence.
+- Remaining external dependencies.
+
+### 34. MANDATORY FEATURE CLASSIFICATION
+
+Classify every audited feature using one of these statuses:
+
+- NOT_IMPLEMENTED
+- PARTIALLY_IMPLEMENTED
+- IMPLEMENTED_UNVERIFIED
+- FUNCTIONALLY_VERIFIED
+- SOURCE_CODE_READY
+- DATABASE_COMMISSIONING_INCOMPLETE
+- EXTERNALLY_BLOCKED
+- PRODUCTION_VERIFIED
+- PRODUCTION_FULLY_ACCEPTED
+
+Every classification must have supporting evidence.
+
+Do not classify a feature as production verified merely because its source code exists.
+
+Do not classify the entire application as production accepted while registration, authentication, database readiness, required security controls or deployment synchronization remain defective.
+
+### 35. FINAL RELEASE ACCEPTANCE GATES
+
+The recovery is not complete until the following applicable conditions are satisfied:
+
+- All nine confirmed database defects resolved.
+- Required registration tables present.
+- Required registration functions present.
+- Required session functions present.
+- Least-privilege permissions verified.
+- Existing client records preserved.
+- Permanent client IDs preserved.
+- New client registration successful.
+- Email confirmation successful.
+- Client login successful.
+- Client dashboard accessible.
+- Password recovery successful.
+- Staff authentication successful.
+- Administrator authentication successful.
+- MFA enforcement verified.
+- Tenant isolation verified.
+- Session timeout enforcement verified.
+- Required automated tests passing.
+- Required browser tests passing.
+- Production build passing.
+- Required security checks passing.
+- GitHub main synchronized.
+- Railway backend healthy and ready.
+- GitHub Pages frontend synchronized.
+- Production assets loading correctly.
+- Official branding preserved.
+- Official telephone number correct.
+- Approved pricing preserved.
+- No unresolved P0 production blockers.
+- No unresolved release-blocking security defects.
+
+### 36. CONTINUOUS EXECUTION REQUIREMENT
+
+Do not stop after producing an audit report.
+
+For every confirmed defect:
+
+1. Identify the root cause.
+2. Implement the actual repair.
+3. Add or update regression tests.
+4. Execute the relevant tests.
+5. Inspect the results.
+6. Repair any remaining failures.
+7. Revalidate the affected dependencies.
+8. Update traceability evidence.
+9. Continue to the next unresolved defect.
+
+Repeat until all technically executable repairs are completed.
+
+If external access is unavailable, complete every remaining local implementation and provide an executable, dependency-ordered handoff package.
+
+Do not repeatedly report the same unresolved external blocker without delivering the source code, SQL, verification procedures and configuration requirements necessary for its resolution.
+
+### 37. FINAL DEVELOPMENT ORDER
+
+Immediately begin with the confirmed production authentication defects.
+
+Prioritize the missing registration infrastructure, client ID permissions, identity provisioning functions and durable session functions before undertaking unrelated visual enhancements.
+
+Then continue with every remaining application module, integration, AI workforce function, security control, deployment workflow and operational requirement.
+
+Deliver actual working implementations, not simulated interfaces or documentation-only completion.
+
+The ultimate objective is a fully developed, secure, synchronized and operational TaxGuard enterprise platform, with production acceptance supported by genuine execution evidence.
+
+**INITIATE TAXGUARD MASTER RECOVERY 11.0 IMMEDIATELY.**
