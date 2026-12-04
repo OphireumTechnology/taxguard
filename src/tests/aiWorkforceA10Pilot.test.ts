@@ -630,6 +630,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
   });
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
+    let confirmInsert = true;
     const executedSql: { text: string; params: readonly unknown[] }[] = [];
     const store = new SqlWorkforceStore({
       async transaction<T>(fn: (sql: { query: <R>(text: string, params?: readonly unknown[]) => Promise<{ rows: R[] }> }) => Promise<T>) {
@@ -638,6 +639,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
               return { rows: [{ advisory_id: 'adv-1', evidence_fingerprint: 'fp-1' }] as unknown as R[] };
+            }
+            if (text.includes('RETURNING decision_id') && confirmInsert) {
+              return { rows: [{ decision_id: params[0] }] as unknown as R[] };
             }
             if (text.includes('FROM ai_workforce_decisions')) {
               return { rows: [] as R[] };
@@ -667,7 +671,11 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       recorded_at: new Date().toISOString(),
     };
 
-    await store.recordDecisionAtomic(record);
+    await expect(store.recordDecisionAtomic(record)).resolves.toEqual(record);
+    confirmInsert = false;
+    await expect(store.recordDecisionAtomic(record)).rejects.toMatchObject({
+      code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 500,
+    });
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     expect(executedSql.some(q => q.text.includes('INSERT INTO ai_workforce_decisions'))).toBe(true);
   });
