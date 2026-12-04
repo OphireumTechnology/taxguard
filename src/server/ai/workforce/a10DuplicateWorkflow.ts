@@ -321,22 +321,62 @@ export class A10DuplicateWorkflowService {
     const results: A10CaseAdvisoryInspection[] = [];
 
     for (const advisory of advisories) {
+      if (
+        advisory.agent_id !== 'A10' ||
+        advisory.workflow_stage !== 3 ||
+        advisory.scope.tenant_id !== scope.tenant_id ||
+        advisory.scope.client_id !== scope.client_id ||
+        advisory.scope.tax_case_id !== scope.tax_case_id ||
+        advisory.scope.tax_year !== scope.tax_year
+      ) {
+        continue;
+      }
       const sourceIds = advisory.evidence_pins.map(p => p.source_id);
-      const liveEvidence = sourceIds.length
-        ? await this.env.loadEvidence(actor.tenant_id, scope, sourceIds)
-        : [];
-      const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
-      const decisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
+      const bindingValid = sourceIds.length > 0 &&
+        sha256Json(advisory.evidence_pins) === advisory.evidence_fingerprint;
+      const staleness = bindingValid
+        ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(actor.tenant_id, scope, sourceIds), scope)
+        : { stale: true, reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
+      const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
+      const decisions = storedDecisions.filter(decision =>
+        bindingValid &&
+        decision.advisory_id === advisory.advisory_id &&
+        decision.agent_id === 'A10' &&
+        decision.reviewer_uid !== advisory.requested_by &&
+        typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
+        typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
+        A10_PERMITTED_DECISIONS.includes(decision.decision) &&
+        typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
+        decision.rationale.length <= 2000 &&
+        decision.authoritative_mutation === false &&
+        typeof decision.synthetic_staging_gate_used === 'boolean' &&
+        typeof decision.recorded_at === 'string' && Number.isFinite(Date.parse(decision.recorded_at)) &&
+        decision.tenant_id === scope.tenant_id &&
+        decision.client_id === scope.client_id &&
+        decision.tax_case_id === scope.tax_case_id &&
+        decision.tax_year === scope.tax_year &&
+        decision.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
+        sha256Json(decision.bound_evidence_versions) === advisory.evidence_fingerprint
+      );
+
+      const historyConflict = decisions.length > 1;
+      const decisionBlockReason = historyConflict
+        ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
+        : storedDecisions.length !== decisions.length
+          ? 'WORKFORCE_DECISION_BINDING_MISMATCH'
+          : decisions.length > 0
+            ? 'CONCURRENT_DECISION_CONFLICT'
+            : !staging.allow_a10_synthetic_staging_decisions
+              ? 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
+              : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
 
       results.push({
         advisory,
-        decisions,
+        decisions: historyConflict ? [] : decisions,
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
-        live_decision_available: staging.allow_a10_synthetic_staging_decisions,
-        live_decision_block_reason: staging.allow_a10_synthetic_staging_decisions
-          ? null
-          : 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL',
+        live_decision_available: decisionBlockReason === null,
+        live_decision_block_reason: decisionBlockReason,
       });
     }
 
