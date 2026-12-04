@@ -434,6 +434,32 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
+    // Final live session recheck right before atomic commit (revocation guard).
+    const freshActor = await this.env.verifyActor(token);
+    assertActiveActor(freshActor);
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+
+    const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+    assertCaseScopeMatch(freshCase, scope, [3]);
+    if (freshCase.case_record_id !== caseRecord.case_record_id) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    if (!(await this.env.isStaffAssigned(freshActor, freshCase))) {
+      throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+    }
+
+    // Enforce pending owner-approval live gate + maker-checker + role authority.
+    const { syntheticUsed } = assertDecisionAuthority({
+      agentId: 'A10',
+      actor: freshActor,
+      requestedBy: advisory.requested_by,
+      caseRecord: freshCase,
+      requiredReviewerRole: advisory.required_reviewer_role,
+      syntheticStaging: this.env.getSyntheticStagingConfig(),
+    });
+
     // Re-check live evidence version, status, and quarantine before recording decision.
     const liveEvidence = await this.env.loadEvidence(
       actor.tenant_id,
@@ -445,23 +471,6 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
         reason: staleness.reason,
       });
-    }
-
-    // Enforce pending owner-approval live gate + maker-checker + role authority.
-    const { syntheticUsed } = assertDecisionAuthority({
-      agentId: 'A10',
-      actor,
-      requestedBy: advisory.requested_by,
-      caseRecord,
-      requiredReviewerRole: advisory.required_reviewer_role,
-      syntheticStaging: this.env.getSyntheticStagingConfig(),
-    });
-
-    // Final live session recheck right before atomic commit (revocation guard).
-    const freshActor = await this.env.verifyActor(token);
-    assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
-      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
 
     const record: WorkforceHumanDecisionRecord = {

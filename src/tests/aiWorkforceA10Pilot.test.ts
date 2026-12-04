@@ -379,6 +379,20 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
     advisoryRead.mockRestore();
 
+    const originalReviewer = h.actors.get('tok_reviewer')!;
+    const verifyReviewer = vi.spyOn(h.env, 'verifyActor')
+      .mockResolvedValueOnce(originalReviewer)
+      .mockResolvedValueOnce({ ...originalReviewer, assigned_case_ids: [] });
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'req-dec-assignment-revoked',
+      advisory_id: processed.advisory.advisory_id,
+      scope: BASE_SCOPE,
+      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE',
+      rationale: 'Reviewed the pinned synthetic evidence versions.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', status: 403 });
+    verifyReviewer.mockRestore();
+
     // Independent reviewer commits bound human decision
     const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'req-dec-1',
