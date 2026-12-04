@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   aiWorkforceService,
+  AiWorkforceRequestError,
   workforceErrorMessage,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
@@ -126,6 +127,14 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
       await loadAdvisories();
     } catch (error) {
       setNotice({ error: true, text: workforceErrorMessage(error) });
+      if (error instanceof AiWorkforceRequestError && (
+        error.code === 'CONCURRENT_DECISION_CONFLICT' ||
+        error.code === 'STALE_EVIDENCE_CONFLICT' ||
+        error.code === 'WORKFORCE_DECISION_UNCONFIRMED'
+      )) {
+        setItems([]);
+        await loadAdvisories();
+      }
     } finally {
       setBusy(false);
     }
