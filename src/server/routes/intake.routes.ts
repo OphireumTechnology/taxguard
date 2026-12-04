@@ -376,7 +376,7 @@ intakeRouter.get('/dashboard', authenticateToken, (req: AuthenticatedRequest, re
       name: dossier.assignedAccountantName,
       title: 'Founder & Senior Managing Accountant',
       email: 'dhinds@artaxservices.com',
-      phone: '+1-678-205-9486'
+      phone: '+1 803 200 1257'
     },
     currentEngagement: dossier.currentEngagementTitle,
     applicableTaxYear: dossier.taxYear,
