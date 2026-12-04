@@ -218,6 +218,9 @@ export function verifyAuthorizedEvidence(
 ): readonly AuthorizedDocumentEvidence[] {
   validateEvidenceSelection(requestedSourceIds, maxItems);
   const byId = new Map(loadedEvidence.map(item => [item.source_id, item]));
+  if (byId.size !== loadedEvidence.length) {
+    throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS', 409);
+  }
   const verified: AuthorizedDocumentEvidence[] = [];
 
   for (const sourceId of requestedSourceIds) {
@@ -279,6 +282,9 @@ export function detectStaleEvidence(
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
   const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
+  if (byId.size !== liveEvidence.length) {
+    return { stale: true, reason: 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS' };
+  }
   for (const pin of pinned) {
     const live = byId.get(pin.source_id);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };

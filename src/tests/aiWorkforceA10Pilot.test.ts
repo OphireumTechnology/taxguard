@@ -299,6 +299,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(evidenceRead).not.toHaveBeenCalled();
     evidenceRead.mockRestore();
 
+    const evidence = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, [SRC_1, SRC_2]);
+    const ambiguousRead = vi.spyOn(h.env, 'loadEvidence')
+      .mockResolvedValueOnce([...evidence, { ...evidence[0], document_version: evidence[0].document_version + 1 }]);
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'req-ambiguous-evidence',
+      scope: BASE_SCOPE,
+      evidence_source_ids: [SRC_1, SRC_2],
+    })).rejects.toMatchObject({ code: 'WORKFORCE_EVIDENCE_METADATA_AMBIGUOUS', status: 409 });
+    ambiguousRead.mockRestore();
+
     // 1. Authorized evidence selection -> idempotent job submission
     const first = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'req-a10-1',
