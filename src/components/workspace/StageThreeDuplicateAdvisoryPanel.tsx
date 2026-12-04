@@ -376,6 +376,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                 <div className="rounded border border-emerald-500/40 bg-emerald-950/20 p-2 text-emerald-200">
                   <strong>Human decision recorded:</strong> {recordedDecision.decision} by {recordedDecision.reviewer_uid} ({recordedDecision.reviewer_role}) — {recordedDecision.rationale}
                   <p className="break-all">Decision ID {recordedDecision.decision_id}</p>
+                  {recordedDecision.synthetic_staging_gate_used === true && (
+                    <p>Recorded using the synthetic staging review gate.</p>
+                  )}
                   <p>Recorded <time dateTime={recordedDecision.recorded_at}>{recordedDecision.recorded_at}</time></p>
                   {recordedDecision.bound_evidence_fingerprint && (
                     <p className="break-all">Reviewed evidence fingerprint {recordedDecision.bound_evidence_fingerprint}</p>
