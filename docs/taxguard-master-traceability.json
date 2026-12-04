@@ -7444,8 +7444,8 @@
     },
     {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_PRODUCTION_HANDOFF.md",
-      "sha256": "a9ded1e5480cf472fb89e5a5db1c899b6b9104e8fd7fb16f977299c73567dac2",
-      "bytes": 53569,
+      "sha256": "a1378dd78199f03a72df64365187ead28bcf0629d3d247858a4465477d9a6bef",
+      "bytes": 53553,
       "headings": [
         "# TAXGUARD MASTER RECOVERY 10.1 — PRODUCTION COMMISSIONING HANDOFF",
         "## Executive Commissioning Summary",
@@ -7478,8 +7478,8 @@
     },
     {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_REPORT.md",
-      "sha256": "03a7527ee6a79000c89b485dc50a7b0249e40b1bc9014f279abece31ab111913",
-      "bytes": 49182,
+      "sha256": "0d4b600e62f0693d3db66d10559b2a931e6b5f742c13f083db9338623e2787b5",
+      "bytes": 49164,
       "headings": [
         "# TAXGUARD MASTER RECOVERY 10.0 — FINAL DEVELOPMENT & COMMISSIONING REPORT",
         "## Final Production Readiness Classification (Section 34)",
