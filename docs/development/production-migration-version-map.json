@@ -1772,7 +1772,7 @@
       "proposedVersion": "20261204120000",
       "remapped": false,
       "reason": null,
-      "sha256": "5f761b4c68821530caacc0799093282584ffaff306f374d48e75b23659854240",
+      "sha256": "1cf78c61f6145b4c82710e2a9ed6dff03d0f74d054287d82e7cf5f7cea28b46a",
       "dependsOn": [
         "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
         "docs/proposed-migrations/20261018020000_taxguard_client_id_sequence_initialize.sql",

@@ -5933,8 +5933,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "5fa45892a68904d5f0ae2c868514555e76b8761685e4f085535c6572402c3227",
-      "bytes": 25771,
+      "sha256": "3141f8c1bb6a1c2d04336383d28881588922c31105ed0595fb52e0f13ae35c0a",
+      "bytes": 25828,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7397,8 +7397,8 @@
     },
     {
       "file": "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
-      "sha256": "5f761b4c68821530caacc0799093282584ffaff306f374d48e75b23659854240",
-      "bytes": 5027,
+      "sha256": "1cf78c61f6145b4c82710e2a9ed6dff03d0f74d054287d82e7cf5f7cea28b46a",
+      "bytes": 12778,
       "headings": []
     },
     {
@@ -7427,8 +7427,8 @@
     },
     {
       "file": "docs/proposed-migrations/rollback/20261204120000_taxguard_service_role_identity_grants.rollback.sql",
-      "sha256": "0a16ea9b7f4abd702c4ed198c279cf7f5c10232e65cfbf04599c1da3e6b44c38",
-      "bytes": 845,
+      "sha256": "55499126678a58281a7f2b1d3d455ce16ada27b2c8793b769cf5bd17b2878f6b",
+      "bytes": 1125,
       "headings": []
     },
     {
@@ -7443,9 +7443,43 @@
       ]
     },
     {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_PRODUCTION_HANDOFF.md",
+      "sha256": "a9ded1e5480cf472fb89e5a5db1c899b6b9104e8fd7fb16f977299c73567dac2",
+      "bytes": 53569,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 10.1 — PRODUCTION COMMISSIONING HANDOFF",
+        "## Executive Commissioning Summary",
+        "## 1. Exact Migration Execution Order (Complete 126-File Production Package)",
+        "### Domain Coverage Matrix (Phase 2 Required Domains)",
+        "### Complete 126-File Dependency-Ordered Table",
+        "### Individually Audited `service_role` Grant Summary (Migration `#126`)",
+        "## 2. Migration Prerequisites",
+        "## 3. Expected Schema Changes",
+        "## 4. Required Environment Variable Names (No Secret Values)",
+        "### A. Railway Backend API (`https://api.destriataxservices.com`)",
+        "### B. GitHub Actions Repository Variables (GitHub Pages Frontend — `https://destriataxservices.com/`)",
+        "## 5. Production Verification SQL",
+        "## 6. Rollback Procedures",
+        "### Available Rollback Scripts (`docs/proposed-migrations/rollback/`)",
+        "### Database Rollback Protocol",
+        "### Application Rollback Protocol",
+        "## 7. Railway Deployment Requirements (`https://api.destriataxservices.com`)",
+        "## 8. GitHub Pages Deployment Requirements (`https://destriataxservices.com/`)",
+        "## 9. Resend and Supabase Auth Email Requirements",
+        "## 10. Existing Account Recovery Procedure",
+        "## 11. Registration Acceptance Procedure",
+        "## 12. Login Acceptance Procedure",
+        "## 13. Security Verification Procedure",
+        "## 14. Exact GitHub Commit SHAs & Branch Reference",
+        "## 15. Complete Changed-File Inventory",
+        "### A. Master Recovery 10.0 Changes (Already Present on `main` @ `2067a64dcc5ffc1a1bddae149449c5935659bb6e`)",
+        "### B. Master Recovery 10.1 Delta Changes (Committed on `recovery/taxguard-master-10-full-commissioning` atop `2067a64`)"
+      ]
+    },
+    {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_REPORT.md",
-      "sha256": "027b3848b9225c1206494d61561b6882afd530834eab4979e8ace68b200c0b60",
-      "bytes": 47935,
+      "sha256": "03a7527ee6a79000c89b485dc50a7b0249e40b1bc9014f279abece31ab111913",
+      "bytes": 49182,
       "headings": [
         "# TAXGUARD MASTER RECOVERY 10.0 — FINAL DEVELOPMENT & COMMISSIONING REPORT",
         "## Final Production Readiness Classification (Section 34)",

@@ -53,19 +53,32 @@ describe('Master Recovery 10.0 — Identity store service_role grants & RLS hard
     await pg?.close();
   });
 
-  it('grants least-privilege DML on identity and registration tables to service_role and revokes client roles', async () => {
-    const protectedTables = [
-      'taxguard_identities',
-      'taxguard_members',
-      'taxguard_sessions',
-      'taxguard_client_id_sequence',
-      'taxguard_users',
-      'taxguard_registration_provisions',
-      'taxguard_identity_verifications',
-      'taxguard_onboarding_dossiers',
+  it('grants individually audited least-privilege DML to service_role and revokes client roles', async () => {
+    const expectedPrivileges: Array<{
+      table: string;
+      select: boolean;
+      insert: boolean;
+      update: boolean;
+      delete: boolean;
+    }> = [
+      { table: 'taxguard_identities', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_members', select: true, insert: true, update: false, delete: false },
+      { table: 'taxguard_sessions', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_client_id_sequence', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_users', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_registration_provisions', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_identity_verifications', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_onboarding_dossiers', select: true, insert: true, update: true, delete: false },
+      { table: 'taxguard_audit_log', select: false, insert: true, update: false, delete: false },
+      { table: 'ai_agents', select: true, insert: false, update: false, delete: false },
+      { table: 'ai_execution_correlated_history', select: true, insert: false, update: false, delete: false },
+      { table: 'ai_run_transitions', select: true, insert: true, update: false, delete: false },
+      { table: 'ai_runs', select: true, insert: true, update: true, delete: false },
+      // RPC-only tables managed strictly via SECURITY DEFINER functions receive zero direct service_role grants.
+      { table: 'taxguard_invoices', select: false, insert: false, update: false, delete: false },
     ];
 
-    for (const table of protectedTables) {
+    for (const item of expectedPrivileges) {
       const { rows } = await pg.query<{
         service_select: boolean;
         service_insert: boolean;
@@ -73,6 +86,7 @@ describe('Master Recovery 10.0 — Identity store service_role grants & RLS hard
         service_delete: boolean;
         anon_any: boolean;
         auth_any: boolean;
+        relkind: string;
         rls_enabled: boolean;
       }>(
         `
@@ -93,24 +107,27 @@ describe('Master Recovery 10.0 — Identity store service_role grants & RLS hard
             has_table_privilege('authenticated', c.oid, 'UPDATE') OR
             has_table_privilege('authenticated', c.oid, 'DELETE')
           ) AS auth_any,
+          c.relkind::text AS relkind,
           c.relrowsecurity AS rls_enabled
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public' AND c.relname = $1
         `,
-        [table]
+        [item.table]
       );
 
       expect(rows).toHaveLength(1);
-      expect(rows[0], table).toEqual({
-        service_select: true,
-        service_insert: true,
-        service_update: true,
-        service_delete: true,
+      expect(rows[0], item.table).toMatchObject({
+        service_select: item.select,
+        service_insert: item.insert,
+        service_update: item.update,
+        service_delete: item.delete,
         anon_any: false,
         auth_any: false,
-        rls_enabled: true,
       });
+      if (rows[0].relkind === 'r' || rows[0].relkind === 'p') {
+        expect(rows[0].rls_enabled, `${item.table} RLS`).toBe(true);
+      }
     }
   });
 

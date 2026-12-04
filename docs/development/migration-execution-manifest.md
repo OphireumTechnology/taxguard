@@ -138,7 +138,7 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 | 123 | `20261203000000_taxguard_accounting_sync_authorization` | proposal | ok | 2 | 17 | — | 1, 27 | 0 | — | — |
 | 124 | `20261203000100_taxguard_registration_onboarding` | proposal | ok | 0 | 1 | — | 20, 73 | 0 | — | — |
 | 125 | `20261204074900_master_recovery_85_registration_foundation` | proposal | ok | 4 | 0 | — | — | 0 | — | — |
-| 126 | `20261204120000_taxguard_service_role_identity_grants` | proposal | ok | 0 | 0 | — | 1, 20, 22, 124, 125 | 0 | — | — |
+| 126 | `20261204120000_taxguard_service_role_identity_grants` | proposal | ok | 0 | 0 | — | 1, 4, 7, 8, 9, 10, 11, 12, 15, 20, 22, 24, 27, 29, 43, 46, 82, 122, 124, 125 | 0 | — | — |
 | 127 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
 
 ## Not re-runnable files
