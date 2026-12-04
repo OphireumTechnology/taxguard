@@ -747,10 +747,10 @@ export async function requestPasswordReset(
 }
 
 export const NEUTRAL_ADMIN_RECOVERY_MESSAGE =
-  'If an authorized administrator account exists for this email address, a password recovery request has been submitted to the authentication provider. Password recovery updates authentication credentials only and never grants or bypasses administrator role authorization or MFA.';
+  'If an authorized administrator account exists for this email address, your recovery request will be processed subject to security checks. Email delivery is not confirmed. Password recovery updates authentication credentials only and never grants or bypasses administrator role authorization or MFA.';
 
 export const ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE =
-  'Unable to reach the authentication recovery service right now. No recovery email could be dispatched. Please try again later or contact Destria Security Administration.';
+  'Unable to confirm the authentication recovery request right now. Email delivery is unconfirmed. Please wait before trying again or contact Destria Security Administration.';
 
 export const ADMIN_RECOVERY_COOLDOWN_MS = 60_000;
 export const ADMIN_RECOVERY_WINDOW_MS = 15 * 60 * 1000;
@@ -1100,7 +1100,7 @@ export async function requestAdminPasswordRecovery(
           providerUnavailable: true,
           code: 'AUTH_PROVIDER_UNAVAILABLE',
           internalStatus: 'AUTH_PROVIDER_UNAVAILABLE',
-          deliveryStatus: 'NOT_DISPATCHED',
+          deliveryStatus: 'DELIVERY_UNCONFIRMED',
           error: ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE,
           auditEvent: {
             ...auditEvent,
@@ -1177,7 +1177,7 @@ export async function requestAdminPasswordRecovery(
         providerUnavailable: true,
         code: 'AUTH_PROVIDER_UNAVAILABLE',
         internalStatus: 'AUTH_PROVIDER_UNAVAILABLE',
-        deliveryStatus: 'NOT_DISPATCHED',
+        deliveryStatus: 'DELIVERY_UNCONFIRMED',
         error: ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE,
         auditEvent: {
           ...auditEvent,
