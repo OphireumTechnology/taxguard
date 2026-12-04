@@ -271,7 +271,7 @@ export class SqlWorkforceStore implements WorkforceStore {
   ): Promise<readonly WorkforceHumanDecisionRecord[]> {
     return this.db.transaction(async sql => {
       const rows = (
-        await sql.query<WorkforceHumanDecisionRecord>(
+        await sql.query<Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: string | Date }>(
           `SELECT decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                   reviewer_uid, reviewer_role, decision, rationale,
@@ -282,7 +282,15 @@ export class SqlWorkforceStore implements WorkforceStore {
           [tenantId, advisoryId],
         )
       ).rows;
-      return rows;
+      return rows.map(row => {
+        const recordedAt = row.recorded_at;
+        return {
+          ...row,
+          recorded_at: recordedAt instanceof Date
+            ? Number.isFinite(recordedAt.getTime()) ? recordedAt.toISOString() : ''
+            : recordedAt,
+        };
+      });
     });
   }
 }

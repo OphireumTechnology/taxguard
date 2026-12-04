@@ -631,6 +631,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
     let confirmInsert = true;
+    let persistedDecision: (Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: Date }) | undefined;
     const executedSql: { text: string; params: readonly unknown[] }[] = [];
     const store = new SqlWorkforceStore({
       async transaction<T>(fn: (sql: { query: <R>(text: string, params?: readonly unknown[]) => Promise<{ rows: R[] }> }) => Promise<T>) {
@@ -642,6 +643,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             }
             if (text.includes('RETURNING decision_id') && confirmInsert) {
               return { rows: [{ decision_id: params[0] }] as unknown as R[] };
+            }
+            if (text.includes('ORDER BY recorded_at DESC')) {
+              return { rows: (persistedDecision ? [persistedDecision] : []) as unknown as R[] };
             }
             if (text.includes('FROM ai_workforce_decisions')) {
               return { rows: [] as R[] };
@@ -676,6 +680,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(store.recordDecisionAtomic(record)).rejects.toMatchObject({
       code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 500,
     });
+    persistedDecision = { ...record, recorded_at: new Date(record.recorded_at) };
+    await expect(store.listAdvisoryDecisions(record.tenant_id, record.advisory_id)).resolves.toEqual([record]);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     expect(executedSql.some(q => q.text.includes('INSERT INTO ai_workforce_decisions'))).toBe(true);
   });
