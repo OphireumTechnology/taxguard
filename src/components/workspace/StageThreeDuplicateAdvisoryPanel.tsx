@@ -26,7 +26,14 @@ const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'
  * - Live decision button stays disabled/unavailable while A10's production reviewer role awaits owner approval.
  * - Flags stale evidence whenever document version, release status, or quarantine state changes.
  */
-export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = ({
+export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = props => (
+  <ScopedDuplicateAdvisoryPanel
+    key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear, props.activeStage])}
+    {...props}
+  />
+);
+
+const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = ({
   tenantId,
   clientId,
   caseId,

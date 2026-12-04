@@ -338,6 +338,13 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(typeof aiWorkforceService.recordDecision).toBe('function');
     expect(typeof AiWorkforceMatrixView).toBe('function');
     expect(typeof StageThreeDuplicateAdvisoryPanel).toBe('function');
+    const panelProps = { tenantId: 'tenant-a', clientId: 'client-a', caseId: 'case-a', taxYear: 2025, activeStage: 3 };
+    const original = StageThreeDuplicateAdvisoryPanel(panelProps) as { key: string };
+    for (const changedScope of [
+      { tenantId: 'tenant-b' }, { clientId: 'client-b' }, { caseId: 'case-b' }, { taxYear: 2026 }, { activeStage: 4 },
+    ]) {
+      expect(StageThreeDuplicateAdvisoryPanel({ ...panelProps, ...changedScope })).not.toHaveProperty('key', original.key);
+    }
     expect(typeof CaseAiWorkforcePanel).toBe('function');
   });
 });
