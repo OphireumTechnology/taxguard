@@ -22,7 +22,7 @@ const storedToken = (s: Session) => s.page.evaluate(() => localStorage.getItem('
 async function providerLogin(uid: string) {
   const s = await newSession(); const { page } = s;
   await page.goto(ORIGIN + '/staff/login', { waitUntil: 'domcontentloaded' });
-  await page.getByPlaceholder('practitioner@destriatax.com').fill(email(uid));
+  await page.getByLabel('Staff Work Email', { exact: true }).fill(email(uid));
   await page.locator('input[type=password]').fill(PASSWORD);
   await page.getByRole('button', { name: 'Enter Staff Workspace' }).click();
   const otp = page.locator('input[autocomplete="one-time-code"]');
@@ -82,7 +82,7 @@ describe('journey H: invitation, enrolment and independent activation', () => {
     const bridged: string[] = [];
     page.on('request', r => { if (r.url().includes('/api/auth/supabase-session')) bridged.push(r.url()); });
     await page.goto(ORIGIN + '/staff/login', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Accept Staff Invite' }).click();
+    await page.getByRole('tab', { name: 'Accept Staff Invite' }).click();
     const flow = page.getByRole('region', { name: 'Staff invitation onboarding' }).or(page.locator('section[aria-label="Staff invitation onboarding"]'));
     await flow.getByLabel('Invitation code').fill(token);
     await flow.getByLabel('Invited work email').fill(email(INVITEE));

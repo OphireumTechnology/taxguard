@@ -4,7 +4,12 @@ import { startDatabase, type TestDatabase } from './harness';
 let owner: TestDatabase;
 let independent: TestDatabase;
 beforeAll(async () => {
-  [owner, independent] = await Promise.all([startDatabase(), startDatabase()]);
+  const results = await Promise.allSettled([
+    startDatabase().then(database => { owner = database; }),
+    startDatabase().then(database => { independent = database; }),
+  ]);
+  const failures = results.flatMap(result => result.status === 'rejected' ? [result.reason] : []);
+  if (failures.length) throw new AggregateError(failures, 'Could not start the lifecycle test databases');
 }, 240000);
 afterAll(async () => {
   await Promise.all([owner?.stop(), independent?.stop()]);

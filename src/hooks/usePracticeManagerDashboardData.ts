@@ -1,61 +1,12 @@
-import { useEffect, useState } from 'react';
-import { getStoredToken } from '../services/api';
-import type { User } from '../types';
-import type { ManagerDashboardData } from '../components/workspace/practiceManagerModel';
-
-const MANAGER_ROLES = new Set([
-  'practice_manager',
-  'admin',
-  'administrator',
-  'founder',
-  'super_admin',
-  'super_administrator',
-]);
-
-export function usePracticeManagerDashboardData(
-  user: User | null,
-  authLifecycleState: string,
-  year: string,
-  refresh: number,
-) {
-  const token = getStoredToken();
-  const allowed = Boolean(
-    authLifecycleState === 'AUTHENTICATED' &&
-      user &&
-      user.status === 'active' &&
-      user.tenantId &&
-      token &&
-      MANAGER_ROLES.has(String(user.role || '').toLowerCase()),
-  );
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [data, setData] = useState<ManagerDashboardData | null>(null);
-
-  useEffect(() => {
-    if (!allowed) {
-      setStatus('error');
-      setData(null);
-      return;
-    }
-    const controller = new AbortController();
-    setStatus('loading');
-    fetch(`/api/workspace/practice-manager?taxYear=${encodeURIComponent(year)}`, {
-      signal: controller.signal,
-      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Unavailable');
-        const body = await res.json();
-        setData(body?.data ?? body);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setStatus('error');
-          setData(null);
-        }
-      });
-    return () => controller.abort();
-  }, [allowed, year, token, refresh]);
-
-  return { allowed, status, data };
+import {useEffect,useState} from 'react';
+import {api,getStoredToken} from '../services/api';
+import type {User} from '../types';
+import type {PracticeManagerSnapshot} from '../types/practiceManagerDashboard';
+export function usePracticeManagerDashboardData(user:User|null,auth:string,year:string,refresh:number){
+ const allowed=auth==='AUTHENTICATED'&&user?.role==='practice_manager'&&user.status==='active'&&Boolean(user.tenantId);
+ const key=JSON.stringify([user?.id,user?.tenantId,user?.role,auth,user?.status,getStoredToken(),user?.authorizedClientIds,year,refresh]);
+ const valid=year==='All'||(/^\d{4}$/.test(year)&&Number(year)>=2022&&Number(year)<=2200);
+ const [state,setState]=useState<{key:string;status:'loading'|'ready'|'error';data:PracticeManagerSnapshot|null}>({key:'',status:'loading',data:null});
+ useEffect(()=>{if(!allowed||!valid){setState({key:'',status:'loading',data:null});return;}const controller=new AbortController();setState({key,status:'loading',data:null});api.practiceManager.getDashboard(year==='All'?undefined:Number(year),controller.signal).then(data=>{if(controller.signal.aborted)return;if(data.tenantId!==user!.tenantId||data.cases.some(c=>year!=='All'&&c.taxYear!==Number(year)))throw new Error('Scope mismatch');setState({key,status:'ready',data});}).catch(()=>{if(!controller.signal.aborted)setState({key,status:'error',data:null});});return ()=>controller.abort();},[key,allowed,valid]);
+ return {allowed,status:!valid?'error':state.key===key?state.status:'loading',data:allowed&&valid&&state.key===key?state.data:null};
 }

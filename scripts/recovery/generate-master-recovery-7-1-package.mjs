@@ -113,7 +113,7 @@ function main() {
     'src/server/routes/vaultAndLedger.routes.ts',
     'src/server/routes/clientRegistration.routes.ts',
     'src/tests/masterRecovery71.acceptance.db.http.test.ts',
-    'docs/proposed-migrations/20261203000000_master_recovery_7_1_reconciliation.sql',
+    'docs/recovery/master-recovery-7-1/unreviewed-proposed-migration/20261203000000_master_recovery_7_1_reconciliation.sql',
     'scripts/recovery/verify-compiled-runtime-7-1.mjs',
     'scripts/recovery/run-browser-acceptance-7-1.mjs',
   ];
@@ -131,7 +131,9 @@ function main() {
     if (!fs.existsSync(localAbs)) continue;
     const oldFile = hasPr93 && fs.existsSync(prAbs) ? prAbs : '/dev/null';
     const d = safeExec('diff', ['-u', '--label', `a/${rel}`, '--label', `b/${rel}`, oldFile, localAbs]);
-    if (d.output.trim()) patchChunks.push(d.output.trim(), '');
+    if (!d.ok && d.code !== 1) throw new Error(`diff failed for ${rel}: ${d.output}`);
+    // Preserve unified diff context bytes and final newline; never trim patch content.
+    if (d.output.length) patchChunks.push(d.output.endsWith('\n') ? d.output.slice(0, -1) : d.output, '');
   }
   fs.writeFileSync(path.join(OUT_DIR, '01-source-reconciliation-patch.diff'), patchChunks.join('\n'));
 

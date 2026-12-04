@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "ea4f6a9211e9dacdddddd88b7bbd6df5b27486b3af37f6152b353225136f5a9c",
+  "executionPlanSha256": "a99867b6b727d09aafd456b7755763b3314da103f54792ebbdadff33d46a0cf5",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -6699,6 +6699,141 @@
         "-- Preserves all historical migrations untouched.",
         "-- Enforces tenant isolation, metadata-only job payloads, human-review-only advisories,",
         "-- idempotent job submission, and atomic single-decision concurrency protection."
+      ]
+    },
+    {
+      "order": 123,
+      "file": "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql",
+      "kind": "proposal",
+      "version": "20261203000000",
+      "sha256": "77f82d681252782ba6c2d1b85536273c5548b55329306146fddfc21d4031564a",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
+        "docs/proposed-migrations/20261015060000_taxguard_audit_custody_overlay.sql",
+        "docs/proposed-migrations/20261019230000_taxguard_staff_client_scope.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_accounting_write_authorizations",
+        "taxguard_accounting_sync_executions",
+        "taxguard_accounting_sync_provider",
+        "taxguard_accounting_sync_staff",
+        "taxguard_accounting_sync_client_owner",
+        "taxguard_accounting_sync_reviewer",
+        "taxguard_accounting_sync_payload_hash",
+        "taxguard_accounting_sync_audit",
+        "taxguard_accounting_sync_authorization_json",
+        "taxguard_accounting_sync_execution_json",
+        "taxguard_accounting_sync_client_authorize",
+        "taxguard_accounting_sync_prepare",
+        "taxguard_accounting_sync_approve",
+        "taxguard_accounting_sync_confirm",
+        "taxguard_accounting_sync_cancel",
+        "taxguard_accounting_sync_begin_write",
+        "taxguard_accounting_sync_finish_write",
+        "taxguard_accounting_sync_reconcile",
+        "taxguard_accounting_sync_read_state"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- rollback: docs/proposed-migrations/rollback/20261203000000_taxguard_accounting_sync_authorization.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated', t);",
+        "EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', f.sig);",
+        "EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.sig);"
+      ],
+      "securityDefinerDeclarations": 13,
+      "notValidConstraints": 0,
+      "header": [
+        "-- TaxGuard proposal: durable accounting-sync write authorization and idempotent execution (DEF-014..DEF-017)",
+        "-- Replaces the process-local write pipeline in accountingSync.service.ts, which:",
+        "--   * replayed write results from a key-only in-memory map before any tenant or authorization check (DEF-014);",
+        "--   * accepted server-generated timestamp keys, so retries were never deduplicated (DEF-015);",
+        "--   * compared the reviewer with a caller-supplied accountantUid instead of the recorded preparer (DEF-016);",
+        "--   * let any authenticated role record client authorization or accountant preparation (DEF-017).",
+        "-- Every RPC validates tenant, client and actor before it reads or replays anything. Preparer identity, payload hash",
+        "-- and evidence version are recorded by the database and never accepted from the caller. An execution row is",
+        "-- committed (PENDING) before any provider call; an expired PENDING lease becomes OUTCOME_UNKNOWN and requires",
+        "-- reconciliation, never a blind retry. RPCs are service_role only; tables are not readable by client-facing roles.",
+        "-- Additive only. Requires proposal 20261012240000 (taxguard_ledger_actor, taxguard_ledger_is_reviewer, taxguard_ledger_audit).",
+        "-- rollback: docs/proposed-migrations/rollback/20261203000000_taxguard_accounting_sync_authorization.rollback.sql"
+      ]
+    },
+    {
+      "order": 124,
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+      "kind": "proposal",
+      "version": "20261203000100",
+      "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_register_client_with_onboarding"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: disable TAXGUARD_STAGE_ONE_STORE and drop the wrapper; retain dossier data."
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_register_client_with_onboarding(text,text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_register_client_with_onboarding(text,text,text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL. Review before applying to any external database.",
+        "-- Rollback: disable TAXGUARD_STAGE_ONE_STORE and drop the wrapper; retain dossier data."
+      ]
+    },
+    {
+      "order": 125,
+      "file": "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+      "kind": "proposal",
+      "version": "20261204074900",
+      "sha256": "7e073fd8bab12a05f16a4f50496685ab1380809b5fcda771e2c9f8983148bcef",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql"
+      ],
+      "referencedDependencies": [],
+      "declaredObjects": [
+        "taxguard_users",
+        "taxguard_registration_provisions",
+        "taxguard_identity_verifications",
+        "taxguard_onboarding_dossiers"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_users FROM PUBLIC, anon, authenticated;",
+        "REVOKE ALL ON public.taxguard_registration_provisions FROM PUBLIC, anon, authenticated;",
+        "REVOKE ALL ON public.taxguard_identity_verifications FROM PUBLIC, anon, authenticated;",
+        "REVOKE ALL ON public.taxguard_onboarding_dossiers FROM PUBLIC, anon, authenticated;"
+      ],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- Staging-applied foundation; pending full schema compatibility and production approval."
       ]
     }
   ]

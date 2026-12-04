@@ -2,13 +2,23 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // scripts/integration-guard.mjs on a throwaway git repository (synthetic files only): what a multi-agent update may and
 // may not do to recovered TaxGuard source.
 const guard = path.resolve('scripts/integration-guard.mjs');
+// Windows runners spawn several Git and Node processes per case.
+vi.setConfig({ testTimeout: 20_000 });
+const fixtureDirectories: string[] = [];
+afterEach(() => {
+  for (const dir of fixtureDirectories.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
 function repo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-guard-'));
+  fixtureDirectories.push(dir);
   const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
   git('init', '-q'); git('config', 'user.email', 'guard@example.invalid'); git('config', 'user.name', 'Synthetic'); git('config', 'commit.gpgsign', 'false');
   const write = (file: string, text: string) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text); };

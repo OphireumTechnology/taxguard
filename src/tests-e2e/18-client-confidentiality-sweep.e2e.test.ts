@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { api, apiLogin, C, closeBrowser, FOREIGN_CLIENT, ORIGIN, sees, sessionWithToken, UNASSIGNED_CLIENT } from './helpers';
+import { COMPANY_BRANDING } from '../config/companyBranding';
 
 // C9: every client-reachable read of the default profile, called directly with the client's own session after
 // all earlier suites have recorded staff-only data (review notes, internal message notes, invoice rework notes,
@@ -137,7 +138,7 @@ describe('C9: client-facing API responses carry no staff-only data', () => {
       for (const p of PRIVATE_TEXT) expect(text, `${view} ${p}`).not.toMatch(p);
       for (const id of STAFF_IDS) expect(text.split(/\s+/), `${view} ${id}`).not.toContain(id);
     }
-    await sees(s.page, 'DESTRIA TAX SERVICES LLC');
+    await sees(s.page, COMPANY_BRANDING.uppercaseName); // official name, as scripts/verify-branding.mjs enforces
     await s.context.close();
   });
 });

@@ -13,7 +13,7 @@ const rpc = () => pgliteRpc(() => fixture.pg);
 const record = (args: Partial<Record<string, unknown>>) => rpc().rpc('taxguard_security_event_record', { p_tenant: 'tenantA', p_category: 'AUTH', p_event: 'AUTH_FAILURE_TELEMETRY',
   p_severity: 'warning', p_actor: null, p_fingerprint: 'ab'.repeat(16), p_detail: {}, ...args }).then(r => r.data?.result ?? r.error?.code);
 const rows = (action = 'SECURITY_%') => fixture.pg.query<{ action: string; actor_uid: string; tenant_id: string; metadata: any }>(
-  `SELECT action, actor_uid, tenant_id, metadata FROM taxguard_audit_log WHERE action LIKE $1 ORDER BY timestamp, id`, [action]).then(r => r.rows);
+  `SELECT action, actor_uid, tenant_id, metadata FROM taxguard_audit_log WHERE action LIKE $1 ORDER BY event_sequence`, [action]).then(r => r.rows);
 const range = () => ({ from: new Date(Date.now() - 3_600_000).toISOString(), to: new Date(Date.now() + 3_600_000).toISOString() });
 
 beforeAll(async () => {

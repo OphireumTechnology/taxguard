@@ -1,525 +1,653 @@
 /**
- * TaxGuard AI — Reconciled Authentication, Supabase Session, MFA/AAL2 & Password Recovery Routes
- *
- * - Production authority: Supabase Auth (`POST /api/auth/supabase-session`), verifying
- *   provider tokens via `@supabase/supabase-js` and enforcing AAL2 assurance for staff roles.
- * - Local password login (`POST /api/auth/login`) is strictly restricted to explicitly
- *   authorized non-production environments (`isLocalAuthAuthorized()`).
- * - Preserves MFA step-up verification (`POST /api/auth/mfa/verify`), durable password
- *   recovery (`request` + `complete`), session expiration, revocation, and audit logging.
+ * Authentication & Identity Routes
+ * Supabase-backed LIVE identity, demonstration login, password management,
+ * brute-force lockout, session validation, and MFA.
  */
 
-import crypto from 'crypto';
-import { createClient } from '@supabase/supabase-js';
-import { Router, type Request, type Response } from 'express';
-import type { TaxGuardDatabase } from '../db/database';
-import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
+import { MAX_PROVIDER_ACCESS_TOKEN_LENGTH, sessionVerificationFailures } from '../authFailureLimiter';
+import { Router, Request, Response } from 'express';
+import { randomBytes } from 'crypto';
+import { db } from '../db';
 import {
-  createDurableSession,
-  hashPasswordScrypt,
-  hashSessionToken,
-  isLocalAuthAuthorized,
-  requireAuth,
-  STAFF_WORKFORCE_ROLES,
-  verifyPasswordScrypt,
-} from '../middleware/auth';
+  hashPassword,
+  verifyPassword,
+  createSession,
+  revokeSession,
+  checkBruteForceLockout,
+  recordLoginFailure,
+  clearLoginFailures,
+  authenticateToken,
+  AuthenticatedRequest,
+  MAX_FAILED_ATTEMPTS_PER_ACCOUNT,
+  isSuperAdministratorRole
+} from '../auth';
+import { hasTotpSecret, verifyTotp } from '../totp';
+import { diagnoseRefusedLogin, localAuthDiagnosticsEnabled, logLocalAuthDiagnostic } from '../localAuthDiagnostics';
+import { User, OnboardingState } from '../../types';
+import { AuthorityError } from '../taxguard/authority.repository';
+import {
+  verifySupabaseAccessToken,
+  isSupabaseServerConfigured,
+  VerifiedSupabaseUser
+} from '../supabase';
+import { SupabaseDurableSessions } from '../supabase-db';
+import { provisionOrResolveClientOnboarding } from '../taxguard/clientOnboardingProvisioner';
+import {
+  adminRecoveryLimiter,
+  processAdminRecoveryRequest,
+  type AdminRecoveryHandlerDeps
+} from '../adminRecoveryLimiter';
+import { getSupabaseAdmin } from '../supabase';
 
-function extractJwtAal(accessToken: string): 'aal1' | 'aal2' {
+export const authRouter = Router();
+
+// Password-reset request throttle (per e-mail address and per IP, in-memory like the legacy session store).
+const resetRequestLog = new Map<string, number[]>();
+const resetIpRequestLog = new Map<string, number[]>();
+const RESET_WINDOW_MS = 60 * 60 * 1000;
+const MAX_RESET_REQUESTS_PER_WINDOW = 3;
+const MAX_RESET_REQUESTS_PER_IP_WINDOW = 10;
+
+let adminRecoveryDispatcherOverride: AdminRecoveryHandlerDeps['dispatchRecovery'] | null = null;
+
+/** Test hook: clears reset throttling state between isolated tests. */
+export function clearPasswordResetThrottle(): void {
+  resetRequestLog.clear();
+  resetIpRequestLog.clear();
+  adminRecoveryLimiter.reset();
+}
+
+/** Test hook: injects a synthetic recovery dispatcher for isolated server tests. */
+export function setAdminRecoveryDispatcherForTest(
+  dispatcher: AdminRecoveryHandlerDeps['dispatchRecovery'] | null
+): void {
+  adminRecoveryDispatcherOverride = dispatcher;
+}
+
+authRouter.use((req, res, next) => {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    !['/supabase-session', '/me', '/logout', '/admin-recovery-request'].includes(req.path)
+  ) {
+    return res.status(410).json({ error: 'Use Supabase Authentication for live account operations.', code: 'SUPABASE_AUTH_REQUIRED' });
+  }
+  next();
+});
+
+/**
+ * Supabase -> TaxGuard LIVE session bridge.
+ * Supabase proves external identity. TaxGuard restores or provisions the
+ * permanent application identity and tenant membership and creates the server-authoritative session.
+ * Engagement/year/case/Stage 01 initialization remains a demonstration adapter;
+ * durable sessions must report it unavailable until a durable provider exists.
+ *
+ * Security Invariant: Never trust role, tenantId, clientId, engagementId, or caseId
+ * supplied by the browser.
+ */
+authRouter.post('/supabase-session', async (req: Request, res: Response) => {
+  const requestId = randomBytes(16).toString('hex');
+  res.setHeader('X-TaxGuard-Request-Id', requestId);
+  res.setHeader('Cache-Control', 'no-store');
+  const { accessToken, portal } = req.body || {};
+  // The sign-in page that sent the request. It can only restrict: a staff sign-in never creates a client.
+  if (portal !== undefined && portal !== 'staff' && portal !== 'client') {
+    return res.status(400).json({ error: 'Unknown sign-in portal.', code: 'PORTAL_INVALID' });
+  }
+
+  const source = req.ip || 'unknown';
+  const retryAfter = sessionVerificationFailures.blockedFor(source);
+  if (retryAfter > 0) {
+    res.setHeader('Retry-After', String(retryAfter));
+    return res.status(429).json({ error: 'Too many failed sign-in attempts. Try again later.', code: 'SESSION_VERIFICATION_RATE_LIMITED' });
+  }
+  if (!accessToken || typeof accessToken !== 'string' || accessToken.length > MAX_PROVIDER_ACCESS_TOKEN_LENGTH) {
+    sessionVerificationFailures.recordFailure(source);
+    return res.status(400).json({ error: 'Supabase access token is required.', code: 'TOKEN_REQUIRED' });
+  }
+
+  let verifiedUser: VerifiedSupabaseUser;
+
   try {
-    const parts = accessToken.split('.');
-    if (parts.length !== 3) return 'aal1';
-    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
-    return payload?.aal === 'aal2' ? 'aal2' : 'aal1';
+    verifiedUser = await verifySupabaseAccessToken(accessToken);
   } catch {
-    return 'aal1';
+    sessionVerificationFailures.recordFailure(source);
+    console.warn('[Supabase Session]', { requestId, phase: 'provider_verification', code: 'INVALID_TOKEN' });
+    return res.status(401).json({ error: 'Supabase authentication could not be verified.', code: 'INVALID_TOKEN', requestId });
   }
-}
 
-function verifyMfaCode(code: string, totpSecret?: string | null): boolean {
-  const cleaned = String(code || '').replace(/\s+/g, '');
-  if (!/^\d{6}$/.test(cleaned)) return false;
-  if (!totpSecret) {
-    // In local dev/test without a provisioned TOTP seed, require a valid 6-digit challenge token
-    // when explicitly authorized; production always requires Supabase AAL2 or provisioned TOTP.
-    return isLocalAuthAuthorized();
-  }
-  // RFC 6238 HMAC-SHA1 TOTP verification (+/- 1 30s time window)
-  const key = Buffer.from(totpSecret, 'utf8');
-  const step = Math.floor(Date.now() / 1000 / 30);
-  for (const offset of [-1, 0, 1]) {
-    const counter = Buffer.alloc(8);
-    counter.writeBigInt64BE(BigInt(step + offset));
-    const hmac = crypto.createHmac('sha1', key).update(counter).digest();
-    const pos = hmac[hmac.length - 1] & 0x0f;
-    const bin =
-      ((hmac[pos] & 0x7f) << 24) |
-      ((hmac[pos + 1] & 0xff) << 16) |
-      ((hmac[pos + 2] & 0xff) << 8) |
-      (hmac[pos + 3] & 0xff);
-    const otp = String(bin % 1_000_000).padStart(6, '0');
-    if (crypto.timingSafeEqual(Buffer.from(otp), Buffer.from(cleaned))) {
-      return true;
-    }
-  }
-  return false;
-}
+  const uid = verifiedUser.uid;
+  const tokenEmail = verifiedUser.email;
 
-export function createAuthRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
-
-  router.get('/local-login-status', async (_req: Request, res: Response) => {
-    const localAuthorized = isLocalAuthAuthorized();
-    const supabaseConfigured = Boolean(
-      (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) &&
-        (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY)
-    );
-    try {
-      const result = await db.query(
-        `SELECT COUNT(*)::int AS count FROM taxguard_users WHERE status = 'active' AND password_hash IS NOT NULL`
-      );
-      const hasLocalUsers = Number(result.rows[0]?.count ?? 0) > 0;
-      res.json({
-        localLoginAvailable: localAuthorized && hasLocalUsers,
-        localAuthAuthorized: localAuthorized,
-        supabaseConfigured,
-        mode: process.env.NODE_ENV || 'development',
-      });
-    } catch {
-      res.json({
-        localLoginAvailable: false,
-        localAuthAuthorized: localAuthorized,
-        supabaseConfigured,
-        mode: process.env.NODE_ENV || 'development',
-      });
-    }
-  });
-
-  // Supabase Auth session exchange (canonical production path)
-  router.post('/supabase-session', async (req: Request, res: Response) => {
-    const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const accessToken = String(body.accessToken || '').trim();
-    const portal = body.portal === 'staff' ? 'staff' : 'client';
-
-    if (!accessToken) {
-      res.status(400).json({
-        code: 'SUPABASE_TOKEN_REQUIRED',
-        error: 'A verified Supabase access token is required.',
-      });
-      return;
-    }
-
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-    const supabaseKey =
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseKey) {
-      res.status(503).json({
-        code: 'SUPABASE_AUTH_UNCONFIGURED',
-        error: 'Supabase authentication provider is not configured in this environment.',
-      });
-      return;
-    }
-
-    try {
-      const client = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } });
-      const { data, error } = await client.auth.getUser(accessToken);
-      if (error || !data?.user?.email) {
-        res.status(401).json({
-          code: 'SUPABASE_TOKEN_INVALID',
-          error: 'Supabase access token could not be verified.',
-        });
-        return;
-      }
-
-      const email = data.user.email.trim().toLowerCase();
-      const userRes = await db.query(
-        `SELECT id, tenant_id, email, name, role, status, mfa_enabled
-         FROM taxguard_users
-         WHERE supabase_uid = $1 OR LOWER(email) = $2
-         LIMIT 1`,
-        [data.user.id, email]
-      );
-      const user = userRes.rows[0];
-      if (!user || user.status !== 'active') {
-        res.status(403).json({
-          code: 'MEMBERSHIP_NOT_ACTIVE',
-          error: 'No active TaxGuard membership was found for this Supabase identity.',
-        });
-        return;
-      }
-
-      const aal = extractJwtAal(accessToken);
-      const isStaff = STAFF_WORKFORCE_ROLES.has(String(user.role));
-      if ((portal === 'staff' || isStaff) && aal !== 'aal2') {
-        await recordAiSecurityEvent(db, {
-          tenantId: String(user.tenant_id),
-          eventType: 'AUTHORIZATION_DENIAL',
-          severity: 'HIGH',
-          actorUid: String(user.id),
-          details: { reason: 'STAFF_SUPABASE_AAL2_REQUIRED', portal, aal },
-        });
-        res.status(403).json({
-          code: 'MFA_AAL2_REQUIRED',
-          error: 'Staff sessions require Supabase MFA AAL2 verification before session creation.',
-        });
-        return;
-      }
-
-      const session = await createDurableSession(db, {
-        id: String(user.id),
-        tenantId: String(user.tenant_id),
-        role: String(user.role),
-        mfaVerified: aal === 'aal2',
-        aal,
-        authProvider: 'supabase',
-      });
-
-      await recordAuditEvent(db, {
-        tenantId: String(user.tenant_id),
-        actorUid: String(user.id),
-        actorRole: String(user.role),
-        action: 'SUPABASE_SESSION_CREATED',
-        resourceType: 'user_session',
-        resourceId: session.sessionId,
-        outcome: 'SUCCESS',
-        details: { aal, portal, supabaseUid: data.user.id },
-      });
-
-      res.status(200).json({
-        token: session.token,
-        expiresAt: session.expiresAt,
-        aal: session.aal,
-        authProvider: 'supabase',
-        user: {
-          id: String(user.id),
-          tenantId: String(user.tenant_id),
-          email: String(user.email),
-          name: String(user.name),
-          role: String(user.role),
-          status: String(user.status),
-          mfaVerified: session.aal === 'aal2',
-        },
-      });
-    } catch {
-      res.status(503).json({
-        code: 'SUPABASE_AUTH_UNAVAILABLE',
-        error: 'Unable to verify Supabase session at this time.',
-      });
-    }
-  });
-
-  // Restricted local development/test login
-  router.post('/login', async (req: Request, res: Response) => {
-    if (!isLocalAuthAuthorized()) {
-      res.status(403).json({
-        code: 'LOCAL_AUTH_DISABLED_IN_PRODUCTION',
-        error: 'Local password login is disabled in production. Use Supabase Auth with MFA.',
-      });
-      return;
-    }
-
-    const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '');
-    const mfaCode = body.mfaCode ? String(body.mfaCode).trim() : '';
-
-    if (!email || !password) {
-      res.status(400).json({
-        code: 'AUTH_CREDENTIALS_REQUIRED',
-        error: 'Email and password are required.',
-      });
-      return;
-    }
-
-    try {
-      const result = await db.query(
-        `SELECT id, tenant_id, email, name, role, status, password_hash, mfa_enabled, totp_secret
-         FROM taxguard_users
-         WHERE LOWER(email) = $1
-         LIMIT 1`,
-        [email]
-      );
-
-      const user = result.rows[0];
-      if (!user || !user.password_hash || user.status !== 'active') {
-        res.status(401).json({
-          code: 'INVALID_CREDENTIALS',
-          error: 'Invalid email or password.',
-        });
-        return;
-      }
-
-      const valid = verifyPasswordScrypt(password, String(user.password_hash));
-      if (!valid) {
-        await recordAuditEvent(db, {
-          tenantId: String(user.tenant_id),
-          actorUid: String(user.id),
-          actorRole: String(user.role),
-          action: 'AUTH_LOGIN_FAILED',
-          resourceType: 'user_session',
-          resourceId: String(user.id),
-          outcome: 'DENIED',
-          details: { reason: 'INVALID_PASSWORD' },
-        }).catch(() => undefined);
-
-        res.status(401).json({
-          code: 'INVALID_CREDENTIALS',
-          error: 'Invalid email or password.',
-        });
-        return;
-      }
-
-      let aal: 'aal1' | 'aal2' = 'aal1';
-      if (user.mfa_enabled) {
-        if (!mfaCode) {
-          res.status(200).json({
-            mfaRequired: true,
-            code: 'MFA_CHALLENGE_REQUIRED',
-            message: 'Multi-factor verification code is required to complete sign-in.',
-          });
-          return;
-        }
-        if (!verifyMfaCode(mfaCode, user.totp_secret)) {
-          await recordAuditEvent(db, {
-            tenantId: String(user.tenant_id),
-            actorUid: String(user.id),
-            actorRole: String(user.role),
-            action: 'AUTH_MFA_FAILED',
-            resourceType: 'user_session',
-            resourceId: String(user.id),
-            outcome: 'DENIED',
-          }).catch(() => undefined);
-          res.status(401).json({
-            code: 'INVALID_MFA_CODE',
-            error: 'The multi-factor verification code is invalid.',
-          });
-          return;
-        }
-        aal = 'aal2';
-      } else {
-        // Non-MFA dev/test user starts at aal2 only if explicitly non-MFA in local dev
-        aal = 'aal2';
-      }
-
-      const session = await createDurableSession(db, {
-        id: String(user.id),
-        tenantId: String(user.tenant_id),
-        role: String(user.role),
-        mfaVerified: aal === 'aal2',
-        aal,
-        authProvider: 'local_dev',
-      });
-
-      await recordAuditEvent(db, {
-        tenantId: String(user.tenant_id),
-        actorUid: String(user.id),
-        actorRole: String(user.role),
-        action: 'AUTH_LOGIN_SUCCESS',
-        resourceType: 'user_session',
-        resourceId: session.sessionId,
-        outcome: 'SUCCESS',
-        details: { aal, authProvider: 'local_dev' },
-      });
-
-      res.status(200).json({
-        token: session.token,
-        expiresAt: session.expiresAt,
-        aal: session.aal,
-        authProvider: 'local_dev',
-        user: {
-          id: String(user.id),
-          tenantId: String(user.tenant_id),
-          email: String(user.email),
-          name: String(user.name),
-          role: String(user.role),
-          status: String(user.status),
-          mfaVerified: session.aal === 'aal2',
-        },
-      });
-    } catch {
-      res.status(503).json({
-        code: 'AUTH_STORE_UNAVAILABLE',
-        error: 'Authentication store is temporarily unavailable.',
-      });
-    }
-  });
-
-  // Step-up MFA verification to AAL2
-  router.post('/mfa/verify', requireAuth('UNAUTHENTICATED'), async (req: Request, res: Response) => {
-    const actor = req.auth!;
-    const mfaCode = String(req.body?.mfaCode ?? req.body?.code ?? '').trim();
-    const userRes = await db.query(`SELECT totp_secret FROM taxguard_users WHERE id = $1`, [actor.userId]);
-    if (!verifyMfaCode(mfaCode, userRes.rows[0]?.totp_secret)) {
-      res.status(401).json({ code: 'INVALID_MFA_CODE', error: 'Invalid MFA verification code.' });
-      return;
-    }
-
-    await db.query(
-      `UPDATE taxguard_sessions SET mfa_verified = TRUE, aal = 'aal2' WHERE session_id = $1`,
-      [actor.sessionId]
-    );
-    await recordAuditEvent(db, {
-      tenantId: actor.tenantId,
-      actorUid: actor.userId,
-      actorRole: actor.role,
-      action: 'AUTH_MFA_STEP_UP_AAL2',
-      resourceType: 'user_session',
-      resourceId: actor.sessionId,
-      outcome: 'SUCCESS',
+  if (!uid || !tokenEmail) {
+    return res.status(401).json({
+      error: 'Verified Supabase identity does not contain a valid email.',
+      code: 'INVALID_IDENTITY'
     });
+  }
 
-    res.json({ ok: true, aal: 'aal2', mfaVerified: true });
-  });
+  try {
+    const sessions = new SupabaseDurableSessions();
+    const session = await sessions.create(verifiedUser, { allowClientProvisioning: portal !== 'staff' });
 
-  // Password recovery request (never reveals whether email exists)
-  router.post('/password-recovery/request', async (req: Request, res: Response) => {
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    if (!email || !email.includes('@')) {
-      res.status(400).json({ code: 'INVALID_EMAIL', error: 'A valid email address is required.' });
-      return;
-    }
-
-    try {
-      const userRes = await db.query(
-        `SELECT id, tenant_id, role FROM taxguard_users WHERE LOWER(email) = $1 AND status = 'active' LIMIT 1`,
-        [email]
-      );
-      const user = userRes.rows[0];
-      let devToken: string | undefined;
-
-      if (user) {
-        const rawToken = `pwr_${crypto.randomBytes(24).toString('hex')}`;
-        const tokenHash = hashSessionToken(rawToken);
-        const requestId = `pwrq_${crypto.randomUUID()}`;
-        const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
-
-        await db.query(
-          `INSERT INTO taxguard_password_recovery_requests (request_id, tenant_id, user_id, email, token_hash, expires_at)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [requestId, String(user.tenant_id), String(user.id), email, tokenHash, expiresAt]
-        );
-        await recordAuditEvent(db, {
-          tenantId: String(user.tenant_id),
-          actorUid: String(user.id),
-          actorRole: String(user.role),
-          action: 'PASSWORD_RECOVERY_REQUESTED',
-          resourceType: 'password_recovery',
-          resourceId: requestId,
-          outcome: 'SUCCESS',
-        });
-
-        if (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true') {
-          devToken = rawToken;
-        }
+    let onboardingBundle = null;
+    if (!sessions.usesDurableAuthority && session.user.role === 'client' && session.clientId) {
+      onboardingBundle = await provisionOrResolveClientOnboarding({
+        tenantId: session.tenantId,
+        user: session.user
+      });
+      if (
+        onboardingBundle.workflow?.stage1?.status === 'COMPLETED' ||
+        onboardingBundle.taxCase.activeStage >= 2 ||
+        (session.user.onboardingStatus || '').toUpperCase() === 'COMPLETED'
+      ) {
+        session.user.onboardingStatus = 'COMPLETED';
+        session.user.onboardingCompletedAt =
+          session.user.onboardingCompletedAt ||
+          onboardingBundle.workflow.stage1.completedAt ||
+          new Date().toISOString();
+        db.users.set(session.user.id, session.user);
+        sessions.updateUser(session.user.id, {
+          onboardingStatus: 'COMPLETED',
+          onboardingCompletedAt: session.user.onboardingCompletedAt
+        }).catch(() => {});
       }
-
-      res.status(202).json({
-        accepted: true,
-        message: 'If an active account matches that email, recovery instructions have been initiated.',
-        ...(devToken ? { testRecoveryToken: devToken } : {}),
-      });
-    } catch {
-      res.status(503).json({ code: 'RECOVERY_STORE_UNAVAILABLE', error: 'Unable to initiate password recovery.' });
-    }
-  });
-
-  // Password recovery completion (single-use token + revokes all prior sessions)
-  router.post('/password-recovery/complete', async (req: Request, res: Response) => {
-    const token = String(req.body?.token || '').trim();
-    const newPassword = String(req.body?.newPassword || '');
-    if (!token || newPassword.length < 12) {
-      res.status(400).json({
-        code: 'INVALID_RECOVERY_PAYLOAD',
-        error: 'A valid recovery token and a new password of at least 12 characters are required.',
-      });
-      return;
     }
 
-    const tokenHash = hashSessionToken(token);
-    try {
-      const outcome = await db.withTransaction(async (tx) => {
-        const reqRes = await tx.query(
-          `SELECT request_id, tenant_id, user_id, status, expires_at
-           FROM taxguard_password_recovery_requests
-           WHERE token_hash = $1
-           LIMIT 1`,
-          [tokenHash]
-        );
-        const rec = reqRes.rows[0];
-        if (!rec || rec.status !== 'ISSUED' || Date.parse(String(rec.expires_at)) <= Date.now()) {
-          return null;
+    return res.status(200).json({
+      ...session,
+      user: session.user,
+      ...(onboardingBundle
+        ? {
+            tenantId: onboardingBundle.tenant.tenantId,
+            clientId: onboardingBundle.client.clientId,
+            engagementId: onboardingBundle.engagement.engagementId,
+            taxYear: onboardingBundle.taxYearRecord.taxYear,
+            caseId: onboardingBundle.taxCase.caseId,
+            activeStage: onboardingBundle.taxCase.activeStage,
+            stageStates: onboardingBundle.stageStates,
+            resumed: onboardingBundle.resumed,
+            workflow: onboardingBundle.workflow,
+            eligibility: onboardingBundle.eligibility
+          }
+        : {}),
+      ...(sessions.usesDurableAuthority && session.user.role === 'client'
+        ? { onboardingAvailability: { status: 'unavailable', code: 'DURABLE_ONBOARDING_PROVIDER_REQUIRED' } }
+        : {}),
+      message: 'Live TaxGuard session established.'
+    });
+  } catch (error: any) {
+    const status = error instanceof AuthorityError ? error.status : 503;
+    const code = error instanceof AuthorityError ? error.code : 'AUTH_UNAVAILABLE';
+    console.warn('[Supabase Session]', { requestId, phase: 'session_establishment', code, status });
+    return res.status(status).json({
+      error: 'Live identity could not be established. Contact support.',
+      code,
+      requestId
+    });
+  }
+});
+
+/**
+ * Authoritative Server-Side Administrator Password Recovery Request Endpoint.
+ * Enforces dual-key (per-IP + per-account) rate limiting, strict redirect allowlist validation,
+ * neutral anti-enumeration responses, and sanitized security/audit logging.
+ * Security Invariant: Unauthenticated; NEVER assigns or modifies roles, memberships, or sessions,
+ * and NEVER returns recovery links or tokens to the caller.
+ */
+authRouter.post('/admin-recovery-request', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { email, redirectTo } = req.body || {};
+  const ip = req.ip || 'unknown';
+  const tenantId = (process.env.TAXGUARD_TENANT_ID || '').trim() || 'tenantA';
+
+  const outcome = await processAdminRecoveryRequest(
+    { email, redirectTo, ip },
+    {
+      limiter: adminRecoveryLimiter,
+      isProduction: process.env.NODE_ENV === 'production',
+      dispatchRecovery: async (normalizedEmail, authorizedRedirectTo) => {
+        if (adminRecoveryDispatcherOverride) {
+          return adminRecoveryDispatcherOverride(normalizedEmail, authorizedRedirectTo);
         }
-        const newHash = hashPasswordScrypt(newPassword);
-        await tx.query(`UPDATE taxguard_users SET password_hash = $1, updated_at = NOW() WHERE id = $2`, [
-          newHash,
-          rec.user_id,
-        ]);
-        await tx.query(
-          `UPDATE taxguard_password_recovery_requests SET status = 'CONSUMED', consumed_at = NOW() WHERE request_id = $1`,
-          [rec.request_id]
-        );
-        await tx.query(
-          `UPDATE taxguard_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`,
-          [rec.user_id]
-        );
-        await recordAuditEvent(tx, {
-          tenantId: String(rec.tenant_id),
-          actorUid: String(rec.user_id),
-          actorRole: 'user',
-          action: 'PASSWORD_RECOVERY_COMPLETED',
-          resourceType: 'password_recovery',
-          resourceId: String(rec.request_id),
-          outcome: 'SUCCESS',
+        if (!isSupabaseServerConfigured()) {
+          return { error: { message: 'SUPABASE_NOT_CONFIGURED' } };
+        }
+        const admin = getSupabaseAdmin();
+        return admin.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo: authorizedRedirectTo
         });
-        return rec;
-      });
-
-      if (!outcome) {
-        res.status(400).json({ code: 'RECOVERY_TOKEN_INVALID', error: 'Recovery token is invalid or expired.' });
-        return;
-      }
-
-      res.json({ ok: true, sessionsRevoked: true });
-    } catch {
-      res.status(503).json({ code: 'RECOVERY_STORE_UNAVAILABLE', error: 'Unable to complete password recovery.' });
-    }
-  });
-
-  router.get('/me', requireAuth('UNAUTHENTICATED'), (req: Request, res: Response) => {
-    const actor = req.auth!;
-    res.json({
-      user: {
-        id: actor.userId,
-        tenantId: actor.tenantId,
-        email: actor.email,
-        name: actor.name,
-        role: actor.role,
-        status: actor.status,
-        mfaVerified: actor.mfaVerified,
-        aal: actor.aal,
-        authProvider: actor.authProvider,
       },
-    });
-  });
-
-  router.post('/logout', async (req: Request, res: Response) => {
-    const actor = req.auth;
-    if (actor) {
-      await db
-        .query(`UPDATE taxguard_sessions SET revoked_at = NOW() WHERE session_id = $1`, [actor.sessionId])
-        .catch(() => undefined);
-      await recordAuditEvent(db, {
-        tenantId: actor.tenantId,
-        actorUid: actor.userId,
-        actorRole: actor.role,
-        action: 'AUTH_LOGOUT',
-        resourceType: 'user_session',
-        resourceId: actor.sessionId,
-        outcome: 'SUCCESS',
-      }).catch(() => undefined);
+      onSecurityEvent: (event) => {
+        db.logSecurityEvent({
+          eventType: event.eventType,
+          ipAddress: 'withheld',
+          details: event.details,
+          severity: event.severity
+        });
+      },
+      onAuditEvent: (event) => {
+        db.logAudit({
+          userId: 'anonymous_recovery_request',
+          userName: 'Administrator Recovery Request',
+          userRole: 'anonymous',
+          action: event.action,
+          resource: 'Admin Password Recovery',
+          details: event.details,
+          ipAddress: 'withheld',
+          severity: event.severity
+        });
+        if (isSupabaseServerConfigured()) {
+          void Promise.resolve(
+            getSupabaseAdmin()
+              .from('taxguard_audit_log')
+              .insert({
+                tenant_id: tenantId,
+                action: event.action,
+                actor_uid: 'anonymous_recovery_request',
+                actor_role: 'anonymous',
+                metadata: event.metadata,
+                ip_address: 'withheld'
+              })
+          ).catch(() => undefined);
+        }
+      }
     }
-    res.json({ ok: true });
+  );
+
+  if (outcome.retryAfterSeconds) {
+    res.setHeader('Retry-After', String(outcome.retryAfterSeconds));
+  }
+  return res.status(outcome.status).json(outcome.body);
+});
+
+/**
+ * Public registration must be completed with Supabase Authentication.
+ */
+authRouter.post('/register', (_req: Request, res: Response) => {
+  return res.status(410).json({
+    error: 'Public registration requires Supabase Authentication.',
+    code: 'SUPABASE_REGISTRATION_REQUIRED'
+  });
+});
+
+/**
+ * Tells the browser whether the server-side local login is available. It is never available
+ * in production (the router above returns 410 there); locally it lets the staff sign-in page
+ * use the real server login (password + server-verified TOTP) when Supabase is not configured.
+ */
+authRouter.get('/local-login-status', (_req: Request, res: Response) => {
+  return res.json({ localLoginAvailable: process.env.NODE_ENV !== 'production', mfa: 'totp' });
+});
+
+// Secure demonstration/staff login. LIVE public clients use Supabase.
+authRouter.post('/login', async (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === 'production') return res.status(410).json({ error: 'Supabase authentication is required.', code: 'SUPABASE_AUTH_REQUIRED' });
+  const { email, password, mfaCode } = req.body;
+  const ip = req.ip || 'unknown';
+  // Opt-in local diagnostics: a request ID (also returned as a response header) correlates a
+  // browser attempt with its server line. Nothing is added when diagnostics are off.
+  const diagnosticId = localAuthDiagnosticsEnabled() ? randomBytes(6).toString('hex') : '';
+  if (diagnosticId) res.setHeader('X-TaxGuard-Request-Id', diagnosticId);
+  const diagnose = (entry: Record<string, unknown>) => logLocalAuthDiagnostic({ at: new Date().toISOString(), requestId: diagnosticId, ...entry });
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    diagnose({ outcome: 'refused', reason: 'missing_or_non_string_fields', contentType: String(req.headers['content-type'] || 'none').slice(0, 80), bodyParsed: !!req.body });
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+  const lockoutKey = `${ip}_${email.toLowerCase()}`;
+  // Account-wide counter: rotating source IPs must not give unlimited guesses at one account.
+  const accountLockoutKey = `account_${email.toLowerCase()}`;
+
+  const accountLockout = checkBruteForceLockout(accountLockoutKey);
+  const ipLockout = checkBruteForceLockout(lockoutKey);
+  const lockout = accountLockout.locked ? accountLockout : ipLockout;
+  if (lockout.locked) {
+    diagnose({ outcome: 'refused', reason: accountLockout.locked ? 'account_locked' : 'source_ip_locked', remainingSec: lockout.remainingSec });
+    db.logSecurityEvent({
+      eventType: 'LOGIN_ATTEMPT_DURING_LOCKOUT',
+      ipAddress: ip,
+      details: `Blocked login attempt for ${email}. Account is locked for another ${lockout.remainingSec} seconds.`,
+      severity: 'warning'
+    });
+    return res.status(429).json({
+      error: `Too many failed login attempts. Access temporarily locked for ${lockout.remainingSec} seconds. Please try again later.`,
+      locked: true,
+      remainingSec: lockout.remainingSec
+    });
+  }
+
+  const user = Array.from(db.users.values()).find(item => item.email.toLowerCase() === email.toLowerCase());
+  const storedHash = db.userPasswords.get(email.toLowerCase());
+
+  if (!user || !storedHash || !verifyPassword(password, storedHash)) {
+    if (localAuthDiagnosticsEnabled()) {
+      diagnose({
+        outcome: 'refused', ...diagnoseRefusedLogin(user, storedHash, password), emailHadSurroundingWhitespace: email !== email.trim(),
+        // Super administrator only: is the hash held by this server still the one from its environment file?
+        ...(user && storedHash && isSuperAdministratorRole(user.role)
+          ? { serverHashMatchesEnvironmentFile: storedHash === (process.env.TAXGUARD_SUPER_ADMIN_PASSWORD_HASH || '').trim() }
+          : {}),
+      });
+    }
+    recordLoginFailure(lockoutKey, ip, email);
+    recordLoginFailure(accountLockoutKey, ip, email, MAX_FAILED_ATTEMPTS_PER_ACCOUNT);
+    db.logSecurityEvent({ eventType: 'INVALID_CREDENTIALS', ipAddress: 'withheld', details: 'Authentication refused.', severity: 'warning' });
+    return res.status(401).json({
+      error: 'Invalid credentials. Please verify your email and password.',
+      code: 'INVALID_CREDENTIALS'
+    });
+  }
+
+  if (user.status === 'disabled' || user.status === 'suspended') {
+    diagnose({ outcome: 'refused', reason: 'account_' + user.status });
+    db.logSecurityEvent({
+      eventType: 'DISABLED_USER_LOGIN_ATTEMPT',
+      ipAddress: ip,
+      userId: user.id,
+      details: `Blocked login attempt for ${user.email} because status is ${user.status}.`,
+      severity: 'critical'
+    });
+    return res.status(403).json({
+      error: `Access Denied: Your account has been ${user.status}. Please contact Destria Tax Services, LLC compliance at info@destriataxservices.com.`,
+      code: 'ACCOUNT_DISABLED'
+    });
+  }
+
+  // Super administrators always require a second factor, whatever the stored flag says.
+  let verifiedMfa=false;
+  if (user.mfaEnabled || isSuperAdministratorRole(user.role)) {
+    if (!mfaCode) {
+      diagnose({ outcome: 'password_accepted', next: 'authenticator_code_required' });
+      return res.status(200).json({
+        mfaRequired: true,
+        message: 'MFA authorization code required.',
+        userId: user.id
+      });
+    }
+    if (hasTotpSecret(user.id)) {
+      const result = verifyTotp(user.id, mfaCode);
+      if (result !== 'valid') {
+        recordLoginFailure(lockoutKey, ip, email);
+        recordLoginFailure(accountLockoutKey, ip, email, MAX_FAILED_ATTEMPTS_PER_ACCOUNT);
+        db.logSecurityEvent({
+          eventType: result === 'replayed' ? 'MFA_CODE_REPLAY_REJECTED' : 'MFA_CODE_INVALID',
+          ipAddress: ip,
+          userId: user.id,
+          details: `Login refused for ${user.email}: ${result === 'replayed' ? 'authenticator code already used' : 'invalid authenticator code'}.`,
+          severity: 'warning'
+        });
+        return res.status(401).json({
+          error: result === 'replayed' ? 'This authenticator code has already been used. Wait for the next code.' : 'Invalid authenticator code.',
+          code: result === 'replayed' ? 'MFA_CODE_REPLAYED' : 'MFA_CODE_INVALID'
+        });
+      }
+      verifiedMfa=true;
+    } else {
+      // Previously any non-empty mfaCode was accepted without verification (MFA bypass).
+      // Accounts without an enrolled TOTP secret cannot be verified, so no session is issued.
+      // MFA for live sessions belongs to the identity provider.
+      db.logSecurityEvent({
+        eventType: 'MFA_VERIFICATION_UNAVAILABLE',
+        ipAddress: ip,
+        userId: user.id,
+        details: 'Login with an MFA code refused: no MFA verifier is configured for local sessions.',
+        severity: 'warning'
+      });
+      return res.status(503).json({ error: 'Multi-factor verification is not available. Sign in through the configured identity provider.', code: 'MFA_VERIFICATION_UNAVAILABLE' });
+    }
+  }
+
+  clearLoginFailures(lockoutKey);
+  clearLoginFailures(accountLockoutKey);
+  user.lastLoginAt = new Date().toISOString();
+  db.users.set(user.id, user);
+  const token = createSession(user.id, user.role,verifiedMfa);
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    userRole: user.role,
+    action: 'USER_LOGIN_SUCCESS',
+    resource: 'Session Manager',
+    details: `Successful authentication from IP ${ip}. Role: ${user.role}.${hasTotpSecret(user.id) ? ' Second factor: TOTP.' : ''}`,
+    ipAddress: ip,
+    severity: isSuperAdministratorRole(user.role) ? 'warning' : 'info'
   });
 
-  return router;
-}
+  return res.json({ token, user });
+});
+
+authRouter.get('/me', authenticateToken, (req: AuthenticatedRequest, res: Response) => {
+  if (req.user && req.user.role === 'client' && req.user.clientId) {
+    const existing = db.users.get(req.user.id);
+    if (existing) {
+      if ((existing.onboardingStatus || '').toUpperCase() === 'COMPLETED') {
+        req.user.onboardingStatus = 'COMPLETED';
+      } else if (existing.onboardingStatus) {
+        req.user.onboardingStatus = existing.onboardingStatus;
+      }
+      if (existing.onboardingCompletedAt) req.user.onboardingCompletedAt = existing.onboardingCompletedAt;
+      if (existing.stageOneDossier) req.user.stageOneDossier = existing.stageOneDossier;
+    }
+  }
+  return res.json({ user: req.user });
+});
+
+authRouter.post('/logout', authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+  if (req.token?.startsWith('tg_live_')) {
+    try {
+      await new SupabaseDurableSessions(undefined, req.user?.tenantId).revoke(req.token);
+      return res.json({ message: 'Logged out successfully.' });
+    } catch {
+      return res.status(503).json({ error: 'Session revocation unavailable.', code: 'SESSION_REVOCATION_UNAVAILABLE' });
+    }
+  }
+  if (req.token) revokeSession(req.token);
+  db.logAudit({
+    userId: req.user?.id || 'unknown',
+    userName: req.user?.name || 'Anonymous',
+    userRole: req.user?.role || 'client',
+    action: 'USER_LOGOUT',
+    resource: 'Session Manager',
+    details: 'User explicitly logged out and session revoked.',
+    ipAddress: req.ip || 'unknown',
+    severity: 'info'
+  });
+  return res.json({ message: 'Logged out successfully.' });
+});
+
+authRouter.post('/verify-email', (req: Request, res: Response) => {
+  const { token } = req.body;
+  if (!token) return res.status(400).json({ error: 'Verification token is required.' });
+
+  const email = db.emailVerificationTokens.get(token);
+  if (!email) return res.status(400).json({ error: 'Invalid or expired verification token.' });
+
+  const user = Array.from(db.users.values()).find(item => item.email.toLowerCase() === email.toLowerCase());
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+
+  user.isVerified = true;
+  db.users.set(user.id, user);
+  db.emailVerificationTokens.delete(token);
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    userRole: user.role,
+    action: 'EMAIL_VERIFIED',
+    resource: `User #${user.id}`,
+    details: `Email ${email} verified successfully via cryptographic token.`,
+    ipAddress: req.ip || 'unknown',
+    severity: 'info'
+  });
+  return res.json({ message: 'Email verified successfully!', user });
+});
+
+authRouter.post('/forgot-password', (req: Request, res: Response) => {
+  const { email } = req.body ?? {};
+  if (typeof email !== 'string' || !email) return res.status(400).json({ error: 'Email address is required.' });
+  const neutral = { message: 'If an account exists with this email, a secure reset token has been dispatched.' };
+
+  const now = Date.now();
+  const ipKey = (req.ip || 'unknown').trim() || 'unknown';
+  const recentIp = (resetIpRequestLog.get(ipKey) || []).filter(at => now - at < RESET_WINDOW_MS);
+  if (recentIp.length >= MAX_RESET_REQUESTS_PER_IP_WINDOW) {
+    resetIpRequestLog.set(ipKey, recentIp);
+    db.logSecurityEvent({ eventType: 'PASSWORD_RESET_THROTTLED', ipAddress: 'withheld', details: 'Password reset IP requests throttled.', severity: 'warning' });
+    res.setHeader('Retry-After', '60');
+    return res.status(429).json({ error: 'Too many password reset requests. Please try again later.', code: 'PASSWORD_RESET_RATE_LIMITED' });
+  }
+  resetIpRequestLog.set(ipKey, [...recentIp, now]);
+
+  // Per-address throttle; the response stays neutral so it reveals nothing about the account.
+  const throttleKey = email.toLowerCase();
+  const recent = (resetRequestLog.get(throttleKey) || []).filter(at => now - at < RESET_WINDOW_MS);
+  if (recent.length >= MAX_RESET_REQUESTS_PER_WINDOW) {
+    resetRequestLog.set(throttleKey, recent);
+    db.logSecurityEvent({ eventType: 'PASSWORD_RESET_THROTTLED', ipAddress: 'withheld', details: 'Password reset requests throttled for an address.', severity: 'warning' });
+    return res.json(neutral);
+  }
+  resetRequestLog.set(throttleKey, [...recent, now]);
+
+  const user = Array.from(db.users.values()).find(item => item.email.toLowerCase() === email.toLowerCase());
+  if (!user) {
+    return res.json(neutral);
+  }
+
+  const resetToken = randomBytes(24).toString('hex');
+  db.passwordResetTokens.set(resetToken, {
+    email: email.toLowerCase(),
+    expiresAt: Date.now() + 60 * 60 * 1000
+  });
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    userRole: user.role,
+    action: 'PASSWORD_RESET_REQUESTED',
+    resource: `User #${user.id}`,
+    details: `Password reset token generated for ${email}.`,
+    ipAddress: req.ip || 'unknown',
+    severity: 'info'
+  });
+
+  // Previously returned to any caller in every non-production environment (including staging),
+  // allowing anyone to reset any account. Now only with an explicit local-development opt-in.
+  const exposeToken = process.env.NODE_ENV === 'development' && process.env.TAXGUARD_DEV_EXPOSE_RESET_TOKEN === 'true';
+  return res.json({ ...neutral, ...(exposeToken ? { devResetToken: resetToken } : {}) });
+});
+
+authRouter.post('/change-password', authenticateToken, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current password and new password are required.' });
+  }
+
+  const storedHash = db.userPasswords.get(user.email.toLowerCase());
+  if (!storedHash || !verifyPassword(currentPassword, storedHash)) {
+    return res.status(401).json({ error: 'Current password verification failed.' });
+  }
+
+  if (newPassword.length < 8) {
+    return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  }
+
+  db.userPasswords.set(user.email.toLowerCase(), hashPassword(newPassword));
+  user.mustResetPassword = false;
+  db.users.set(user.id, user);
+
+  const currentToken = req.headers.authorization?.replace('Bearer ', '') || (req.headers['x-session-token'] as string);
+  let revokedCount = 0;
+  for (const [token, session] of db.sessions.entries()) {
+    if (session.userId === user.id && token !== currentToken) {
+      db.sessions.delete(token);
+      revokedCount++;
+    }
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    userRole: user.role,
+    action: 'PASSWORD_CHANGED',
+    resource: `User #${user.id}`,
+    details: `Password successfully updated. ${revokedCount} other active sessions revoked.`,
+    ipAddress: req.ip || 'unknown',
+    severity: 'info'
+  });
+
+  return res.json({
+    message: 'Password successfully changed. Other active sessions have been securely terminated.',
+    revokedSessions: revokedCount
+  });
+});
+
+authRouter.post('/revoke-sessions', authenticateToken, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  let revokedCount = 0;
+
+  for (const [token, session] of db.sessions.entries()) {
+    if (session.userId === user.id) {
+      db.sessions.delete(token);
+      revokedCount++;
+    }
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    userRole: user.role,
+    action: 'ALL_SESSIONS_REVOKED',
+    resource: `User #${user.id}`,
+    details: `User explicitly revoked all active sessions (${revokedCount} terminated).`,
+    ipAddress: req.ip || 'unknown',
+    severity: 'warning'
+  });
+
+  return res.json({ message: 'All sessions successfully revoked.', revokedCount });
+});
+
+authRouter.post('/reset-password', (req: Request, res: Response) => {
+  const { token, newPassword } = req.body;
+  if (!token || !newPassword) return res.status(400).json({ error: 'Token and new password are required.' });
+
+  const resetRecord = db.passwordResetTokens.get(token);
+  if (!resetRecord || Date.now() > resetRecord.expiresAt) {
+    return res.status(400).json({ error: 'Reset token is invalid or has expired.' });
+  }
+
+  const user = Array.from(db.users.values()).find(item => item.email.toLowerCase() === resetRecord.email.toLowerCase());
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+
+  db.userPasswords.set(user.email.toLowerCase(), hashPassword(newPassword));
+  db.passwordResetTokens.delete(token);
+
+  for (const [sessionToken, sessionData] of db.sessions.entries()) {
+    if (sessionData.userId === user.id) db.sessions.delete(sessionToken);
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    userRole: user.role,
+    action: 'PASSWORD_RESET_COMPLETED',
+    resource: `User #${user.id}`,
+    details: 'User password reset completed. All active sessions invalidated.',
+    ipAddress: req.ip || 'unknown',
+    severity: 'warning'
+  });
+
+  return res.json({ message: 'Password has been successfully updated. Please log in with your new credentials.' });
+});
+
+/**
+ * Caller-asserted Google profile data is not an authentication proof. Google
+ * users must authenticate through Supabase OAuth and use /supabase-session.
+ */
+authRouter.post('/google', (_req: Request, res: Response) => {
+  return res.status(410).json({
+    error: 'Google authentication requires a verified Supabase provider token.',
+    code: 'SUPABASE_PROVIDER_TOKEN_REQUIRED'
+  });
+});

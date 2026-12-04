@@ -1,320 +1,622 @@
-/**
- * TaxGuard AI — Complete 61-Agent AI Workforce Functional Regression Suite (WP05 & WP07)
- *
- * Tests EVERY SINGLE canonical agent A00–A60 individually:
- * - Verifies all 60 active agents produce genuine domain-specialized summaries,
- *   findings, calculations, and authority citations (no generic batch fallbacks).
- * - Verifies A39 remains strictly RESERVED and FAIL-CLOSED (503).
- * - Verifies A07 fails closed (503 OCR_PROVIDER_UNCONFIGURED) without verified OCR lineage.
- * - Verifies live PostgreSQL execution, idempotency, maker-checker separation, and audit logging.
- */
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_WORKFORCE_AGENT_SPECS,
+  WorkforceDispatcher,
+} from '../server/ai/workforce/WorkforceDispatcher';
+import { invokeApprovedGateway } from '../server/ai/workforce/gatewayBridge';
+import {
+  WorkforceError,
+  type AuthorizedDocumentEvidence,
+  type KillSwitchState,
+  type OcrProviderConfig,
+  type WorkforceActor,
+  type WorkforceAdvisoryOutput,
+  type WorkforceCaseRecord,
+  type WorkforceEnvironment,
+  type WorkforceHumanDecisionRecord,
+  type WorkforceJobRecord,
+  type WorkforceJobStatus,
+  type WorkforceStore,
+} from '../server/ai/workforce/contracts';
+import type { AgentId, AICaseScope } from '../ai/types';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildWorkforceMatrix, type WorkforceMatrixRow } from '../ai/workforceMatrix';
-import type { AgentId } from '../ai/types';
-import { dispatchSpecializedAgent, SPECIALIZED_AGENT_HANDLERS } from '../server/ai/workforce/dispatcher';
-import { createTaxGuardDatabase, type TaxGuardDatabase } from '../server/db/database';
-import { executeWorkforceAgent, recordWorkforceDecision } from '../server/ai/workforceEngine';
-import type { AuthenticatedActor } from '../server/middleware/auth';
+const DOC_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const DOC_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const HASH_A = '1'.repeat(64);
+const HASH_B = '2'.repeat(64);
 
-const WORKFORCE_ROWS = buildWorkforceMatrix();
-const ROW_BY_ID = new Map<AgentId, WorkforceMatrixRow>(WORKFORCE_ROWS.map((r) => [r.agentId, r]));
-
-function parseFirstStage(stageText: string): number {
-  const m = stageText.match(/(\d{1,2})/);
-  const n = m ? Number(m[1]) : 1;
-  return n >= 1 && n <= 18 ? n : 1;
-}
-
-const TENANT_ID = 'tenant_synth_wp05';
-
-const BASE_SCOPE = {
-  tenant_id: TENANT_ID,
-  client_id: 'cli_synth_wp05',
-  tax_case_id: 'case_synth_wp05_2025',
+const SCOPE: AICaseScope = {
+  tenant_id: 'tenant_destria',
+  client_id: 'client_200',
+  tax_case_id: 'case_2025_200',
   tax_year: 2025,
 };
 
-const adminActor: AuthenticatedActor = {
-  sessionId: 'sess_wp05_admin',
-  userId: 'usr_wp05_admin',
-  tenantId: TENANT_ID,
-  email: 'admin.wp05@example.test',
-  name: 'Synthetic Admin WP05',
-  role: 'admin',
-  status: 'active',
-  mfaVerified: true,
-  aal: 'aal2',
-  authProvider: 'local_dev',
-};
+class BatchTestStore implements WorkforceStore {
+  readonly advisories = new Map<string, WorkforceAdvisoryOutput>();
+  readonly decisions = new Map<string, WorkforceHumanDecisionRecord[]>();
 
-const preparerActor: AuthenticatedActor = {
-  sessionId: 'sess_wp05_prep',
-  userId: 'usr_wp05_prep',
-  tenantId: TENANT_ID,
-  email: 'prep.wp05@example.test',
-  name: 'Synthetic Preparer WP05',
-  role: 'preparer',
-  status: 'active',
-  mfaVerified: true,
-  aal: 'aal2',
-  authProvider: 'local_dev',
-};
-
-const reviewerActor: AuthenticatedActor = {
-  sessionId: 'sess_wp05_rev',
-  userId: 'usr_wp05_rev',
-  tenantId: TENANT_ID,
-  email: 'rev.wp05@example.test',
-  name: 'Synthetic CPA Reviewer WP05',
-  role: 'cpa',
-  status: 'active',
-  mfaVerified: true,
-  aal: 'aal2',
-  authProvider: 'local_dev',
-};
-
-const SHA_A = 'a'.repeat(64);
-const SHA_B = 'b'.repeat(64);
-
-/** Representative realistic synthetic domain payload per canonical agent ID */
-const AGENT_TEST_PAYLOADS: Record<AgentId, Record<string, unknown>> = {
-  A00: { active_stage: 3, blockers: ['MISSING_W2C'], pending_reviews: 2 },
-  A01: { entity_type: 'INDIVIDUAL', irc_7216_consent: true, engagement_signed: true, missing_fields: ['phone'] },
-  A02: { kyc_status: 'VERIFIED', id_document_present: true, address_verified: true },
-  A03: { scope_services: ['1040_PREP', 'STATE_RETURN'], fee_cents: 65000, signed: true },
-  A04: { has_w2: true, has_1099_nec: true, has_mortgage: true, dependents_count: 2 },
-  A05: { file_name: '2025_W2_Acme.pdf', size_bytes: 245000, mime_type: 'application/pdf', sha256: SHA_A },
-  A06: { file_name: '2025_Form_1099_NEC_Consulting.pdf', extracted_text: 'Form 1099-NEC Nonemployee compensation' },
-  A07: {
-    verified_extracted_fields: { box1_wages_cents: 11200000, box2_withholding_cents: 1950000 },
-    source_sha256: SHA_A,
-    ocr_engine: 'OWNER_COMMISSIONED_PRIVATE_OCR',
-  },
-  A08: { document_type: 'W-2', tax_year: 2025, box1_wages_cents: 11200000, box2_withholding_cents: 1950000, employer_ein: 'XX-XXX4321' },
-  A09: { required_documents: ['W-2', '1099-INT', '1098'], uploaded_documents: ['W-2'] },
-  A10: {
-    documents: [
-      { document_id: 'doc_1', file_name: 'w2_orig.pdf', sha256: SHA_A },
-      { document_id: 'doc_2', file_name: 'w2_copy.pdf', sha256: SHA_A },
-      { document_id: 'doc_3', file_name: '1099.pdf', sha256: SHA_B },
-    ],
-  },
-  A11: {
-    documents: [{ document_id: 'doc_1', sha256: SHA_A, review_status: 'VERIFIED' }],
-    conclusions: [{ line: '1040_L1a', evidence_document_id: 'doc_1' }],
-  },
-  A12: {
-    transactions: [
-      { id: 'tx_1', description: 'AWS Cloud Hosting', amount_cents: 45000 },
-      { id: 'tx_2', description: 'Client Dinner Steakhouse', amount_cents: 18000 },
-    ],
-  },
-  A13: { book_balance_cents: 2500000, bank_balance_cents: 2480000, outstanding_checks_cents: 20000, deposits_in_transit_cents: 0 },
-  A14: {
-    lines: [
-      { account_number: '1010', debit_cents: 500000, credit_cents: 0 },
-      { account_number: '4000', debit_cents: 0, credit_cents: 500000 },
-    ],
-  },
-  A15: { assets_cents: 12000000, liabilities_cents: 4000000, equity_cents: 8000000, revenue_cents: 20000000, expenses_cents: 14000000 },
-  A16: { book_income_cents: 6000000, meals_expense_cents: 400000, penalties_cents: 50000, depreciation_diff_cents: -200000 },
-  A17: { topic: 'IRC §199A QBI Deduction', citation_query: 'qualified business income threshold 2025' },
-  A18: { filing_status: 'SINGLE', gross_income_cents: 13500000, adjustments_cents: 500000, itemized_deductions_cents: 0 },
-  A19: { states: [{ state: 'CA', sales_cents: 65000000, payroll_cents: 10000000, physical_presence: true }] },
-  A20: { entity_type: 'S_CORP', ordinary_income_cents: 18000000, officer_comp_cents: 9000000, distributions_cents: 6000000 },
-  A21: { filing_status: 'MFJ', w2_wages_cents: 16500000, interest_cents: 250000, dividends_cents: 400000, withholding_cents: 2400000 },
-  A22: { filing_status: 'SINGLE', salt_cents: 1400000, mortgage_interest_cents: 1100000, charitable_cents: 300000 },
-  A23: { qualifying_children_under_17: 2, agi_cents: 14000000, filing_status: 'MFJ', foreign_tax_paid_cents: 35000 },
-  A24: { assets: [{ name: 'Server Rack', cost_cents: 2500000, class_life_years: 5, section_179: true }] },
-  A25: { form_941_total_wages_cents: 45000000, form_w3_wages_cents: 45250000, payroll_tax_deposited_cents: 9500000 },
-  A26: { prior_year_tax_cents: 3200000, prior_year_agi_cents: 22000000, current_year_tax_cents: 3800000, withholding_cents: 2000000 },
-  A27: { agi_cents: 26000000, retirement_contrib_cents: 1500000, max_retirement_cents: 2350000, unrealized_losses_cents: 400000 },
-  A28: { declared_agi_cents: 13000000, gross_income_cents: 13500000, adjustments_cents: 500000, taxable_income_cents: 11500000, deduction_cents: 1500000 },
-  A29: { return_family: '1040', required_schedules: ['Schedule 1', 'Schedule B'], completed_schedules: ['Schedule 1', 'Schedule B'] },
-  A30: { form_family: '1040', mappings: [{ source_field: 'w2_box1', target_line: 'Form 1040 Line 1a', amount_cents: 11200000 }] },
-  A31: { agi_cents: 13000000, missing_required_fields: [], negative_fields: [], efile_schema_version: '2025v1.0' },
-  A32: { exceptions: [{ code: 'W2_VARIANCE', severity: 'HIGH', open: true }] },
-  A33: { gross_income_cents: 50000000, variance_cents: 3500000, cash_business: false, international_accounts: true },
-  A34: { workpaper_count: 14, open_review_notes: 2, prior_year_tax_cents: 2100000, current_year_tax_cents: 2950000 },
-  A35: { preparer_uid: 'usr_prep', reviewer_uid: 'usr_rev', stage_checks_passed: true, diagnostic_errors: 0 },
-  A36: { form_8879_ready: true, taxpayer_signed: false, spouse_required: false, cpa_authorized: true },
-  A37: { qc_approved: true, final_authorized: true, form_8879_signed: true, balance_due_cents: 0 },
-  A38: { return_family: '1040', tax_year: 2025, calc_sha256: SHA_A, attachments: ['Form 1040', 'W-2'] },
-  A39: { notice: 'RESERVED' },
-  A40: { reject_code: 'IND-031-04', reject_message: 'Prior year AGI does not match IRS database' },
-  A41: { notice_type: 'CP2000', notice_date: '2026-06-01', response_due_date: '2026-07-01', proposed_amount_cents: 425000 },
-  A42: { original_agi_cents: 12000000, amended_agi_cents: 12800000, original_tax_cents: 1950000, amended_tax_cents: 2142000, reason: 'Late Form 1099-DIV received' },
-  A43: { audience: 'CLIENT', topic: 'Missing Form 1098', missing_items: ['Form 1098 Mortgage Interest'] },
-  A44: { requested_slot: '2026-03-10T15:00:00Z', duration_minutes: 45, topic: '2025 Tax Review Call' },
-  A45: { case_stage: 4, unassigned_tasks: ['Bank Reconciliation Q4', 'M-1 Meals Adjustment'] },
-  A46: { return_family: '1040', due_date: '2026-04-15', days_remaining: 12, extension_filed: false },
-  A47: { engagement_tier: '1040_COMPLEX', line_items: [{ label: '1040 Prep', cents: 65000 }, { label: 'Schedule C', cents: 25000 }] },
-  A48: { invoiced_cents: 90000, paid_cents: 65000, invoice_status: 'PARTIALLY_PAID' },
-  A49: { retention_years: 7, required_artifacts: ['signed_8879', 'filed_return', 'workpapers'], present_artifacts: ['signed_8879', 'filed_return', 'workpapers'] },
-  A50: { source_tax_year: 2025, capital_loss_carryforward_cents: 450000, charitable_carryforward_cents: 120000 },
-  A51: { audit_events_count: 142, immutability_trigger_active: true, missing_actor_events: 0 },
-  A52: { irc_7216_consents_verified: true, pii_redaction_active: true, circular_230_attestations: 12 },
-  A53: { fields_present: ['legal_name', 'tax_year', 'filing_status'], raw_ssn_detected: false },
-  A54: { failed_logins_24h: 3, cross_tenant_attempts: 0, mfa_aal2_enforced: true },
-  A55: { staff_count: 8, staff_without_mfa: 0, self_approval_violations: 0 },
-  A56: { total_agents: 61, active_agents: 60, reserved_agents: ['A39'], active_kill_switches: 0 },
-  A57: {
-    claims: [
-      { text: 'Wages equal $112,000 per Form W-2', evidence_id: 'doc_w2_1' },
-      { text: 'Unverified deduction of $50,000', evidence_id: null },
-    ],
-  },
-  A58: { db_connected: true, driver: 'pglite', queue_depth: 2, error_rate_pct: 0.1 },
-  A59: {
-    providers: [
-      { name: 'PostgreSQL', configured: true },
-      { name: 'IRS MeF E-File', configured: false },
-      { name: 'Stripe Payments', configured: false },
-    ],
-  },
-  A60: { active_cases: 42, completed_cases: 18, average_turnaround_days: 9.5, wip_revenue_cents: 3850000 },
-};
-
-describe('WP05 Complete 61-Agent Canonical AI Workforce Matrix (A00–A60)', () => {
-  it('registers exactly 61 canonical agents A00–A60 in matrix and specialized dispatcher', () => {
-    expect(WORKFORCE_ROWS).toHaveLength(61);
-    expect(Object.keys(SPECIALIZED_AGENT_HANDLERS)).toHaveLength(61);
-    for (let i = 0; i <= 60; i++) {
-      const id = `A${String(i).padStart(2, '0')}` as AgentId;
-      expect(ROW_BY_ID.get(id)).toBeDefined();
-      expect(typeof SPECIALIZED_AGENT_HANDLERS[id]).toBe('function');
-    }
-  });
-
-  function makeCtx(agentId: AgentId, workflowStage: number, payload: Record<string, any>) {
-    return {
-      agentId,
-      tenantId: TENANT_ID,
-      clientId: BASE_SCOPE.client_id,
-      taxCaseId: BASE_SCOPE.tax_case_id,
-      taxYear: BASE_SCOPE.tax_year,
-      workflowStage,
-      actorUid: preparerActor.userId,
-      actorRole: preparerActor.role,
-      payload,
-    };
+  async createOrGetJob(job: Omit<WorkforceJobRecord, 'created_at' | 'updated_at'>) {
+    const now = new Date().toISOString();
+    return { job: { ...job, created_at: now, updated_at: now }, created: true };
   }
-
-  // Individual test for EVERY SINGLE active agent (60 agents)
-  const activeAgents = WORKFORCE_ROWS.filter((a) => a.agentId !== 'A39');
-  for (const agent of activeAgents) {
-    it(`${agent.agentId} (${agent.canonicalName}) executes specialized domain handler with grounded findings and citations`, () => {
-      const output = dispatchSpecializedAgent(
-        makeCtx(agent.agentId, parseFirstStage(agent.workflowStages), AGENT_TEST_PAYLOADS[agent.agentId])
-      );
-
-      expect(output.summary).toBeTypeOf('string');
-      expect(output.summary.length).toBeGreaterThan(20);
-      expect(output.summary).not.toContain('Generic batch advisory');
-      expect(Array.isArray(output.findings)).toBe(true);
-      expect(output.findings.length).toBeGreaterThan(0);
-      expect(Array.isArray(output.authorityCitations)).toBe(true);
-      expect(output.authorityCitations.length).toBeGreaterThan(0);
-      expect(['LOW', 'MATERIAL', 'HIGH', 'CRITICAL']).toContain(output.riskLevel);
-    });
+  async getJob() {
+    return null;
   }
-
-  it('A39 (Reserved Agent) strictly fails closed with 503 AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION', () => {
-    const a39 = ROW_BY_ID.get('A39')!;
-    expect(a39.locallyImplemented).toBe(false);
-    let thrown: any = null;
-    try {
-      dispatchSpecializedAgent(makeCtx('A39', 17, AGENT_TEST_PAYLOADS.A39));
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeTruthy();
-    expect(thrown.status).toBe(503);
-    expect(thrown.code).toBe('AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION');
-  });
-
-  it('A07 fails closed (UNAVAILABLE_HUMAN_REVIEW_REQUIRED) when no verified OCR lineage is supplied and succeeds with provider_extractions', () => {
-    const failClosed = dispatchSpecializedAgent(makeCtx('A07', 2, { file_name: 'raw_scan.pdf' }));
-    expect(failClosed.status).toBe('UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
-    expect(failClosed.findings[0].code).toBe('A07_OCR_PROVIDER_UNCONFIGURED');
-
-    const verified = dispatchSpecializedAgent(
-      makeCtx('A07', 2, { provider_extractions: { box1_wages_cents: 11200000 } })
+  async updateJobStatus(_t: string, _j: string, _s: WorkforceJobStatus): Promise<WorkforceJobRecord> {
+    throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
+  }
+  async saveAdvisory(advisory: WorkforceAdvisoryOutput) {
+    this.advisories.set(advisory.advisory_id, advisory);
+    return advisory;
+  }
+  async getAdvisory(tenantId: string, advisoryId: string) {
+    const adv = this.advisories.get(advisoryId);
+    return adv && adv.scope.tenant_id === tenantId ? adv : null;
+  }
+  async listCaseAdvisories(tenantId: string, taxCaseId: string, agentId?: AgentId) {
+    return [...this.advisories.values()].filter(
+      a => a.scope.tenant_id === tenantId && a.scope.tax_case_id === taxCaseId && (!agentId || a.agent_id === agentId),
     );
-    expect(verified.status).toBe('REVIEW_REQUIRED');
-    expect(verified.findings[0].code).toBe('A07_OCR_LINEAGE_VERIFIED');
-  });
+  }
+  async recordDecisionAtomic(decision: WorkforceHumanDecisionRecord) {
+    const existing = this.decisions.get(decision.advisory_id) ?? [];
+    if (existing.length > 0) throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
+    this.decisions.set(decision.advisory_id, [decision]);
+    return decision;
+  }
+  async listAdvisoryDecisions(tenantId: string, advisoryId: string) {
+    return (this.decisions.get(advisoryId) ?? []).filter(d => d.tenant_id === tenantId);
+  }
+}
 
-  it('A10 groups exact SHA-256 duplicates, A14 detects unbalanced journals, A25 flags 941 vs W-3 variance, A57 catches ungrounded claims', () => {
-    const a10 = dispatchSpecializedAgent(makeCtx('A10', 3, AGENT_TEST_PAYLOADS.A10));
-    expect(a10.findings[0].code).toBe('A10_EXACT_BYTE_DUPLICATE');
-    expect((a10.findings[0] as any).metrics?.duplicateGroupCount).toBe(1);
+function createDispatcherHarness() {
+  const store = new BatchTestStore();
+  let activeStage = 3;
+  let killSwitches: KillSwitchState = {
+    global_stop: false,
+    stopped_agents: [],
+    stopped_stages: [],
+    stopped_tools: [],
+  };
+  let ocrConfig: OcrProviderConfig = {
+    configured: false,
+    approved_provider_id: null,
+    provider_version: null,
+    lineage_signing_enabled: false,
+  };
 
-    const a14Bad = dispatchSpecializedAgent(
-      makeCtx('A14', 4, {
-        lines: [
-          { account_number: '1010', debit_cents: 500000, credit_cents: 0 },
-          { account_number: '4000', debit_cents: 0, credit_cents: 450000 },
-        ],
-      })
-    );
-    expect(['HIGH', 'CRITICAL']).toContain(a14Bad.riskLevel);
+  const actors: Record<string, WorkforceActor> = {
+    cpa_exec: {
+      uid: 'staff_cpa_exec',
+      tenant_id: 'tenant_destria',
+      role: 'cpa',
+      status: 'active',
+      assigned_case_ids: [SCOPE.tax_case_id],
+    },
+    cpa_reviewer: {
+      uid: 'staff_cpa_rev',
+      tenant_id: 'tenant_destria',
+      role: 'cpa',
+      status: 'active',
+      assigned_case_ids: [SCOPE.tax_case_id],
+    },
+    admin_exec: {
+      uid: 'staff_admin_exec',
+      tenant_id: 'tenant_destria',
+      role: 'admin',
+      status: 'active',
+      assigned_case_ids: [SCOPE.tax_case_id],
+    },
+    compliance_reviewer: {
+      uid: 'staff_compliance_rev',
+      tenant_id: 'tenant_destria',
+      role: 'compliance',
+      status: 'active',
+      assigned_case_ids: [SCOPE.tax_case_id],
+    },
+    operations_exec: {
+      uid: 'staff_ops_exec',
+      tenant_id: 'tenant_destria',
+      role: 'operations',
+      status: 'active',
+      assigned_case_ids: [SCOPE.tax_case_id],
+    },
+    other_tenant: {
+      uid: 'staff_external',
+      tenant_id: 'tenant_other',
+      role: 'cpa',
+      status: 'active',
+      assigned_case_ids: [SCOPE.tax_case_id],
+    },
+  };
 
-    const a25 = dispatchSpecializedAgent(makeCtx('A25', 7, AGENT_TEST_PAYLOADS.A25));
-    expect(['HIGH', 'CRITICAL']).toContain(a25.riskLevel);
+  const evidence: AuthorizedDocumentEvidence[] = [
+    {
+      source_id: DOC_1,
+      document_record_id: 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaaa',
+      document_version: 1,
+      source_hash: HASH_A,
+      document_status: 'RELEASED',
+      quarantine_status: 'CLEAN',
+      ...SCOPE,
+    },
+    {
+      source_id: DOC_2,
+      document_record_id: 'bbbbbbbb-2222-4bbb-8bbb-bbbbbbbbbbbb',
+      document_version: 1,
+      source_hash: HASH_B,
+      document_status: 'VERIFIED',
+      quarantine_status: 'CLEAN',
+      ...SCOPE,
+    },
+  ];
 
-    const a57 = dispatchSpecializedAgent(makeCtx('A57', 10, AGENT_TEST_PAYLOADS.A57));
-    expect(['HIGH', 'CRITICAL']).toContain(a57.riskLevel);
-  });
-});
+  const env: WorkforceEnvironment = {
+    async verifyActor(token) {
+      return actors[token] ?? null;
+    },
+    async loadCase(tenantId, scope): Promise<WorkforceCaseRecord | null> {
+      if (tenantId !== SCOPE.tenant_id || scope.tax_case_id !== SCOPE.tax_case_id) return null;
+      return {
+        ...SCOPE,
+        case_record_id: 'case_rec_200',
+        engagement_id: 'eng_200',
+        active_stage: activeStage,
+        status: 'ACTIVE',
+        preparer_uid: 'staff_cpa_exec',
+        reviewer_uid: 'staff_cpa_rev',
+        client_uid: SCOPE.client_id,
+      };
+    },
+    async isStaffAssigned(actor, c) {
+      return Boolean(actor.assigned_case_ids?.includes(c.tax_case_id));
+    },
+    async loadEvidence(tenantId, _scope, sourceIds) {
+      return evidence.filter(e => e.tenant_id === tenantId && sourceIds.includes(e.source_id));
+    },
+    async getKillSwitches() {
+      return killSwitches;
+    },
+    getOcrProviderConfig() {
+      return ocrConfig;
+    },
+    getSyntheticStagingConfig() {
+      return { allow_a10_synthetic_staging_decisions: true, synthetic_reviewer_roles: ['cpa', 'reviewer'] };
+    },
+    isLlmGatewayConfigured() {
+      return false;
+    },
+  };
 
-describe('WP05 Live PostgreSQL Workforce Persistence Across All 6 Batches', () => {
-  let db: TaxGuardDatabase;
+  return {
+    dispatcher: new WorkforceDispatcher(env, store),
+    store,
+    setStage: (s: number) => {
+      activeStage = s;
+    },
+    setKillSwitches: (ks: KillSwitchState) => {
+      killSwitches = ks;
+    },
+    setOcrConfig: (cfg: OcrProviderConfig) => {
+      ocrConfig = cfg;
+    },
+  };
+}
 
-  beforeEach(async () => {
-    db = await createTaxGuardDatabase({ inMemory: true });
-  });
+describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () => {
+  it('executes every active agent across Batches 1–6 deterministically and enforces fail-closed A39', async () => {
+    const h = createDispatcherHarness();
+    let executedCount = 0;
 
-  afterEach(async () => {
-    await db.close();
-  });
+    for (const spec of ALL_WORKFORCE_AGENT_SPECS) {
+      const stage = spec.workflow_stages[0] ?? 1;
+      h.setStage(stage);
 
-  it('persists specialized advisories across Batches 1–6 and enforces maker-checker approval', async () => {
-    const representatives: Array<{ id: AgentId; actor: AuthenticatedActor; stage: number }> = [
-      { id: 'A10', actor: preparerActor, stage: 3 },
-      { id: 'A14', actor: preparerActor, stage: 4 },
-      { id: 'A18', actor: preparerActor, stage: 7 },
-      { id: 'A35', actor: reviewerActor, stage: 10 },
-      { id: 'A49', actor: preparerActor, stage: 16 },
-      { id: 'A57', actor: adminActor, stage: 10 },
-    ];
+      const execToken = spec.allowed_roles.includes('cpa')
+        ? 'cpa_exec'
+        : spec.allowed_roles.includes('admin')
+          ? 'admin_exec'
+          : 'operations_exec';
 
-    for (const rep of representatives) {
-      const result = await executeWorkforceAgent(db, rep.actor, rep.id, {
-        scope: BASE_SCOPE,
-        workflow_stage: rep.stage,
-        payload: AGENT_TEST_PAYLOADS[rep.id],
-      });
-      expect(result.advisory.agent_id).toBe(rep.id);
-      expect(result.advisory.evidence_fingerprint).toMatch(/^[a-f0-9]{64}$/);
-      expect(result.advisory.findings.length).toBeGreaterThan(0);
+      const PAYLOAD_BY_AGENT: Partial<Record<AgentId, Record<string, unknown>>> = {
+        A13: { bank_ending_balance_cents: 500000, ledger_ending_balance_cents: 500000 },
+        A14: {
+          lines: [
+            { account_code: '1010-Cash', debit_cents: 150000, credit_cents: 0 },
+            { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 150000 },
+          ],
+        },
+        A15: {
+          total_assets_cents: 1000000,
+          total_liabilities_cents: 400000,
+          total_equity_cents: 600000,
+          total_revenue_cents: 800000,
+          total_expenses_cents: 500000,
+        },
+        A16: { book_net_income_cents: 300000, business_meals_cents: 20000 },
+        A17: { tax_issue: 'Ordinary business expense deductibility', authority_citations: ['IRC § 162(a)'] },
+        A18: { filing_status: 'SINGLE', gross_income_cents: 9500000 },
+        A20: { entity_type: 'S_CORP', owner_count: 2 },
+        A24: { cost_basis_cents: 1000000, recovery_period_years: 5 },
+        A25: { form_941_total_wages_cents: 25000000, form_w3_total_wages_cents: 25000000 },
+        A27: { baseline_tax_cents: 2200000, scenario_tax_cents: 1950000 },
+        A28: { computed_total_tax_cents: 1800000, total_payments_and_credits_cents: 1900000, reported_refund_cents: 100000 },
+        A38: { included_forms: ['FORM_1040', 'SCHEDULE_B'] },
+        A40: { rejection_code: 'IND-031-04' },
+        A41: { notice_code: 'CP2000', notice_date: '2026-04-01' },
+        A42: { original_tax_cents: 1500000, corrected_tax_cents: 1620000, amendment_reason: 'Late-received corrected 1099-B brokerage statement' },
+        A43: { topic: 'Missing 1099-INT statement', requested_items: ['2025 Form 1099-INT'] },
+        A44: { preferred_slots_iso: ['2026-05-01T14:00:00Z'], meeting_purpose: 'Tax Review Consultation' },
+        A45: { task_title: 'Verify Schedule K-1 basis carryforward' },
+        A47: { line_items: [{ description: 'Form 1040 Preparation', amount_cents: 75000 }] },
+        A48: { invoice_total_cents: 75000, payments_received_cents: 75000 },
+      };
 
-      if (rep.actor.userId === preparerActor.userId) {
-        const permittedDecision = result.advisory.permitted_decisions[0];
-        const decision = await recordWorkforceDecision(db, reviewerActor, result.advisory.advisory_id, {
-          expected_evidence_fingerprint: result.advisory.evidence_fingerprint,
-          decision: permittedDecision,
-          rationale: `Independent CPA review verified ${rep.id} specialized output against evidence.`,
+      const basePayload: Record<string, unknown> = PAYLOAD_BY_AGENT[spec.agent_id] ?? {};
+
+      if (spec.agent_id === 'A39') {
+        await expect(
+          h.dispatcher.executeAgent(execToken, {
+            request_id: `req-${spec.agent_id}`,
+            agent_id: 'A39',
+            scope: SCOPE,
+            workflow_stage: stage,
+            evidence_source_ids: [],
+            payload: {},
+          }),
+        ).rejects.toMatchObject({
+          code: 'AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION',
+          status: 503,
         });
-        expect(decision.decided_by).toBe(reviewerActor.userId);
+        continue;
       }
+
+      const advisory = await h.dispatcher.executeAgent(execToken, {
+        request_id: `req-${spec.agent_id}`,
+        agent_id: spec.agent_id,
+        scope: SCOPE,
+        workflow_stage: stage,
+        evidence_source_ids: spec.requires_evidence ? [DOC_1, DOC_2] : [],
+        payload: basePayload,
+      });
+
+      expect(advisory.agent_id).toBe(spec.agent_id);
+      expect(advisory.human_review_required).toBe(true);
+      expect(advisory.authoritative_mutation).toBe(false);
+      expect(advisory.external_submission_allowed).toBe(false);
+      expect(advisory.permitted_decisions.length).toBeGreaterThan(0);
+
+      // Verify independent human decision recording for each executed advisory
+      const reviewToken =
+        advisory.required_reviewer_role === 'CPA_EA'
+          ? 'cpa_reviewer'
+          : spec.batch_id === 'BATCH_6_ADMIN_GOVERNANCE'
+            ? 'compliance_reviewer'
+            : 'cpa_reviewer';
+
+      const decision = await h.dispatcher.recordHumanDecision(reviewToken, {
+        request_id: `dec-${spec.agent_id}`,
+        advisory_id: advisory.advisory_id,
+        scope: SCOPE,
+        expected_evidence_fingerprint: advisory.evidence_fingerprint,
+        decision: advisory.permitted_decisions[0],
+        rationale: `Independent staff review recorded for ${spec.agent_id} deterministic advisory.`,
+      });
+      expect(decision.authoritative_mutation).toBe(false);
+      expect(decision.advisory_id).toBe(advisory.advisory_id);
+      executedCount += 1;
     }
 
-    const total = await db.query(
-      `SELECT COUNT(*)::int AS cnt FROM taxguard_ai_workforce_advisories WHERE tenant_id = $1`,
-      [TENANT_ID]
-    );
-    expect(total.rows[0].cnt).toBe(representatives.length);
+    expect(executedCount).toBe(60);
+  });
+
+  it('enforces domain-specific invariants across Batches 1–6 (A07 OCR gate, A14 balance, A17/A18 authority, OV-09/OV-10/OV-05)', async () => {
+    const h = createDispatcherHarness();
+
+    // Batch 1: A07 returns UNAVAILABLE_HUMAN_REVIEW_REQUIRED when OCR provider is unconfigured
+    h.setStage(3);
+    const a07Unconfigured = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a07-off',
+      agent_id: 'A07',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1],
+      payload: {},
+    });
+    expect(a07Unconfigured.status).toBe('UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+
+    // A07 with configured approved OCR provider validates lineage hashes
+    h.setOcrConfig({
+      configured: true,
+      approved_provider_id: 'taxguard-ocr-approved',
+      provider_version: '2.1.0',
+      lineage_signing_enabled: true,
+    });
+    const a07Configured = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a07-on',
+      agent_id: 'A07',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1],
+      payload: {
+        provider_extractions: [
+          { field_name: 'wages_box_1', value: '85000.00', source_id: DOC_1, source_hash: HASH_A, confidence: 0.99 },
+        ],
+      },
+    });
+    expect(a07Configured.status).toBe('ADVISORY');
+
+    // Batch 2: A14 rejects unbalanced journals with 400 and never posts to ledger
+    h.setStage(5);
+    await expect(
+      h.dispatcher.executeAgent('cpa_exec', {
+        request_id: 'req-a14-bad',
+        agent_id: 'A14',
+        scope: SCOPE,
+        workflow_stage: 5,
+        evidence_source_ids: [],
+        payload: {
+          lines: [
+            { account_code: '1010-Cash', debit_cents: 50000, credit_cents: 0 },
+            { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 40000 },
+          ],
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'JOURNAL_ENTRY_UNBALANCED', status: 400 });
+
+    const a14Good = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a14-ok',
+      agent_id: 'A14',
+      scope: SCOPE,
+      workflow_stage: 5,
+      evidence_source_ids: [],
+      payload: {
+        lines: [
+          { account_code: '1010-Cash', debit_cents: 50000, credit_cents: 0 },
+          { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 50000 },
+        ],
+      },
+    });
+    expect(a14Good.structured_data.posted_to_ledger).toBe(false);
+
+    // Batch 3: A17 missing authority routes to EVIDENCE_REQUIRED
+    h.setStage(8);
+    const a17Missing = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a17-missing',
+      agent_id: 'A17',
+      scope: SCOPE,
+      workflow_stage: 8,
+      evidence_source_ids: [],
+      payload: { tax_issue: 'Uncited deduction position', authority_citations: [] },
+    });
+    expect(a17Missing.status).toBe('EVIDENCE_REQUIRED');
+
+    // Batch 4: A33 never auto-approves (OV-09), A38 keeps live e-file disabled (OV-10)
+    h.setStage(12);
+    const a33 = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a33',
+      agent_id: 'A33',
+      scope: SCOPE,
+      workflow_stage: 12,
+      evidence_source_ids: [],
+      payload: { gross_income_cents: 5000000 },
+    });
+    expect(a33.structured_data.auto_approval_permitted).toBe(false);
+
+    h.setStage(17);
+    const a38 = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a38',
+      agent_id: 'A38',
+      scope: SCOPE,
+      workflow_stage: 17,
+      evidence_source_ids: [],
+      payload: { included_forms: ['FORM_1040'] },
+    });
+    expect(a38.structured_data.live_transmission_performed).toBe(false);
+
+    // Batch 5: A43 never sends outbound comms, A47 never charges payments (OV-10)
+    h.setStage(2);
+    const a43 = await h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a43',
+      agent_id: 'A43',
+      scope: SCOPE,
+      workflow_stage: 2,
+      evidence_source_ids: [],
+      payload: { topic: 'Missing 1099-INT', requested_items: ['1099-INT'] },
+    });
+    expect(a43.structured_data.outbound_sent).toBe(false);
+
+    h.setStage(15);
+    const a47 = await h.dispatcher.executeAgent('operations_exec', {
+      request_id: 'req-a47',
+      agent_id: 'A47',
+      scope: SCOPE,
+      workflow_stage: 15,
+      evidence_source_ids: [],
+      payload: { line_items: [{ description: 'Tax preparation fee', amount_cents: 45000 }] },
+    });
+    expect(a47.structured_data.payment_charged).toBe(false);
+
+    // Batch 6: A55 never mutates permissions
+    const a55 = await h.dispatcher.executeAgent('admin_exec', {
+      request_id: 'req-a55',
+      agent_id: 'A55',
+      scope: SCOPE,
+      workflow_stage: 1,
+      evidence_source_ids: [],
+      payload: { roles_checked: 6 },
+    });
+    expect(a55.structured_data.permissions_mutated).toBe(false);
+  });
+
+  it('enforces kill switches, cross-tenant denial, unauthorized roles, and raw secret/SSN payload blocking', async () => {
+    const h = createDispatcherHarness();
+    h.setStage(1);
+
+    // Raw SSN blocked
+    await expect(
+      h.dispatcher.executeAgent('cpa_exec', {
+        request_id: 'req-ssn',
+        agent_id: 'A00',
+        scope: SCOPE,
+        workflow_stage: 1,
+        evidence_source_ids: [],
+        payload: { note: 'Taxpayer 123-45-6789' },
+      }),
+    ).rejects.toMatchObject({ code: 'WORKFORCE_SENSITIVE_CONTENT_BLOCKED', status: 400 });
+
+    // Raw document bytes key blocked
+    await expect(
+      h.dispatcher.executeAgent('cpa_exec', {
+        request_id: 'req-raw',
+        agent_id: 'A00',
+        scope: SCOPE,
+        workflow_stage: 1,
+        evidence_source_ids: [],
+        payload: { raw_document: 'JVBERi0xLjQ=' },
+      }),
+    ).rejects.toMatchObject({ code: 'WORKFORCE_RAW_CONTENT_OR_SECRET_FORBIDDEN', status: 400 });
+
+    // Cross-tenant denied
+    await expect(
+      h.dispatcher.executeAgent('other_tenant', {
+        request_id: 'req-xt',
+        agent_id: 'A00',
+        scope: SCOPE,
+        workflow_stage: 1,
+        evidence_source_ids: [],
+        payload: {},
+      }),
+    ).rejects.toMatchObject({ code: 'WORKFORCE_CROSS_TENANT_DENIED', status: 403 });
+
+    // Unauthorized role denied (operations staff cannot run Batch 6 admin agent A55)
+    await expect(
+      h.dispatcher.executeAgent('operations_exec', {
+        request_id: 'req-role',
+        agent_id: 'A55',
+        scope: SCOPE,
+        workflow_stage: 1,
+        evidence_source_ids: [],
+        payload: {},
+      }),
+    ).rejects.toMatchObject({ code: 'WORKFORCE_ROLE_DENIED', status: 403 });
+
+    // Global kill switch blocks execution
+    h.setKillSwitches({
+      global_stop: true,
+      stopped_agents: [],
+      stopped_stages: [],
+      stopped_tools: [],
+    });
+    await expect(
+      h.dispatcher.executeAgent('cpa_exec', {
+        request_id: 'req-ks',
+        agent_id: 'A00',
+        scope: SCOPE,
+        workflow_stage: 1,
+        evidence_source_ids: [],
+        payload: {},
+      }),
+    ).rejects.toMatchObject({ code: 'WORKFORCE_KILL_SWITCH_ACTIVE', status: 403 });
+  });
+
+  it('enforces approved server-side LLM gateway bridge policy, budgets, timeouts, schema validation, and unconfigured fallback', async () => {
+    const config = {
+      agent_id: 'A00' as const,
+      prompt_id: 'taxguard-a00-routing',
+      prompt_version: '1.0.0',
+      model_id: 'approved-local-model',
+      model_version: '2025-01',
+      data_classification_limit: 'FINANCIAL_DATA' as const,
+      token_budget: 1000,
+      cost_budget_usd: 0.05,
+      timeout_ms: 200,
+    };
+
+    // Unconfigured provider returns explicit UNAVAILABLE_HUMAN_REVIEW_REQUIRED
+    const unconfigured = await invokeApprovedGateway({
+      config,
+      requestedDataClasses: ['FINANCIAL_DATA'],
+      structuredInput: { case_stage: 1 },
+      validateOutput: x => x as { recommendation: string },
+      transport: null,
+    });
+    expect(unconfigured).toEqual({
+      status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED',
+      reason_code: 'AI_PROVIDER_NOT_CONFIGURED',
+      human_review_required: true,
+    });
+
+    // Protected data classes refused
+    await expect(
+      invokeApprovedGateway({
+        config,
+        requestedDataClasses: ['SYSTEM_SECRET'],
+        structuredInput: {},
+        validateOutput: x => x,
+        transport: null,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_PROTECTED_DATA_DENIED', status: 403 });
+
+    // Budget exceeded fails safely to UNAVAILABLE_HUMAN_REVIEW_REQUIRED
+    const overBudget = await invokeApprovedGateway({
+      config,
+      requestedDataClasses: ['FINANCIAL_DATA'],
+      structuredInput: {},
+      validateOutput: x => x,
+      transport: {
+        provider: 'approved-test-gw',
+        async invoke() {
+          return { raw_text: '{"ok":true}', tokens_used: 5000, estimated_cost_usd: 0.01 };
+        },
+      },
+    });
+    expect(overBudget.status).toBe('UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+    if (overBudget.status === 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED') {
+      expect(overBudget.reason_code).toBe('AI_PROVIDER_BUDGET_EXCEEDED');
+    }
+
+    // Invalid output fails safely to UNAVAILABLE_HUMAN_REVIEW_REQUIRED
+    const invalidOutput = await invokeApprovedGateway({
+      config,
+      requestedDataClasses: ['FINANCIAL_DATA'],
+      structuredInput: {},
+      validateOutput: (parsed): { summary: string } => {
+        if (!parsed || typeof (parsed as any).summary !== 'string') throw new Error('bad');
+        return parsed as { summary: string };
+      },
+      transport: {
+        provider: 'approved-test-gw',
+        async invoke() {
+          return { raw_text: '{"wrong":1}', tokens_used: 120, estimated_cost_usd: 0.005 };
+        },
+      },
+    });
+    expect(invalidOutput.status).toBe('UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+    if (invalidOutput.status === 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED') {
+      expect(invalidOutput.reason_code).toBe('AI_PROVIDER_INVALID_OUTPUT');
+    }
+
+    // Valid response passes schema validation
+    const ok = await invokeApprovedGateway<{ summary: string }>({
+      config,
+      requestedDataClasses: ['FINANCIAL_DATA'],
+      structuredInput: { case_stage: 1 },
+      validateOutput: (parsed): { summary: string } => {
+        if (!parsed || typeof (parsed as any).summary !== 'string') throw new Error('bad');
+        return parsed as { summary: string };
+      },
+      transport: {
+        provider: 'approved-test-gw',
+        async invoke() {
+          return { raw_text: '{"summary":"Advisory routing prepared"}', tokens_used: 150, estimated_cost_usd: 0.004 };
+        },
+      },
+    });
+    expect(ok.status).toBe('OK');
+    if (ok.status === 'OK') {
+      expect(ok.data.summary).toBe('Advisory routing prepared');
+    }
   });
 });

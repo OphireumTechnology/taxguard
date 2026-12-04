@@ -239,12 +239,15 @@ export function CommandCenterView({ report, onRefresh, initialView = 'architectu
 export function AiCommandCenterPage() {
   const [state, setState] = useState<{ report?: CommandCenterReport; message?: string }>({});
   // Private page: asks search engines not to index it, even if the address ever becomes known.
+  // It reuses the page's single robots tag (index.html ships "index, follow"): appending a second
+  // tag would leave two contradictory instructions. The previous value is restored on leaving.
   useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
+    const existing = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const meta = existing ?? Object.assign(document.createElement('meta'), { name: 'robots' });
+    const previous = existing ? meta.content : null;
     meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    return () => meta.remove();
+    if (!existing) document.head.appendChild(meta);
+    return () => { if (previous === null) meta.remove(); else meta.content = previous; };
   }, []);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {

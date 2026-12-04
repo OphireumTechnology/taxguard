@@ -16,7 +16,9 @@ import {
 } from '../auth';
 import { db } from '../db';
 import { globalBookkeepingEngine } from '../taxguard/bookkeeping/bookkeeping.engine';
-import { globalAccountingSyncService } from '../taxguard/bookkeeping/accountingSync.service';
+import { randomUUID } from 'node:crypto';
+import { AccountingSyncError, selectAccountingSyncStore, type AccountingSyncScope, type SyncExecution } from '../taxguard/bookkeeping/accountingSyncStore';
+import { accountingProvider, AmbiguousProviderOutcomeError, isAccountingProviderName, providerIdempotencyKey } from '../taxguard/bookkeeping/accountingProviders';
 import { registerLedgerDispatch } from './ledgerDispatch.routes';
 import { selectLedger } from '../taxguard/bookkeeping/ledgerBackend';
 import { explicitTaxYear, hasClientYearAccess, reachableClientIds } from '../staffScopedGrants';
@@ -518,81 +520,170 @@ bookkeepingRouter.post('/book-to-tax', authenticateToken, blockRecruiterFromTaxR
 // ============================================================
 // 7. ACCOUNTING SYNC (QUICKBOOKS / XERO)
 // ============================================================
+// Read-only by default. Write-back runs through the durable, database-enforced pipeline (proposal 20261203000000):
+// client authorization -> staff preparation -> independent reviewer approval of the exact payload -> explicit
+// confirmation -> idempotent execution. Roles come from the verified session and are re-checked by the database;
+// identities, preparers and payload hashes are never taken from the request. No provider is commissioned: until an
+// approved adapter is registered, synchronization answers ACCOUNTING_PROVIDER_NOT_COMMISSIONED and reports no counts.
 
-bookkeepingRouter.get('/sync/state', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId } = resolveScope(req);
-  const provider = (req.query.provider as 'QUICKBOOKS' | 'XERO') || 'QUICKBOOKS';
-  const state = globalAccountingSyncService.getSyncState(provider, tenantId, clientId);
-  return res.json({ state });
-});
+const SYNC_STAFF_ROLES: readonly string[] = ['accountant', 'reviewer', 'senior_reviewer', 'admin', 'administrator', 'super_admin', 'super_administrator'];
+const SYNC_REVIEWER_ROLES: readonly string[] = ['reviewer', 'senior_reviewer', 'admin', 'administrator', 'super_admin', 'super_administrator'];
+const SYNC_CLIENT_ROLES: readonly string[] = ['client'];
+const SYNC_IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
+const SYNC_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SYNC_HASH = /^[a-f0-9]{64}$/;
 
-bookkeepingRouter.post('/sync/read-only', authenticateToken, blockRecruiterFromTaxRecords, async (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId } = resolveScope(req);
-  const provider = req.body.provider || 'QUICKBOOKS';
-  const idempotencyKey = req.body.idempotencyKey || `sync_${Date.now()}`;
+type SyncRequestContext = { scope: AccountingSyncScope; actor: string };
+function syncContext(req: AuthenticatedRequest, res: Response, roles: readonly string[]): SyncRequestContext | null {
+  res.setHeader('Cache-Control', 'no-store');
+  const user = req.user!;
+  if (!roles.includes(user.role)) {
+    db.logSecurityEvent({ eventType: 'ACCOUNTING_SYNC_ROLE_DENIED', ipAddress: req.ip || 'unknown', userId: user.id, resourceType: 'accounting_sync',
+      authorizationResult: 'denied', requestId: randomUUID(), details: `Role ${user.role} refused for ${req.method} ${req.path}.`, severity: 'warning' });
+    res.status(403).json({ code: 'ACCOUNTING_SYNC_ROLE_DENIED', error: 'ACCOUNTING_SYNC_ROLE_DENIED' });
+    return null;
+  }
+  const provider = (req.method === 'GET' ? req.query.provider : req.body?.provider) ?? 'QUICKBOOKS';
+  if (!isAccountingProviderName(provider)) { res.status(400).json({ code: 'ACCOUNTING_SYNC_INPUT_INVALID', error: 'ACCOUNTING_SYNC_INPUT_INVALID' }); return null; }
+  const { tenantId, clientId } = req.authorizedClientContext!;
+  return { scope: { tenantId, clientId, provider }, actor: user.id };
+}
+function syncStore(res: Response) {
+  const accountingStore = selectAccountingSyncStore();
+  if (!accountingStore) res.status(503).json({ code: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE', error: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE' });
+  return accountingStore;
+}
+function syncFail(res: Response, error: unknown) {
+  if (error instanceof AccountingSyncError) return res.status(error.status).json({ code: error.code, error: error.code });
+  return res.status(503).json({ code: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE', error: 'ACCOUNTING_SYNC_STORE_UNAVAILABLE' });
+}
+const syncInvalid = (res: Response) => res.status(400).json({ code: 'ACCOUNTING_SYNC_INPUT_INVALID', error: 'ACCOUNTING_SYNC_INPUT_INVALID' });
+const notCommissioned = (res: Response, provider: string) =>
+  res.status(503).json({ success: false, code: 'ACCOUNTING_PROVIDER_NOT_COMMISSIONED', error: 'ACCOUNTING_PROVIDER_NOT_COMMISSIONED', provider, readOnly: true });
+/** Response for a replayed or finished execution; never reports a write that was not confirmed by the provider. */
+function executionResponse(res: Response, execution: SyncExecution, synthetic: boolean) {
+  const body = { execution: { ...execution, entryIds: undefined }, synthetic };
+  switch (execution.status) {
+    case 'COMMITTED': return res.status(200).json({ success: true, ...body });
+    case 'FAILED': return res.status(422).json({ success: false, code: 'ACCOUNTING_PROVIDER_REJECTED', error: execution.errorCode || 'ACCOUNTING_PROVIDER_REJECTED', ...body });
+    case 'OUTCOME_UNKNOWN': return res.status(202).json({ success: false, code: 'RECONCILIATION_REQUIRED', error: 'RECONCILIATION_REQUIRED', ...body });
+    default: return res.status(409).json({ success: false, code: 'ACCOUNTING_WRITE_IN_PROGRESS', error: 'ACCOUNTING_WRITE_IN_PROGRESS', ...body });
+  }
+}
 
-  const result = await globalAccountingSyncService.executeReadOnlySync(provider, tenantId, clientId, idempotencyKey);
-  return res.json(result);
-});
-
-bookkeepingRouter.post('/sync/write-authorize/client', authenticateToken, (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId, user } = resolveScope(req);
-  const provider = req.body.provider || 'QUICKBOOKS';
-  const state = globalAccountingSyncService.authorizeWriteByClient(provider, tenantId, clientId, user.id);
-  return res.json({ message: 'Stage 1 client write authorization recorded.', state });
-});
-
-bookkeepingRouter.post('/sync/write-authorize/accountant', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId, user } = resolveScope(req);
-  const provider = req.body.provider || 'QUICKBOOKS';
+bookkeepingRouter.get('/sync/state', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, [...SYNC_CLIENT_ROLES, ...SYNC_STAFF_ROLES]); if (!ctx) return;
+  const accountingStore = syncStore(res); if (!accountingStore) return;
   try {
-    const state = globalAccountingSyncService.prepareWriteByAccountant(provider, tenantId, clientId, user.id);
-    return res.json({ message: 'Stage 2 accountant preparation verified.', state });
-  } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed Stage 2 accountant preparation.' });
+    const state = await accountingStore.readState(ctx.scope, ctx.actor);
+    const adapter = accountingProvider(ctx.scope.provider);
+    return res.json({ ...state, readOnly: true, providerCommissioned: adapter !== null, synthetic: adapter?.synthetic ?? false });
+  } catch (error) { return syncFail(res, error); }
+});
+
+bookkeepingRouter.post('/sync/read-only', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_STAFF_ROLES); if (!ctx) return;
+  const adapter = accountingProvider(ctx.scope.provider);
+  if (!adapter) return notCommissioned(res, ctx.scope.provider);
+  try {
+    const result = await adapter.readOnlySync({ tenantId: ctx.scope.tenantId, clientId: ctx.scope.clientId });
+    if (!Number.isSafeInteger(result?.accounts) || result.accounts < 0 || !Number.isSafeInteger(result?.transactions) || result.transactions < 0) throw new Error('INVALID_PROVIDER_RESULT');
+    return res.json({ success: true, provider: ctx.scope.provider, readOnly: true, syncedAccounts: result.accounts, syncedTransactions: result.transactions, synthetic: adapter.synthetic });
+  } catch {
+    return res.status(502).json({ success: false, code: 'ACCOUNTING_PROVIDER_UNAVAILABLE', error: 'ACCOUNTING_PROVIDER_UNAVAILABLE', provider: ctx.scope.provider, readOnly: true });
   }
 });
 
-bookkeepingRouter.post('/sync/write-authorize/reviewer', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId, user } = resolveScope(req);
-  const provider = req.body.provider || 'QUICKBOOKS';
-  const accountantUid = req.body.accountantUid;
+bookkeepingRouter.post('/sync/write-authorize/client', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_CLIENT_ROLES); if (!ctx) return;
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.clientAuthorize(ctx.scope, ctx.actor) }); } catch (error) { return syncFail(res, error); }
+});
 
-  if (!['reviewer', 'senior_reviewer', 'admin', 'super_admin'].includes(user.role)) {
-    return res.status(403).json({ error: 'Reviewer credentials required for Stage 3 write approval.' });
-  }
+bookkeepingRouter.post('/sync/write-authorize/accountant', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_STAFF_ROLES); if (!ctx) return;
+  const ids = req.body?.journalEntryIds;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 500 || !ids.every(id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(id))) return syncInvalid(res);
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.prepare(ctx.scope, ctx.actor, ids) }); } catch (error) { return syncFail(res, error); }
+});
 
+bookkeepingRouter.post('/sync/write-authorize/reviewer', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_REVIEWER_ROLES); if (!ctx) return;
+  // The preparer is read from the stored preparation; any caller-supplied accountantUid is ignored.
+  const { authorizationId, payloadHash, evidenceVersion } = req.body ?? {};
+  if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof payloadHash !== 'string' || !SYNC_HASH.test(payloadHash)
+    || !Number.isSafeInteger(evidenceVersion) || evidenceVersion < 1) return syncInvalid(res);
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.approve(ctx.scope, ctx.actor, { authorizationId, payloadHash, evidenceVersion }) }); } catch (error) { return syncFail(res, error); }
+});
+
+bookkeepingRouter.post('/sync/write-authorize/confirm', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_REVIEWER_ROLES); if (!ctx) return;
+  const { authorizationId, confirmationPhrase } = req.body ?? {};
+  if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof confirmationPhrase !== 'string' || confirmationPhrase.length > 64) return syncInvalid(res);
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.confirm(ctx.scope, ctx.actor, { authorizationId, confirmationPhrase }) }); } catch (error) { return syncFail(res, error); }
+});
+
+bookkeepingRouter.post('/sync/write-authorize/cancel', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, [...SYNC_CLIENT_ROLES, ...SYNC_STAFF_ROLES]); if (!ctx) return;
+  const { authorizationId, reason } = req.body ?? {};
+  if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof reason !== 'string' || reason.length > 500) return syncInvalid(res);
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  try { return res.json({ authorization: await accountingStore.cancel(ctx.scope, ctx.actor, { authorizationId, reason }) }); } catch (error) { return syncFail(res, error); }
+});
+
+bookkeepingRouter.post('/sync/write-commit', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_REVIEWER_ROLES); if (!ctx) return;
+  // Financial writes require a caller-generated Idempotency-Key header; the server never invents one.
+  const idempotencyKey = req.get('idempotency-key');
+  if (typeof idempotencyKey !== 'string' || !SYNC_IDEMPOTENCY_KEY.test(idempotencyKey)) return res.status(400).json({ code: 'IDEMPOTENCY_KEY_REQUIRED', error: 'IDEMPOTENCY_KEY_REQUIRED' });
+  const { authorizationId, payloadHash } = req.body ?? {};
+  if (typeof authorizationId !== 'string' || !SYNC_UUID.test(authorizationId) || typeof payloadHash !== 'string' || !SYNC_HASH.test(payloadHash)) return syncInvalid(res);
+  // Checked before the store is touched, so an uncommissioned provider never consumes a confirmed authorization.
+  const adapter = accountingProvider(ctx.scope.provider);
+  if (!adapter) return notCommissioned(res, ctx.scope.provider);
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  let execution: SyncExecution;
+  try { execution = await accountingStore.beginWrite(ctx.scope, ctx.actor, { authorizationId, payloadHash, idempotencyKey }); } catch (error) { return syncFail(res, error); }
+  if (execution.replayed) return executionResponse(res, execution, adapter.synthetic);
+  // The PENDING execution is durable before the provider is contacted.
+  const providerScope = { tenantId: ctx.scope.tenantId, clientId: ctx.scope.clientId };
+  let outcome: { outcome: 'COMMITTED'; providerReference: string; committedCount: number } | { outcome: 'FAILED'; errorCode: string } | { outcome: 'OUTCOME_UNKNOWN'; errorCode: string };
   try {
-    const state = globalAccountingSyncService.approveWriteByReviewer(provider, tenantId, clientId, user.id, accountantUid);
-    return res.json({ message: 'Stage 3 reviewer approval granted with maker-checker enforcement.', state });
-  } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed Stage 3 reviewer approval.' });
+    const result = await adapter.writeEntries(providerScope, { providerIdempotencyKey: providerIdempotencyKey(execution.executionId), entryIds: execution.entryIds ?? [] });
+    if (result?.outcome === 'COMMITTED' && typeof result.providerReference === 'string' && result.providerReference.length >= 1 && result.providerReference.length <= 256
+      && Number.isSafeInteger(result.committedCount) && result.committedCount >= 0) outcome = result;
+    else if (result?.outcome === 'REJECTED') outcome = { outcome: 'FAILED', errorCode: /^[A-Z_]{3,64}$/.test(String(result.code)) ? result.code : 'PROVIDER_REJECTED' };
+    else outcome = { outcome: 'OUTCOME_UNKNOWN', errorCode: 'PROVIDER_RESULT_UNRECOGNIZED' };
+  } catch (error) {
+    // Timeouts, resets and server errors after sending leave the outcome unknown: reconcile, never re-send.
+    outcome = { outcome: 'OUTCOME_UNKNOWN', errorCode: error instanceof AmbiguousProviderOutcomeError && /^[A-Z_]{3,64}$/.test(error.reason) ? error.reason : 'PROVIDER_OUTCOME_UNKNOWN' };
+  }
+  try {
+    const finished = await accountingStore.finishWrite(ctx.scope, ctx.actor, { executionId: execution.executionId, ...outcome });
+    return executionResponse(res, { ...finished, replayed: false }, adapter.synthetic);
+  } catch {
+    // The provider outcome could not be recorded; the PENDING lease expires into OUTCOME_UNKNOWN for reconciliation.
+    return executionResponse(res, { ...execution, status: 'OUTCOME_UNKNOWN', errorCode: 'OUTCOME_NOT_RECORDED', replayed: false }, adapter.synthetic);
   }
 });
 
-bookkeepingRouter.post('/sync/write-authorize/confirm', authenticateToken, blockRecruiterFromTaxRecords, (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId } = resolveScope(req);
-  const provider = req.body.provider || 'QUICKBOOKS';
-  const phrase = req.body.confirmationPhrase;
-
+bookkeepingRouter.post('/sync/write-reconcile', async (req: AuthenticatedRequest, res: Response) => {
+  const ctx = syncContext(req, res, SYNC_REVIEWER_ROLES); if (!ctx) return;
+  const { executionId } = req.body ?? {};
+  if (typeof executionId !== 'string' || !SYNC_UUID.test(executionId)) return syncInvalid(res);
+  const adapter = accountingProvider(ctx.scope.provider);
+  if (!adapter?.lookupWrite) return res.status(503).json({ code: 'ACCOUNTING_RECONCILIATION_UNAVAILABLE', error: 'ACCOUNTING_RECONCILIATION_UNAVAILABLE' });
+  const accountingStore = syncStore(res); if (!accountingStore) return;
+  let found;
+  try { found = await adapter.lookupWrite({ tenantId: ctx.scope.tenantId, clientId: ctx.scope.clientId }, providerIdempotencyKey(executionId)); }
+  catch { return res.status(502).json({ code: 'ACCOUNTING_PROVIDER_UNAVAILABLE', error: 'ACCOUNTING_PROVIDER_UNAVAILABLE' }); }
   try {
-    const state = globalAccountingSyncService.confirmWriteExplicitly(provider, tenantId, clientId, phrase);
-    return res.json({ message: 'Stage 4 explicit write confirmation verified.', state });
-  } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed Stage 4 explicit confirmation.' });
-  }
-});
-
-bookkeepingRouter.post('/sync/write-commit', authenticateToken, blockRecruiterFromTaxRecords, async (req: AuthenticatedRequest, res: Response) => {
-  const { tenantId, clientId, user } = resolveScope(req);
-  const provider = req.body.provider || 'QUICKBOOKS';
-  const idempotencyKey = req.body.idempotencyKey || `commit_${Date.now()}`;
-  const entryIds = req.body.journalEntryIds || [];
-
-  try {
-    const result = await globalAccountingSyncService.executeWriteBack(provider, tenantId, clientId, idempotencyKey, entryIds, user.id);
-    return res.json(result);
-  } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed to commit write to remote accounting provider.' });
-  }
+    const reconciled = found.found
+      ? await accountingStore.reconcile(ctx.scope, ctx.actor, { executionId, outcome: 'COMMITTED', providerReference: found.providerReference, committedCount: found.committedCount })
+      : await accountingStore.reconcile(ctx.scope, ctx.actor, { executionId, outcome: 'FAILED' });
+    return executionResponse(res, reconciled, adapter.synthetic);
+  } catch (error) { return syncFail(res, error); }
 });

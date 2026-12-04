@@ -20,14 +20,14 @@ import {
   runA09MissingDocument,
   runA10DuplicateDetection,
   runA11EvidenceChain,
-} from './batches/batch1FoundationCollection';
+} from './experimentalBatches/batch1FoundationCollection';
 import {
   runA12Bookkeeping,
   runA13Reconciliation,
   runA14JournalEntry,
   runA15FinancialStatement,
   runA16BookToTax,
-} from './batches/batch2Accounting';
+} from './experimentalBatches/batch2Accounting';
 import {
   runA17TaxResearch,
   runA18FederalTax,
@@ -44,7 +44,7 @@ import {
   runA29ReturnPreparation,
   runA30FormMapping,
   runA31ReturnDiagnostics,
-} from './batches/batch3TaxPreparation';
+} from './experimentalBatches/batch3TaxPreparation';
 import {
   runA32Exception,
   runA33RiskMateriality,
@@ -57,7 +57,7 @@ import {
   runA40RejectionResolution,
   runA41TaxNotice,
   runA42Amendment,
-} from './batches/batch4ReviewRelease';
+} from './experimentalBatches/batch4ReviewRelease';
 import {
   runA43ClientCommunication,
   runA44Appointment,
@@ -67,7 +67,7 @@ import {
   runA48PaymentReconciliation,
   runA49Archive,
   runA50Renewal,
-} from './batches/batch5PracticeOperations';
+} from './experimentalBatches/batch5PracticeOperations';
 import {
   runA51AuditTrail,
   runA52Compliance,
@@ -79,7 +79,7 @@ import {
   runA58SystemHealth,
   runA59ProviderIntegration,
   runA60PracticeIntelligence,
-} from './batches/batch6AdminGovernance';
+} from './experimentalBatches/batch6AdminGovernance';
 
 export const SPECIALIZED_AGENT_HANDLERS: Readonly<Record<AgentId, SpecializedAgentHandler>> = Object.freeze({
   A00: runA00SupervisorOrchestrator,

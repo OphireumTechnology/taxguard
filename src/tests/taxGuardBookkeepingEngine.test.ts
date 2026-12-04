@@ -548,55 +548,14 @@ describe('TaxGuard Bookkeeping & General Ledger Engine', () => {
   });
 
   describe('8. Controlled QuickBooks & Xero Synchronization', () => {
-    it('defaults to Read-Only mode and preserves verified evidence', async () => {
-      const qbState = syncService.getSyncState('QUICKBOOKS', tenantId, clientId);
-      expect(qbState.isReadOnly).toBe(true);
-
-      const xeroState = syncService.getSyncState('XERO', tenantId, clientId);
-      expect(xeroState.isReadOnly).toBe(true);
-    });
-
-    it('enforces all 5 security stages before allowing write-back to remote accounting ledgers', async () => {
-      const idempotencyKey = 'sync_write_idemp_001';
-
-      // Attempting write-back without client authorization fails at Stage 1
-      expect(() => {
-        syncService.prepareWriteByAccountant('QUICKBOOKS', tenantId, clientId, 'accountant_alice');
-      }).toThrow('STAGE_1_REQUIRED');
-
-      // Stage 1: Client authorizes
-      syncService.authorizeWriteByClient('QUICKBOOKS', tenantId, clientId, 'client_owner');
-
-      // Stage 2: Accountant prepares
-      syncService.prepareWriteByAccountant('QUICKBOOKS', tenantId, clientId, 'accountant_alice');
-
-      // Stage 3: Reviewer approves with maker-checker (accountant cannot self-approve)
-      expect(() => {
-        syncService.approveWriteByReviewer('QUICKBOOKS', tenantId, clientId, 'accountant_alice', 'accountant_alice');
-      }).toThrow('MAKER_CHECKER_VIOLATION');
-
-      syncService.approveWriteByReviewer('QUICKBOOKS', tenantId, clientId, 'reviewer_charlie', 'accountant_alice');
-
-      // Stage 4: Explicit confirmation phrase required
-      expect(() => {
-        syncService.confirmWriteExplicitly('QUICKBOOKS', tenantId, clientId, 'YES_WRITE');
-      }).toThrow('INVALID_CONFIRMATION_PHRASE');
-
-      syncService.confirmWriteExplicitly('QUICKBOOKS', tenantId, clientId, 'CONFIRM_WRITE_TO_LEDGER');
-
-      // Stage 5: Commit write-back succeeds
-      const commitRes = await syncService.executeWriteBack(
-        'QUICKBOOKS',
-        tenantId,
-        clientId,
-        idempotencyKey,
-        ['je_001', 'je_002'],
-        'accountant_alice'
-      );
-
-      expect(commitRes.success).toBe(true);
-      expect(commitRes.committedEntriesCount).toBe(2);
-      expect(commitRes.auditStatus).toBe('AUDIT_RECORDED');
+    it('no longer carries a process-local write pipeline or invented read-only sync results', () => {
+      // DEF-014..DEF-018: the five-stage write pipeline is durable and database-enforced (accountingSyncStore.ts,
+      // covered by accountingSyncAuthorization.test.ts and accountingSyncHttp.test.ts). The former in-memory
+      // pipeline replayed results across tenants, trusted a caller-supplied preparer and reported a write that no
+      // provider performed; it must not return.
+      for (const method of ['getSyncState', 'executeReadOnlySync', 'authorizeWriteByClient', 'prepareWriteByAccountant',
+        'approveWriteByReviewer', 'confirmWriteExplicitly', 'executeWriteBack'])
+        expect((syncService as unknown as Record<string, unknown>)[method], method).toBeUndefined();
     });
 
     it('detects synchronization conflicts between TaxGuard and external provider', () => {

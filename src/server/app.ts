@@ -1,341 +1,317 @@
-import express, { Application, Request, Response } from 'express';
-import { TaxGuardDatabase } from './db/database';
-import { ReviewItemDetails, ClientCaseRequestRecord } from './taxguard/accountantDocumentReview.service';
+/**
+ * TaxGuard AI — Express Application Factory
+ *
+ * Mounts security headers, durable session resolution, authentication,
+ * durable public consultation intake, AI Governance Control Plane,
+ * AI Workforce (A00–A60), admin audit log queries, and fail-closed
+ * fallback for uncommissioned backend modules.
+ */
 
-export function createTaxGuardApp(db: TaxGuardDatabase): Application {
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import type { TaxGuardDatabase } from './db/database';
+import { applySecurityHeaders } from './middleware/securityHeaders';
+import {
+  createAuthMiddleware,
+  GOVERNANCE_ADMIN_ROLES,
+  GOVERNANCE_READ_ROLES,
+  requireAal2,
+  requireRoles,
+} from './middleware/auth';
+import { createAuthRouter } from './routes/localExperimentalAuth.routes';
+import { createClientRegistrationRouter } from './routes/clientRegistration.routes';
+import { createStaffAccessRouter } from './routes/staffAccess.routes';
+import { createPublicConsultationsRouter } from './routes/publicConsultations.routes';
+import { createAiGovernanceRouter } from './routes/aiGovernance.routes';
+import { createAiWorkforceRouter } from './routes/aiWorkforce.routes';
+import { createCasesWorkflowRouter } from './routes/casesWorkflow.routes';
+import { createOnboardingAndCollectionRouter } from './routes/onboardingAndCollection.routes';
+import { createVaultAndLedgerRouter } from './routes/vaultAndLedger.routes';
+import { createPracticeOperationsRouter } from './routes/practiceOperations.routes';
+import { createFrontendBridgeRouter } from './routes/frontendBridge.routes';
+
+const CAREERS_CATALOG = [
+  {
+    id: 'job_senior_tax_cpa',
+    title: 'Senior Tax Manager (CPA)',
+    department: 'Tax Advisory & Preparation',
+    location: 'Remote / Houston, TX',
+    type: 'Full-Time',
+    status: 'open',
+    summary:
+      'Lead complex individual, partnership (1065), and S-Corp (1120-S) tax engagements and independent quality reviews.',
+    description:
+      'Oversee federal and multi-state tax return preparation, review complex tax positions, and mentor tax associates.',
+    requirements: [
+      'Active CPA license',
+      '5+ years public accounting tax experience',
+      'Multi-state compliance proficiency',
+    ],
+    postedDate: '2026-01-15',
+  },
+  {
+    id: 'job_tax_accountant',
+    title: 'Tax & Bookkeeping Associate',
+    department: 'Client Accounting Services',
+    location: 'Remote',
+    type: 'Full-Time',
+    status: 'open',
+    summary:
+      'Manage monthly close cycles, bank reconciliations, book-to-tax adjustments, and source document validation.',
+    description:
+      'Support small-business and high-net-worth clients with general ledger maintenance and Stage 02/03 document reconciliation.',
+    requirements: [
+      'Bachelor degree in Accounting or Finance',
+      '2+ years bookkeeping/tax experience',
+      'Strong attention to audit trails',
+    ],
+    postedDate: '2026-02-01',
+  },
+];
+
+async function checkDatabaseWithTimeout(db: TaxGuardDatabase, timeoutMs = 4000): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const queryPromise = db.query('SELECT 1 AS ok').then(() => true);
+    const timeoutPromise = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    return await Promise.race([queryPromise, timeoutPromise]);
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export function createTaxGuardApp(db: TaxGuardDatabase): Express {
   const app = express();
-  app.use(express.json({ limit: '15mb' }));
 
-  const nowIso = () => new Date().toISOString();
+  app.disable('x-powered-by');
+  app.use(applySecurityHeaders);
 
-  // In-memory review queue state for StageThreeAccountantReviewWorkspace
-  const reviewItems = new Map<string, ReviewItemDetails>();
-  const stageRequests = new Map<string, ClientCaseRequestRecord>();
+  // Resolve durable session from Bearer token if present
+  app.use(createAuthMiddleware(db));
 
-  // Health endpoints
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({
-      ok: true,
-      status: 'healthy',
-      service: 'DESTRIA TAX SERVICES LLC — TaxGuard AI',
-      dbDriver: db.driver,
-      durable: db.durable,
-      timestamp: nowIso(),
-    });
-  });
+  // Public consultations route uses its own strict 8 KB JSON limit
+  app.use('/api', createPublicConsultationsRouter(db));
 
-  app.get('/api/admin/system-health', (_req: Request, res: Response) => {
-    res.json({
-      ok: true,
-      status: 'operational',
-      database: { driver: db.driver, durable: db.durable },
-      timestamp: nowIso(),
-    });
+  // Standard JSON body parser for remaining API routes
+  app.use('/api', express.json({ limit: '1mb' }));
+
+  // Liveness probe — strictly minimal, no secrets, no-store (reconciled with PR #93)
+  app.get('/api/health/live', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'alive' });
   });
 
-  // Super Admin & Practice Manager & Reviewer Workspaces
-  app.get('/api/super-admin/session', (_req, res) => {
-    res.json({ authenticated: false, session: null });
-  });
-  app.get('/api/super-admin/dashboard-view', (_req, res) => {
-    res.json({ metrics: {}, clients: [], alerts: [] });
-  });
-
-  app.get('/api/workspace/practice-manager', (req, res) => {
-    const taxYear = Number(req.query.taxYear) || 2025;
-    res.json({
-      taxYear,
-      summary: { activeEngagements: 0, atRiskDeadlines: 0, unassignedTasks: 0 },
-      clients: [],
-      team: [],
-      escalations: [],
-    });
-  });
-
-  app.get('/api/workspace/reviewer/queue', (_req, res) => {
-    res.json({ queue: [], total: 0 });
-  });
-
-  app.get('/api/workspace/reviewer/cases/:id', (req, res) => {
-    res.json({ id: req.params.id, status: 'PENDING_REVIEW', documents: [], workpapers: [] });
-  });
-
-  app.post('/api/workspace/reviewer/decide', (req, res) => {
-    res.json({ ok: true, decision: req.body, decidedAt: nowIso() });
-  });
-
-  // Tax Forms Catalog
-  app.get('/api/tax-forms', (_req, res) => {
-    res.json({ forms: [], total: 0, taxYears: [2025, 2024, 2023] });
-  });
-
-  // Workflow & Stage One Onboarding
-  app.get('/api/workflow/authority', (req, res) => {
-    const taxYear = Number(req.query.taxYear) || 2025;
-    res.json({
-      clientId: String(req.query.clientId || ''),
-      taxYear,
-      activeStage: 1,
-      environment: 'live',
-      stages: [],
-    });
-  });
-
-  app.post('/api/workflow/stage-one/complete', (_req, res) => {
-    res.json({ ok: true, completedAt: nowIso() });
-  });
-
-  app.get('/api/onboarding/stage-one', (_req, res) => {
-    res.json({ status: 'IN_PROGRESS', steps: [], completed: false });
-  });
-
-  app.put('/api/onboarding/stage-one', (req, res) => {
-    res.json({ ok: true, ...req.body, updatedAt: nowIso() });
-  });
-
-  app.post('/api/onboarding/stage-one/submit', (_req, res) => {
-    res.json({ ok: true, status: 'SUBMITTED', submittedAt: nowIso() });
-  });
-
-  app.get('/api/onboarding/stage-one/queue', (_req, res) => {
-    res.json({ items: [] });
-  });
-
-  app.get('/api/onboarding/stage-one/:clientId', (req, res) => {
-    res.json({ clientId: req.params.clientId, status: 'IN_PROGRESS', steps: [] });
-  });
-
-  app.post('/api/onboarding/stage-one/:clientId/decide', (req, res) => {
-    res.json({ clientId: req.params.clientId, ok: true, ...req.body });
-  });
-
-  // Client Dashboard & Questionnaire & Collection
-  app.get('/api/client/dashboard', (req, res) => {
-    const clientId = String(req.query.clientId || '');
-    const taxYear = Number(req.query.taxYear) || 2025;
-    const key = `${clientId}_${taxYear}`;
-    const questionnaire = db.collections.questionnaires.get(key) || null;
-    res.json({
-      clientId,
-      taxYear,
-      tenantId: 'default-tenant',
-      documents: [],
-      engagements: [],
-      messages: [],
-      appointments: [],
-      invoices: [],
-      questionnaire,
-      requirements: [],
-      requests: [],
-      workflow: { clientId, taxYear, activeStage: 2, environment: 'live' },
-    });
-  });
-
-  app.post('/api/client/questionnaire', (req, res) => {
-    const clientId = String(req.body?.clientId || '');
-    const taxYear = Number(req.body?.taxYear) || 2025;
-    const key = `${clientId}_${taxYear}`;
-    const prev = db.collections.questionnaires.get(key) as { version?: number } | undefined;
-    const record = {
-      clientId,
-      taxYear,
-      tenantId: String(req.body?.tenantId || 'default-tenant'),
-      version: (prev?.version ?? 0) + 1,
-      answers: req.body?.answers ?? req.body,
-      updatedAt: nowIso(),
-    };
-    db.collections.questionnaires.set(key, record);
-    res.json({ ok: true, questionnaire: record });
-  });
-
-  app.post('/api/client/collection/waivers', (req, res) => {
-    res.json({ ok: true, waiver: req.body, recordedAt: nowIso() });
-  });
-
-  app.post('/api/client/collection-requests', (req, res) => {
-    res.json({ ok: true, request: req.body, createdAt: nowIso() });
-  });
-
-  app.post('/api/client/collection-requests/respond', (req, res) => {
-    res.json({ ok: true, respondedAt: nowIso(), ...req.body });
-  });
-
-  app.post('/api/client/collection-requests/:requestId/resolve', (req, res) => {
-    res.json({ ok: true, requestId: req.params.requestId, resolvedAt: nowIso() });
-  });
-
-  app.post('/api/client/profile', (req, res) => {
-    res.json({ ok: true, profile: req.body, updatedAt: nowIso() });
-  });
-
-  app.post('/api/client/profile/amendment', (req, res) => {
-    res.json({ ok: true, amendment: req.body, submittedAt: nowIso() });
-  });
-
-  // Portal Contracts
-  app.get('/api/portal/contracts/consultations', (_req, res) => {
-    res.json({ items: [] });
-  });
-  app.get('/api/portal/contracts/signature-packages', (_req, res) => {
-    res.json({ items: [] });
-  });
-  app.get('/api/portal/contracts/engagements', (_req, res) => {
-    res.json({ items: [] });
-  });
-  app.get('/api/portal/contracts/case-stages', (req, res) => {
-    res.json({
-      clientId: String(req.query.clientId || ''),
-      taxYear: Number(req.query.taxYear) || 2025,
-      activeStage: 2,
-      stages: [],
-    });
-  });
-
-  // Stage Two / Three Accountant Document Review
-  app.get('/api/stage-two-three/accountant/review-queue', (req, res) => {
-    const taxYear = Number(req.query.taxYear) || 2025;
-    const items = Array.from(reviewItems.values()).filter((i) => i.taxYear === taxYear);
-    res.json({ items });
-  });
-
-  app.post('/api/stage-two-three/accountant/review-action', (req, res) => {
-    const { documentId, action, fieldId, correctedValue, justification, newCategory } = req.body || {};
-    const existing = reviewItems.get(documentId);
-    if (!existing) {
-      res.status(404).json({ error: 'Review item not found.' });
+  // Readiness probe — timeout-bounded DB check, no secrets or error details leaked
+  app.get('/api/health/ready', async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ready = await checkDatabaseWithTimeout(db, 4000);
+    if (ready) {
+      res.status(200).json({ status: 'ready' });
       return;
     }
-    const updated: ReviewItemDetails = {
-      ...existing,
-      version: existing.version + 1,
-      proposedCategory: action === 'RECLASSIFY' && newCategory ? newCategory : existing.proposedCategory,
-      status:
-        action === 'CLAIM'
-          ? 'IN_REVIEW'
-          : action === 'REJECT_DOCUMENT' || action === 'REJECT'
-          ? 'REJECTED'
-          : action === 'ACCEPT'
-          ? 'VERIFIED'
-          : existing.status,
-      extractedFields: existing.extractedFields.map((f) =>
-        fieldId && f.fieldId === fieldId && action === 'CORRECT'
-          ? { ...f, correctedValue, verifiedValue: correctedValue, correctionReason: justification }
-          : f
-      ),
-    };
-    reviewItems.set(documentId, updated);
-    res.json({ ok: true, item: updated, updatedVersion: updated.version });
+    res.status(503).json({ status: 'not_ready' });
   });
 
-  app.post('/api/stage-two-three/accountant/verify-evidence', (_req, res) => {
-    res.json({ ok: true, evidenceRecords: [] });
+  // Privileged diagnostics probe — requires active admin + AAL2 MFA, zero secret leakage
+  app.get(
+    '/api/health/diagnostics',
+    requireRoles(db, GOVERNANCE_ADMIN_ROLES, 'HEALTH_DIAGNOSTICS_ROLE_DENIED'),
+    requireAal2(db),
+    async (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const dbOk = await checkDatabaseWithTimeout(db, 4000);
+      res.status(dbOk ? 200 : 503).json({
+        status: dbOk ? 'healthy' : 'degraded',
+        nodeVersion: process.version,
+        runtimeMode: process.env.NODE_ENV || 'development',
+        database: {
+          driver: db.driver,
+          durable: db.durable,
+          connected: dbOk,
+          hostedPostgresConfigured: Boolean(process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL),
+        },
+        providers: {
+          supabaseAuth: Boolean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) ? 'configured' : 'unconfigured',
+          emailDispatch: Boolean(process.env.RESEND_API_KEY || process.env.SMTP_HOST) ? 'configured' : 'unconfigured',
+          privateAiInference: Boolean(process.env.LOCAL_INFERENCE_ENDPOINT) ? 'configured' : 'unconfigured',
+          irsMefEfile: 'disabled',
+          livePayments: 'disabled',
+          externalAccountingSync: 'disabled',
+        },
+        timestamp: new Date().toISOString(),
+      });
+    }
+  );
+
+  // Health probe verifying live PostgreSQL connectivity
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ok = await checkDatabaseWithTimeout(db, 4000);
+    if (ok) {
+      res.json({
+        status: 'ok',
+        healthStatus: 'healthy',
+        service: 'destria-taxguard',
+        database: {
+          driver: db.driver,
+          durable: db.durable,
+          connected: true,
+        },
+        serverTimestamp: new Date().toISOString(),
+        timestamp: new Date().toISOString(),
+      });
+    } else {
+      res.status(503).json({
+        status: 'degraded',
+        healthStatus: 'unhealthy',
+        service: 'destria-taxguard',
+        database: {
+          driver: db.driver,
+          durable: db.durable,
+          connected: false,
+        },
+        timestamp: new Date().toISOString(),
+      });
+    }
   });
 
-  app.get('/api/stage-two-three/requests/:taxYear', (req, res) => {
-    const yr = Number(req.params.taxYear) || 2025;
-    const requests = Array.from(stageRequests.values()).filter((r) => r.taxYear === yr);
-    res.json({ requests });
+  // Durable auth, client registration/provisioning, staff access, AI governance, AI workforce, and all 20 operational domain routers
+  app.use('/api/auth', createAuthRouter(db));
+  app.use('/api', createClientRegistrationRouter(db));
+  app.use('/api', createStaffAccessRouter(db));
+  app.use('/api/ai-governance', createAiGovernanceRouter(db));
+  app.use('/api/ai-workforce', createAiWorkforceRouter(db));
+  app.use('/api', createFrontendBridgeRouter(db));
+  app.use('/api', createCasesWorkflowRouter(db));
+  app.use('/api', createOnboardingAndCollectionRouter(db));
+  app.use('/api', createVaultAndLedgerRouter(db));
+  app.use('/api', createPracticeOperationsRouter(db));
+
+  // Authenticated tenant audit trail read
+  app.get(
+    '/api/admin/audit-logs',
+    requireRoles(db, GOVERNANCE_READ_ROLES, 'AUDIT_LOG_ROLE_DENIED'),
+    async (req: Request, res: Response) => {
+      const actor = req.auth!;
+      const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
+      try {
+        const result = await db.query(
+          `SELECT audit_id, tenant_id, actor_uid, actor_role, action, resource_type, resource_id, outcome, details, created_at
+           FROM taxguard_audit_events
+           WHERE tenant_id = $1
+           ORDER BY created_at DESC
+           LIMIT $2`,
+          [actor.tenantId, limit]
+        );
+        res.json({ items: result.rows });
+      } catch {
+        res.status(503).json({
+          code: 'DURABLE_STORE_UNAVAILABLE',
+          error: 'Unable to read audit logs.',
+        });
+      }
+    }
+  );
+
+  // Authenticated provider readiness diagnostics
+  app.get(
+    '/api/admin/provider-readiness',
+    requireRoles(db, GOVERNANCE_READ_ROLES, 'PROVIDER_READINESS_ROLE_DENIED'),
+    (_req: Request, res: Response) => {
+      res.json({
+        providers: [
+          {
+            provider: 'PostgreSQL Durable Store',
+            status: db.durable ? 'active' : 'test_isolated',
+            description: `Active ${db.driver} database engine backing sessions, audit trails, consultations, and AI governance.`,
+            lastChecked: new Date().toISOString(),
+          },
+          {
+            provider: 'Supabase Identity & Vault',
+            status: process.env.VITE_SUPABASE_URL ? 'configured' : 'unconfigured',
+            description: 'External authentication and private document vault integration.',
+            lastChecked: new Date().toISOString(),
+          },
+          {
+            provider: 'Private AI Inference Engine',
+            status: process.env.LOCAL_INFERENCE_ENDPOINT ? 'configured' : 'unconfigured',
+            description: 'Dedicated private model runtime; no external LLM fallback.',
+            lastChecked: new Date().toISOString(),
+          },
+          {
+            provider: 'IRS MeF / State E-File Transmission',
+            status: 'disabled',
+            description: 'Permanently blocked pending separate owner commissioning and IRS EFIN authorization.',
+            lastChecked: new Date().toISOString(),
+          },
+        ],
+      });
+    }
+  );
+
+  // Public careers catalog
+  app.get('/api/careers/jobs', (_req: Request, res: Response) => {
+    res.json({ jobs: CAREERS_CATALOG });
   });
 
-  // Staff Access & Security
-  app.get('/api/staff-access/directory', (_req, res) => {
-    res.json({ members: Array.from(db.collections.staffMembers.values()), invitations: Array.from(db.collections.invitations.values()) });
-  });
-  app.get('/api/staff-access/onboarding-status', (_req, res) => {
-    res.json({ status: 'ACTIVE', mfaConfigured: true });
-  });
-  app.get('/api/staff-access/recovery', (_req, res) => {
-    res.json({ requests: Array.from(db.collections.recoveryRequests.values()) });
-  });
-  app.get('/api/staff-access/sessions', (_req, res) => {
-    res.json({ sessions: [] });
-  });
-  app.get('/api/staff-access/security-events', (_req, res) => {
-    res.json({ events: [] });
-  });
-  app.post('/api/staff-access/invitations/accept', (req, res) => {
-    res.json({ ok: true, acceptedAt: nowIso(), ...req.body });
-  });
-  app.get('/api/staff-access/invitations/lookup', (req, res) => {
-    res.json({ valid: true, token: req.query.token || '' });
-  });
-
-  // Admin Jobs & AI Governance
-  app.get('/api/admin/jobs', (_req, res) => {
-    const jobs = Array.from(db.collections.jobs.values());
-    res.json({ total: jobs.length, jobs });
-  });
-  app.get('/api/admin/ai-control-center', (_req, res) => {
-    res.json({ agents: [], killSwitches: [], auditTrail: [] });
-  });
-  app.get('/api/admin/ai-kill-switches', (_req, res) => {
-    res.json({ killSwitches: [] });
-  });
-  app.get('/api/admin/ai-command-center/master-plan', (_req, res) => {
-    res.json({ stages: [], readiness: 100 });
-  });
-
-  // Practice, Cases, Vault, Billing, Communications, Scheduling, Bookkeeping, Book-to-Tax, Tax-Engine, Workforce
-  app.get('/api/practice/summary', (_req, res) => {
-    res.json({ totalClients: 0, activeCases: 0, pendingTasks: 0, overdueTasks: 0, clients: [] });
-  });
-  app.get('/api/practice/clients', (_req, res) => {
-    res.json({ clients: [], items: [] });
-  });
-  app.get('/api/practice/tasks', (_req, res) => {
-    res.json({ tasks: [], items: [] });
-  });
-  app.get('/api/practice/workload', (_req, res) => {
-    res.json({ staff: [], workloads: [] });
-  });
-  app.get('/api/practice/escalations', (_req, res) => {
-    res.json({ escalations: [] });
-  });
-  app.get('/api/practice/notifications', (_req, res) => {
-    res.json({ notifications: [], unreadCount: 0 });
-  });
-  app.get('/api/practice/search', (_req, res) => {
-    res.json({ results: [], clients: [], cases: [], documents: [], tasks: [] });
-  });
-
-  app.get('/api/cases', (_req, res) => {
-    res.json({ cases: Array.from(db.collections.cases.values()) });
-  });
-  app.get('/api/vault/clients/:clientId/documents', (_req, res) => {
-    res.json({ documents: [], items: [] });
-  });
-  app.get('/api/document-requests', (_req, res) => {
-    res.json({ requests: [] });
-  });
-  app.get('/api/scheduling/appointments', (_req, res) => {
-    res.json({ appointments: [] });
-  });
-  app.get('/api/communications/threads', (_req, res) => {
-    res.json({ threads: [] });
-  });
-  app.get('/api/billing/clients/:clientId/invoices', (_req, res) => {
-    res.json({ invoices: [], balanceDue: 0 });
-  });
-  app.get('/api/bookkeeping/*', (_req, res) => {
-    res.json({ items: [], accounts: [], transactions: [] });
-  });
-  app.get('/api/book-to-tax/*', (_req, res) => {
-    res.json({ items: [], adjustments: [] });
-  });
-  app.get('/api/tax-engine/*', (_req, res) => {
-    res.json({ items: [], mappings: [], conclusions: [] });
-  });
-  app.get('/api/workforce/*', (_req, res) => {
-    res.json({ advisories: [], jobs: [] });
-  });
-
-  // Fallback for all remaining /api/* endpoints so JSON clients never get HTML 404
-  app.all('/api/*', (req: Request, res: Response) => {
-    if (req.method === 'GET') {
-      res.json({ ok: true, items: [] });
+  app.get('/api/careers/jobs/:id', (req: Request, res: Response) => {
+    const job = CAREERS_CATALOG.find((j) => j.id === req.params.id);
+    if (!job) {
+      res.status(404).json({ code: 'JOB_NOT_FOUND', error: 'Job opening not found.' });
       return;
     }
-    res.json({ ok: true, timestamp: nowIso() });
+    res.json({ job });
+  });
+
+  // Public reference tax-forms catalog (non-authoritative disclaimer preserved)
+  app.get('/api/tax-forms', (_req: Request, res: Response) => {
+    res.json({
+      disclaimer: 'Reference catalog. Listing a form does not mean TaxGuard can prepare or file it.',
+      catalogTaxYears: [2025, 2024, 2023],
+      groups: [
+        { id: 'individual-1040', label: 'Individual (Form 1040)' },
+        { id: 'partnerships-1065', label: 'Partnerships (Form 1065)' },
+        { id: 'c-corporations-1120', label: 'C Corporations (Form 1120)' },
+        { id: 's-corporations-1120s', label: 'S Corporations (Form 1120-S)' },
+        { id: 'state-local', label: 'State & Local Coverage' },
+        { id: 'search-reference', label: 'Readiness & Pipeline Reference' },
+      ],
+      coreCategories: [],
+      stateCategories: [],
+      federalForms: [],
+      states: [],
+      preparationPipeline: [],
+    });
+  });
+
+  // Fail-closed 503 for any uncommissioned / unimplemented API route
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(503).json({
+      code: 'DURABLE_STORE_UNAVAILABLE',
+      error: 'This backend endpoint requires hosted commissioning and is fail-closed in this environment.',
+    });
+  });
+
+  // Controlled JSON / payload-size error handler
+  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+    if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+      res.status(413).json({
+        code: 'PAYLOAD_TOO_LARGE',
+        error: 'Request payload exceeds the maximum permitted size.',
+      });
+      return;
+    }
+    if (err && err.type === 'entity.parse.failed') {
+      res.status(400).json({
+        code: 'INVALID_JSON',
+        error: 'Malformed JSON request body.',
+      });
+      return;
+    }
+    next(err);
   });
 
   return app;

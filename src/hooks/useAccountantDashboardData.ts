@@ -1,69 +1,34 @@
 import { useEffect, useState } from 'react';
-import { getStoredToken } from '../services/api';
+import { api, getStoredToken } from '../services/api';
 import type { User } from '../types';
 import { safeCases, type AccountantCase } from '../components/workspace/accountantDashboardModel';
 
-const ACCOUNTANT_ROLES = new Set([
-  'accountant',
-  'senior_accountant',
-  'tax_accountant',
-  'admin',
-  'administrator',
-  'founder',
-  'super_admin',
-  'super_administrator',
-]);
-
-export function accountantAccess(user: User | null, authState: string, token: string | null): boolean {
-  return Boolean(
-    authState === 'AUTHENTICATED' &&
-      user &&
-      user.status === 'active' &&
-      user.tenantId &&
-      token &&
-      ACCOUNTANT_ROLES.has(String(user.role || '').toLowerCase()),
-  );
+export function accountantAccess(user: { role: string; status: string; tenantId?: string } | null, auth: string) {
+  return auth === 'AUTHENTICATED' && user?.status === 'active' && user.role === 'accountant' && Boolean(user.tenantId);
 }
 
-export function useAccountantDashboardData(user: User | null, authState: string, refresh: number) {
-  const token = getStoredToken();
-  const allowed = accountantAccess(user, authState, token);
-  const session = `${user?.id || 'anon'}:${user?.tenantId || ''}:${token || ''}`;
-  const [rows, setRows] = useState<AccountantCase[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [unavailableFields, setUnavailableFields] = useState<string[]>([]);
+export function useAccountantDashboardData(user: User | null, auth: string, refresh: number) {
+  const allowed = accountantAccess(user, auth);
+  const session = [user?.id, user?.tenantId, user?.role, user?.status, auth, getStoredToken(), JSON.stringify(user?.authorizedClientIds)].join(':');
+  const key = JSON.stringify([session, refresh]);
+  const [state, setState] = useState<{ key: string; rows: AccountantCase[]; loading: boolean; error: string; unavailableFields?: string[] }>({ key: '', rows: [], loading: true, error: '' });
 
   useEffect(() => {
-    if (!allowed || !user?.tenantId) {
-      setRows([]);
-      setLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    fetch('/api/workspace/accountant', {
-      signal: controller.signal,
-      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Accountant dashboard data unavailable');
-        const body = await res.json();
-        setRows(safeCases(Array.isArray(body?.cases) ? body.cases : [], user.tenantId!));
-        setUnavailableFields(Array.isArray(body?.unavailableFields) ? body.unavailableFields : []);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : 'Unable to load cases');
-          setRows([]);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [allowed, user?.tenantId, token, refresh]);
+    if (!allowed) { setState({ key: '', rows: [], loading: true, error: '' }); return; }
+    const abort = new AbortController();
+    setState({ key, rows: [], loading: true, error: '' });
+    api.accountant.getDashboard(abort.signal).then(data => {
+      if (abort.signal.aborted) return;
+      const scoped = safeCases(data.cases, user!.tenantId!);
+      // Block 103: the durable rows carry the recorded stage; nothing is read from the in-memory case authority.
+      // The durable production read model reports which fields it does not record.
+      if (!abort.signal.aborted) setState({ key, rows: scoped, loading: false, error: '', unavailableFields: Array.isArray(data.unavailableFields) ? data.unavailableFields : [] });
+    }).catch(() => {
+      if (!abort.signal.aborted) setState({ key, rows: [], loading: false, error: 'Authorized cases could not be loaded. Retry to restore your work queue.' });
+    });
+    return () => abort.abort();
+  }, [key, allowed]);
 
-  return { allowed, session, rows, loading, error, unavailableFields };
+  const visible = allowed && state.key === key ? state : { key, rows: [], loading: true, error: '' };
+  return { allowed, session, rows: visible.rows, loading: visible.loading, error: visible.error, unavailableFields: visible.unavailableFields ?? [] };
 }

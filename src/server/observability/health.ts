@@ -22,20 +22,32 @@ export interface HealthProbes {
   securityEvents(): { mode: string; recorded?: number; suppressed?: number; failed?: number; dropped?: number; pending?: number };
   environment(): { nodeEnv: string; deployment: string; durableStore: boolean };
 }
-const ADMIN_ROLES = ['admin', 'administrator', 'super_admin', 'super_administrator'];
 const PROBE_TIMEOUT_MS = 3000;
-const timed = <T>(p: Promise<T>, fallback: T) => Promise.race([p.catch(() => fallback), new Promise<T>(r => setTimeout(() => r(fallback), PROBE_TIMEOUT_MS).unref?.())]);
+async function timed<T>(probe: () => Promise<T>, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const deadline = new Promise<T>(resolve => {
+      timer = setTimeout(() => resolve(fallback), PROBE_TIMEOUT_MS);
+      timer.unref();
+    });
+    return await Promise.race([Promise.resolve().then(probe), deadline]);
+  } catch {
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Readiness requires the database schema to be ready and identity configured; nothing else is disclosed. */
 export async function isReady(probes: HealthProbes) {
-  const db = await timed(probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' });
+  const db = await timed(() => probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' });
   return db.state === 'OK' && db.schema === 'DATABASE_READY' && probes.identity() === 'OK';
 }
 
 export async function diagnostics(probes: HealthProbes) {
   const mem = process.memoryUsage();
-  const [database, scanner] = await Promise.all([timed(probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' }),
-    timed(probes.scanner(), { state: 'UNAVAILABLE' })]);
+  const [database, scanner] = await Promise.all([timed(() => probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' }),
+    timed(() => probes.scanner(), { state: 'UNAVAILABLE' })]);
   return {
     process: { state: 'OK', uptimeSeconds: Math.floor(process.uptime()), rssMb: Math.round(mem.rss / 1048576), heapUsedMb: Math.round(mem.heapUsed / 1048576), nodeMajor: Number(process.versions.node.split('.')[0]) },
     environment: probes.environment(),

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "ea4f6a9211e9dacdddddd88b7bbd6df5b27486b3af37f6152b353225136f5a9c",
+  "manifestExecutionPlanSha256": "a99867b6b727d09aafd456b7755763b3314da103f54792ebbdadff33d46a0cf5",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 122,
+    "total": 125,
     "core": 14,
-    "proposals": 108,
+    "proposals": 111,
     "remapped": 43,
     "invalidTimestamp": 33,
     "outOfOrder": 10
@@ -1718,6 +1718,50 @@
       "sha256": "7582783d335ada6515646b78ab6d3afc93a427a567b1fe48c31078e22687dd7f",
       "dependsOn": [
         "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql"
+      ]
+    },
+    {
+      "order": 123,
+      "file": "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql",
+      "kind": "proposal",
+      "originalVersion": "20261203000000",
+      "proposedVersion": "20261203000000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "77f82d681252782ba6c2d1b85536273c5548b55329306146fddfc21d4031564a",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
+        "docs/proposed-migrations/20261015060000_taxguard_audit_custody_overlay.sql",
+        "docs/proposed-migrations/20261019230000_taxguard_staff_client_scope.sql"
+      ]
+    },
+    {
+      "order": 124,
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+      "kind": "proposal",
+      "originalVersion": "20261203000100",
+      "proposedVersion": "20261203000100",
+      "remapped": false,
+      "reason": null,
+      "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ]
+    },
+    {
+      "order": 125,
+      "file": "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+      "kind": "proposal",
+      "originalVersion": "20261204074900",
+      "proposedVersion": "20261204074900",
+      "remapped": false,
+      "reason": null,
+      "sha256": "7e073fd8bab12a05f16a4f50496685ab1380809b5fcda771e2c9f8983148bcef",
+      "dependsOn": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql"
       ]
     }
   ]

@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// The classification fixtures spawn several Git and Node processes per test.
+vi.setConfig({ testTimeout: 20_000 });
 
 // Production release contract (GitHub Pages). Guards the root causes found on 2026-11-22: a deploy workflow that only
 // ran when its own file changed, built a pinned historical commit, wrote the retired artaxserv.com CNAME, and a
@@ -84,11 +87,13 @@ describe('deploy-pages.yml', () => {
 });
 
 describe('taxguard-development-ci.yml', () => {
-  it('validates every push to main with no path filter, and branding changes in pull requests', () => {
+  it('validates every push and pull request targeting main without path filters', () => {
     const push = section(ci, '  push:', 'workflow_dispatch:');
     expect(push).toMatch(/branches:[\s\S]*- main\b/);
     expect(push).not.toContain('paths:');
-    for (const p of ["'public/**'", "'index.html'", "'vite.config.ts'", "'CNAME'"]) expect(section(ci, 'pull_request:', '  push:')).toContain(p);
+    const pullRequest = section(ci, 'pull_request:', '  push:');
+    expect(pullRequest).toMatch(/branches:[\s\S]*- main\b/);
+    expect(pullRequest).not.toMatch(/\bpaths(?:-ignore)?:/);
     expect(ci).toContain('node scripts/verify-branding.mjs');
   });
   it('runs the integration guard against the update base with full history, on every agent branch', () => {
@@ -96,7 +101,7 @@ describe('taxguard-development-ci.yml', () => {
     expect(ci).toContain('node scripts/integration-guard.mjs --base "$GUARD_BASE" --head HEAD');
     expect(ci).toContain("github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before");
     const push = section(ci, '  push:', 'workflow_dispatch:');
-    for (const b of ["'aistudio/**'", "'claude/**'", "'chatgpt/**'", "'integration/**'", "'rc/**'"]) expect(push).toContain(b);
+    for (const b of ["'aistudio/**'", "'claude/**'", "'chatgpt/**'", "'recovery/qa-pr92-validation'", "'integration/**'", "'rc/**'"]) expect(push).toContain(b);
     // no agent or release-candidate branch can trigger a production deployment
     const deployTriggers = section(deploy, 'on:', 'permissions:');
     expect(deployTriggers).toContain('workflow_dispatch:');

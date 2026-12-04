@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
-import { execFile } from 'node:child_process';
+import { execFile, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { promisify } from 'node:util';
 import EmbeddedPostgres from 'embedded-postgres';
@@ -41,6 +41,13 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
   // Never sweep a shared temp root by age: another live test process may own an old database.
   // Each handle below owns and removes only the unique directory it created.
   const databaseDir = path.join(ROOT, 'pg-' + process.pid + '-' + randomBytes(4).toString('hex'));
+  const removeOwnedDirectory = () => {
+    const resolved = path.resolve(databaseDir);
+    if (path.dirname(resolved) !== path.resolve(ROOT) || !path.basename(resolved).startsWith('pg-')) {
+      throw new Error('DATABASE_CLEANUP_PATH_DENIED');
+    }
+    fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  };
   const port = await freePort(), password = randomBytes(18).toString('hex');
   // Own cleanup with bounded Windows lock retries. The package's nonpersistent stop performs
   // an immediate recursive removal and can fail EBUSY before our guarded cleanup is reached.
@@ -52,21 +59,19 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     // pg_ctl's synchronous fast shutdown, which waits for the complete postmaster shutdown, then
     // clear the package's private child handle so its exit hook cannot wait on an already-exited
     // process. On POSIX the same pg_ctl contract avoids signal/process-tree timing differences.
-    const processHandle = (server as unknown as { process?: { spawnfile?: string; exitCode?: number | null; signalCode?: string | null; once?: (event: string, callback: () => void) => void } }).process;
-    if (processHandle && processHandle.exitCode === null && processHandle.spawnfile) {
+    const childState = server as unknown as { process?: ChildProcess };
+    const processHandle = childState.process;
+    if (processHandle?.exitCode === null && !processHandle.signalCode && processHandle.pid) {
       const pgCtl = path.join(path.dirname(processHandle.spawnfile), process.platform === 'win32' ? 'pg_ctl.exe' : 'pg_ctl');
       await execFileAsync(pgCtl, ['-D', databaseDir, '-m', 'fast', '-w', 'stop'], { timeout: 30000 });
       if (processHandle.exitCode === null && !processHandle.signalCode) {
         await new Promise<void>((resolve, reject) => {
-          const child = (server as unknown as { process?: NodeJS.EventEmitter & { exitCode?: number | null; signalCode?: string | null } }).process;
-          if (!child || child.exitCode !== null || child.signalCode) return resolve();
-          child.once('exit', resolve);
-          child.once('error', reject);
+          processHandle.once('exit', () => resolve());
+          processHandle.once('error', reject);
         });
       }
-      (server as unknown as { process?: unknown }).process = undefined;
     }
-    await server.stop();
+    childState.process = undefined;
   };
   const config = { host: '127.0.0.1', port, user: 'postgres', password, database: 'taxguard_test' };
   let pool: pg.Pool | undefined;
@@ -127,16 +132,19 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     if (liveConnections !== 0) throw new Error(`TEST_DATABASE_CONNECTIONS_STILL_OPEN:${liveConnections}`);
     if (clientErrors.length || poolErrors.length) throw new Error(`TEST_DATABASE_CLIENT_ERROR:${clientErrors.length + poolErrors.length}`);
   };
-  let started = false;
   try {
     await server.initialise();
-    await server.start(); started = true;
+    await server.start();
     await server.createDatabase('taxguard_test');
     await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []));
   } catch (error) {
     await pool?.end().catch(() => undefined);
-    if (started) await stopOwnedServer().catch(() => undefined);
-    fs.rmSync(databaseDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    try {
+      await stopOwnedServer();
+      removeOwnedDirectory();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Test database startup and cleanup failed');
+    }
     throw error;
   }
   let stopPromise: Promise<void> | undefined;
@@ -155,11 +163,12 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
       stopPromise = (async () => {
         let failure: unknown;
         try { await closeDatabaseClients(); } catch (error) { failure = error; }
-        try { await stopOwnedServer(); } catch (error) { failure ??= error; }
-        const resolved = path.resolve(databaseDir), parent = path.resolve(ROOT);
-        if (!resolved.startsWith(parent + path.sep) || !path.basename(resolved).startsWith('pg-')) failure ??= new Error('DATABASE_CLEANUP_PATH_DENIED');
-        else try { fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); }
-        catch (error) { failure ??= error; }
+        try {
+          await stopOwnedServer();
+          removeOwnedDirectory();
+        } catch (error) {
+          failure = failure ? new AggregateError([failure, error], 'Test database shutdown and cleanup failed') : error;
+        }
         if (failure) throw failure;
       })();
       return stopPromise;

@@ -1,0 +1,237 @@
+/**
+ * Master Recovery 7.9, Phase 06: per-agent validation of the production AI workforce.
+ *
+ * Every one of the 60 active agents (A00–A60 except reserved A39) is tested individually
+ * through the production WorkforceDispatcher, for each applicable dimension:
+ * authorized execution, unauthorized role, cross-tenant, invalid input, missing evidence,
+ * stale evidence, duplicate execution, provider unavailability, kill switches, audit
+ * evidence, human approval (maker-checker) and prohibited external side effects.
+ * A39 is tested separately: reserved, disabled and fail-closed for every role.
+ *
+ * Synthetic data only. No live AI, payment, filing, email or database operation runs.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ALL_WORKFORCE_AGENT_SPECS } from '../server/ai/workforce/WorkforceDispatcher';
+import { CANONICAL_AGENTS } from '../ai/registry';
+import {
+  ALL_STAFF_ROLES, DOC_1, PREPARER_UID, REVIEWER_UID, SCOPE, createPerAgentHarness,
+} from './helpers/workforcePerAgentHarness';
+
+const ACTIVE = ALL_WORKFORCE_AGENT_SPECS.filter(s => s.agent_id !== 'A39');
+const A39 = ALL_WORKFORCE_AGENT_SPECS.find(s => s.agent_id === 'A39')!;
+const byId = ACTIVE.map(s => [s.agent_id, s] as const);
+const STOPPED = { global_stop: false, stopped_agents: [], stopped_stages: [], stopped_tools: [] };
+
+describe('workforce catalog', () => {
+  it('keeps all 61 canonical identities A00–A60 with exactly 60 active agents and A39 reserved', () => {
+    expect(ALL_WORKFORCE_AGENT_SPECS.map(s => s.agent_id).sort()).toEqual(CANONICAL_AGENTS.map(a => a.agent_id).sort());
+    expect(ALL_WORKFORCE_AGENT_SPECS).toHaveLength(61);
+    expect(ACTIVE).toHaveLength(60);
+    expect(A39.required_reviewer_role).toBe('UNASSIGNED');
+  });
+});
+
+describe.each(byId)('%s', (agentId, spec) => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    fetchSpy = vi.fn(async () => { throw new Error('NETWORK_FORBIDDEN_IN_WORKFORCE_TEST'); });
+    vi.stubGlobal('fetch', fetchSpy);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('authorized execution returns an advisory-only output and persists it as audit evidence', async () => {
+    const h = createPerAgentHarness(spec);
+    const advisory = await h.dispatcher.executeAgent('executor', h.input());
+    expect(advisory).toMatchObject({
+      agent_id: agentId, batch_id: spec.batch_id, scope: SCOPE,
+      human_review_required: true, authoritative_mutation: false, external_submission_allowed: false,
+      requested_by: PREPARER_UID, required_reviewer_role: spec.required_reviewer_role,
+    });
+    expect(advisory.evidence_fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(Date.parse(advisory.created_at)).not.toBeNaN();
+    if (spec.requires_evidence) expect(advisory.evidence_pins.map(p => p.source_id).sort()).toEqual([DOC_1, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'].sort());
+    expect(h.store.advisories.get(advisory.advisory_id)).toEqual(advisory);
+  });
+
+  it('makes no network call and writes nothing except its advisory (prohibited external side effects)', async () => {
+    const h = createPerAgentHarness(spec, { gatewayConfigured: false });
+    await h.dispatcher.executeAgent('executor', h.input());
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(h.store.calls.filter(c => !['getAdvisory', 'getJob', 'listCaseAdvisories', 'listAdvisoryDecisions'].includes(c))
+      .every(c => c === 'saveAdvisory' || c === 'createOrGetJob' || c === 'updateJobStatus')).toBe(true);
+    expect(h.store.decisions.size).toBe(0);
+  });
+
+  it('rejects a staff role outside its allowed roles', async () => {
+    const h = createPerAgentHarness(spec);
+    if (!h.unauthorizedRole) {
+      expect(spec.allowed_roles).toHaveLength(ALL_STAFF_ROLES.length);
+      return;
+    }
+    await expect(h.dispatcher.executeAgent('unauthorized', h.input())).rejects.toMatchObject({ code: 'WORKFORCE_ROLE_DENIED', status: 403 });
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it('rejects unauthenticated, suspended and cross-tenant actors', async () => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('no-such-token', h.input())).rejects.toMatchObject({ code: 'WORKFORCE_AUTH_REQUIRED', status: 401 });
+    await expect(h.dispatcher.executeAgent('suspended', h.input())).rejects.toMatchObject({ code: 'WORKFORCE_ACTOR_INACTIVE', status: 403 });
+    await expect(h.dispatcher.executeAgent('other_tenant', h.input())).rejects.toMatchObject({ code: 'WORKFORCE_CROSS_TENANT_DENIED', status: 403 });
+    expect(h.store.advisories.size).toBe(0);
+    const ownTenantScope = { ...SCOPE, tenant_id: 'tenant_synthetic_b' };
+    if (spec.requires_case_scope) {
+      // Tenant A's case is not visible from tenant B, even when the caller relabels the scope.
+      await expect(h.dispatcher.executeAgent('other_tenant', h.input({ scope: ownTenantScope })))
+        .rejects.toMatchObject({ code: 'WORKFORCE_CASE_NOT_FOUND', status: 403 });
+      expect(h.store.advisories.size).toBe(0);
+    } else {
+      // A tenant-level agent run by a tenant B actor stays entirely inside tenant B.
+      const advisory = await h.dispatcher.executeAgent('other_tenant', h.input({ scope: ownTenantScope }));
+      expect(advisory.scope.tenant_id).toBe('tenant_synthetic_b');
+      expect(advisory.evidence_pins).toHaveLength(0);
+    }
+  });
+
+  it('rejects invalid input: malformed scope, oversized request id, sensitive or raw content', async () => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ scope: { ...SCOPE, tax_year: 'x' as unknown as number } })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_SCOPE', status: 400 });
+    await expect(h.dispatcher.executeAgent('executor', h.input({ request_id: 'r'.repeat(129) })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_REQUEST_ID', status: 400 });
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { note: 'Synthetic SSN 123-45-6789' } })))
+      .rejects.toMatchObject({ status: 400 });
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it('requires and verifies evidence when the agent depends on documents', async () => {
+    const h = createPerAgentHarness(spec);
+    if (spec.requires_evidence) {
+      await expect(h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [] })))
+        .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_EVIDENCE_SELECTION', status: 400 });
+    }
+    await expect(h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: ['cccccccc-cccc-4ccc-8ccc-cccccccccccc'] })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_EVIDENCE_NOT_AUTHORIZED', status: 403 });
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it('refuses a human decision bound to stale evidence', async () => {
+    const h = createPerAgentHarness(spec);
+    const advisory = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1] }));
+    await expect(h.dispatcher.recordHumanDecision('reviewer', {
+      request_id: `dec-${agentId}`, advisory_id: advisory.advisory_id, scope: SCOPE,
+      expected_evidence_fingerprint: '0'.repeat(64), decision: spec.permitted_decisions[0], rationale: 'Synthetic independent review rationale.',
+    })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    h.reviseEvidence(DOC_1);
+    await expect(h.dispatcher.recordHumanDecision('reviewer', {
+      request_id: `dec-${agentId}`, advisory_id: advisory.advisory_id, scope: SCOPE,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint, decision: spec.permitted_decisions[0], rationale: 'Synthetic independent review rationale.',
+    })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(h.store.decisions.size).toBe(0);
+  });
+
+  it('replays a duplicate execution with the same idempotency key instead of creating a second advisory', async () => {
+    const h = createPerAgentHarness(spec);
+    const first = await h.dispatcher.executeAgent('executor', h.input({ idempotency_key: `idem-${agentId}-0001` }));
+    const second = await h.dispatcher.executeAgent('executor', h.input({ idempotency_key: `idem-${agentId}-0001` }));
+    expect(second.advisory_id).toBe(first.advisory_id);
+    expect(first.job_id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(h.store.advisories.size).toBe(1);
+    expect([...h.store.jobs.values()][0]).toMatchObject({ status: 'COMPLETED', advisory_id: first.advisory_id });
+    // The same key for a different request, or by a different person, is refused rather than replayed.
+    await expect(h.dispatcher.executeAgent('executor', h.input({ idempotency_key: `idem-${agentId}-0001`, request_id: 'req-other', evidence_source_ids: [DOC_1] })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_KEY_REUSED', status: 409 });
+    await expect(h.dispatcher.executeAgent('second_executor', h.input({ idempotency_key: `idem-${agentId}-0001` })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_KEY_REUSED', status: 409 });
+    await expect(h.dispatcher.executeAgent('executor', h.input({ idempotency_key: 'short' })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_IDEMPOTENCY_KEY', status: 400 });
+    expect(h.store.advisories.size).toBe(1);
+  });
+
+  // Deliberate contract: a key whose attempt FAILED is never re-run automatically, because
+  // the failure may have happened after partial work. A client that judges the failure
+  // retryable must retry with a NEW idempotency key. The FAILED job keeps its error_code as
+  // durable evidence of the first attempt.
+  it('records a failed attempt durably and refuses to silently re-run it', async () => {
+    const h = createPerAgentHarness(spec);
+    h.store.saveAdvisory = async () => { throw new Error('SYNTHETIC_STORE_WRITE_FAILED'); };
+    await expect(h.dispatcher.executeAgent('executor', h.input({ idempotency_key: `idem-${agentId}-fail` }))).rejects.toThrow('SYNTHETIC_STORE_WRITE_FAILED');
+    expect([...h.store.jobs.values()][0]).toMatchObject({ status: 'FAILED', error_code: 'WORKFORCE_EXECUTION_FAILED', advisory_id: null });
+    await expect(h.dispatcher.executeAgent('executor', h.input({ idempotency_key: `idem-${agentId}-fail` })))
+      .rejects.toMatchObject({ code: 'WORKFORCE_PREVIOUS_ATTEMPT_FAILED', status: 409 });
+  });
+
+  it('accepts exactly one decision per advisory', async () => {
+    const h = createPerAgentHarness(spec);
+    const advisory = await h.dispatcher.executeAgent('executor', h.input());
+    const request = {
+      request_id: `dec-${agentId}`, advisory_id: advisory.advisory_id, scope: SCOPE,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint, decision: spec.permitted_decisions[0], rationale: 'Synthetic independent review rationale.',
+    };
+    await h.dispatcher.recordHumanDecision('reviewer', request);
+    await expect(h.dispatcher.recordHumanDecision('reviewer', request)).rejects.toMatchObject({ code: 'CONCURRENT_DECISION_CONFLICT', status: 409 });
+  });
+
+  it('fails closed when a provider it depends on is unavailable', async () => {
+    const failures = ['killSwitches', 'evidence', ...(spec.requires_case_scope ? ['case'] as const : [])] as const;
+    for (const providerFailure of failures) {
+      const h = createPerAgentHarness(spec, { providerFailure });
+      const run = h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1] }));
+      await expect(run).rejects.toThrow();
+      expect(h.store.advisories.size, `advisory saved despite ${providerFailure} failure`).toBe(0);
+    }
+  });
+
+  it('obeys the global, per-agent, per-stage and per-tool kill switches', async () => {
+    const switches = [
+      { ...STOPPED, global_stop: true },
+      { ...STOPPED, stopped_agents: [agentId] },
+      ...(spec.authorized_tools.length ? [{ ...STOPPED, stopped_tools: [spec.authorized_tools[0]] }] : []),
+    ];
+    for (const ks of switches) {
+      const h = createPerAgentHarness(spec, { killSwitches: ks });
+      await expect(h.dispatcher.executeAgent('executor', h.input())).rejects.toMatchObject({ code: 'WORKFORCE_KILL_SWITCH_ACTIVE', status: 403 });
+      expect(h.store.advisories.size).toBe(0);
+    }
+  });
+
+  it('applies a stopped-stage kill switch to the stage it actually runs in, not the stage the caller claims', async () => {
+    const h = createPerAgentHarness(spec, { killSwitches: { ...STOPPED, stopped_stages: [createPerAgentHarness(spec).stage] } });
+    await expect(h.dispatcher.executeAgent('executor', h.input())).rejects.toMatchObject({ code: 'WORKFORCE_KILL_SWITCH_ACTIVE' });
+    if (spec.requires_case_scope) {
+      const claimed = h.stage === 1 ? 2 : 1;
+      await expect(h.dispatcher.executeAgent('executor', h.input({ workflow_stage: claimed }))).rejects.toMatchObject({ code: 'WORKFORCE_KILL_SWITCH_ACTIVE' });
+    }
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it('requires independent human approval: no self-review, no preparer review, only permitted decisions', async () => {
+    const h = createPerAgentHarness(spec);
+    const advisory = await h.dispatcher.executeAgent('executor', h.input());
+    const base = { request_id: `dec-${agentId}`, advisory_id: advisory.advisory_id, scope: SCOPE, expected_evidence_fingerprint: advisory.evidence_fingerprint, rationale: 'Synthetic independent review rationale.' };
+    await expect(h.dispatcher.recordHumanDecision('executor', { ...base, decision: spec.permitted_decisions[0] }))
+      .rejects.toMatchObject({ code: 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', status: 403 });
+    const notPermitted = (['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL'] as const)
+      .find(d => !spec.permitted_decisions.includes(d));
+    if (notPermitted) {
+      await expect(h.dispatcher.recordHumanDecision('reviewer', { ...base, decision: notPermitted }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_DECISION_NOT_PERMITTED', status: 400 });
+    }
+    expect(h.store.decisions.size).toBe(0);
+    const decision = await h.dispatcher.recordHumanDecision('reviewer', { ...base, decision: spec.permitted_decisions[0] });
+    expect(decision).toMatchObject({ reviewer_uid: REVIEWER_UID, authoritative_mutation: false, bound_evidence_fingerprint: advisory.evidence_fingerprint, agent_id: agentId });
+  });
+});
+
+describe('A39 (reserved)', () => {
+  it.each(ALL_STAFF_ROLES)('is refused for role %s before any provider is consulted', async role => {
+    const spec = { ...A39, allowed_roles: [role] };
+    const h = createPerAgentHarness(spec, { providerFailure: 'killSwitches' });
+    await expect(h.dispatcher.executeAgent('executor', h.input({ agent_id: 'A39' })))
+      .rejects.toMatchObject({ code: 'AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION', status: 503 });
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it('has no reviewer and no path to a recorded decision', () => {
+    expect(A39.required_reviewer_role).toBe('UNASSIGNED');
+  });
+});

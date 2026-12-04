@@ -257,20 +257,32 @@ process.env.TAXGUARD_MFA_RESET_PROVIDER = 'supabase-admin';
 if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey }), { mode: 0o600 });
 
 // Enrol the synthetic users in the local identity store, then start the real server.
-const { db } = await import('../../src/server/db');
-const { hashPassword } = await import('../../src/server/auth');
-const { registerTotpSecret } = await import('../../src/server/totp');
-for (const u of users) {
-  db.users.set(u.id, { id: u.id, email: u.email, name: u.name, role: u.role, tenantId: u.tenantId, clientId: u.clientId, authorizedClientIds: u.authorizedClientIds,
-    mfaEnabled: true, status: 'active', isVerified: true, onboardingStatus: 'approved', onboardingStep: 15, createdAt: new Date().toISOString() } as any);
-  db.userPasswords.set(u.email.toLowerCase(), hashPassword(u.password));
-  registerTotpSecret(u.id, u.totp);
+try {
+  const { db } = await import('../../src/server/db');
+  const { hashPassword } = await import('../../src/server/auth');
+  const { registerTotpSecret } = await import('../../src/server/totp');
+  for (const u of users) {
+    db.users.set(u.id, { id: u.id, email: u.email, name: u.name, role: u.role, tenantId: u.tenantId, clientId: u.clientId, authorizedClientIds: u.authorizedClientIds,
+      mfaEnabled: true, status: 'active', isVerified: true, onboardingStatus: 'approved', onboardingStep: 15, createdAt: new Date().toISOString() } as any);
+    db.userPasswords.set(u.email.toLowerCase(), hashPassword(u.password));
+    registerTotpSecret(u.id, u.totp);
+  }
+  // Legacy (in-memory) client bindings for the assigned staff, as an administrator assignment would create.
+  for (const uid of ['e2e-acct', 'e2e-rev']) db.clientAccountantAssignments.set('e2e-binding-' + uid, { id: 'e2e-binding-' + uid, clientId: E2E.client, clientName: 'Synthetic Client One',
+    accountantId: uid, accountantName: uid, assignmentType: uid === 'e2e-rev' ? 'reviewer' : 'primary', status: 'active', accessScope: [], assignedBy: 'e2e-admin', assignedByName: 'Synthetic Administrator',
+    assignedAt: new Date(Date.now() - 86400000).toISOString(), effectiveDate: new Date(Date.now() - 86400000).toISOString() } as any);
+  await import('../../server');
+} catch (error) {
+  shim.close();
+  try {
+    await database.stop();
+  } catch (cleanupError) {
+    console.error(new AggregateError([error, cleanupError], 'E2E startup and database cleanup failed'));
+    process.exit(1);
+  }
+  console.error(error);
+  process.exit(1);
 }
-// Legacy (in-memory) client bindings for the assigned staff, as an administrator assignment would create.
-for (const uid of ['e2e-acct', 'e2e-rev']) db.clientAccountantAssignments.set('e2e-binding-' + uid, { id: 'e2e-binding-' + uid, clientId: E2E.client, clientName: 'Synthetic Client One',
-  accountantId: uid, accountantName: uid, assignmentType: uid === 'e2e-rev' ? 'reviewer' : 'primary', status: 'active', accessScope: [], assignedBy: 'e2e-admin', assignedByName: 'Synthetic Administrator',
-  assignedAt: new Date(Date.now() - 86400000).toISOString(), effectiveDate: new Date(Date.now() - 86400000).toISOString() } as any);
-await import('../../server');
 
 const stop = async () => { shim.close(); await database.stop().catch(() => undefined); process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

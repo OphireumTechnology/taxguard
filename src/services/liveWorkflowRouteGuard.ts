@@ -1,22 +1,105 @@
+import {
+  LiveWorkflowAuthoritySnapshot
+} from './liveWorkflowAuthority';
+
+export type LiveWorkflowRouteDecision =
+  | {
+      allowed: true;
+      stage: 1 | 2 | 3;
+    }
+  | {
+      allowed: false;
+      redirectStage: 1 | 2 | 3;
+      reason: string;
+    };
+
 export function guardLiveWorkflowStage(
-  context: {
-    status: string;
-    taxYear: number;
-    workflow: any;
-    eligibility: any;
-    error?: string | null;
-  },
-  targetStage: number,
-): { allowed: boolean; reason?: string } {
-  if (context.status !== 'ready' || !context.workflow) {
-    return { allowed: false, reason: context.error || 'Workflow authority is unavailable.' };
-  }
-  const activeStage = Number(context.workflow.activeStage || 1);
-  if (targetStage > activeStage) {
+  snapshot: LiveWorkflowAuthoritySnapshot,
+  requestedStage: 1 | 2 | 3
+): LiveWorkflowRouteDecision {
+
+  /*
+   * FAIL CLOSED.
+   *
+   * Until server authority is hydrated, later stages
+   * cannot be opened.
+   */
+
+  if (
+    snapshot.status !== 'ready' ||
+    !snapshot.workflow ||
+    !snapshot.eligibility
+  ) {
+
     return {
       allowed: false,
-      reason: `Stage ${String(targetStage).padStart(2, '0')} is locked until Stage ${String(activeStage).padStart(2, '0')} completes.`,
+      redirectStage: 1,
+      reason:
+        'Authoritative LIVE workflow state is not available.'
     };
   }
-  return { allowed: true };
+
+  const eligibility =
+    snapshot.eligibility.eligibility;
+
+  if (requestedStage === 1) {
+
+    return {
+      allowed: true,
+      stage: 1
+    };
+  }
+
+  if (
+    requestedStage === 2 &&
+    eligibility.stage2
+  ) {
+
+    return {
+      allowed: true,
+      stage: 2
+    };
+  }
+
+  if (
+    requestedStage === 3 &&
+    eligibility.stage3
+  ) {
+
+    return {
+      allowed: true,
+      stage: 3
+    };
+  }
+
+  /*
+   * Determine highest server-authorized stage.
+   */
+
+  if (eligibility.stage3) {
+
+    return {
+      allowed: false,
+      redirectStage: 3,
+      reason:
+        'Requested LIVE stage is not server-authorized.'
+    };
+  }
+
+  if (eligibility.stage2) {
+
+    return {
+      allowed: false,
+      redirectStage: 2,
+      reason:
+        'Stage 03 remains locked by the server.'
+    };
+  }
+
+  return {
+    allowed: false,
+    redirectStage: 1,
+    reason:
+      'Stage 02 remains locked by the server.'
+  };
 }

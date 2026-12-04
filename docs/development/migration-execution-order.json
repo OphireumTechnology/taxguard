@@ -856,6 +856,29 @@
       "dependsOn": [
         "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
+        "docs/proposed-migrations/20261015060000_taxguard_audit_custody_overlay.sql",
+        "docs/proposed-migrations/20261019230000_taxguard_staff_client_scope.sql"
+      ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql"
+      ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+      "dependsOn": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql"
+      ]
     }
   ]
 }

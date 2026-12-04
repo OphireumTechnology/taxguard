@@ -1,40 +1,10 @@
 export interface PracticeManagerCase {
-  id: string;
-  caseId?: string;
-  clientId: string;
-  engagementId?: string;
-  clientName?: string;
-  taxYear: number;
-  stage: number;
-  status: string;
-  owners: string[];
-  dueDates: string[];
-  waiting?: boolean;
-  review?: boolean;
-  updatedAt?: string;
-  assignedAccountantId?: string;
-  assignedAccountantName?: string;
-  assignedReviewerId?: string;
-  dueDate?: string;
-  priority?: string;
-  [key: string]: any;
+ id:string; clientId:string; engagementId:string; taxYear:number; stage:number; status:string; updatedAt?:string;
+ owners:string[]; waiting:boolean; review:boolean; dueDates:string[];
 }
-
-export interface PracticeManagerStaffMember {
-  id: string;
-  role: string;
-  name?: string;
-  email?: string;
-  [key: string]: any;
-}
-
 export interface PracticeManagerSnapshot {
-  cases: PracticeManagerCase[];
-  staff: PracticeManagerStaffMember[];
-  deadlines: Array<Record<string, any>>;
-  workload?: Array<Record<string, any>>;
-  escalations?: Array<Record<string, any>>;
-  summary?: Record<string, any>;
-  generatedAt?: string;
-  [key: string]: any;
+ tenantId:string; cases:PracticeManagerCase[];
+ deadlines:Array<{id:string;caseId:string;clientId:string;taxYear:number;dueDate:string;category:string;authority:string;status:string;escalation:number;createdAt?:string;owner?:string}>;
+ staff:Array<{id:string;role:string}>;
+ capabilities:{managementMutations:false;capacity:false;slaPolicy:false;completionTrends:false;aiAnalysis:false};
 }

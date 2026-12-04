@@ -666,18 +666,20 @@
         "GET /api/book-to-tax/clients/:clientId/:taxYear/:family",
         "POST /api/book-to-tax/clients/:clientId/:taxYear/:family/mapping-sets"
       ],
-      "gap": "The book-to-tax router covers book-to-tax mapping. Accounting-provider sync and document matching have no durable route.",
-      "reason": "Book-to-tax, accounting-provider sync and document matching exist only on the in-memory engine; with the durable ledger selected they refuse with DURABLE_FEATURE_NOT_AVAILABLE. Book-to-tax has the book-to-tax cutover router.",
+      "gap": "The book-to-tax router covers book-to-tax mapping. Document matching has no durable route. Accounting-provider sync write authorization has a durable store (proposal 20261203000000, owner review pending) but no commissioned provider, and stays refused here.",
+      "reason": "Book-to-tax and document matching exist only on the in-memory engine; with the durable ledger selected they refuse with DURABLE_FEATURE_NOT_AVAILABLE. Accounting-provider sync (status, read-only sync, write authorization, execution, cancellation, reconciliation) is refused by the same gate until its proposal is applied and a provider is approved. Book-to-tax has the book-to-tax cutover router.",
       "routes": [
         "GET /api/bookkeeping/book-to-tax",
         "GET /api/bookkeeping/sync/state",
         "POST /api/bookkeeping/book-to-tax",
         "POST /api/bookkeeping/sync/read-only",
         "POST /api/bookkeeping/sync/write-authorize/accountant",
+        "POST /api/bookkeeping/sync/write-authorize/cancel",
         "POST /api/bookkeeping/sync/write-authorize/client",
         "POST /api/bookkeeping/sync/write-authorize/confirm",
         "POST /api/bookkeeping/sync/write-authorize/reviewer",
         "POST /api/bookkeeping/sync/write-commit",
+        "POST /api/bookkeeping/sync/write-reconcile",
         "POST /api/bookkeeping/transactions/:id/match-document"
       ]
     },

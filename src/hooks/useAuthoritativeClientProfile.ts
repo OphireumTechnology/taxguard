@@ -1,44 +1,23 @@
 import { useEffect, useState } from 'react';
-import { getStoredToken } from '../services/api';
+import { api, getStoredToken } from '../services/api';
 import type { User } from '../types';
 
-export function useAuthoritativeClientProfile(
-  currentUser: User | null,
-  authLifecycleState: string,
-  refresh = 0,
-) {
-  const token = getStoredToken();
-  const allowed = Boolean(authLifecycleState === 'AUTHENTICATED' && currentUser && token);
-  const key = `${currentUser?.id || 'anon'}:${currentUser?.clientId || ''}:${refresh}`;
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [data, setData] = useState<any>(null);
-
+export function useAuthoritativeClientProfile(user: User | null, auth: string, refresh: number) {
+  const allowed = auth === 'AUTHENTICATED' && user?.status === 'active' && ['client', 'prospective_client'].includes(user.role) && Boolean(getStoredToken());
+  const clientId = user?.clientId || user?.id;
+  const key = JSON.stringify([user?.id, clientId, user?.tenantId, user?.role, user?.status, auth, getStoredToken(), refresh]);
+  const [state, setState] = useState<{ key: string; data: any; status: 'loading' | 'ready' | 'error' }>({ key: '', data: null, status: 'loading' });
   useEffect(() => {
-    if (!allowed) {
-      setStatus('error');
-      setData(null);
-      return;
-    }
+    if (!allowed) { setState({ key: '', data: null, status: 'loading' }); return; }
     const controller = new AbortController();
-    setStatus('loading');
-    fetch('/api/client/profile', {
-      signal: controller.signal,
-      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Profile unavailable');
-        const body = await res.json();
-        setData(body?.profile ?? body);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setStatus('error');
-          setData(null);
-        }
-      });
+    setState({ key, data: null, status: 'loading' });
+    api.profile.getAuthoritative(undefined, controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      if (data.clientId !== clientId) throw new Error('Profile scope mismatch');
+      setState({ key, data, status: 'ready' });
+    }).catch(() => { if (!controller.signal.aborted) setState({ key, data: null, status: 'error' }); });
     return () => controller.abort();
-  }, [allowed, token, refresh]);
-
-  return { allowed, key, status, data };
+  }, [key, allowed]);
+  return { allowed, key, data: allowed && state.key === key ? state.data : null,
+    status: allowed && state.key === key ? state.status : 'loading' as const };
 }

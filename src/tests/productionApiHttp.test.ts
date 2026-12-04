@@ -151,6 +151,10 @@ it('does not return a token when atomic session creation fails', async () => {
   const original=mockSupabase.client.rpc.getMockImplementation();
   mockSupabase.client.rpc.mockImplementation((name:string,input:any)=>name==='taxguard_create_session'?Promise.resolve({data:null,error:{code:'08006',message:'private'}}):original(name,input));
   const response=await session();expect(response.status).toBe(503);const data=await response.json();expect(data).not.toHaveProperty('token');expect(data.code).toBe('SESSION_STORE_UNAVAILABLE');expect(mockSupabase.store.sessions.size).toBe(0);
+  expect(data.requestId).toMatch(/^[a-f0-9]{32}$/);
+  expect(data.requestId).toBe(response.headers.get('x-taxguard-request-id'));
+  expect(JSON.stringify(data)).not.toContain('private');
+
 });
 it('updates durable ordinary contacts and refuses unsupported profile fields',async()=>{
   const {token}=await(await session()).json();const patch=(body:unknown)=>fetch(origin+'/api/profile/ordinary',{method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});

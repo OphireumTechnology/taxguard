@@ -13,39 +13,7 @@ import {
   requireRoles,
   STAFF_WORKFORCE_ROLES,
 } from '../middleware/auth';
-import type { GeneratedDocumentRequirement, TaxQuestionnaireAnswers } from '../taxguard/taxQuestionnaire';
-
-function generateRequirementsFromQuestionnaire(answers: TaxQuestionnaireAnswers): GeneratedDocumentRequirement[] {
-  const reqs: GeneratedDocumentRequirement[] = [
-    { id: 'req_gov_id', title: 'Government-Issued Photo ID', category: 'IDENTITY', required: true, reason: 'Mandatory taxpayer identity verification', status: 'MISSING' },
-    { id: 'req_prior_return', title: 'Prior-Year Federal & State Tax Returns', category: 'PRIOR_RETURN', required: true, reason: 'Carry-forward & AGI verification', status: 'MISSING' },
-  ];
-  if (answers.hasW2) {
-    reqs.push({ id: 'req_w2', title: 'Form W-2 Wage and Tax Statements (All Employers)', category: 'W-2', required: true, reason: 'Reported W-2 employment income', status: 'MISSING' });
-  }
-  if (answers.has1099) {
-    reqs.push({ id: 'req_1099', title: 'Forms 1099-NEC / 1099-MISC / 1099-INT / 1099-DIV', category: '1099', required: true, reason: 'Reported non-employee or investment 1099 income', status: 'MISSING' });
-  }
-  if (answers.hasSelfEmployment || answers.hasBusinessEntity) {
-    reqs.push({ id: 'req_pnl', title: 'Business Profit & Loss Statement and Balance Sheet', category: 'BUSINESS_FINANCIALS', required: true, reason: 'Schedule C / Business entity return', status: 'MISSING' });
-  }
-  if (answers.hasRentalProperty) {
-    reqs.push({ id: 'req_rental', title: 'Rental Income & Expense Summary + Form 1098', category: 'RENTAL', required: true, reason: 'Schedule E rental activity', status: 'MISSING' });
-  }
-  if (answers.hasInvestments || answers.hasCrypto) {
-    reqs.push({ id: 'req_brokerage', title: 'Consolidated Brokerage 1099-B & Cost Basis Statements', category: '1099-B', required: true, reason: 'Capital gains / digital asset reporting', status: 'MISSING' });
-  }
-  if (answers.hasMortgageInterest) {
-    reqs.push({ id: 'req_1098', title: 'Form 1098 Mortgage Interest Statement', category: '1098', required: true, reason: 'Itemized deduction evaluation', status: 'MISSING' });
-  }
-  if (answers.hasHealthSavingsAccount) {
-    reqs.push({ id: 'req_hsa', title: 'Forms 1099-SA and 5498-SA (HSA)', category: 'HSA', required: true, reason: 'Form 8889 reporting', status: 'MISSING' });
-  }
-  if (answers.hasForeignAccounts) {
-    reqs.push({ id: 'req_fbar', title: 'Foreign Bank & Financial Account Max Balances (FBAR / Form 8938)', category: 'FOREIGN', required: true, reason: 'Mandatory FinCEN 114 / FATCA evaluation', status: 'MISSING' });
-  }
-  return reqs;
-}
+import { TaxQuestionnaireEngine, type TaxQuestionnaireAnswers } from '../taxguard/taxQuestionnaire';
 
 export function createOnboardingAndCollectionRouter(db: TaxGuardDatabase): Router {
   const router = Router();
@@ -253,7 +221,7 @@ export function createOnboardingAndCollectionRouter(db: TaxGuardDatabase): Route
       const taxYear = Number(body.taxYear || 2025);
       const answers: TaxQuestionnaireAnswers = body.answers && typeof body.answers === 'object' ? body.answers : {};
       const submit = Boolean(body.submit);
-      const generated = generateRequirementsFromQuestionnaire(answers);
+      const generated = TaxQuestionnaireEngine.generateRequirementsFromQuestionnaire(actor.tenantId, clientId, taxYear, answers);
       const questionnaireId = `qnr_${crypto.randomUUID()}`;
 
       await db.withTransaction(async (tx) => {
@@ -283,13 +251,13 @@ export function createOnboardingAndCollectionRouter(db: TaxGuardDatabase): Route
 
         // Persist generated document requirements durably
         for (const reqItem of generated) {
-          const reqId = `${clientId}_${taxYear}_${reqItem.id}`;
+          const reqId = `${actor.tenantId}_${reqItem.id}`;
           await tx.query(
             `INSERT INTO taxguard_document_requirements (
               requirement_id, tenant_id, client_id, case_id, tax_year, title, category, required, status
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'MISSING')
             ON CONFLICT (requirement_id) DO NOTHING`,
-            [reqId, actor.tenantId, clientId, caseId, taxYear, reqItem.title, reqItem.category, reqItem.required]
+            [reqId, actor.tenantId, clientId, caseId, taxYear, reqItem.title, reqItem.category, reqItem.priority === 'Required' || reqItem.priority === 'Required if applicable']
           );
         }
 

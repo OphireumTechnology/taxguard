@@ -425,12 +425,12 @@ describe('WP02–WP06 TaxGuard Operational Backend & Security Controls', () => {
       body: {
         clientId: CLIENT_ID,
         taxYear: 2025,
-        answers: { hasW2: true, has1099Nec: true, hasMortgage: true },
+        answers: { hasW2Employment: true, hasSelfEmployment: true, hasMortgageOrRealEstateTaxes: true },
         submit: true,
       },
     });
     expect(qRes.status).toBe(201);
-    expect(qRes.body.generatedRequirements.length).toBeGreaterThanOrEqual(3);
+    expect(qRes.body.generatedRequirements.map((requirement: { requirementCode: string }) => requirement.requirementCode)).toEqual(expect.arrayContaining(['GOV-ID', 'W2-WAGE', '1099-NEC', '1098-MORTGAGE']));
 
     // Upload W-2 & W-2C to Vault, verify signed-url fails closed (503)
     const w2Doc = await apiJson(srv.baseUrl, 'POST', '/api/vault/documents', {

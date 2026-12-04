@@ -1,93 +1,37 @@
 import { useEffect, useState } from 'react';
-import { getStoredToken } from '../services/api';
+import { api, getStoredToken } from '../services/api';
 import type { User } from '../types';
-import type { ReviewerQueueItem, ReviewerSnapshot } from '../types/reviewerDashboard';
-
-const REVIEWER_ROLES = new Set([
-  'reviewer',
-  'senior_reviewer',
-  'admin',
-  'administrator',
-  'founder',
-  'super_admin',
-  'super_administrator',
-]);
-
-export function useReviewerDashboardData(
-  user: User | null,
-  authLifecycleState: string,
-  selectedId: string,
-  refresh: number,
-) {
-  const token = getStoredToken();
-  const allowed = Boolean(
-    authLifecycleState === 'AUTHENTICATED' &&
-      user &&
-      user.status === 'active' &&
-      user.tenantId &&
-      token &&
-      REVIEWER_ROLES.has(String(user.role || '').toLowerCase()),
-  );
-  const sessionKey = `${user?.id || 'anon'}:${user?.tenantId || ''}:${token || ''}`;
-  const [queue, setQueue] = useState<{ status: 'loading' | 'ready' | 'error'; data: ReviewerQueueItem[]; error?: string }>({
-    status: 'loading',
-    data: [],
-  });
-  const [snapshot, setSnapshot] = useState<{ status: 'idle' | 'loading' | 'ready' | 'error'; data: ReviewerSnapshot | null; error?: string }>({
-    status: 'idle',
-    data: null,
-  });
-
+import type { ReviewerQueueCase, ReviewerSnapshot } from '../types/reviewerDashboard';
+import { reviewerAccess, safeReviewQueue, sameReviewScope } from '../components/workspace/reviewerDashboardModel';
+type ReadState<T> = { key: string; status: 'loading' | 'ready' | 'error'; data: T; error: string };
+export function useReviewerDashboardData(user: User | null, auth: string, selectedId: string, refresh: number) {
+  const allowed = reviewerAccess(user, auth);
+  const sessionKey = allowed ? JSON.stringify([user!.id, user!.tenantId, user!.role, getStoredToken(), user!.authorizedClientIds]) : '';
+  const queueKey = sessionKey + ':' + refresh;
+  const [queue, setQueue] = useState<ReadState<ReviewerQueueCase[]>>({key:'', status:'loading', data:[], error:''});
+  const [snapshot, setSnapshot] = useState<ReadState<ReviewerSnapshot | null>>({key:'', status:'loading', data:null, error:''});
   useEffect(() => {
-    if (!allowed) {
-      setQueue({ status: 'error', data: [], error: 'Unauthorized' });
-      return;
-    }
-    const controller = new AbortController();
-    setQueue((q) => ({ ...q, status: 'loading' }));
-    fetch('/api/workspace/reviewer/queue', {
-      signal: controller.signal,
-      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Reviewer queue unavailable');
-        const body = await res.json();
-        setQueue({ status: 'ready', data: Array.isArray(body?.items) ? body.items : [] });
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setQueue({ status: 'error', data: [], error: err instanceof Error ? err.message : 'Reviewer queue unavailable' });
-        }
-      });
-    return () => controller.abort();
-  }, [allowed, token, refresh]);
-
-  const selected = queue.data.find((r) => r.id === selectedId);
-  const caseKey = selected ? `${sessionKey}:${selected.id}:${selected.scope.taxYear}` : sessionKey;
-
+    if (!allowed) { setQueue({key:'',status:'loading',data:[],error:''}); return; }
+    const abort = new AbortController(); let live = true;
+    setQueue({key:queueKey,status:'loading',data:[],error:''});
+    api.reviewer.getDashboard(abort.signal).then(result => {
+      if(live) setQueue({key:queueKey,status:'ready',data:safeReviewQueue(result.cases,user!.tenantId!,user!.id),error:''});
+    }).catch(() => {if(live)setQueue({key:queueKey,status:'error',data:[],error:'The authorized review queue could not be loaded. Retry to restore access.'});});
+    return () => {live=false;abort.abort();};
+  }, [queueKey, allowed]);
+  const visibleQueue = allowed && queue.key === queueKey ? queue : {key:queueKey,status:'loading' as const,data:[],error:''};
+  const selected = visibleQueue.data.find(row => row.id === selectedId);
+  const caseKey = selected ? queueKey + ':' + selected.id : '';
   useEffect(() => {
-    if (!allowed || !selected) {
-      setSnapshot({ status: 'idle', data: null });
-      return;
-    }
-    const controller = new AbortController();
-    setSnapshot({ status: 'loading', data: null });
-    fetch(`/api/workspace/reviewer/cases/${encodeURIComponent(selected.id)}`, {
-      signal: controller.signal,
-      headers: token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {},
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Case review snapshot unavailable');
-        const body = await res.json();
-        setSnapshot({ status: 'ready', data: body?.snapshot ?? body });
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setSnapshot({ status: 'error', data: null, error: err instanceof Error ? err.message : 'Case snapshot unavailable' });
-        }
-      });
-    return () => controller.abort();
-  }, [allowed, selected, token, refresh]);
-
-  return { allowed, sessionKey, caseKey, selected, queue, snapshot };
+    if (!allowed || !selected) { setSnapshot({key:'',status:'loading',data:null,error:''}); return; }
+    const abort = new AbortController(); let live = true;
+    setSnapshot({key:caseKey,status:'loading',data:null,error:''});
+    api.reviewer.getWorkspace(selected.scope,abort.signal).then(result => {
+      if(!sameReviewScope(result.scope,selected.scope) || result.case.reviewerUid !== user!.id) throw Error('SCOPE_MISMATCH');
+      if(live)setSnapshot({key:caseKey,status:'ready',data:result,error:''});
+    }).catch(() => {if(live)setSnapshot({key:caseKey,status:'error',data:null,error:'This case workspace is unavailable or access changed. No fallback case is displayed.'});});
+    return () => {live=false;abort.abort();};
+  }, [caseKey, allowed]);
+  const visibleSnapshot = allowed && selected && snapshot.key === caseKey ? snapshot : {key:caseKey,status:'loading' as const,data:null,error:''};
+  return { allowed, queue:visibleQueue, selected, snapshot:visibleSnapshot, caseKey, sessionKey };
 }

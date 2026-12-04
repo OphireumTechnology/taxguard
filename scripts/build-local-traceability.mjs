@@ -170,7 +170,7 @@ const controls = [
   ['MALWARE','Verified clean scanner transport','src/server/taxguard/providerReadiness.service.ts','src/tests/stageTwoProductionVerification.test.ts',infra,'Transport absent; never bypass quarantine or infer clean scan from configuration.'],
   ['OCR','Cloud extraction confidence/timeout/hash preparation','src/server/taxguard/ocrProvider.ts','src/tests/ocrTransportPreparation.test.ts',valid,'Zero/missing confidence, page shapes, source/response bounds, timeout and endpoint/hash tests pass. Production native filesystem export denied; vault/consent/provider commissioning still blocked.'],
   ['CALCULATION','Deterministic federal/state rule/calculation contract','src/taxguard/calculation/TaxCalculationContract.ts','src/tests/taxCalculationCore.test.ts',valid,'Applicable current-year/individual jurisdiction authority and reviewed fact binding required; not universal tax coverage.'],
-  ['ACCOUNTING-PROVIDER','QuickBooks/Xero durable integration','src/server/taxguard/bookkeeping/accountingSync.service.ts','src/tests/taxGuardBookkeepingEngine.test.ts',infra,'No commissioned transport/OAuth/read scope/external receipts; writeback remains governed.'],
+  ['ACCOUNTING-PROVIDER','QuickBooks/Xero durable integration',['src/server/taxguard/bookkeeping/accountingSyncStore.ts','src/server/taxguard/bookkeeping/accountingProviders.ts','src/server/routes/bookkeeping.routes.ts','docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql'],['src/tests/accountingSyncAuthorization.test.ts','src/tests/accountingSyncHttp.test.ts','src/tests-db/accountingSyncConcurrency.db.test.ts','src/tests/taxGuardBookkeepingEngine.test.ts'],infra,'Durable scoped write authorization, maker-checker and idempotent execution are implemented with synthetic adapters only; proposal 20261203000000 awaits owner review; no commissioned transport/OAuth/read scope/external receipts; routes stay refused in production.'],
   ['PAYMENT','Signature-only payment proof and webhook replay boundary','src/server/taxguard/operations/engagementBilling.service.ts','src/tests/paymentsRouteAuthority.test.ts',infra,'External Stripe setup and durable financial action contracts not commissioned.'],
   ['COMMUNICATION','Scoped client-visible/internal message boundaries','src/server/clientServiceProjection.ts','src/tests/clientServiceAuthority.test.ts',valid,'No autonomous client contact. Durable send/receipt/calendar/SLA integration missing.'],
   ['LEGACY','Refuse fixed sample extraction/Gemini/legacy production cutover','src/server/productionApp.ts','src/tests/aiLegacyProductionBoundary.test.ts',valid,'Legacy samples stay unreleased; replace only through verified source pipeline.'],
@@ -213,12 +213,14 @@ function list(dir) {
     if (entry.isDirectory()) list(file);
     else if (/\.(md|sql)$/.test(entry.name) && !file.includes('taxguard-master-traceability')) {
       const content = fs.readFileSync(path.join(root, file), 'utf8');
-      inventory.push({ file, sha256: createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex'), bytes: Buffer.byteLength(content),
+      inventory.push({ file, sha256: createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex'), bytes: Buffer.byteLength(content.replace(/\r\n/g, '\n')),
         headings: file.endsWith('.md') ? content.split(/\r?\n/).filter(line => /^#{1,3} /.test(line)) : [] });
     }
   }
 }
 list('docs'); list('supabase/migrations');
+// Directory listing order differs by platform; byte order keeps the inventory identical on Windows, macOS and Linux.
+inventory.sort((x, y) => (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
 const artifact = { scope: 'Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers.',
   classifications: [valid, insufficient, missing, synthetic, infra, policy], requirements: rows, source_inventory: inventory,
   evidence_versions: Object.fromEntries([...new Set(rows.flatMap(row => [...row.implementation, ...row.tests]))].sort().map(file => [file,

@@ -48,7 +48,7 @@ async function runProfile(profile) {
   const port = await new Promise((resolve, reject) => { const s = net.createServer(); s.on('error', reject); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
   const origin = `http://127.0.0.1:${port}`;
   const env = { ...process.env };
-  for (const k of Object.keys(env)) if (/SUPABASE|^SEED_|OPENAI|STRIPE|^TAXGUARD_/i.test(k)) delete env[k];
+  for (const k of Object.keys(env)) if (/SUPABASE|^SEED_|OPENAI|STRIPE|^TAXGUARD_|^VITE_|^DATABASE_URL$/i.test(k)) delete env[k];
   Object.assign(env, { NODE_ENV: 'development', DISABLE_HMR: 'true', PORT: String(port), TAXGUARD_LISTEN_HOST: '127.0.0.1', E2E_CREDENTIALS_FILE: credentials, E2E_CONTROL_FILE: path.join(dir, 'control.json'),
     E2E_PROFILE: profile, TAXGUARD_DB_TEST_DIR: process.env.TAXGUARD_DB_TEST_DIR || path.join(os.tmpdir(), 'taxguard-db-tests') });
   const server = spawn(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/e2e/e2e-server.ts'], { env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
