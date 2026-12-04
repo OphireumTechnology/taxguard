@@ -590,7 +590,7 @@ class Database {
       name: 'Desmond Hinds',
       title: 'Founder & Senior Managing Accountant',
       email: 'dhinds@artaxservices.com',
-      phone: '+1-678-205-9486',
+      phone: '+1 803 200 1257',
       credentials: ['EA Candidate', 'AFSP Registered Tax Return Preparer', 'Certified QuickBooks ProAdvisor'],
       specializations: ['S-Corporation Filings (1120-S)', 'Small Business Accountancy', 'Strategic Tax Planning', 'IRS Resolution'],
       avatarUrl: '/ceo/123456789-desmond.png',
