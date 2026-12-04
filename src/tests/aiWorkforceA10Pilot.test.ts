@@ -284,6 +284,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
   it('runs the full Stage 3 workflow: submit -> idempotent repeat -> process -> inspect -> owner-gated decision', async () => {
     const h = createPilotHarness();
 
+    const evidenceRead = vi.spyOn(h.env, 'loadEvidence');
+    for (const [sourceIds, code] of [
+      [[], 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
+      [[SRC_1, SRC_1], 'WORKFORCE_DUPLICATE_EVIDENCE_IDS'],
+      [['invalid'], 'WORKFORCE_INVALID_EVIDENCE_ID'],
+    ] as const) {
+      await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+        request_id: 'invalid-a10-selection',
+        scope: BASE_SCOPE,
+        evidence_source_ids: [...sourceIds],
+      })).rejects.toMatchObject({ code, status: 400 });
+    }
+    expect(evidenceRead).not.toHaveBeenCalled();
+    evidenceRead.mockRestore();
+
     // 1. Authorized evidence selection -> idempotent job submission
     const first = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'req-a10-1',
