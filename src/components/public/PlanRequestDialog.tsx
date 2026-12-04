@@ -34,7 +34,7 @@ export function PlanRequestDialog({ plan, onClose, onRequestConsultation }: { pl
         <div className="border-b border-[#1E3A5F] pb-3 pr-8">
           <p className="text-xs font-bold text-[#C6A15B] uppercase tracking-wider">Request this plan</p>
           <h3 id="plan-request-title" className="font-serif text-2xl font-bold text-white mt-1">{plan.name}</h3>
-          <p className="text-xs text-slate-300 mt-1">Listed price: <strong className="text-white">${plan.price}</strong>{plan.billingPeriod === 'monthly' ? ' per month' : ' one-time'}</p>
+          <p className="text-xs text-slate-300 mt-1">Starting at <strong className="text-white">${plan.price.toLocaleString('en-US')}</strong>{plan.billingPeriod === 'monthly' ? ' per month' : ' per return'}</p>
         </div>
         <div id="plan-request-description" className="space-y-2 text-sm text-slate-300">
           <p>Online payment is not available on this website, and no card details are collected here.</p>

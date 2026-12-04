@@ -3,6 +3,7 @@ import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
 import express, { type RequestHandler } from 'express';
 import { authenticateToken } from './auth';
 import { requireOperationalAdministrator } from './operationalDiagnostics';
+import { buildDevelopmentControlCenterSnapshot } from './developmentControlCenter';
 import { createOperationalMetrics } from './operationalMetrics';
 import { proxyTrustHops } from './config/proxyTrust';
 import { authRouter } from './routes/auth.routes';
@@ -14,7 +15,12 @@ import { practiceOperationsRouter } from './routes/practice-operations.routes';
 import { createAccountantDashboardRouter, type AccountantDashboardDeps } from './routes/accountantDashboard.routes';
 import { taxFormsRouter } from './routes/taxForms.routes';
 import { ProviderReadinessRegistry } from './taxguard/providerReadiness.service';
-import { createHealthRouter } from './observability/health';
+import {
+  createHealthRouter,
+  createLivenessHandler,
+  createReadinessHandler,
+  createVersionHandler,
+} from './observability/health';
 import { applyFramingPolicy } from './securityHeaders';
 import { mountCutoverRoutes, planCutover } from './routeCutover';
 import { createPracticeRouter } from './routes/practice.routes';
@@ -98,9 +104,12 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
 
   app.use(express.json({ limit: '256kb' }));
 
+  app.get('/healthz', createLivenessHandler());
   app.get('/api/health', (_req, res) =>
     res.json({ status: 'available' })
   );
+  app.get('/api/ready', createReadinessHandler(() => runtimeProbes()));
+  app.get('/api/version', createVersionHandler());
 
   // Liveness / readiness (public, no dependency details) and administrator diagnostics.
   app.use('/api/health', createHealthRouter({ probes: () => runtimeProbes(), authenticate: authenticateToken as any }));
@@ -108,6 +117,15 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   app.get('/api/provider-readiness', authenticateToken,requireOperationalAdministrator, (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ providers: ProviderReadinessRegistry.getAllProviderStatuses() });
+  });
+  app.get('/api/development-control-center', authenticateToken, requireOperationalAdministrator, async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const snapshot = await buildDevelopmentControlCenterSnapshot();
+      res.json(snapshot);
+    } catch {
+      res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
+    }
   });
   app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,(_req,res)=>res.json(operationalMetrics.snapshot()));
   app.use('/api/operational-alerts', createOperationalAlertsRouter({ probes: () => runtimeProbes(), authenticate: authenticateToken as any,

@@ -1,0 +1,79 @@
+{
+  "recoveryVersion": "11.0",
+  "generatedAt": "2026-12-04T07:20:00Z",
+  "supabaseProductionRef": "yialkjanoxqrlcsbykzc",
+  "postgresValidationEngine": "PostgreSQL 15.20 (Debian 15.20-0+deb12u1)",
+  "targetedProductionDefectRepairPackage": {
+    "description": "Single-transaction, non-destructive, idempotent upgrade script resolving all 9 confirmed remote production P0 defects while preserving existing records and monotonically synchronizing taxguard_client_id_sequence.",
+    "apply": {
+      "path": "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.sql",
+      "sha256": "f61fcf3ab7b091bbfc0a8bfb73a897d31f2ec1988476944447770c6652735c85",
+      "bytes": 37938,
+      "transactional": true,
+      "idempotent": true,
+      "nonDestructive": true
+    },
+    "verify": {
+      "path": "docs/recovery/sql/taxguard_master_recovery_11_production_verification.sql",
+      "sha256": "acc42fe5a57782867b7fc65c5a9ebcb6bc3860b24628cd1b8ecae7fa21adba4b",
+      "bytes": 3681,
+      "readOnly": true
+    },
+    "rollback": {
+      "path": "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.rollback.sql",
+      "sha256": "d5ff69a120cf40f4463c34ed5a27899884e5e656423128c3d70a8a5c642bacc1",
+      "bytes": 2814,
+      "nonDestructive": true
+    },
+    "resolvedProductionDefects": [
+      "taxguard_client_id_sequence service_role read/write permissions + monotonic high-water sync",
+      "taxguard_users service_role read/write permissions + RLS policy",
+      "Create missing table public.taxguard_registration_provisions + RLS + service_role grants",
+      "Create missing table public.taxguard_identity_verifications + RLS + service_role grants",
+      "Create missing table public.taxguard_onboarding_dossiers + RLS + service_role grants",
+      "Install missing function public.taxguard_provision_client_identity(text,text,text,text)",
+      "Install missing function public.taxguard_register_client_with_onboarding(text,text,text,text)",
+      "Install missing function public.taxguard_create_session(text,text,text,bigint,bigint,text,integer)",
+      "Install missing function public.taxguard_revoke_session(text,text)"
+    ]
+  },
+  "canonicalFullMigrationChain": {
+    "manifestPath": "docs/development/migration-execution-manifest.json",
+    "manifestSha256": "cb41029a34039bb9e559796bc841182077fd2f27f29288cdd22f479e57f165f2",
+    "versionMapPath": "docs/development/production-migration-version-map.json",
+    "versionMapSha256": "0e88bca4c385407f358f1f2d1eb9b71b3c5f1a7c70b46ad8dc12a68a8b178be5",
+    "totalOrderedMigrations": 127,
+    "firstMigration": "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+    "lastMigrations": [
+      "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql",
+      "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+      "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+      "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
+      "docs/sql/taxguard-audit-append-only.proposal.sql"
+    ],
+    "immutableExistingMigrationsModified": 0
+  },
+  "isolatedPostgres15Validation": {
+    "pathA_partialProductionUpgrade": {
+      "status": "PASS",
+      "preExistingClientsPreserved": 5,
+      "counterSynchronizedFromEmptyTo": 5,
+      "firstAllocatedClientIdAfterRepair": "006",
+      "idempotentReplayClientId": "006",
+      "sessionCreateRevokeReplay": "PASS",
+      "serviceRoleNegativeLeastPrivilegeProbesPassed": "8/8",
+      "anonAndAuthenticatedLockdownProbesPassed": "26/26",
+      "idempotentRerunSequence": 6,
+      "rollbackPreservedClients": 6,
+      "reapplyNextAllocatedClientId": "007"
+    },
+    "pathB_fullCanonicalChainPlusRepairIdempotency": {
+      "status": "PASS",
+      "migrationsApplied": 127,
+      "tablesWithRls": "194/194",
+      "publicFunctions": 585,
+      "unpinnedSecurityDefiners": 0
+    }
+  },
+  "liveExecutionStatus": "EXTERNALLY_BLOCKED"
+}

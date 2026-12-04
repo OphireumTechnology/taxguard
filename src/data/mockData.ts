@@ -11,6 +11,7 @@ import {
   Applicant, 
   AuditLog 
 } from '../types';
+import { buildInitialServicePlans } from '../config/pricingCatalog';
 
 export const INITIAL_USERS: User[] = [
   {
@@ -56,7 +57,7 @@ export const INITIAL_USERS: User[] = [
     role: 'accountant',
     title: 'Founder & Senior Managing Accountant',
     credentials: ['EA Candidate', 'AFSP Registered Tax Return Preparer', 'Certified QuickBooks ProAdvisor'],
-    phone: '+1-678-205-9486',
+    phone: '+1 803 200 1257',
     companyName: 'DESTRIA TAX SERVICES, LLC',
     mfaEnabled: true,
     status: 'active',
@@ -114,7 +115,7 @@ export const INITIAL_USERS: User[] = [
     name: 'Victoria Reynolds',
     role: 'admin',
     title: 'Director of Practice Operations & Administration',
-    phone: '+1-678-205-9486',
+    phone: '+1 803 200 1257',
     companyName: 'DESTRIA TAX SERVICES, LLC',
     mfaEnabled: true,
     status: 'active',
@@ -129,7 +130,7 @@ export const INITIAL_USERS: User[] = [
     role: 'super_admin',
     title: 'Chief Information Security Officer',
     credentials: ['CISSP', 'CISM'],
-    phone: '+1-678-205-9486',
+    phone: '+1 803 200 1257',
     companyName: 'DESTRIA TAX SERVICES, LLC',
     mfaEnabled: true,
     status: 'active',
@@ -152,67 +153,7 @@ export const INITIAL_USERS: User[] = [
   }
 ];
 
-export const INITIAL_SERVICE_PLANS: ServicePlan[] = [
-  {
-    id: 'plan_individual_essential',
-    name: 'Individual Essential',
-    tagline: 'Precision personal tax preparation & IRS compliance',
-    price: 250,
-    billingPeriod: 'one_time',
-    isPopular: false,
-    description: 'Comprehensive annual federal and state individual tax preparation with dedicated tax strategist review.',
-    idealFor: 'W-2 employees, homeowners, retirees, and families seeking error-free filing.',
-    features: [
-      'Federal & State Individual Tax Preparation (Form 1040)',
-      'W-2 and 1099 Standard Processing',
-      'Encrypted Document Upload & Digital Vault',
-      'Direct Secure Messaging with Assigned Accountant',
-      'IRS Transcript Review & Analysis',
-      'Year-Round Client Portal Access',
-      'One Full Tax Return Package'
-    ]
-  },
-  {
-    id: 'plan_business_advisory',
-    name: 'Business Advisory',
-    tagline: 'Full-spectrum accounting & business tax management',
-    price: 199,
-    billingPeriod: 'monthly',
-    isPopular: true,
-    description: 'Ongoing strategic business accounting, monthly bookkeeping, quarterly estimates, and seamless software integration.',
-    idealFor: 'LLCs, S-Corporations, startups, and growing small businesses.',
-    features: [
-      'Complete Business Tax Preparation (1120-S, 1065, Schedule C)',
-      'Monthly Bookkeeping & Account Reconciliation',
-      'Quarterly Estimated Tax Filings & Calculations',
-      'QuickBooks Online & Xero Accounting Integration',
-      'Payroll Tax Compliance & 1099 Vendor Filings',
-      'Multi-State Tax Filings Support',
-      'Priority Support & Dedicated Tax Strategist',
-      'Up to Two Business Entities Covered'
-    ]
-  },
-  {
-    id: 'plan_premium_family_office',
-    name: 'Premium Family Office',
-    tagline: 'Holistic wealth preservation & multi-entity stewardship',
-    price: 499,
-    billingPeriod: 'monthly',
-    isPopular: false,
-    description: 'Bespoke wealth management coordination, estate coordination, multi-tier corporate structuring, and year-round executive advisory.',
-    idealFor: 'High-net-worth families, executives, multi-entity owners, and legacy builders.',
-    features: [
-      'Both Individual and Multi-Entity Corporate Returns',
-      'Proactive Year-Round Tax Strategy & Planning',
-      'Estate Planning & Trust Coordination with Legal Specialists',
-      'Asset Protection Strategy & Consultation',
-      'Credit Solutions & Identity Theft Protection Guidance',
-      'Direct Access to Founder Desmond Hinds & Senior Reviewer',
-      'Custom Management Reports & Monthly Executive Briefings',
-      'Immediate Same-Day Concierge Support'
-    ]
-  }
-];
+export const INITIAL_SERVICE_PLANS: ServicePlan[] = buildInitialServicePlans();
 
 export const INITIAL_ENGAGEMENTS: Engagement[] = [
   {

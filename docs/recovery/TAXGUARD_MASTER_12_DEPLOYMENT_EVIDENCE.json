@@ -1,0 +1,45 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_12_0",
+  "generatedAt": "2026-12-04T08:07:49.790Z",
+  "github": {
+    "repository": "https://github.com/OphireumTechnology/taxguard",
+    "observedOriginMainCommit": "9ea54908db5c339b63807d945da221ff76dc5728",
+    "developmentBranch": "recovery/taxguard-master-12-enterprise-completion",
+    "pushStatus": "EXTERNALLY_BLOCKED_EXPORTED_AS_BUNDLE"
+  },
+  "supabase": {
+    "projectRef": "yialkjanoxqrlcsbykzc",
+    "authHealthHttpStatus": 401,
+    "liveRepairApplied": false,
+    "repairSqlSha256": "f61fcf3ab7b091bbfc0a8bfb73a897d31f2ec1988476944447770c6652735c85",
+    "rollbackSqlSha256": "d5ff69a120cf40f4463c34ed5a27899884e5e656423128c3d70a8a5c642bacc1",
+    "verificationSqlSha256": "acc42fe5a57782867b7fc65c5a9ebcb6bc3860b24628cd1b8ecae7fa21adba4b"
+  },
+  "railway": {
+    "baseUrl": "https://api.destriataxservices.com/",
+    "synchronized": false,
+    "healthStatus": 200,
+    "healthLiveStatus": 200,
+    "healthReadyStatus": 503,
+    "readyStatus": 503,
+    "readyCode": "API_NOT_RELEASED",
+    "versionStatus": 503,
+    "devControlCenterStatus": 503,
+    "reconcilePreviewStatus": 410,
+    "reconcilePreviewCode": "SUPABASE_AUTH_REQUIRED"
+  },
+  "githubPages": {
+    "baseUrl": "https://destriataxservices.com/",
+    "verified": true,
+    "httpStatus": 200,
+    "hasCanonicalPhone": true,
+    "hasCanonicalEmail": true,
+    "hasLegacyPhone678": false
+  },
+  "resend": {
+    "verified": false,
+    "status": "EXTERNALLY_BLOCKED"
+  },
+  "productionRouteInventoryTotal": 239,
+  "classification": "DATABASE_COMMISSIONING_INCOMPLETE"
+}

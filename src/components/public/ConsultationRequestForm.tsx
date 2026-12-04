@@ -4,6 +4,11 @@ import { BrandedDatePicker } from '../ui/BrandedDatePicker';
 import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
 import { isIntakeStorablePhone } from '../../utils/phoneFormat';
 import { COMPANY_CONTACT } from '../../config/companyBranding';
+import {
+  clearPricingConsultationDraft,
+  readPricingConsultationDraft,
+  type PricingConsultationDraft,
+} from '../../config/pricingConsultationBridge';
 
 const TOPICS: Array<[string, string]> = [['INDIVIDUAL_TAX', 'Individual tax'], ['BUSINESS_TAX', 'Business tax'], ['TAX_PLANNING', 'Tax planning'],
   ['BOOKKEEPING', 'Bookkeeping'], ['IRS_NOTICE', 'IRS or state notice'], ['OTHER', 'Something else']];
@@ -32,8 +37,22 @@ export function consultationErrorText(code?: string) {
 export function ConsultationRequestForm() {
   const [consent, setConsent] = useState<{ version: string; text: string } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [f, setF] = useState({ fullName: '', email: '', phone: '', preferredContact: 'EMAIL', topic: 'INDIVIDUAL_TAX', modePreference: 'REMOTE', message: '',
-    windows: [{ date: '', partOfDay: 'MORNING' }], agreed: false, website: '' });
+  const [pricingDraft, setPricingDraft] = useState<PricingConsultationDraft | null>(() => readPricingConsultationDraft());
+  const [f, setF] = useState(() => {
+    const draft = readPricingConsultationDraft();
+    return {
+      fullName: '',
+      email: '',
+      phone: '',
+      preferredContact: 'EMAIL',
+      topic: String(draft?.topic || 'INDIVIDUAL_TAX'),
+      modePreference: 'REMOTE',
+      message: draft?.prefilledMessage || '',
+      windows: [{ date: '', partOfDay: 'MORNING' }],
+      agreed: false,
+      website: '',
+    };
+  });
   const [state, setState] = useState<{ status: 'idle' | 'sending' | 'sent' | 'error'; text?: string; reference?: string }>({ status: 'idle' });
   const key = useRef(newKey());
   useEffect(() => {
@@ -41,6 +60,11 @@ export function ConsultationRequestForm() {
       .then(r => r.ok ? r.json() : Promise.reject(r)).then(setConsent).catch(() => setUnavailable(true));
   }, []);
   const set = (patch: Partial<typeof f>) => { setF({ ...f, ...patch }); key.current = newKey(); if (state.status === 'error') setState({ status: 'idle' }); };
+  const dismissPricingDraft = () => {
+    clearPricingConsultationDraft();
+    setPricingDraft(null);
+    set({ message: '' });
+  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!consent || state.status === 'sending') return;
@@ -56,6 +80,8 @@ export function ConsultationRequestForm() {
           consent: true, consentVersion: consent.version, website: f.website }) });
       const data = await r.json().catch(() => null);
       if (!r.ok || !data?.received) { setState({ status: 'error', text: consultationErrorText(data?.code) }); return; }
+      clearPricingConsultationDraft();
+      setPricingDraft(null);
       setState({ status: 'sent', reference: data.reference });
     } catch { setState({ status: 'error', text: consultationErrorText() }); }
   };
@@ -68,6 +94,28 @@ export function ConsultationRequestForm() {
   return <form aria-label="Consultation request" onSubmit={submit} noValidate className="space-y-4 rounded-2xl border border-[rgba(148,163,184,0.18)] bg-[#0D2745] p-6 text-sm text-[#F8FAFC]">
     <h2 className="font-serif text-xl font-bold">Request a consultation</h2>
     <p className="text-[#A9B7C8]">This sends a request to the practice. It does not create an account or book a time.</p>
+    {pricingDraft && (
+      <div className="rounded-xl border border-[rgba(212,168,67,0.4)] bg-[#071A2E] p-4 space-y-1.5 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-[#E1BB60]">
+            Pricing Estimate Attached · Ref {pricingDraft.reference}
+          </span>
+          <button
+            type="button"
+            onClick={dismissPricingDraft}
+            className="text-[#A9B7C8] hover:text-white underline"
+          >
+            Clear
+          </button>
+        </div>
+        <div className="text-slate-200">{pricingDraft.engagementScopeSummary}</div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[#A9B7C8] tabular-nums">
+          {pricingDraft.estimatedOneTimeDisplay && <span>One-time / initial: {pricingDraft.estimatedOneTimeDisplay}</span>}
+          {pricingDraft.estimatedMonthlyDisplay && <span>Monthly: {pricingDraft.estimatedMonthlyDisplay}</span>}
+          {pricingDraft.estimatedAnnualDisplay && <span>Annual estimate: {pricingDraft.estimatedAnnualDisplay}</span>}
+        </div>
+      </div>
+    )}
     {state.status === 'error' && <p role="alert" className="text-red-300">{state.text}</p>}
     <label className="block">Full name<input className={field} required minLength={2} maxLength={120} autoComplete="name" value={f.fullName} onChange={e => set({ fullName: e.target.value })} /></label>
     <label className="block">E-mail<input className={field} type="email" required maxLength={254} autoComplete="email" value={f.email} onChange={e => set({ email: e.target.value })} /></label>

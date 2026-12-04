@@ -24,6 +24,7 @@ on:
       - 'claude/**'
       - 'chatgpt/**'
       - 'recovery/qa-pr92-validation'
+      - 'recovery/**'
       - 'integration/**'
       - 'rc/**'
       - 'codex/taxguard-phase11-completion'

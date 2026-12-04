@@ -61,15 +61,49 @@ export async function diagnostics(probes: HealthProbes) {
   };
 }
 
+export function createLivenessHandler(): RequestHandler {
+  return (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'alive' });
+  };
+}
+
+export function createReadinessHandler(probes: () => HealthProbes): RequestHandler {
+  return async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    let ready = false;
+    try { ready = await isReady(probes()); } catch { ready = false; }
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not_ready' });
+  };
+}
+
+function safeBuildCommit(): string {
+  const candidate = (
+    process.env.RAILWAY_GIT_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    process.env.TAXGUARD_BUILD_COMMIT ||
+    ''
+  ).trim();
+  return /^[0-9a-f]{7,40}$/i.test(candidate) ? candidate.slice(0, 12).toLowerCase() : 'local';
+}
+
+export function createVersionHandler(): RequestHandler {
+  return (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      service: 'taxguard-api',
+      version: '1.0.0',
+      buildCommit: safeBuildCommit(),
+      nodeMajor: Number(process.versions.node.split('.')[0]),
+    });
+  };
+}
+
 export function createHealthRouter(deps: { probes: () => HealthProbes; authenticate: RequestHandler }) {
   const router = Router();
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
-  router.get('/live', (_req, res) => res.status(200).json({ status: 'alive' }));
-  router.get('/ready', async (_req, res) => {
-    let ready = false;
-    try { ready = await isReady(deps.probes()); } catch { ready = false; }
-    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not_ready' });
-  });
+  router.get('/live', createLivenessHandler());
+  router.get('/ready', createReadinessHandler(deps.probes));
   router.get('/diagnostics', deps.authenticate,requireOperationalAdministrator, async (_req, res) => {
     try { res.status(200).json(await diagnostics(deps.probes())); } catch { res.status(503).json({ code: 'DIAGNOSTICS_UNAVAILABLE' }); }
   });

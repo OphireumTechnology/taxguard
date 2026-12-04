@@ -805,6 +805,15 @@
       ]
     },
     {
+      "id": "auth-admin-reconciliation",
+      "kind": "DURABLE",
+      "reason": "Administrator-controlled existing account reconciliation enforces AAL2 operational administrator authority, tenant isolation, read-only preview, conflict refusal, idempotent repair, and durable taxguard_audit_log recording without exposing PII.",
+      "routes": [
+        "POST /api/auth/admin/reconcile-accounts/preview",
+        "POST /api/auth/admin/reconcile-accounts/execute"
+      ]
+    },
+    {
       "id": "auth-local-retired",
       "kind": "RETIRED",
       "code": "SUPABASE_AUTH_REQUIRED",
@@ -852,6 +861,7 @@
       "reason": "Public liveness, readiness, and administrator-only provider readiness, metrics, alerts and route cutover status.",
       "routes": [
         "GET /api/case-authority/provider-readiness",
+        "GET /api/development-control-center",
         "GET /api/health",
         "GET /api/health/diagnostics",
         "GET /api/health/live",
@@ -860,7 +870,9 @@
         "GET /api/operational-metrics",
         "GET /api/provider-readiness",
         "GET /api/readiness",
-        "GET /api/route-cutover"
+        "GET /api/ready",
+        "GET /api/route-cutover",
+        "GET /api/version"
       ]
     },
     {

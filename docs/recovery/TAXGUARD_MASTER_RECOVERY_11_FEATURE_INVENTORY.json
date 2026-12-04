@@ -1,0 +1,100 @@
+{
+  "recoveryVersion": "11.0",
+  "generatedAt": "2026-12-04T07:20:00Z",
+  "company": "Destria Tax Services LLC",
+  "classification": "DATABASE_COMMISSIONING_INCOMPLETE",
+  "preservedSystems": {
+    "publicWebsite": {
+      "status": "PRESERVED_VERIFIED",
+      "url": "https://destriataxservices.com/",
+      "brandingChecksPassed": 48,
+      "officialPhoneDisplay": "+1 803 200 1257",
+      "officialPhoneHref": "tel:+18032001257",
+      "officialEmail": "info@destriataxservices.com",
+      "pricingExperience10": {
+        "tiers": ["$395", "$795/mo", "$2,495/mo"],
+        "standaloneItemsCount": 35,
+        "preserved": true
+      }
+    },
+    "viteReactDedupe": {
+      "status": "PRESERVED_VERIFIED",
+      "file": "vite.config.ts"
+    },
+    "aiWorkforce": {
+      "agentCount": 61,
+      "range": "A00-A60",
+      "a39Status": "RESERVED_FAIL_CLOSED",
+      "workflowStages": 18
+    }
+  },
+  "masterRecovery11Capabilities": [
+    {
+      "id": "MR11-P0-DB-REPAIR",
+      "phase": "Phases 02-04",
+      "name": "Targeted Non-Destructive Production Defect Repair SQL Package",
+      "status": "VERIFIED_ISOLATED_PG15",
+      "liveProductionStatus": "EXTERNALLY_BLOCKED",
+      "artifacts": [
+        "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.sql",
+        "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.rollback.sql",
+        "docs/recovery/sql/taxguard_master_recovery_11_production_verification.sql"
+      ],
+      "resolvedDefects": 9
+    },
+    {
+      "id": "MR11-P0-READINESS",
+      "phase": "Phase 18",
+      "name": "Fail-Closed Production Readiness Schema & Canonical RPC Probing",
+      "status": "VERIFIED_AUTOMATED",
+      "liveProductionStatus": "PENDING_LIVE_DEPLOY",
+      "artifacts": [
+        "src/server/taxguard/providerReadiness.service.ts",
+        "src/tests/masterRecovery11.test.ts"
+      ],
+      "verifiedCoreTables": 6,
+      "verifiedRegistrationTables": 9,
+      "verifiedCanonicalRpcs": 4
+    },
+    {
+      "id": "MR11-P0-ACCOUNT-RECONCILIATION",
+      "phase": "Phase 06",
+      "name": "Administrator-Controlled Existing Account Reconciliation Workflow",
+      "status": "VERIFIED_AUTOMATED",
+      "liveProductionStatus": "PENDING_LIVE_DEPLOY",
+      "artifacts": [
+        "src/server/accountReconciliation.ts",
+        "src/server/routes/auth.routes.ts",
+        "docs/development/production-route-inventory.json",
+        "src/tests/masterRecovery11.test.ts"
+      ],
+      "routes": [
+        "POST /api/auth/admin/reconcile-accounts/preview",
+        "POST /api/auth/admin/reconcile-accounts/execute"
+      ],
+      "safeguards": [
+        "AAL2 operational administrator required",
+        "Cross-tenant requests rejected (403 TENANT_SCOPE_DENIED)",
+        "Explicit confirmExecution=true and 10-500 char reason required",
+        "Conflicting accounts strictly skipped for manual review",
+        "Sanitized non-PII summary responses",
+        "Durable taxguard_audit_log event recording"
+      ]
+    }
+  ],
+  "traceability": {
+    "requirementsCount": 230,
+    "agentsCount": 61,
+    "stagesCount": 18,
+    "inventoriedDocumentsAndMigrations": 355,
+    "integrityStatus": "PASS"
+  },
+  "uncommissionedExternalProviders": [
+    "MALWARE_SCANNER",
+    "E_SIGNATURE",
+    "FILING",
+    "QUICKBOOKS",
+    "XERO",
+    "PAYMENT_WEBHOOKS"
+  ]
+}

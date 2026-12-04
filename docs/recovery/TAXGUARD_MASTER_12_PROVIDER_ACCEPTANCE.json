@@ -1,0 +1,84 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_12_0",
+  "generatedAt": "2026-12-04T08:07:49.790Z",
+  "providers": [
+    {
+      "provider": "SUPABASE_POSTGRES_AND_AUTH",
+      "target": "yialkjanoxqrlcsbykzc",
+      "codeIntegrationStatus": "IMPLEMENTED_AND_TESTED_LOCALLY",
+      "liveProductionStatus": "EXTERNALLY_BLOCKED",
+      "liveReachabilityHttp": 401,
+      "operatorActionRequired": "Confirm backup, run scripts/commissioning/commission-master-recovery-11-1.mjs --execute --confirm-backup-verified with SUPABASE_DB_URL."
+    },
+    {
+      "provider": "RAILWAY_BACKEND",
+      "target": "https://api.destriataxservices.com/",
+      "codeIntegrationStatus": "IMPLEMENTED_AND_TESTED_LOCALLY",
+      "liveProductionStatus": "DEPLOYMENT_STALE_AND_NOT_READY",
+      "liveProbes": {
+        "health": 200,
+        "healthLive": 200,
+        "healthReady": 503,
+        "ready": 503,
+        "version": 503
+      },
+      "operatorActionRequired": "Deploy merged main/12.0 build on Railway after Supabase repair and confirm /api/ready and /api/health/ready return HTTP 200."
+    },
+    {
+      "provider": "GITHUB_PAGES_FRONTEND",
+      "target": "https://destriataxservices.com/",
+      "codeIntegrationStatus": "IMPLEMENTED_AND_TESTED_LOCALLY",
+      "liveProductionStatus": "LIVE_HTTP_200_BRANDING_VERIFIED",
+      "liveProbes": {
+        "status": 200,
+        "hasDestriaBranding": true,
+        "hasCanonicalPhone": true,
+        "hasCanonicalEmail": true,
+        "hasLegacyPhone678": false
+      },
+      "operatorActionRequired": "Confirm GitHub Pages workflow republishes after merging Master 12.0 PR."
+    },
+    {
+      "provider": "RESEND_EMAIL_AND_SMTP",
+      "target": "destriataxservices.com",
+      "codeIntegrationStatus": "CONFIGURABLE_FAIL_CLOSED",
+      "liveProductionStatus": "EXTERNALLY_BLOCKED",
+      "operatorActionRequired": "Verify Resend DNS (SPF/DKIM/DMARC), Supabase SMTP settings, and live synthetic signup email delivery."
+    },
+    {
+      "provider": "DOCUMENT_MALWARE_SCANNER",
+      "target": "quarantine-enforced",
+      "codeIntegrationStatus": "IMPLEMENTED_WITH_SYNTHETIC_ADAPTER",
+      "liveProductionStatus": "NOT_COMMISSIONED_FAIL_CLOSED",
+      "operatorActionRequired": "Configure external HMAC-authenticated malware scanner transport before releasing quarantined uploads."
+    },
+    {
+      "provider": "DOCUMENT_OCR_EXTRACTION",
+      "target": "confidence-bounded",
+      "codeIntegrationStatus": "IMPLEMENTED_WITH_SYNTHETIC_ADAPTER",
+      "liveProductionStatus": "NOT_COMMISSIONED_FAIL_CLOSED",
+      "operatorActionRequired": "Configure external OCR provider credentials and approve consent/retention policy."
+    },
+    {
+      "provider": "ACCOUNTING_SYNC_QUICKBOOKS_XERO",
+      "target": "maker-checker-gated",
+      "codeIntegrationStatus": "IMPLEMENTED_WITH_SYNTHETIC_ADAPTER",
+      "liveProductionStatus": "NOT_COMMISSIONED_FAIL_CLOSED",
+      "operatorActionRequired": "Approve proposal 20261203000000 and commission OAuth credentials."
+    },
+    {
+      "provider": "STRIPE_PAYMENTS",
+      "target": "webhook-signature-verified",
+      "codeIntegrationStatus": "IMPLEMENTED_WITH_SANDBOX_ADAPTER",
+      "liveProductionStatus": "NOT_COMMISSIONED_FAIL_CLOSED",
+      "operatorActionRequired": "Configure Stripe production keys and webhook signing secret under owner financial sign-off."
+    },
+    {
+      "provider": "IRS_MEF_AND_STATE_EFILE",
+      "target": "permanently-restricted",
+      "codeIntegrationStatus": "INTENTIONALLY_RESTRICTED",
+      "liveProductionStatus": "DISABLED_PENDING_EFIN_AUTHORIZATION",
+      "operatorActionRequired": "Requires separate IRS EFIN authorization, approved tax rule packages, and owner compliance sign-off."
+    }
+  ]
+}

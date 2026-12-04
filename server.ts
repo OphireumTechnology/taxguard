@@ -10,7 +10,12 @@ import { createCommunicationsRouter } from './src/server/routes/communications.r
 import { createSchedulingRouter } from './src/server/routes/appointments-durable.routes';
 import { createAuditCenterRouter } from './src/server/routes/audit-center.routes';
 import { mountRetiredLegacyRoutes } from './src/server/routes/retiredLegacyRoutes';
-import { createHealthRouter } from './src/server/observability/health';
+import {
+  createHealthRouter,
+  createLivenessHandler,
+  createReadinessHandler,
+  createVersionHandler,
+} from './src/server/observability/health';
 import { authenticateToken } from './src/server/auth';
 import { runtimeProbes } from './src/server/observability/defaultProbes';
 import { createScanCallbackRouter } from './src/server/routes/vault-scan.routes';
@@ -31,6 +36,7 @@ import { legacyRouteBoundary } from './src/server/legacyRouteBoundary';
 import { createAiGovernanceRouter } from './src/server/routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './src/server/routes/ai-workforce.routes';
 import { createProductionApp } from './src/server/productionApp';
+import { buildDevelopmentControlCenterSnapshot } from './src/server/developmentControlCenter';
 import { createAccountantDashboardRouter } from './src/server/routes/accountantDashboard.routes';
 import { requireOperationalAdministrator } from './src/server/operationalDiagnostics';
 import { createOperationalMetrics } from './src/server/operationalMetrics';
@@ -228,6 +234,7 @@ if (process.env.NODE_ENV !== 'production') {
 if (process.env.NODE_ENV === 'production') {
   app.use((req, res, next) => {
     if (
+      req.path === '/healthz' ||
       req.path === '/api' ||
       req.path.startsWith('/api/') ||
       req.path === '/webhooks' ||
@@ -401,8 +408,17 @@ app.get(
   }
 );
 
+// Canonical liveness, readiness, and non-secret version endpoints (Section 24).
+const serverProbes = () => runtimeProbes({
+  scanCoordinator: () => scanCoordinator,
+  securityEvents: () => securityRecorder ? { mode: 'DURABLE_OUTBOX', ...securityRecorder.status() } : { mode: 'MEMORY_ONLY' },
+});
+app.get('/healthz', createLivenessHandler());
+app.get('/api/ready', createReadinessHandler(serverProbes));
+app.get('/api/version', createVersionHandler());
+
 // Liveness / readiness (public, no dependency details) and administrator diagnostics.
-app.use('/api/health', createHealthRouter({ probes: () => runtimeProbes({ scanCoordinator: () => scanCoordinator,securityEvents:()=>securityRecorder?{mode:'DURABLE_OUTBOX',...securityRecorder.status()}:{mode:'MEMORY_ONLY'} }), authenticate: authenticateToken as any }));
+app.use('/api/health', createHealthRouter({ probes: serverProbes, authenticate: authenticateToken as any }));
 
 app.get(
   '/api/provider-readiness',
@@ -417,6 +433,15 @@ app.get(
     });
   }
 );
+app.get('/api/development-control-center', authenticateToken, requireOperationalAdministrator, async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const snapshot = await buildDevelopmentControlCenterSnapshot();
+    res.json(snapshot);
+  } catch {
+    res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
+  }
+});
 app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,async(_req,res)=>{
  try{res.json({http:operationalMetrics.snapshot(),security:securityRecorder?{producer:securityRecorder.status(),outbox:await securityRecorder.durableStatus()}:{configured:false}});}
  catch{res.status(503).json({code:'OPERATIONAL_METRICS_UNAVAILABLE'});}
