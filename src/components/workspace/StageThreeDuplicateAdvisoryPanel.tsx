@@ -232,9 +232,15 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
                 </p>
               )}
 
-              {!item.live_decision_available && (
+              {!item.live_decision_available &&
+                item.live_decision_block_reason !== 'CONCURRENT_DECISION_CONFLICT' && (
                 <p role="note" className="rounded border border-slate-600 bg-slate-900/60 p-2 text-slate-300">
-                  Live decision action unavailable ({item.live_decision_block_reason}): pending owner approval of A10&apos;s production reviewer role.
+                  {item.live_decision_block_reason === 'WORKFORCE_DECISION_HISTORY_CONFLICT' ||
+                   item.live_decision_block_reason === 'WORKFORCE_DECISION_BINDING_MISMATCH'
+                    ? 'Saved decision history needs reconciliation by the case administrator.'
+                    : item.live_decision_block_reason === 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
+                      ? 'A10 production review awaits owner approval.'
+                      : `Decision unavailable (${item.live_decision_block_reason}).`}
                 </p>
               )}
 
