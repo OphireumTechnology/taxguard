@@ -22,10 +22,17 @@ it('bounds a hanging probe, cancels transport and clears the timer', async () =>
 });
 it('uses metadata-only HEAD queries without expensive exact row counts', async () => {
   vi.useFakeTimers(); const select = vi.fn().mockResolvedValue({ error: null });
-  expect(await Registry.checkDatabaseSchemaReadiness({ from: () => ({ select }) })).toMatchObject({ state: 'DATABASE_READY', verifiedTablesCount: 6 });
+  const rpc = vi.fn().mockResolvedValue({ error: null });
+  expect(await Registry.checkDatabaseSchemaReadiness({ from: () => ({ select }), rpc })).toMatchObject({ state: 'DATABASE_READY', verifiedTablesCount: 6, registrationFunctionsVerified: 4 });
+  expect(rpc).toHaveBeenCalledTimes(4);
   expect(select).toHaveBeenCalledWith('*', { head: true }); expect(vi.getTimerCount()).toBe(0);
 });
 it('sanitizes thrown dependency failures', async () => {
   const result = await Registry.checkDatabaseSchemaReadiness({ from: () => { throw new Error('secret database URL'); } });
   expect(result.state).not.toBe('DATABASE_READY'); expect(JSON.stringify(result)).not.toContain('secret');
+});
+
+it('fails closed when registration RPC probing is unavailable', async () => {
+  const select = vi.fn().mockResolvedValue({ error: null });
+  expect(await Registry.checkDatabaseSchemaReadiness({ from: () => ({ select }) })).toMatchObject({ state: 'DATABASE_SCHEMA_INCOMPLETE', verifiedTablesCount: 6, registrationTablesVerified: 9, registrationFunctionsVerified: 0, registrationSchemaReady: false });
 });
