@@ -224,6 +224,7 @@ export class A10DuplicateWorkflowService {
         existingAdvisory?.agent_id === 'A10' &&
         existingAdvisory.advisory_id === job.advisory_id &&
         existingAdvisory.job_id === job.job_id &&
+        existingAdvisory.structured_data?.replaced_job_id === job.metadata_payload.replaced_job_id &&
         existingAdvisory.requested_by === job.requested_by &&
         existingAdvisory.evidence_fingerprint === job.metadata_payload.evidence_fingerprint &&
         existingAdvisory.evidence_pins.length > 0 &&

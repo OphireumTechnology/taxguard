@@ -473,6 +473,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     });
     const process = () => h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, replacement.job.job_id);
     await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_COMPLETION_UNCONFIRMED', status: 500 });
+    const savedJob = await h.store.getJob(BASE_SCOPE.tenant_id, replacement.job.job_id);
+    const savedAdvisory = await h.store.getAdvisory(BASE_SCOPE.tenant_id, savedJob!.advisory_id!);
+    vi.spyOn(h.store, 'getAdvisory').mockResolvedValueOnce({
+      ...savedAdvisory!,
+      structured_data: { ...savedAdvisory!.structured_data, replaced_job_id: 'incorrect-original' },
+    });
+    await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
     await expect(process()).resolves.toMatchObject({
       job: { status: 'COMPLETED', metadata_payload: { replaced_job_id: job.job_id } },
     });
