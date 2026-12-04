@@ -463,9 +463,10 @@ export class A10DuplicateWorkflowService {
         decisionBlockReason = error.code;
       }
 
-      if (decisionBlockReason === null) {
-        if (storedDecisions.length !== decisions.length) decisionBlockReason = 'WORKFORCE_DECISION_BINDING_MISMATCH';
-        else if (decisions.length > 0) decisionBlockReason = 'CONCURRENT_DECISION_CONFLICT';
+      if (storedDecisions.length !== decisions.length) {
+        decisionBlockReason = 'WORKFORCE_DECISION_BINDING_MISMATCH';
+      } else if (decisionBlockReason === null) {
+        if (decisions.length > 0) decisionBlockReason = 'CONCURRENT_DECISION_CONFLICT';
         else if (staleness.stale) decisionBlockReason = 'STALE_EVIDENCE_CONFLICT';
       }
 
