@@ -5933,8 +5933,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "9d8b32001ee98aedaae1be82f7abfca64d89a62187886bd17666e5059ff615ab",
-      "bytes": 25638,
+      "sha256": "5fa45892a68904d5f0ae2c868514555e76b8761685e4f085535c6572402c3227",
+      "bytes": 25771,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7396,6 +7396,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
+      "sha256": "5f761b4c68821530caacc0799093282584ffaff306f374d48e75b23659854240",
+      "bytes": 5027,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261014470000_taxguard_billing_client_projection.rollback.sql",
       "sha256": "2847cea1e7e1c6dc3856875e27174564aa99dab0942afbcaa280c3be4bc3bc64",
       "bytes": 4201,
@@ -7420,6 +7426,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/rollback/20261204120000_taxguard_service_role_identity_grants.rollback.sql",
+      "sha256": "0a16ea9b7f4abd702c4ed198c279cf7f5c10232e65cfbf04599c1da3e6b44c38",
+      "bytes": 845,
+      "headings": []
+    },
+    {
       "file": "docs/recovery/INTEGRATION_EVIDENCE_4_1.md",
       "sha256": "d213b5738d63ce813e71afb0886b7eae13a1655f4e7566423e346a9fc88902d0",
       "bytes": 5084,
@@ -7428,6 +7440,34 @@
         "## 18-Stage Canonical Workflow Traceability",
         "## Remaining External Dependencies (Fail-Closed)",
         "## Known Integration Conflicts"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_REPORT.md",
+      "sha256": "027b3848b9225c1206494d61561b6882afd530834eab4979e8ace68b200c0b60",
+      "bytes": 47935,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 10.0 — FINAL DEVELOPMENT & COMMISSIONING REPORT",
+        "## Final Production Readiness Classification (Section 34)",
+        "## A. Executive Summary",
+        "### 1. Original Application Condition",
+        "### 2. Confirmed Defects Discovered During Audit",
+        "### 3. Development Completed",
+        "### 4. Remaining Defects / External Blockers",
+        "### 5. Master Feature Inventory (14 Canonical Fields)",
+        "## B. Source-Code Inventory",
+        "### Files Inspected (Key Authoritative Modules)",
+        "### Files Created",
+        "### Files Modified",
+        "### Files Removed",
+        "## C. Database Commissioning",
+        "### Dependency, Permission & RLS Verification (PGlite — Verified Locally)",
+        "## D. Authentication Acceptance",
+        "## E. Functional Acceptance",
+        "## F. AI Workforce Inventory (Canonical Agents A00–A60)",
+        "## G. Automated Test Evidence",
+        "## H. Production Deployment Status",
+        "## I. Remaining External Blockers"
       ]
     },
     {
@@ -8476,7 +8516,7 @@
     "scripts/staging/migration-manifest.mjs": "4dfee1c12a9c57883e7351f3ca9d0968caf3baa489fb6022f47ec352221da1fd",
     "scripts/synthetic-acceptance-plan.mjs": "9ffaaf343b846010ef6fad24d11b98b90e49e43a07b748e10583cb1801ac0df7",
     "scripts/verify-local-traceability.mjs": "e7aff96754962c5e14fadb07df2418912d926b72fc254a94d66dc6496018b000",
-    "src/App.tsx": "bdc7b2c697ff41c96e1092de691f335d3c896cc9541c5396371f178bbe2ae1b7",
+    "src/App.tsx": "8e14a22623d52138e135fdaf0cde8c1b488418a69adf42ff499824d657cd2cc6",
     "src/ai/architectureMapping.ts": "6d7af6b6cb2860e0247af0243b42e2704f1d77ee020cec5e6625a386115c9377",
     "src/ai/commissioningMatrix.ts": "64b85ee919c815116bd87578c1ddf8c4e56403b2cfe0fed5df0e0a90d89d181e",
     "src/ai/registry.ts": "7a56d33b792fb23d149d97c29d9bacd2ca6e2c95e49daacdf8df47f23d7bbc10",
@@ -8519,8 +8559,8 @@
     "src/server/config/stagingConfiguration.ts": "9d6da82a4c46a84dff45d5140f016b86642cdbe5e5f0a2a996a620d12a376101",
     "src/server/config/stagingEnvironmentValidator.ts": "9baad032d5b0f3d0ee51688e4d5956d3b6c78d122e1a3ff966fb2d720a1796bd",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
-    "src/server/observability/health.ts": "52f5cc859ed0ef142ae77ad4291832abc3fe1acf6ff6adbf7d26557e269cb67a",
-    "src/server/productionApp.ts": "a1032678bc165acaa59b1ea58922c4f5c25f3be5defb4278590a6bb6464a23cc",
+    "src/server/observability/health.ts": "2e488ee4e399bf77fc134ebbaab72ed46afb98900cfb709a35a7daacde7dbc6b",
+    "src/server/productionApp.ts": "d4c292ef9594c1b01282650d53172ad0b1794c3fa0d1b15a12a71a25196ab69f",
     "src/server/providerValidationTarget.ts": "7762244c795270e6a424437a94b265b99259403596602b86ae684fdfe34db9f1",
     "src/server/routes/bookkeeping.routes.ts": "f1da48ca83b2b73cd646e54371702333b3b37d2c10f9e8b55be8dba6f964a343",
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",

@@ -187,7 +187,16 @@ export class SupabaseDurableSessions {
       } catch (err: any) {
         identityErr = err;
       }
+      const logStorePermissionDenied = (table: string, err: any) => {
+        const pgCode = typeof err?.code === 'string' ? err.code : '';
+        const msg = typeof err?.message === 'string' ? err.message : '';
+        if (pgCode === '42501' || /permission denied/i.test(msg)) {
+          console.warn('[Identity Store]', { table, sqlstate: pgCode || '42501', code: 'DB_PERMISSION_DENIED_42501' });
+        }
+      };
+
       if (this.usesDurableAuthority && identityErr) {
+        logStorePermissionDenied('taxguard_identities', identityErr);
         throw new AuthorityError('IDENTITY_STORE_UNAVAILABLE', 503);
       }
 
@@ -206,6 +215,7 @@ export class SupabaseDurableSessions {
         memberErr = err;
       }
       if (this.usesDurableAuthority && memberErr) {
+        logStorePermissionDenied('taxguard_members', memberErr);
         throw new AuthorityError('MEMBERSHIP_STORE_UNAVAILABLE', 503);
       }
 
@@ -224,6 +234,7 @@ export class SupabaseDurableSessions {
         clientErr = err;
       }
       if (this.usesDurableAuthority && clientErr) {
+        logStorePermissionDenied('taxguard_clients', clientErr);
         throw new AuthorityError('CLIENT_STORE_UNAVAILABLE', 503);
       }
 

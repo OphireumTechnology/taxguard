@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "a99867b6b727d09aafd456b7755763b3314da103f54792ebbdadff33d46a0cf5",
+  "executionPlanSha256": "d0dc506eef9b7c5a831a4ddc02d1c8d947efbf1c923e17f33ef7f7bc099ea622",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -6834,6 +6834,60 @@
       "notValidConstraints": 0,
       "header": [
         "-- Staging-applied foundation; pending full schema compatibility and production approval."
+      ]
+    },
+    {
+      "order": 126,
+      "file": "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
+      "kind": "proposal",
+      "version": "20261204120000",
+      "sha256": "5f761b4c68821530caacc0799093282584ffaff306f374d48e75b23659854240",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
+        "docs/proposed-migrations/20261018020000_taxguard_client_id_sequence_initialize.sql",
+        "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+        "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+        "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+        "docs/proposed-migrations/20261012080000_taxguard_session_transactions.sql"
+      ],
+      "declaredObjects": [],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261204120000_taxguard_service_role_identity_grants.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "GRANT USAGE ON SCHEMA public TO service_role;",
+        "EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO service_role', r.rel);",
+        "EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO service_role', r.rel);",
+        "REVOKE ALL ON TABLE",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_provision_client_identity(text, text, text, text) TO service_role;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_register_client_with_onboarding(text, text, text, text) TO service_role;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_create_session(text, text, text, bigint, bigint, text, integer) TO service_role;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_revoke_session(text, text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- TaxGuard Master Recovery 10.0: Least-privilege service_role identity & registration grants.",
+        "-- REVIEW ONLY; additive, idempotent, transactional.",
+        "--",
+        "-- Root cause addressed (Section 5 — Identity Store Permission Remediation):",
+        "--   1. Core schema (20260928000000) enabled RLS and defined service_role RLS policies on",
+        "--      taxguard_identities, taxguard_members, taxguard_clients, taxguard_sessions,",
+        "--      taxguard_client_id_sequence, and taxguard_audit_log, but did not emit explicit",
+        "--      table/sequence GRANTs to service_role. When executed under custom migration roles",
+        "--      or after REVOKE ALL FROM PUBLIC, PostgREST / service_role queries can fail with",
+        "--      SQLSTATE 42501 (\"permission denied for table taxguard_identities\").",
+        "--   2. Master Recovery 8.5 registration foundation (20261204074900) created taxguard_users,",
+        "--      taxguard_registration_provisions, taxguard_identity_verifications, and"
       ]
     }
   ]

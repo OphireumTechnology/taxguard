@@ -860,7 +860,9 @@
         "GET /api/operational-metrics",
         "GET /api/provider-readiness",
         "GET /api/readiness",
-        "GET /api/route-cutover"
+        "GET /api/ready",
+        "GET /api/route-cutover",
+        "GET /api/version"
       ]
     },
     {

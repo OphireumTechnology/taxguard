@@ -14,7 +14,12 @@ import { practiceOperationsRouter } from './routes/practice-operations.routes';
 import { createAccountantDashboardRouter, type AccountantDashboardDeps } from './routes/accountantDashboard.routes';
 import { taxFormsRouter } from './routes/taxForms.routes';
 import { ProviderReadinessRegistry } from './taxguard/providerReadiness.service';
-import { createHealthRouter } from './observability/health';
+import {
+  createHealthRouter,
+  createLivenessHandler,
+  createReadinessHandler,
+  createVersionHandler,
+} from './observability/health';
 import { applyFramingPolicy } from './securityHeaders';
 import { mountCutoverRoutes, planCutover } from './routeCutover';
 import { createPracticeRouter } from './routes/practice.routes';
@@ -98,9 +103,12 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
 
   app.use(express.json({ limit: '256kb' }));
 
+  app.get('/healthz', createLivenessHandler());
   app.get('/api/health', (_req, res) =>
     res.json({ status: 'available' })
   );
+  app.get('/api/ready', createReadinessHandler(() => runtimeProbes()));
+  app.get('/api/version', createVersionHandler());
 
   // Liveness / readiness (public, no dependency details) and administrator diagnostics.
   app.use('/api/health', createHealthRouter({ probes: () => runtimeProbes(), authenticate: authenticateToken as any }));

@@ -9,6 +9,7 @@ import { PublicLayout } from './components/layout/PublicLayout';
 import { PortalLayout } from './components/layout/PortalLayout';
 import { PageLoadingFallback } from './components/common/PageLoadingFallback';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { SessionInactivityGuard } from './components/common/SessionInactivityGuard';
 import { HomePage } from './components/public/HomePage';
 import AdminPasswordResetPage, { isAdminRecoveryCallback } from './components/auth/admin-portal/AdminPasswordResetPage';
 
@@ -571,20 +572,26 @@ const AppContent: React.FC = () => {
 
   if (portalRoutes.has(currentPage) && isAuthenticatedPortalSession) {
     return (
-      <PortalLayout>
-        <Suspense fallback={<PageLoadingFallback />}>
-          {renderPage()}
-        </Suspense>
-      </PortalLayout>
+      <>
+        <PortalLayout>
+          <Suspense fallback={<PageLoadingFallback />}>
+            {renderPage()}
+          </Suspense>
+        </PortalLayout>
+        <SessionInactivityGuard />
+      </>
     );
   }
 
   return (
-    <PublicLayout>
-      <Suspense fallback={<PageLoadingFallback />}>
-        {renderPage()}
-      </Suspense>
-    </PublicLayout>
+    <>
+      <PublicLayout>
+        <Suspense fallback={<PageLoadingFallback />}>
+          {renderPage()}
+        </Suspense>
+      </PublicLayout>
+      <SessionInactivityGuard />
+    </>
   );
 };
 

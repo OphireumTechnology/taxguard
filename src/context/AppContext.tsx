@@ -47,6 +47,7 @@ import { LiveWorkflowAuthority } from '../services/liveWorkflowAuthority';
 import { LiveWorkflowApi } from '../services/liveWorkflowApi';
 import { normalizeLegacyUrl } from '../config/canonicalRouting';
 import { attemptLocalServerLogin, checkLocalLoginAvailable, isLocalServerLoginBuild } from './localServerLogin';
+import { broadcastSessionEvent } from '../utils/sessionInactivityPolicy';
 
 export { isLocalServerLoginBuild } from './localServerLogin';
 
@@ -1321,6 +1322,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.removeItem('taxguard_environment');
         localStorage.removeItem('demo_session');
         sessionStorage.removeItem('demo_session');
+        broadcastSessionEvent({ type: 'LOGOUT', timestamp: Date.now(), reason: 'manual' });
         try {
           window.history.replaceState({ page: logoutTargetPage }, '', logoutTargetPath);
         } catch {

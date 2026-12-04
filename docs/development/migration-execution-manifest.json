@@ -2,9 +2,9 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 126,
+    "files": 127,
     "core": 14,
-    "proposals": 111,
+    "proposals": 112,
     "tables": 194,
     "functions": 539,
     "securityDefinerFunctions": 425,
@@ -5087,6 +5087,38 @@
     },
     {
       "order": 126,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [
+        "taxguard_identity_verifications.service_role_all_taxguard_identity_verifications",
+        "taxguard_onboarding_dossiers.service_role_all_taxguard_onboarding_dossiers",
+        "taxguard_registration_provisions.service_role_all_taxguard_registration_provisions",
+        "taxguard_users.service_role_all_taxguard_users"
+      ],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        20,
+        22,
+        124,
+        125
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 127,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,
