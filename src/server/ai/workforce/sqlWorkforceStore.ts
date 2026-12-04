@@ -259,7 +259,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
       }
 
-      const { rows: [saved] } = await sql.query<WorkforceHumanDecisionRecord>(
+      const { rows: [saved] } = await sql.query<WorkforceDecisionRow>(
         `INSERT INTO ai_workforce_decisions (
            decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
            agent_id, bound_evidence_fingerprint, bound_evidence_versions,
@@ -290,7 +290,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       );
 
       if (!saved) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 500);
-      return saved;
+      return mapDecisionRow(saved);
     });
   }
 
@@ -300,7 +300,7 @@ export class SqlWorkforceStore implements WorkforceStore {
   ): Promise<readonly WorkforceHumanDecisionRecord[]> {
     return this.db.transaction(async sql => {
       const rows = (
-        await sql.query<WorkforceHumanDecisionRecord>(
+        await sql.query<WorkforceDecisionRow>(
           `SELECT decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                   reviewer_uid, reviewer_role, decision, rationale,
@@ -311,9 +311,15 @@ export class SqlWorkforceStore implements WorkforceStore {
           [tenantId, advisoryId],
         )
       ).rows;
-      return rows;
+      return rows.map(mapDecisionRow);
     });
   }
+}
+
+type WorkforceDecisionRow = Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: Date | string };
+
+function mapDecisionRow(row: WorkforceDecisionRow): WorkforceHumanDecisionRecord {
+  return { ...row, recorded_at: new Date(row.recorded_at).toISOString() };
 }
 
 function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {

@@ -1253,6 +1253,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       }]);
       const saved = inspection.decisions[0];
       expect(saved.synthetic_staging_gate_used).toBe(true);
+      expect(typeof saved.recorded_at).toBe('string');
+      expect(saved.recorded_at).toBe(new Date(saved.recorded_at).toISOString());
+      expect(decisions).toContainEqual({ status: 'fulfilled', value: saved });
       await expect(store.recordDecisionAtomic({ ...saved, tax_year: saved.tax_year + 1 }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
     } finally {
