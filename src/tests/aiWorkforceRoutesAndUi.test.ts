@@ -313,6 +313,18 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       }),
     });
     expect(synthDecRes.status).toBe(201);
+    const { decision: savedDecision } = await synthDecRes.json();
+    const historyRes = await fetch(
+      `${baseUrl}/cases/${SCOPE.tax_case_id}/advisories?tenant_id=${SCOPE.tenant_id}&client_id=${SCOPE.client_id}&tax_year=${SCOPE.tax_year}&agent_id=A10`,
+      { headers: { Authorization: 'Bearer rev_tok' } },
+    );
+    expect(historyRes.status).toBe(200);
+    const history = await historyRes.json();
+    expect(history.items[0].decisions[0]).toMatchObject({
+      decision_id: savedDecision.decision_id,
+      bound_evidence_fingerprint: procBody.advisory.evidence_fingerprint,
+      bound_evidence_versions: procBody.advisory.evidence_pins,
+    });
 
     const conflictRes = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',

@@ -241,6 +241,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                 </span>
               </div>
               <p className="text-white">{adv.summary}</p>
+              <details>
+                <summary>Pinned evidence versions</summary>
+                <p className="break-all">Evidence fingerprint {adv.evidence_fingerprint}</p>
+                <ul className="space-y-2">
+                  {adv.evidence_pins.map(pin => (
+                    <li key={pin.source_id} className="break-all">
+                      <p>Document {pin.document_record_id} · Version {pin.document_version}</p>
+                      <p>Source {pin.source_id}</p>
+                      <p>SHA-256 {pin.source_hash}</p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
 
               {item.stale_evidence && (
                 <p role="alert" className="rounded border border-amber-500/50 bg-amber-950/40 p-2 text-amber-200">
@@ -263,6 +276,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
               {alreadyDecided ? (
                 <div className="rounded border border-emerald-500/40 bg-emerald-950/20 p-2 text-emerald-200">
                   <strong>Human decision recorded:</strong> {item.decisions[0].decision} by {item.decisions[0].reviewer_uid} ({item.decisions[0].reviewer_role}) — {item.decisions[0].rationale}
+                  <p className="break-all">Decision ID {item.decisions[0].decision_id}</p>
+                  <p>Recorded <time dateTime={item.decisions[0].recorded_at}>{item.decisions[0].recorded_at}</time></p>
+                  {item.decisions[0].synthetic_staging_gate_used && <p>Synthetic staging decision</p>}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 pt-1">
