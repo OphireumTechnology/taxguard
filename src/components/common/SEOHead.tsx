@@ -1,6 +1,11 @@
 import React, { useEffect } from 'react';
 import { useApp, PageRoute } from '../../context/AppContext';
 import { COMPANY_BRANDING, COMPANY_CONTACT } from '../../config/companyBranding';
+import {
+  PRICING_CATALOG_META,
+  PRINCIPAL_PACKAGES,
+  STANDALONE_SERVICES,
+} from '../../config/pricingCatalog';
 import { BRAND_ASSETS, BRAND_WEBSITE_URL } from '../../utils/assets';
 
 interface PageMetadata {
@@ -51,8 +56,8 @@ const PAGE_METADATA_MAP: Partial<Record<PageRoute, PageMetadata>> = {
     ogType: 'profile'
   },
   pricing: {
-    title: `Transparent Pricing & Engagement Plans | ${BRAND_NAME}`,
-    description: 'Clear, upfront pricing for individual returns, small business packages, and ongoing advisory retainers. No surprise billing or hidden fees.',
+    title: PRICING_CATALOG_META.seo.title,
+    description: PRICING_CATALOG_META.seo.description,
     canonicalPath: '/pricing',
     ogType: 'website'
   },
@@ -279,7 +284,10 @@ export const SEOHead: React.FC = () => {
     const meta = PAGE_METADATA_MAP[currentPage] || PAGE_METADATA_MAP.home;
     const defaultOrigin = BRAND_WEBSITE_URL.replace(/\/$/, '');
     const origin = typeof window !== 'undefined' ? window.location.origin : defaultOrigin;
-    const canonicalUrl = `${origin}${meta.canonicalPath}`;
+    const canonicalUrl =
+      currentPage === 'pricing'
+        ? PRICING_CATALOG_META.seo.canonicalUrl
+        : `${origin}${meta.canonicalPath}`;
     const brandImageUrl =
       currentPage === 'founder'
         ? `${origin}${BRAND_ASSETS.destriaFounderPortrait}`
@@ -324,6 +332,67 @@ export const SEOHead: React.FC = () => {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute('href', canonicalUrl);
+
+    // 6. Pricing Service & Offer Structured Data (JSON-LD) — strictly verified public pricing only
+    const jsonLdId = 'destria-pricing-jsonld';
+    const existingScript = document.getElementById(jsonLdId);
+    if (currentPage === 'pricing') {
+      const schemaPayload = {
+        '@context': 'https://schema.org',
+        '@type': 'Service',
+        name: 'Tax Preparation, Business Advisory & Executive Financial Services',
+        provider: {
+          '@type': 'AccountingService',
+          name: COMPANY_BRANDING.legalName,
+          url: COMPANY_BRANDING.website,
+          telephone: COMPANY_CONTACT.phoneE164,
+          email: COMPANY_CONTACT.email,
+        },
+        url: PRICING_CATALOG_META.seo.canonicalUrl,
+        description: PRICING_CATALOG_META.seo.description,
+        areaServed: 'US',
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog',
+          name: 'Destria Tax Services Pricing Catalog',
+          itemListElement: [
+            ...PRINCIPAL_PACKAGES.map((pkg) => ({
+              '@type': 'Offer',
+              name: pkg.name,
+              description: pkg.summary,
+              priceCurrency: pkg.currency,
+              priceSpecification: {
+                '@type': 'UnitPriceSpecification',
+                minPrice: (pkg.startingFeeCents / 100).toFixed(2),
+                priceCurrency: pkg.currency,
+                unitText: pkg.billingFrequency === 'monthly' ? 'MONTH' : 'RETURN',
+              },
+              url: `${PRICING_CATALOG_META.seo.canonicalUrl}#${pkg.detailAnchorId}`,
+            })),
+            ...STANDALONE_SERVICES.map((svc) => ({
+              '@type': 'Offer',
+              name: svc.name,
+              description: svc.description,
+              priceCurrency: svc.currency,
+              priceSpecification: {
+                '@type': 'UnitPriceSpecification',
+                minPrice: (svc.startingFeeCents / 100).toFixed(2),
+                priceCurrency: svc.currency,
+                unitText: svc.billingUnitLabel,
+              },
+            })),
+          ],
+        },
+      };
+      const scriptEl = existingScript || document.createElement('script');
+      scriptEl.id = jsonLdId;
+      scriptEl.setAttribute('type', 'application/ld+json');
+      scriptEl.textContent = JSON.stringify(schemaPayload);
+      if (!existingScript) {
+        document.head.appendChild(scriptEl);
+      }
+    } else if (existingScript) {
+      existingScript.remove();
+    }
 
   }, [currentPage]);
 
