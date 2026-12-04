@@ -598,6 +598,7 @@ export class A10DuplicateWorkflowService {
         saved.agent_id !== 'A10' || saved.reviewer_uid !== record.reviewer_uid ||
         saved.reviewer_role !== record.reviewer_role || saved.decision !== record.decision ||
         saved.rationale !== record.rationale || saved.authoritative_mutation !== false ||
+        Date.parse(saved.recorded_at) !== Date.parse(record.recorded_at) ||
         saved.synthetic_staging_gate_used !== record.synthetic_staging_gate_used ||
         saved.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
         sha256Json(saved.bound_evidence_versions) !== record.bound_evidence_fingerprint) {

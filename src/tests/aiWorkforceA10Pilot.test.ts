@@ -412,7 +412,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
   });
 
-  it('withholds a mismatched decision receipt and leaves the saved decision available for inspection', async () => {
+  it.each([{ reviewer_uid: 'wrong-reviewer' }, { recorded_at: '2020-01-01T00:00:00.000Z' }])('withholds a mismatched decision receipt (%j) while keeping the saved decision available', async mismatch => {
     const h = createPilotHarness();
     h.setSynthetic({ allow_a10_synthetic_staging_decisions: true, synthetic_reviewer_roles: ['reviewer'], approval_ticket_ref: 'STAGING-A10-TEST' });
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
@@ -422,7 +422,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const save = h.store.recordDecisionAtomic.bind(h.store);
     vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
       ...await save(record),
-      reviewer_uid: 'wrong-reviewer',
+      ...mismatch,
     }));
     await expect(h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'decision-receipt', scope: BASE_SCOPE, advisory_id: advisory.advisory_id,
