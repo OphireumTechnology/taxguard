@@ -441,6 +441,7 @@ export class A10DuplicateWorkflowService {
         bindingValid &&
         decision.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
+        decision.reviewer_uid !== advisory.requested_by &&
         decision.tenant_id === scope.tenant_id &&
         decision.client_id === scope.client_id &&
         decision.tax_case_id === scope.tax_case_id &&
