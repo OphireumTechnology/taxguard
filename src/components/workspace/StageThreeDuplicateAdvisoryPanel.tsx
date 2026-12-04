@@ -371,7 +371,9 @@ const ScopedDuplicateAdvisories: React.FC<StageThreeDuplicateAdvisoryPanelProps>
                     ? 'A10 review decisions are paused. You can still inspect the pinned evidence.'
                     : item.live_decision_block_reason === 'WORKFORCE_DECISION_BINDING_MISMATCH'
                       ? 'A saved decision could not be verified. Ask the case administrator to reconcile the review record.'
-                      : `Decision unavailable (${item.live_decision_block_reason}).`}
+                      : item.live_decision_block_reason === 'WORKFORCE_DECISION_HISTORY_CONFLICT'
+                        ? 'Multiple saved decisions match this advisory. Ask the case administrator to reconcile the review record.'
+                        : `Decision unavailable (${item.live_decision_block_reason}).`}
                 </p>
               )}
 

@@ -861,6 +861,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       live_decision_available: false,
       live_decision_block_reason: 'WORKFORCE_DECISION_BINDING_MISMATCH',
     });
+    decisionLookup.mockResolvedValueOnce([decision, {
+      ...decision, decision_id: 'second-verified-decision', reviewer_uid: 'staff_rev_2',
+    }]);
+    expect((await inspect())[0]).toMatchObject({
+      decisions: [],
+      live_decision_available: false,
+      live_decision_block_reason: 'WORKFORCE_DECISION_HISTORY_CONFLICT',
+    });
     decisionLookup.mockRestore();
     h.setKillSwitches(running);
 

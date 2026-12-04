@@ -463,7 +463,9 @@ export class A10DuplicateWorkflowService {
         decisionBlockReason = error.code;
       }
 
-      if (storedDecisions.length !== decisions.length) {
+      if (decisions.length > 1) {
+        decisionBlockReason = 'WORKFORCE_DECISION_HISTORY_CONFLICT';
+      } else if (storedDecisions.length !== decisions.length) {
         decisionBlockReason = 'WORKFORCE_DECISION_BINDING_MISMATCH';
       } else if (decisionBlockReason === null) {
         if (decisions.length > 0) decisionBlockReason = 'CONCURRENT_DECISION_CONFLICT';
@@ -472,7 +474,7 @@ export class A10DuplicateWorkflowService {
 
       results.push({
         advisory,
-        decisions,
+        decisions: decisions.length > 1 ? [] : decisions,
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
         live_decision_available: decisionBlockReason === null,
