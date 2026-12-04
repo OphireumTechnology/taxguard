@@ -492,6 +492,8 @@ export class A10DuplicateWorkflowService {
       recorded_at: this.now(),
     };
 
+    const latestKillSwitches = await this.env.getKillSwitches(freshActor.tenant_id);
+    assertKillSwitchClear(latestKillSwitches, 'A10', 3, ['document.read']);
     return this.store.recordDecisionAtomic(record);
   }
 }
