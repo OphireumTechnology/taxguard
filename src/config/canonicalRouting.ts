@@ -1,12 +1,12 @@
 /**
  * DESTRIA TAX SERVICES, LLC - Canonical Production URL Routing Authority
- * 
+ *
  * Enforces clean pathname-based production routing:
  * - /portal (Client Portal canonical entry)
  * - /portal/login (Client login)
  * - /staff (Staff Portal canonical entry)
  * - /staff/login (Staff login)
- * 
+ *
  * Normalizes legacy hash URLs safely without redirect loops.
  * Protects staff workspaces with server-authoritative role verification.
  */
