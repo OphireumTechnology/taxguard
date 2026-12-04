@@ -7443,6 +7443,49 @@
       ]
     },
     {
+      "file": "docs/recovery/TAXGUARD_MASTER_12_DATABASE_ACCEPTANCE.md",
+      "sha256": "1595e3537c6507ffb85b7af6cc08fff7228f85d216e087ab47c2359328d08ac3",
+      "bytes": 2158,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 12.0 — DATABASE ACCEPTANCE REPORT",
+        "## 1. Verified Non-Destructive Repair Package Integrity",
+        "## 2. Isolated PostgreSQL 15.20 Validation Evidence",
+        "## 3. Live Production Database Blocker & Operator Action"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_12_EXECUTIVE_REPORT.md",
+      "sha256": "48ee83a6ac8952c0b667615fec8d14b40353689cb2ac364ff3a06b8700b4ad2f",
+      "bytes": 2515,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 12.0 — EXECUTIVE REPORT",
+        "## Dynamic Metrics Recalculated From Latest Source",
+        "## Key Master Development 12.0 Engineering Additions"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_12_PRODUCTION_ACCEPTANCE_REPORT.md",
+      "sha256": "9ecb0d418f1f8fda4f50e5b7243c9c5fd43ce09bf8d6bfbd3a3afd67a5cbb44d",
+      "bytes": 3424,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 12.0 — PRODUCTION ACCEPTANCE REPORT",
+        "## 1. Release Gate Evaluation Against Section O Criteria",
+        "## 2. Strict Preservation Verification",
+        "## 3. Authorized Operator Commissioning Sequence",
+        "## 4. Final Classification"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_12_SECURITY_ACCEPTANCE.md",
+      "sha256": "c423cee3804ba3f0a38833c346ee9502af4df11c034f572b40182f15de9626c5",
+      "bytes": 2046,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 12.0 — SECURITY ACCEPTANCE REPORT",
+        "## 1. Verified Security Controls",
+        "## 2. External Security Verification Still Pending"
+      ]
+    },
+    {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_PRODUCTION_HANDOFF.md",
       "sha256": "a1378dd78199f03a72df64365187ead28bcf0629d3d247858a4465477d9a6bef",
       "bytes": 53553,
@@ -8677,7 +8720,7 @@
     "src/ai/commissioningMatrix.ts": "64b85ee919c815116bd87578c1ddf8c4e56403b2cfe0fed5df0e0a90d89d181e",
     "src/ai/registry.ts": "7a56d33b792fb23d149d97c29d9bacd2ca6e2c95e49daacdf8df47f23d7bbc10",
     "src/components/admin/AiCommissioningView.tsx": "be88bea1d06caa7806ea9e939be9ea80ec7bd66c34736cb846899763d779b858",
-    "src/components/admin/PracticeAdminWorkspace.tsx": "5f2aaabfff05c55911cc0cbca00a8ebc352edad87e715f4cfc8643ffaeb12ec2",
+    "src/components/admin/PracticeAdminWorkspace.tsx": "266060e251344b02100327b0d1631424efad259d6f79d76f5c581c58a952307d",
     "src/components/auth/AuthPages.tsx": "9f51e5d384e5803f060f815adc4154d8893887dcc060f8d21157a57724001644",
     "src/components/auth/StaffAccountSecurityPage.tsx": "7276b6c0f98fe714b7f9ed6156b7e1c02f535583221fbc9e6141c1e3393ac207",
     "src/components/documents/ClientDocumentVaultPanel.tsx": "3edb12f96445fcdf8f6672b07ec9863e41e6c7940f0e084f054a0bddf2a69aab",
@@ -8716,7 +8759,7 @@
     "src/server/config/stagingEnvironmentValidator.ts": "9baad032d5b0f3d0ee51688e4d5956d3b6c78d122e1a3ff966fb2d720a1796bd",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "2e488ee4e399bf77fc134ebbaab72ed46afb98900cfb709a35a7daacde7dbc6b",
-    "src/server/productionApp.ts": "d4c292ef9594c1b01282650d53172ad0b1794c3fa0d1b15a12a71a25196ab69f",
+    "src/server/productionApp.ts": "5921ee2e13affade084204856ea4324fd5665cdfd87f003f6b3360e4cae53258",
     "src/server/providerValidationTarget.ts": "7762244c795270e6a424437a94b265b99259403596602b86ae684fdfe34db9f1",
     "src/server/routes/bookkeeping.routes.ts": "f1da48ca83b2b73cd646e54371702333b3b37d2c10f9e8b55be8dba6f964a343",
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",

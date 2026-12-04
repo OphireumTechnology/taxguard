@@ -3,6 +3,7 @@ import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
 import express, { type RequestHandler } from 'express';
 import { authenticateToken } from './auth';
 import { requireOperationalAdministrator } from './operationalDiagnostics';
+import { buildDevelopmentControlCenterSnapshot } from './developmentControlCenter';
 import { createOperationalMetrics } from './operationalMetrics';
 import { proxyTrustHops } from './config/proxyTrust';
 import { authRouter } from './routes/auth.routes';
@@ -116,6 +117,15 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   app.get('/api/provider-readiness', authenticateToken,requireOperationalAdministrator, (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ providers: ProviderReadinessRegistry.getAllProviderStatuses() });
+  });
+  app.get('/api/development-control-center', authenticateToken, requireOperationalAdministrator, async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const snapshot = await buildDevelopmentControlCenterSnapshot();
+      res.json(snapshot);
+    } catch {
+      res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
+    }
   });
   app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,(_req,res)=>res.json(operationalMetrics.snapshot()));
   app.use('/api/operational-alerts', createOperationalAlertsRouter({ probes: () => runtimeProbes(), authenticate: authenticateToken as any,

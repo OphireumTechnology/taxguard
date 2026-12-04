@@ -36,6 +36,7 @@ import { legacyRouteBoundary } from './src/server/legacyRouteBoundary';
 import { createAiGovernanceRouter } from './src/server/routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './src/server/routes/ai-workforce.routes';
 import { createProductionApp } from './src/server/productionApp';
+import { buildDevelopmentControlCenterSnapshot } from './src/server/developmentControlCenter';
 import { createAccountantDashboardRouter } from './src/server/routes/accountantDashboard.routes';
 import { requireOperationalAdministrator } from './src/server/operationalDiagnostics';
 import { createOperationalMetrics } from './src/server/operationalMetrics';
@@ -432,6 +433,15 @@ app.get(
     });
   }
 );
+app.get('/api/development-control-center', authenticateToken, requireOperationalAdministrator, async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const snapshot = await buildDevelopmentControlCenterSnapshot();
+    res.json(snapshot);
+  } catch {
+    res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
+  }
+});
 app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,async(_req,res)=>{
  try{res.json({http:operationalMetrics.snapshot(),security:securityRecorder?{producer:securityRecorder.status(),outbox:await securityRecorder.durableStatus()}:{configured:false}});}
  catch{res.status(503).json({code:'OPERATIONAL_METRICS_UNAVAILABLE'});}

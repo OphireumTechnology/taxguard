@@ -1,0 +1,3263 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_12_0",
+  "generatedAt": "2026-12-04T08:07:49.790Z",
+  "sourceBaselineCommit": "9ea54908db5c339b63807d945da221ff76dc5728",
+  "summary": {
+    "totalRequirements": 230,
+    "implementedWithFilesCount": 206,
+    "canonicalImplementationPct": 89.6,
+    "validatedCount": 60,
+    "canonicalValidationPct": 26.1,
+    "byStatus": {
+      "MISSING OR INCOMPLETE": 24,
+      "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL": 68,
+      "IMPLEMENTED AND VALIDATED": 60,
+      "REQUIRES EXTERNAL INFRASTRUCTURE": 8,
+      "IMPLEMENTED BUT INSUFFICIENTLY TESTED": 70
+    }
+  },
+  "requirements": [
+    {
+      "id": "AGENT-A00",
+      "requirement": "A00 Supervisor / Orchestrator",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts",
+        "src/server/ai/orchestration/A00Orchestrator.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts",
+        "src/tests/aiA00Orchestration.test.ts"
+      ],
+      "remainingBoundary": "Only bounded compatibility is built; specialist completeness and commissioned production execution are absent. All deployments remain DRAFT."
+    },
+    {
+      "id": "AGENT-A01",
+      "requirement": "A01 CLIENT SERVICES 01",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A02",
+      "requirement": "A02 CLIENT SERVICES 02",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A03",
+      "requirement": "A03 CLIENT SERVICES 03",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A04",
+      "requirement": "A04 CLIENT SERVICES 04",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A05",
+      "requirement": "A05 Document Intake",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A06",
+      "requirement": "A06 Document Classification",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A07",
+      "requirement": "A07 OCR / Extraction",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A08",
+      "requirement": "A08 Extraction Validation",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A09",
+      "requirement": "A09 DOCUMENT INTELLIGENCE 09",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A10",
+      "requirement": "A10 Duplicate / Fraud Check",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts",
+        "src/server/ai/documents/DocumentDuplicateAdvisory.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts",
+        "src/tests/aiDocumentDuplicateAdvisory.test.ts"
+      ],
+      "remainingBoundary": "Only bounded compatibility is built; specialist completeness and commissioned production execution are absent. All deployments remain DRAFT."
+    },
+    {
+      "id": "AGENT-A11",
+      "requirement": "A11 Evidence",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A12",
+      "requirement": "A12 ACCOUNTING 12",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A13",
+      "requirement": "A13 ACCOUNTING 13",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A14",
+      "requirement": "A14 ACCOUNTING 14",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A15",
+      "requirement": "A15 ACCOUNTING 15",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A16",
+      "requirement": "A16 ACCOUNTING 16",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A17",
+      "requirement": "A17 TAX INTELLIGENCE 17",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A18",
+      "requirement": "A18 Federal Tax Analysis",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A19",
+      "requirement": "A19 State Tax Analysis",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A20",
+      "requirement": "A20 TAX INTELLIGENCE 20",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A21",
+      "requirement": "A21 TAX INTELLIGENCE 21",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A22",
+      "requirement": "A22 TAX INTELLIGENCE 22",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A23",
+      "requirement": "A23 TAX INTELLIGENCE 23",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A24",
+      "requirement": "A24 TAX INTELLIGENCE 24",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A25",
+      "requirement": "A25 TAX INTELLIGENCE 25",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A26",
+      "requirement": "A26 TAX INTELLIGENCE 26",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A27",
+      "requirement": "A27 TAX INTELLIGENCE 27",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A28",
+      "requirement": "A28 Calculation Verification",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A29",
+      "requirement": "A29 TAX INTELLIGENCE 29",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A30",
+      "requirement": "A30 Form Mapping",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A31",
+      "requirement": "A31 Diagnostics",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A32",
+      "requirement": "A32 RISK QC 32",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A33",
+      "requirement": "A33 RISK QC 33",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A34",
+      "requirement": "A34 Reviewer Support",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts",
+        "src/server/ai/review/HumanProposalReviewService.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts",
+        "src/tests/aiHumanProposalReview.test.ts"
+      ],
+      "remainingBoundary": "Only bounded compatibility is built; specialist completeness and commissioned production execution are absent. All deployments remain DRAFT."
+    },
+    {
+      "id": "AGENT-A35",
+      "requirement": "A35 RISK QC 35",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A36",
+      "requirement": "A36 SIGN FILE RESOLVE 36",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A37",
+      "requirement": "A37 SIGN FILE RESOLVE 37",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A38",
+      "requirement": "A38 SIGN FILE RESOLVE 38",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A39",
+      "requirement": "A39 SIGN FILE RESOLVE 39",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A40",
+      "requirement": "A40 SIGN FILE RESOLVE 40",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A41",
+      "requirement": "A41 SIGN FILE RESOLVE 41",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A42",
+      "requirement": "A42 SIGN FILE RESOLVE 42",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A43",
+      "requirement": "A43 PRACTICE OPERATIONS 43",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A44",
+      "requirement": "A44 PRACTICE OPERATIONS 44",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A45",
+      "requirement": "A45 PRACTICE OPERATIONS 45",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A46",
+      "requirement": "A46 PRACTICE OPERATIONS 46",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A47",
+      "requirement": "A47 PRACTICE OPERATIONS 47",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A48",
+      "requirement": "A48 PRACTICE OPERATIONS 48",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A49",
+      "requirement": "A49 PRACTICE OPERATIONS 49",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A50",
+      "requirement": "A50 PRACTICE OPERATIONS 50",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A51",
+      "requirement": "A51 GOVERNANCE SECURITY PLATFORM 51",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A52",
+      "requirement": "A52 GOVERNANCE SECURITY PLATFORM 52",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A53",
+      "requirement": "A53 GOVERNANCE SECURITY PLATFORM 53",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A54",
+      "requirement": "A54 GOVERNANCE SECURITY PLATFORM 54",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A55",
+      "requirement": "A55 GOVERNANCE SECURITY PLATFORM 55",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A56",
+      "requirement": "A56 GOVERNANCE SECURITY PLATFORM 56",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A57",
+      "requirement": "A57 GOVERNANCE SECURITY PLATFORM 57",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A58",
+      "requirement": "A58 GOVERNANCE SECURITY PLATFORM 58",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A59",
+      "requirement": "A59 GOVERNANCE SECURITY PLATFORM 59",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "AGENT-A60",
+      "requirement": "A60 GOVERNANCE SECURITY PLATFORM 60",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/registry.ts",
+        "src/ai/architectureMapping.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiArchitectureMapping.test.ts",
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants."
+    },
+    {
+      "id": "STAGE-01-GATE",
+      "requirement": "LEGACY_18_V1 1 Onboard deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageOneServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/serverStageGateOrchestrator.test.ts",
+        "src/tests/caseAuthorityHttp.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-01-PRODUCT",
+      "requirement": "Onboard complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageOneServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/serverStageGateOrchestrator.test.ts",
+        "src/tests/caseAuthorityHttp.test.ts"
+      ],
+      "remainingBoundary": "Durable commissioning and approved consent sufficiency; dossier/provenance projections do not establish identity verification."
+    },
+    {
+      "id": "STAGE-02-GATE",
+      "requirement": "LEGACY_18_V1 2 Collect deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageTwoServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/serverStageGateOrchestrator.test.ts",
+        "src/tests/caseAuthorityHttp.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-02-PRODUCT",
+      "requirement": "Collect complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageTwoServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/serverStageGateOrchestrator.test.ts",
+        "src/tests/caseAuthorityHttp.test.ts"
+      ],
+      "remainingBoundary": "Verified private intake/vault and clean malware transport; quarantine must remain closed."
+    },
+    {
+      "id": "STAGE-03-GATE",
+      "requirement": "LEGACY_18_V1 3 Validate deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageThreeServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/serverStageGateOrchestrator.test.ts",
+        "src/tests/caseAuthorityHttp.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-03-PRODUCT",
+      "requirement": "Validate complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageThreeServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/serverStageGateOrchestrator.test.ts",
+        "src/tests/caseAuthorityHttp.test.ts"
+      ],
+      "remainingBoundary": "Authorized vault retrieval, verified OCR transport, independent fact review; duplicates are metadata advisory only."
+    },
+    {
+      "id": "STAGE-04-GATE",
+      "requirement": "LEGACY_18_V1 4 Record deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFourServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/productionStages04Through09.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-04-PRODUCT",
+      "requirement": "Record complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFourServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/productionStages04Through09.test.ts"
+      ],
+      "remainingBoundary": "Reviewed-fact adapter, lineage, authorized record operation; AI-16 writes remain denied."
+    },
+    {
+      "id": "STAGE-05-GATE",
+      "requirement": "LEGACY_18_V1 5 Reconcile deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFiveServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/productionStages04Through09.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-05-PRODUCT",
+      "requirement": "Reconcile complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFiveServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/productionStages04Through09.test.ts"
+      ],
+      "remainingBoundary": "Durable ledger/reconciliation adapter and independent human reconciliation controls."
+    },
+    {
+      "id": "STAGE-06-GATE",
+      "requirement": "LEGACY_18_V1 6 Review deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSixServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/productionStages04Through09.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-06-PRODUCT",
+      "requirement": "Review complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSixServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/productionStages04Through09.test.ts"
+      ],
+      "remainingBoundary": "Durable professional decisions, source/calculation/form lineage and separate human review."
+    },
+    {
+      "id": "STAGE-07-GATE",
+      "requirement": "LEGACY_18_V1 7 Report deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSevenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/productionStages04Through09.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-07-PRODUCT",
+      "requirement": "Report complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSevenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/productionStages04Through09.test.ts"
+      ],
+      "remainingBoundary": "Verified period/journal/return reporting and history adapter."
+    },
+    {
+      "id": "STAGE-08-GATE",
+      "requirement": "LEGACY_18_V1 8 Plan deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageEightServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/productionStages04Through09.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-08-PRODUCT",
+      "requirement": "Plan complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageEightServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/productionStages04Through09.test.ts"
+      ],
+      "remainingBoundary": "Reviewed facts, applicable authoritative rules and commissioned advisory policy."
+    },
+    {
+      "id": "STAGE-09-GATE",
+      "requirement": "LEGACY_18_V1 9 Prepare Taxes deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageNineServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/productionStages04Through09.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-09-PRODUCT",
+      "requirement": "Prepare Taxes complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageNineServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/productionStages04Through09.test.ts"
+      ],
+      "remainingBoundary": "Reviewed fact/rule binding and individually authorized preparation specialists."
+    },
+    {
+      "id": "STAGE-10-GATE",
+      "requirement": "LEGACY_18_V1 10 Approve deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageTenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-10-PRODUCT",
+      "requirement": "Approve complete product experience/integration",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageTenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Exact material action/target/evidence/idempotency and independent PREPARER -> REVIEWER -> CPA/EA attestation policy."
+    },
+    {
+      "id": "STAGE-11-GATE",
+      "requirement": "LEGACY_18_V1 11 Sign deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageElevenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-11-PRODUCT",
+      "requirement": "Sign complete product experience/integration",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageElevenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Signature transport, immutable proof and taxpayer authorization; no wet-sign substitute inferred."
+    },
+    {
+      "id": "STAGE-12-GATE",
+      "requirement": "LEGACY_18_V1 12 File deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageTwelveServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-12-PRODUCT",
+      "requirement": "File complete product experience/integration",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageTwelveServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Authorized filing/transmitter credentials, approved package and explicit human transmission authority."
+    },
+    {
+      "id": "STAGE-13-GATE",
+      "requirement": "LEGACY_18_V1 13 Government Feedback deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageThirteenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-13-PRODUCT",
+      "requirement": "Government Feedback complete product experience/integration",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageThirteenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Verified receipt transport and durable tenant/case/year association."
+    },
+    {
+      "id": "STAGE-14-GATE",
+      "requirement": "LEGACY_18_V1 14 Resolve deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFourteenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-14-PRODUCT",
+      "requirement": "Resolve complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFourteenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Authoritative notice evidence, independent professional response and provider actions."
+    },
+    {
+      "id": "STAGE-15-GATE",
+      "requirement": "LEGACY_18_V1 15 Monitor deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFifteenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-15-PRODUCT",
+      "requirement": "Monitor complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageFifteenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Verified status/deadline/SLA providers and recorded monitoring history."
+    },
+    {
+      "id": "STAGE-16-GATE",
+      "requirement": "LEGACY_18_V1 16 Archive deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSixteenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-16-PRODUCT",
+      "requirement": "Archive complete product experience/integration",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSixteenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Archive verification, approved retention/legal hold and storage commissioning."
+    },
+    {
+      "id": "STAGE-17-GATE",
+      "requirement": "LEGACY_18_V1 17 Renew deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSeventeenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-17-PRODUCT",
+      "requirement": "Renew complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageSeventeenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Scoped engagement/consent renewal and authorized human operation."
+    },
+    {
+      "id": "STAGE-18-GATE",
+      "requirement": "LEGACY_18_V1 18 Repeat deterministic gate",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageEighteenServerGate.ts",
+        "src/server/taxguard/authority.repository.ts"
+      ],
+      "testFiles": [
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests/stageGateUnknownEvidence.test.ts"
+      ],
+      "remainingBoundary": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy."
+    },
+    {
+      "id": "STAGE-18-PRODUCT",
+      "requirement": "Repeat complete product experience/integration",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/stageEighteenServerGate.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientStageActionTruthfulness.test.tsx",
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+      ],
+      "remainingBoundary": "Annual rollover contract; no prior-year facts or expired consent promoted to current authority."
+    },
+    {
+      "id": "ROLE-CLIENT-READ",
+      "requirement": "CLIENT bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/portal/AuthenticatedClientDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientDashboardMasterplan.test.tsx"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-CLIENT-FULL",
+      "requirement": "CLIENT complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/portal/AuthenticatedClientDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientDashboardMasterplan.test.tsx"
+      ],
+      "remainingBoundary": "Scoped provider-backed state advice, account-wide/year contracts, signatures and complete stage surfaces remain incomplete."
+    },
+    {
+      "id": "ROLE-ACCOUNTANT-READ",
+      "requirement": "ACCOUNTANT bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/workspace/AccountantWorkspace.tsx"
+      ],
+      "testFiles": [
+        "src/tests/accountantDashboardMasterplan.test.tsx"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-ACCOUNTANT-FULL",
+      "requirement": "ACCOUNTANT complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/workspace/AccountantWorkspace.tsx"
+      ],
+      "testFiles": [
+        "src/tests/accountantDashboardMasterplan.test.tsx"
+      ],
+      "remainingBoundary": "Durable source lineage/preview/version comparison and filing-readiness telemetry; commissioned AI preparation."
+    },
+    {
+      "id": "ROLE-REVIEWER-READ",
+      "requirement": "REVIEWER bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/workspace/ReviewerWorkspace.tsx"
+      ],
+      "testFiles": [
+        "src/tests/reviewerDashboardAuthority.test.ts"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-REVIEWER-FULL",
+      "requirement": "REVIEWER complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/workspace/ReviewerWorkspace.tsx"
+      ],
+      "testFiles": [
+        "src/tests/reviewerDashboardAuthority.test.ts"
+      ],
+      "remainingBoundary": "Durable discovery and artifact hydration/cutover; professional decisions/attestations."
+    },
+    {
+      "id": "ROLE-BOOKKEEPER-READ",
+      "requirement": "BOOKKEEPER bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/workspace/BookkeeperDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/bookkeeperDashboardAuthority.test.ts"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-BOOKKEEPER-FULL",
+      "requirement": "BOOKKEEPER complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/workspace/BookkeeperDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/bookkeeperDashboardAuthority.test.ts"
+      ],
+      "remainingBoundary": "Durable accounting/category/reconciliation/period close/reporting provider and human controls."
+    },
+    {
+      "id": "ROLE-PRACTICE-MANAGER-READ",
+      "requirement": "PRACTICE-MANAGER bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/workspace/PracticeManagerDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/practiceManagerAuthority.test.ts"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-PRACTICE-MANAGER-FULL",
+      "requirement": "PRACTICE-MANAGER complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/workspace/PracticeManagerDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/practiceManagerAuthority.test.ts"
+      ],
+      "remainingBoundary": "Capacity/SLA/event contracts and durable history. Scoped case-team reassignment exists only as review-only proposal 20261018105000 (caseRestaff.db, POST /api/cases/:caseId/team, Case team form); not live until approved and applied."
+    },
+    {
+      "id": "ROLE-CLIENT-SERVICE-READ",
+      "requirement": "CLIENT-SERVICE bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/workspace/ClientServiceDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientServiceAuthority.test.ts"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-CLIENT-SERVICE-FULL",
+      "requirement": "CLIENT-SERVICE complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/workspace/ClientServiceDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/clientServiceAuthority.test.ts"
+      ],
+      "remainingBoundary": "Scoped booking/send/read-receipt/escalation contracts and audited durable actions."
+    },
+    {
+      "id": "ROLE-ADMIN-READ",
+      "requirement": "ADMIN bounded shell/read states/session isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/admin/PracticeAdminWorkspace.tsx"
+      ],
+      "testFiles": [
+        "src/tests/adminOperationalTruthfulness.test.tsx"
+      ],
+      "remainingBoundary": "Bounded recorded read functionality only; production commissioning and browser acceptance separate."
+    },
+    {
+      "id": "ROLE-ADMIN-FULL",
+      "requirement": "ADMIN complete role workflow",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/admin/PracticeAdminWorkspace.tsx"
+      ],
+      "testFiles": [
+        "src/tests/adminOperationalTruthfulness.test.tsx"
+      ],
+      "remainingBoundary": "Durable staff/billing/retention views and approved administrative grants. Block 92: the job queue and practice search tabs read the durable stores (development only; proposals unapplied)."
+    },
+    {
+      "id": "ROLE-BILLING-FINANCE",
+      "requirement": "BILLING-FINANCE illustrative role dashboard",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/config/canonicalRouting.ts",
+        "src/components/layout/dashboardAccess.ts"
+      ],
+      "testFiles": [
+        "src/tests/dashboardShellAccess.test.ts"
+      ],
+      "remainingBoundary": "No canonical server role/capability/data visibility contract is established. Prepare designs only; do not invent role grants or financial privileges."
+    },
+    {
+      "id": "ROLE-SECURITY-COMPLIANCE",
+      "requirement": "SECURITY-COMPLIANCE illustrative role dashboard",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/config/canonicalRouting.ts",
+        "src/components/layout/dashboardAccess.ts"
+      ],
+      "testFiles": [
+        "src/tests/dashboardShellAccess.test.ts"
+      ],
+      "remainingBoundary": "No canonical server role/capability/data visibility contract is established. Prepare designs only; do not invent role grants or financial privileges."
+    },
+    {
+      "id": "ROLE-EXECUTIVE-OWNER",
+      "requirement": "EXECUTIVE-OWNER illustrative role dashboard",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/config/canonicalRouting.ts",
+        "src/components/layout/dashboardAccess.ts"
+      ],
+      "testFiles": [
+        "src/tests/dashboardShellAccess.test.ts"
+      ],
+      "remainingBoundary": "No canonical server role/capability/data visibility contract is established. Prepare designs only; do not invent role grants or financial privileges."
+    },
+    {
+      "id": "CONTROL-STAGING-SCENARIOS",
+      "requirement": "All-role and eighteen-stage browser acceptance inventory",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "qa/staging-acceptance-plan.mjs"
+      ],
+      "testFiles": [
+        "src/tests/stagingAcceptanceCoverage.test.ts"
+      ],
+      "remainingBoundary": "29 planned scenarios verified against canonical identities; actual browser execution remains NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-TRACEABILITY-HASHES",
+      "requirement": "Read-only requirement source/test hash verification",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "scripts/verify-local-traceability.mjs"
+      ],
+      "testFiles": [
+        "src/tests/traceabilityEvidenceIntegrity.test.ts"
+      ],
+      "remainingBoundary": "Detects missing coverage, protected paths, stale code/test/doc hashes and invented browser PASS; not independent release signoff."
+    },
+    {
+      "id": "CONTROL-E2E-DURABLE-STAFF-SECURITY",
+      "requirement": "Browser/real-server E2E of durable staff identity: provider MFA sign-in, durable sessions, recent sign-in, full MFA recovery via the real adapter",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/tests-e2e/08-durable-staff-security.e2e.test.ts"
+      ],
+      "testFiles": [
+        "src/tests-e2e/08-durable-staff-security.e2e.test.ts"
+      ],
+      "remainingBoundary": "Provider is a loopback emulation; browser account-security panels gated without browser provider configuration."
+    },
+    {
+      "id": "CONTROL-STAFF-ACCESS-HARDENING",
+      "requirement": "Staff invitation, activation and membership hardening with safe search_path, actor gating, issuer-bound invitations and serialized administrator changes",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012350000_taxguard_staff_access_hardening.sql"
+      ],
+      "testFiles": [
+        "src/tests/staffAccessHardening.test.ts"
+      ],
+      "remainingBoundary": "Proposal 035 unapplied; administrator-invitation policy (HC7) open."
+    },
+    {
+      "id": "CONTROL-MFA-RECOVERY-COMPLETION",
+      "requirement": "Staff MFA recovery completion with fenced reset jobs, verified provider reset, provider-verified re-enrolment and independent reactivation; recent-sign-in enforcement",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012340000_taxguard_mfa_recovery_completion.sql"
+      ],
+      "testFiles": [
+        "src/tests/mfaRecoveryCompletion.test.ts"
+      ],
+      "remainingBoundary": "Proposal 034 unapplied; provider adapter disabled by default and unverified against a real provider."
+    },
+    {
+      "id": "CONTROL-MFA-RECOVERY-UI",
+      "requirement": "Administrator recovery panel (request, independent approval, reset status, retry, cancel, reactivation, audit history) and staff re-enrolment on the staff portal; provider-mode browser E2E",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012370000_taxguard_mfa_recovery_history.sql"
+      ],
+      "testFiles": [
+        "src/tests/mfaRecoveryHistory.test.ts"
+      ],
+      "remainingBoundary": "Proposal 037 unapplied; browser flows verified only against the loopback provider emulation, not a real non-production provider project."
+    },
+    {
+      "id": "CONTROL-TAX-RULE-VERIFICATION-CASES",
+      "requirement": "Source-cited verification cases gating rule-set submission and approval with immutable pinned engine runs",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012360000_taxguard_tax_rule_verification_cases.sql"
+      ],
+      "testFiles": [
+        "src/tests/taxRuleVerificationCases.test.ts"
+      ],
+      "remainingBoundary": "Proposal 036 unapplied; no real rule content or cases; stages 9-18 blocked."
+    },
+    {
+      "id": "CONTROL-MIGRATION-READINESS-AUDIT",
+      "requirement": "Canonical migration execution manifest: per-file catalog diff, idempotency, hazards and client-role exposure with Supabase default privileges",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "scripts/migrations/migration-audit.mjs"
+      ],
+      "testFiles": [
+        "src/tests/migrationReadinessAudit.test.ts"
+      ],
+      "remainingBoundary": "Offline PGlite audit only; no hosted database inspected; every proposal still needs human approval."
+    },
+    {
+      "id": "CONTROL-BILLING-CLIENT-PROJECTION-DB",
+      "requirement": "Database-enforced client billing projection (allow-list; staff unchanged; fails closed)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014470000_taxguard_billing_client_projection.sql"
+      ],
+      "testFiles": [
+        "src/tests/billingClientProjection.test.ts"
+      ],
+      "remainingBoundary": "Proposal 047 unapplied; local verification only."
+    },
+    {
+      "id": "CONTROL-DURABLE-SECURITY-EVENTS",
+      "requirement": "Durable, redacted, bounded security-event recording with administrator-only reads",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014480000_taxguard_security_events.sql"
+      ],
+      "testFiles": [
+        "src/tests/securityEvents.test.ts"
+      ],
+      "remainingBoundary": "Proposal 048 unapplied; memory only until a durable store and fingerprint secret are configured."
+    },
+    {
+      "id": "CONTROL-DATA-API-LOCKDOWN",
+      "requirement": "Data API lock-down: tenant-claim policies removed, client-role grants revoked, default privileges tightened",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql"
+      ],
+      "testFiles": [
+        "src/tests/migrationReadinessAudit.test.ts"
+      ],
+      "remainingBoundary": "Proposal 049 unapplied; owner approval of the Data API security model required."
+    },
+    {
+      "id": "CONTROL-DOCUMENT-SCAN-REQUESTS",
+      "requirement": "Asynchronous malware-scan requests with HMAC-authenticated, single-use, expiring verdicts; quarantine on outage",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/documents/malwareScanning.ts"
+      ],
+      "testFiles": [
+        "src/tests/malwareScanning.test.ts"
+      ],
+      "remainingBoundary": "Proposal 050 unapplied; local fake scanner only; no provider connected."
+    },
+    {
+      "id": "CONTROL-LEGACY-ROUTE-RETIREMENT",
+      "requirement": "Superseded in-memory routes retired with 410 and their replacement; retained routes documented",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/routes/retiredLegacyRoutes.ts"
+      ],
+      "testFiles": [
+        "src/tests/legacyRouteRetirement.test.ts"
+      ],
+      "remainingBoundary": "Development server only; retained routes listed in phase10-reviews.md."
+    },
+    {
+      "id": "CONTROL-STAGING-ENVIRONMENT-VALIDATOR",
+      "requirement": "Offline 15-area staging validator refusing the protected project and staging/production overlap; codes only",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/config/stagingEnvironmentValidator.ts"
+      ],
+      "testFiles": [
+        "src/tests/stagingEnvironmentValidator.test.ts"
+      ],
+      "remainingBoundary": "Offline only; no staging project exists; not a release authorization."
+    },
+    {
+      "id": "CONTROL-MFA-VALIDATION-READINESS",
+      "requirement": "Real-provider MFA validation guard with project-ref confirmation, production overlap refusal and readiness mode",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/providerValidationTarget.ts"
+      ],
+      "testFiles": [
+        "src/tests/providerValidationTarget.test.ts"
+      ],
+      "remainingBoundary": "BLOCKED: no separate non-production project."
+    },
+    {
+      "id": "CONTROL-BACKUP-RESTORE-REHEARSAL",
+      "requirement": "Logical backup, verified restore and migration rollback rehearsal on disposable local PostgreSQL",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "scripts/backup/logical-backup.mjs"
+      ],
+      "testFiles": [
+        "src/tests-db/backupRestore.db.test.ts"
+      ],
+      "remainingBoundary": "Loopback and disposable targets only; no hosted backup or restore performed."
+    },
+    {
+      "id": "CONTROL-HEALTH-OBSERVABILITY",
+      "requirement": "Separate liveness, readiness and administrator diagnostics without sensitive disclosure",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/observability/health.ts"
+      ],
+      "testFiles": [
+        "src/tests/healthEndpoints.test.ts"
+      ],
+      "remainingBoundary": "No log shipping or alert routing configured."
+    },
+    {
+      "id": "CONTROL-AI-COMMISSIONING-MATRIX",
+      "requirement": "AI commissioning readiness matrix for the 61 canonical agents",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/ai/commissioningMatrix.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiCommissioningMatrix.test.ts"
+      ],
+      "remainingBoundary": "No provider configured; nothing approved, staging-validated or commissioned; AI-16 blocked."
+    },
+    {
+      "id": "CONTROL-FRONTEND-TRUTHFUL-STAGES",
+      "requirement": "Client stage views driven by canonical stage capabilities mirroring server policy 026; stages 09-18 blocked with reasons",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/taxguard/stageCapabilities.ts"
+      ],
+      "testFiles": [
+        "src/tests/stageCapabilities.test.ts"
+      ],
+      "remainingBoundary": "Local verification only; no tax preparation, signature or filing exists."
+    },
+    {
+      "id": "CONTROL-FRONTEND-DURABLE-CLIENT-PORTAL",
+      "requirement": "Client portal uses durable Stage 02 collection, vault and notifications; server workflow authority not overridden; view restored after refresh",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/portal/AuthenticatedClientDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests/phase12bFrontend.test.tsx"
+      ],
+      "remainingBoundary": "Local and loopback browser verification only."
+    },
+    {
+      "id": "CONTROL-FRONTEND-REACHABILITY-GUARD",
+      "requirement": "Reachable frontend contains no retired APIs, fabricated status claims, simulated latency, native dialogs or mojibake",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "scripts/frontend/reachability-audit.mjs"
+      ],
+      "testFiles": [
+        "src/tests/frontendReachabilityGuard.test.ts",
+        "src/tests/frontendProductionRouteContract.test.ts"
+      ],
+      "remainingBoundary": "Static analysis of reachable source; legacy retained consumers documented. Block 101: every reachable /api call is matched to the production router that serves it (always or after cutover); the 53 call sites production never serves are reviewed in docs/development/frontend-production-route-contract.json and a new one fails the build. Request methods are not compared."
+    },
+    {
+      "id": "CONTROL-FRONTEND-STAFF-WORKSPACES",
+      "requirement": "Accountant and reviewer reach durable case workflow and document review; book-to-tax reachable in the ledger workspace",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/workspace/AccountantDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests-e2e/14-phase12b-frontend.e2e.test.ts"
+      ],
+      "remainingBoundary": "Loopback browser verification only."
+    },
+    {
+      "id": "CONTROL-FRONTEND-AI-COMMISSIONING-VIEW",
+      "requirement": "AI control center commissioning readiness tab: build evidence, nothing operational, AI-16 blocked, no enable controls",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/admin/AiCommissioningView.tsx"
+      ],
+      "testFiles": [
+        "src/tests/phase12bFrontend.test.tsx"
+      ],
+      "remainingBoundary": "Build evidence, not live agent state (contract C7)."
+    },
+    {
+      "id": "CONTROL-FRONTEND-HONEST-PUBLIC-FORMS",
+      "requirement": "Pricing takes no payment and collects no card data; contact form hands off to the visitor e-mail application without claiming delivery",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/public/PlanRequestDialog.tsx"
+      ],
+      "testFiles": [
+        "src/tests/phase12bFrontend.test.tsx"
+      ],
+      "remainingBoundary": "No payment or mail transport commissioned."
+    },
+    {
+      "id": "CONTROL-PHASE12C-SESSION-ISOLATION",
+      "requirement": "Client panels discard cached state across token and authority changes; stale expiration cannot revoke a replacement session",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/hooks/useClientPanelSession.ts"
+      ],
+      "testFiles": [
+        "src/tests/phase12cFrontend.test.ts"
+      ],
+      "remainingBoundary": "Local frontend/unit and synthetic browser evidence only; real provider and deployed independent acceptance remain unverified."
+    },
+    {
+      "id": "CONTROL-PHASE12C-NOTIFICATIONS",
+      "requirement": "Durable portal notices with unread filtering, confirmed receipts, failure feedback and document-request navigation",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/portal/dashboard/ClientNotificationsPanel.tsx"
+      ],
+      "testFiles": [
+        "src/tests-e2e/15-phase12c-recovery.e2e.test.ts"
+      ],
+      "remainingBoundary": "Loopback browser verification only; no outbound delivery or notification preference contract."
+    },
+    {
+      "id": "CONTROL-PHASE12C-NAVIGATION",
+      "requirement": "Allowlisted workspace hashes with browser history, refresh restoration and preserved skip-link focus",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/hooks/useHashView.ts"
+      ],
+      "testFiles": [
+        "src/tests-e2e/15-phase12c-recovery.e2e.test.ts"
+      ],
+      "remainingBoundary": "Administrator, manager, bookkeeper and client views exercised locally; case selection remains server-authorized and is not persisted by this hook."
+    },
+    {
+      "id": "CONTROL-PHASE12C-REPLACEMENT",
+      "requirement": "Latest actionable document replacement keeps original scope and creates a quarantined version under server authority",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/documents/ClientDocumentVaultPanel.tsx"
+      ],
+      "testFiles": [
+        "src/tests-e2e/15-phase12c-recovery.e2e.test.ts"
+      ],
+      "remainingBoundary": "Synthetic local storage/scanner only; actual storage and detection commissioning remain absent."
+    },
+    {
+      "id": "CONTROL-PHASE12C-ACCESSIBILITY",
+      "requirement": "Automated named controls, notification text contrast, responsive layout, skip navigation and mobile focus checks",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/tests-e2e/15-phase12c-recovery.e2e.test.ts"
+      ],
+      "testFiles": [
+        "src/tests-e2e/15-phase12c-recovery.e2e.test.ts"
+      ],
+      "remainingBoundary": "Bounded automated checks only; no manual assistive-technology audit or whole-product WCAG conformance claim."
+    },
+    {
+      "id": "CONTROL-PHASE12C-C9-CONFIDENTIALITY",
+      "requirement": "Client-safe document list/detail projection must omit internal review notes and staff actor metadata",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/development/phase12c-recovery-handoff.md"
+      ],
+      "testFiles": [
+        "src/tests/clientDocumentConfidentialityHttp.test.ts"
+      ],
+      "remainingBoundary": "Implemented in code (PR #18: server/database client projection, proposal 20261015030851); the client panel shows only the authorized clientReason, never internal review notes or reviewer identity. Proposal unapplied externally; not staging-commissioned."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C3-CLIENT-CASE-STAGES",
+      "requirement": "Client reads for tax stages 04-08 from the durable case: status, requirements, booleans-only checks, evidence counts, team presence",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261016000000_taxguard_portal_case_stages.sql"
+      ],
+      "testFiles": [
+        "src/tests/portalCaseStages.test.ts"
+      ],
+      "remainingBoundary": "Proposal unapplied; local verification only; stages 09-18 stay blocked."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C1-CONSULTATION-HISTORY",
+      "requirement": "Client consultation history: own converted requests with current appointment status, keyset paged",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261016010000_taxguard_portal_consultations.sql"
+      ],
+      "testFiles": [
+        "src/tests/portalConsultations.test.ts"
+      ],
+      "remainingBoundary": "Proposal unapplied; local verification only."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C4-STAFF-ONBOARDING",
+      "requirement": "Durable staff onboarding status for the verified identity: membership, MFA assurance, recovery and assignments; replaces the in-memory dossier",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261016020000_taxguard_staff_onboarding_status.sql"
+      ],
+      "testFiles": [
+        "src/tests/staffOnboardingStatus.test.ts"
+      ],
+      "remainingBoundary": "Proposal unapplied; professional dossier (credentials, PTIN/EFIN) awaits an owner data and retention decision."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C5-CONSULTATION-ROOMS",
+      "requirement": "Durable consultation rooms derived from appointments: participant scope, access window, link only while open, append-only join/leave events, no video provider",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261016030000_taxguard_appointment_rooms.sql"
+      ],
+      "testFiles": [
+        "src/tests/appointmentRooms.test.ts"
+      ],
+      "remainingBoundary": "Proposal unapplied; no video provider commissioned; recording requires provider, consent and retention decisions."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C6-NOTIFICATION-PREFERENCES",
+      "requirement": "Durable per-user in-app notification preferences: reminders optional, required notices locked on, e-mail and SMS not commissioned and not storable",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261016040000_taxguard_notification_preferences.sql"
+      ],
+      "testFiles": [
+        "src/tests/notificationPreferences.test.ts"
+      ],
+      "remainingBoundary": "Proposal unapplied; e-mail/SMS need a transport, channel-consent wording and retention policy (owner decision)."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C7-LIVE-COMMISSIONING",
+      "requirement": "Read-only per-agent commissioning facts from live governance tables (registry, model, prompt, grants, approval policies, stops, runs); never commissioned; AI-16 material actions blocked",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/ai/governance/ControlCenterReadService.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiCommissioningRecords.test.ts"
+      ],
+      "remainingBoundary": "No commissioning-record schema or approval workflow exists (owner decision); local verification only."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C8-CONTACT-INTAKE",
+      "requirement": "Server-backed contact intake prepared but disabled: refused until an approved intake policy (retention, consent version, abuse limits) is recorded; no delivery claims",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261016050000_taxguard_contact_intake.sql"
+      ],
+      "testFiles": [
+        "src/tests/contactIntake.test.ts"
+      ],
+      "remainingBoundary": "Disabled by default; consent wording, retention and rate policy are owner decisions; the contact page keeps the e-mail hand-off."
+    },
+    {
+      "id": "CONTROL-CONTRACT-C2-CLIENT-MFA-STATUS",
+      "requirement": "Client MFA status read from the identity provider for its own session (assurance level, factor counts); no parallel credential store; enrolment blocked",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/supabase/clientMfa.ts"
+      ],
+      "testFiles": [
+        "src/tests/clientMfaStatus.test.tsx"
+      ],
+      "remainingBoundary": "Partial: enrolment needs client sign-in AAL2 verification and an approved client MFA policy; provider actions need a non-production project."
+    },
+    {
+      "id": "CONTROL-PHASE13A-BROWSER-JOURNEYS",
+      "requirement": "Browser journeys for C1, C3, C5, C6, C7 screens, blocked C2 enrolment, disabled C8 intake and no unapproved tax output (C4 on the provider profile)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/portal/AuthenticatedClientDashboard.tsx"
+      ],
+      "testFiles": [
+        "src/tests-e2e/15-phase13a-contracts.e2e.test.ts"
+      ],
+      "remainingBoundary": "Loopback browser verification only; C7 live data fails closed outside a configured governance database."
+    },
+    {
+      "id": "CONTROL-CONSULTATION-REQUESTS",
+      "requirement": "Public consultation requests: validated, consented, rate-limited, idempotent submissions; manager review and conversion through the appointment service",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014430000_taxguard_consultation_requests.sql"
+      ],
+      "testFiles": [
+        "src/tests/consultationRequests.test.ts"
+      ],
+      "remainingBoundary": "Proposal 043 unapplied; local verification only. Block 101: the public router now has a production cutover entry (public-consultations, off until its proposals are approved) and keeps its 8 KB limit behind the production parser; retention period undecided; no e-mail."
+    },
+    {
+      "id": "CONTROL-CLIENT-PORTAL-READS",
+      "requirement": "Client-portal engagement reads and narrower client legal view (counsel shown only after the referral is recorded)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014440000_taxguard_client_portal_reads.sql"
+      ],
+      "testFiles": [
+        "src/tests/clientPortalReadsAndReassignment.test.ts"
+      ],
+      "remainingBoundary": "Proposal 044 unapplied; local verification only."
+    },
+    {
+      "id": "CONTROL-REASSIGNMENT-REQUESTS",
+      "requirement": "Durable client reassignment requests with leadership review; approval does not reassign",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql"
+      ],
+      "testFiles": [
+        "src/tests/clientPortalReadsAndReassignment.test.ts"
+      ],
+      "remainingBoundary": "Proposal 045 unapplied; request limits and reviewer independence undecided."
+    },
+    {
+      "id": "CONTROL-AUDIT-SECURITY-VIEW",
+      "requirement": "Security-event view of the audit center by category (sessions, staff access, sign-in, AI governance)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014460000_taxguard_audit_security_view.sql"
+      ],
+      "testFiles": [
+        "src/tests/auditCenter.test.ts"
+      ],
+      "remainingBoundary": "Proposal 046 unapplied; legacy in-memory security events are not authoritative and not shown."
+    },
+    {
+      "id": "CONTROL-CLIENT-BILLING-PROJECTION",
+      "requirement": "Database-enforced client billing projections with HTTP allow-list defense in depth",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql"
+      ],
+      "testFiles": [
+        "src/tests/billingHttp.test.ts"
+      ],
+      "remainingBoundary": "Direct RPC confidentiality and scoped denials tested locally; proposal unapplied and external acceptance unverified."
+    },
+    {
+      "id": "CONTROL-PHASE10-MANIFEST",
+      "requirement": "Canonical migration execution chain, dependency review and file integrity",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "scripts/staging/migration-manifest.mjs"
+      ],
+      "testFiles": [
+        "src/tests/stagingMigrationManifest.test.ts"
+      ],
+      "remainingBoundary": "Disposable PostgreSQL harness verifies manifest before composition; invalid historical timestamps need reviewed CLI conversion; no external application."
+    },
+    {
+      "id": "CONTROL-PHASE10-SECURITY-INGEST",
+      "requirement": "Bounded service-only durable security-event ingestion with sanitized metadata and immutable records",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/securityEventRecorder.ts"
+      ],
+      "testFiles": [
+        "src/tests/securityEventRecorder.test.ts"
+      ],
+      "remainingBoundary": "Persisted events survive producer restart; pending queue is volatile; retention, custody and monitored outbox remain commissioning dependencies."
+    },
+    {
+      "id": "CONTROL-PHASE10-SCANNER",
+      "requirement": "Authenticated byte-bound scanner adapter with nonce replay rejection, timeout and quarantine",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/documents/authenticatedScanner.ts"
+      ],
+      "testFiles": [
+        "src/tests/authenticatedScanner.test.ts"
+      ],
+      "remainingBoundary": "Fake transport only; no real scanner configured or document transmission enabled."
+    },
+    {
+      "id": "CONTROL-PHASE10-LEGACY",
+      "requirement": "Retirement boundary for locally proven replaced legacy contracts",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/legacyRouteBoundary.ts"
+      ],
+      "testFiles": [
+        "src/tests/legacyRouteBoundary.test.ts"
+      ],
+      "remainingBoundary": "HTTP 410 in durable/retired mode; legitimate unfinished workflows retained; no production routing change."
+    },
+    {
+      "id": "CONTROL-PHASE10-AI-READINESS",
+      "requirement": "A00-A60 commissioning and tax-stage safety readiness matrix",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "scripts/staging/ai-readiness.ts"
+      ],
+      "testFiles": [
+        "src/tests/phase10AiReadiness.test.ts"
+      ],
+      "remainingBoundary": "All 61 agents DRAFT, zero budgets/models, no commissioned providers, AI-16 and tax stages 9-18 blocked."
+    },
+    {
+      "id": "CONTROL-APPOINTMENTS",
+      "requirement": "Durable appointments: client requests, staff booking, database-locked conflict prevention, versions, idempotent changes, state machine, immutable history",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014400000_taxguard_appointments.sql"
+      ],
+      "testFiles": [
+        "src/tests/appointments.test.ts"
+      ],
+      "remainingBoundary": "Proposal 040 unapplied; verified on PGlite, local PostgreSQL concurrency tests and the loopback E2E server only; no external calendar sync; public booking remains legacy."
+    },
+    {
+      "id": "CONTROL-AUDIT-CENTER",
+      "requirement": "Read-only administrator audit center with allow-list redaction, bounded ranges and keyset pagination",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014410000_taxguard_audit_center.sql"
+      ],
+      "testFiles": [
+        "src/tests/auditCenter.test.ts"
+      ],
+      "remainingBoundary": "Proposal 041 unapplied; audit-log append-only trigger is the separate docs/sql proposal; local verification only."
+    },
+    {
+      "id": "CONTROL-LEGAL-COORDINATION",
+      "requirement": "Durable tracking of coordination with independent counsel: disclaimer at intake, staff-only defined status order, evidence references",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql"
+      ],
+      "testFiles": [
+        "src/tests/legalMatters.test.ts"
+      ],
+      "remainingBoundary": "Proposal 042 unapplied; no signatures, filings or transmissions; referral approval rule and retention not defined by the product."
+    },
+    {
+      "id": "CONTROL-CLIENT-MESSAGING",
+      "requirement": "Durable client / staff conversations: client-scoped threads, internal notes never visible to clients, immutable idempotent messages, audited posts",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261013390000_taxguard_client_messaging.sql"
+      ],
+      "testFiles": [
+        "src/tests/clientMessaging.test.ts"
+      ],
+      "remainingBoundary": "Proposal 039 unapplied; verified on PGlite, local PostgreSQL and the loopback E2E server only; no e-mail or SMS delivery; attachments through the vault only."
+    },
+    {
+      "id": "CONTROL-TAX-RULE-COVERAGE",
+      "requirement": "Verification-case coverage: every declared output and every filing-status variant (and the default path) must be exercised before submission or approval",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012380000_taxguard_tax_rule_coverage.sql"
+      ],
+      "testFiles": [
+        "src/tests/taxRuleCoverage.test.ts"
+      ],
+      "remainingBoundary": "Proposal 038 unapplied; structural coverage only, it does not validate rule content; no real rule content or cases; stages 9-18 blocked."
+    },
+    {
+      "id": "CONTROL-TAX-ENGINE-FOUNDATION",
+      "requirement": "Tax engine foundation: verified sources, versioned independently approved rule sets, deterministic exact-decimal evaluation with pinned provenance and reviewer-only run review (no tax rules shipped)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql"
+      ],
+      "testFiles": [
+        "src/tests/taxEngineHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 033 unapplied; no real rule content; stage 9-18 remain blocked by policy."
+    },
+    {
+      "id": "CONTROL-ROLE-DASHBOARDS-DURABLE",
+      "requirement": "Durable role dashboards with recorded figures and definitions only (work queues, manager summary, bookkeeper panels, client status)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012320000_taxguard_role_dashboards.sql"
+      ],
+      "testFiles": [
+        "src/tests/roleDashboardsHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 032 unapplied; legacy KPIs remain beside the durable panels; no capacity/SLA policy exists."
+    },
+    {
+      "id": "CONTROL-DOCUMENT-REQUESTS",
+      "requirement": "Engagement-year document requests and firm checklists with review-driven fulfilment, in-app client notices and stage 2/3 gates",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012310000_taxguard_document_requests.sql"
+      ],
+      "testFiles": [
+        "src/tests/documentRequestsHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 031 unapplied; no e-mail/SMS delivery provider; outbox only."
+    },
+    {
+      "id": "CONTROL-E2E-BROWSER",
+      "requirement": "Opt-in browser end-to-end suite on the real server with local PostgreSQL and synthetic users (Edge)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "scripts/e2e/e2e-server.ts"
+      ],
+      "testFiles": [
+        "src/tests-e2e/02-practice-documents-billing.e2e.test.ts"
+      ],
+      "remainingBoundary": "Local identity path only; Supabase sign-in, provider MFA and real scanner/storage not exercised; Edge only."
+    },
+    {
+      "id": "CONTROL-DB-CONCURRENCY",
+      "requirement": "Real PostgreSQL multi-connection composition, concurrency, idempotency and rollback tests",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/tests-db/harness.ts"
+      ],
+      "testFiles": [
+        "src/tests-db/concurrency.db.test.ts"
+      ],
+      "remainingBoundary": "Opt-in local server; proposals remain unapplied to any hosted database."
+    },
+    {
+      "id": "CONTROL-BOOKKEEPER-LEDGER",
+      "requirement": "Bookkeeper durable ledger workspace with forced independent review and explicit capability list",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/bookkeeperAccess.ts"
+      ],
+      "testFiles": [
+        "src/tests/bookkeeperDurableHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposals 024/030 unapplied; legacy bookkeeper modules still read the in-memory projection. Local synthetic browser journeys (suite 03, durable ledger): the bookkeeper prepares and reconciles in the UI; the senior reviewer approves, returns for correction and is refused self-approval in the reviewer Ledger review UI, with the audit history shown there. Independent browser acceptance NOT VERIFIED. Ordinary non-bookkeeper entries post without review under proposal 024 (owner policy question)."
+    },
+    {
+      "id": "CONTROL-BOOK-TO-TAX",
+      "requirement": "Durable book-to-tax mappings, reviewed adjustments and reconciled workpapers (no tax computation)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql"
+      ],
+      "testFiles": [
+        "src/tests/bookToTaxHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 029 unapplied; firm categories required (H07). Local synthetic browser journey (suite 03): the senior reviewer approves the mapping and workpaper in the reviewer UI, the preparer is refused (B2T_REVIEWER_REQUIRED), and a stale-family response is discarded. Preparer mapping and adjustment steps are API setup in that journey. Independent browser acceptance NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-BILLING",
+      "requirement": "Durable billing with independent approval, gapless numbering, idempotent payments, refunds, approved credits and AR aging",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql"
+      ],
+      "testFiles": [
+        "src/tests/billingHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 028 unapplied; sandbox payment provider only (E04); no sales tax rules. Local synthetic browser journeys: suite 02 (an accountant drafts and submits, a different manager approves and the invoice is numbered; the client pays with the sandbox test card exactly once; a manager records an outside refund exactly once and the client never sees its reason). Independent browser acceptance NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-DOCUMENT-VAULT",
+      "requirement": "Durable private document vault with scan boundary, versioning, independent review, audited downloads and verified OCR proposals",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "testFiles": [
+        "src/tests/documentVaultHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 027 unapplied; scanner and OCR not commissioned (E02); retention execution absent. Local synthetic browser journeys: suite 02 (portal upload stays quarantined until a fake-scanner verdict; independent staff acceptance and client download; a public replacement reason while staff notes stay hidden; OCR proposals accepted, corrected or rejected in Document Review and never shown to the client). Independent browser acceptance NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-DOCUMENT-C9-CONFIDENTIALITY",
+      "requirement": "Server and database client projections redact internal review metadata while retaining explicitly authorized rejection/replacement reasons",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/development/c9-client-document-confidentiality.md"
+      ],
+      "testFiles": [
+        "src/tests-db/clientDocumentConfidentiality.db.test.ts"
+      ],
+      "remainingBoundary": "Additive proposal remains unapplied externally; direct HTTP, SQL and browser synthetic regressions do not authorize hosted rollout."
+    },
+    {
+      "id": "CONTROL-CASE-WORKFLOW",
+      "requirement": "Durable case creation and sequential canonical 18-stage transitions with database-computed or reviewer-attested evidence",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "testFiles": [
+        "src/tests/caseWorkflowHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 026 unapplied; stages 09-18 blocked; attestable-stage policy requires owner decision; reconcile with intake proposal 007."
+    },
+    {
+      "id": "CONTROL-PRACTICE-CLIENTS",
+      "requirement": "Client directory and engagement lifecycle with team, tasks, notes and deadlines",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "testFiles": [
+        "src/tests/practiceManagementHttp.test.ts"
+      ],
+      "remainingBoundary": "Proposal 025 unapplied; development-only API; staff client creation and representatives blocked. Local synthetic browser journeys: suite 02 (the manager creates, activates and staffs an engagement in the UI) and the provider suite (tax years and deadlines). Independent browser acceptance NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-LEDGER-DURABLE",
+      "requirement": "Durable tenant/client-isolated ledger with database-enforced balance, immutability, period locks and idempotency",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
+      ],
+      "testFiles": [
+        "src/tests/durableLedgerSql.test.ts",
+        "src/tests-db/concurrency.db.test.ts",
+        "src/tests-db/ledgerWriteRetries.db.test.ts"
+      ],
+      "remainingBoundary": "Proposal 024 unapplied; commissioning and migration approval required. Multi-connection behaviour is verified on local PostgreSQL (Block 100 register correction): simultaneous postings get gap-free numbers, a replayed idempotency key creates one entry, one of two simultaneous reviewers decides, no posting lands after a concurrent hard close, and concurrent identical retries return one entry. No hosted database exercised."
+    },
+    {
+      "id": "CONTROL-LEDGER-WORKFLOWS",
+      "requirement": "Bookkeeping review, correction, reversal, period, reconciliation and reporting workflows on the durable store",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/routes/ledgerDispatch.routes.ts"
+      ],
+      "testFiles": [
+        "src/tests/durableLedgerHttp.test.ts"
+      ],
+      "remainingBoundary": "Synthetic HTTP cycle against PGlite; document matching and accounting sync have no durable implementation (Block 81 inventory: DURABLE_FEATURE_NOT_AVAILABLE with the durable ledger). Local synthetic browser journeys: suite 03 (a balanced entry waits for an independent reviewer; reviewer approval, return and correction with self-approval refused; bank categorization and reconciliation to zero variance; book-to-tax approval) and suite 06 (the bookkeeper panels read the durable ledger). Independent browser acceptance NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-LEDGER-INTEGRITY",
+      "requirement": "Scoped ledger mutations, cent-exact balancing, reversing entries and period close controls",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/bookkeeping/bookkeeping.engine.ts"
+      ],
+      "testFiles": [
+        "src/tests/ledgerIntegrityAndPeriodClose.test.ts"
+      ],
+      "remainingBoundary": "In-memory engine (not durable); the durable database ledger is the separate LEDGER-DURABLE row (proposal 024, unapplied) and its browser journeys are under LEDGER-WORKFLOWS; legacy accountant journal routes remain a separate ledger; browser execution of this in-memory engine NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-PROPOSAL-COMPOSITION",
+      "requirement": "All proposals composed on the core schema with database security invariants and cross-module isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/tests/proposalCompositionSecurity.test.ts"
+      ],
+      "testFiles": [
+        "src/tests/proposalCompositionSecurity.test.ts"
+      ],
+      "remainingBoundary": "Proposals unapplied; local only. Composition on a real local PostgreSQL server (src/tests-db/composition.db.test.ts: dependency order, idempotent re-apply, RLS, pinned search_path, no anon/authenticated execution) and multi-connection concurrency on that composition (src/tests-db/concurrency.db.test.ts, catalogConcurrency.db.test.ts) are verified (Block 100 register correction). No hosted database exercised."
+    },
+    {
+      "id": "CONTROL-STAFF-ACCOUNT-SECURITY",
+      "requirement": "Staff-wide account security page with own sessions and security history",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/components/auth/StaffAccountSecurityPage.tsx"
+      ],
+      "testFiles": [
+        "src/tests/staffAccountSecurityPage.test.tsx"
+      ],
+      "remainingBoundary": "Development-only API. Linked from the workspace header of every staff role (not client roles); Block 100 browser journey in suite 01 follows that link for the manager, accountant, reviewer, bookkeeper and administrator. Local synthetic browser journeys: suite 01 (the page renders and durable session management stays closed for local sessions) and suite 08 (durable sessions are listed and revoked through the real server; the browser page renders, but its tools report that they are not enabled without browser provider configuration). Independent browser acceptance NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-STAFF-SESSIONS",
+      "requirement": "Durable own-session list/revocation and administrator step-up session revocation",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/staffSessionManagement.ts"
+      ],
+      "testFiles": [
+        "src/tests/staffSessionManagementHttp.test.ts",
+        "src/tests-db/concurrency.db.test.ts"
+      ],
+      "remainingBoundary": "Proposal 023 unapplied; development-only router; no device metadata. Racing own and administrator revocations on local PostgreSQL connections converge to every session revoked, and exhausted lock retries fail closed (Block 100 register correction); the staff-wide security page is the STAFF-ACCOUNT-SECURITY row. No hosted database exercised."
+    },
+    {
+      "id": "CONTROL-STAFF-CEILING",
+      "requirement": "No illustrative role fallback to Accountant",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/config/canonicalRouting.ts"
+      ],
+      "testFiles": [
+        "src/tests/staffRoutingAuthorityCeiling.test.ts"
+      ],
+      "remainingBoundary": "Billing/Compliance and unmapped roles denied; established canonical role mappings retained."
+    },
+    {
+      "id": "CONTROL-LEGACY-PROFESSIONAL",
+      "requirement": "Fail-closed legacy professional/maker-checker helpers",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/auth.ts"
+      ],
+      "testFiles": [
+        "src/tests/legacyProfessionalAuthorityBoundary.test.ts"
+      ],
+      "remainingBoundary": "No practitioner authority from role or claimed credentials; legacy maker-checker is production-disabled and requires server context in synthetic tests."
+    },
+    {
+      "id": "CONTROL-STAGING-CONFIG",
+      "requirement": "Offline staging configuration validation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/config/stagingConfiguration.ts"
+      ],
+      "testFiles": [
+        "src/tests/stagingConfiguration.test.ts"
+      ],
+      "remainingBoundary": "No environment loading, provider connection or release grant; operator provisioning and independent acceptance remain required."
+    },
+    {
+      "id": "CONTROL-ACCEPTANCE-RUNNER",
+      "requirement": "Fixed synthetic acceptance command and evidence runner",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "scripts/run-synthetic-acceptance.mjs",
+        "scripts/synthetic-acceptance-plan.mjs",
+        "scripts/record-local-browser-blockers.mjs"
+      ],
+      "testFiles": [
+        "src/tests/syntheticAcceptancePlan.test.ts"
+      ],
+      "remainingBoundary": "Command plan and injected outcome tests only. Fixture build remains sandbox-blocked, all real-browser workflows NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-ENV-CONFIG",
+      "requirement": "Immutable browser environment presentation configuration",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/config/environmentConfig.ts"
+      ],
+      "testFiles": [
+        "src/tests/environmentConfigurationIntegrity.test.ts"
+      ],
+      "remainingBoundary": "No server authority or compliance certification; live filing remains denied."
+    },
+    {
+      "id": "CONTROL-SCHEMA-PROBES",
+      "requirement": "Bounded readiness probes and test override isolation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/providerReadiness.service.ts"
+      ],
+      "testFiles": [
+        "src/tests/readinessProbeBoundaries.test.ts"
+      ],
+      "remainingBoundary": "Five-second probe deadline, cancellation and metadata-only queries; no deployed schema/health certification."
+    },
+    {
+      "id": "CONTROL-SHELL-SESSION",
+      "requirement": "Remount shell navigation/dialog state across authority changes",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/layout/DashboardApplicationShell.tsx"
+      ],
+      "testFiles": [
+        "src/tests/dashboardShellAuthorityRemount.test.tsx"
+      ],
+      "remainingBoundary": "Key regressions and existing SSR coverage; actual browser focus/session behavior remains NOT VERIFIED."
+    },
+    {
+      "id": "CONTROL-MIGRATION-PREP",
+      "requirement": "Disposable ordered schema and proposal rollback verification",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "testFiles": [
+        "src/tests/migrationPreparationIntegrity.test.ts"
+      ],
+      "remainingBoundary": "Full sequence tested in PGlite; platform roles/extensions, deployed grants and official proposal migration remain unverified."
+    },
+    {
+      "id": "CONTROL-AUDIT-PROPOSAL",
+      "requirement": "Core audit append-only database guard proposal",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/sql/taxguard-audit-append-only.proposal.sql"
+      ],
+      "testFiles": [
+        "src/tests/auditAppendOnlyProposal.test.ts"
+      ],
+      "remainingBoundary": "Disposable SQL validation only; existing migration chain lacks this guard. Supabase CLI unavailable; official migration review/creation and deployment remain blocked. Owners can disable triggers; independent audit custody still required."
+    },
+    {
+      "id": "CONTROL-GATE-BOOLEAN",
+      "requirement": "Workflow bridge requires explicit boolean success",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/stageGateBridge.ts"
+      ],
+      "testFiles": [
+        "src/tests/stageGateBridgeBoolean.test.ts"
+      ],
+      "remainingBoundary": "Malformed truthy evidence denied before forwarding; existing downstream authority remains mandatory."
+    },
+    {
+      "id": "CONTROL-IDENTITY",
+      "requirement": "Verified current session and active membership",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/auth.ts",
+        "src/services/api.ts",
+        "src/services/clearLegacyWorkflowHints.ts",
+        "src/components/workflow/LiveClientWorkflowRouter.tsx",
+        "src/components/auth/AuthPages.tsx"
+      ],
+      "testFiles": [
+        "src/tests/productionApiHttp.test.ts",
+        "src/tests/sessionTokenStorageRecovery.test.ts",
+        "src/tests/legacyWorkflowHintCleanup.test.ts",
+        "src/tests/apiResponseRecovery.test.ts",
+        "src/tests/authFormLabelAssociations.test.tsx"
+      ],
+      "remainingBoundary": "Live IAM/provider verification remains external."
+    },
+    {
+      "id": "CONTROL-ASSIGNMENT",
+      "requirement": "Exact tenant/client/case/engagement/year effective assignment",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/assignment-authorization.ts"
+      ],
+      "testFiles": [
+        "src/tests/staffAssignmentDateAuthorization.test.ts"
+      ],
+      "remainingBoundary": "Deployed assignment provisioning is not performed."
+    },
+    {
+      "id": "CONTROL-RLS",
+      "requirement": "SQL RLS/private storage/default deny definitions",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "supabase/migrations/20261004000000_taxguard_private_storage_client_scope.sql"
+      ],
+      "testFiles": [
+        "src/tests/stageTwoStorageAndAssignmentGovernance.test.ts",
+        "src/tests/coreRlsRoleExecution.test.ts"
+      ],
+      "remainingBoundary": "Local/disposable evidence; service-role bypass requires server checks; deployed roles/grants not verified."
+    },
+    {
+      "id": "CONTROL-CONSENT",
+      "requirement": "Recorded consent minimization and purpose limitation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/routes/profile-amendment.routes.ts"
+      ],
+      "testFiles": [
+        "src/tests/profileRecordedEvidence.test.ts"
+      ],
+      "remainingBoundary": "No legal sufficiency conclusion or additional disclosure authority."
+    },
+    {
+      "id": "CONTROL-CONSENT-POLICY",
+      "requirement": "Section 7216 purpose/recipient/use/expiry legal policy",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/ai/governance/GovernanceControlPlane.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Responsible counsel/practitioner must approve exact use/disclosure and transport mapping. Raw taxpayer export remains denied."
+    },
+    {
+      "id": "CONTROL-EVIDENCE",
+      "requirement": "Exact identity/version/hash/scope/release/quarantine evidence",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/capabilities/ScopedReadRepository.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiGovernedCapabilities.test.ts"
+      ],
+      "remainingBoundary": "Source metadata cannot certify taxpayer identity or authorize actions."
+    },
+    {
+      "id": "CONTROL-UNTRUSTED",
+      "requirement": "Untrusted document/model output cannot grant tools/actions",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/gateway/structuredOutput.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiGovernedGateway.test.ts"
+      ],
+      "remainingBoundary": "Unmapped per-ID tools remain unavailable."
+    },
+    {
+      "id": "CONTROL-KILL",
+      "requirement": "GLOBAL/AGENT/MODEL/TOOL/WORKFLOW kill switches",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/governance/GovernanceControlPlane.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiGovernanceControlPlane.test.ts"
+      ],
+      "remainingBoundary": "Production switch commissioning requires authorized operational controls."
+    },
+    {
+      "id": "CONTROL-GATEWAY",
+      "requirement": "Independent model/prompt/schema/budget/pricing/usage validation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/gateway/GovernedAIGateway.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiGovernedGateway.test.ts"
+      ],
+      "remainingBoundary": "No live model approval, pricing authority, sensitive export or fallback activated."
+    },
+    {
+      "id": "CONTROL-CAPABILITY",
+      "requirement": "Fresh independently authorized scoped read capabilities",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/capabilities/GovernedCapabilityExecutor.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiGovernedCapabilitiesPersistence.test.ts"
+      ],
+      "remainingBoundary": "Counts/metadata compatibility only, not general execution."
+    },
+    {
+      "id": "CONTROL-LEDGER",
+      "requirement": "Immutable root/child/run/attempt/evidence terminal ledger",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/ledger/ExecutionLedgerService.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiExecutionLedger.test.ts"
+      ],
+      "remainingBoundary": "Distributed fencing/failover/receipt reconciliation commissioning still external."
+    },
+    {
+      "id": "CONTROL-HUMAN-RETURN",
+      "requirement": "Human-only A34 RETURN/REJECT and maker-checker",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/review/HumanProposalReviewService.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiHumanProposalReview.test.ts"
+      ],
+      "remainingBoundary": "Production cutover/final APPROVED remains unavailable."
+    },
+    {
+      "id": "CONTROL-MATERIAL-DRAFT",
+      "requirement": "AI-16 policy structures and always-denied preparation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/ai/review/MaterialActionPreparation.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiMaterialActionPreparation.test.ts"
+      ],
+      "remainingBoundary": "All action/attestation/target/cutover blockers remain. Structural validation is not authorization."
+    },
+    {
+      "id": "CONTROL-MATERIAL-WRITE",
+      "requirement": "AI-16 authoritative material service",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/taxguard-ai-agent-gate-ai-16-pre-review.md"
+      ],
+      "testFiles": [
+        "src/tests/aiHumanProposalReview.test.ts"
+      ],
+      "remainingBoundary": "No concrete approved operation or attestation sources; no target writer implemented."
+    },
+    {
+      "id": "CONTROL-SQL-READ",
+      "requirement": "Disabled SQL scoped metadata adapter",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/SqlCaseReadPreparation.ts"
+      ],
+      "testFiles": [
+        "src/tests/sqlCaseReadPreparation.test.ts",
+        "src/tests/sqlReviewerQueuePreparation.test.ts",
+        "src/tests/coreRlsRoleExecution.test.ts"
+      ],
+      "remainingBoundary": "Disposable SQL validation passed; no released route/production factory/artifact hydration."
+    },
+    {
+      "id": "CONTROL-DURABILITY",
+      "requirement": "Replace process-local domain authority with durable adapters",
+      "status": "MISSING OR INCOMPLETE",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/transactionalDatabase.ts"
+      ],
+      "testFiles": [
+        "src/tests/durableAuthority.test.ts",
+        "src/tests/productionRouteInventory.test.ts",
+        "src/tests-db/durableJobQueue.db.test.ts"
+      ],
+      "remainingBoundary": "Local Map is not PostgreSQL durability. Schema-to-artifact/version reconciliation and authorized cutover needed. Block 81 inventory: 146 production routes refuse over in-memory state (23 have a durable router behind the cutover gate, 123 have no durable adapter); no route over process-local state answers in production. Block 82: durable job queue proposal 20261019240000 (review only) and cutover route jobs; the four in-memory job routes now have a durable replacement."
+    },
+    {
+      "id": "CONTROL-IDEMPOTENCY",
+      "requirement": "Fingerprint-bound simulated replay and ambiguous expiry",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/operations/durableIdempotency.service.ts"
+      ],
+      "testFiles": [
+        "src/tests/legacyIdempotencyIntegrity.test.ts"
+      ],
+      "remainingBoundary": "Still process-local; distributed durable atomic reservation/receipt recovery required."
+    },
+    {
+      "id": "CONTROL-JOB-QUEUE",
+      "requirement": "Process-local job scheduling/retry simulation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/operations/durableJobQueue.service.ts"
+      ],
+      "testFiles": [
+        "src/tests/legacyJobClaimIntegrity.test.ts",
+        "src/tests/legacyJobSnapshotIsolation.test.ts"
+      ],
+      "remainingBoundary": "Current owner/state settlement checks pass; no real distributed leases/fencing, durable worker recovery or immutable claim audit."
+    },
+    {
+      "id": "CONTROL-MALWARE",
+      "requirement": "Verified clean scanner transport",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/providerReadiness.service.ts"
+      ],
+      "testFiles": [
+        "src/tests/stageTwoProductionVerification.test.ts"
+      ],
+      "remainingBoundary": "Transport absent; never bypass quarantine or infer clean scan from configuration."
+    },
+    {
+      "id": "CONTROL-OCR",
+      "requirement": "Cloud extraction confidence/timeout/hash preparation",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/ocrProvider.ts"
+      ],
+      "testFiles": [
+        "src/tests/ocrTransportPreparation.test.ts"
+      ],
+      "remainingBoundary": "Zero/missing confidence, page shapes, source/response bounds, timeout and endpoint/hash tests pass. Production native filesystem export denied; vault/consent/provider commissioning still blocked."
+    },
+    {
+      "id": "CONTROL-CALCULATION",
+      "requirement": "Deterministic federal/state rule/calculation contract",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/taxguard/calculation/TaxCalculationContract.ts"
+      ],
+      "testFiles": [
+        "src/tests/taxCalculationCore.test.ts"
+      ],
+      "remainingBoundary": "Applicable current-year/individual jurisdiction authority and reviewed fact binding required; not universal tax coverage."
+    },
+    {
+      "id": "CONTROL-ACCOUNTING-PROVIDER",
+      "requirement": "QuickBooks/Xero durable integration",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/bookkeeping/accountingSyncStore.ts",
+        "src/server/taxguard/bookkeeping/accountingProviders.ts",
+        "src/server/routes/bookkeeping.routes.ts",
+        "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql"
+      ],
+      "testFiles": [
+        "src/tests/accountingSyncAuthorization.test.ts",
+        "src/tests/accountingSyncHttp.test.ts",
+        "src/tests-db/accountingSyncConcurrency.db.test.ts",
+        "src/tests/taxGuardBookkeepingEngine.test.ts"
+      ],
+      "remainingBoundary": "Durable scoped write authorization, maker-checker and idempotent execution are implemented with synthetic adapters only; proposal 20261203000000 awaits owner review; no commissioned transport/OAuth/read scope/external receipts; routes stay refused in production."
+    },
+    {
+      "id": "CONTROL-PAYMENT",
+      "requirement": "Signature-only payment proof and webhook replay boundary",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "src/server/taxguard/operations/engagementBilling.service.ts"
+      ],
+      "testFiles": [
+        "src/tests/paymentsRouteAuthority.test.ts"
+      ],
+      "remainingBoundary": "External Stripe setup and durable financial action contracts not commissioned."
+    },
+    {
+      "id": "CONTROL-COMMUNICATION",
+      "requirement": "Scoped client-visible/internal message boundaries",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/clientServiceProjection.ts"
+      ],
+      "testFiles": [
+        "src/tests/clientServiceAuthority.test.ts"
+      ],
+      "remainingBoundary": "No autonomous client contact. Durable send/receipt/calendar/SLA integration missing."
+    },
+    {
+      "id": "CONTROL-LEGACY",
+      "requirement": "Refuse fixed sample extraction/Gemini/legacy production cutover",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/productionApp.ts"
+      ],
+      "testFiles": [
+        "src/tests/aiLegacyProductionBoundary.test.ts"
+      ],
+      "remainingBoundary": "Legacy samples stay unreleased; replace only through verified source pipeline."
+    },
+    {
+      "id": "CONTROL-NAVIGATION",
+      "requirement": "Shared responsive role-aware shell and mobile inert background",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/components/layout/DashboardApplicationShell.tsx"
+      ],
+      "testFiles": [
+        "src/tests/dashboardApplicationShell.test.tsx"
+      ],
+      "remainingBoundary": "Authenticated browser/screen-reader interaction QA remains unperformed."
+    },
+    {
+      "id": "CONTROL-BROWSER",
+      "requirement": "Synthetic browser acceptance harness",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "qa/synthetic-shell/README.md",
+        "qa/playwright.synthetic.config.mjs",
+        "qa/browser/synthetic-shell.spec.mjs",
+        "package.json",
+        "scripts/setup-local-browser.mjs",
+        "scripts/run-local-browser.mjs",
+        "scripts/local-browser-prerequisites.mjs",
+        "qa/synthetic-shell/FixtureSelect.tsx",
+        "qa/synthetic-shell/main.tsx",
+        "qa/synthetic-shell/qa.css",
+        "qa/product-browser/boundary.mjs",
+        "qa/product-browser/anonymous-boundaries.spec.mjs",
+        "qa/playwright.product-anonymous.config.mjs",
+        "scripts/run-local-product-browser.mjs"
+      ],
+      "testFiles": [
+        "src/tests/syntheticShellIsolation.test.ts",
+        "src/tests/localBrowserPrerequisites.test.ts",
+        "src/tests/localBrowserSetup.test.ts",
+        "src/tests/syntheticFixtureLabels.test.tsx",
+        "src/tests/productAnonymousBrowserBoundary.test.ts"
+      ],
+      "remainingBoundary": "Stored Windows Chromium report verifies 36 synthetic-shell tests; not the 29 full-product journeys, live authentication, provider commissioning or screen-reader acceptance."
+    },
+    {
+      "id": "CONTROL-BUNDLE",
+      "requirement": "Measured role-level frontend loading optimization",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/App.tsx"
+      ],
+      "testFiles": [
+        "src/tests/lazyWorkspaceRouting.test.tsx"
+      ],
+      "remainingBoundary": "Initial main chunk 316.14 kB / 72.94 kB gzip versus 1,355.37 kB baseline; no 850 kB warning. Lazy client chunk 783.65 kB; no measured user latency claim."
+    },
+    {
+      "id": "CONTROL-READINESS",
+      "requirement": "Configuration vs verified health distinction",
+      "status": "IMPLEMENTED AND VALIDATED",
+      "releaseClassification": "COMPLETE AND VALIDATED",
+      "implementationFiles": [
+        "src/server/taxguard/providerReadiness.service.ts"
+      ],
+      "testFiles": [
+        "src/tests/providerConfigurationTruthfulness.test.ts"
+      ],
+      "remainingBoundary": "Configuration alone is nonoperational; synthetic overrides cannot commission production. Real health/grants/cutover still external."
+    },
+    {
+      "id": "CONTROL-OPS",
+      "requirement": "Monitoring/recovery/rollback/commissioning acceptance",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
+      "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
+      "implementationFiles": [
+        "docs/DISASTER_RECOVERY.md"
+      ],
+      "testFiles": [
+        "src/tests/finalReleaseGateVerification.test.ts"
+      ],
+      "remainingBoundary": "Historical runbooks contain unverified operational claims; current readiness plan must supersede them and keep signoff blank."
+    },
+    {
+      "id": "AI-17",
+      "requirement": "Dependent AI-17 release gate",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/taxguard-ai-agent-gate-ai-16-pre-review.md"
+      ],
+      "testFiles": [
+        "src/tests/aiLegacyProductionBoundary.test.ts"
+      ],
+      "remainingBoundary": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate."
+    },
+    {
+      "id": "AI-18",
+      "requirement": "Dependent AI-18 release gate",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/taxguard-ai-agent-gate-ai-16-pre-review.md"
+      ],
+      "testFiles": [
+        "src/tests/aiLegacyProductionBoundary.test.ts"
+      ],
+      "remainingBoundary": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate."
+    },
+    {
+      "id": "AI-19",
+      "requirement": "Dependent AI-19 release gate",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/taxguard-ai-agent-gate-ai-16-pre-review.md"
+      ],
+      "testFiles": [
+        "src/tests/aiLegacyProductionBoundary.test.ts"
+      ],
+      "remainingBoundary": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate."
+    },
+    {
+      "id": "AI-20",
+      "requirement": "Dependent AI-20 release gate",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
+      "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
+      "implementationFiles": [
+        "docs/taxguard-ai-agent-gate-ai-16-pre-review.md"
+      ],
+      "testFiles": [
+        "src/tests/aiLegacyProductionBoundary.test.ts"
+      ],
+      "remainingBoundary": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate."
+    }
+  ]
+}

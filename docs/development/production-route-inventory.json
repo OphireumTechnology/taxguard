@@ -861,6 +861,7 @@
       "reason": "Public liveness, readiness, and administrator-only provider readiness, metrics, alerts and route cutover status.",
       "routes": [
         "GET /api/case-authority/provider-readiness",
+        "GET /api/development-control-center",
         "GET /api/health",
         "GET /api/health/diagnostics",
         "GET /api/health/live",
