@@ -259,13 +259,17 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
       }
 
-      await sql.query(
+      const { rows: [saved] } = await sql.query<WorkforceHumanDecisionRecord>(
         `INSERT INTO ai_workforce_decisions (
            decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
            agent_id, bound_evidence_fingerprint, bound_evidence_versions,
            reviewer_uid, reviewer_role, decision, rationale,
            synthetic_staging_gate_used, authoritative_mutation, recorded_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,false,$15)`,
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,false,$15)
+         RETURNING decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
+                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
+                   reviewer_uid, reviewer_role, decision, rationale,
+                   synthetic_staging_gate_used, authoritative_mutation, recorded_at`,
         [
           decision.decision_id,
           decision.advisory_id,
@@ -285,7 +289,8 @@ export class SqlWorkforceStore implements WorkforceStore {
         ],
       );
 
-      return decision;
+      if (!saved) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 500);
+      return saved;
     });
   }
 

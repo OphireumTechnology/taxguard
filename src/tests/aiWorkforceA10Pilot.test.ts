@@ -1252,6 +1252,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         reviewer_uid: 'staff_rev_1',
       }]);
       const saved = inspection.decisions[0];
+      expect(saved.synthetic_staging_gate_used).toBe(true);
       await expect(store.recordDecisionAtomic({ ...saved, tax_year: saved.tax_year + 1 }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
     } finally {
@@ -1271,6 +1272,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             }
             if (text.includes('FROM ai_workforce_decisions')) {
               return { rows: [] as R[] };
+            }
+            if (text.includes('INSERT INTO ai_workforce_decisions')) {
+              return { rows: [record] as unknown as R[] };
             }
             return { rows: [] as R[] };
           },
@@ -1297,7 +1301,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       recorded_at: new Date().toISOString(),
     };
 
-    await store.recordDecisionAtomic(record);
+    await expect(store.recordDecisionAtomic(record)).resolves.toEqual(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     expect(executedSql.some(q => q.text.includes('INSERT INTO ai_workforce_decisions'))).toBe(true);
   });
