@@ -662,6 +662,29 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     ).rejects.toMatchObject({ code: 'WORKFORCE_SESSION_REVOKED', status: 401 });
   });
 
+  it('reuses the winning SQL job after an idempotency conflict', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'req-sql-job-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const statements: string[] = [];
+    const store = new SqlWorkforceStore({
+      async transaction(fn) {
+        return fn({
+          async query<R>(sql: string) {
+            statements.push(sql);
+            return { rows: sql.includes('INSERT INTO') ? [] : [job] as unknown as R[] };
+          },
+        });
+      },
+    });
+
+    await expect(store.createOrGetJob({ ...job, job_id: 'retry-id' })).resolves.toEqual({ job, created: false });
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toContain('ON CONFLICT (tenant_id, agent_id, idempotency_key) DO NOTHING');
+    expect(statements[1]).toContain('WHERE tenant_id = $1 AND agent_id = $2 AND idempotency_key = $3');
+  });
+
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
     let confirmInsert = true;
     let persistedDecision: (Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: Date }) | undefined;
