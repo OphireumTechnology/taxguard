@@ -14,9 +14,9 @@ import {
 describe('COMPANY_CONTACT canonical configuration', () => {
   it('exposes Destria Tax Services, LLC official international telephone constants', () => {
     expect(COMPANY_CONTACT.companyName).toBe('Destria Tax Services, LLC');
-    expect(COMPANY_CONTACT.phoneDisplay).toBe('+1-678-205-9486');
-    expect(COMPANY_CONTACT.phoneE164).toBe('+16782059486');
-    expect(COMPANY_CONTACT.phoneHref).toBe('tel:+16782059486');
+    expect(COMPANY_CONTACT.phoneDisplay).toBe('+1 803 200 1257');
+    expect(COMPANY_CONTACT.phoneE164).toBe('+18032001257');
+    expect(COMPANY_CONTACT.phoneHref).toBe('tel:+18032001257');
     expect(COMPANY_CONTACT.email).toBe('info@destriataxservices.com');
     expect(COMPANY_CONTACT.website).toBe('https://destriataxservices.com');
     expect(COMPANY_CONTACT.location).toBe('Columbia, South Carolina, USA');
