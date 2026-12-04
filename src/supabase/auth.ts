@@ -1203,9 +1203,15 @@ export async function requestAdminPasswordRecovery(
   }
 }
 
+let passwordResetInProgress = false;
+
 export async function completePasswordReset(
   newPass: string
 ): Promise<{ success: boolean; message?: string; error?: string }> {
+  if (passwordResetInProgress) {
+    return { success: false, error: 'A password reset is already in progress.' };
+  }
+  passwordResetInProgress = true;
   try {
     const check = validatePasswordStrength(newPass);
     if (!check.valid) {
@@ -1223,15 +1229,20 @@ export async function completePasswordReset(
       };
     }
 
+    const revoked = await signOutProviderSession(supabase);
     return {
       success: true,
-      message: 'Password successfully updated. You may now log in with your new password.'
+      message: revoked
+        ? 'Password successfully updated. You may now log in with your new password.'
+        : 'Password updated. Server session revocation could not be confirmed. Close this page and log in again.'
     };
   } catch (err: any) {
     return {
       success: false,
       error: 'Password reset could not be completed. Please try requesting a new link.'
     };
+  } finally {
+    passwordResetInProgress = false;
   }
 }
 
