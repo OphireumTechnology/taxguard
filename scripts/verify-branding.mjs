@@ -76,9 +76,9 @@ assertCheck(companyBrandingTs.includes("uppercaseName: 'DESTRIA TAX SERVICES, LL
 assertCheck(companyBrandingTs.includes("website: 'https://destriataxservices.com'"), 'COMPANY_BRANDING.website is https://destriataxservices.com');
 assertCheck(companyBrandingTs.includes("email: 'info@destriataxservices.com'"), 'COMPANY_BRANDING.email is info@destriataxservices.com');
 assertCheck(companyBrandingTs.includes("tagline: 'Preserving Wealth. Building Legacies.'"), 'COMPANY_BRANDING.tagline is canonical');
-assertCheck(companyBrandingTs.includes("phoneDisplay: '+1-678-205-9486'"), 'COMPANY_CONTACT.phoneDisplay is +1-678-205-9486');
-assertCheck(companyBrandingTs.includes("phoneE164: '+16782059486'"), 'COMPANY_CONTACT.phoneE164 is +16782059486');
-assertCheck(companyBrandingTs.includes("phoneHref: 'tel:+16782059486'"), 'COMPANY_CONTACT.phoneHref is tel:+16782059486');
+assertCheck(companyBrandingTs.includes("phoneDisplay: '+1 803 200 1257'"), 'COMPANY_CONTACT.phoneDisplay is +1 803 200 1257');
+assertCheck(companyBrandingTs.includes("phoneE164: '+18032001257'"), 'COMPANY_CONTACT.phoneE164 is +18032001257');
+assertCheck(companyBrandingTs.includes("phoneHref: 'tel:+18032001257'"), 'COMPANY_CONTACT.phoneHref is tel:+18032001257');
 
 const assetsTs = fs.readFileSync(path.join(root, 'src/utils/assets.ts'), 'utf8');
 const versionMatch = assetsTs.match(/BRAND_ASSET_VERSION\s*=\s*['"]([^'"]+)['"]/);
@@ -91,7 +91,7 @@ assertCheck(indexHtml.includes('info@destriataxservices.com'), 'index.html refer
 assertCheck(indexHtml.includes('https://destriataxservices.com/'), 'index.html references official website https://destriataxservices.com/');
 assertCheck(indexHtml.includes(`/branding/destria-favicon.png?v=${version}`), 'index.html favicon uses cache-busting version');
 assertCheck(indexHtml.includes(`/favicon.ico?v=${version}`), 'index.html shortcut icon uses cache-busting version');
-assertCheck(indexHtml.includes('"telephone": "+1-678-205-9486"'), 'index.html JSON-LD telephone uses +1-678-205-9486');
+assertCheck(indexHtml.includes('"telephone": "+1 803 200 1257"'), 'index.html JSON-LD telephone uses +1 803 200 1257');
 assertCheck(indexHtml.includes('"@type": "ContactPoint"'), 'index.html JSON-LD includes ContactPoint schema');
 assertCheck(indexHtml.includes(`/apple-touch-icon.png?v=${version}`), 'index.html apple-touch-icon uses cache-busting version');
 
