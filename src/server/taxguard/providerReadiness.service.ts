@@ -446,7 +446,8 @@ export class ProviderReadinessRegistry {
       }
 
       const supportsRpcProbe = typeof client.rpc === 'function';
-      let registrationFunctionsVerified = supportsRpcProbe ? 0 : REQUIRED_REGISTRATION_RPCS.length;
+      let registrationFunctionsVerified = 0;
+      if (!supportsRpcProbe) missingRegistrationObject = true;
 
       if (supportsRpcProbe) {
         for (const fn of REQUIRED_REGISTRATION_RPCS) {
