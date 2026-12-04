@@ -408,6 +408,18 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.listAdvisoryDecisions(BASE_SCOPE.tenant_id, processed.advisory.advisory_id)).toEqual([]);
     switchRead.mockRestore();
 
+    const saveDecision = vi.spyOn(h.store, 'recordDecisionAtomic')
+      .mockImplementationOnce(async record => ({ ...record, bound_evidence_versions: [] }));
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'req-dec-unconfirmed-evidence',
+      advisory_id: processed.advisory.advisory_id,
+      scope: BASE_SCOPE,
+      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE',
+      rationale: 'Reviewed the pinned synthetic evidence versions.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 500 });
+    saveDecision.mockRestore();
+
     // Independent reviewer commits bound human decision
     const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'req-dec-1',

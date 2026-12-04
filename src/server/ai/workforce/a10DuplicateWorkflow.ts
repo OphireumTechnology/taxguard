@@ -494,6 +494,20 @@ export class A10DuplicateWorkflowService {
 
     const latestKillSwitches = await this.env.getKillSwitches(freshActor.tenant_id);
     assertKillSwitchClear(latestKillSwitches, 'A10', 3, ['document.read']);
-    return this.store.recordDecisionAtomic(record);
+    const saved = await this.store.recordDecisionAtomic(record);
+    if (saved.decision_id !== record.decision_id || saved.advisory_id !== record.advisory_id ||
+        saved.agent_id !== record.agent_id || saved.tenant_id !== record.tenant_id ||
+        saved.client_id !== record.client_id || saved.tax_case_id !== record.tax_case_id ||
+        saved.tax_year !== record.tax_year || saved.reviewer_uid !== record.reviewer_uid ||
+        saved.reviewer_role !== record.reviewer_role || saved.decision !== record.decision ||
+        saved.rationale !== record.rationale || saved.authoritative_mutation !== false ||
+        Date.parse(saved.recorded_at) !== Date.parse(record.recorded_at) ||
+        saved.synthetic_staging_gate_used !== record.synthetic_staging_gate_used ||
+        saved.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
+        !Array.isArray(saved.bound_evidence_versions) ||
+        sha256Json(saved.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 500);
+    }
+    return saved;
   }
 }
