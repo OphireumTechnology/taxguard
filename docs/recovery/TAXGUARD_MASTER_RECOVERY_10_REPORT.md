@@ -1,14 +1,14 @@
 # TAXGUARD MASTER RECOVERY 10.0 — FINAL DEVELOPMENT & COMMISSIONING REPORT
 
-**Company:** DESTRIA TAX SERVICES, LLC  
-**Production Website:** `https://destriataxservices.com/` (GitHub Pages)  
-**Production API:** `https://api.destriataxservices.com` (Railway)  
-**Production Supabase Project Ref:** `yialkjanoxqrlcsbykzc`  
-**Canonical GitHub Repository:** `https://github.com/OphireumTechnology/taxguard`  
-**Reconciled GitHub `main` HEAD SHA:** `e1f1788635fcf59603900d7e6efc0e97d196213e`  
-**Target Recovery Branch:** `recovery/taxguard-master-10-full-commissioning`  
-**Official Telephone (Preserved):** `+1 803 200 1257` (`tel:+18032001257`)  
-**Official Email (Preserved):** `info@destriataxservices.com`  
+**Company:** DESTRIA TAX SERVICES, LLC
+**Production Website:** `https://destriataxservices.com/` (GitHub Pages)
+**Production API:** `https://api.destriataxservices.com` (Railway)
+**Production Supabase Project Ref:** `yialkjanoxqrlcsbykzc`
+**Canonical GitHub Repository:** `https://github.com/OphireumTechnology/taxguard`
+**Reconciled GitHub `main` HEAD SHA:** `e1f1788635fcf59603900d7e6efc0e97d196213e`
+**Target Recovery Branch:** `recovery/taxguard-master-10-full-commissioning`
+**Official Telephone (Preserved):** `+1 803 200 1257` (`tel:+18032001257`)
+**Official Email (Preserved):** `info@destriataxservices.com`
 
 ---
 
