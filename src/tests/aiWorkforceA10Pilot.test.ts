@@ -347,6 +347,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     // 2. Worker processes job and produces bounded advisory without assessing fraud or mutating records
     const processed = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id);
     expect(processed.job.status).toBe('COMPLETED');
+    const activePreparer = h.actors.get('tok_preparer')!;
+    h.actors.set('tok_preparer', { ...activePreparer, assigned_case_ids: [] });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_STAFF_ASSIGNMENT_REQUIRED' });
+    h.actors.set('tok_preparer', activePreparer);
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id))
+      .resolves.toEqual(processed);
+
     expect(processed.advisory.agent_id).toBe('A10');
     expect(processed.advisory.human_review_required).toBe(true);
     expect(processed.advisory.authoritative_mutation).toBe(false);
