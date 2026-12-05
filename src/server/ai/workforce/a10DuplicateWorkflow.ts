@@ -505,22 +505,26 @@ export class A10DuplicateWorkflowService {
       });
     }
 
-    // Enforce pending owner-approval live gate + maker-checker + role authority.
+    // Refresh the reviewer and case authority after reading the evidence.
+    const freshActor = await this.env.verifyActor(token);
+    assertActiveActor(freshActor);
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+    assertCaseScopeMatch(freshCase, scope, [3]);
+    if (freshCase.case_record_id !== caseRecord.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
     const { syntheticUsed } = assertDecisionAuthority({
       agentId: 'A10',
-      actor,
+      actor: freshActor,
       requestedBy: advisory.requested_by,
-      caseRecord,
+      caseRecord: freshCase,
       requiredReviewerRole: advisory.required_reviewer_role,
       syntheticStaging: this.env.getSyntheticStagingConfig(),
     });
-
-    // Final live session recheck right before atomic commit (revocation guard).
-    const freshActor = await this.env.verifyActor(token);
-    assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
-      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
-    }
 
     const record: WorkforceHumanDecisionRecord = {
       decision_id: randomUUID(),

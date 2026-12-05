@@ -220,6 +220,8 @@ export function workforceErrorMessage(error: unknown): string {
         'A human decision has already been recorded for this advisory.',
       WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED:
         'Maker-checker separation requires an independent reviewer distinct from the requester.',
+      WORKFORCE_AUTHORITY_CHANGED:
+        'Your access or the case assignment changed during review. Refresh the case before trying again.',
       WORKFORCE_STAFF_ASSIGNMENT_REQUIRED:
         'You must hold an active staff assignment on this client, engagement, and tax year.',
       WORKFORCE_DATABASE_UNAVAILABLE:

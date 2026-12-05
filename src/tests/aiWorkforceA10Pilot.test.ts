@@ -430,6 +430,20 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.decisionsByAdvisory.size).toBe(0);
     h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
 
+    const revokedReview = {
+      request_id: 'decision-revoked-assignment',
+      advisory_id: processed.advisory.advisory_id,
+      scope: BASE_SCOPE,
+      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE' as const,
+      rationale: 'The reviewer assignment changed during this review.',
+    };
+    const staffAssignment = vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', revokedReview))
+      .rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
+    expect(h.store.decisionsByAdvisory.size).toBe(0);
+    staffAssignment.mockRestore();
+
     // Independent reviewer commits bound human decision
     const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'req-dec-1',
