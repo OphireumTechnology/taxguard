@@ -155,7 +155,7 @@ describe('TaxGuard Master Development 12.0 — Development Control Center & Ente
     expect(adminRes.status).toBe(200);
     expect(adminRes.headers.get('cache-control')).toContain('no-store');
     const body = await adminRes.json();
-    expect(body.releaseTrack).toBe('TAXGUARD_MASTER_DEVELOPMENT_12_0');
+    expect(body.releaseTrack).toMatch(/^TAXGUARD_MASTER_DEVELOPMENT_1[23]_0$/);
     expect(body.canonicalImplementation.denominator).toBe(230);
     expect(body.enterpriseControls.totalControls).toBe(112);
     expect(body.aiWorkforce.a39ReservedFailClosed).toBe(true);

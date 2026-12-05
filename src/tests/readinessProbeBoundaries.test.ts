@@ -22,8 +22,27 @@ it('bounds a hanging probe, cancels transport and clears the timer', async () =>
 });
 it('uses metadata-only HEAD queries without expensive exact row counts', async () => {
   vi.useFakeTimers(); const select = vi.fn().mockResolvedValue({ error: null });
-  expect(await Registry.checkDatabaseSchemaReadiness({ from: () => ({ select }) })).toMatchObject({ state: 'DATABASE_READY', verifiedTablesCount: 6 });
+  const rpc = vi.fn().mockImplementation((fn: string) =>
+    Promise.resolve({
+      data: null,
+      error: {
+        code: 'P0001',
+        message: fn.includes('session') ? 'SESSION_INPUT_INVALID' : 'CLIENT_IDENTITY_INPUT_INVALID',
+      },
+    })
+  );
+  expect(await Registry.checkDatabaseSchemaReadiness({ from: () => ({ select }), rpc })).toMatchObject({ state: 'DATABASE_READY', verifiedTablesCount: 6 });
   expect(select).toHaveBeenCalledWith('*', { head: true }); expect(vi.getTimerCount()).toBe(0);
+});
+it('fails closed when the database client cannot execute RPC probes (MR12-001)', async () => {
+  const select = vi.fn().mockResolvedValue({ error: null });
+  const result = await Registry.checkDatabaseSchemaReadiness({ from: () => ({ select }) });
+  expect(result).toMatchObject({
+    state: 'DATABASE_SCHEMA_INCOMPLETE',
+    verifiedTablesCount: 6,
+    registrationFunctionsVerified: 0,
+    registrationSchemaReady: false,
+  });
 });
 it('sanitizes thrown dependency failures', async () => {
   const result = await Registry.checkDatabaseSchemaReadiness({ from: () => { throw new Error('secret database URL'); } });
