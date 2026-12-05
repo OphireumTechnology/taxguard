@@ -103,6 +103,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       await loadAdvisories();
     } catch (error) {
       setNotice({ error: true, text: workforceErrorMessage(error) });
+      if (error instanceof AiWorkforceRequestError && error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT') {
+        await loadAdvisories();
+      }
     } finally {
       setBusy(false);
     }
