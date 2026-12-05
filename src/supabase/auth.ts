@@ -32,6 +32,9 @@ export function createRegistrationCorrelationId(): string {
 
 export type ControlledAuthErrorCode =
   | 'REGISTRATION_FAILED'
+  | 'REGISTRATION_DISABLED'
+  | 'EMAIL_DELIVERY_UNAVAILABLE'
+  | 'ACCOUNT_STORE_FAILED'
   | 'EMAIL_VERIFICATION_REQUIRED'
   | 'SESSION_ESTABLISHMENT_FAILED'
   | 'CLIENT_INITIALIZATION_FAILED'
@@ -324,6 +327,69 @@ export function validateRegistrationInput(input: RegistrationValidationInput): {
   };
 }
 
+const DUPLICATE_ACCOUNT_MESSAGE =
+  'Unable to complete registration with the provided email address. If you already have an account, please sign in or reset your password.';
+
+/**
+ * Maps a Supabase Auth error (stable `code`, error class name, lower-cased message) to a controlled code.
+ * Returns null when the error is not one of the recognised causes.
+ */
+function classifySupabaseAuthError(
+  code: string,
+  name: string,
+  lowerMessage: string
+): { code: ControlledAuthErrorCode; message: string } | null {
+  if (code === 'user_already_exists' || code === 'email_exists') {
+    return { code: 'REGISTRATION_FAILED', message: DUPLICATE_ACCOUNT_MESSAGE };
+  }
+  if (code === 'signup_disabled' || code === 'email_provider_disabled') {
+    return {
+      code: 'REGISTRATION_DISABLED',
+      message: 'New account registration is not open at the moment. Please contact Destria Tax Services for assistance.'
+    };
+  }
+  // The project's mail sender refused or failed to send the confirmation email (for example the default
+  // sender, which only delivers to project team addresses, or a misconfigured SMTP provider).
+  if (
+    code === 'email_address_not_authorized' ||
+    lowerMessage.includes('error sending confirmation email') ||
+    lowerMessage.includes('error sending confirmation mail') ||
+    lowerMessage.includes('error sending magic link email')
+  ) {
+    return {
+      code: 'EMAIL_DELIVERY_UNAVAILABLE',
+      message: 'Your confirmation email could not be sent right now. Please try again later or contact Destria Tax Services.'
+    };
+  }
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
+    return {
+      code: 'AUTH_SERVICE_UNAVAILABLE',
+      message: 'Access temporarily restricted due to multiple attempts. Please wait a moment and try again.'
+    };
+  }
+  if (code === 'weak_password' || code === 'email_address_invalid' || code === 'validation_failed') {
+    return {
+      code: 'VALIDATION_FAILED',
+      message: 'Please check your email address and choose a stronger password, then try again.'
+    };
+  }
+  // Supabase reports a failure inside its own user store (for example a database trigger) this way.
+  if (lowerMessage.includes('database error saving new user') || lowerMessage.includes('database error creating new user')) {
+    return {
+      code: 'ACCOUNT_STORE_FAILED',
+      message: 'Your account could not be created because of a service error. Please try again later or contact Destria Tax Services.'
+    };
+  }
+  // The browser could not reach Supabase Auth at all (network, DNS, CORS or an outage).
+  if (name === 'AuthRetryableFetchError' || lowerMessage === 'failed to fetch' || lowerMessage.includes('networkerror')) {
+    return {
+      code: 'AUTH_SERVICE_UNAVAILABLE',
+      message: 'The TaxGuard authentication service could not be reached. Please check your connection and try again.'
+    };
+  }
+  return null;
+}
+
 /**
  * Sanitizes any upstream authentication error so raw SQL errors, Supabase internal
  * stack traces, JWTs, database URLs, or service-role keys are never exposed.
@@ -340,6 +406,16 @@ export function sanitizeAuthErrorMessage(
         : '';
 
   const lower = rawMessage.toLowerCase();
+
+  // Supabase Auth's stable error code (AuthApiError.code) identifies the cause precisely; the free-text
+  // message is only a fallback. Each cause gets its own controlled code so a failed registration can be
+  // diagnosed from the code the user sees, without exposing the upstream message.
+  const upstreamCode =
+    rawError && typeof (rawError as any).code === 'string' ? String((rawError as any).code).toLowerCase() : '';
+  const upstreamName =
+    rawError && typeof (rawError as any).name === 'string' ? String((rawError as any).name) : '';
+  const classified = classifySupabaseAuthError(upstreamCode, upstreamName, lower);
+  if (classified) return classified;
 
   if (lower.includes('supabase_not_configured')) {
     return {

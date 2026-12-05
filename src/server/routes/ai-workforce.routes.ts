@@ -17,8 +17,25 @@ export interface AiWorkforceRouterDeps {
   authenticate?: WorkforceAuthMiddleware;
 }
 
+/**
+ * Resolves a TaxGuard session token through the same durable session authority as authenticateToken
+ * (SupabaseDurableSessions.verify: identity, active membership, staff MFA proof, ownership and grants).
+ * The workforce environment then re-reads the member row for the role. Any failure resolves to no actor.
+ */
+export async function resolveWorkforceSession(token: string): Promise<{ uid: string; tenant_id: string } | null> {
+  try {
+    const { SupabaseDurableSessions } = await import('../supabase-db');
+    const user = await new SupabaseDurableSessions().verify(token);
+    if (!user || typeof user.id !== 'string' || !user.id || typeof user.tenantId !== 'string' || !user.tenantId) return null;
+    return { uid: user.id, tenant_id: user.tenantId };
+  } catch {
+    return null;
+  }
+}
+
 function defaultRuntimeFactory(): { env: WorkforceEnvironment; store: WorkforceStore } {
-  return createProductionWorkforceRuntime(async () => null);
+  // Previously `async () => null`, which made every production workforce request fail actor verification.
+  return createProductionWorkforceRuntime(resolveWorkforceSession);
 }
 
 const defaultAuthMiddleware: WorkforceAuthMiddleware = async (req, res, next) => {
