@@ -397,6 +397,19 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const reviewerView = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
     expect(reviewerView[0].live_decision_available).toBe(true);
 
+    const pinnedSources = processed.advisory.evidence_pins.map(pin => pin.source_id);
+    const reviewedEvidence = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, pinnedSources);
+    h.setEvidence(reviewedEvidence.map(row => row.source_id === SRC_1
+      ? { ...row, document_record_id: DOC_REC_2 }
+      : row));
+    const [changedDocument] = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
+    expect(changedDocument).toMatchObject({
+      stale_evidence: true,
+      stale_reason: `EVIDENCE_DOCUMENT_CHANGED:${SRC_1}`,
+      live_decision_available: false,
+    });
+    h.setEvidence(reviewedEvidence);
+
     // Maker-checker blocks self-review by preparer who submitted job
     await expect(
       h.service.recordDuplicateDecision('tok_preparer', {
