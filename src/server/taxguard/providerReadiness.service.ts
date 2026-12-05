@@ -379,6 +379,76 @@ export class ProviderReadinessRegistry {
       const isNetworkMessage = (msg: string) =>
         msg.includes('fetch failed') || msg.includes('network') || msg.includes('econnrefused') || msg.includes('etimedout');
 
+      // Section 19: Prefer the read-only catalog probe (20261205130000_taxguard_schema_readiness_probe.sql)
+      // when installed so readiness checks inspect pg_proc/pg_class privileges and RLS directly without
+      // invoking write paths or accepting arbitrary exceptions.
+      if (typeof client.rpc === 'function') {
+        try {
+          let catalogReq = client.rpc('taxguard_schema_readiness', {
+            p_functions: REQUIRED_REGISTRATION_RPCS.map((f) => f.name),
+            p_tables: [...REQUIRED_CORE_TABLES, ...REQUIRED_REGISTRATION_TABLES],
+            p_migrations: [],
+          });
+          if (typeof catalogReq?.abortSignal === 'function') {
+            catalogReq = catalogReq.abortSignal(controller.signal);
+          }
+          const catalogRes = await Promise.race([catalogReq, deadline]);
+          if (!catalogRes?.error && catalogRes?.data && typeof catalogRes.data === 'object') {
+            const payload = catalogRes.data as {
+              functions?: Record<string, { exists?: boolean; serviceRoleExecute?: boolean; clientExecute?: boolean }>;
+              tables?: Record<string, { exists?: boolean; rowLevelSecurity?: boolean; serviceRoleSelect?: boolean; clientAccess?: boolean }>;
+            };
+            if (payload.functions && payload.tables) {
+              const tableOk = (t: string) => {
+                const entry = payload.tables?.[t];
+                return Boolean(
+                  entry?.exists === true &&
+                  entry?.rowLevelSecurity === true &&
+                  entry?.serviceRoleSelect === true &&
+                  entry?.clientAccess === false
+                );
+              };
+              const fnOk = (fnName: string) => {
+                const entry = payload.functions?.[fnName];
+                return Boolean(
+                  entry?.exists === true &&
+                  entry?.serviceRoleExecute === true &&
+                  entry?.clientExecute === false
+                );
+              };
+              const coreVerified = REQUIRED_CORE_TABLES.filter(tableOk).length;
+              const regTablesVerified = REQUIRED_REGISTRATION_TABLES.filter(tableOk).length;
+              const regFnsVerified = REQUIRED_REGISTRATION_RPCS.filter((f) => fnOk(f.name)).length;
+              const regReady =
+                regTablesVerified === REQUIRED_REGISTRATION_TABLES.length &&
+                regFnsVerified === REQUIRED_REGISTRATION_RPCS.length;
+              const allReady = coreVerified === REQUIRED_CORE_TABLES.length && regReady;
+              return {
+                state:
+                  coreVerified === 0 && regTablesVerified === 0
+                    ? 'DATABASE_MIGRATION_REQUIRED'
+                    : allReady
+                      ? 'DATABASE_READY'
+                      : 'DATABASE_SCHEMA_INCOMPLETE',
+                verifiedTablesCount: coreVerified,
+                totalRequiredTables: REQUIRED_CORE_TABLES.length,
+                registrationTablesVerified: regTablesVerified,
+                totalRegistrationTables: REQUIRED_REGISTRATION_TABLES.length,
+                registrationFunctionsVerified: regFnsVerified,
+                totalRegistrationFunctions: REQUIRED_REGISTRATION_RPCS.length,
+                registrationSchemaReady: regReady,
+                description: allReady
+                  ? 'Read-only catalog probe verified core tables, registration/identity tables, RLS, least-privilege grants, and all 4 registration/session RPCs.'
+                  : `Read-only catalog probe reported incomplete schema or unsafe privileges (${coreVerified}/${REQUIRED_CORE_TABLES.length} core, ${regTablesVerified}/${REQUIRED_REGISTRATION_TABLES.length} registration tables, ${regFnsVerified}/${REQUIRED_REGISTRATION_RPCS.length} registration RPCs).`,
+                checkedAt: now,
+              };
+            }
+          }
+        } catch {
+          // If catalog probe is not installed or throws, fall through to strict per-table/per-RPC fallback below.
+        }
+      }
+
       const probeTable = async (table: string): Promise<'ok' | 'missing_or_denied' | 'unavailable'> => {
         try {
           let request = client

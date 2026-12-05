@@ -57,9 +57,14 @@ export async function diagnostics(probes: HealthProbes) {
   const mem = process.memoryUsage();
   const [database, scanner] = await Promise.all([timed(() => probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' }),
     timed(() => probes.scanner(), { state: 'UNAVAILABLE' })]);
+  const env = probes.environment();
+  const identityState = probes.identity();
+  const dbReady = database.state === 'OK' && database.schema === 'DATABASE_READY';
+  const registrationReady = dbReady && (database.registrationSchemaReady === undefined ? true : database.registrationSchemaReady === true) && identityState === 'OK';
+  const emailConfigured = Boolean((process.env.RESEND_API_KEY || '').trim() || (process.env.SMTP_HOST || '').trim());
   return {
     process: { state: 'OK', uptimeSeconds: Math.floor(process.uptime()), rssMb: Math.round(mem.rss / 1048576), heapUsedMb: Math.round(mem.heapUsed / 1048576), nodeMajor: Number(process.versions.node.split('.')[0]) },
-    environment: probes.environment(),
+    environment: env,
     database: {
       state: database.state,
       migrationReadiness: database.schema,
@@ -73,11 +78,20 @@ export async function diagnostics(probes: HealthProbes) {
           }
         : {}),
     },
-    identity: { state: probes.identity() },
+    identity: { state: identityState },
     storage: { state: probes.storage() },
     scanner,
     ai: probes.ai(),
     securityEvents: probes.securityEvents(),
+    readinessBreakdown: {
+      process_health: 'OK',
+      database_connectivity: database.state,
+      database_schema_readiness: database.schema,
+      registration_readiness: registrationReady ? 'READY' : 'NOT_READY',
+      session_readiness: registrationReady ? 'READY' : 'NOT_READY',
+      email_configuration: emailConfigured ? 'CONFIGURED_UNVERIFIED_DELIVERY' : 'NOT_CONFIGURED',
+      production_release_status: env.durableStore ? 'DURABLE_STORE_ACTIVE' : 'GATED_PENDING_OWNER_APPROVAL',
+    },
     checkedAt: new Date().toISOString(),
   };
 }

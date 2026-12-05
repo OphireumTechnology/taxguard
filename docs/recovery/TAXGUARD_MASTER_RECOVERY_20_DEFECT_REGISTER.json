@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.0.0",
+  "release": "TAXGUARD_MASTER_RECOVERY_20.0",
+  "generatedAt": "2026-12-05T06:46:00Z",
+  "authoritativeBranch": "recovery/taxguard-master-20-production-registration",
+  "releaseClassification": "REAL_POSTGRESQL_VALIDATION_PENDING",
+  "organization": {
+    "legalName": "Destria Tax Services, LLC",
+    "officialTelephone": "+1 803 200 1257",
+    "supportEmail": "info@destriataxservices.com",
+    "productionWebsite": "https://destriataxservices.com/",
+    "productionApi": "https://api.destriataxservices.com/"
+  },
+  "defects": [
+    {
+      "id": "M20-DEF-001",
+      "severity": "P0_CRITICAL",
+      "title": "PostgreSQL SQLSTATE 42501 permission denied for table taxguard_tenants and identity tables",
+      "symptom": "Production API threw AuthorityError: IDENTITY_STORE_UNAVAILABLE and permission denied for table taxguard_tenants during registration and session bridge.",
+      "rootCause": "Core schema (20260928000000) enabled RLS without emitting explicit table/sequence GRANTs to service_role; only narrow GRANT SELECT ON public.taxguard_tenants TO service_role was subsequently applied live.",
+      "codeStatus": "FIXED_AND_LOCALLY_VERIFIED",
+      "productionStatus": "PENDING_OPERATOR_SQL_EXECUTION",
+      "remediation": "Included audited least-privilege service_role grants (SELECT, INSERT, UPDATE only; zero DELETE/TRUNCATE; zero anon/authenticated writes; preserves live taxguard_tenants SELECT grant) in docs/recovery/sql/taxguard_master_recovery_20_registration_package.sql (Step 9) and verified on PGlite."
+    },
+    {
+      "id": "M20-DEF-002",
+      "severity": "P0_CRITICAL",
+      "title": "All 4 required production registration and session RPC functions missing in Supabase project yialkjanoxqrlcsbykzc",
+      "symptom": "Live production database inspection found required_registration_rpcs_found: 0 / 4, taxguard_identities: 0, taxguard_clients: 0, taxguard_memberships: 0 despite 2 confirmed auth.users.",
+      "rootCause": "Proposed registration, atomic client ID allocation, onboarding, and session migrations had not been applied to production Supabase project yialkjanoxqrlcsbykzc.",
+      "codeStatus": "FIXED_AND_LOCALLY_VERIFIED",
+      "productionStatus": "PENDING_OPERATOR_SQL_EXECUTION",
+      "remediation": "Packaged smallest additive, idempotent SQL commissioning script docs/recovery/sql/taxguard_master_recovery_20_registration_package.sql provisioning taxguard_provision_client_identity, taxguard_register_client_with_onboarding, taxguard_create_session, taxguard_revoke_session, and taxguard_schema_readiness plus all prerequisite columns/tables; verified idempotent double-execution and all 4 RPCs in PGlite."
+    },
+    {
+      "id": "M20-DEF-003",
+      "severity": "P0_CRITICAL",
+      "title": "Generic REGISTRATION_FAILED masked distinct authentication, email delivery, schema, permission, and session failures",
+      "symptom": "Frontend and API collapsed distinct root causes into generic REGISTRATION_FAILED messages without diagnostic separation or structured failure categories.",
+      "rootCause": "Supabase Auth errors and server-side AuthorityError / SQLSTATE failures lacked a unified 14-category classification layer and explicit user_repeated_signup handling.",
+      "codeStatus": "FIXED_AND_LOCALLY_VERIFIED",
+      "productionStatus": "PENDING_RAILWAY_AND_PAGES_DEPLOY",
+      "remediation": "Implemented classifyRegistrationFailureCategory() with all 14 canonical Section 07 categories in src/server/registrationLifecycle.ts and integrated classifySupabaseAuthError() with explicit user_repeated_signup neutral anti-enumeration mapping in src/supabase/auth.ts."
+    },
+    {
+      "id": "M20-DEF-004",
+      "severity": "P1_HIGH",
+      "title": "Recent signup HTTP 200 user_repeated_signup created false impression of new registration and email dispatch",
+      "symptom": "Supabase Auth returned HTTP 200 with user_repeated_signup for an existing account without creating new TaxGuard identity/client records or proving SMTP delivery.",
+      "rootCause": "Frontend did not distinguish neutral anti-enumeration repeated-signup handling from fresh account creation or unverified SMTP delivery.",
+      "codeStatus": "FIXED_AND_LOCALLY_VERIFIED",
+      "productionStatus": "PENDING_LIVE_SMTP_AND_ACCEPTANCE_VERIFICATION",
+      "remediation": "Handled user_repeated_signup neutrally in src/supabase/auth.ts without enumerating account existence; added synchronous single-flight and bounded cross-tab double-submit protection in src/components/auth/AuthPages.tsx; required fresh unique test email during live operator acceptance."
+    },
+    {
+      "id": "M20-DEF-005",
+      "severity": "P0_CRITICAL",
+      "title": "Railway production service deployed stale commit c9353372e9f46c2a1b8f4865f800d6f9b3aa20e9 from recovery/master-5.4-ci-restoration",
+      "symptom": "Production API https://api.destriataxservices.com/ lacked Master Recovery 16.0, Master Development 17.5/18.0, and Master Recovery 20.0 registration diagnostics, readiness probes, and error classification.",
+      "rootCause": "Railway deployment had not been re-synchronized to the authoritative main/recovery branch commit.",
+      "codeStatus": "FIXED_IN_BUNDLE_READY_FOR_DEPLOY",
+      "productionStatus": "PENDING_OPERATOR_RAILWAY_DEPLOY",
+      "remediation": "Reconciled origin/main (29c3c9c6306998ac21ebe35f480612916521418e) and origin/claude/master-17-protected-projects (fb53c1ebb99b8de5d48b763c3d02b2e7ddda6600) into recovery/taxguard-master-20-production-registration and documented exact Railway deployment steps in TAXGUARD_MASTER_RECOVERY_20_OPERATOR_HANDOFF.md."
+    },
+    {
+      "id": "M20-DEF-006",
+      "severity": "P1_HIGH",
+      "title": "Missing Railway production secret TAXGUARD_DIAGNOSTICS_HASH_KEY",
+      "symptom": "Without a durable 32-byte TAXGUARD_DIAGNOSTICS_HASH_KEY, diagnostic HMAC hashes fall back to an ephemeral per-process key and cannot correlate retries across container restarts.",
+      "rootCause": "Environment variable TAXGUARD_DIAGNOSTICS_HASH_KEY had not yet been provisioned in Railway production environment 61e1e46e-5d54-4e40-942b-e08c39d50615.",
+      "codeStatus": "DOCUMENTED_AND_GUARDED",
+      "productionStatus": "PENDING_OPERATOR_ENV_PROVISIONING",
+      "remediation": "Documented exact 32-byte random hex generation command (openssl rand -hex 32) and Railway variable setup in TAXGUARD_MASTER_RECOVERY_20_OPERATOR_HANDOFF.md without placing any secret in source code."
+    },
+    {
+      "id": "M20-DEF-007",
+      "severity": "P1_HIGH",
+      "title": "Migration review mapping staleness (REVIEW_MAPPING_STALE) and schema readiness probe registration",
+      "symptom": "Adding 20261205130000_taxguard_schema_readiness_probe.sql required updating canonical execution order and regenerating all 4 derived migration manifests.",
+      "rootCause": "Claude branch claude/master-17-protected-projects and main had diverged on the final proposed migration sequence (20261205130000 vs 20261205180000).",
+      "codeStatus": "FIXED_AND_LOCALLY_VERIFIED",
+      "productionStatus": "FIXED_IN_REPOSITORY",
+      "remediation": "Registered 20261205130000_taxguard_schema_readiness_probe.sql before 20261205180000 in docs/development/migration-execution-order.json and regenerated staging-migration-manifest.json, migration-execution-manifest.json/.md, production-migration-version-map.json, and staging-migration-review.json; verified 0 REVIEW_MAPPING_STALE and 20/20 migrationReadinessAudit tests passing."
+    },
+    {
+      "id": "M20-DEF-008",
+      "severity": "P2_MEDIUM",
+      "title": "Public readiness and admin diagnostics needed catalog-level schema verification and Section 19 readiness breakdown",
+      "symptom": "Readiness probes previously relied only on table HEAD probes and RPC invalid-input error probing rather than inspecting pg_proc/pg_class RLS and privilege catalogs.",
+      "rootCause": "Read-only catalog probe 20261205130000_taxguard_schema_readiness_probe.sql had not yet been wired into ProviderReadinessRegistry or admin diagnostics.",
+      "codeStatus": "FIXED_AND_LOCALLY_VERIFIED",
+      "productionStatus": "PENDING_OPERATOR_SQL_AND_RAILWAY_DEPLOY",
+      "remediation": "Wired taxguard_schema_readiness catalog probe as primary check in ProviderReadinessRegistry.checkDatabaseSchemaReadiness() with strict fail-closed fallback, and added Section 19 readinessBreakdown to admin-only /diagnostics in src/server/observability/health.ts while preserving zero-leakage public /live and /ready contracts."
+    }
+  ]
+}

@@ -1,3 +1,11 @@
+-- SUPERSEDED (Master Development 17.1, Phase 03). DO NOT APPLY.
+-- These tables duplicated the canonical engagement authority: public.taxguard_engagements and
+-- public.taxguard_tax_years (core schema 20260928000000, extended by proposal 20261012250000) with
+-- public.taxguard_audit_log for audit. DurableEngagementRepository now uses those canonical tables, so
+-- nothing reads or writes taxguard_durable_engagements, taxguard_durable_tax_years or
+-- taxguard_durable_business_events. This file was never in docs/development/migration-execution-order.json.
+-- It is kept unchanged below, pending confirmation that it was never applied to any database; if it was,
+-- retire the tables only with a reviewed, data-preserving proposal.
 -- Review-only additive schema; not a commissioned migration.
 BEGIN;
 CREATE TABLE public.taxguard_durable_engagements (

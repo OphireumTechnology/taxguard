@@ -23,8 +23,10 @@ import {
 } from './observability/health';
 import { applyFramingPolicy } from './securityHeaders';
 import { createRegistrationDiagnosticsRouter } from './registrationLifecycle';
-import { mountCutoverRoutes, planCutover } from './routeCutover';
-import { createDatabaseSchemaProbe } from './taxguard/practice/productionPracticeStore';
+import { databaseRouteVerifier, mountCutoverRoutes, planCutover } from './routeCutover';
+import { verifySchemaReadiness, type ReadinessRpcClient } from './schemaReadiness';
+import { activateProductionPracticeStore, practiceStoreActivation, productionPracticeStoreRequested } from './taxguard/practice/practiceStoreConfig';
+import { getSupabaseAdmin, isSupabaseServerConfigured } from './supabase';
 import { createPracticeRouter } from './routes/practice.routes';
 import { createOnboardingRouter } from './routes/onboarding-durable.routes';
 import { createCasesRouter } from './routes/cases.routes';
@@ -175,15 +177,19 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   // password / TOTP login routes (auth router returns 410 outside the Supabase session bridge).
 
   // Durable routers: production cutover gate (src/server/routeCutover.ts). Nothing is mounted unless requested,
-  // every required proposal is owner-approved, and the real database-backed schema probe verifies all sentinel RPCs.
-  // OWNER_APPROVED_PROPOSALS remains empty until explicit owner sign-off; API_NOT_RELEASED boundary stays intact.
-  const cutover = mountCutoverRoutes(
-    app,
-    planCutover(process.env.TAXGUARD_PRODUCTION_ROUTE_CUTOVER),
-    CUTOVER_ROUTER_FACTORIES,
-    createDatabaseSchemaProbe()
-  );
-  app.get('/api/route-cutover', authenticateToken, requireOperationalAdministrator, (_req, res) => res.json({ routes: cutover.status() }));
+  // every required proposal is owner-approved, and the read-only schema probe verifies the connected database.
+  // Today no proposal is approved, so none is mounted and no probe runs.
+  const cutoverPlan = planCutover(process.env.TAXGUARD_PRODUCTION_ROUTE_CUTOVER);
+  const cutover = mountCutoverRoutes(app, cutoverPlan, CUTOVER_ROUTER_FACTORIES,
+    databaseRouteVerifier(cutoverPlan.eligible.length && isSupabaseServerConfigured() ? getSupabaseAdmin() as unknown as ReadinessRpcClient : null));
+  // Production practice store: closed unless the owner activates it and the schema probe verifies the database
+  // (src/server/taxguard/practice/practiceStoreConfig.ts). Verification is read-only and runs once at startup.
+  if (productionPracticeStoreRequested()) {
+    const client = isSupabaseServerConfigured() ? getSupabaseAdmin() as unknown as ReadinessRpcClient : null;
+    void activateProductionPracticeStore(requirement => verifySchemaReadiness(client, requirement));
+  }
+  app.get('/api/route-cutover', authenticateToken, requireOperationalAdministrator, (_req, res) =>
+    res.json({ routes: cutover.status(), practiceStore: practiceStoreActivation() }));
 
   // API production boundary: never allow unknown /api or /webhooks routes to reach SPA fallback
   app.use('/api', (_req, res) =>

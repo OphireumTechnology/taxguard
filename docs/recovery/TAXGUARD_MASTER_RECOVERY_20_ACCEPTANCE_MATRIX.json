@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.0.0",
+  "release": "TAXGUARD_MASTER_RECOVERY_20.0",
+  "generatedAt": "2026-12-05T06:46:00Z",
+  "authoritativeBranch": "recovery/taxguard-master-20-production-registration",
+  "releaseClassification": "REAL_POSTGRESQL_VALIDATION_PENDING",
+  "honestProgressSeparation": {
+    "registrationRecoveryEngineeringLocalPercent": 100,
+    "registrationLiveProductionCommissioningPercent": 0,
+    "overallPlatformProductionCompletionNote": "Overall enterprise platform completion remains gated on external infrastructure commissioning (live Supabase migrations, non-root PostgreSQL multi-connection tests, Playwright E2E, SMTP/Resend, Railway/Pages sync, malware scanner, AI provider commissioning, e-signature, and filing). Registration recovery readiness is NOT equated with 100% platform completion."
+  },
+  "gates": [
+    {
+      "gateId": "GATE-01-REPO-RECONCILIATION",
+      "category": "LOCAL_ENGINEERING",
+      "status": "PASSED",
+      "evidence": "Reconciled origin/main (29c3c9c6306998ac21ebe35f480612916521418e) and origin/claude/master-17-protected-projects (fb53c1ebb99b8de5d48b763c3d02b2e7ddda6600, incorporating PR #103 and PR #104). Verified origin/claude/master-18-filing does not exist remotely."
+    },
+    {
+      "gateId": "GATE-02-ERROR-CLASSIFICATION-14-CATEGORIES",
+      "category": "LOCAL_ENGINEERING",
+      "status": "PASSED",
+      "evidence": "src/tests/masterRecovery20Registration.test.ts (7/7 passed) and src/tests/registrationErrorClassification.test.ts (12/12 passed) verify all 14 RegistrationFailureCategory values, SQLSTATE 42501/42883 handling, user_repeated_signup anti-enumeration, and zero raw SQL/secret leakage."
+    },
+    {
+      "gateId": "GATE-03-MIGRATION-MANIFEST-AND-REVIEW-INTEGRITY",
+      "category": "LOCAL_ENGINEERING",
+      "status": "PASSED",
+      "evidence": "Registered 20261205130000_taxguard_schema_readiness_probe.sql before 20261205180000; regenerated all 4 derived manifests (129 entries, executionPlanSha256 89eaf7c4c2ddf1ebed8000669ffc5b3a8c2b4622a9edd00f91d520ede361083b); node scripts/staging/migration-review-bundle.mjs exits 0; src/tests/migrationReadinessAudit.test.ts 20/20 passed."
+    },
+    {
+      "gateId": "GATE-04-PGLITE-SQL-PACKAGE-EXECUTION-AND-IDEMPOTENCY",
+      "category": "LOCAL_ENGINEERING",
+      "status": "PASSED",
+      "evidence": "src/tests/masterRecovery20Registration.test.ts applied core schema + taxguard_master_recovery_20_registration_package.sql twice in PGlite, verified taxguard_schema_readiness across all 5 RPCs and 7 tables, verified permanent client ID 001 allocation + idempotent replay + session create/revoke + transition guard trigger."
+    },
+    {
+      "gateId": "GATE-05-SECURITY-AND-NEGATIVE-CONTROL-SUITES",
+      "category": "LOCAL_ENGINEERING",
+      "status": "PASSED",
+      "evidence": "NODE_ENV=test npm run test:phase10-negative passed 11/11 files (263/263 tests); npm run test:identity passed; protectedProjectAuthority (22/22), schemaReadinessAndActivation (35/35), aiWorkforceSessionResolver (5/5), durableEngagementRepository (4/4), masterDevelopment18Integration (10/10), masterRecovery16Registration (18/18), healthEndpoints (6/6), and aistudio-asset-guard passed."
+    },
+    {
+      "gateId": "GATE-06-NON-ROOT-REAL-POSTGRESQL-TEST-DB",
+      "category": "EXTERNAL_OPERATOR_REQUIRED",
+      "status": "PENDING_NON_ROOT_POSTGRESQL_EXECUTION",
+      "blocker": "Sandbox runs as UID 0 (root); embedded-postgres initdb refuses to run as root. Operator must run npm run test:db as a non-root user or in CI against real PostgreSQL."
+    },
+    {
+      "gateId": "GATE-07-PLAYWRIGHT-BROWSER-E2E",
+      "category": "EXTERNAL_OPERATOR_REQUIRED",
+      "status": "PENDING_PLAYWRIGHT_BROWSER_EXECUTION",
+      "blocker": "Playwright Chromium binary is not installed in the sandbox environment. Operator must run Playwright registration, login, double-submit, and branding checks against staging/production."
+    },
+    {
+      "gateId": "GATE-08-PRODUCTION-SUPABASE-BACKUP-AND-SQL-APPLY",
+      "category": "EXTERNAL_OPERATOR_REQUIRED",
+      "status": "PENDING_OPERATOR_EXECUTION",
+      "blocker": "No live Supabase production credentials in sandbox. Operator must create verified backup of yialkjanoxqrlcsbykzc, apply taxguard_master_recovery_20_registration_package.sql, and execute taxguard_master_recovery_20_verification.sql."
+    },
+    {
+      "gateId": "GATE-09-RAILWAY-ENV-AND-DEPLOYMENT-SYNC",
+      "category": "EXTERNAL_OPERATOR_REQUIRED",
+      "status": "PENDING_OPERATOR_EXECUTION",
+      "blocker": "No Railway API token in sandbox. Operator must set TAXGUARD_DIAGNOSTICS_HASH_KEY (32-byte hex) in Railway environment 61e1e46e-5d54-4e40-942b-e08c39d50615 and deploy recovery/taxguard-master-20-production-registration (or merged main) to service 7669a0e4-4cdc-4a17-acbc-129d04ca1602."
+    },
+    {
+      "gateId": "GATE-10-GITHUB-PAGES-AND-CONTROLLED-LIVE-ACCEPTANCE",
+      "category": "EXTERNAL_OPERATOR_REQUIRED",
+      "status": "PENDING_OPERATOR_EXECUTION",
+      "blocker": "No GitHub push token or live SMTP inbox in sandbox. Operator must push branch, deploy GitHub Pages, verify /live, /ready, /version, /diagnostics, and execute controlled registration acceptance with a fresh unique email address."
+    }
+  ]
+}

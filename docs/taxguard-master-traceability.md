@@ -7,7 +7,7 @@ Generated offline by `node scripts/build-local-traceability.mjs`. Current eviden
 | Dimension | Percent | Basis |
 | --- | --- | --- |
 | source_implementation | 56.5% (130/230) | Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows. |
-| permanent_database_implementation | 10.9% (14/128) | Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc. |
+| permanent_database_implementation | 10.9% (14/129) | Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc. |
 | api_integration | 23.3% (53/227) | Production-answering routes (DURABLE=36, STATELESS=3, DIAGNOSTIC=14) out of 227 non-retired routes (146 VOLATILE_REFUSED, 27 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed). |
 | frontend_integration | 40.4% (19/47) | Bounded role shells, frontend contract controls, and stage product rows implemented locally out of all tracked frontend/role/stage-product rows. |
 | automated_validation | 26.1% (60/230) | Canonical rows achieving IMPLEMENTED AND VALIDATED via local automated tests (unit/integration/PGlite); non-root PostgreSQL test:db and hosted provider tests remain separate. |

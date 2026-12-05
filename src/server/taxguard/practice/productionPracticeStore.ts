@@ -14,12 +14,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Pool } from 'pg';
 import { getSupabaseAdmin, isSupabaseServerConfigured } from '../../supabase';
-import { isProtectedOrMalformedDestination } from '../../../supabase/protectedDestination';
-import { ROUTE_CUTOVER_CATALOG, type SchemaProbe } from '../../routeCutover';
+import { isDevelopmentSafeDestination } from '../../../supabase/protectedDestination';
+import { ROUTE_CUTOVER_CATALOG } from '../../routeCutover';
 import { createPostgresPool } from '../postgresPool';
 import { PostgresTransactionRunner } from '../durableTransactionContext';
 import { DurableClientIdentityRepository } from '../durableClientIdentityRepository';
 import { DurableEngagementRepository } from '../durableEngagementRepository';
+
+export type SchemaProbe = (rpcName: string) => Promise<boolean>;
 
 const SCHEMA_PROBE_TIMEOUT_MS = 5_000;
 const SAFE_RPC_NAME_RE = /^taxguard_[a-z0-9_]{2,80}$/;
@@ -194,7 +196,7 @@ export function initializeProductionPracticeStore(
   const isProd = env.NODE_ENV === 'production';
   const supabaseUrl = env.SUPABASE_URL || '';
   const supabaseConfigured =
-    isSupabaseServerConfigured() && (isProd || !isProtectedOrMalformedDestination(supabaseUrl));
+    isSupabaseServerConfigured() && (isProd || isDevelopmentSafeDestination(supabaseUrl));
 
   let pool: Pool | null = null;
   let transactions: PostgresTransactionRunner | null = null;

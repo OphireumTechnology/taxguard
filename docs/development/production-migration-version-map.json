@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "46c15d799b43b550fe2fcab12979c6ef6e6a8689c6f325b4d7646c701a25d850",
+  "manifestExecutionPlanSha256": "89eaf7c4c2ddf1ebed8000669ffc5b3a8c2b4622a9edd00f91d520ede361083b",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 128,
+    "total": 129,
     "core": 14,
-    "proposals": 114,
+    "proposals": 115,
     "remapped": 43,
     "invalidTimestamp": 33,
     "outOfOrder": 10
@@ -1795,6 +1795,19 @@
     },
     {
       "order": 128,
+      "file": "docs/proposed-migrations/20261205130000_taxguard_schema_readiness_probe.sql",
+      "kind": "proposal",
+      "originalVersion": "20261205130000",
+      "proposedVersion": "20261205130000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "1673940d6e9b5eb07f50794858212bf422def3db1c24d9d3a6265499cca4744f",
+      "dependsOn": [
+        "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql"
+      ]
+    },
+    {
+      "order": 129,
       "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
       "kind": "proposal",
       "originalVersion": "20261205180000",

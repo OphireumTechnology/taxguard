@@ -19,7 +19,7 @@
     "permanent_database_implementation": {
       "percent": 10.9,
       "numerator": 14,
-      "denominator": 128,
+      "denominator": 129,
       "basis": "Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc."
     },
     "api_integration": {
@@ -5984,8 +5984,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "217c2c63154cf273a9936187543a341ca6965b3ee0fb6b889a330db39e1c33fc",
-      "bytes": 26081,
+      "sha256": "acef168cf37f05a2bcde7d39d38b6d4588deb5b8829c93d752825a9693c8f498",
+      "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7459,6 +7459,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261205130000_taxguard_schema_readiness_probe.sql",
+      "sha256": "1673940d6e9b5eb07f50794858212bf422def3db1c24d9d3a6265499cca4744f",
+      "bytes": 4651,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
       "sha256": "5167576feb1aee1d5bb9f275f10d995618e3b005012cd76604bd6bb6722ee927",
       "bytes": 5879,
@@ -7498,6 +7504,12 @@
       "file": "docs/proposed-migrations/rollback/20261205120000_taxguard_registration_lifecycle_diagnostics.rollback.sql",
       "sha256": "dfa9f52bcda404e13f19cf7d8022263cabd1f01572d1ef051ca7e6a6e2eb6b7c",
       "bytes": 780,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261205130000_taxguard_schema_readiness_probe.rollback.sql",
+      "sha256": "7eef03ceb34a8e66c5c4b0be66ad93e3c1a08f4d47707dbe0d67f9a7dd2f7544",
+      "bytes": 320,
       "headings": []
     },
     {
@@ -7836,6 +7848,75 @@
       ]
     },
     {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_20_OPERATOR_HANDOFF.md",
+      "sha256": "8bd9bb02d0deb3503f11508fd97e38088892f16826ca140a680fa9351dfc616f",
+      "bytes": 6337,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 20.0 — OPERATOR COMMISSIONING HANDOFF RUNBOOK",
+        "## Step 1 — Import & Push Authoritative Recovery Branch from Release Bundle",
+        "## Step 2 — Run Mandatory Non-Root Real PostgreSQL & Playwright Browser Gates",
+        "## Step 3 — Create & Verify Recoverable Supabase Production Backup",
+        "## Step 4 — Apply Smallest Additive Production Registration SQL Package",
+        "## Step 5 — Provision Missing Railway Secret & Synchronize API Deployment",
+        "## Step 6 — Synchronize Frontend (GitHub Pages) & Verify Supabase Auth / SMTP",
+        "## Step 7 — Controlled Live Production Registration Acceptance Test"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_20_REPORT.md",
+      "sha256": "d4bb563bb1d34f9c957a69021efdd22c80e3c36ffe6219373bfd2bd5c6697e7a",
+      "bytes": 19258,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 20.0",
+        "## Complete Production Registration Recovery, Durable Identity Authority, Infrastructure Synchronization and Enterprise Commissioning Report",
+        "## 01. Executive Summary",
+        "## 02. Authoritative System & Target Infrastructure",
+        "## 03. Confirmed Production Defects Baseline",
+        "## 04. Repository Reconciliation & Branch Audit",
+        "## 05. Mandatory Preservation Verification",
+        "## 06. Registration Architecture & Source Audit",
+        "## 07. Centralized 14-Category Registration Error Classification",
+        "## 08. Frontend Double-Submit & Replay Hardening",
+        "## 09. Durable Client Identity & Permanent Client ID Allocation",
+        "## 10. Atomic Registration + Stage 01 Onboarding Provisioning",
+        "## 11. Smallest Additive Production Registration SQL Package",
+        "## 12. Migration Manifest & Review Mapping Synchronization",
+        "## 13. Least-Privilege `service_role` & RLS Permission Remediation",
+        "## 14. Durable Session Authority",
+        "## 15. Registration Lifecycle Diagnostics & Authority Hardening",
+        "## 16. Protected Production Project Authority Unification",
+        "## 17. Email Verification & Anti-Enumeration Governance",
+        "## 18. Account Reconciliation & Partial-State Recovery",
+        "## 19. Read-Only Catalog Schema Probe & Separated Health Diagnostics",
+        "## 20. Read-Only Post-Commissioning Verification SQL",
+        "## 21. Local Automated Test & Verification Evidence",
+        "## 22. External & Non-Executable Sandbox Boundaries",
+        "## 23. Security Acceptance Summary",
+        "## 24. Railway & GitHub Pages Synchronization Plan",
+        "## 25. Honest Completion Assessment (Separated Metrics)",
+        "### A. Registration Recovery Scope (Master Recovery 20.0)",
+        "### B. Overall 8-Dimension Enterprise Platform Completion (Evidence-Calculated via `scripts/build-local-traceability.mjs`)",
+        "## 26. Mandatory Release Classification",
+        "## 27. Deliverables Index",
+        "## 28. Rollback & Recovery Posture",
+        "## 29. Sign-Off & Operator Next Actions"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_20_SECURITY_REVIEW.md",
+      "sha256": "2e54071f2f1491e3ae492e0a9289550d1e5cb5683b949af6bc3befbf312d434d",
+      "bytes": 4824,
+      "headings": [
+        "# TAXGUARD MASTER RECOVERY 20.0 — SECURITY ACCEPTANCE REVIEW",
+        "## 1. Protected Production Project Authority Guard",
+        "## 2. Database Privilege & Row-Level Security Audit",
+        "## 3. Anti-Enumeration & Error Sanitization",
+        "## 4. Health & Diagnostics Information Boundary",
+        "## 5. Preserved Governance & Release Invariants",
+        "## 6. Remaining Security Verification Pending Operator Execution"
+      ]
+    },
+    {
       "file": "docs/recovery/master-recovery-7-1/12-raw-validation-logs.md",
       "sha256": "d1ca512b4f68e88fb46b5f65bd2ed83194107f3da3a4c6e5ad2faef35c5fff1e",
       "bytes": 8844,
@@ -7884,8 +7965,8 @@
     },
     {
       "file": "docs/recovery/sql/master14_engagement_foundation.sql",
-      "sha256": "7449d48aba8a465de2dab6bb17d9a1a71259d02147df067f4b1247f8a9453430",
-      "bytes": 2169,
+      "sha256": "c92b9646c9b1fa469adc34e4adb0cbfd42842ffac2b23b73f2f378971b88c7b1",
+      "bytes": 2904,
       "headings": []
     },
     {
@@ -7916,6 +7997,18 @@
       "file": "docs/recovery/sql/taxguard_master_recovery_16_verification.sql",
       "sha256": "481cba392ee1ed56b1df8d36e71b1babd2f947038997be062adb5fbaee065d6a",
       "bytes": 3893,
+      "headings": []
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_recovery_20_registration_package.sql",
+      "sha256": "175e25982c8db528b68a8fe5c06c2fb9b2f09a8c9e83021fc5195939ad91bdc0",
+      "bytes": 48600,
+      "headings": []
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_recovery_20_verification.sql",
+      "sha256": "b271b76455036cab37e74e7f7887a2b8785a0d4266ee777e7ea085a4bcd42751",
+      "bytes": 4580,
       "headings": []
     },
     {
@@ -8923,7 +9016,7 @@
     "src/ai/registry.ts": "7a56d33b792fb23d149d97c29d9bacd2ca6e2c95e49daacdf8df47f23d7bbc10",
     "src/components/admin/AiCommissioningView.tsx": "be88bea1d06caa7806ea9e939be9ea80ec7bd66c34736cb846899763d779b858",
     "src/components/admin/PracticeAdminWorkspace.tsx": "266060e251344b02100327b0d1631424efad259d6f79d76f5c581c58a952307d",
-    "src/components/auth/AuthPages.tsx": "fb50d42063e60e0a61fb5e370063574df7239902ba11ab249d49ae602f7efb27",
+    "src/components/auth/AuthPages.tsx": "603cf916aabdd813320faef4b6776db0fc02f731fd48f7727cf68a03428d2077",
     "src/components/auth/StaffAccountSecurityPage.tsx": "7276b6c0f98fe714b7f9ed6156b7e1c02f535583221fbc9e6141c1e3393ac207",
     "src/components/documents/ClientDocumentVaultPanel.tsx": "3edb12f96445fcdf8f6672b07ec9863e41e6c7940f0e084f054a0bddf2a69aab",
     "src/components/layout/DashboardApplicationShell.tsx": "33774bb863f44085bbd9daed1aaf2d7d635e30d27306e9195c0b7feab9fb269b",
@@ -8957,12 +9050,12 @@
     "src/server/auth.ts": "f8149917c74cacdd54566fc880819f093eac65837bc660dc6289040513afbb65",
     "src/server/bookkeeperAccess.ts": "5227ef220351a66b8505f7388d22d40f19deed72ac46ccd18f763269112ff30c",
     "src/server/clientServiceProjection.ts": "f3db03bf4728ce3763843f15c9497158190dfdbd55eb2ba27ddc274f6b4afda3",
-    "src/server/config/stagingConfiguration.ts": "469d1e0002478f81a8f0ac064cf5a164a74e66e526ae8d39953deccdbe82a364",
-    "src/server/config/stagingEnvironmentValidator.ts": "c2a24716b792c60e5524558eec9aecfbd1bb654ce97d11ac00118e7b5efbf7ca",
+    "src/server/config/stagingConfiguration.ts": "9cf5520eb7de85b2a75ef5d21ee58f9698cbf5f9b4808b4cb320731f5be131cb",
+    "src/server/config/stagingEnvironmentValidator.ts": "b03134e32a87f2b055032d875ac3b689a44e5bed1ecb614d50140fc97d8b5900",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
-    "src/server/observability/health.ts": "098e9c9888a4b604f6d5f48ada0f5defbe70b9cd25cba7640df1bd3b2adc4e82",
-    "src/server/productionApp.ts": "d9c1dc0787ca20c845634bf1b4686ebbf99eabfed7a40aa34dc8b66cf1623eef",
-    "src/server/providerValidationTarget.ts": "81dfca27e2b5c0bd4a8684e262b6520725d3f87740d42f607af7d4eec7517405",
+    "src/server/observability/health.ts": "18e85b494fd3a53e2d6ee1a2c5570eff0e846cb8f4aef98d9b69e0d2d4f164fc",
+    "src/server/productionApp.ts": "2d732201b2970887e185a8e0b92993dbd19e5454950b6d1b74bcf63bc2b2e62e",
+    "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "f1da48ca83b2b73cd646e54371702333b3b37d2c10f9e8b55be8dba6f964a343",
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",
     "src/server/routes/profile-amendment.routes.ts": "683d6fe4c0f618a89f0cf3ea36a53f1f35bb9c8b05f037f18ec02e5f33c63514",
@@ -8972,7 +9065,7 @@
     "src/server/taxguard/SqlCaseReadPreparation.ts": "43ff77e88ee0c3a3ac6852487f3371c49c14397d3144f45a2e0d51fef51cc3dc",
     "src/server/taxguard/authority.repository.ts": "775ac57a1954ea44e0d58f79c039c52c1757099e3a06e6a91d076475c3bb3884",
     "src/server/taxguard/bookkeeping/accountingProviders.ts": "57343adb0e2988684c6f89e7d9c372ad86edee0b6019486da1cfb947f0fa7052",
-    "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "8a926582caaefe1fb4e6b507e518d2e9a8f388aa117329ba2419121b09228ef7",
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "9abae55028dd85f38899dc8a8e7422f54f7d062cc54ad95c1cc76b9fd9efdc43",
     "src/server/taxguard/bookkeeping/bookkeeping.engine.ts": "d76087793d287d6c0126021e9caaba3c910da0f013c8d68103ec0fee17480a56",
     "src/server/taxguard/documents/authenticatedScanner.ts": "94482ed730a9d61f45faa7dfdcf9d8082a75594a94877a0c1adf20d62f7b106f",
     "src/server/taxguard/documents/malwareScanning.ts": "58e6ec7b0594b2a193f85d5f4b3f735fb1a0ea465a189fdfb5ec1f891a05efbd",
@@ -8980,7 +9073,7 @@
     "src/server/taxguard/operations/durableIdempotency.service.ts": "36e14828cdae5a962a2b21b4fbcbf4742c433d6001393ab707470320d2317645",
     "src/server/taxguard/operations/durableJobQueue.service.ts": "185f6a504c3ad7903949086da8afed986c42bd21a66d59ce063985b052662f7d",
     "src/server/taxguard/operations/engagementBilling.service.ts": "fa33866e63357f72f5e034bce537cde6b1af7b878d1c8223e64b0ec22a5b4f70",
-    "src/server/taxguard/providerReadiness.service.ts": "460452d36b1ce2f0f548e3f281175bc1f1e7042291301091deef3fc0c0dad392",
+    "src/server/taxguard/providerReadiness.service.ts": "eee8886660054ceffbf44e3274670a3c1c6e78822caf3580ee78f87989b05408",
     "src/server/taxguard/stageEightServerGate.ts": "0df3b99d0c273d94e4181cd1e235936df375259e91a67de340cffaca4886f863",
     "src/server/taxguard/stageEighteenServerGate.ts": "ba92ef08d8c50ebe434bd3f55bf0167ca787a4360e7c842fc5d659983d8ca7fc",
     "src/server/taxguard/stageElevenServerGate.ts": "e1d632c317dd26bc1f7a8ce063cda73f3999bff5a52145591f0d42919ed6d7ba",
@@ -9072,7 +9165,7 @@
     "src/tests/finalReleaseGateVerification.test.ts": "61c30d743caa26344b72c863f4506407ed4701d741c24a334ebfba4e151f3fa2",
     "src/tests/frontendProductionRouteContract.test.ts": "726556f55cfe69ea0b1df2f469e4d0a24d099db1883a7b5e66337d7fa9ff064c",
     "src/tests/frontendReachabilityGuard.test.ts": "e5987f3cefc5da4a96d2e5df200bb4cb3e5e55aa744607ed7ffcbacb49019677",
-    "src/tests/healthEndpoints.test.ts": "0f689a65b46c67154c5ac4d04a475eb0385242b447db9e05cbd6ecad818eb1a3",
+    "src/tests/healthEndpoints.test.ts": "8eedf79056d463439d21a8f9ef4f9fb4af37caab87513f300a3fbcb536ba4c41",
     "src/tests/lazyWorkspaceRouting.test.tsx": "c3c37d7e22fd803411a4c3e015e6d948215edfbfd5386b9a020e5f1a03a88140",
     "src/tests/ledgerIntegrityAndPeriodClose.test.ts": "e4ad4219a908f5eb441d394348d3fa745afafb4129340dd7180cdd7a2f902f0b",
     "src/tests/legacyIdempotencyIntegrity.test.ts": "8f330a1bb9df8d15972f959b7a3ce4e44a3cd726b06484860035c914f6bdb718",

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "release": "TAXGUARD_MASTER_RECOVERY_20.0",
+  "generatedAt": "2026-12-05T06:46:00Z",
+  "releaseClassification": "REAL_POSTGRESQL_VALIDATION_PENDING",
+  "gitReconciliation": {
+    "repositoryUrl": "https://github.com/OphireumTechnology/taxguard",
+    "authoritativeTargetBranch": "recovery/taxguard-master-20-production-registration",
+    "inspectedRemoteRefs": {
+      "origin/main": "29c3c9c6306998ac21ebe35f480612916521418e",
+      "origin/recovery/taxguard-master-18-unified-commissioning": "bb1b0fac2883c54e4f05242f3448589b58116959",
+      "origin/recovery/master-14-postgres-foundation": "112db7e9675c1c5c87a5339dab1f8c9a52dc3ac8",
+      "origin/claude/master-17-registration": "c3218fd79df9c623efe881ee204e8511b7f8faa3",
+      "origin/claude/master-17-protected-projects": "fb53c1ebb99b8de5d48b763c3d02b2e7ddda6600",
+      "origin/claude/master-18-filing": "DOES_NOT_EXIST_REMOTELY"
+    },
+    "remotePushStatus": "PENDING_OPERATOR_PUSH_FROM_BUNDLE",
+    "releaseBundlePath": "taxguard-release-export/taxguard-master-recovery-20.0.bundle",
+    "handoffManifestPath": "taxguard-release-export/HANDOFF_MANIFEST_20_0.json"
+  },
+  "productionTargets": {
+    "supabase": {
+      "projectRef": "yialkjanoxqrlcsbykzc",
+      "legacyProtectedProjectRef": "cvrlhixxczerytiocxid",
+      "liveSchemaStatusAtInspection": {
+        "authUsers": 2,
+        "emailConfirmedUsers": 2,
+        "taxguardIdentities": 0,
+        "taxguardClients": 0,
+        "taxguardMemberships": 0,
+        "requiredRegistrationRpcsFound": "0 / 4",
+        "livePreservedGrant": "GRANT SELECT ON TABLE public.taxguard_tenants TO service_role"
+      },
+      "backupStatus": "PENDING_OPERATOR_EXECUTION",
+      "migrationApplyStatus": "NOT_APPLIED_IN_SANDBOX"
+    },
+    "railway": {
+      "projectId": "890e8916-6d5d-4894-9289-c73aaeeb404c",
+      "serviceId": "7669a0e4-4cdc-4a17-acbc-129d04ca1602",
+      "productionEnvironmentId": "61e1e46e-5d54-4e40-942b-e08c39d50615",
+      "observedLiveCommitAtInspection": "c9353372e9f46c2a1b8f4865f800d6f9b3aa20e9",
+      "observedLiveBranchAtInspection": "recovery/master-5.4-ci-restoration",
+      "requiredNewEnvVars": [
+        {
+          "name": "TAXGUARD_DIAGNOSTICS_HASH_KEY",
+          "requirement": "32-byte random hex string (64 hex chars) generated via openssl rand -hex 32",
+          "status": "PENDING_OPERATOR_PROVISIONING"
+        }
+      ],
+      "deploymentStatus": "NOT_DEPLOYED_IN_SANDBOX"
+    },
+    "githubPages": {
+      "productionUrl": "https://destriataxservices.com/",
+      "workflowFile": ".github/workflows/deploy-pages.yml",
+      "deploymentStatus": "PENDING_OPERATOR_WORKFLOW_DISPATCH"
+    }
+  }
+}

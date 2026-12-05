@@ -356,7 +356,24 @@ export function transitionRegistrationState(
   return updated;
 }
 
+export type RegistrationFailureCategory =
+  | 'VALIDATION_FAILED'
+  | 'AUTH_PROVIDER_UNAVAILABLE'
+  | 'AUTH_CONFIGURATION_INVALID'
+  | 'AUTH_RATE_LIMITED'
+  | 'EMAIL_DELIVERY_UNAVAILABLE'
+  | 'EMAIL_CONFIRMATION_PENDING'
+  | 'IDENTITY_STORE_UNAVAILABLE'
+  | 'IDENTITY_PROVISIONING_FAILED'
+  | 'TENANT_CONFIGURATION_INVALID'
+  | 'CLIENT_PROVISIONING_FAILED'
+  | 'SESSION_ESTABLISHMENT_FAILED'
+  | 'DATABASE_SCHEMA_INCOMPLETE'
+  | 'REGISTRATION_TEMPORARILY_UNAVAILABLE'
+  | 'UNEXPECTED_REGISTRATION_ERROR';
+
 export interface ClassifiedRegistrationFailure {
+  category: RegistrationFailureCategory;
   httpStatus: number;
   publicCode: string;
   publicMessage: string;
@@ -370,8 +387,67 @@ export interface ClassifiedRegistrationFailure {
 }
 
 /**
+ * Maps internal error signals (authority code, provider error code, SQLSTATE, stage)
+ * into one of the 14 canonical internal RegistrationFailureCategory values.
+ */
+export function classifyRegistrationFailureCategory(input: {
+  authorityCode?: string | null;
+  providerErrorCode?: string | null;
+  sqlState?: string | null;
+  stage?: RegistrationDiagnosticStage;
+  httpStatus?: number | null;
+}): RegistrationFailureCategory {
+  const code = String(input.authorityCode || input.providerErrorCode || '').toUpperCase();
+  const sql = String(input.sqlState || '').toUpperCase();
+
+  if (sql === '42883' || sql === '42P01' || code === 'DATABASE_SCHEMA_INCOMPLETE' || code === 'PGRST202' || code === 'PGRST205') {
+    return 'DATABASE_SCHEMA_INCOMPLETE';
+  }
+  if (sql === '42501' || code === 'IDENTITY_STORE_UNAVAILABLE' || code === 'MEMBERSHIP_STORE_UNAVAILABLE' || code === 'CLIENT_IDENTITY_STORE_UNAVAILABLE') {
+    return 'IDENTITY_STORE_UNAVAILABLE';
+  }
+  if (code.includes('PRODUCTION_TENANT_REQUIRED') || code.includes('TENANT_INVALID') || code === 'TENANT_CONFIGURATION_INVALID') {
+    return 'TENANT_CONFIGURATION_INVALID';
+  }
+  if (code === 'VALIDATION_FAILED' || code === 'CLIENT_IDENTITY_INPUT_INVALID' || code === 'SESSION_INPUT_INVALID' || code === 'PORTAL_INVALID' || code === 'TOKEN_REQUIRED') {
+    return 'VALIDATION_FAILED';
+  }
+  if (code === 'AUTH_NOT_CONFIGURED' || code === 'SUPABASE_NOT_CONFIGURED' || code === 'REGISTRATION_DISABLED' || code === 'SIGNUP_DISABLED' || code === 'EMAIL_PROVIDER_DISABLED') {
+    return 'AUTH_CONFIGURATION_INVALID';
+  }
+  if (code === 'SESSION_VERIFICATION_RATE_LIMITED' || code === 'OVER_EMAIL_SEND_RATE_LIMIT' || code === 'OVER_REQUEST_RATE_LIMIT' || code === 'AUTH_RATE_LIMITED' || input.httpStatus === 429) {
+    return 'AUTH_RATE_LIMITED';
+  }
+  if (code === 'EMAIL_DELIVERY_UNAVAILABLE' || code === 'EMAIL_ADDRESS_NOT_AUTHORIZED') {
+    return 'EMAIL_DELIVERY_UNAVAILABLE';
+  }
+  if (code === 'EMAIL_VERIFICATION_REQUIRED' || code === 'EMAIL_NOT_CONFIRMED' || code === 'EMAIL_CONFIRMATION_PENDING') {
+    return 'EMAIL_CONFIRMATION_PENDING';
+  }
+  if (code === 'AUTH_PROVIDER_UNAVAILABLE' || code === 'AUTH_SERVICE_UNAVAILABLE' || code === 'AUTH_UNAVAILABLE') {
+    return 'AUTH_PROVIDER_UNAVAILABLE';
+  }
+  if (code === 'CLIENT_PROVISIONING_FAILED' || code === 'CLIENT_INITIALIZATION_FAILED' || code === 'CLIENT_STORE_UNAVAILABLE' || code === 'CLIENT_COUNTER_CORRUPT' || code === 'CLIENT_ID_NAMESPACE_EXHAUSTED' || code === 'CLIENT_ID_COLLISION') {
+    return 'CLIENT_PROVISIONING_FAILED';
+  }
+  if (code === 'SESSION_ESTABLISHMENT_FAILED' || code === 'SESSION_STORE_UNAVAILABLE' || code === 'INVALID_TOKEN' || input.stage === 'SESSION_CREATION') {
+    return 'SESSION_ESTABLISHMENT_FAILED';
+  }
+  if (code === 'CLIENT_IDENTITY_CONFLICT' || code === 'CLIENT_MAPPING_DENIED' || code === 'IDENTITY_DENIED' || code === 'CLIENT_IDENTITY_DENIED' || code === 'PROVISIONING_RETRY_REQUIRED' || sql === '23505') {
+    return 'IDENTITY_PROVISIONING_FAILED';
+  }
+  if (input.httpStatus !== undefined && input.httpStatus !== null && input.httpStatus >= 500) {
+    return 'REGISTRATION_TEMPORARILY_UNAVAILABLE';
+  }
+  if (input.stage === 'IDENTITY_PROVISIONING') {
+    return 'IDENTITY_PROVISIONING_FAILED';
+  }
+  return 'UNEXPECTED_REGISTRATION_ERROR';
+}
+
+/**
  * Classifies an internal registration/provisioning failure into:
- * 1. Exact sanitized internal diagnostics (SQLSTATE, failed operation, retryability, state)
+ * 1. Exact sanitized internal diagnostics (category, SQLSTATE, failed operation, retryability, state)
  * 2. Safe, anti-enumeration public HTTP response (never discloses account existence, SQL, or secrets).
  */
 export function classifyRegistrationFailure(
@@ -389,6 +465,7 @@ export function classifyRegistrationFailure(
   // Schema / permission defects (SQLSTATE 42501 permission denied, 42P01 missing table, 42883 missing RPC)
   if (sqlState === '42501' || sqlState === '42P01' || sqlState === '42883') {
     return {
+      category: classifyRegistrationFailureCategory({ authorityCode, providerErrorCode, sqlState, stage, httpStatus: 503 }),
       httpStatus: 503,
       publicCode: authorityCode || 'IDENTITY_STORE_UNAVAILABLE',
       publicMessage:
@@ -406,6 +483,7 @@ export function classifyRegistrationFailure(
   // Unique constraint race (23505) — safe idempotent retry
   if (sqlState === '23505') {
     return {
+      category: 'IDENTITY_PROVISIONING_FAILED',
       httpStatus: 503,
       publicCode: 'PROVISIONING_RETRY_REQUIRED',
       publicMessage:
@@ -427,6 +505,7 @@ export function classifyRegistrationFailure(
     authorityCode === 'IDENTITY_DENIED'
   ) {
     return {
+      category: 'IDENTITY_PROVISIONING_FAILED',
       httpStatus: authorityStatus ?? 403,
       publicCode: authorityCode,
       publicMessage:
@@ -452,6 +531,7 @@ export function classifyRegistrationFailure(
     authorityCode === 'CLIENT_MFA_REQUIRED'
   ) {
     return {
+      category: 'SESSION_ESTABLISHMENT_FAILED',
       httpStatus: authorityStatus ?? 403,
       publicCode: authorityCode,
       publicMessage: 'Unable to establish this portal session. Please verify your portal selection and authentication requirements.',
@@ -468,6 +548,7 @@ export function classifyRegistrationFailure(
   // Invalid input
   if (authorityCode === 'CLIENT_IDENTITY_INPUT_INVALID' || authorityCode === 'SESSION_INPUT_INVALID') {
     return {
+      category: 'VALIDATION_FAILED',
       httpStatus: 400,
       publicCode: authorityCode,
       publicMessage: 'Please verify your registration information and try again.',
@@ -498,6 +579,7 @@ export function classifyRegistrationFailure(
     stage === 'SESSION_CREATION';
 
   return {
+    category: classifyRegistrationFailureCategory({ authorityCode, providerErrorCode, sqlState, stage, httpStatus: authorityStatus ?? 503 }),
     httpStatus: authorityStatus ?? 503,
     publicCode: authorityCode || 'AUTH_UNAVAILABLE',
     publicMessage:

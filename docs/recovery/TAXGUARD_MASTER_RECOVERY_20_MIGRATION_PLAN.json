@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0.0",
+  "release": "TAXGUARD_MASTER_RECOVERY_20.0",
+  "generatedAt": "2026-12-05T06:46:00Z",
+  "targetSupabaseProjectRef": "yialkjanoxqrlcsbykzc",
+  "externalApplicationStatus": "NOT_APPLIED_PENDING_OPERATOR_APPROVAL_AND_BACKUP",
+  "canonicalExecutionPlanSha256": "89eaf7c4c2ddf1ebed8000669ffc5b3a8c2b4622a9edd00f91d520ede361083b",
+  "canonicalManifestEntriesTotal": 129,
+  "reviewPacketId": "218bf9fc3c36967728ed01190700fc09207e900a5574df9038f080353a704f9e",
+  "reviewMappingStale": false,
+  "commissioningArtifacts": {
+    "smallestAdditiveRegistrationPackage": {
+      "path": "docs/recovery/sql/taxguard_master_recovery_20_registration_package.sql",
+      "sha256": "175e25982c8db528b68a8fe5c06c2fb9b2f09a8c9e83021fc5195939ad91bdc0",
+      "transactional": true,
+      "idempotent": true,
+      "destructiveStatementsCount": 0,
+      "pgliteVerified": true,
+      "pgliteDoubleApplyVerified": true,
+      "realNonRootPostgresVerified": false
+    },
+    "postCommissioningReadOnlyVerification": {
+      "path": "docs/recovery/sql/taxguard_master_recovery_20_verification.sql",
+      "sha256": "b271b76455036cab37e74e7f7887a2b8785a0d4266ee777e7ea085a4bcd42751",
+      "readOnly": true
+    }
+  },
+  "preservedLiveGrants": [
+    "GRANT SELECT ON TABLE public.taxguard_tenants TO service_role"
+  ],
+  "mandatoryBackupBeforeApply": {
+    "required": true,
+    "status": "PENDING_OPERATOR_EXECUTION",
+    "note": "Operator must create and verify a recoverable Supabase backup/snapshot of yialkjanoxqrlcsbykzc before executing any SQL against production."
+  },
+  "dependencyOrderedRegistrationMigrations": [
+    {
+      "step": 0,
+      "kind": "core_baseline",
+      "version": "20260928000000",
+      "file": "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+      "sha256": "168f9766b3afa275bd05a30a64318c5b18c4f863083a247b2f121003a33329eb",
+      "liveStatus": "ASSUMED_PRESENT_VERIFY_BEFORE_APPLY",
+      "purpose": "Core tenant, identity, member, client, client ID sequence, session, and audit log schema."
+    },
+    {
+      "step": 1,
+      "kind": "proposal",
+      "version": "20261012000000",
+      "file": "docs/proposed-migrations/20261012000000_taxguard_staff_session_assurance.sql",
+      "sha256": "7c4a077ff30fb90c71e3731dc5e0dd195bc64974fc91c2b1cebf8e9dc3bbde51",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Adds taxguard_sessions.aal column and check constraint required by taxguard_create_session."
+    },
+    {
+      "step": 2,
+      "kind": "proposal",
+      "version": "20261012010000",
+      "file": "docs/proposed-migrations/20261012010000_taxguard_staff_invitations.sql",
+      "sha256": "c482a5719e9481a24ba3c43700cf80a8d6202f6ec1d05dbf2b35ef002f81f3b2",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Creates taxguard_staff_invitations table and taxguard_members status lifecycle columns referenced by atomic provisioning and session creation."
+    },
+    {
+      "step": 3,
+      "kind": "proposal",
+      "version": "20261012040000",
+      "file": "docs/proposed-migrations/20261012040000_taxguard_staff_membership_lifecycle.sql",
+      "sha256": "e12fafb172622d0b2329239a677ade9168d4d0bf63400606b481c38da86b86a6",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Adds taxguard_members.mfa_reenrollment_required column checked by taxguard_create_session."
+    },
+    {
+      "step": 4,
+      "kind": "proposal",
+      "version": "20261012060000",
+      "file": "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+      "sha256": "6fc3f9f7f94faaf0edbcac38e1630499e1dbc2a323b9e536e6f3580a41847363",
+      "liveStatus": "MISSING_IN_PRODUCTION_0_OF_4_RPCS",
+      "purpose": "Creates unique index uq_taxguard_clients_tenant_owner and SECURITY DEFINER RPC public.taxguard_provision_client_identity(text,text,text,text)."
+    },
+    {
+      "step": 5,
+      "kind": "proposal",
+      "version": "20261012080000",
+      "file": "docs/proposed-migrations/20261012080000_taxguard_session_transactions.sql",
+      "sha256": "9ccf1da2022e6b4ae82b1be846dd5edd2049c5b321ba924aa77e4d5a7ea35f05",
+      "liveStatus": "MISSING_IN_PRODUCTION_0_OF_4_RPCS",
+      "purpose": "Creates SECURITY DEFINER RPCs public.taxguard_create_session and public.taxguard_revoke_session."
+    },
+    {
+      "step": 6,
+      "kind": "proposal",
+      "version": "20261018020000",
+      "file": "docs/proposed-migrations/20261018020000_taxguard_client_id_sequence_initialize.sql",
+      "sha256": "13501313f224d840f8204357d47ff5a5a6ece78b27a02ad2dd48b334e7a551cd",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Non-destructively ensures taxguard_client_id_sequence primary row exists without resetting or decrementing existing IDs."
+    },
+    {
+      "step": 7,
+      "kind": "proposal",
+      "version": "20261018030000",
+      "file": "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql",
+      "sha256": "03929e4ebdfa7240b67043eb0478d0678bd5339bf7c3fcc8423314d4351a9347",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Minimal registration prerequisite: taxguard_onb_consent_versions, taxguard_client_onboarding, and public.taxguard_onb_client_owner."
+    },
+    {
+      "step": 8,
+      "kind": "proposal",
+      "version": "20261203000100",
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+      "sha256": "b772d70595197dfc70a2bc551e3f37014b13e75c7c1bbfd156513a6333f4d5cd",
+      "liveStatus": "MISSING_IN_PRODUCTION_0_OF_4_RPCS",
+      "purpose": "Creates SECURITY DEFINER RPC public.taxguard_register_client_with_onboarding(text,text,text,text)."
+    },
+    {
+      "step": 9,
+      "kind": "proposal",
+      "version": "20261204074900",
+      "file": "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+      "sha256": "7e073fd8bab12a05f16a4f50496685ab1380809b5fcda771e2c9f8983148bcef",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Creates taxguard_users, taxguard_registration_provisions, taxguard_identity_verifications, and taxguard_onboarding_dossiers with RLS enabled."
+    },
+    {
+      "step": 10,
+      "kind": "proposal",
+      "version": "20261204120000",
+      "file": "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
+      "sha256": "1cf78c61f6145b4c82710e2a9ed6dff03d0f74d054287d82e7cf5f7cea28b46a",
+      "liveStatus": "PARTIAL_LIVE_TENANTS_SELECT_ONLY",
+      "purpose": "Least-privilege service_role grants and RLS policies for registration/identity/session tables (registration subset embedded in smallest package to avoid failing on uncommissioned unrelated module tables)."
+    },
+    {
+      "step": 11,
+      "kind": "proposal",
+      "version": "20261205120000",
+      "file": "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql",
+      "sha256": "66ba8d993d6ffd5fcd916c16c7d947f08b6289dcb10fd53350244a8c97ee71f1",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Creates taxguard_registration_attempts durable hashed lifecycle diagnostics table."
+    },
+    {
+      "step": 12,
+      "kind": "proposal",
+      "version": "20261205130000",
+      "file": "docs/proposed-migrations/20261205130000_taxguard_schema_readiness_probe.sql",
+      "sha256": "1673940d6e9b5eb07f50794858212bf422def3db1c24d9d3a6265499cca4744f",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Creates read-only STABLE catalog probe RPC public.taxguard_schema_readiness(text[],text[],text[]) callable by service_role only."
+    },
+    {
+      "step": 13,
+      "kind": "proposal",
+      "version": "20261205180000",
+      "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
+      "sha256": "5167576feb1aee1d5bb9f275f10d995618e3b005012cd76604bd6bb6722ee927",
+      "liveStatus": "PENDING_OPERATOR_APPLY",
+      "purpose": "Adds 90-day retention governance, unique partial idempotency index, and immutable transition guard trigger on taxguard_registration_attempts."
+    }
+  ]
+}

@@ -505,6 +505,47 @@ export const ClientRegisterPage: React.FC = () => {
   const [phoneE164, setPhoneE164] = useState<string | null>(null);
   const [resendingEmail, setResendingEmail] = useState(false);
   const submittingRef = useRef(false);
+  const resendingRef = useRef(false);
+
+  const REGISTRATION_TAB_LOCK_KEY = 'tg_registration_inflight_v1';
+  const REGISTRATION_TAB_LOCK_TTL_MS = 15_000;
+
+  const acquireCrossTabRegistrationLock = (): string | null => {
+    if (typeof window === 'undefined' || !window.localStorage) return 'single-tab';
+    const token = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const now = Date.now();
+    try {
+      const existingRaw = window.localStorage.getItem(REGISTRATION_TAB_LOCK_KEY);
+      if (existingRaw) {
+        const parsed = JSON.parse(existingRaw) as { expiresAt?: number };
+        if (typeof parsed?.expiresAt === 'number' && parsed.expiresAt > now) {
+          return null;
+        }
+      }
+      window.localStorage.setItem(
+        REGISTRATION_TAB_LOCK_KEY,
+        JSON.stringify({ token, expiresAt: now + REGISTRATION_TAB_LOCK_TTL_MS })
+      );
+      return token;
+    } catch {
+      return token;
+    }
+  };
+
+  const releaseCrossTabRegistrationLock = (token: string | null) => {
+    if (!token || token === 'single-tab' || typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      const existingRaw = window.localStorage.getItem(REGISTRATION_TAB_LOCK_KEY);
+      if (existingRaw) {
+        const parsed = JSON.parse(existingRaw) as { token?: string };
+        if (parsed?.token === token) {
+          window.localStorage.removeItem(REGISTRATION_TAB_LOCK_KEY);
+        }
+      }
+    } catch {
+      // ignore storage cleanup errors
+    }
+  };
 
   useEffect(() => {
     if (
@@ -522,8 +563,10 @@ export const ClientRegisterPage: React.FC = () => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSupabaseConfigured()) return;
-    // Prevent duplicate concurrent submissions from double-clicks or Enter key repeats.
+    // Synchronous double-submission guard against double-clicks, Enter repeats, and React re-entry.
     if (submittingRef.current) return;
+    submittingRef.current = true;
+
     setError(null);
     setErrorCode(null);
     setErrorCorrelationId(null);
@@ -548,13 +591,22 @@ export const ClientRegisterPage: React.FC = () => {
     });
 
     if (!validation.valid) {
+      submittingRef.current = false;
       setRegistrationState('FAILED');
       setErrorCode(validation.code || 'VALIDATION_FAILED');
       setError(validation.message || 'Please review your registration details and try again.');
       return;
     }
 
-    submittingRef.current = true;
+    const crossTabToken = acquireCrossTabRegistrationLock();
+    if (!crossTabToken) {
+      submittingRef.current = false;
+      setRegistrationState('FAILED');
+      setErrorCode('REGISTRATION_FAILED');
+      setError('A registration request is already in progress in another tab. Please wait a few seconds before trying again.');
+      return;
+    }
+
     setLoading(true);
 
     const fullName = [firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(' ');
@@ -588,6 +640,7 @@ export const ClientRegisterPage: React.FC = () => {
               : 'Form 1040 (Individual)'
       });
     } finally {
+      releaseCrossTabRegistrationLock(crossTabToken);
       submittingRef.current = false;
       setLoading(false);
     }
@@ -616,13 +669,20 @@ export const ClientRegisterPage: React.FC = () => {
   };
 
   const handleResendVerification = async () => {
+    if (resendingRef.current) return;
     const targetEmail = (pendingVerificationEmail || email).trim().toLowerCase();
     if (!targetEmail) return;
+    resendingRef.current = true;
     setResendingEmail(true);
     setError(null);
     setResendMessage(null);
-    const res = await resendVerificationEmail(targetEmail);
-    setResendingEmail(false);
+    let res;
+    try {
+      res = await resendVerificationEmail(targetEmail);
+    } finally {
+      resendingRef.current = false;
+      setResendingEmail(false);
+    }
     if (res.success) {
       setResendMessage(res.message);
     } else {

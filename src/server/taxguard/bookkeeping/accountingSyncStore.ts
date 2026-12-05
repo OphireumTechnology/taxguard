@@ -10,8 +10,8 @@
  * pipeline request fails closed (503). There is no in-memory fallback for financial write authorization.
  */
 import { getSupabaseAdmin, isSupabaseServerConfigured } from '../../supabase';
-import { isProtectedOrMalformedDestination } from '../../../supabase/protectedDestination';
 import type { LedgerRpcClient } from './sqlLedgerStore';
+import { isDevelopmentSafeDestination } from '../../../supabase/protectedDestination';
 import type { AccountingProviderName } from './accountingProviders';
 
 export interface AccountingSyncScope { tenantId: string; clientId: string; provider: AccountingProviderName }
@@ -109,8 +109,8 @@ export function selectAccountingSyncStore(): SqlAccountingSyncStore | null {
   if (injected) return injected;
   if (process.env.TAXGUARD_ACCOUNTING_SYNC_STORE !== 'durable' || !isSupabaseServerConfigured()) return null;
   const url = process.env.SUPABASE_URL || '';
-  // Protected production projects are never used outside production (centralized Phase 06 guard).
-  if (process.env.NODE_ENV !== 'production' && isProtectedOrMalformedDestination(url)) return null;
+  // A protected project is never used outside production (same guard as the durable ledger).
+  if (process.env.NODE_ENV !== 'production' && !isDevelopmentSafeDestination(url)) return null;
   if (!cached || cached.key !== url) cached = { key: url, store: new SqlAccountingSyncStore(getSupabaseAdmin() as any) };
   return cached.store;
 }

@@ -62,8 +62,15 @@ describe('administrator diagnostics', () => {
     const r = await get('/diagnostics');
     expect(r.status).toBe(200);
     const body = JSON.parse(r.text);
-    expect(Object.keys(body).sort()).toEqual(['ai', 'checkedAt', 'database', 'environment', 'identity', 'process', 'scanner', 'securityEvents', 'storage']);
+    expect(Object.keys(body).sort()).toEqual(['ai', 'checkedAt', 'database', 'environment', 'identity', 'process', 'readinessBreakdown', 'scanner', 'securityEvents', 'storage']);
     expect(body.database).toEqual({ state: 'UNAVAILABLE', migrationReadiness: 'DATABASE_UNAVAILABLE' });
+    expect(body.readinessBreakdown).toMatchObject({
+      process_health: 'OK',
+      database_connectivity: 'UNAVAILABLE',
+      database_schema_readiness: 'DATABASE_UNAVAILABLE',
+      registration_readiness: 'NOT_READY',
+      session_readiness: 'NOT_READY',
+    });
     expect(body.ai).toEqual({ state: 'NOT_CONFIGURED', materialActions: 'BLOCKED', providerCommissioned: false });
     for (const s of SECRETS) expect(r.text).not.toContain(s);
   });
