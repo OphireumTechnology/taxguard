@@ -8,6 +8,57 @@
     "REQUIRES EXTERNAL INFRASTRUCTURE",
     "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL"
   ],
+  "development_dimensions": {
+    "methodology": "Evidence-calculated directly from canonical traceability rows, production route inventory, and migration manifest; Master Recovery 16.0 registration recovery does not represent whole-platform completion.",
+    "source_implementation": {
+      "percent": 56.5,
+      "numerator": 130,
+      "denominator": 230,
+      "basis": "Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows."
+    },
+    "permanent_database_implementation": {
+      "percent": 10.9,
+      "numerator": 14,
+      "denominator": 128,
+      "basis": "Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc."
+    },
+    "api_integration": {
+      "percent": 23.3,
+      "numerator": 53,
+      "denominator": 227,
+      "basis": "Production-answering routes (DURABLE=36, STATELESS=3, DIAGNOSTIC=14) out of 227 non-retired routes (146 VOLATILE_REFUSED, 27 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed)."
+    },
+    "frontend_integration": {
+      "percent": 40.4,
+      "numerator": 19,
+      "denominator": 47,
+      "basis": "Bounded role shells, frontend contract controls, and stage product rows implemented locally out of all tracked frontend/role/stage-product rows."
+    },
+    "automated_validation": {
+      "percent": 26.1,
+      "numerator": 60,
+      "denominator": 230,
+      "basis": "Canonical rows achieving IMPLEMENTED AND VALIDATED via local automated tests (unit/integration/PGlite); non-root PostgreSQL test:db and hosted provider tests remain separate."
+    },
+    "browser_acceptance": {
+      "percent": 0,
+      "numerator": 0,
+      "denominator": 230,
+      "basis": "Independent real-browser acceptance remains NOT VERIFIED across all 230 canonical rows."
+    },
+    "production_commissioning": {
+      "percent": 0,
+      "numerator": 0,
+      "denominator": 1,
+      "basis": "Live Supabase yialkjanoxqrlcsbykzc repair/migrations, Railway deployment, Resend/SMTP delivery, and controlled live registration acceptance remain pending operator execution."
+    },
+    "professional_and_regulatory_acceptance": {
+      "percent": 0,
+      "numerator": 0,
+      "denominator": 1,
+      "basis": "OWNER_APPROVED_PROPOSALS is empty; AI-16 material writes, live payments, live e-filing transmission, and Section 7216 legal sign-off remain unapproved."
+    }
+  },
   "requirements": [
     {
       "id": "AGENT-A00",
@@ -5933,8 +5984,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "22f8452f4e27b29dddda6bc8fc9d25f8c253201e6e83c02e0bf1379783894730",
-      "bytes": 25951,
+      "sha256": "217c2c63154cf273a9936187543a341ca6965b3ee0fb6b889a330db39e1c33fc",
+      "bytes": 26081,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7408,6 +7459,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
+      "sha256": "5167576feb1aee1d5bb9f275f10d995618e3b005012cd76604bd6bb6722ee927",
+      "bytes": 5879,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261014470000_taxguard_billing_client_projection.rollback.sql",
       "sha256": "2847cea1e7e1c6dc3856875e27174564aa99dab0942afbcaa280c3be4bc3bc64",
       "bytes": 4201,
@@ -7441,6 +7498,12 @@
       "file": "docs/proposed-migrations/rollback/20261205120000_taxguard_registration_lifecycle_diagnostics.rollback.sql",
       "sha256": "dfa9f52bcda404e13f19cf7d8022263cabd1f01572d1ef051ca7e6a6e2eb6b7c",
       "bytes": 780,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261205180000_taxguard_registration_attempts_authority_hardening.rollback.sql",
+      "sha256": "073f7af0e932c5c25b7eee223cd743642600fbaef83bc89f1b931678fbc0a961",
+      "bytes": 733,
       "headings": []
     },
     {
@@ -7572,6 +7635,33 @@
         "# TAXGUARD MASTER DEVELOPMENT 13.0 — SOURCE CODE AUDIT",
         "## Audited & Remediated Modules",
         "## Security & Preservation Verification"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_DEVELOPMENT_18_REPORT.md",
+      "sha256": "e4cf4bab9ba890dde5e5facae701119708b51fa242b1d3f5f36e2900b74ee14f",
+      "bytes": 23910,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 18.0 — UNIFIED COMMISSIONING & INTEGRATION REPORT",
+        "## 1. Integrated Source-Code Changes",
+        "## 2. Exact GitHub Commits & Branch Reconciliation Truth",
+        "## 3. Pull Request References",
+        "## 4. Registration Root-Cause Findings",
+        "## 5. Registration Recovery Evidence",
+        "## 6. Database Migration Status",
+        "## 7. PostgreSQL Test Results",
+        "## 8. Playwright & Browser Acceptance Results",
+        "## 9. Security Validation Results",
+        "## 10. Production Safety Guard Corrections (Phase 06)",
+        "## 11. Canonical Repository & Operational Module Integration",
+        "## 12. Remaining Refused Routes & Approval Posture",
+        "## 13. Railway Deployment Revision",
+        "## 14. GitHub Pages Deployment Revision",
+        "## 15. Live Registration Acceptance",
+        "## 16. Updated 8-Dimension Enterprise Development Percentages",
+        "## 17. Remaining Infrastructure & Regulatory Blockers + Exact Operator Commissioning Sequence",
+        "### Remaining Blockers (Require Operator / Owner Execution Outside Sandbox)",
+        "### Exact Operator Bundle Import & Push Commands"
       ]
     },
     {
@@ -7818,6 +7908,18 @@
       "headings": [
         "# Unreviewed proposed migration (Master Recovery 7.1, from main e901c878)"
       ]
+    },
+    {
+      "file": "docs/recovery/sql/master14_engagement_foundation.sql",
+      "sha256": "7449d48aba8a465de2dab6bb17d9a1a71259d02147df067f4b1247f8a9453430",
+      "bytes": 2169,
+      "headings": []
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_development_18_verification.sql",
+      "sha256": "fdba68997b0b959b1cecdcf3da93537754696635d776a9b8d876e66faf458edb",
+      "bytes": 3120,
+      "headings": []
     },
     {
       "file": "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.rollback.sql",
@@ -8882,12 +8984,12 @@
     "src/server/auth.ts": "f8149917c74cacdd54566fc880819f093eac65837bc660dc6289040513afbb65",
     "src/server/bookkeeperAccess.ts": "5227ef220351a66b8505f7388d22d40f19deed72ac46ccd18f763269112ff30c",
     "src/server/clientServiceProjection.ts": "f3db03bf4728ce3763843f15c9497158190dfdbd55eb2ba27ddc274f6b4afda3",
-    "src/server/config/stagingConfiguration.ts": "9d6da82a4c46a84dff45d5140f016b86642cdbe5e5f0a2a996a620d12a376101",
-    "src/server/config/stagingEnvironmentValidator.ts": "9baad032d5b0f3d0ee51688e4d5956d3b6c78d122e1a3ff966fb2d720a1796bd",
+    "src/server/config/stagingConfiguration.ts": "469d1e0002478f81a8f0ac064cf5a164a74e66e526ae8d39953deccdbe82a364",
+    "src/server/config/stagingEnvironmentValidator.ts": "c2a24716b792c60e5524558eec9aecfbd1bb654ce97d11ac00118e7b5efbf7ca",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "098e9c9888a4b604f6d5f48ada0f5defbe70b9cd25cba7640df1bd3b2adc4e82",
-    "src/server/productionApp.ts": "684d55fa2ab98a3faf459105eb16a3a962f9007e729fa1e01cad4290e31f5146",
-    "src/server/providerValidationTarget.ts": "7762244c795270e6a424437a94b265b99259403596602b86ae684fdfe34db9f1",
+    "src/server/productionApp.ts": "d9c1dc0787ca20c845634bf1b4686ebbf99eabfed7a40aa34dc8b66cf1623eef",
+    "src/server/providerValidationTarget.ts": "81dfca27e2b5c0bd4a8684e262b6520725d3f87740d42f607af7d4eec7517405",
     "src/server/routes/bookkeeping.routes.ts": "f1da48ca83b2b73cd646e54371702333b3b37d2c10f9e8b55be8dba6f964a343",
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",
     "src/server/routes/profile-amendment.routes.ts": "683d6fe4c0f618a89f0cf3ea36a53f1f35bb9c8b05f037f18ec02e5f33c63514",
@@ -8897,7 +8999,7 @@
     "src/server/taxguard/SqlCaseReadPreparation.ts": "43ff77e88ee0c3a3ac6852487f3371c49c14397d3144f45a2e0d51fef51cc3dc",
     "src/server/taxguard/authority.repository.ts": "775ac57a1954ea44e0d58f79c039c52c1757099e3a06e6a91d076475c3bb3884",
     "src/server/taxguard/bookkeeping/accountingProviders.ts": "57343adb0e2988684c6f89e7d9c372ad86edee0b6019486da1cfb947f0fa7052",
-    "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "dda350ee1b8ccf9d4fb9f1fb00f20563e683e7f0f05b7696641de3082ed563f1",
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "8a926582caaefe1fb4e6b507e518d2e9a8f388aa117329ba2419121b09228ef7",
     "src/server/taxguard/bookkeeping/bookkeeping.engine.ts": "d76087793d287d6c0126021e9caaba3c910da0f013c8d68103ec0fee17480a56",
     "src/server/taxguard/documents/authenticatedScanner.ts": "94482ed730a9d61f45faa7dfdcf9d8082a75594a94877a0c1adf20d62f7b106f",
     "src/server/taxguard/documents/malwareScanning.ts": "58e6ec7b0594b2a193f85d5f4b3f735fb1a0ea465a189fdfb5ec1f891a05efbd",

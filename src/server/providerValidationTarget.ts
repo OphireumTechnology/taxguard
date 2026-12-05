@@ -19,7 +19,7 @@ export function validationTarget(env: NodeJS.ProcessEnv): ValidationTarget {
   let url: URL;
   try { url = new URL(raw); } catch { return { ok: false, reason: 'URL_INVALID' }; }
   if (url.username || url.password || url.search || url.hash) return { ok: false, reason: 'URL_INVALID' };
-  if (isProtectedIdentityDestination(raw) || raw.includes('cvrlhixxczerytiocxid')) return { ok: false, reason: 'REFUSED_PROTECTED_PROJECT' };
+  if (isProtectedIdentityDestination(raw)) return { ok: false, reason: 'REFUSED_PROTECTED_PROJECT' };
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && LOOPBACK.has(url.hostname))) return { ok: false, reason: 'URL_INSECURE' };
   // The application's own project must not double as the validation target.
   if (env.SUPABASE_URL && env.SUPABASE_URL.trim().replace(/\/+$/, '') === raw) return { ok: false, reason: 'REFUSED_APPLICATION_PROJECT' };

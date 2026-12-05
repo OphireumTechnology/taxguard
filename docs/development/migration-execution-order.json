@@ -894,6 +894,12 @@
       "dependsOn": [
         "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql"
+      ]
     }
   ]
 }

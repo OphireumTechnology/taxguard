@@ -75,6 +75,6 @@ export class SupabaseAdminMfaProvider implements MfaFactorProvider {
 export function configuredMfaResetProvider(env: NodeJS.ProcessEnv = process.env, client?: SupabaseClient): MfaFactorProvider | null {
   if (env.NODE_ENV === 'production' || env.TAXGUARD_MFA_RESET_PROVIDER !== 'supabase-admin') return null;
   const url = cleanSupabaseUrl(env.SUPABASE_URL);
-  if (!url || isProtectedIdentityDestination(url) || url.includes('cvrlhixxczerytiocxid') || !(env.SUPABASE_SERVICE_ROLE_KEY || '').trim()) return null;
+  if (!url || isProtectedIdentityDestination(url) || !(env.SUPABASE_SERVICE_ROLE_KEY || '').trim()) return null;
   return new SupabaseAdminMfaProvider(client ?? getSupabaseAdmin());
 }

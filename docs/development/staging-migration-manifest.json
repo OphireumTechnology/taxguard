@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "54cc0b7b30661500b2d261310e94c1b71bac1c18e8feac86b7e0d158ccdeec64",
+  "executionPlanSha256": "46c15d799b43b550fe2fcab12979c6ef6e6a8689c6f325b4d7646c701a25d850",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7011,6 +7011,54 @@
         "--   - 20261018020000_taxguard_client_id_sequence_initialize.sql",
         "--   - 20261018030000_taxguard_client_onboarding.sql",
         "--   - 20261203000100_taxguard_registration_onboarding.sql"
+      ]
+    },
+    {
+      "order": 128,
+      "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
+      "kind": "proposal",
+      "version": "20261205180000",
+      "sha256": "5167576feb1aee1d5bb9f275f10d995618e3b005012cd76604bd6bb6722ee927",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_registration_attempts_guard_transition"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261205180000_taxguard_registration_attempts_authority_hardening.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_registration_attempts_guard_transition() FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.taxguard_registration_attempts_guard_transition() FROM anon;",
+        "REVOKE ALL ON TABLE public.taxguard_registration_attempts FROM anon;",
+        "REVOKE ALL ON FUNCTION public.taxguard_registration_attempts_guard_transition() FROM authenticated;",
+        "REVOKE ALL ON TABLE public.taxguard_registration_attempts FROM authenticated;",
+        "REVOKE DELETE, TRUNCATE ON TABLE public.taxguard_registration_attempts FROM service_role;",
+        "GRANT SELECT, INSERT, UPDATE ON TABLE public.taxguard_registration_attempts TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard Master Development 18.0 (Phase 04)",
+        "-- Permanent Registration Attempt Authority Hardening",
+        "-- ============================================================================",
+        "-- Additive, idempotent, non-destructive hardening over",
+        "-- 20261205120000_taxguard_registration_lifecycle_diagnostics.sql:",
+        "--   1. Explicit 90-day retention governance (`retention_until` + index).",
+        "--   2. Database-level duplicate-request protection via unique partial index",
+        "--      on (tenant_id, idempotency_key_hash).",
+        "--   3. BEFORE UPDATE transition & immutability guard trigger enforcing",
+        "--      canonical 11-state transitions, terminal-state lock, immutable",
+        "--      correlation_id/tenant_id/created_at, and monotonic updated_at —"
       ]
     }
   ]

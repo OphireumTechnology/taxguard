@@ -8,6 +8,7 @@
  * the same variable; the protected production Supabase project is refused outside production.
  */
 import { getSupabaseAdmin, isSupabaseServerConfigured } from '../../supabase';
+import { isProtectedOrMalformedDestination } from '../../../supabase/protectedDestination';
 import { SqlLedgerStore } from './sqlLedgerStore';
 
 export type LedgerSelection = { mode: 'memory' } | { mode: 'durable'; store: SqlLedgerStore } | { mode: 'unavailable' };
@@ -24,7 +25,7 @@ export function selectLedger(): LedgerSelection {
   if (!production && !requested) return { mode: 'memory' };
   if (!requested || !isSupabaseServerConfigured()) return { mode: 'unavailable' };
   const url = process.env.SUPABASE_URL || '';
-  if (!production && url.includes('cvrlhixxczerytiocxid')) return { mode: 'unavailable' };
+  if (!production && isProtectedOrMalformedDestination(url)) return { mode: 'unavailable' };
   if (!cached || cached.key !== url) cached = { key: url, store: new SqlLedgerStore(getSupabaseAdmin() as any) };
   return { mode: 'durable', store: cached.store };
 }

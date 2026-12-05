@@ -204,8 +204,8 @@ describe('Master Recovery 16.0 — Category 2: Durable 11-State Registration Sta
     });
     expect(attempt.state).toBe('RECEIVED');
     // Email and idempotency key must be hashed, never stored in plaintext
-    expect(attempt.emailHash).toMatch(/^sha256:[a-f0-9]{16}$/);
-    expect(attempt.idempotencyKeyHash).toMatch(/^sha256:[a-f0-9]{16}$/);
+    expect(attempt.emailHash).toMatch(/^hmac-sha256:[a-f0-9]{16}$/);
+    expect(attempt.idempotencyKeyHash).toMatch(/^hmac-sha256:[a-f0-9]{16}$/);
     expect(JSON.stringify(attempt)).not.toContain('client@example.com');
     expect(JSON.stringify(attempt)).not.toContain('idem-001');
 

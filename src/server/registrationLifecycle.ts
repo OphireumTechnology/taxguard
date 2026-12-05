@@ -9,11 +9,12 @@
  * - Admin diagnostics endpoint requires authenticated operational administrator session.
  */
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { Router, type RequestHandler, type Response } from 'express';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthenticatedRequest } from './auth';
 import { requireOperationalAdministrator } from './operationalDiagnostics';
+import { securityEventSink } from './taxguard/audit/securityEventSink';
 import { AuthorityError } from './taxguard/authority.repository';
 
 export type RegistrationLifecycleState =
@@ -213,11 +214,36 @@ export function normalizeCorrelationId(raw?: unknown): string {
   return `reg_${randomBytes(12).toString('hex')}`;
 }
 
-export function hashSensitiveIdentifier(value?: string | null): string | null {
+const EPHEMERAL_DIAGNOSTICS_HMAC_KEY = randomBytes(32);
+
+function resolveDiagnosticHmacKey(): Buffer | string {
+  const configured =
+    process.env.TAXGUARD_DIAGNOSTICS_HASH_KEY?.trim() ||
+    process.env.TAXGUARD_SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  return EPHEMERAL_DIAGNOSTICS_HMAC_KEY;
+}
+
+export type DiagnosticIdentifierDomain = 'email' | 'uid' | 'idempotency' | 'generic';
+
+/**
+ * Domain-separated keyed HMAC-SHA256 hashing prevents offline rainbow-table /
+ * dictionary enumeration of emails or UIDs while preserving intra-deployment correlation.
+ */
+export function hashSensitiveIdentifier(
+  value?: string | null,
+  domain: DiagnosticIdentifierDomain = 'generic'
+): string | null {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toLowerCase();
   if (!normalized) return null;
-  return `sha256:${createHash('sha256').update(normalized).digest('hex').slice(0, 16)}`;
+  const digest = createHmac('sha256', resolveDiagnosticHmacKey())
+    .update(`${domain}:${normalized}`)
+    .digest('hex')
+    .slice(0, 16);
+  return `hmac-sha256:${digest}`;
 }
 
 export function sanitizeSqlState(raw?: unknown): string | null {
@@ -251,9 +277,9 @@ export function createRegistrationAttempt(params: {
   return {
     correlationId: normalizeCorrelationId(params.correlationId),
     tenantScope: sanitizeCodeToken(params.tenantScope) ?? 'default',
-    idempotencyKeyHash: hashSensitiveIdentifier(params.idempotencyKey),
-    emailHash: hashSensitiveIdentifier(params.email),
-    uidHash: hashSensitiveIdentifier(params.uid),
+    idempotencyKeyHash: hashSensitiveIdentifier(params.idempotencyKey, 'idempotency'),
+    emailHash: hashSensitiveIdentifier(params.email, 'email'),
+    uidHash: hashSensitiveIdentifier(params.uid, 'uid'),
     state: 'RECEIVED',
     stage,
     providerErrorCode: null,
@@ -578,6 +604,7 @@ export function getRegistrationDiagnostic(
 }
 
 export function listRegistrationDiagnostics(filter?: {
+  tenantScope?: string;
   state?: RegistrationLifecycleState;
   correlationId?: string;
   limit?: number;
@@ -587,46 +614,139 @@ export function listRegistrationDiagnostics(filter?: {
   summaryBySqlState: Record<string, number>;
   records: RegistrationDiagnosticRecord[];
 } {
+  const scoped = filter?.tenantScope
+    ? recentDiagnostics.filter((r) => r.tenantScope === filter.tenantScope)
+    : recentDiagnostics;
+
   const summaryByState: Record<string, number> = {};
   const summaryBySqlState: Record<string, number> = {};
-  for (const item of recentDiagnostics) {
+  for (const item of scoped) {
     summaryByState[item.state] = (summaryByState[item.state] || 0) + 1;
     if (item.sqlState) {
       summaryBySqlState[item.sqlState] = (summaryBySqlState[item.sqlState] || 0) + 1;
     }
   }
 
-  let filtered = recentDiagnostics;
+  let filtered = scoped;
   if (filter?.correlationId) {
     filtered = filtered.filter((r) => r.correlationId === filter.correlationId);
   }
   if (filter?.state) {
     filtered = filtered.filter((r) => r.state === filter.state);
   }
-  const limit = Math.max(1, Math.min(filter?.limit ?? 50, 100));
+  const limit = Math.max(1, Math.min(filter?.limit ?? 25, 50));
   return {
-    totalTracked: recentDiagnostics.length,
+    totalTracked: scoped.length,
     summaryByState,
     summaryBySqlState,
     records: filtered.slice(0, limit),
   };
 }
 
-/** Test hook: clears in-memory diagnostic ring buffer between isolated unit tests. */
+export interface RegistrationDiagnosticAccessAuditEvent {
+  actorUid: string;
+  actorRole: string;
+  tenantScope: string;
+  correlationIdFilter: string | null;
+  stateFilter: string | null;
+  returnedCount: number;
+  outcome: 'ALLOWED' | 'RATE_LIMITED' | 'INVALID_FILTER';
+  at: string;
+}
+
+const MAX_DIAGNOSTIC_AUDIT_EVENTS = 250;
+const diagnosticAccessAudit: RegistrationDiagnosticAccessAuditEvent[] = [];
+
+const DIAGNOSTICS_RATE_WINDOW_MS = 60_000;
+const DIAGNOSTICS_RATE_MAX_REQUESTS = 30;
+const diagnosticsRateBuckets = new Map<string, number[]>();
+
+const FORBIDDEN_DIAGNOSTIC_QUERY_KEYS = new Set([
+  'email',
+  'emailhash',
+  'email_hash',
+  'phone',
+  'telephone',
+  'uid',
+  'uidhash',
+  'uid_hash',
+  'name',
+  'tin',
+  'ssn',
+]);
+
+function checkDiagnosticsRateLimit(bucketKey: string, now = Date.now()): { allowed: boolean; retryAfterSec: number } {
+  const cutoff = now - DIAGNOSTICS_RATE_WINDOW_MS;
+  const existing = (diagnosticsRateBuckets.get(bucketKey) ?? []).filter((ts) => ts > cutoff);
+  if (existing.length >= DIAGNOSTICS_RATE_MAX_REQUESTS) {
+    const oldest = existing[0] ?? now;
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + DIAGNOSTICS_RATE_WINDOW_MS - now) / 1000));
+    diagnosticsRateBuckets.set(bucketKey, existing);
+    return { allowed: false, retryAfterSec };
+  }
+  existing.push(now);
+  diagnosticsRateBuckets.set(bucketKey, existing);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function recordDiagnosticAccessAudit(event: RegistrationDiagnosticAccessAuditEvent): void {
+  diagnosticAccessAudit.unshift(event);
+  if (diagnosticAccessAudit.length > MAX_DIAGNOSTIC_AUDIT_EVENTS) {
+    diagnosticAccessAudit.length = MAX_DIAGNOSTIC_AUDIT_EVENTS;
+  }
+  try {
+    const sink = securityEventSink();
+    if (sink && typeof sink.record === 'function') {
+      sink.record({
+        tenantId: event.tenantScope,
+        category: 'operational_diagnostics',
+        eventType:
+          event.outcome === 'ALLOWED'
+            ? 'registration_diagnostics_accessed'
+            : event.outcome === 'RATE_LIMITED'
+              ? 'registration_diagnostics_rate_limited'
+              : 'registration_diagnostics_invalid_filter',
+        outcome: event.outcome === 'ALLOWED' ? 'ALLOWED' : 'DENIED',
+        actorUid: event.actorUid,
+        metadata: {
+          actorRole: event.actorRole,
+          hasCorrelationFilter: Boolean(event.correlationIdFilter),
+          stateFilter: event.stateFilter ?? 'none',
+          returnedCount: event.returnedCount,
+        },
+      } as any);
+    }
+  } catch {
+    // Non-blocking audit forwarding; local audit ring preserves the record.
+  }
+}
+
+export function listDiagnosticAccessAudit(tenantScope?: string): RegistrationDiagnosticAccessAuditEvent[] {
+  if (!tenantScope) return [...diagnosticAccessAudit];
+  return diagnosticAccessAudit.filter((e) => e.tenantScope === tenantScope);
+}
+
+/** Test hook: clears in-memory diagnostic ring buffer, rate buckets, and audit log between isolated unit tests. */
 export function resetRegistrationDiagnosticsForTest(): void {
   recentDiagnostics.length = 0;
   diagnosticsByCorrelationId.clear();
+  diagnosticsRateBuckets.clear();
+  diagnosticAccessAudit.length = 0;
 }
 
 /**
- * Administrator-only registration diagnostics router.
- * Strictly guarded by authenticateToken + requireOperationalAdministrator.
+ * Administrator-only registration diagnostics router (Phases 03 & 05 hardened).
+ * Strictly guarded by authenticateToken + requireOperationalAdministrator (AAL2 MFA),
+ * per-admin sliding-window rate limiting, strict tenant scoping, anti-enumeration
+ * filter validation, and authorized diagnostic access auditing.
  * Never returns PII, emails, phone numbers, tokens, passwords, or raw SQL errors.
  */
 export function createRegistrationDiagnosticsRouter(deps: {
   authenticate: RequestHandler;
+  maxRequestsPerMinute?: number;
 }): Router {
   const router = Router();
+  const maxPerMin = deps.maxRequestsPerMinute ?? DIAGNOSTICS_RATE_MAX_REQUESTS;
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
@@ -637,6 +757,63 @@ export function createRegistrationDiagnosticsRouter(deps: {
     deps.authenticate,
     requireOperationalAdministrator,
     (req: AuthenticatedRequest, res: Response) => {
+      const actorUid = String(req.user?.id || 'unknown');
+      const actorRole = String(req.user?.role || 'unknown');
+      const tenantScope =
+        sanitizeCodeToken(req.user?.tenantId) ||
+        sanitizeCodeToken(process.env.TAXGUARD_TENANT_ID) ||
+        'default';
+
+      // Per-administrator sliding-window rate limit
+      const bucketKey = `${tenantScope}:${actorUid}:${req.ip || 'unknown'}`;
+      const now = Date.now();
+      const cutoff = now - DIAGNOSTICS_RATE_WINDOW_MS;
+      const entries = (diagnosticsRateBuckets.get(bucketKey) ?? []).filter((ts) => ts > cutoff);
+      if (entries.length >= maxPerMin) {
+        const retryAfterSec = Math.max(
+          1,
+          Math.ceil(((entries[0] ?? now) + DIAGNOSTICS_RATE_WINDOW_MS - now) / 1000)
+        );
+        diagnosticsRateBuckets.set(bucketKey, entries);
+        res.setHeader('Retry-After', String(retryAfterSec));
+        recordDiagnosticAccessAudit({
+          actorUid,
+          actorRole,
+          tenantScope,
+          correlationIdFilter: null,
+          stateFilter: null,
+          returnedCount: 0,
+          outcome: 'RATE_LIMITED',
+          at: new Date().toISOString(),
+        });
+        return res.status(429).json({
+          error: 'Too many diagnostic requests. Try again shortly.',
+          code: 'DIAGNOSTICS_RATE_LIMITED',
+        });
+      }
+      entries.push(now);
+      diagnosticsRateBuckets.set(bucketKey, entries);
+
+      // Anti-enumeration filter guard: reject any PII/account-probe query keys
+      for (const rawKey of Object.keys(req.query || {})) {
+        if (FORBIDDEN_DIAGNOSTIC_QUERY_KEYS.has(rawKey.toLowerCase())) {
+          recordDiagnosticAccessAudit({
+            actorUid,
+            actorRole,
+            tenantScope,
+            correlationIdFilter: null,
+            stateFilter: null,
+            returnedCount: 0,
+            outcome: 'INVALID_FILTER',
+            at: new Date().toISOString(),
+          });
+          return res.status(400).json({
+            error: 'Unsupported diagnostic query filter.',
+            code: 'INVALID_DIAGNOSTIC_FILTER',
+          });
+        }
+      }
+
       const correlationId =
         typeof req.query.correlationId === 'string' && CORRELATION_ID_RE.test(req.query.correlationId.trim())
           ? req.query.correlationId.trim()
@@ -646,16 +823,29 @@ export function createRegistrationDiagnosticsRouter(deps: {
         rawState && rawState in ALLOWED_REGISTRATION_TRANSITIONS
           ? (rawState as RegistrationLifecycleState)
           : undefined;
-      const limit = Number(req.query.limit || 50);
+      const limit = Number(req.query.limit || 25);
 
       const snapshot = listRegistrationDiagnostics({
+        tenantScope,
         correlationId,
         state,
-        limit: Number.isFinite(limit) ? limit : 50,
+        limit: Number.isFinite(limit) ? limit : 25,
+      });
+
+      recordDiagnosticAccessAudit({
+        actorUid,
+        actorRole,
+        tenantScope,
+        correlationIdFilter: correlationId ?? null,
+        stateFilter: state ?? null,
+        returnedCount: snapshot.records.length,
+        outcome: 'ALLOWED',
+        at: new Date().toISOString(),
       });
 
       return res.status(200).json({
         ...snapshot,
+        tenantScope,
         generatedAt: new Date().toISOString(),
       });
     }
@@ -663,3 +853,6 @@ export function createRegistrationDiagnosticsRouter(deps: {
 
   return router;
 }
+
+// Keep unused helper reference clean
+void checkDiagnosticsRateLimit;

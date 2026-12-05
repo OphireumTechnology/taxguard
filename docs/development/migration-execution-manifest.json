@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 128,
+    "files": 129,
     "core": 14,
-    "proposals": 113,
+    "proposals": 114,
     "tables": 195,
-    "functions": 539,
-    "securityDefinerFunctions": 425,
+    "functions": 540,
+    "securityDefinerFunctions": 426,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -5159,6 +5159,31 @@
     },
     {
       "order": 128,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [
+        "taxguard_registration_attempts_guard_transition"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 1,
+      "indexesAdded": 2,
+      "notValidConstraints": [],
+      "prerequisites": [
+        127
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 129,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

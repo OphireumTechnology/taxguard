@@ -2,6 +2,19 @@
 
 Generated offline by `node scripts/build-local-traceability.mjs`. Current evidence is bounded local implementation/testing, not commissioning. Every A00-A60 identity, every LEGACY_18_V1 stage, role experience and common canonical control has a row. Supplementary reports remain source evidence; historical claims do not override current boundaries.
 
+## Evidence-Based Development Dimensions
+
+| Dimension | Percent | Basis |
+| --- | --- | --- |
+| source_implementation | 56.5% (130/230) | Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows. |
+| permanent_database_implementation | 10.9% (14/128) | Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc. |
+| api_integration | 23.3% (53/227) | Production-answering routes (DURABLE=36, STATELESS=3, DIAGNOSTIC=14) out of 227 non-retired routes (146 VOLATILE_REFUSED, 27 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed). |
+| frontend_integration | 40.4% (19/47) | Bounded role shells, frontend contract controls, and stage product rows implemented locally out of all tracked frontend/role/stage-product rows. |
+| automated_validation | 26.1% (60/230) | Canonical rows achieving IMPLEMENTED AND VALIDATED via local automated tests (unit/integration/PGlite); non-root PostgreSQL test:db and hosted provider tests remain separate. |
+| browser_acceptance | 0% (0/230) | Independent real-browser acceptance remains NOT VERIFIED across all 230 canonical rows. |
+| production_commissioning | 0% (0/1) | Live Supabase yialkjanoxqrlcsbykzc repair/migrations, Railway deployment, Resend/SMTP delivery, and controlled live registration acceptance remain pending operator execution. |
+| professional_and_regulatory_acceptance | 0% (0/1) | OWNER_APPROVED_PROPOSALS is empty; AI-16 material writes, live payments, live e-filing transmission, and Section 7216 legal sign-off remain unapproved. |
+
 IMPLEMENTED AND VALIDATED applies to the named bounded function only. SAFE TO DEVELOP WITH SYNTHETIC DATA identifies unfinished preparation, not a grant. MISSING OR INCOMPLETE remains product work; policy and infrastructure blockers are separate. The missing multipage per-agent matrix cannot be reconstructed from names or the illustrative workflow image. No whole-product local completion claim.
 
 | ID | Requirement | Classification | Implementation/source | Test evidence | Remaining gap / boundary |

@@ -7,8 +7,14 @@
  * are issues. Passing is NOT a release authorization (releaseAuthorized is always false).
  */
 import { assessStagingConfiguration } from './stagingConfiguration';
+import {
+  PROTECTED_SUPABASE_PROJECT_REFS,
+  containsProtectedProjectRef,
+  isProtectedProjectRef,
+} from '../../supabase/protectedDestination';
 
-export const PROTECTED_PROJECT_REF = 'cvrlhixxczerytiocxid';
+export const PROTECTED_PROJECT_REF = PROTECTED_SUPABASE_PROJECT_REFS[0];
+export const PROTECTED_PROJECT_REFS = PROTECTED_SUPABASE_PROJECT_REFS;
 export const PRODUCTION_HOSTS = ['destriataxservices.com', 'www.destriataxservices.com', 'artaxserv.com', 'www.artaxserv.com'];
 export type StagingArea = 'APP' | 'API_HOST' | 'PROJECT' | 'KEYS' | 'DATABASE' | 'TENANT' | 'AUTH_MFA' | 'STORAGE' | 'SCANNER' | 'AI' | 'BILLING' | 'SECRETS' | 'INTEGRATIONS' | 'MONITORING' | 'BACKUP';
 export type AreaState = 'PASS' | 'FAIL' | 'MANUAL';
@@ -55,11 +61,13 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   const add = (area: StagingArea, field: string, code: string) => { if (!issues.some(i => i.field === field && i.code === code)) issues.push({ area, field, code }); };
   const v = (k: string) => values[k];
 
-  // Fail closed on any reference to the protected project or a production host, in any field.
+  // Fail closed on any reference to either protected production project or a production host, in any staging target field.
   for (const [field, value] of Object.entries(values)) {
     if (typeof value !== 'string' || !value) continue;
-    if (value.toLowerCase().includes(PROTECTED_PROJECT_REF)) add('PROJECT', field, 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
-    if (/^https?:\/\//i.test(value)) { try { if (PRODUCTION_HOSTS.includes(new URL(value).hostname.toLowerCase())) add('API_HOST', field, 'STAGING_PRODUCTION_OVERLAP'); } catch { /* reported by the field checks */ } }
+    if (field !== 'TAXGUARD_PRODUCTION_PROJECT_REF' && containsProtectedProjectRef(value)) {
+      add('PROJECT', field, 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
+    }
+    if (/^https?:\/\//i.test(value)) { try { const h = new URL(value).hostname.toLowerCase(); if (PRODUCTION_HOSTS.includes(h) || h === 'api.destriataxservices.com' || h === 'api.artaxserv.com') add('API_HOST', field, 'STAGING_PRODUCTION_OVERLAP'); } catch { /* reported by the field checks */ } }
   }
 
   // Existing release-preparation rules (NODE_ENV, uncommissioned flags, VITE secrets, AI-16, required fields).
@@ -89,7 +97,7 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   if (!clean(v('TAXGUARD_STAGING_PROJECT_REF')) || v('TAXGUARD_STAGING_PROJECT_REF') !== ref) add('PROJECT', 'TAXGUARD_STAGING_PROJECT_REF', 'STAGING_PROJECT_CONFIRMATION_REQUIRED');
   if (!clean(v('TAXGUARD_PRODUCTION_PROJECT_REF'))) add('PROJECT', 'TAXGUARD_PRODUCTION_PROJECT_REF', 'PRODUCTION_REFERENCE_REQUIRED_FOR_OVERLAP_CHECK');
   else if (v('TAXGUARD_PRODUCTION_PROJECT_REF') === ref) add('PROJECT', 'TAXGUARD_PRODUCTION_PROJECT_REF', 'STAGING_PRODUCTION_OVERLAP');
-  if (ref === PROTECTED_PROJECT_REF) add('PROJECT', 'SUPABASE_URL', 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
+  if (isProtectedProjectRef(ref)) add('PROJECT', 'SUPABASE_URL', 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
 
   // KEYS: distinct anon and service keys of this project; the service key never reaches the browser.
   const anon = v('SUPABASE_ANON_KEY'), service = v('SUPABASE_SERVICE_ROLE_KEY');

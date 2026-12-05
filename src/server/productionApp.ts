@@ -24,6 +24,7 @@ import {
 import { applyFramingPolicy } from './securityHeaders';
 import { createRegistrationDiagnosticsRouter } from './registrationLifecycle';
 import { mountCutoverRoutes, planCutover } from './routeCutover';
+import { createDatabaseSchemaProbe } from './taxguard/practice/productionPracticeStore';
 import { createPracticeRouter } from './routes/practice.routes';
 import { createOnboardingRouter } from './routes/onboarding-durable.routes';
 import { createCasesRouter } from './routes/cases.routes';
@@ -174,9 +175,14 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   // password / TOTP login routes (auth router returns 410 outside the Supabase session bridge).
 
   // Durable routers: production cutover gate (src/server/routeCutover.ts). Nothing is mounted unless requested,
-  // every required proposal is owner-approved, and the schema is verified; no reviewed schema probe exists yet,
-  // so an eligible route would still answer 503. Today no proposal is approved, so none is mounted.
-  const cutover = mountCutoverRoutes(app, planCutover(process.env.TAXGUARD_PRODUCTION_ROUTE_CUTOVER), CUTOVER_ROUTER_FACTORIES, null);
+  // every required proposal is owner-approved, and the real database-backed schema probe verifies all sentinel RPCs.
+  // OWNER_APPROVED_PROPOSALS remains empty until explicit owner sign-off; API_NOT_RELEASED boundary stays intact.
+  const cutover = mountCutoverRoutes(
+    app,
+    planCutover(process.env.TAXGUARD_PRODUCTION_ROUTE_CUTOVER),
+    CUTOVER_ROUTER_FACTORIES,
+    createDatabaseSchemaProbe()
+  );
   app.get('/api/route-cutover', authenticateToken, requireOperationalAdministrator, (_req, res) => res.json({ routes: cutover.status() }));
 
   // API production boundary: never allow unknown /api or /webhooks routes to reach SPA fallback

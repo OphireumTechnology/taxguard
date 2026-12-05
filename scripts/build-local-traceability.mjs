@@ -221,8 +221,78 @@ function list(dir) {
 list('docs'); list('supabase/migrations');
 // Directory listing order differs by platform; byte order keeps the inventory identical on Windows, macOS and Linux.
 inventory.sort((x, y) => (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
+// Phase 15: Honest, evidence-calculated multi-dimensional completion percentages.
+// Derived strictly from repository registries; never inflated by file existence or build status.
+const routeInventory = JSON.parse(fs.readFileSync(path.join(root, 'docs/development/production-route-inventory.json'), 'utf8'));
+const routeCounts = {};
+for (const g of routeInventory.groups) routeCounts[g.kind] = (routeCounts[g.kind] || 0) + g.routes.length;
+const answeringApiRoutes = (routeCounts.DURABLE || 0) + (routeCounts.STATELESS || 0) + (routeCounts.DIAGNOSTIC || 0);
+const nonRetiredApiRoutes = answeringApiRoutes + (routeCounts.VOLATILE_REFUSED || 0) + (routeCounts.DURABLE_GATED || 0) + (routeCounts.PROVIDER_REFUSED || 0);
+
+const versionMap = JSON.parse(fs.readFileSync(path.join(root, 'docs/development/production-migration-version-map.json'), 'utf8'));
+const coreMigrationsCount = versionMap.entries.filter(e => e.kind === 'core').length;
+const totalMigrationsCount = versionMap.entries.length;
+
+const sourceImplementedCount = rows.filter(r => r.status === valid || r.status === insufficient).length;
+const automatedValidatedCount = rows.filter(r => r.status === valid).length;
+const frontendRows = rows.filter(r => r.id.startsWith('ROLE-') || r.id.startsWith('STAGE-') && r.id.endsWith('-PRODUCT') || r.id.startsWith('CONTROL-FRONTEND-') || r.id.startsWith('CONTROL-PHASE12C-'));
+const frontendImplementedCount = frontendRows.filter(r => r.status === valid || r.status === insufficient).length;
+const pct = (num, den) => den > 0 ? Number(((num / den) * 100).toFixed(1)) : 0;
+
+const development_dimensions = {
+  methodology: 'Evidence-calculated directly from canonical traceability rows, production route inventory, and migration manifest; Master Recovery 16.0 registration recovery does not represent whole-platform completion.',
+  source_implementation: {
+    percent: pct(sourceImplementedCount, rows.length),
+    numerator: sourceImplementedCount,
+    denominator: rows.length,
+    basis: 'Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows.',
+  },
+  permanent_database_implementation: {
+    percent: pct(coreMigrationsCount, totalMigrationsCount),
+    numerator: coreMigrationsCount,
+    denominator: totalMigrationsCount,
+    basis: 'Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc.',
+  },
+  api_integration: {
+    percent: pct(answeringApiRoutes, nonRetiredApiRoutes),
+    numerator: answeringApiRoutes,
+    denominator: nonRetiredApiRoutes,
+    basis: `Production-answering routes (DURABLE=${routeCounts.DURABLE || 0}, STATELESS=${routeCounts.STATELESS || 0}, DIAGNOSTIC=${routeCounts.DIAGNOSTIC || 0}) out of ${nonRetiredApiRoutes} non-retired routes (${routeCounts.VOLATILE_REFUSED || 0} VOLATILE_REFUSED, ${routeCounts.DURABLE_GATED || 0} DURABLE_GATED, ${routeCounts.PROVIDER_REFUSED || 0} PROVIDER_REFUSED remain closed).`,
+  },
+  frontend_integration: {
+    percent: pct(frontendImplementedCount, frontendRows.length),
+    numerator: frontendImplementedCount,
+    denominator: frontendRows.length,
+    basis: 'Bounded role shells, frontend contract controls, and stage product rows implemented locally out of all tracked frontend/role/stage-product rows.',
+  },
+  automated_validation: {
+    percent: pct(automatedValidatedCount, rows.length),
+    numerator: automatedValidatedCount,
+    denominator: rows.length,
+    basis: 'Canonical rows achieving IMPLEMENTED AND VALIDATED via local automated tests (unit/integration/PGlite); non-root PostgreSQL test:db and hosted provider tests remain separate.',
+  },
+  browser_acceptance: {
+    percent: 0,
+    numerator: 0,
+    denominator: rows.length,
+    basis: 'Independent real-browser acceptance remains NOT VERIFIED across all 230 canonical rows.',
+  },
+  production_commissioning: {
+    percent: 0,
+    numerator: 0,
+    denominator: 1,
+    basis: 'Live Supabase yialkjanoxqrlcsbykzc repair/migrations, Railway deployment, Resend/SMTP delivery, and controlled live registration acceptance remain pending operator execution.',
+  },
+  professional_and_regulatory_acceptance: {
+    percent: 0,
+    numerator: 0,
+    denominator: 1,
+    basis: 'OWNER_APPROVED_PROPOSALS is empty; AI-16 material writes, live payments, live e-filing transmission, and Section 7216 legal sign-off remain unapproved.',
+  },
+};
+
 const artifact = { scope: 'Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers.',
-  classifications: [valid, insufficient, missing, synthetic, infra, policy], requirements: rows, source_inventory: inventory,
+  classifications: [valid, insufficient, missing, synthetic, infra, policy], development_dimensions, requirements: rows, source_inventory: inventory,
   evidence_versions: Object.fromEntries([...new Set(rows.flatMap(row => [...row.implementation, ...row.tests]))].sort().map(file => [file,
     createHash('sha256').update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')).digest('hex')])) };
 for (const row of rows) {
@@ -243,6 +313,10 @@ const link = file => `[${file}](${path.posix.relative('docs', file)})`;
 const escape = value => String(value).replaceAll('|', '\\|').replaceAll('\n', ' ');
 const lines = ['# TaxGuard architecture-to-implementation traceability', '',
   'Generated offline by `node scripts/build-local-traceability.mjs`. Current evidence is bounded local implementation/testing, not commissioning. Every A00-A60 identity, every LEGACY_18_V1 stage, role experience and common canonical control has a row. Supplementary reports remain source evidence; historical claims do not override current boundaries.', '',
+  '## Evidence-Based Development Dimensions', '',
+  '| Dimension | Percent | Basis |',
+  '| --- | --- | --- |',
+  ...Object.entries(development_dimensions).filter(([k]) => k !== 'methodology').map(([k, v]) => `| ${k} | ${v.percent}% (${v.numerator}/${v.denominator}) | ${escape(v.basis)} |`), '',
   'IMPLEMENTED AND VALIDATED applies to the named bounded function only. SAFE TO DEVELOP WITH SYNTHETIC DATA identifies unfinished preparation, not a grant. MISSING OR INCOMPLETE remains product work; policy and infrastructure blockers are separate. The missing multipage per-agent matrix cannot be reconstructed from names or the illustrative workflow image. No whole-product local completion claim.', '',
   '| ID | Requirement | Classification | Implementation/source | Test evidence | Remaining gap / boundary |',
   '| --- | --- | --- | --- | --- | --- |',
@@ -250,4 +324,4 @@ const lines = ['# TaxGuard architecture-to-implementation traceability', '',
   'The companion JSON inventories documentation/migration content hashes and headings. Hashes identify reviewed source versions; they do not prove clinical/legal/security correctness. Protected directories, credentials and production systems are never read. Update classifications after actual validation and regenerate after source documentation changes.', ''];
 lines.push('Per-requirement release classification, functionality, integration and browser acceptance fields and code/test evidence hashes are recorded in the JSON. Real-browser acceptance remains NOT VERIFIED for every row; bounded local validation does not satisfy release acceptance.', '');
 fs.writeFileSync(path.join(root, 'docs/taxguard-master-traceability.md'), lines.join('\n'));
-console.log(JSON.stringify({ requirements: rows.length, agents: identities.length, stages: names.length, inventoriedDocumentsAndMigrations: inventory.length }));
+console.log(JSON.stringify({ requirements: rows.length, agents: identities.length, stages: names.length, inventoriedDocumentsAndMigrations: inventory.length, development_dimensions }));
