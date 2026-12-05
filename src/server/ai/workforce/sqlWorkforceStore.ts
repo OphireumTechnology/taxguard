@@ -133,46 +133,70 @@ export class SqlWorkforceStore implements WorkforceStore {
 
   async saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput> {
     return this.db.transaction(async sql => {
-      await sql.query(
-        `INSERT INTO ai_workforce_advisories (
-           advisory_id, job_id, tenant_id, client_id, tax_case_id, tax_year,
-           agent_id, agent_name, batch_id, workflow_stage, status, summary,
-           findings, structured_data, evidence_pins, evidence_fingerprint,
-           authority_citations, required_reviewer_role, permitted_decisions,
-           output_audience, human_review_required, authoritative_mutation,
-           external_submission_allowed, requested_by, created_at
-         ) VALUES (
-           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
-           $13::jsonb,$14::jsonb,$15::jsonb,$16,$17::jsonb,$18,$19::jsonb,
-           $20,true,false,false,$21,$22
-         )`,
-        [
-          advisory.advisory_id,
-          advisory.job_id,
-          advisory.scope.tenant_id,
-          advisory.scope.client_id,
-          advisory.scope.tax_case_id,
-          advisory.scope.tax_year,
-          advisory.agent_id,
-          advisory.agent_name,
-          advisory.batch_id,
-          advisory.workflow_stage,
-          advisory.status,
-          advisory.summary,
-          JSON.stringify(advisory.findings),
-          JSON.stringify(advisory.structured_data),
-          JSON.stringify(advisory.evidence_pins),
-          advisory.evidence_fingerprint,
-          JSON.stringify(advisory.authority_citations),
-          advisory.required_reviewer_role,
-          JSON.stringify(advisory.permitted_decisions),
-          advisory.output_audience,
-          advisory.requested_by,
-          advisory.created_at,
-        ],
-      );
+      await this.insertAdvisory(sql, advisory);
       return advisory;
     });
+  }
+
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
+    return this.db.transaction(async sql => {
+      await this.insertAdvisory(sql, advisory);
+      const { rows } = await sql.query<WorkforceJobRecord>(
+        `UPDATE ai_workforce_jobs
+         SET status = 'COMPLETED', advisory_id = $3, error_code = NULL, updated_at = now()
+         WHERE tenant_id = $1 AND job_id = $2 AND status = 'PROCESSING'
+           AND agent_id = $4 AND client_id = $5 AND tax_case_id = $6 AND tax_year = $7
+         RETURNING *`,
+        [advisory.scope.tenant_id, advisory.job_id, advisory.advisory_id, advisory.agent_id,
+          advisory.scope.client_id, advisory.scope.tax_case_id, advisory.scope.tax_year],
+      );
+      if (!rows[0]) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+      return rows[0];
+    });
+  }
+
+  private async insertAdvisory(
+    sql: Parameters<Parameters<TransactionalSql['transaction']>[0]>[0],
+    advisory: WorkforceAdvisoryOutput,
+  ): Promise<void> {
+    await sql.query(
+      `INSERT INTO ai_workforce_advisories (
+         advisory_id, job_id, tenant_id, client_id, tax_case_id, tax_year,
+         agent_id, agent_name, batch_id, workflow_stage, status, summary,
+         findings, structured_data, evidence_pins, evidence_fingerprint,
+         authority_citations, required_reviewer_role, permitted_decisions,
+         output_audience, human_review_required, authoritative_mutation,
+         external_submission_allowed, requested_by, created_at
+       ) VALUES (
+         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
+         $13::jsonb,$14::jsonb,$15::jsonb,$16,$17::jsonb,$18,$19::jsonb,
+         $20,true,false,false,$21,$22
+       )`,
+      [
+        advisory.advisory_id,
+        advisory.job_id,
+        advisory.scope.tenant_id,
+        advisory.scope.client_id,
+        advisory.scope.tax_case_id,
+        advisory.scope.tax_year,
+        advisory.agent_id,
+        advisory.agent_name,
+        advisory.batch_id,
+        advisory.workflow_stage,
+        advisory.status,
+        advisory.summary,
+        JSON.stringify(advisory.findings),
+        JSON.stringify(advisory.structured_data),
+        JSON.stringify(advisory.evidence_pins),
+        advisory.evidence_fingerprint,
+        JSON.stringify(advisory.authority_citations),
+        advisory.required_reviewer_role,
+        JSON.stringify(advisory.permitted_decisions),
+        advisory.output_audience,
+        advisory.requested_by,
+        advisory.created_at,
+      ],
+    );
   }
 
   async getAdvisory(tenantId: string, advisoryId: string): Promise<WorkforceAdvisoryOutput | null> {

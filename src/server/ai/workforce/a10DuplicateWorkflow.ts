@@ -309,16 +309,12 @@ export class A10DuplicateWorkflowService {
         requested_by: job.requested_by,
       };
 
-      await this.store.saveAdvisory(advisory);
-      const completedJob = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'COMPLETED', {
-        advisory_id: advisory.advisory_id,
-        error_code: null,
-      });
+      const completedJob = await this.store.completeJobWithAdvisory(advisory);
 
       return { job: completedJob, advisory };
     } catch (error) {
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
-      if (code !== 'STALE_EVIDENCE_CONFLICT') {
+      if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') {
         await this.store
           .updateJobStatus(actor.tenant_id, job.job_id, error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED', {
             error_code: code,

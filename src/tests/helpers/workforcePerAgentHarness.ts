@@ -98,6 +98,10 @@ export class RecordingWorkforceStore implements WorkforceStore {
     }
     throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
   }
+  async completeJobWithAdvisory(): Promise<WorkforceJobRecord> {
+    throw new Error('A10 job completion is outside this fixture');
+  }
+
   async saveAdvisory(advisory: WorkforceAdvisoryOutput) {
     this.calls.push('saveAdvisory');
     this.advisories.set(advisory.advisory_id, advisory);

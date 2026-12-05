@@ -80,6 +80,15 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     return updated;
   }
 
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
+    if (!advisory.job_id) throw new Error('Expected job ID');
+    const job = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id, 'COMPLETED', {
+      advisory_id: advisory.advisory_id, error_code: null,
+    });
+    await this.saveAdvisory(advisory);
+    return job;
+  }
+
   async saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput> {
     this.advisories.set(advisory.advisory_id, advisory);
     return advisory;
@@ -423,7 +432,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       stale_reason: `EVIDENCE_DOCUMENT_CHANGED:${SRC_1}`,
       live_decision_available: false,
     });
-    h.setEvidence(reviewedEvidence);
+    h.setEvidence([...reviewedEvidence]);
 
     // Maker-checker blocks self-review by preparer who submitted job
     await expect(
