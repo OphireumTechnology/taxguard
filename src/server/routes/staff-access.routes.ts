@@ -15,6 +15,7 @@ import { cancelMfaRecovery, completeMfaRecovery, recoveryHistory, recoveryStep, 
 import { configuredMfaResetProvider, type MfaFactorProvider } from '../mfaResetProvider';
 import { StaffAccessRateLimit } from '../staffAccessRateLimit';
 import { staffOnboardingStatus } from '../staffOnboardingStatus';
+import { isDevelopmentSafeDestination } from '../../supabase/protectedDestination';
 
 export interface StaffAccessDependencies {
   client?: () => SupabaseClient;
@@ -31,7 +32,7 @@ export function staffAccessDevelopmentConfigured(): boolean {
   if (process.env.NODE_ENV === 'production' || process.env.TAXGUARD_STAFF_ACCESS_DEVELOPMENT_ENABLED !== 'true') return false;
   try {
     const url = new URL(process.env.SUPABASE_URL || '');
-    return !url.hostname.includes('cvrlhixxczerytiocxid') &&
+    return isDevelopmentSafeDestination(process.env.SUPABASE_URL) &&
       (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname))) &&
       Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) && Boolean(process.env.TAXGUARD_TENANT_ID?.trim());
   } catch { return false; }

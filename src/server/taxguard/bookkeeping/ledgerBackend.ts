@@ -9,6 +9,7 @@
  */
 import { getSupabaseAdmin, isSupabaseServerConfigured } from '../../supabase';
 import { SqlLedgerStore } from './sqlLedgerStore';
+import { isDevelopmentSafeDestination } from '../../../supabase/protectedDestination';
 
 export type LedgerSelection = { mode: 'memory' } | { mode: 'durable'; store: SqlLedgerStore } | { mode: 'unavailable' };
 let injected: SqlLedgerStore | null = null;
@@ -24,7 +25,7 @@ export function selectLedger(): LedgerSelection {
   if (!production && !requested) return { mode: 'memory' };
   if (!requested || !isSupabaseServerConfigured()) return { mode: 'unavailable' };
   const url = process.env.SUPABASE_URL || '';
-  if (!production && url.includes('cvrlhixxczerytiocxid')) return { mode: 'unavailable' };
+  if (!production && !isDevelopmentSafeDestination(url)) return { mode: 'unavailable' };
   if (!cached || cached.key !== url) cached = { key: url, store: new SqlLedgerStore(getSupabaseAdmin() as any) };
   return { mode: 'durable', store: cached.store };
 }

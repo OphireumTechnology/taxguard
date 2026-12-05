@@ -1,4 +1,4 @@
-import { isProtectedIdentityDestination } from '../../supabase/protectedDestination';
+import { isProtectedIdentityDestination, mentionsProtectedProject } from '../../supabase/protectedDestination';
 /** Offline preparation only. Never loads secrets, connects providers or grants release authority. */
 export interface StagingConfigurationAssessment {
   state: 'INVALID' | 'CONFIGURATION_ONLY';
@@ -17,7 +17,7 @@ export function assessStagingConfiguration(values: Readonly<Record<string, strin
   if (values.SUPABASE_SERVICE_ROLE_KEY && values.SUPABASE_SERVICE_ROLE_KEY === values.SUPABASE_ANON_KEY) add('SUPABASE_SERVICE_ROLE_KEY', 'KEY_SEPARATION_REQUIRED');
   for (const field of ['SUPABASE_URL', 'VITE_SUPABASE_URL']) {
     const value = values[field];
-    if (value && (isProtectedIdentityDestination(value) || /cvrlhixxczerytiocxid/i.test(value))) add(field, 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
+    if (value && (isProtectedIdentityDestination(value) || mentionsProtectedProject(value))) add(field, 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
   }
   if (values.SUPABASE_URL && values.VITE_SUPABASE_URL && values.SUPABASE_URL.replace(/\/+$/, '') !== values.VITE_SUPABASE_URL.replace(/\/+$/, '')) add('VITE_SUPABASE_URL', 'PROJECT_MISMATCH');
   if (values.TAXGUARD_LEGACY_ROUTES !== undefined && values.TAXGUARD_LEGACY_ROUTES !== 'retired') add('TAXGUARD_LEGACY_ROUTES', 'LEGACY_RETIREMENT_REQUIRED');

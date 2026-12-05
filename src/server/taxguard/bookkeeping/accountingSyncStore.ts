@@ -11,6 +11,7 @@
  */
 import { getSupabaseAdmin, isSupabaseServerConfigured } from '../../supabase';
 import type { LedgerRpcClient } from './sqlLedgerStore';
+import { isDevelopmentSafeDestination } from '../../../supabase/protectedDestination';
 import type { AccountingProviderName } from './accountingProviders';
 
 export interface AccountingSyncScope { tenantId: string; clientId: string; provider: AccountingProviderName }
@@ -108,8 +109,8 @@ export function selectAccountingSyncStore(): SqlAccountingSyncStore | null {
   if (injected) return injected;
   if (process.env.TAXGUARD_ACCOUNTING_SYNC_STORE !== 'durable' || !isSupabaseServerConfigured()) return null;
   const url = process.env.SUPABASE_URL || '';
-  // The protected production project is never used outside production (same guard as the durable ledger).
-  if (process.env.NODE_ENV !== 'production' && url.includes('cvrlhixxczerytiocxid')) return null;
+  // A protected project is never used outside production (same guard as the durable ledger).
+  if (process.env.NODE_ENV !== 'production' && !isDevelopmentSafeDestination(url)) return null;
   if (!cached || cached.key !== url) cached = { key: url, store: new SqlAccountingSyncStore(getSupabaseAdmin() as any) };
   return cached.store;
 }
