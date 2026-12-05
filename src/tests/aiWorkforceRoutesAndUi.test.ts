@@ -227,6 +227,23 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
   });
 
+  it('rejects malformed evidence selections on both execution routes', async () => {
+    for (const route of ['/agents/A00/execute', '/a10/jobs']) {
+      const response = await fetch(baseUrl + route, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          request_id: 'http-invalid-evidence',
+          scope: SCOPE,
+          workflow_stage: 3,
+          evidence_source_ids: 'not-an-array',
+        }),
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: 'WORKFORCE_INVALID_EVIDENCE_SELECTION' });
+    }
+  });
+
   it('executes bounded agents over HTTP and fails closed on reserved A39', async () => {
     const resA00 = await fetch(`${baseUrl}/agents/A00/execute`, {
       method: 'POST',

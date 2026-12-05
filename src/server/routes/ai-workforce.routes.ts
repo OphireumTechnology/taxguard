@@ -74,6 +74,14 @@ function bearerToken(req: AuthenticatedRequest): string {
  * - GET  /cases/:caseId/advisories        — Case-scoped advisories + live stale-evidence inspection
  * - POST /advisories/:advisoryId/decisions — Human review decision bound to advisory + evidence version
  */
+function readEvidenceSelection(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.some(id => typeof id !== 'string')) {
+    throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
+  }
+  return value;
+}
+
 export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   const router = Router();
   const auth = deps.authenticate ?? defaultAuthMiddleware;
@@ -99,7 +107,7 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
         agent_id: req.params.agentId as any,
         scope: req.body?.scope,
         workflow_stage: Number(req.body?.workflow_stage),
-        evidence_source_ids: Array.isArray(req.body?.evidence_source_ids) ? req.body.evidence_source_ids : [],
+        evidence_source_ids: readEvidenceSelection(req.body?.evidence_source_ids),
         payload: req.body?.payload ?? {},
       });
       res.status(201).json({ advisory });
@@ -117,7 +125,7 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
         request_id: String(req.body?.request_id ?? ''),
         idempotency_key: typeof req.body?.idempotency_key === 'string' ? req.body.idempotency_key : undefined,
         scope: req.body?.scope,
-        evidence_source_ids: Array.isArray(req.body?.evidence_source_ids) ? req.body.evidence_source_ids : [],
+        evidence_source_ids: readEvidenceSelection(req.body?.evidence_source_ids),
       });
       res.status(result.created ? 201 : 200).json(result);
     } catch (error) {
