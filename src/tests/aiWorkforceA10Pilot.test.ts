@@ -362,6 +362,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(claim).toHaveBeenCalledTimes(1);
     claim.mockRestore();
 
+    const loadCase = vi.spyOn(h.env, 'loadCase');
+    const currentCase = await h.env.loadCase(BASE_SCOPE.tenant_id, BASE_SCOPE);
+    loadCase.mockResolvedValueOnce({ ...currentCase!, case_record_id: 'replacement-case-record' });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CASE_CHANGED', status: 409 });
+    await expect(h.store.getJob(BASE_SCOPE.tenant_id, first.job.job_id)).resolves.toMatchObject({ status: 'QUEUED' });
+    loadCase.mockRestore();
+
     // 2. Worker processes job and produces bounded advisory without assessing fraud or mutating records
     const processed = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id);
     expect(processed.job.status).toBe('COMPLETED');

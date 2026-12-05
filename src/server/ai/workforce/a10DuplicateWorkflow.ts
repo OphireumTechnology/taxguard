@@ -174,7 +174,8 @@ export class A10DuplicateWorkflowService {
     }
 
     const job = await this.store.getJob(actor.tenant_id, jobId);
-    if (!job || job.agent_id !== 'A10') {
+    if (!job || job.agent_id !== 'A10' || job.job_id !== jobId ||
+      job.tenant_id !== actor.tenant_id || job.workflow_stage !== 3) {
       throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
     }
 
@@ -191,6 +192,9 @@ export class A10DuplicateWorkflowService {
 
     const caseRecord = await this.env.loadCase(actor.tenant_id, scope);
     assertCaseScopeMatch(caseRecord, scope, [3]);
+    if (caseRecord.case_record_id !== job.case_record_id) {
+      throw new WorkforceError('WORKFORCE_JOB_CASE_CHANGED', 409);
+    }
 
     const assigned = await this.env.isStaffAssigned(actor, caseRecord);
     if (!assigned) {
