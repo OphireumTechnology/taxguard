@@ -14,6 +14,7 @@ import {
   sha256Json,
   validateScope,
   verifyAuthorizedEvidence,
+  validateEvidenceSelection,
 } from './authority';
 import {
   WorkforceError,
@@ -129,8 +130,10 @@ export class WorkforceDispatcher {
     const sourceIds = Array.isArray(rawInput.evidence_source_ids) ? rawInput.evidence_source_ids : [];
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
+      const maxEvidenceItems = spec.agent_id === 'A10' ? 10 : 50;
+      validateEvidenceSelection(sourceIds, maxEvidenceItems);
       const loaded = await this.env.loadEvidence(actor.tenant_id, scope, sourceIds);
-      verifiedEvidence = verifyAuthorizedEvidence(sourceIds, loaded, scope, spec.agent_id === 'A10' ? 10 : 50);
+      verifiedEvidence = verifyAuthorizedEvidence(sourceIds, loaded, scope, maxEvidenceItems);
     }
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);

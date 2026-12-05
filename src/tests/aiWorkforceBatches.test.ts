@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ALL_WORKFORCE_AGENT_SPECS,
   WorkforceDispatcher,
@@ -196,6 +196,7 @@ function createDispatcherHarness() {
   return {
     dispatcher: new WorkforceDispatcher(env, store),
     store,
+    env,
     setStage: (s: number) => {
       activeStage = s;
     },
@@ -320,6 +321,17 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
 
     // Batch 1: A07 returns UNAVAILABLE_HUMAN_REVIEW_REQUIRED when OCR provider is unconfigured
     h.setStage(3);
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    await expect(h.dispatcher.executeAgent('cpa_exec', {
+      request_id: 'req-a07-invalid-evidence',
+      agent_id: 'A07',
+      scope: SCOPE,
+      workflow_stage: 3,
+      evidence_source_ids: [DOC_1, DOC_1],
+      payload: {},
+    })).rejects.toMatchObject({ code: 'WORKFORCE_DUPLICATE_EVIDENCE_IDS', status: 400 });
+    expect(loadEvidence).not.toHaveBeenCalled();
+    loadEvidence.mockRestore();
     const a07Unconfigured = await h.dispatcher.executeAgent('cpa_exec', {
       request_id: 'req-a07-off',
       agent_id: 'A07',
