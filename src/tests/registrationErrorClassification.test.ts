@@ -20,7 +20,7 @@ async function registerFailingWith(error: unknown) {
 }
 
 describe('registration failure classification', () => {
-  beforeEach(() => auth.signUp.mockReset());
+  beforeEach(() => { auth.signUp.mockReset(); });
 
   it.each([
     ['the project mail sender only delivers to team addresses', new AuthApiError(`Email address "${EMAIL}" cannot be used as it is not authorized`, 400, 'email_address_not_authorized'), 'EMAIL_DELIVERY_UNAVAILABLE'],
