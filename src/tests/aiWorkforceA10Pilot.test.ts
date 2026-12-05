@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it, vi } from 'vitest';
 import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
@@ -722,6 +724,44 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(
       h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE),
     ).rejects.toMatchObject({ code: 'WORKFORCE_SESSION_REVOKED', status: 401 });
+  });
+
+  it('rolls back the A10 advisory when the job completion loses its claim', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'req-a10-rollback', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+
+    const pg = new PGlite();
+    try {
+      const schema = readFileSync(new URL(
+        '../../supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql', import.meta.url,
+      ), 'utf8');
+      const definitions = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS public\.(ai_workforce_(?:jobs|advisories)) \([\s\S]*?\n\);/g)];
+      expect(definitions).toHaveLength(2);
+      for (const [definition] of definitions) {
+        await pg.exec(definition.replace('CREATE TABLE IF NOT EXISTS public.', 'CREATE TEMP TABLE ')
+          .replace('REFERENCES public.ai_workforce_jobs', 'REFERENCES ai_workforce_jobs'));
+      }
+      const store = new SqlWorkforceStore({
+        transaction: callback => pg.transaction(tx => callback(tx)),
+      });
+
+      await store.createOrGetJob(job);
+      await expect(store.completeJobWithAdvisory(advisory))
+        .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+      await expect(store.getAdvisory(job.tenant_id, advisory.advisory_id)).resolves.toBeNull();
+      await expect(store.getJob(job.tenant_id, job.job_id)).resolves.toMatchObject({ status: 'QUEUED' });
+
+      await store.updateJobStatus(job.tenant_id, job.job_id, 'PROCESSING');
+      await expect(store.completeJobWithAdvisory(advisory))
+        .resolves.toMatchObject({ status: 'COMPLETED', advisory_id: advisory.advisory_id });
+      await expect(store.getAdvisory(job.tenant_id, advisory.advisory_id))
+        .resolves.toMatchObject({ evidence_pins: advisory.evidence_pins });
+    } finally {
+      await pg.close();
+    }
   });
 
   it('reuses the winning SQL job after an idempotency conflict', async () => {
