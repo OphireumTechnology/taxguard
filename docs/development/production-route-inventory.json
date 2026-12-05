@@ -759,6 +759,14 @@
       ]
     },
     {
+      "id": "client-onboarding-permanent-status",
+      "kind": "DURABLE",
+      "reason": "Backend session and database-owner-scoped read of the canonical permanent Stage 01 onboarding status, with service-role-only execution, no workflow-stage unlocking and no client business record mutation.",
+      "routes": [
+        "GET /api/portal/onboarding/status"
+      ]
+    },
+    {
       "id": "profile-ordinary",
       "kind": "DURABLE",
       "reason": "Ordinary contact fields are updated through the durable profile store; unsupported fields are refused.",
