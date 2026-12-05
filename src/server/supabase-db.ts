@@ -23,6 +23,7 @@ import { createDurableSession, revokeDurableSession } from './durableSessionTran
 import { updateClientProfile } from './clientProfileUpdate';
 import { attachSessionAssuranceLevel, clientMfaDenial, staffMfaDenial } from './staffMfa';
 import { attachScopedClientGrants, type ScopedClientGrant } from './staffScopedGrants';
+import { attachInternalFailureContext } from './registrationLifecycle';
 
 // An explicitly enabled non-production identity project uses durable authority without demo fallbacks.
 const strictDurableAuthority = () => process.env.NODE_ENV === 'production' || process.env.TAXGUARD_STAFF_ACCESS_DEVELOPMENT_ENABLED === 'true';
@@ -197,7 +198,13 @@ export class SupabaseDurableSessions {
 
       if (this.usesDurableAuthority && identityErr) {
         logStorePermissionDenied('taxguard_identities', identityErr);
-        throw new AuthorityError('IDENTITY_STORE_UNAVAILABLE', 503);
+        const pgCode = typeof identityErr?.code === 'string' ? identityErr.code : null;
+        throw attachInternalFailureContext(new AuthorityError('IDENTITY_STORE_UNAVAILABLE', 503), {
+          failedDbOperation: 'select:taxguard_identities',
+          sqlState: pgCode,
+          providerErrorCode: pgCode || 'IDENTITY_STORE_UNAVAILABLE',
+          transactionOutcome: 'NOT_STARTED',
+        });
       }
 
       let existingMember: any = null;
@@ -216,7 +223,13 @@ export class SupabaseDurableSessions {
       }
       if (this.usesDurableAuthority && memberErr) {
         logStorePermissionDenied('taxguard_members', memberErr);
-        throw new AuthorityError('MEMBERSHIP_STORE_UNAVAILABLE', 503);
+        const pgCode = typeof memberErr?.code === 'string' ? memberErr.code : null;
+        throw attachInternalFailureContext(new AuthorityError('MEMBERSHIP_STORE_UNAVAILABLE', 503), {
+          failedDbOperation: 'select:taxguard_members',
+          sqlState: pgCode,
+          providerErrorCode: pgCode || 'MEMBERSHIP_STORE_UNAVAILABLE',
+          transactionOutcome: 'NOT_STARTED',
+        });
       }
 
       let existingClientRow: any = null;
@@ -235,7 +248,13 @@ export class SupabaseDurableSessions {
       }
       if (this.usesDurableAuthority && clientErr) {
         logStorePermissionDenied('taxguard_clients', clientErr);
-        throw new AuthorityError('CLIENT_STORE_UNAVAILABLE', 503);
+        const pgCode = typeof clientErr?.code === 'string' ? clientErr.code : null;
+        throw attachInternalFailureContext(new AuthorityError('CLIENT_STORE_UNAVAILABLE', 503), {
+          failedDbOperation: 'select:taxguard_clients',
+          sqlState: pgCode,
+          providerErrorCode: pgCode || 'CLIENT_STORE_UNAVAILABLE',
+          transactionOutcome: 'NOT_STARTED',
+        });
       }
 
       const inMemoryCached = this.usesDurableAuthority

@@ -259,11 +259,17 @@ export const api = {
       phone?: string;
       companyName?: string;
       clientType?: 'individual' | 'business';
+      correlationId?: string;
+      idempotencyKey?: string;
     }) => {
+      const headers: Record<string, string> = {};
+      if (payload.correlationId) headers['X-Correlation-Id'] = payload.correlationId;
+      if (payload.idempotencyKey) headers['Idempotency-Key'] = payload.idempotencyKey;
       const res = await request<{
         message: string;
         token: string;
         user: User;
+        correlationId?: string;
         tenantId?: string;
         clientId: string;
         engagementId?: string;
@@ -287,6 +293,7 @@ export const api = {
         environment: string;
       }>('/api/auth/supabase-session', {
         method: 'POST',
+        headers,
         body: JSON.stringify(payload)
       });
 

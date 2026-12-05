@@ -3,9 +3,22 @@ import type { User } from '../types';
 import type { VerifiedSupabaseUser } from './supabase';
 import { onboardingStoreConfigured } from './taxguard/practice/practiceStoreConfig';
 import { AuthorityError, safeId } from './taxguard/authority.repository';
+import { attachInternalFailureContext } from './registrationLifecycle';
 
-const unavailable = () => new AuthorityError('CLIENT_IDENTITY_STORE_UNAVAILABLE', 503);
-const denied = () => new AuthorityError('CLIENT_IDENTITY_DENIED', 403);
+const unavailable = (op?: string, sqlState?: string | null, providerErrorCode?: string | null) =>
+  attachInternalFailureContext(new AuthorityError('CLIENT_IDENTITY_STORE_UNAVAILABLE', 503), {
+    failedDbOperation: op ?? 'rpc:taxguard_provision_client_identity',
+    sqlState: sqlState ?? null,
+    providerErrorCode: providerErrorCode ?? 'CLIENT_IDENTITY_STORE_UNAVAILABLE',
+    transactionOutcome: 'ROLLED_BACK',
+  });
+const denied = (op?: string, sqlState?: string | null, providerErrorCode?: string | null) =>
+  attachInternalFailureContext(new AuthorityError('CLIENT_IDENTITY_DENIED', 403), {
+    failedDbOperation: op ?? 'validate:client_identity',
+    sqlState: sqlState ?? null,
+    providerErrorCode: providerErrorCode ?? 'CLIENT_IDENTITY_DENIED',
+    transactionOutcome: 'ROLLED_BACK',
+  });
 const ONBOARDING_STATUSES = ['not_started','in_progress','submitted','approved','completed','NOT_STARTED','IN_PROGRESS','COMPLETED'];
 function boundedText(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max && !/[\x00-\x1f\x7f]/.test(value);
@@ -34,15 +47,33 @@ export async function provisionClientIdentity(client: SupabaseClient, tenantId: 
   let response;
   const rpc = onboardingStoreConfigured() ? 'taxguard_register_client_with_onboarding' : 'taxguard_provision_client_identity';
   try { response = await client.rpc(rpc, { p_tenant: tenantId, p_uid: verified.uid, p_email: email, p_name: name }); }
-  catch { throw unavailable(); }
+  catch { throw unavailable(`rpc:${rpc}`, null, 'RPC_TRANSPORT_ERROR'); }
   if (response?.error) {
-    if (response.error.code === 'P0001') {
+    const pgCode = typeof response.error.code === 'string' ? response.error.code : null;
+    if (pgCode === 'P0001') {
       const message = response.error.message;
-      if (message === 'CLIENT_IDENTITY_INPUT_INVALID') throw new AuthorityError('CLIENT_IDENTITY_INPUT_INVALID', 400);
-      if (['CLIENT_COUNTER_CORRUPT','CLIENT_ID_NAMESPACE_EXHAUSTED','CLIENT_ID_COLLISION'].includes(message)) throw unavailable();
-      throw new AuthorityError(['CLIENT_INVITATION_EXISTS','STAFF_INVITATION_ACCEPTANCE_REQUIRED'].includes(message) ? 'STAFF_INVITATION_ACCEPTANCE_REQUIRED' : 'CLIENT_IDENTITY_DENIED', 403);
+      if (message === 'CLIENT_IDENTITY_INPUT_INVALID') {
+        throw attachInternalFailureContext(new AuthorityError('CLIENT_IDENTITY_INPUT_INVALID', 400), {
+          failedDbOperation: `rpc:${rpc}`,
+          sqlState: pgCode,
+          providerErrorCode: message,
+          transactionOutcome: 'ROLLED_BACK',
+        });
+      }
+      if (['CLIENT_COUNTER_CORRUPT','CLIENT_ID_NAMESPACE_EXHAUSTED','CLIENT_ID_COLLISION'].includes(message)) {
+        throw unavailable(`rpc:${rpc}`, pgCode, message);
+      }
+      const mappedCode = ['CLIENT_INVITATION_EXISTS','STAFF_INVITATION_ACCEPTANCE_REQUIRED'].includes(message)
+        ? 'STAFF_INVITATION_ACCEPTANCE_REQUIRED'
+        : 'CLIENT_IDENTITY_DENIED';
+      throw attachInternalFailureContext(new AuthorityError(mappedCode, 403), {
+        failedDbOperation: `rpc:${rpc}`,
+        sqlState: pgCode,
+        providerErrorCode: message || mappedCode,
+        transactionOutcome: 'ROLLED_BACK',
+      });
     }
-    throw unavailable();
+    throw unavailable(`rpc:${rpc}`, pgCode, pgCode || 'CLIENT_IDENTITY_STORE_UNAVAILABLE');
   }
   const data = response?.data;
   if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.resumed !== 'boolean' ||

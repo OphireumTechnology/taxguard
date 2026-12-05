@@ -11,7 +11,15 @@ export function runtimeProbes(opts: { scanCoordinator?: () => ScanCoordinator | 
   return {
     async database() {
       const r = await ProviderReadinessRegistry.checkDatabaseSchemaReadiness();
-      return { state: r.state === 'DATABASE_UNAVAILABLE' ? 'UNAVAILABLE' : 'OK', schema: r.state };
+      return {
+        state: r.state === 'DATABASE_UNAVAILABLE' ? 'UNAVAILABLE' : 'OK',
+        schema: r.state,
+        registrationSchemaReady: r.registrationSchemaReady,
+        registrationTablesVerified: r.registrationTablesVerified,
+        totalRegistrationTables: r.totalRegistrationTables,
+        registrationFunctionsVerified: r.registrationFunctionsVerified,
+        totalRegistrationFunctions: r.totalRegistrationFunctions,
+      };
     },
     identity: () => configured('AUTHENTICATION'),
     storage: () => configured('STORAGE'),

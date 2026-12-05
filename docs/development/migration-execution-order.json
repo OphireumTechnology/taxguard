@@ -888,6 +888,12 @@
         "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
         "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql"
+      ]
     }
   ]
 }

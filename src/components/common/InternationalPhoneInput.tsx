@@ -2,9 +2,11 @@ import React, { useId, useState } from 'react';
 import type { CountryCode } from 'libphonenumber-js';
 import {
   SUPPORTED_PHONE_COUNTRIES,
+  deduplicateCountryCode,
   detectCountryFromPhone,
   formatPhoneAsYouType,
   formatPhoneDisplay,
+  stripSelectedDialCodeForDisplay,
   validateInternationalPhone,
 } from '../../utils/phoneFormat';
 
@@ -67,6 +69,13 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
 
   const showError = showValidation && touched && !validation.valid && Boolean(validation.error);
 
+  // Strip the currently selected country's dial code from the visible text box so
+  // the selector (`US (+1)`) and the national subscriber input never duplicate `+1`.
+  const visibleInputValue = stripSelectedDialCodeForDisplay(value, country);
+  const effectivePlaceholder = placeholder
+    ? stripSelectedDialCodeForDisplay(placeholder, country) || selectedMeta.nationalExample
+    : selectedMeta.nationalExample;
+
   const handleCountryChange = (nextCountry: CountryCode) => {
     setCountry(nextCountry);
     const nextMeta = SUPPORTED_PHONE_COUNTRIES.find((c) => c.code === nextCountry);
@@ -75,10 +84,11 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
       return;
     }
     // Re-strip previous country dial code if user switches countries on a partially typed value
-    const prevMeta = selectedMeta;
-    let national = value.trim();
-    if (prevMeta && national.startsWith(prevMeta.dialCode)) {
-      national = national.slice(prevMeta.dialCode.length).replace(/^[\s.-]+/, '');
+    const national = stripSelectedDialCodeForDisplay(value, country);
+    if (!national) {
+      onChange('');
+      onNormalizedChange?.(null);
+      return;
     }
     const reformatted = formatPhoneAsYouType(national, nextCountry);
     onChange(reformatted);
@@ -95,17 +105,19 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
       return;
     }
 
+    const cleanedRaw = deduplicateCountryCode(raw);
+
     // If user pastes or types an explicit international prefix, sync selector automatically
     let activeCountry = country;
-    if (raw.trim().startsWith('+')) {
-      const detected = detectCountryFromPhone(raw);
+    if (cleanedRaw.startsWith('+')) {
+      const detected = detectCountryFromPhone(cleanedRaw);
       if (detected && SUPPORTED_PHONE_COUNTRIES.some((c) => c.code === detected)) {
         activeCountry = detected;
         setCountry(detected);
       }
     }
 
-    const formatted = formatPhoneAsYouType(raw, activeCountry);
+    const formatted = formatPhoneAsYouType(cleanedRaw, activeCountry);
     onChange(formatted);
     const nextValidation = validateInternationalPhone(formatted, {
       defaultCountry: activeCountry,
@@ -180,13 +192,13 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
           name={name}
           type="tel"
           inputMode="tel"
-          autoComplete="tel"
+          autoComplete="tel-national"
           required={required}
           disabled={disabled}
-          value={value}
+          value={visibleInputValue}
           onChange={(e) => handleInputChange(e.target.value)}
           onBlur={handleBlur}
-          placeholder={placeholder || selectedMeta.example}
+          placeholder={effectivePlaceholder}
           aria-label={ariaLabel}
           aria-invalid={showError ? 'true' : undefined}
           aria-describedby={showError ? errorId : undefined}

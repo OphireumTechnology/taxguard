@@ -11,19 +11,20 @@ export interface SupportedPhoneCountry {
   name: string;
   dialCode: string;
   example: string;
+  nationalExample: string;
 }
 
 export const SUPPORTED_PHONE_COUNTRIES: readonly SupportedPhoneCountry[] = [
-  { code: 'US', name: 'United States', dialCode: '+1', example: '+1-678-205-9486' },
-  { code: 'CA', name: 'Canada', dialCode: '+1', example: '+1-416-555-0199' },
-  { code: 'GB', name: 'United Kingdom', dialCode: '+44', example: '+44 20 7946 0958' },
-  { code: 'PH', name: 'Philippines', dialCode: '+63', example: '+63 917 966 8814' },
-  { code: 'MX', name: 'Mexico', dialCode: '+52', example: '+52 55 1234 5678' },
-  { code: 'AU', name: 'Australia', dialCode: '+61', example: '+61 2 9374 4000' },
-  { code: 'DE', name: 'Germany', dialCode: '+49', example: '+49 30 901820' },
-  { code: 'FR', name: 'France', dialCode: '+33', example: '+33 1 42 68 53 00' },
-  { code: 'IN', name: 'India', dialCode: '+91', example: '+91 22 2266 1234' },
-  { code: 'JP', name: 'Japan', dialCode: '+81', example: '+81 3 3580 3311' },
+  { code: 'US', name: 'United States', dialCode: '+1', example: '+1-803-555-0142', nationalExample: '803-555-0142' },
+  { code: 'CA', name: 'Canada', dialCode: '+1', example: '+1-416-555-0199', nationalExample: '416-555-0199' },
+  { code: 'GB', name: 'United Kingdom', dialCode: '+44', example: '+44 20 7946 0958', nationalExample: '20 7946 0958' },
+  { code: 'PH', name: 'Philippines', dialCode: '+63', example: '+63 917 966 8814', nationalExample: '917 966 8814' },
+  { code: 'MX', name: 'Mexico', dialCode: '+52', example: '+52 55 1234 5678', nationalExample: '55 1234 5678' },
+  { code: 'AU', name: 'Australia', dialCode: '+61', example: '+61 2 9374 4000', nationalExample: '2 9374 4000' },
+  { code: 'DE', name: 'Germany', dialCode: '+49', example: '+49 30 901820', nationalExample: '30 901820' },
+  { code: 'FR', name: 'France', dialCode: '+33', example: '+33 1 42 68 53 00', nationalExample: '1 42 68 53 00' },
+  { code: 'IN', name: 'India', dialCode: '+91', example: '+91 22 2266 1234', nationalExample: '22 2266 1234' },
+  { code: 'JP', name: 'Japan', dialCode: '+81', example: '+81 3 3580 3311', nationalExample: '3 3580 3311' },
 ] as const;
 
 export interface PhoneValidationResult {
@@ -84,16 +85,20 @@ export function deduplicateCountryCode(raw: string): string {
     cleaned = `+${cleaned.replace(/^00/, '')}`;
   }
 
-  // Collapse repeated explicit +CC prefixes (e.g. "+1 +1-678...", "+1+1...", "+44 +44 ...")
-  cleaned = cleaned.replace(/^\+(\d{1,3})[\s.-]*\+\1[\s.-]*/, '+$1 ');
-
-  // Collapse "+1 1-678-205-9486" or "+1-1-678-205-9486" (11+ digits with repeated NANP 1)
-  const digits = cleaned.replace(/\D/g, '');
-  if (cleaned.startsWith('+1') && /^11[2-9]\d{2}[2-9]\d{6}$/.test(digits)) {
-    return `+1${digits.slice(2)}`;
+  // Collapse repeated explicit +CC prefixes (e.g. "+1 +1-803...", "+1+1...", "+1+1+1...", "+44 +44 ...")
+  let previous = '';
+  while (previous !== cleaned) {
+    previous = cleaned;
+    cleaned = cleaned.replace(/^\+(\d{1,3})[\s.-]*\+\1[\s.-]*/, '+$1 ');
   }
-  if (/^1[\s.-]+1[\s.-]+[2-9]\d{2}/.test(cleaned) && digits.length === 12 && digits.startsWith('11')) {
-    return `+1${digits.slice(2)}`;
+
+  // Collapse "+1 1-803-555-0142", "+1-1-803-555-0142", or "+118035550142" (12+ digits with repeated NANP 1)
+  const digits = cleaned.replace(/\D/g, '');
+  if (cleaned.startsWith('+1') && /^1{2,}[2-9]\d{2}[2-9]\d{6}$/.test(digits)) {
+    return `+1${digits.slice(-10)}`;
+  }
+  if (/^1[\s.-]+1[\s.-]+[2-9]\d{2}/.test(cleaned) && digits.length >= 12 && /^1{2,}[2-9]\d{2}[2-9]\d{6}$/.test(digits)) {
+    return `+1${digits.slice(-10)}`;
   }
 
   return cleaned;
@@ -290,7 +295,7 @@ export function validateInternationalPhone(
       href: null,
       error:
         defaultCountry === 'US'
-          ? 'Enter a valid US number (e.g., +1-678-205-9486) or include your international country code.'
+          ? 'Enter a valid US number (e.g., 803-555-0142) or include your international country code.'
           : 'Enter a valid international telephone number including country code.',
     };
   }
@@ -374,6 +379,50 @@ export function detectCountryFromPhone(input: string): CountryCode | undefined {
     .sort((a, b) => b.dialCode.length - a.dialCode.length)
     .find((c) => cleaned.startsWith(c.dialCode));
   return matched?.code;
+}
+
+/**
+ * Strips the currently selected country's redundant calling code prefix so an input paired
+ * with a country code selector (e.g., `US (+1)`) never visually duplicates `+1` inside the text field.
+ */
+export function stripSelectedDialCodeForDisplay(
+  rawInput: string,
+  selectedCountry: CountryCode = 'US'
+): string {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return '';
+  const cleaned = deduplicateCountryCode(trimmed);
+  const dialCode = `+${getCountryCallingCode(selectedCountry)}`;
+  if (cleaned === dialCode || cleaned === `${dialCode}-` || cleaned === `${dialCode} `) {
+    return '';
+  }
+  if (cleaned.startsWith(dialCode)) {
+    let remainder = cleaned.slice(dialCode.length).replace(/^[\s.-]+/, '');
+    // Guard against residual duplicated NANP leading '1' (e.g. "+1 1-803-555-0142")
+    if ((selectedCountry === 'US' || selectedCountry === 'CA') && /^1[\s.-]*[2-9]\d{2}/.test(remainder) && remainder.replace(/\D/g, '').length === 11) {
+      remainder = remainder.replace(/^1[\s.-]*/, '');
+    }
+    if ((selectedCountry === 'US' || selectedCountry === 'CA') && /^[2-9]\d{2}[2-9]\d{6}$/.test(remainder)) {
+      return `${remainder.slice(0, 3)}-${remainder.slice(3, 6)}-${remainder.slice(6)}`;
+    }
+    return remainder;
+  }
+  return cleaned;
+}
+
+/**
+ * Canonical registration telephone normalizer: deduplicates repeated country codes,
+ * validates against international rules, and guarantees clean E.164 output (e.g. `+18035550142`).
+ */
+export function normalizeRegistrationPhone(
+  rawInput: string,
+  selectedCountry: CountryCode = 'US'
+): PhoneValidationResult {
+  const cleaned = deduplicateCountryCode(rawInput);
+  return validateInternationalPhone(cleaned, {
+    defaultCountry: selectedCountry,
+    required: true,
+  });
 }
 
 /**

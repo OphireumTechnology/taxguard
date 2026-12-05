@@ -14,7 +14,15 @@ import {requireOperationalAdministrator} from '../operationalDiagnostics';
 
 export type ProbeState = 'OK' | 'UNAVAILABLE' | 'NOT_CONFIGURED' | 'BLOCKED' | 'DEGRADED';
 export interface HealthProbes {
-  database(): Promise<{ state: ProbeState; schema: string }>;
+  database(): Promise<{
+    state: ProbeState;
+    schema: string;
+    registrationSchemaReady?: boolean;
+    registrationTablesVerified?: number;
+    totalRegistrationTables?: number;
+    registrationFunctionsVerified?: number;
+    totalRegistrationFunctions?: number;
+  }>;
   identity(): ProbeState;
   storage(): ProbeState;
   scanner(): Promise<{ state: string; backlog?: { open: number; overdue: number; failed24h: number; pendingDocuments: number } }>;
@@ -38,10 +46,11 @@ async function timed<T>(probe: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-/** Readiness requires the database schema to be ready and identity configured; nothing else is disclosed. */
+/** Readiness requires the database schema (including registration tables & RPCs) to be ready and identity configured; nothing else is disclosed. */
 export async function isReady(probes: HealthProbes) {
   const db = await timed(() => probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' });
-  return db.state === 'OK' && db.schema === 'DATABASE_READY' && probes.identity() === 'OK';
+  const registrationOk = db.registrationSchemaReady === undefined ? true : db.registrationSchemaReady === true;
+  return db.state === 'OK' && db.schema === 'DATABASE_READY' && registrationOk && probes.identity() === 'OK';
 }
 
 export async function diagnostics(probes: HealthProbes) {
@@ -51,7 +60,19 @@ export async function diagnostics(probes: HealthProbes) {
   return {
     process: { state: 'OK', uptimeSeconds: Math.floor(process.uptime()), rssMb: Math.round(mem.rss / 1048576), heapUsedMb: Math.round(mem.heapUsed / 1048576), nodeMajor: Number(process.versions.node.split('.')[0]) },
     environment: probes.environment(),
-    database: { state: database.state, migrationReadiness: database.schema },
+    database: {
+      state: database.state,
+      migrationReadiness: database.schema,
+      ...(database.registrationSchemaReady !== undefined
+        ? {
+            registrationSchemaReady: database.registrationSchemaReady,
+            registrationTablesVerified: database.registrationTablesVerified,
+            totalRegistrationTables: database.totalRegistrationTables,
+            registrationFunctionsVerified: database.registrationFunctionsVerified,
+            totalRegistrationFunctions: database.totalRegistrationFunctions,
+          }
+        : {}),
+    },
     identity: { state: probes.identity() },
     storage: { state: probes.storage() },
     scanner,
