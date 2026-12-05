@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 import {
@@ -720,6 +720,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await pg.close();
     }
   }, 20_000);
+
+  it('rejects malformed and duplicate evidence selections before querying the evidence provider', async () => {
+    const h = createPilotHarness();
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    const submit = (evidence_source_ids: string[]) => h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'invalid-evidence', scope: BASE_SCOPE, evidence_source_ids,
+    });
+    await expect(submit(['not-a-uuid'])).rejects.toMatchObject({ code: 'WORKFORCE_INVALID_EVIDENCE_ID' });
+    await expect(submit([SRC_1, SRC_1])).rejects.toMatchObject({ code: 'WORKFORCE_DUPLICATE_EVIDENCE_IDS' });
+    expect(loadEvidence).not.toHaveBeenCalled();
+  });
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
     const executedSql: { text: string; params: readonly unknown[] }[] = [];

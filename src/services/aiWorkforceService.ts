@@ -210,6 +210,8 @@ export function workforceErrorMessage(error: unknown): string {
         'Another request is processing this duplicate check or has already completed it. Refresh the advisory before retrying.',
       WORKFORCE_JOB_CASE_CHANGED:
         'The case record changed after this duplicate check was requested. Refresh the case before running a new check.',
+      WORKFORCE_INVALID_EVIDENCE_ID: 'Enter valid evidence source UUIDs before running the check.',
+      WORKFORCE_DUPLICATE_EVIDENCE_IDS: 'Select each evidence source only once.',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
       CONCURRENT_DECISION_CONFLICT:
