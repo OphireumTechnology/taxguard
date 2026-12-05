@@ -43,6 +43,11 @@ describe('PostgreSQL transaction coordinator', () => {
     await expect(runPostgresTransaction(f.pool, async () => 1, { statementTimeoutMs: 0 })).rejects.toThrow('Invalid');
     expect(f.connect).not.toHaveBeenCalled();
   });
+  it('bounds the default lock timeout to a shorter statement budget', async () => {
+    const f = fixture();
+    await runPostgresTransaction(f.pool, async () => 1, { statementTimeoutMs: 1000 });
+    expect(f.query).toHaveBeenNthCalledWith(2, expect.stringContaining('lock_timeout'), ['1000', '1000']);
+  });
   it('supports read-only transactions', async () => {
     const f = fixture();
     await runPostgresTransaction(f.pool, async () => 1, { readOnly: true });
