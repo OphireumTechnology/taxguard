@@ -160,9 +160,12 @@ export class SqlWorkforceStore implements WorkforceStore {
          SET status = 'COMPLETED', advisory_id = $3, error_code = NULL, updated_at = now()
          WHERE tenant_id = $1 AND job_id = $2 AND status = 'PROCESSING'
            AND agent_id = $4 AND client_id = $5 AND tax_case_id = $6 AND tax_year = $7
+           AND workflow_stage = $8 AND requested_by = $9
+           AND metadata_payload->>'evidence_fingerprint' = $10
          RETURNING *`,
         [advisory.scope.tenant_id, advisory.job_id, advisory.advisory_id, advisory.agent_id,
-          advisory.scope.client_id, advisory.scope.tax_case_id, advisory.scope.tax_year],
+          advisory.scope.client_id, advisory.scope.tax_case_id, advisory.scope.tax_year,
+          advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint],
       );
       if (!rows[0]) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
       return rows[0];

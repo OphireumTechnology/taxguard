@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
@@ -689,6 +691,35 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(statements[0]).toContain('INSERT INTO ai_workforce_advisories');
     expect(statements[1]).toContain('UPDATE ai_workforce_jobs');
   });
+
+  it('rolls back a mismatched evidence advisory and commits the correctly bound completion in PostgreSQL', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'postgres-completion', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+    const pg = new PGlite();
+    try {
+      await pg.exec(readFileSync('supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql', 'utf8'));
+      const store = new SqlWorkforceStore({
+        transaction: work => pg.transaction(tx => work({ query: (sql, params) => tx.query(sql, params) })),
+      });
+      await store.createOrGetJob({ ...job, status: 'PROCESSING' });
+      await expect(store.completeJobWithAdvisory({ ...advisory, evidence_fingerprint: 'f'.repeat(64) }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+      expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
+      expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });
+
+      await expect(store.completeJobWithAdvisory(advisory)).resolves.toMatchObject({
+        status: 'COMPLETED', advisory_id: advisory.advisory_id,
+      });
+      expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toMatchObject({
+        evidence_fingerprint: advisory.evidence_fingerprint,
+      });
+    } finally {
+      await pg.close();
+    }
+  }, 20_000);
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
     const executedSql: { text: string; params: readonly unknown[] }[] = [];
