@@ -344,6 +344,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       ...customRequest, evidence_source_ids: [SRC_2, SRC_3],
     })).rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
 
+    const claim = vi.spyOn(h.store, 'updateJobStatus')
+      .mockRejectedValueOnce(new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409));
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+    expect(claim).toHaveBeenCalledTimes(1);
+    claim.mockRestore();
+
     // 2. Worker processes job and produces bounded advisory without assessing fraud or mutating records
     const processed = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id);
     expect(processed.job.status).toBe('COMPLETED');

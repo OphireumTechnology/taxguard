@@ -219,9 +219,9 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_UNCONFIRMED', 409);
     }
 
-    try {
-      await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+    await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
 
+    try {
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
       const verifiedEvidence = verifyAuthorizedEvidence(job.evidence_source_ids, loadedEvidence, scope, 10);
