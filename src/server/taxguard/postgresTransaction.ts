@@ -24,7 +24,7 @@ export async function runPostgresTransaction<T>(
   options: TransactionOptions = {},
 ): Promise<T> {
   const statement = bounded(options.statementTimeoutMs ?? 10000, 60000);
-  const lock = bounded(options.lockTimeoutMs ?? 3000, statement);
+  const lock = bounded(options.lockTimeoutMs ?? Math.min(3000, statement), statement);
   const client = await pool.connect();
   let discard = false;
   try {
