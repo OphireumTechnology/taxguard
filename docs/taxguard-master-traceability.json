@@ -7776,6 +7776,12 @@
       ]
     },
     {
+      "file": "docs/recovery/sql/master14_engagement_foundation.sql",
+      "sha256": "7449d48aba8a465de2dab6bb17d9a1a71259d02147df067f4b1247f8a9453430",
+      "bytes": 2169,
+      "headings": []
+    },
+    {
       "file": "docs/recovery/sql/taxguard_master_recovery_11_production_defect_repair.rollback.sql",
       "sha256": "d5ff69a120cf40f4463c34ed5a27899884e5e656423128c3d70a8a5c642bacc1",
       "bytes": 2814,
