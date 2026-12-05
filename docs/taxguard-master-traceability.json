@@ -1,5 +1,5 @@
 {
-  "scope": "Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers.",
+  "scope": "Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers. Master Development 18.0 report is not present in this Git revision; its reported SHA-256 e4cf4bab9ba890dde5e5facae701119708b51fa242b1d3f5f36e2900b74ee14f remains unverified pending bundle import. No requirement or acceptance classification is upgraded.",
   "classifications": [
     "IMPLEMENTED AND VALIDATED",
     "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
@@ -7635,33 +7635,6 @@
         "# TAXGUARD MASTER DEVELOPMENT 13.0 — SOURCE CODE AUDIT",
         "## Audited & Remediated Modules",
         "## Security & Preservation Verification"
-      ]
-    },
-    {
-      "file": "docs/recovery/TAXGUARD_MASTER_DEVELOPMENT_18_REPORT.md",
-      "sha256": "e4cf4bab9ba890dde5e5facae701119708b51fa242b1d3f5f36e2900b74ee14f",
-      "bytes": 23910,
-      "headings": [
-        "# TAXGUARD MASTER DEVELOPMENT 18.0 — UNIFIED COMMISSIONING & INTEGRATION REPORT",
-        "## 1. Integrated Source-Code Changes",
-        "## 2. Exact GitHub Commits & Branch Reconciliation Truth",
-        "## 3. Pull Request References",
-        "## 4. Registration Root-Cause Findings",
-        "## 5. Registration Recovery Evidence",
-        "## 6. Database Migration Status",
-        "## 7. PostgreSQL Test Results",
-        "## 8. Playwright & Browser Acceptance Results",
-        "## 9. Security Validation Results",
-        "## 10. Production Safety Guard Corrections (Phase 06)",
-        "## 11. Canonical Repository & Operational Module Integration",
-        "## 12. Remaining Refused Routes & Approval Posture",
-        "## 13. Railway Deployment Revision",
-        "## 14. GitHub Pages Deployment Revision",
-        "## 15. Live Registration Acceptance",
-        "## 16. Updated 8-Dimension Enterprise Development Percentages",
-        "## 17. Remaining Infrastructure & Regulatory Blockers + Exact Operator Commissioning Sequence",
-        "### Remaining Blockers (Require Operator / Owner Execution Outside Sandbox)",
-        "### Exact Operator Bundle Import & Push Commands"
       ]
     },
     {
