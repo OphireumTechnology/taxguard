@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   registration-browser:
-    name: Synthetic registration and login browser acceptance
+    name: Synthetic authentication and client isolation browser acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -38,9 +38,9 @@ jobs:
       - name: Install isolated Chromium and OS dependencies
         run: npx --no-install playwright install --with-deps chromium
       - name: Run real browser against loopback application and disposable PostgreSQL
-        run: npm run test:e2e -- src/tests-e2e/01-auth.e2e.test.ts
+        run: npm run test:e2e -- src/tests-e2e/01-auth.e2e.test.ts src/tests-e2e/04-dashboards-isolation.e2e.test.ts
       - name: Report acceptance scope
         if: always()
         run: |
-          echo 'This workflow tests the synthetic real browser authentication journey with a disposable local PostgreSQL server.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This workflow tests the synthetic real browser authentication, client portal and tenant isolation journeys with a disposable local PostgreSQL server.' >> "$GITHUB_STEP_SUMMARY"
           echo 'It does not prove hosted SMTP delivery, the production GitHub Pages release, or production user login.' >> "$GITHUB_STEP_SUMMARY"
