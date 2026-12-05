@@ -223,7 +223,14 @@ export class A10DuplicateWorkflowService {
 
     try {
       await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === '40001') {
+        throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+      }
+      throw error;
+    }
 
+    try {
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
       const verifiedEvidence = verifyAuthorizedEvidence(job.evidence_source_ids, loadedEvidence, scope, 10);

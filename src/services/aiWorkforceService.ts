@@ -206,6 +206,8 @@ export function workforceErrorMessage(error: unknown): string {
         'Live A10 human decision recording is unavailable until the owner approves A10’s reviewer role policy.',
       AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION:
         'Agent A39 is reserved and unassigned pending owner definition (OV-01).',
+      WORKFORCE_JOB_CLAIM_CONFLICT:
+        'Another request is processing this duplicate check or has already completed it. Refresh the advisory before retrying.',
       WORKFORCE_JOB_CASE_CHANGED:
         'The case record changed after this duplicate check was requested. Refresh the case before running a new check.',
       STALE_EVIDENCE_CONFLICT:

@@ -67,8 +67,12 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     status: WorkforceJobStatus,
     patch?: { advisory_id?: string | null; error_code?: string | null },
   ): Promise<WorkforceJobRecord> {
-    const current = await this.getJob(tenantId, jobId);
+    const candidate = this.jobs.get(jobId);
+    const current = candidate?.tenant_id === tenantId ? candidate : null;
     if (!current) throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
+    if (status === 'PROCESSING' && ['PROCESSING', 'COMPLETED'].includes(current.status)) {
+      throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+    }
     const updated: WorkforceJobRecord = {
       ...current,
       status,
@@ -313,7 +317,12 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     })).rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT' });
 
     // 2. Worker processes job and produces bounded advisory without assessing fraud or mutating records
-    const processed = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id);
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id);
+    const winner = process();
+    const loser = process();
+    await expect(loser).rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+    const processed = await winner;
+    expect(h.store.advisories.size).toBe(1);
     expect(processed.job.status).toBe('COMPLETED');
     expect(processed.advisory.agent_id).toBe('A10');
     expect(processed.advisory.human_review_required).toBe(true);
