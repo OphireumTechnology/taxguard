@@ -565,6 +565,11 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       },
     ]);
 
+    await expect(
+      h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, submitted.job.job_id),
+    ).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
+    expect(h.store.jobs.get(submitted.job.job_id)?.status).toBe('COMPLETED');
+
     const inspected = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
     expect(inspected[0].stale_evidence).toBe(true);
     expect(inspected[0].stale_reason).toContain('EVIDENCE_VERSION_CHANGED');

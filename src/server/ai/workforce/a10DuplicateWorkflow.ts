@@ -186,11 +186,19 @@ export class A10DuplicateWorkflowService {
       const advisory = job.advisory_id
         ? await this.store.getAdvisory(actor.tenant_id, job.advisory_id)
         : null;
-      if (!advisory || advisory.job_id !== job.job_id || advisory.agent_id !== 'A10' ||
+      if (!advisory || advisory.advisory_id !== job.advisory_id || advisory.job_id !== job.job_id || advisory.agent_id !== 'A10' ||
           advisory.workflow_stage !== 3 || advisory.scope.tenant_id !== scope.tenant_id ||
           advisory.scope.client_id !== scope.client_id || advisory.scope.tax_case_id !== scope.tax_case_id ||
-          advisory.scope.tax_year !== scope.tax_year) {
+          advisory.scope.tax_year !== scope.tax_year ||
+          advisory.evidence_fingerprint !== job.metadata_payload.evidence_fingerprint ||
+          !advisory.evidence_pins.length ||
+          sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
+      }
+      const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
+      const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
+      if (staleness.stale) {
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
       return { job, advisory };
     }
