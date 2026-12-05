@@ -46,12 +46,8 @@ class BatchTestStore implements WorkforceStore {
   async updateJobStatus(_t: string, _j: string, _s: WorkforceJobStatus): Promise<WorkforceJobRecord> {
     throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
   }
-  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
-    const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
-      advisory_id: advisory.advisory_id, error_code: null,
-    });
-    await this.saveAdvisory(advisory);
-    return updated;
+  async completeJobWithAdvisory(): Promise<WorkforceJobRecord> {
+    throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
   }
 
   async saveAdvisory(advisory: WorkforceAdvisoryOutput) {
