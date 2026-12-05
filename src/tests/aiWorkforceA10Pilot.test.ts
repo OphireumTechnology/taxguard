@@ -84,6 +84,14 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     return updated;
   }
 
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
+    const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
+      advisory_id: advisory.advisory_id, error_code: null,
+    });
+    await this.saveAdvisory(advisory);
+    return updated;
+  }
+
   async saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput> {
     this.advisories.set(advisory.advisory_id, advisory);
     return advisory;
@@ -648,6 +656,38 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     });
     await expect(store.createOrGetJob(job)).resolves.toEqual({ job, created: false });
     expect(transactions).toBe(2);
+  });
+
+  it('rejects the entire SQL completion transaction when the processing claim no longer matches', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'atomic-completion', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+    let transactions = 0;
+    const statements: string[] = [];
+    const store = new SqlWorkforceStore({
+      async transaction(work) {
+        transactions++;
+        return work({
+          async query<R>(sql: string, params?: unknown[]) {
+            statements.push(sql);
+            if (sql.includes('UPDATE ai_workforce_jobs')) {
+              expect(sql).toContain("status = 'PROCESSING'");
+              expect(params?.slice(0, 4)).toEqual([job.tenant_id, job.job_id, advisory.advisory_id, 'A10']);
+            }
+            return { rows: [] as R[] };
+          },
+        });
+      },
+    });
+    await expect(store.completeJobWithAdvisory(advisory)).rejects.toMatchObject({
+      code: 'WORKFORCE_JOB_CLAIM_CONFLICT',
+    });
+    expect(transactions).toBe(1);
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toContain('INSERT INTO ai_workforce_advisories');
+    expect(statements[1]).toContain('UPDATE ai_workforce_jobs');
   });
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
