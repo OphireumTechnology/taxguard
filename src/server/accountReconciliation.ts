@@ -51,6 +51,8 @@ export interface ReconciliationSummary {
   repairedCount: number;
   items: SanitizedAccountReconciliationItem[];
   checkedAt: string;
+  auditPersisted?: boolean;
+  truncated?: boolean;
 }
 
 interface IdentityRow {
@@ -102,6 +104,8 @@ interface DossierRow {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CLIENT_ID_RE = /^[A-Z0-9]{3,9}$/;
 const MAX_ACCOUNTS_PER_BATCH = 100;
+const RECONCILIATION_PAGE_SIZE = 250;
+const MAX_TENANT_SCAN_ROWS = 50_000;
 
 function normalizeEmail(value: unknown): string {
   return typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -170,30 +174,75 @@ function validateUnprovisionedInputs(raw?: unknown): UnprovisionedVerifiedAccoun
 }
 
 async function fetchTenantState(client: SupabaseClient, tenantId: string, uidFilter?: string[]) {
-  const queryTable = async <T>(table: string, selectCols: string, filterCol?: string): Promise<T[]> => {
-    let q: any = client.from(table).select(selectCols).eq('tenant_id', tenantId);
+  let truncated = false;
+
+  const queryTable = async <T>(
+    table: string,
+    selectCols: string,
+    orderCol: string,
+    filterCol?: string
+  ): Promise<T[]> => {
     if (uidFilter && uidFilter.length > 0 && filterCol) {
+      let q: any = client.from(table).select(selectCols).eq('tenant_id', tenantId);
       q = q.in(filterCol, uidFilter);
-    } else {
-      q = q.limit(MAX_ACCOUNTS_PER_BATCH);
+      if (typeof q.order === 'function') {
+        q = q.order(orderCol, { ascending: true });
+      }
+      const { data, error } = await q;
+      if (error) {
+        throw new AuthorityError('ACCOUNT_RECONCILIATION_STORE_UNAVAILABLE', 503);
+      }
+      return (Array.isArray(data) ? data : []) as T[];
     }
-    const { data, error } = await q;
-    if (error) {
-      throw new AuthorityError('ACCOUNT_RECONCILIATION_STORE_UNAVAILABLE', 503);
+
+    // MR12-007: Deterministic range pagination across the full tenant dataset
+    // so tenants with >100 accounts are never silently truncated.
+    const probeQuery: any = client.from(table).select(selectCols).eq('tenant_id', tenantId);
+    const supportsPagination = typeof probeQuery.range === 'function';
+
+    if (!supportsPagination) {
+      const { data, error } = await probeQuery;
+      if (error) {
+        throw new AuthorityError('ACCOUNT_RECONCILIATION_STORE_UNAVAILABLE', 503);
+      }
+      return (Array.isArray(data) ? data : []) as T[];
     }
-    return (Array.isArray(data) ? data : []) as T[];
+
+    const collected: T[] = [];
+    let offset = 0;
+    while (offset < MAX_TENANT_SCAN_ROWS) {
+      let pageQuery: any = client.from(table).select(selectCols).eq('tenant_id', tenantId);
+      if (typeof pageQuery.order === 'function') {
+        pageQuery = pageQuery.order(orderCol, { ascending: true });
+      }
+      pageQuery = pageQuery.range(offset, offset + RECONCILIATION_PAGE_SIZE - 1);
+      const { data, error } = await pageQuery;
+      if (error) {
+        throw new AuthorityError('ACCOUNT_RECONCILIATION_STORE_UNAVAILABLE', 503);
+      }
+      const batch = (Array.isArray(data) ? data : []) as T[];
+      collected.push(...batch);
+      if (batch.length < RECONCILIATION_PAGE_SIZE) {
+        break;
+      }
+      offset += RECONCILIATION_PAGE_SIZE;
+      if (offset >= MAX_TENANT_SCAN_ROWS) {
+        truncated = true;
+      }
+    }
+    return collected;
   };
 
   const [identities, members, clients, users, provisions, dossiers] = await Promise.all([
-    queryTable<IdentityRow>('taxguard_identities', 'uid, tenant_id, user_data', 'uid'),
-    queryTable<MemberRow>('taxguard_members', 'tenant_id, uid, role, status, client_id', 'uid'),
-    queryTable<ClientRow>('taxguard_clients', 'tenant_id, client_id, owner_uid, name, email, status', 'owner_uid'),
-    queryTable<UserRow>('taxguard_users', 'id, tenant_id, email, supabase_uid', 'id'),
-    queryTable<ProvisionRow>('taxguard_registration_provisions', 'provision_id, tenant_id, user_id, client_id, state', 'user_id'),
-    queryTable<DossierRow>('taxguard_onboarding_dossiers', 'dossier_id, tenant_id, client_id, user_id, status', 'user_id'),
+    queryTable<IdentityRow>('taxguard_identities', 'uid, tenant_id, user_data', 'uid', 'uid'),
+    queryTable<MemberRow>('taxguard_members', 'tenant_id, uid, role, status, client_id', 'uid', 'uid'),
+    queryTable<ClientRow>('taxguard_clients', 'tenant_id, client_id, owner_uid, name, email, status', 'client_id', 'owner_uid'),
+    queryTable<UserRow>('taxguard_users', 'id, tenant_id, email, supabase_uid', 'id', 'id'),
+    queryTable<ProvisionRow>('taxguard_registration_provisions', 'provision_id, tenant_id, user_id, client_id, state', 'provision_id', 'user_id'),
+    queryTable<DossierRow>('taxguard_onboarding_dossiers', 'dossier_id, tenant_id, client_id, user_id, status', 'dossier_id', 'user_id'),
   ]);
 
-  return { identities, members, clients, users, provisions, dossiers };
+  return { identities, members, clients, users, provisions, dossiers, truncated };
 }
 
 interface AnalyzedAccount {
@@ -413,10 +462,12 @@ async function writeReconciliationAudit(
     actorRole: string;
     action: 'ADMIN_ACCOUNT_RECONCILIATION_PREVIEW' | 'ADMIN_ACCOUNT_RECONCILIATION_EXECUTED';
     metadata: Record<string, unknown>;
+    required: boolean;
   }
-): Promise<void> {
+): Promise<boolean> {
+  // MR12-008: Inspect Supabase insert error explicitly and fail closed on critical execution mutations.
   try {
-    await client.from('taxguard_audit_log').insert({
+    const res = await client.from('taxguard_audit_log').insert({
       tenant_id: params.tenantId,
       action: params.action,
       actor_uid: params.actorUid,
@@ -424,8 +475,21 @@ async function writeReconciliationAudit(
       metadata: params.metadata,
       ip_address: 'withheld',
     });
-  } catch {
-    // Non-fatal fallback; callers also log locally without PII.
+    if (res?.error) {
+      if (params.required) {
+        throw new AuthorityError('ACCOUNT_RECONCILIATION_AUDIT_FAILED', 503);
+      }
+      return false;
+    }
+    return true;
+  } catch (err) {
+    if (err instanceof AuthorityError) {
+      throw err;
+    }
+    if (params.required) {
+      throw new AuthorityError('ACCOUNT_RECONCILIATION_AUDIT_FAILED', 503);
+    }
+    return false;
   }
 }
 
@@ -453,6 +517,24 @@ export async function previewAccountReconciliation(
     actionTaken: entry.classification === 'CONFLICT_MANUAL_REVIEW_REQUIRED' ? 'SKIPPED_CONFLICT' : 'NONE',
   }));
 
+  const auditPersisted = await writeReconciliationAudit(client, {
+    tenantId: request.tenantId,
+    actorUid: request.actorUid,
+    actorRole: request.actorRole,
+    action: 'ADMIN_ACCOUNT_RECONCILIATION_PREVIEW',
+    metadata: {
+      inspectedCount: items.length,
+      repairableCount: items.filter(
+        (i) =>
+          i.classification === 'REPAIRABLE_MISSING_PROVISION_OR_DOSSIER' ||
+          i.classification === 'REPAIRABLE_UNPROVISIONED_CLIENT_AUTH'
+      ).length,
+      conflictCount: items.filter((i) => i.classification === 'CONFLICT_MANUAL_REVIEW_REQUIRED').length,
+      truncated: state.truncated,
+    },
+    required: false,
+  });
+
   const summary: ReconciliationSummary = {
     mode: 'PREVIEW',
     tenantId: request.tenantId,
@@ -467,19 +549,9 @@ export async function previewAccountReconciliation(
     repairedCount: 0,
     items,
     checkedAt: new Date().toISOString(),
+    auditPersisted,
+    truncated: state.truncated,
   };
-
-  await writeReconciliationAudit(client, {
-    tenantId: request.tenantId,
-    actorUid: request.actorUid,
-    actorRole: request.actorRole,
-    action: 'ADMIN_ACCOUNT_RECONCILIATION_PREVIEW',
-    metadata: {
-      inspectedCount: summary.inspectedCount,
-      repairableCount: summary.repairableCount,
-      conflictCount: summary.conflictCount,
-    },
-  });
 
   return summary;
 }
@@ -595,6 +667,21 @@ export async function executeAccountReconciliation(
     }
   }
 
+  const auditPersisted = await writeReconciliationAudit(client, {
+    tenantId: request.tenantId,
+    actorUid: request.actorUid,
+    actorRole: request.actorRole,
+    action: 'ADMIN_ACCOUNT_RECONCILIATION_EXECUTED',
+    metadata: {
+      reasonHash: crypto.createHash('sha256').update(reason).digest('hex').slice(0, 16),
+      inspectedCount: items.length,
+      repairedCount,
+      conflictCount: items.filter((i) => i.classification === 'CONFLICT_MANUAL_REVIEW_REQUIRED').length,
+      truncated: state.truncated,
+    },
+    required: true,
+  });
+
   const summary: ReconciliationSummary = {
     mode: 'EXECUTE',
     tenantId: request.tenantId,
@@ -609,20 +696,9 @@ export async function executeAccountReconciliation(
     repairedCount,
     items,
     checkedAt: new Date().toISOString(),
+    auditPersisted,
+    truncated: state.truncated,
   };
-
-  await writeReconciliationAudit(client, {
-    tenantId: request.tenantId,
-    actorUid: request.actorUid,
-    actorRole: request.actorRole,
-    action: 'ADMIN_ACCOUNT_RECONCILIATION_EXECUTED',
-    metadata: {
-      reasonHash: crypto.createHash('sha256').update(reason).digest('hex').slice(0, 16),
-      inspectedCount: summary.inspectedCount,
-      repairedCount: summary.repairedCount,
-      conflictCount: summary.conflictCount,
-    },
-  });
 
   return summary;
 }

@@ -116,9 +116,13 @@ function makeFakeSupabaseProbeClient(opts?: {
           error: { code: '42501', message: `permission denied for function ${fn}` },
         });
       }
+      const expectedMsg =
+        fn === 'taxguard_create_session' || fn === 'taxguard_revoke_session'
+          ? 'SESSION_INPUT_INVALID'
+          : 'CLIENT_IDENTITY_INPUT_INVALID';
       return Promise.resolve({
         data: null,
-        error: { code: 'P0001', message: 'CLIENT_IDENTITY_INPUT_INVALID' },
+        error: { code: 'P0001', message: expectedMsg },
       });
     },
   };
@@ -149,6 +153,20 @@ function makeInMemoryReconciliationClient(seed: {
       return {
         select(_cols: string) {
           const filters: Array<(r: any) => boolean> = [];
+          let orderByCol: string | null = null;
+          let orderAsc = true;
+          const runFilter = () => {
+            const rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
+            if (orderByCol) {
+              const col = orderByCol;
+              rows.sort((a, b) => {
+                const av = String(a?.[col] ?? '');
+                const bv = String(b?.[col] ?? '');
+                return orderAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+              });
+            }
+            return rows;
+          };
           const chain: any = {
             eq(col: string, val: any) {
               filters.push((r) => r[col] === val);
@@ -159,13 +177,21 @@ function makeInMemoryReconciliationClient(seed: {
               filters.push((r) => set.has(r[col]));
               return chain;
             },
+            order(col: string, opts?: { ascending?: boolean }) {
+              orderByCol = col;
+              orderAsc = opts?.ascending !== false;
+              return chain;
+            },
+            range(from: number, to: number) {
+              const rows = runFilter().slice(from, to + 1);
+              return Promise.resolve({ data: rows, error: null });
+            },
             limit(n: number) {
-              const rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r))).slice(0, n);
+              const rows = runFilter().slice(0, n);
               return Promise.resolve({ data: rows, error: null });
             },
             then(resolve: any, reject: any) {
-              const rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
-              return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+              return Promise.resolve({ data: runFilter(), error: null }).then(resolve, reject);
             },
           };
           return chain;

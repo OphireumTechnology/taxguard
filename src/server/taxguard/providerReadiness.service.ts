@@ -57,14 +57,17 @@ const REQUIRED_REGISTRATION_TABLES = [
 const REQUIRED_REGISTRATION_RPCS: ReadonlyArray<{
   name: string;
   probeArgs: Record<string, unknown>;
+  expectedProbeError: string;
 }> = [
   {
     name: 'taxguard_provision_client_identity',
     probeArgs: { p_tenant: '', p_uid: '', p_email: '', p_name: '' },
+    expectedProbeError: 'CLIENT_IDENTITY_INPUT_INVALID',
   },
   {
     name: 'taxguard_register_client_with_onboarding',
     probeArgs: { p_tenant: '', p_uid: '', p_email: '', p_name: '' },
+    expectedProbeError: 'CLIENT_IDENTITY_INPUT_INVALID',
   },
   {
     name: 'taxguard_create_session',
@@ -77,10 +80,12 @@ const REQUIRED_REGISTRATION_RPCS: ReadonlyArray<{
       p_aal: '',
       p_verified_factor_count: -1,
     },
+    expectedProbeError: 'SESSION_INPUT_INVALID',
   },
   {
     name: 'taxguard_revoke_session',
     probeArgs: { p_tenant: '', p_token_hash: '' },
+    expectedProbeError: 'SESSION_INPUT_INVALID',
   },
 ];
 
@@ -446,9 +451,12 @@ export class ProviderReadinessRegistry {
       }
 
       const supportsRpcProbe = typeof client.rpc === 'function';
-      let registrationFunctionsVerified = supportsRpcProbe ? 0 : REQUIRED_REGISTRATION_RPCS.length;
+      let registrationFunctionsVerified = 0;
 
-      if (supportsRpcProbe) {
+      if (!supportsRpcProbe) {
+        // MR12-001: Fail closed when the database client cannot execute RPC probes.
+        missingRegistrationObject = true;
+      } else {
         for (const fn of REQUIRED_REGISTRATION_RPCS) {
           try {
             let rpcRequest = client.rpc(fn.name, fn.probeArgs);
@@ -456,12 +464,14 @@ export class ProviderReadinessRegistry {
               rpcRequest = rpcRequest.abortSignal(controller.signal);
             }
             const { error } = await Promise.race([rpcRequest, deadline]);
-            if (!error || String(error.code || '').toUpperCase() === 'P0001') {
-              // P0001 confirms the SECURITY DEFINER RPC exists, service_role has EXECUTE,
-              // and input validation failed closed without mutating any state.
+            const errCode = String(error?.code || '').toUpperCase();
+            const errMessage = String(error?.message || '');
+            // MR12-002: Only accept the exact expected P0001 input-validation error.
+            // Never accept a silent null error on empty invalid input or unrelated P0001 exceptions.
+            if (error && errCode === 'P0001' && errMessage.includes(fn.expectedProbeError)) {
               registrationFunctionsVerified += 1;
-            } else {
-              const msg = String(error.message || '').toLowerCase();
+            } else if (error) {
+              const msg = errMessage.toLowerCase();
               if (isNetworkMessage(msg)) {
                 return {
                   state: 'DATABASE_UNAVAILABLE',
@@ -476,6 +486,9 @@ export class ProviderReadinessRegistry {
                   checkedAt: now,
                 };
               }
+              missingRegistrationObject = true;
+            } else {
+              // Empty invalid probe args succeeded unexpectedly — RPC input validation is broken.
               missingRegistrationObject = true;
             }
           } catch (rpcErr: any) {
