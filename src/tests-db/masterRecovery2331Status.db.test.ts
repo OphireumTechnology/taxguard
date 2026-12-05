@@ -64,3 +64,47 @@ describe('recovery 23.3.1 permanent client onboarding status', () => {
     expect((await db.pool.query('SELECT count(*)::int n FROM public.taxguard_client_onboarding')).rows[0].n).toBe(1);
   });
 });
+
+it('reads a canonical LIVE case over HTTP with PostgreSQL ownership and handles loss of the database', async () => {
+  const { default: express } = await import('express');
+  const { createServer } = await import('node:http');
+  const { PostgresTransactionRunner } = await import('../server/taxguard/durableTransactionContext');
+  const { createDurableLiveWorkflowRouter } = await import('../server/routes/durable-live-workflow.routes');
+  await db.pool.query("INSERT INTO public.taxguard_engagements (tenant_id,client_id,engagement_id) VALUES ($1,$2,'eng-proof')", [tenant, ownedClient]);
+  await db.pool.query("INSERT INTO public.taxguard_tax_years (tenant_id,client_id,engagement_id,tax_year) VALUES ($1,$2,'eng-proof',2026)", [tenant, ownedClient]);
+  await db.pool.query(`INSERT INTO public.taxguard_cases
+    (tenant_id,client_id,engagement_id,tax_year,case_id,client_uid,preparer_uid,reviewer_uid,created_by,updated_by,active_stage)
+    VALUES ($1,$2,'eng-proof',2026,'case-proof',$3,'preparer','reviewer',$3,$3,2)`, [tenant, ownedClient, actor]);
+  await db.pool.query(`INSERT INTO public.taxguard_stage_states (tenant_id,case_id,stage_number,status)
+    VALUES ($1,'case-proof',1,'COMPLETED'),($1,'case-proof',2,'IN_PROGRESS'),($1,'case-proof',3,'LOCKED')`, [tenant]);
+  const app = express();
+  let user = { id: actor, tenantId: tenant, clientId: ownedClient, role: 'client', status: 'active' };
+  const runner = new PostgresTransactionRunner(db.pool);
+  let connection = runner;
+  app.use(createDurableLiveWorkflowRouter({
+    authenticate: (req, _res, next) => { Object.assign(req, { user }); next(); },
+    transactions: { run: (...args) => connection.run(...args) },
+  }));
+  const server = createServer(app);
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const address = server.address() as import('node:net').AddressInfo;
+    const get = (path: string) => fetch(`http://127.0.0.1:${address.port}/${path}?taxYear=2026`);
+    const owned = await get('workflow');
+    expect(owned.status).toBe(200);
+    expect(await owned.json()).toMatchObject({
+      caseId: 'case-proof', workflow: { stage1: { status: 'COMPLETED' } },
+      eligibility: { eligibility: { stage2: true, stage3: false } },
+    });
+    user = { ...user, tenantId: 'another-tenant' };
+    expect((await get('state')).status).toBe(403);
+    user = { ...user, tenantId: tenant };
+    connection = new PostgresTransactionRunner({ connect: async () => { throw new Error('database offline'); } });
+    const unavailable = await get('eligibility');
+    expect(unavailable.status).toBe(503);
+    expect(await unavailable.json()).toEqual({ code: 'LIVE_WORKFLOW_UNAVAILABLE' });
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});
