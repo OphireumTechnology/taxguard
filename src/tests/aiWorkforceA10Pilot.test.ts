@@ -329,6 +329,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id),
     ).resolves.toEqual(processed);
 
+    const originalCase = await h.env.loadCase(BASE_SCOPE.tenant_id, BASE_SCOPE);
+    h.setCase({ ...originalCase!, case_record_id: 'replacement_case_record' });
+    await expect(
+      h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id),
+    ).rejects.toMatchObject({ code: 'WORKFORCE_JOB_CASE_CHANGED' });
+    expect(h.store.jobs.get(first.job.job_id)?.status).toBe('COMPLETED');
+    h.setCase(originalCase!);
+
     // 3. Stage Three staff inspection confirms live production decision is blocked pending owner approval
     const inspectionsLive = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
     expect(inspectionsLive).toHaveLength(1);

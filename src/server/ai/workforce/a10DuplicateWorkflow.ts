@@ -181,6 +181,10 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
+    if (caseRecord.case_record_id !== job.case_record_id) {
+      throw new WorkforceError('WORKFORCE_JOB_CASE_CHANGED', 409);
+    }
+
     // Replays use current case authorization and preserve the completed record.
     if (job.status === 'COMPLETED') {
       const advisory = job.advisory_id
