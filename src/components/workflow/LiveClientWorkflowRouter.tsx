@@ -1,6 +1,10 @@
 import { StageOneIdentityWizard } from '../portal/StageOneIdentityWizard';
 import { DashboardApplicationShell } from '../layout/DashboardApplicationShell';
 import { AuthenticatedClientDashboard } from '../portal/AuthenticatedClientDashboard';
+import { ClientProfileView } from '../portal/views/ClientProfileView';
+import { ProfileSecurityView } from '../portal/views/ProfileSecurityView';
+import { COMPANY_MAILTO_HREF } from '../../config/companyBranding';
+import { getPortalOnboardingStatus, type PortalOnboardingStatus } from '../../services/portalOnboardingStatus';
 import { clearLegacyWorkflowHints } from '../../services/clearLegacyWorkflowHints';
 import React, {
   useCallback,
@@ -9,6 +13,7 @@ import React, {
   useState
 } from 'react';
 import { useApp } from '../../context/AppContext';
+import { canRenderDashboardShell } from '../layout/dashboardAccess';
 import { StageOneOnboardingService } from '../../services/stageOneOnboardingService';
 
 
@@ -38,7 +43,10 @@ React.FC<LiveClientWorkflowRouterProps> = ({
   onTaxYearChange: externalTaxYearChange,
   onNavigateToPortal
 }) => {
-  const { currentUser } = useApp();
+  const { currentUser, authLifecycleState, logout } = useApp();
+  const [independentView, setIndependentView] = useState<'profile' | 'security' | 'support'>('profile');
+  const [permanentOnboarding, setPermanentOnboarding] = useState<PortalOnboardingStatus | null>(null);
+  const [onboardingStatusAvailable, setOnboardingStatusAvailable] = useState(false);
 
   const [
     selectedTaxYear,
@@ -101,6 +109,29 @@ React.FC<LiveClientWorkflowRouterProps> = ({
     clearLegacyWorkflowHints();
 
   }, []);
+
+  useEffect(() => {
+    // Only a verified active owner may request their real Stage 01 status.
+    // An unavailable status read cannot become an invented workflow grant.
+    if (authority.status !== 'error' ||
+        !canRenderDashboardShell(currentUser, authLifecycleState, 'client') ||
+        currentUser?.clientId !== clientId) {
+      setPermanentOnboarding(null);
+      setOnboardingStatusAvailable(false);
+      return;
+    }
+    let active = true;
+    getPortalOnboardingStatus(clientId).then(status => {
+      if (!active) return;
+      setPermanentOnboarding(status);
+      setOnboardingStatusAvailable(true);
+    }).catch(() => {
+      if (!active) return;
+      setPermanentOnboarding(null);
+      setOnboardingStatusAvailable(false);
+    });
+    return () => { active = false; };
+  }, [authority.status, currentUser?.id, currentUser?.clientId, authLifecycleState, clientId]);
 
   const activeStage =
     authority.activeStage;
@@ -180,29 +211,49 @@ React.FC<LiveClientWorkflowRouterProps> = ({
     !authority.workflow ||
     !authority.eligibility
   ) {
+    // A workflow outage is not an authentication grant. The dashboard shell and
+    // profile hooks independently enforce a verified, active client session.
+    if (!canRenderDashboardShell(currentUser, authLifecycleState, 'client') ||
+        currentUser?.clientId !== clientId) {
+      return <div role="alert" className="max-w-3xl mx-auto mt-10 rounded-xl border border-red-200 bg-red-50 p-6 text-red-900">
+        An active, verified client session is required.
+      </div>;
+    }
 
     return (
-      <div
-        className="max-w-3xl mx-auto mt-10 rounded-xl border border-amber-200 bg-amber-50 p-6"
-        role="alert"
+      <DashboardApplicationShell
+        workspace="client"
+        title="Client Account — Limited Availability"
+        navigation={
+          <nav aria-label="Available client account services" className="flex flex-col gap-2 p-3">
+            <button type="button" onClick={() => setIndependentView('profile')} aria-current={independentView === 'profile' ? 'page' : undefined} className="rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-slate-700">My Profile</button>
+            <button type="button" onClick={() => setIndependentView('security')} aria-current={independentView === 'security' ? 'page' : undefined} className="rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-slate-700">Account Security</button>
+            <button type="button" onClick={() => setIndependentView('support')} aria-current={independentView === 'support' ? 'page' : undefined} className="rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-slate-700">Contact Support</button>
+            <button type="button" onClick={() => void logout()} className="rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-slate-700">Sign Out</button>
+          </nav>
+        }
       >
-        <h2 className="font-bold text-amber-900">
-          LIVE Workflow Temporarily Unavailable
-        </h2>
-
-        <p className="mt-2 text-sm text-amber-800">
-          {authority.error ||
-            'Authoritative workflow state could not be verified.'}
-        </p>
-
-        <button
-          type="button"
-          onClick={refreshAuthority}
-          className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-        >
-          Retry Secure Sync
-        </button>
-      </div>
+        <div className="space-y-5 px-4 py-6">
+          <section role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+            <h2 className="font-bold">Tax-year workflow temporarily unavailable</h2>
+            <p className="mt-2 text-sm">Your workflow stage and eligibility could not be verified. Tax preparation, filing and stage progression remain locked. Independent account services are available below.</p>
+            {onboardingStatusAvailable && permanentOnboarding && (
+              <p className="mt-2 text-sm" role="status">
+                Permanent onboarding record: {permanentOnboarding.status.replaceAll('_', ' ')}
+                {' · '}Revision {permanentOnboarding.revision}. This is not workflow-stage approval.
+              </p>
+            )}
+            <button type="button" onClick={refreshAuthority} className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Retry Secure Sync</button>
+          </section>
+          {independentView === 'profile' && <ClientProfileView currentUser={currentUser} authLifecycleState={authLifecycleState} />}
+          {independentView === 'security' && <ProfileSecurityView currentUser={currentUser} authLifecycleState={authLifecycleState} initialTab="mfa_security" />}
+          {independentView === 'support' && <section className="rounded-xl border border-slate-700 bg-[#0D2745] p-5 text-slate-100">
+            <h2 className="font-semibold">Client Support</h2>
+            <p className="mt-2 text-sm">Contact the practice if you need assistance while workflow services are unavailable.</p>
+            <a className="mt-3 inline-block text-[#D4A843] underline" href={COMPANY_MAILTO_HREF}>Email Client Support</a>
+          </section>}
+        </div>
+      </DashboardApplicationShell>
     );
   }
 
