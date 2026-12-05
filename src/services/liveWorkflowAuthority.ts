@@ -119,7 +119,10 @@ export class LiveWorkflowAuthority {
         const bundle = await LiveWorkflowApi.getScopedWorkflowBundle(taxYear);
         workflow = bundle.workflow;
         eligibility = bundle.eligibility;
-      } catch {
+      } catch (error) {
+        // A production release must not retry retired, process-local workflow routes.
+        // Their API_NOT_RELEASED responses are intentional, not a secondary authority.
+        if (import.meta.env.PROD) throw error;
         const [wf, elig] = await Promise.all([
           LiveWorkflowApi.getState(taxYear),
           LiveWorkflowApi.getEligibility(taxYear)

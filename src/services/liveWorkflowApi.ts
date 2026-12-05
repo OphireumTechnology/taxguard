@@ -198,8 +198,10 @@ export class LiveWorkflowApi {
       if (scoped?.workflow) {
         return scoped.workflow;
       }
-    } catch {
-      // Fall back to legacy workflow route in non-production environments if needed
+    } catch (error) {
+      // Production uses only canonical scoped workflow authority. The legacy
+      // in-memory route cannot become a fallback after a durable-service failure.
+      if (import.meta.env.PROD) throw error;
     }
 
     const payload =
@@ -228,8 +230,10 @@ export class LiveWorkflowApi {
       if (scoped?.eligibility) {
         return scoped.eligibility;
       }
-    } catch {
-      // Fall back to legacy workflow route in non-production environments if needed
+    } catch (error) {
+      // Production uses only canonical scoped workflow authority. The legacy
+      // in-memory route cannot become a fallback after a durable-service failure.
+      if (import.meta.env.PROD) throw error;
     }
 
     return requestLiveWorkflow<LiveWorkflowEligibility>(

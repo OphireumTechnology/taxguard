@@ -130,15 +130,21 @@ it.each(['/api/documents/upload', '/api/admin', '/api/live-workflow/complete-sta
   }
 );
 
-it.each(['/api/case-authority/client-onboarding/workflow?taxYear=2025','/api/case-authority/client-onboarding/stage-1'])(
-  'refuses volatile client onboarding in a durable production configuration: %s', async path => {
-    const created = await (await session()).json();
-    expect(created.onboardingAvailability).toEqual({ status: 'unavailable', code: 'DURABLE_ONBOARDING_PROVIDER_REQUIRED' });
-    expect(created).not.toHaveProperty('workflow');
-    const response = await fetch(origin + path, { method: path.includes('stage-1') ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + created.token, 'Content-Type': 'application/json' }, ...(path.includes('stage-1') ? { body: JSON.stringify({ completeStage: true, taxYear: 2025 }) } : {}) });
-    expect(response.status).toBe(503); expect(await response.json()).toEqual({ code: 'DURABLE_ONBOARDING_PROVIDER_REQUIRED' });
-  }
-);
+it.each([
+  ['GET', '/api/case-authority/client-onboarding/workflow?taxYear=2025', 'LIVE_WORKFLOW_UNAVAILABLE'],
+  ['POST', '/api/case-authority/client-onboarding/stage-1', 'DURABLE_ONBOARDING_PROVIDER_REQUIRED'],
+])('fails closed for %s %s without its durable provider', async (method, path, code) => {
+  const created = await (await session()).json();
+  expect(created.onboardingAvailability).toEqual({ status: 'unavailable', code: 'DURABLE_ONBOARDING_PROVIDER_REQUIRED' });
+  expect(created).not.toHaveProperty('workflow');
+  const response = await fetch(origin + path, {
+    method,
+    headers: { Authorization: 'Bearer ' + created.token, 'Content-Type': 'application/json' },
+    ...(method === 'POST' ? { body: JSON.stringify({ completeStage: true, taxYear: 2025 }) } : {}),
+  });
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ code });
+});
 
 it('reports logout storage failure without claiming success or revoking a cached substitute', async () => {
   const { token } = await (await session()).json(); const original = mockSupabase.client.rpc.getMockImplementation();

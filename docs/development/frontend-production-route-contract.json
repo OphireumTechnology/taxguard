@@ -338,20 +338,6 @@
    "reason": "The local super administrator console is deliberately not released in production (productionApp.ts). Production answers 503 API_NOT_RELEASED."
   },
   {
-   "file": "src/services/liveWorkflowApi.ts",
-   "path": "/api/live-workflow/eligibility",
-   "line": 236,
-   "category": "LEGACY_FALLBACK",
-   "reason": "Called only after the scoped workflow bundle fails. The legacy route is development-only; production answers 503 API_NOT_RELEASED and the screen reports the error (fails closed)."
-  },
-  {
-   "file": "src/services/liveWorkflowApi.ts",
-   "path": "/api/live-workflow/state",
-   "line": 209,
-   "category": "LEGACY_FALLBACK",
-   "reason": "Called only after the scoped workflow bundle fails. The legacy route is development-only; production answers 503 API_NOT_RELEASED and the screen reports the error (fails closed)."
-  },
-  {
    "file": "src/services/staffInvitationApi.ts",
    "path": "/api/staff-access/invitation",
    "line": 30,
