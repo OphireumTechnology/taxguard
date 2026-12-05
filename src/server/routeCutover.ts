@@ -1,4 +1,5 @@
 import type { Express, RequestHandler } from 'express';
+import { verifySchemaReadiness, type ReadinessRpcClient, type SchemaReadiness, type SchemaRequirement } from './schemaReadiness';
 
 /**
  * Production cutover gate for the durable routers that today run only on the development server.
@@ -8,8 +9,9 @@ import type { Express, RequestHandler } from 'express';
  *   1. it is requested explicitly in TAXGUARD_PRODUCTION_ROUTE_CUTOVER (comma-separated keys);
  *   2. every proposal it depends on is listed in OWNER_APPROVED_PROPOSALS, which only an owner-approved,
  *      reviewed change may extend (empty: no review-only proposal is approved);
- *   3. a schema probe confirms each sentinel RPC exists in the connected database; until verified the route
- *      answers 503 ROUTE_CUTOVER_SCHEMA_UNVERIFIED and never reaches the router.
+ *   3. the read-only schema probe (proposal 20261205130000) confirms every sentinel RPC exists and is executable by
+ *      the service role only, and that every proposal version is recorded in the migration history; until verified
+ *      the route answers 503 ROUTE_CUTOVER_SCHEMA_UNVERIFIED and never reaches the router.
  * Each router keeps its own store gate (practiceStoreConfigured), which is still closed in production: opening it
  * for the protected project is a separate owner decision at cutover time. Fails closed at every step.
  */
@@ -68,28 +70,44 @@ export function planCutover(requested: string | undefined, approved: readonly st
   return plan;
 }
 
-export type SchemaProbe = (rpc: string) => Promise<boolean>;
-export interface CutoverStatus { key: string; path: string; state: 'NOT_CUT_OVER' | 'VERIFYING' | 'VERIFIED' | 'SCHEMA_UNVERIFIED'; reason?: string }
+/** Verifies one route's database prerequisites (src/server/schemaReadiness.ts). */
+export type RouteVerifier = (route: CutoverRoute) => Promise<SchemaReadiness>;
+export interface CutoverStatus { key: string; path: string; state: 'NOT_CUT_OVER' | 'VERIFYING' | 'VERIFIED' | 'SCHEMA_UNVERIFIED'; reason?: string; missing?: string[] }
+
+/** The database prerequisites of a route: its sentinel functions and every proposal version it depends on. */
+export function routeSchemaRequirement(route: CutoverRoute): SchemaRequirement {
+  return { functions: route.sentinelRpcs, migrations: route.proposals };
+}
+
+/** The production verifier: the read-only catalog probe over the service-role client, with a bounded timeout. */
+export function databaseRouteVerifier(client: ReadinessRpcClient | null, timeoutMs?: number): RouteVerifier {
+  return route => verifySchemaReadiness(client, routeSchemaRequirement(route), { timeoutMs });
+}
 
 /**
  * Mounts eligible routes behind a verification gate. Routes that are not eligible are not mounted at all.
- * The schema probe runs once per route; any failure, error or missing RPC keeps the route at 503.
+ * Verification runs once per route; any state other than VERIFIED keeps the route at 503
+ * ROUTE_CUTOVER_SCHEMA_UNVERIFIED, with the readiness state in the administrator status.
  */
-export function mountCutoverRoutes(app: Express, plan: CutoverPlan, factories: Readonly<Record<string, () => RequestHandler>>, probe: SchemaProbe | null) {
+export function mountCutoverRoutes(app: Express, plan: CutoverPlan, factories: Readonly<Record<string, () => RequestHandler>>, verifier: RouteVerifier | null) {
   const status = new Map<string, CutoverStatus>();
   for (const r of plan.refused) {
     const route = ROUTE_CUTOVER_CATALOG.find(c => c.key === r.key);
-    if (route) status.set(r.key, { key: r.key, path: route.path, state: 'NOT_CUT_OVER', reason: r.reason });
+    if (route) status.set(r.key, { key: r.key, path: route.path, state: 'NOT_CUT_OVER',
+      reason: r.reason === 'PROPOSAL_NOT_APPROVED' ? 'OWNER_APPROVAL_MISSING' : r.reason, ...(r.missingProposals ? { missing: r.missingProposals } : {}) });
   }
   for (const route of plan.eligible) {
     const factory = factories[route.key];
     if (!factory) { status.set(route.key, { key: route.key, path: route.path, state: 'SCHEMA_UNVERIFIED', reason: 'ROUTER_UNAVAILABLE' }); continue; }
     status.set(route.key, { key: route.key, path: route.path, state: 'VERIFYING' });
-    const verified: Promise<boolean> = probe
-      ? Promise.all(route.sentinelRpcs.map(rpc => probe(rpc).catch(() => false))).then(found => found.every(Boolean))
-      : Promise.resolve(false);
-    void verified.then(ok => status.set(route.key, { key: route.key, path: route.path, state: ok ? 'VERIFIED' : 'SCHEMA_UNVERIFIED',
-      ...(ok ? {} : { reason: probe ? 'SENTINEL_RPC_MISSING' : 'NO_SCHEMA_PROBE' }) }));
+    const readiness: Promise<SchemaReadiness> = verifier
+      ? verifier(route).catch((): SchemaReadiness => ({ state: 'DATABASE_UNAVAILABLE' }))
+      : Promise.resolve({ state: 'MISSING_CONFIGURATION' });
+    const verified = readiness.then(r => {
+      status.set(route.key, { key: route.key, path: route.path, state: r.state === 'VERIFIED' ? 'VERIFIED' : 'SCHEMA_UNVERIFIED',
+        ...(r.state === 'VERIFIED' ? {} : { reason: r.state, ...(r.missing ? { missing: r.missing } : {}) }) });
+      return r.state === 'VERIFIED';
+    });
     const router = factory();
     app.use(route.path, (req, res, next) => {
       verified.then(ok => ok ? router(req, res, next) : res.status(503).json({ code: 'ROUTE_CUTOVER_SCHEMA_UNVERIFIED' }), () => res.status(503).json({ code: 'ROUTE_CUTOVER_SCHEMA_UNVERIFIED' }));
