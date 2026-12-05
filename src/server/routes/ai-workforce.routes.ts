@@ -103,7 +103,7 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       const dispatcher = new WorkforceDispatcher(env, store);
       const advisory = await dispatcher.executeAgent(bearerToken(req), {
         request_id: String(req.body?.request_id ?? ''),
-        idempotency_key: typeof req.body?.idempotency_key === 'string' ? req.body.idempotency_key : undefined,
+        idempotency_key: req.body?.idempotency_key,
         agent_id: req.params.agentId as any,
         scope: req.body?.scope,
         workflow_stage: Number(req.body?.workflow_stage),
@@ -123,7 +123,7 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       const a10 = new A10DuplicateWorkflowService(env, store);
       const result = await a10.submitDuplicateCheckJob(bearerToken(req), {
         request_id: String(req.body?.request_id ?? ''),
-        idempotency_key: typeof req.body?.idempotency_key === 'string' ? req.body.idempotency_key : undefined,
+        idempotency_key: req.body?.idempotency_key,
         scope: req.body?.scope,
         evidence_source_ids: readEvidenceSelection(req.body?.evidence_source_ids),
       });
