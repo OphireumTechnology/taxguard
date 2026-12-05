@@ -9,6 +9,7 @@ import { authenticateToken, type AuthenticatedRequest } from '../auth';
 import { getSupabaseAdmin } from '../supabase';
 import { practiceStoreConfigured } from '../taxguard/practice/practiceStoreConfig';
 import type { PracticeRpcClient } from '../taxguard/practice/practiceStore';
+import { DurableLiveWorkflowRepository, DurableWorkflowError } from '../taxguard/durableLiveWorkflow.repository';
 
 export interface ClientPortalRouterDeps { client?: () => PracticeRpcClient; authenticate?: RequestHandler }
 
@@ -59,6 +60,23 @@ export function createClientPortalRouter(deps: ClientPortalRouterDeps = {}) {
     res.json = (body: any) => send(body && Array.isArray(body.items)
       ? { items: body.items, nextCursor: body.next ? Buffer.from(JSON.stringify(body.next)).toString('base64url') : null } : body);
     return portalRpc(res, 'taxguard_portal_consultations', { p_tenant: user.tenantId, p_client: req.params.clientId, p_actor: user.id, p_limit: 20, p_after: after });
+  });
+  // Master Recovery 23.3.1: the signed-in client's own durable workflow for one tax year, read from the canonical
+  // case and stage records (DurableLiveWorkflowRepository). Scope comes from the server session only; nothing is
+  // created or unlocked. Mounted inside this router so it shares the client-portal cutover gate.
+  router.get('/me/workflow', async (req: AuthenticatedRequest, res) => {
+    const user = req.user;
+    if (!user?.tenantId || !user.clientId || !user.id || user.status !== 'active' || user.role !== 'client') {
+      return res.status(403).json({ code: 'WORKFLOW_ACCESS_DENIED' });
+    }
+    const taxYear = typeof req.query.taxYear === 'string' && /^\d{4}$/.test(req.query.taxYear) ? Number(req.query.taxYear) : NaN;
+    if (!Number.isInteger(taxYear)) return res.status(400).json({ code: 'WORKFLOW_INPUT_INVALID' });
+    try {
+      return res.json(await new DurableLiveWorkflowRepository(rpc()).getWorkflow({ tenantId: user.tenantId, clientId: user.clientId, actorUid: user.id, taxYear }));
+    } catch (error) {
+      if (error instanceof DurableWorkflowError) return res.status(error.status).json({ code: error.code });
+      return res.status(503).json({ code: 'WORKFLOW_STORE_UNAVAILABLE' });
+    }
   });
   return router;
 
