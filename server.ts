@@ -41,6 +41,7 @@ import { createAccountantDashboardRouter } from './src/server/routes/accountantD
 import { requireOperationalAdministrator } from './src/server/operationalDiagnostics';
 import { createOperationalMetrics } from './src/server/operationalMetrics';
 import { proxyTrustHops } from './src/server/config/proxyTrust';
+import { createRegistrationDiagnosticsRouter } from './src/server/registrationLifecycle';
 /**
  * DESTRIA TAX SERVICES LLC - Production Server Entry Point
  * Full-stack Express + Vite application with enterprise security headers,
@@ -341,7 +342,7 @@ app.use(
 
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, x-session-token'
+      'Content-Type, Authorization, x-session-token, X-Correlation-Id, Idempotency-Key'
     );
 
     res.setHeader(
@@ -493,6 +494,7 @@ app.use(
   '/api/auth',
   authRouter
 );
+app.use('/api/registration', createRegistrationDiagnosticsRouter({ authenticate: authenticateToken as any }));
 
 // New durable staff identity APIs are guarded for approved non-production projects only.
 app.use('/api/staff-access', createStaffAccessRouter());

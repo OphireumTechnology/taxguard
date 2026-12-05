@@ -871,6 +871,7 @@
         "GET /api/provider-readiness",
         "GET /api/readiness",
         "GET /api/ready",
+        "GET /api/registration/diagnostics",
         "GET /api/route-cutover",
         "GET /api/version"
       ]

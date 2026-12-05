@@ -1,22 +1,44 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthorityError, safeId } from './taxguard/authority.repository';
 import type { AssuranceLevel } from './staffMfa';
+import { attachInternalFailureContext } from './registrationLifecycle';
 export interface DurableSessionCreation {
   uid: string; tokenHash: string; authTime: number; expiresAt: number;
   aal: AssuranceLevel; verifiedFactorCount: number;
 }
-const unavailable = () => new AuthorityError('SESSION_STORE_UNAVAILABLE', 503);
+const unavailable = (op?: string, sqlState?: string | null, providerErrorCode?: string | null) =>
+  attachInternalFailureContext(new AuthorityError('SESSION_STORE_UNAVAILABLE', 503), {
+    failedDbOperation: op ?? 'rpc:taxguard_session',
+    sqlState: sqlState ?? null,
+    providerErrorCode: providerErrorCode ?? 'SESSION_STORE_UNAVAILABLE',
+    transactionOutcome: 'ROLLED_BACK',
+  });
 function tokenHash(value: unknown): value is string { return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value); }
 async function rpc(client: SupabaseClient, name: string, parameters: Record<string, unknown>) {
   let response;
-  try { response = await client.rpc(name, parameters); } catch { throw unavailable(); }
+  try { response = await client.rpc(name, parameters); } catch { throw unavailable(`rpc:${name}`, null, 'RPC_TRANSPORT_ERROR'); }
   if (response?.error) {
-    if (response.error.code === 'P0001') {
+    const pgCode = typeof response.error.code === 'string' ? response.error.code : null;
+    if (pgCode === 'P0001') {
       const code = response.error.message;
-      if (code === 'SESSION_INPUT_INVALID') throw new AuthorityError(code, 400);
-      if (['SESSION_AUTHORITY_DENIED','STAFF_MFA_REQUIRED','STAFF_MFA_ENROLLMENT_REQUIRED','STAFF_MFA_REENROLLMENT_REQUIRED','STAFF_FRESH_SIGN_IN_REQUIRED'].includes(code)) throw new AuthorityError(code, 403);
+      if (code === 'SESSION_INPUT_INVALID') {
+        throw attachInternalFailureContext(new AuthorityError(code, 400), {
+          failedDbOperation: `rpc:${name}`,
+          sqlState: pgCode,
+          providerErrorCode: code,
+          transactionOutcome: 'ROLLED_BACK',
+        });
+      }
+      if (['SESSION_AUTHORITY_DENIED','STAFF_MFA_REQUIRED','STAFF_MFA_ENROLLMENT_REQUIRED','STAFF_MFA_REENROLLMENT_REQUIRED','STAFF_FRESH_SIGN_IN_REQUIRED'].includes(code)) {
+        throw attachInternalFailureContext(new AuthorityError(code, 403), {
+          failedDbOperation: `rpc:${name}`,
+          sqlState: pgCode,
+          providerErrorCode: code,
+          transactionOutcome: 'ROLLED_BACK',
+        });
+      }
     }
-    throw unavailable();
+    throw unavailable(`rpc:${name}`, pgCode, pgCode || 'SESSION_STORE_UNAVAILABLE');
   }
   return response?.data;
 }

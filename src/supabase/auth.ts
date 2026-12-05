@@ -12,6 +12,23 @@ import { UserRole } from '../types';
 import { signOutProviderSession } from './providerSignOut';
 import { getAuthorizedAdminRecoveryRedirectUrl } from '../config/authRecoveryPolicy';
 import { apiEndpoint } from '../config/apiEndpoint';
+import {
+  normalizePhoneToE164,
+  validateInternationalPhone
+} from '../utils/phoneFormat';
+
+export function createRegistrationCorrelationId(): string {
+  const bytes = new Uint8Array(12);
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `reg_${hex}`;
+}
 
 export type ControlledAuthErrorCode =
   | 'REGISTRATION_FAILED'
@@ -189,12 +206,18 @@ export interface RegistrationValidationInput {
   requireTerms?: boolean;
   category?: string;
   company?: string;
+  middleName?: string;
+  preferredChannel?: string;
+  timeZone?: string;
+  referralSource?: string;
 }
 
 export function validateRegistrationInput(input: RegistrationValidationInput): {
   valid: boolean;
   code?: ControlledAuthErrorCode;
   message?: string;
+  normalizedEmail?: string;
+  normalizedPhoneE164?: string | null;
 } {
   const nameToCheck =
     input.fullName?.trim() ||
@@ -224,6 +247,14 @@ export function validateRegistrationInput(input: RegistrationValidationInput): {
     };
   }
 
+  if (/[\x00-\x1f\x7f]/.test(nameToCheck) || (input.middleName && /[\x00-\x1f\x7f]/.test(input.middleName))) {
+    return {
+      valid: false,
+      code: 'VALIDATION_FAILED',
+      message: 'Names may not contain control characters.'
+    };
+  }
+
   const emailCheck = validateEmailFormat(input.email);
   if (!emailCheck.valid) {
     return {
@@ -233,15 +264,20 @@ export function validateRegistrationInput(input: RegistrationValidationInput): {
     };
   }
 
+  let normalizedPhoneE164: string | null = null;
   if (input.phone !== undefined) {
-    const digits = input.phone.replace(/\D/g, '');
-    if (digits.length < 7) {
+    const phoneCheck = validateInternationalPhone(input.phone, {
+      defaultCountry: 'US',
+      required: true
+    });
+    if (!phoneCheck.valid || !phoneCheck.e164) {
       return {
         valid: false,
         code: 'VALIDATION_FAILED',
-        message: 'A valid mobile telephone number is required.'
+        message: phoneCheck.error || 'A valid mobile telephone number is required.'
       };
     }
+    normalizedPhoneE164 = phoneCheck.e164;
   }
 
   if (input.category && input.category !== 'individual') {
@@ -281,7 +317,11 @@ export function validateRegistrationInput(input: RegistrationValidationInput): {
     };
   }
 
-  return { valid: true };
+  return {
+    valid: true,
+    normalizedEmail: input.email.trim().toLowerCase(),
+    normalizedPhoneE164
+  };
 }
 
 /**
@@ -507,22 +547,39 @@ export function clientEmailConfirmationRedirect(origin?: string): string {
   return `${base}/portal/login`;
 }
 
+export interface RegistrationProfileMetadata {
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  preferredChannel?: string;
+  timeZone?: string;
+  referralSource?: string;
+  clientClassification?: string;
+  termsAccepted?: boolean;
+  privacyAcknowledged?: boolean;
+  section7216Acknowledged?: boolean;
+  correlationId?: string;
+}
+
 export async function registerWithEmail(
   name: string,
   email: string,
   pass: string,
   phone?: string,
-  companyName?: string
+  companyName?: string,
+  metadata?: RegistrationProfileMetadata
 ): Promise<{
   success: boolean;
   status?: 'SESSION_READY' | 'EMAIL_VERIFICATION_REQUIRED' | 'FAILED';
   emailVerificationRequired?: boolean;
   duplicateRegistration?: boolean;
   code?: ControlledAuthErrorCode;
+  correlationId?: string;
   user?: AuthUserProfile;
   accessToken?: string;
   error?: string;
 }> {
+  const correlationId = metadata?.correlationId || createRegistrationCorrelationId();
   try {
     const emailCheck = validateEmailFormat(email);
     if (!emailCheck.valid) {
@@ -530,6 +587,7 @@ export async function registerWithEmail(
         success: false,
         status: 'FAILED',
         code: 'VALIDATION_FAILED',
+        correlationId,
         error: emailCheck.message
       };
     }
@@ -540,11 +598,19 @@ export async function registerWithEmail(
         success: false,
         status: 'FAILED',
         code: 'VALIDATION_FAILED',
+        correlationId,
         error: pwCheck.message
       };
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    const canonicalPhone = phone
+      ? normalizePhoneToE164(phone, 'US') || phone.trim()
+      : '';
+    const consentTimestamp =
+      metadata?.termsAccepted || metadata?.privacyAcknowledged || metadata?.section7216Acknowledged
+        ? new Date().toISOString()
+        : undefined;
 
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
@@ -553,8 +619,20 @@ export async function registerWithEmail(
         emailRedirectTo: clientEmailConfirmationRedirect(),
         data: {
           full_name: name.trim(),
-          phone: phone || '',
-          company_name: companyName || '',
+          first_name: metadata?.firstName?.trim() || undefined,
+          middle_name: metadata?.middleName?.trim() || undefined,
+          last_name: metadata?.lastName?.trim() || undefined,
+          phone: canonicalPhone,
+          company_name: companyName?.trim() || '',
+          client_classification: metadata?.clientClassification || undefined,
+          preferred_channel: metadata?.preferredChannel || undefined,
+          time_zone: metadata?.timeZone || undefined,
+          referral_source: metadata?.referralSource || undefined,
+          terms_accepted: metadata?.termsAccepted ?? undefined,
+          privacy_acknowledged: metadata?.privacyAcknowledged ?? undefined,
+          section_7216_acknowledged: metadata?.section7216Acknowledged ?? undefined,
+          consent_acknowledged_at: consentTimestamp,
+          registration_correlation_id: correlationId,
           role: 'client' // New public registrations are strictly client
         }
       }
@@ -570,6 +648,7 @@ export async function registerWithEmail(
         success: false,
         status: 'FAILED',
         code: sanitized.code,
+        correlationId,
         duplicateRegistration: Boolean(isDuplicate),
         error: sanitized.message
       };
@@ -580,6 +659,7 @@ export async function registerWithEmail(
         success: false,
         status: 'FAILED',
         code: 'REGISTRATION_FAILED',
+        correlationId,
         error: 'Registration could not be completed. No account record was returned.'
       };
     }
@@ -587,12 +667,13 @@ export async function registerWithEmail(
     const sbUser = data.user;
 
     // Supabase obfuscates duplicate signups when email confirmation is enabled by returning
-    // a user object with an empty identities array. Detect this safely without leaking taxpayer PII.
+    // a user object with an empty identities array. Respond neutrally without disclosing account existence.
     if (Array.isArray(sbUser.identities) && sbUser.identities.length === 0) {
       return {
         success: false,
         status: 'FAILED',
         code: 'REGISTRATION_FAILED',
+        correlationId,
         duplicateRegistration: true,
         error:
           'Unable to complete registration with the provided email address. If you already have an account, please sign in or reset your password.'
@@ -604,7 +685,7 @@ export async function registerWithEmail(
       email: sbUser.email || normalizedEmail,
       fullName: name.trim(),
       role: 'client',
-      phone: phone || '',
+      phone: canonicalPhone,
       organizationId: companyName ? `org_${sbUser.id}` : '',
       status: 'active',
       emailVerified: Boolean(sbUser.confirmed_at || sbUser.email_confirmed_at)
@@ -619,6 +700,7 @@ export async function registerWithEmail(
         status: 'EMAIL_VERIFICATION_REQUIRED',
         emailVerificationRequired: true,
         code: 'EMAIL_VERIFICATION_REQUIRED',
+        correlationId,
         user: profile,
         accessToken: undefined
       };
@@ -629,6 +711,7 @@ export async function registerWithEmail(
       success: true,
       status: 'SESSION_READY',
       emailVerificationRequired: false,
+      correlationId,
       user: profile,
       accessToken
     };
@@ -638,6 +721,7 @@ export async function registerWithEmail(
       success: false,
       status: 'FAILED',
       code: sanitized.code,
+      correlationId,
       error: sanitized.message
     };
   }

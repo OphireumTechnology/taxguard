@@ -22,6 +22,7 @@ import {
   createVersionHandler,
 } from './observability/health';
 import { applyFramingPolicy } from './securityHeaders';
+import { createRegistrationDiagnosticsRouter } from './registrationLifecycle';
 import { mountCutoverRoutes, planCutover } from './routeCutover';
 import { createPracticeRouter } from './routes/practice.routes';
 import { createOnboardingRouter } from './routes/onboarding-durable.routes';
@@ -84,7 +85,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
       return res.status(403).json({ code: 'ORIGIN_DENIED' });
     }
     if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-session-token');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-session-token, X-Correlation-Id, Idempotency-Key');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
@@ -157,6 +158,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/registration', createRegistrationDiagnosticsRouter({ authenticate: authenticateToken as any }));
   app.use('/api/ai-governance', createAiGovernanceRouter());
   app.use('/api/ai-workforce', createAiWorkforceRouter());
   app.use('/api/case-authority', caseAuthorityRouter);

@@ -43,6 +43,14 @@ import {
   previewAccountReconciliation,
   executeAccountReconciliation
 } from '../accountReconciliation';
+import {
+  classifyRegistrationFailure,
+  createRegistrationAttempt,
+  hashSensitiveIdentifier,
+  normalizeCorrelationId,
+  recordRegistrationDiagnostic,
+  transitionRegistrationState
+} from '../registrationLifecycle';
 
 export const authRouter = Router();
 
@@ -104,24 +112,72 @@ authRouter.use((req, res, next) => {
  */
 authRouter.post('/supabase-session', async (req: Request, res: Response) => {
   const requestId = randomBytes(16).toString('hex');
+  const correlationId = normalizeCorrelationId(
+    req.header('x-correlation-id') || req.body?.correlationId || requestId
+  );
+  const idempotencyKey =
+    typeof req.header('idempotency-key') === 'string' ? req.header('idempotency-key') : null;
+  const tenantScope = (process.env.TAXGUARD_TENANT_ID || '').trim() || 'tenantA';
   res.setHeader('X-TaxGuard-Request-Id', requestId);
+  res.setHeader('X-Correlation-Id', correlationId);
   res.setHeader('Cache-Control', 'no-store');
   const { accessToken, portal } = req.body || {};
+
+  let attempt = createRegistrationAttempt({
+    correlationId,
+    tenantScope,
+    idempotencyKey,
+    stage: 'SESSION_BRIDGE'
+  });
+
   // The sign-in page that sent the request. It can only restrict: a staff sign-in never creates a client.
   if (portal !== undefined && portal !== 'staff' && portal !== 'client') {
-    return res.status(400).json({ error: 'Unknown sign-in portal.', code: 'PORTAL_INVALID' });
+    attempt = transitionRegistrationState(attempt, 'FAILED_TERMINAL', {
+      stage: 'VALIDATION',
+      providerErrorCode: 'PORTAL_INVALID',
+      httpStatus: 400,
+      publicErrorCode: 'PORTAL_INVALID',
+      retryEligible: false,
+      provisioningOutcome: 'NOT_APPLICABLE'
+    });
+    recordRegistrationDiagnostic(attempt);
+    return res.status(400).json({ error: 'Unknown sign-in portal.', code: 'PORTAL_INVALID', correlationId });
   }
 
   const source = req.ip || 'unknown';
   const retryAfter = sessionVerificationFailures.blockedFor(source);
   if (retryAfter > 0) {
     res.setHeader('Retry-After', String(retryAfter));
-    return res.status(429).json({ error: 'Too many failed sign-in attempts. Try again later.', code: 'SESSION_VERIFICATION_RATE_LIMITED' });
+    attempt = transitionRegistrationState(attempt, 'FAILED_RETRYABLE', {
+      stage: 'SESSION_BRIDGE',
+      providerErrorCode: 'SESSION_VERIFICATION_RATE_LIMITED',
+      httpStatus: 429,
+      publicErrorCode: 'SESSION_VERIFICATION_RATE_LIMITED',
+      retryEligible: true,
+      provisioningOutcome: 'NOT_APPLICABLE'
+    });
+    recordRegistrationDiagnostic(attempt);
+    return res.status(429).json({
+      error: 'Too many failed sign-in attempts. Try again later.',
+      code: 'SESSION_VERIFICATION_RATE_LIMITED',
+      correlationId
+    });
   }
   if (!accessToken || typeof accessToken !== 'string' || accessToken.length > MAX_PROVIDER_ACCESS_TOKEN_LENGTH) {
     sessionVerificationFailures.recordFailure(source);
-    return res.status(400).json({ error: 'Supabase access token is required.', code: 'TOKEN_REQUIRED' });
+    attempt = transitionRegistrationState(attempt, 'FAILED_TERMINAL', {
+      stage: 'VALIDATION',
+      providerErrorCode: 'TOKEN_REQUIRED',
+      httpStatus: 400,
+      publicErrorCode: 'TOKEN_REQUIRED',
+      retryEligible: false,
+      provisioningOutcome: 'NOT_APPLICABLE'
+    });
+    recordRegistrationDiagnostic(attempt);
+    return res.status(400).json({ error: 'Supabase access token is required.', code: 'TOKEN_REQUIRED', correlationId });
   }
+
+  attempt = transitionRegistrationState(attempt, 'VALIDATED', { stage: 'SESSION_BRIDGE' });
 
   let verifiedUser: VerifiedSupabaseUser;
 
@@ -129,23 +185,62 @@ authRouter.post('/supabase-session', async (req: Request, res: Response) => {
     verifiedUser = await verifySupabaseAccessToken(accessToken);
   } catch {
     sessionVerificationFailures.recordFailure(source);
-    console.warn('[Supabase Session]', { requestId, phase: 'provider_verification', code: 'INVALID_TOKEN' });
-    return res.status(401).json({ error: 'Supabase authentication could not be verified.', code: 'INVALID_TOKEN', requestId });
+    attempt = transitionRegistrationState(attempt, 'FAILED_TERMINAL', {
+      stage: 'SUPABASE_AUTH',
+      providerErrorCode: 'INVALID_TOKEN',
+      httpStatus: 401,
+      publicErrorCode: 'INVALID_TOKEN',
+      retryEligible: false,
+      provisioningOutcome: 'NOT_APPLICABLE'
+    });
+    recordRegistrationDiagnostic(attempt);
+    console.warn('[Supabase Session]', { requestId, correlationId, phase: 'provider_verification', code: 'INVALID_TOKEN' });
+    return res.status(401).json({
+      error: 'Supabase authentication could not be verified.',
+      code: 'INVALID_TOKEN',
+      requestId,
+      correlationId
+    });
   }
 
   const uid = verifiedUser.uid;
   const tokenEmail = verifiedUser.email;
 
   if (!uid || !tokenEmail) {
+    attempt = transitionRegistrationState(attempt, 'FAILED_TERMINAL', {
+      stage: 'SUPABASE_AUTH',
+      providerErrorCode: 'INVALID_IDENTITY',
+      httpStatus: 401,
+      publicErrorCode: 'INVALID_IDENTITY',
+      retryEligible: false,
+      provisioningOutcome: 'NOT_APPLICABLE'
+    });
+    recordRegistrationDiagnostic(attempt);
     return res.status(401).json({
       error: 'Verified Supabase identity does not contain a valid email.',
-      code: 'INVALID_IDENTITY'
+      code: 'INVALID_IDENTITY',
+      correlationId
     });
   }
+
+  attempt = transitionRegistrationState(attempt, 'IDENTITY_PROVISIONING_PENDING', {
+    stage: 'IDENTITY_PROVISIONING',
+    emailHash: hashSensitiveIdentifier(tokenEmail),
+    uidHash: hashSensitiveIdentifier(uid),
+    emailDispatchOutcome: 'SENT'
+  });
+
+  const durableClient = isSupabaseServerConfigured() ? getSupabaseAdmin() : null;
 
   try {
     const sessions = new SupabaseDurableSessions();
     const session = await sessions.create(verifiedUser, { allowClientProvisioning: portal !== 'staff' });
+
+    attempt = transitionRegistrationState(attempt, 'IDENTITY_PROVISIONED', {
+      stage: 'ONBOARDING_CREATION',
+      transactionOutcome: 'COMMITTED',
+      provisioningOutcome: 'PROVISIONED'
+    });
 
     let onboardingBundle = null;
     if (!sessions.usesDurableAuthority && session.user.role === 'client' && session.clientId) {
@@ -169,10 +264,24 @@ authRouter.post('/supabase-session', async (req: Request, res: Response) => {
           onboardingCompletedAt: session.user.onboardingCompletedAt
         }).catch(() => {});
       }
+      attempt = transitionRegistrationState(attempt, 'ONBOARDING_CREATED', {
+        stage: 'ONBOARDING_CREATION',
+        provisioningOutcome: onboardingBundle.resumed ? 'RESUMED' : 'PROVISIONED'
+      });
     }
+
+    attempt = transitionRegistrationState(attempt, 'COMPLETED', {
+      stage: 'SESSION_CREATION',
+      transactionOutcome: 'COMMITTED',
+      httpStatus: 200,
+      publicErrorCode: null,
+      retryEligible: false
+    });
+    recordRegistrationDiagnostic(attempt, { client: durableClient });
 
     return res.status(200).json({
       ...session,
+      correlationId,
       user: session.user,
       ...(onboardingBundle
         ? {
@@ -194,13 +303,35 @@ authRouter.post('/supabase-session', async (req: Request, res: Response) => {
       message: 'Live TaxGuard session established.'
     });
   } catch (error: any) {
-    const status = error instanceof AuthorityError ? error.status : 503;
-    const code = error instanceof AuthorityError ? error.code : 'AUTH_UNAVAILABLE';
-    console.warn('[Supabase Session]', { requestId, phase: 'session_establishment', code, status });
-    return res.status(status).json({
-      error: 'Live identity could not be established. Contact support.',
-      code,
-      requestId
+    const classified = classifyRegistrationFailure(error, 'IDENTITY_PROVISIONING');
+    attempt = transitionRegistrationState(attempt, classified.nextState, {
+      stage: 'IDENTITY_PROVISIONING',
+      providerErrorCode: classified.providerErrorCode,
+      sqlState: classified.sqlState,
+      failedDbOperation: classified.failedDbOperation,
+      transactionOutcome: classified.transactionOutcome,
+      retryEligible: classified.retryEligible,
+      provisioningOutcome: classified.provisioningOutcome,
+      httpStatus: classified.httpStatus,
+      publicErrorCode: classified.publicCode
+    });
+    recordRegistrationDiagnostic(attempt, { client: durableClient });
+    console.warn('[Supabase Session]', {
+      requestId,
+      correlationId,
+      phase: 'session_establishment',
+      code: classified.publicCode,
+      sqlState: classified.sqlState,
+      operation: classified.failedDbOperation,
+      status: classified.httpStatus,
+      retryable: classified.retryEligible
+    });
+    return res.status(classified.httpStatus).json({
+      error: classified.publicMessage,
+      code: classified.publicCode,
+      requestId,
+      correlationId,
+      retryable: classified.retryEligible
     });
   }
 });
