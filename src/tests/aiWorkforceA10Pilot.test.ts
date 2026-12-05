@@ -613,6 +613,34 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     ).rejects.toMatchObject({ code: 'WORKFORCE_SESSION_REVOKED', status: 401 });
   });
 
+  it('retries an A10 submission in a fresh SQL transaction after a serialization conflict', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'sql-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    let transactions = 0;
+    const store = new SqlWorkforceStore({
+      async transaction(work) {
+        transactions++;
+        if (transactions === 1) {
+          throw Object.assign(new Error('serialization conflict'), { code: '40001' });
+        }
+        return work({
+          async query<R>(sql: string, params?: unknown[]) {
+            if (sql.includes('INSERT INTO ai_workforce_jobs')) {
+              expect(sql).toContain('ON CONFLICT (tenant_id, agent_id, idempotency_key) DO NOTHING');
+              return { rows: [] };
+            }
+            expect(params).toEqual([job.tenant_id, 'A10', job.idempotency_key]);
+            return { rows: [job] as unknown as R[] };
+          },
+        });
+      },
+    });
+    await expect(store.createOrGetJob(job)).resolves.toEqual({ job, created: false });
+    expect(transactions).toBe(2);
+  });
+
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
     const executedSql: { text: string; params: readonly unknown[] }[] = [];
     const store = new SqlWorkforceStore({
