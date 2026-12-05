@@ -11,6 +11,16 @@
   },
   "groups": [
     {
+      "id": "durable-live-workflow",
+      "kind": "DURABLE",
+      "reason": "Read-only canonical case and stage snapshot for the verified client owner and active engagement year. Missing or ambiguous scope never provisions a case.",
+      "routes": [
+        "GET /api/case-authority/client-onboarding/workflow",
+        "GET /api/live-workflow/state",
+        "GET /api/live-workflow/eligibility"
+      ]
+    },
+    {
       "id": "case-authority-review-decisions",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_REVIEW_DECISION_PROVIDER_REQUIRED",
@@ -381,8 +391,7 @@
       "gap": "The durable Stage 01 router covers the client questionnaire, submission and review. Equivalence with the legacy provisioning flow was not reviewed route by route.",
       "reason": "Legacy Stage 01 onboarding on the process-local provisioner. The durable Stage 01 router is the stage-one cutover route.",
       "routes": [
-        "GET /api/case-authority/client-onboarding/workflow",
-        "POST /api/case-authority/client-onboarding/provision",
+          "POST /api/case-authority/client-onboarding/provision",
         "POST /api/case-authority/client-onboarding/stage-1"
       ]
     },
