@@ -754,6 +754,25 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toMatchObject({
         evidence_fingerprint: advisory.evidence_fingerprint,
       });
+
+      h.setSynthetic({ allow_a10_synthetic_staging_decisions: true });
+      const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
+        request_id: 'postgres-decision',
+        advisory_id: advisory.advisory_id,
+        scope: BASE_SCOPE,
+        expected_evidence_fingerprint: advisory.evidence_fingerprint,
+        decision: 'ACKNOWLEDGE',
+        rationale: 'The independent reviewer checked the synthetic evidence.',
+      });
+      await expect(store.recordDecisionAtomic({ ...decision, tax_year: decision.tax_year + 1 }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND' });
+      await expect(store.recordDecisionAtomic({ ...decision, bound_evidence_versions: [] }))
+        .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
+      await expect(store.recordDecisionAtomic({ ...decision, reviewer_uid: job.requested_by }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED' });
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
+      await store.recordDecisionAtomic(decision);
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toHaveLength(1);
     } finally {
       await pg.close();
     }
@@ -772,13 +791,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
     const executedSql: { text: string; params: readonly unknown[] }[] = [];
+    let pinsMatch = true;
     const store = new SqlWorkforceStore({
       async transaction<T>(fn: (sql: { query: <R>(text: string, params?: readonly unknown[]) => Promise<{ rows: R[] }> }) => Promise<T>) {
         return fn({
           async query<R>(text: string, params: readonly unknown[] = []) {
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
-              return { rows: [{ advisory_id: 'adv-1', evidence_fingerprint: 'fp-1' }] as unknown as R[] };
+              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: 'fp-1', pins_match: pinsMatch }] as unknown as R[] };
             }
             if (text.includes('FROM ai_workforce_decisions')) {
               return { rows: [] as R[] };
@@ -811,5 +831,11 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await store.recordDecisionAtomic(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     expect(executedSql.some(q => q.text.includes('INSERT INTO ai_workforce_decisions'))).toBe(true);
+    expect(executedSql[0].params).toEqual(['tenant_destria', 'adv-1', 'client_100', 'case_2025_100', 2025, 'A10', '[]']);
+
+    pinsMatch = false;
+    executedSql.length = 0;
+    await expect(store.recordDecisionAtomic(record)).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
+    expect(executedSql).toHaveLength(1);
   });
 });

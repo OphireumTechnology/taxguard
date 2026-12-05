@@ -253,20 +253,26 @@ export class SqlWorkforceStore implements WorkforceStore {
   ): Promise<WorkforceHumanDecisionRecord> {
     return this.db.transaction(async sql => {
       const advisoryRows = (
-        await sql.query<{ advisory_id: string; evidence_fingerprint: string }>(
-          `SELECT advisory_id, evidence_fingerprint
+        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string }>(
+          `SELECT evidence_fingerprint, requested_by, evidence_pins = $7::jsonb AS pins_match
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
+             AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
            FOR UPDATE`,
-          [decision.tenant_id, decision.advisory_id],
+          [decision.tenant_id, decision.advisory_id, decision.client_id, decision.tax_case_id,
+            decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions)],
         )
       ).rows;
 
       if (!advisoryRows[0]) {
         throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
       }
-      if (advisoryRows[0].evidence_fingerprint !== decision.bound_evidence_fingerprint) {
+      if (advisoryRows[0].evidence_fingerprint !== decision.bound_evidence_fingerprint || !advisoryRows[0].pins_match) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      }
+
+      if (advisoryRows[0].requested_by === decision.reviewer_uid) {
+        throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
       }
 
       const existing = (
