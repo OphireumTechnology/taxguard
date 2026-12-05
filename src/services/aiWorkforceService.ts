@@ -212,6 +212,8 @@ export function workforceErrorMessage(error: unknown): string {
         'The case record changed after this duplicate check was requested. Refresh the case before running a new check.',
       WORKFORCE_INVALID_EVIDENCE_ID: 'Enter valid evidence source UUIDs before running the check.',
       WORKFORCE_DUPLICATE_EVIDENCE_IDS: 'Select each evidence source only once.',
+      WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH:
+        'The advisory could not be verified against its recorded evidence. Run a new duplicate check before reviewing.',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
       CONCURRENT_DECISION_CONFLICT:

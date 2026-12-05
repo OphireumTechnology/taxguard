@@ -466,6 +466,11 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
+    if (advisory.workflow_stage !== 3 || advisory.evidence_pins.length === 0 ||
+        sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
+    }
+
     if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
