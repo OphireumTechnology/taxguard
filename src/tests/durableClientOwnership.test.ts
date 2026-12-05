@@ -15,7 +15,7 @@ describe('durable client ownership', () => {
     expect(f.query).toHaveBeenCalledWith(expect.stringContaining('FOR SHARE OF m, c, i, t'), ['tenant', 'actor', 'client']);
     expect(f.query.mock.calls[0][0]).toContain("c.status = 'active'");
   });
-  it.each([[], [{}, {}]])('denies missing or ambiguous ownership', async (...rows) => {
+  it.each([{ rows: [] }, { rows: [{}, {}] }])('denies missing or ambiguous ownership', async ({ rows }) => {
     const f = fixture(rows);
     await expect(requireActiveClientOwnership(f.tx, 'client')).rejects.toThrow('CLIENT_ACCESS_DENIED');
   });
