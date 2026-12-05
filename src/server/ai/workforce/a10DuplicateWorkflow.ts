@@ -162,14 +162,6 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
     }
 
-    // Idempotent replay when job already completed cleanly.
-    if (job.status === 'COMPLETED' && job.advisory_id) {
-      const existingAdvisory = await this.store.getAdvisory(actor.tenant_id, job.advisory_id);
-      if (existingAdvisory) {
-        return { job, advisory: existingAdvisory };
-      }
-    }
-
     const scope = {
       tenant_id: job.tenant_id,
       client_id: job.client_id,
@@ -177,19 +169,33 @@ export class A10DuplicateWorkflowService {
       tax_year: job.tax_year,
     };
 
-    try {
-      assertRoleAllowed(actor, A10_ALLOWED_ROLES);
-      const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
-      assertKillSwitchClear(killSwitches, 'A10', 3, ['document.read']);
+    assertRoleAllowed(actor, A10_ALLOWED_ROLES);
+    const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
+    assertKillSwitchClear(killSwitches, 'A10', 3, ['document.read']);
 
-      const caseRecord = await this.env.loadCase(actor.tenant_id, scope);
-      assertCaseScopeMatch(caseRecord, scope, [3]);
+    const caseRecord = await this.env.loadCase(actor.tenant_id, scope);
+    assertCaseScopeMatch(caseRecord, scope, [3]);
 
-      const assigned = await this.env.isStaffAssigned(actor, caseRecord);
-      if (!assigned) {
-        throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+    const assigned = await this.env.isStaffAssigned(actor, caseRecord);
+    if (!assigned) {
+      throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+    }
+
+    // Replays use current case authorization and preserve the completed record.
+    if (job.status === 'COMPLETED') {
+      const advisory = job.advisory_id
+        ? await this.store.getAdvisory(actor.tenant_id, job.advisory_id)
+        : null;
+      if (!advisory || advisory.job_id !== job.job_id || advisory.agent_id !== 'A10' ||
+          advisory.workflow_stage !== 3 || advisory.scope.tenant_id !== scope.tenant_id ||
+          advisory.scope.client_id !== scope.client_id || advisory.scope.tax_case_id !== scope.tax_case_id ||
+          advisory.scope.tax_year !== scope.tax_year) {
+        throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
+      return { job, advisory };
+    }
 
+    try {
       await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
 
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
