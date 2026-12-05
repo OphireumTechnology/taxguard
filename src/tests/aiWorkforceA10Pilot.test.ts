@@ -392,6 +392,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       approval_ticket_ref: 'STAGING-A10-TEST',
     });
 
+    expect((await h.service.getCaseDuplicateAdvisories('tok_preparer', BASE_SCOPE))[0]).toMatchObject({
+      live_decision_available: false,
+      live_decision_block_reason: 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED',
+    });
+    expect((await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))[0]).toMatchObject({
+      live_decision_available: true,
+      live_decision_block_reason: null,
+    });
+
     // Maker-checker blocks self-review by preparer who submitted job
     await expect(
       h.service.recordDuplicateDecision('tok_preparer', {

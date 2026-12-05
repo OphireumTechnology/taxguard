@@ -398,7 +398,7 @@ export class A10DuplicateWorkflowService {
       );
 
       const historyConflict = decisions.length > 1;
-      const decisionBlockReason = historyConflict
+      let decisionBlockReason: string | null = historyConflict
         ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
         : storedDecisions.length !== decisions.length
           ? 'WORKFORCE_DECISION_BINDING_MISMATCH'
@@ -407,6 +407,23 @@ export class A10DuplicateWorkflowService {
             : !staging.allow_a10_synthetic_staging_decisions
               ? 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
               : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
+
+      if (decisionBlockReason === null) {
+        try {
+          assertCaseScopeMatch(caseRecord, scope, [3]);
+          assertDecisionAuthority({
+            agentId: 'A10',
+            actor,
+            requestedBy: advisory.requested_by,
+            caseRecord,
+            requiredReviewerRole: advisory.required_reviewer_role,
+            syntheticStaging: staging,
+          });
+        } catch (error) {
+          if (!(error instanceof WorkforceError)) throw error;
+          decisionBlockReason = error.code;
+        }
+      }
 
       results.push({
         advisory,
