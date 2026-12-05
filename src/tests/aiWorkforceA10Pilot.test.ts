@@ -332,6 +332,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const loser = process();
     await expect(loser).rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
     const processed = await winner;
+    expect(processed.replayed).toBe(false);
     expect(h.store.advisories.size).toBe(1);
     expect(processed.job.status).toBe('COMPLETED');
     expect(processed.advisory.agent_id).toBe('A10');
@@ -352,7 +353,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     ).rejects.toMatchObject({ code: 'WORKFORCE_STAFF_ASSIGNMENT_REQUIRED' });
     await expect(
       h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id),
-    ).resolves.toEqual(processed);
+    ).resolves.toEqual({ ...processed, replayed: true });
 
     const originalCase = await h.env.loadCase(BASE_SCOPE.tenant_id, BASE_SCOPE);
     h.setCase({ ...originalCase!, case_record_id: 'replacement_case_record' });

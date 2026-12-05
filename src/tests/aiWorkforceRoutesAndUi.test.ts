@@ -280,6 +280,17 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
     expect(procRes.status).toBe(200);
     const procBody = (await procRes.json()) as any;
+    expect(procBody.replayed).toBe(false);
+    const replay = await fetch(`${baseUrl}/a10/jobs/${subBody.job.job_id}/process`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: SCOPE.tenant_id }),
+    });
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({
+      replayed: true,
+      advisory: { advisory_id: procBody.advisory.advisory_id },
+    });
     expect(procBody.advisory.structured_data.duplicate_group_count).toBe(1);
 
     const listRes = await fetch(

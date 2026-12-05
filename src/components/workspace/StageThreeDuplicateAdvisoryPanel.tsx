@@ -85,12 +85,12 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
         scope,
         evidence_source_ids: ids,
       });
-      await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
+      const processed = await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
       setNotice({
         error: false,
-        text: submitted.created
-          ? 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).'
-          : 'Reused existing idempotent A10 duplicate check job for this exact evidence version set.',
+        text: processed.replayed
+          ? 'Showing the completed A10 advisory for the current evidence versions.'
+          : 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).',
       });
       await loadAdvisories();
     } catch (error) {

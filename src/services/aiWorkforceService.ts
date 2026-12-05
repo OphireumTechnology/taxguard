@@ -148,7 +148,7 @@ export const aiWorkforceService = {
   }) => request<{ job: ClientA10JobRecord; created: boolean }>('POST', '/a10/jobs', input),
 
   processA10Job: (jobId: string, tenantId: string) =>
-    request<{ job: ClientA10JobRecord; advisory: ClientWorkforceAdvisory }>(
+    request<{ job: ClientA10JobRecord; advisory: ClientWorkforceAdvisory; replayed: boolean }>(
       'POST',
       '/a10/jobs/' + encodeURIComponent(jobId) + '/process',
       { tenant_id: tenantId },

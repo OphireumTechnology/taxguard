@@ -166,7 +166,7 @@ export class A10DuplicateWorkflowService {
     token: string,
     tenantId: string,
     jobId: string,
-  ): Promise<{ job: WorkforceJobRecord; advisory: WorkforceAdvisoryOutput }> {
+  ): Promise<{ job: WorkforceJobRecord; advisory: WorkforceAdvisoryOutput; replayed: boolean }> {
     const actor = await this.env.verifyActor(token);
     assertActiveActor(actor);
     if (actor.tenant_id !== tenantId) {
@@ -220,7 +220,7 @@ export class A10DuplicateWorkflowService {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
-      return { job, advisory };
+      return { job, advisory, replayed: true };
     }
 
     try {
@@ -323,7 +323,7 @@ export class A10DuplicateWorkflowService {
 
       const completedJob = await this.store.completeJobWithAdvisory(advisory);
 
-      return { job: completedJob, advisory };
+      return { job: completedJob, advisory, replayed: false };
     } catch (error) {
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
       if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') {
