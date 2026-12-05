@@ -5933,8 +5933,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "22f8452f4e27b29dddda6bc8fc9d25f8c253201e6e83c02e0bf1379783894730",
-      "bytes": 25951,
+      "sha256": "04776955b3f3a8130c14d498364c518ec67cf2013641846b1f5b94ca7225d3af",
+      "bytes": 26062,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7408,6 +7408,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261205130000_taxguard_schema_readiness_probe.sql",
+      "sha256": "1673940d6e9b5eb07f50794858212bf422def3db1c24d9d3a6265499cca4744f",
+      "bytes": 4651,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261014470000_taxguard_billing_client_projection.rollback.sql",
       "sha256": "2847cea1e7e1c6dc3856875e27174564aa99dab0942afbcaa280c3be4bc3bc64",
       "bytes": 4201,
@@ -7441,6 +7447,12 @@
       "file": "docs/proposed-migrations/rollback/20261205120000_taxguard_registration_lifecycle_diagnostics.rollback.sql",
       "sha256": "dfa9f52bcda404e13f19cf7d8022263cabd1f01572d1ef051ca7e6a6e2eb6b7c",
       "bytes": 780,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261205130000_taxguard_schema_readiness_probe.rollback.sql",
+      "sha256": "7eef03ceb34a8e66c5c4b0be66ad93e3c1a08f4d47707dbe0d67f9a7dd2f7544",
+      "bytes": 320,
       "headings": []
     },
     {
@@ -8888,12 +8900,12 @@
     "src/server/auth.ts": "f8149917c74cacdd54566fc880819f093eac65837bc660dc6289040513afbb65",
     "src/server/bookkeeperAccess.ts": "5227ef220351a66b8505f7388d22d40f19deed72ac46ccd18f763269112ff30c",
     "src/server/clientServiceProjection.ts": "f3db03bf4728ce3763843f15c9497158190dfdbd55eb2ba27ddc274f6b4afda3",
-    "src/server/config/stagingConfiguration.ts": "9d6da82a4c46a84dff45d5140f016b86642cdbe5e5f0a2a996a620d12a376101",
-    "src/server/config/stagingEnvironmentValidator.ts": "9baad032d5b0f3d0ee51688e4d5956d3b6c78d122e1a3ff966fb2d720a1796bd",
+    "src/server/config/stagingConfiguration.ts": "9cf5520eb7de85b2a75ef5d21ee58f9698cbf5f9b4808b4cb320731f5be131cb",
+    "src/server/config/stagingEnvironmentValidator.ts": "b03134e32a87f2b055032d875ac3b689a44e5bed1ecb614d50140fc97d8b5900",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "098e9c9888a4b604f6d5f48ada0f5defbe70b9cd25cba7640df1bd3b2adc4e82",
-    "src/server/productionApp.ts": "684d55fa2ab98a3faf459105eb16a3a962f9007e729fa1e01cad4290e31f5146",
-    "src/server/providerValidationTarget.ts": "7762244c795270e6a424437a94b265b99259403596602b86ae684fdfe34db9f1",
+    "src/server/productionApp.ts": "2d732201b2970887e185a8e0b92993dbd19e5454950b6d1b74bcf63bc2b2e62e",
+    "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "f1da48ca83b2b73cd646e54371702333b3b37d2c10f9e8b55be8dba6f964a343",
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",
     "src/server/routes/profile-amendment.routes.ts": "683d6fe4c0f618a89f0cf3ea36a53f1f35bb9c8b05f037f18ec02e5f33c63514",
@@ -8903,7 +8915,7 @@
     "src/server/taxguard/SqlCaseReadPreparation.ts": "43ff77e88ee0c3a3ac6852487f3371c49c14397d3144f45a2e0d51fef51cc3dc",
     "src/server/taxguard/authority.repository.ts": "775ac57a1954ea44e0d58f79c039c52c1757099e3a06e6a91d076475c3bb3884",
     "src/server/taxguard/bookkeeping/accountingProviders.ts": "57343adb0e2988684c6f89e7d9c372ad86edee0b6019486da1cfb947f0fa7052",
-    "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "dda350ee1b8ccf9d4fb9f1fb00f20563e683e7f0f05b7696641de3082ed563f1",
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "9abae55028dd85f38899dc8a8e7422f54f7d062cc54ad95c1cc76b9fd9efdc43",
     "src/server/taxguard/bookkeeping/bookkeeping.engine.ts": "d76087793d287d6c0126021e9caaba3c910da0f013c8d68103ec0fee17480a56",
     "src/server/taxguard/documents/authenticatedScanner.ts": "94482ed730a9d61f45faa7dfdcf9d8082a75594a94877a0c1adf20d62f7b106f",
     "src/server/taxguard/documents/malwareScanning.ts": "58e6ec7b0594b2a193f85d5f4b3f735fb1a0ea465a189fdfb5ec1f891a05efbd",

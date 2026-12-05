@@ -8,7 +8,7 @@
 --
 -- Reports, for each requested object:
 --   functions:  exists in schema public; service_role holds EXECUTE; anon/authenticated hold EXECUTE (must be false)
---   tables:     exists in schema public; row-level security enabled; service_role privileges
+--   tables:     exists in schema public; row-level security enabled; service_role privileges; client access (anon any, authenticated write)
 --   migrations: version recorded in supabase_migrations.schema_migrations ('history' = false when that table is absent)
 --
 -- Callable by service_role only. Rollback: docs/proposed-migrations/rollback/20261205130000_taxguard_schema_readiness_probe.rollback.sql
@@ -54,8 +54,10 @@ BEGIN
           'serviceRoleSelect', has_table_privilege('service_role', c.oid, 'SELECT'),
           'serviceRoleInsert', has_table_privilege('service_role', c.oid, 'INSERT'),
           'serviceRoleUpdate', has_table_privilege('service_role', c.oid, 'UPDATE'),
+          -- The Data API lock-down rule (20261014490000): anon has no access and authenticated writes nothing. A remaining
+          -- authenticated SELECT is guarded by row-level security (the vault storage policies read cases and clients).
           'clientAccess', has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE')
-                          OR has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE'))
+                          OR has_table_privilege('authenticated', c.oid, 'INSERT,UPDATE,DELETE'))
         FROM pg_class c WHERE c.oid = rel));
     END IF;
     rel := NULL;

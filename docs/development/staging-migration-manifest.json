@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "54cc0b7b30661500b2d261310e94c1b71bac1c18e8feac86b7e0d158ccdeec64",
+  "executionPlanSha256": "a46b696d8390b45cf9b6d07a2afe324429a2b23d5a9922448903de593aea44a6",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7011,6 +7011,47 @@
         "--   - 20261018020000_taxguard_client_id_sequence_initialize.sql",
         "--   - 20261018030000_taxguard_client_onboarding.sql",
         "--   - 20261203000100_taxguard_registration_onboarding.sql"
+      ]
+    },
+    {
+      "order": 128,
+      "file": "docs/proposed-migrations/20261205130000_taxguard_schema_readiness_probe.sql",
+      "kind": "proposal",
+      "version": "20261205130000",
+      "sha256": "1673940d6e9b5eb07f50794858212bf422def3db1c24d9d3a6265499cca4744f",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql"
+      ],
+      "referencedDependencies": [],
+      "declaredObjects": [
+        "taxguard_schema_readiness"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Callable by service_role only. Rollback: docs/proposed-migrations/rollback/20261205130000_taxguard_schema_readiness_probe.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_schema_readiness(text[], text[], text[]) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_schema_readiness(text[], text[], text[]) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL. Review before applying to any external database.",
+        "-- Master Development 17.5, Phase 04: database-backed schema verification for the production route cutover gate",
+        "-- (src/server/routeCutover.ts) and the production practice store activation (practiceStoreConfig.ts).",
+        "--",
+        "-- Read-only: one STABLE function that reads the system catalogs and, when present, the Supabase migration history.",
+        "-- It never creates, changes or deletes a business record, takes no locks beyond catalog reads, and returns only",
+        "-- names, booleans and version strings (no row data, no definitions, no grants text).",
+        "--",
+        "-- Reports, for each requested object:",
+        "--   functions:  exists in schema public; service_role holds EXECUTE; anon/authenticated hold EXECUTE (must be false)",
+        "--   tables:     exists in schema public; row-level security enabled; service_role privileges; client access (anon any, authenticated write)",
+        "--   migrations: version recorded in supabase_migrations.schema_migrations ('history' = false when that table is absent)"
       ]
     }
   ]
