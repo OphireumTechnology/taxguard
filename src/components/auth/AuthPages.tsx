@@ -500,9 +500,11 @@ export const ClientRegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<ControlledAuthErrorCode | null>(null);
-  const [duplicateAccountDetected, setDuplicateAccountDetected] = useState(false);
+  const [errorCorrelationId, setErrorCorrelationId] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [phoneE164, setPhoneE164] = useState<string | null>(null);
   const [resendingEmail, setResendingEmail] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (
@@ -520,23 +522,29 @@ export const ClientRegisterPage: React.FC = () => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSupabaseConfigured()) return;
+    // Prevent duplicate concurrent submissions from double-clicks or Enter key repeats.
+    if (submittingRef.current) return;
     setError(null);
     setErrorCode(null);
-    setDuplicateAccountDetected(false);
+    setErrorCorrelationId(null);
     setResendMessage(null);
 
     const validation = validateRegistrationInput({
       firstName,
+      middleName,
       lastName,
       email,
-      phone,
+      phone: phoneE164 || phone,
       password,
       confirmPassword,
       requireConfirmPassword: true,
       acceptedTerms,
       requireTerms: true,
       category,
-      company
+      company,
+      preferredChannel: contactMethod,
+      timeZone,
+      referralSource
     });
 
     if (!validation.valid) {
@@ -546,31 +554,47 @@ export const ClientRegisterPage: React.FC = () => {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
 
     const fullName = [firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(' ');
+    const normalizedPhone = validation.normalizedPhoneE164 || phoneE164 || phone.trim();
 
-    const result = await register({
-      name: fullName,
-      email: email.trim().toLowerCase(),
-      password,
-      phone: phone.trim(),
-      company: category !== 'individual' ? company.trim() : '',
-      role: 'client',
-      clientType: category === 'individual' ? 'individual' : 'business',
-      taxFilingType:
-        category === 'scorp'
-          ? 'Form 1120-S (S-Corporation)'
-          : category === 'llc'
-            ? 'LLC (Schedule C / Partnership)'
-            : 'Form 1040 (Individual)'
-    });
-
-    setLoading(false);
+    let result;
+    try {
+      result = await register({
+        name: fullName,
+        firstName: firstName.trim(),
+        middleName: middleName.trim() || undefined,
+        lastName: lastName.trim(),
+        email: validation.normalizedEmail || email.trim().toLowerCase(),
+        password,
+        phone: normalizedPhone,
+        company: category !== 'individual' ? company.trim() : '',
+        role: 'client',
+        clientType: category === 'individual' ? 'individual' : 'business',
+        clientClassification: category,
+        preferredChannel: contactMethod,
+        timeZone,
+        referralSource,
+        termsAccepted: acceptedTerms,
+        privacyAcknowledged: acceptedTerms,
+        section7216Acknowledged: acceptedTerms,
+        taxFilingType:
+          category === 'scorp'
+            ? 'Form 1120-S (S-Corporation)'
+            : category === 'llc'
+              ? 'LLC (Schedule C / Partnership)'
+              : 'Form 1040 (Individual)'
+      });
+    } finally {
+      submittingRef.current = false;
+      setLoading(false);
+    }
 
     // CASE B — User created, but Supabase requires email verification before issuing an active session
     if (result.emailVerificationRequired || result.status === 'EMAIL_VERIFICATION_REQUIRED') {
-      setPendingVerificationEmail(email.trim().toLowerCase());
+      setPendingVerificationEmail(validation.normalizedEmail || email.trim().toLowerCase());
       setRegistrationState('EMAIL_VERIFICATION_REQUIRED');
       return;
     }
@@ -584,7 +608,7 @@ export const ClientRegisterPage: React.FC = () => {
     // CASE C — Registration or session/case initialization failed
     setRegistrationState('FAILED');
     setErrorCode(result.code || 'REGISTRATION_FAILED');
-    setDuplicateAccountDetected(Boolean(result.duplicateRegistration));
+    setErrorCorrelationId(result.correlationId || null);
     setError(
       result.error ||
         'Registration could not be completed at this time. Please verify your information and try again.'
@@ -744,19 +768,20 @@ export const ClientRegisterPage: React.FC = () => {
                 {errorCode && (
                   <div className="text-[10px] font-mono text-red-300/80">
                     Status: {registrationState} &bull; Code: {errorCode}
+                    {errorCorrelationId ? ` • Ref: ${errorCorrelationId}` : ''}
                   </div>
                 )}
               </div>
             </div>
 
-            {duplicateAccountDetected && (
+            {errorCode && errorCode !== 'VALIDATION_FAILED' && (
               <div className="pt-1 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={handleReturnToSignIn}
                   className="px-3 py-1.5 rounded-lg bg-[#D4A843] text-[#071A2E] font-bold text-[11px] hover:bg-[#E1BB60] transition-colors"
                 >
-                  Sign In to Existing Account
+                  Go to Sign In
                 </button>
               </div>
             )}
@@ -820,8 +845,8 @@ export const ClientRegisterPage: React.FC = () => {
                 required
                 value={phone}
                 onChange={setPhone}
+                onNormalizedChange={setPhoneE164}
                 variant="dark"
-                placeholder={COMPANY_CONTACT.phoneDisplay}
                 aria-label="Mobile Telephone"
               />
             </div>

@@ -47,6 +47,8 @@ TAXGUARD_*_REPORT.md
 !docs/recovery/TAXGUARD_MASTER_12_*.json
 !docs/recovery/TAXGUARD_MASTER_13_*.md
 !docs/recovery/TAXGUARD_MASTER_13_*.json
+!docs/recovery/TAXGUARD_MASTER_RECOVERY_16_*.md
+!docs/recovery/TAXGUARD_MASTER_RECOVERY_16_*.json
 tools/taxguard-autofix/
 tools/taxguard-autobuild-v2/
 tools/taxguard-continuation/
@@ -98,6 +100,12 @@ secrets/
 docs/checkpoints/
 _hardening_backup_*/
 *.backup-[0-9]*
+
+# Prevent accidental Google AI Studio prompt paste contamination in public assets
+public/assets/aistudio/Paste_*
+public/assets/aistudio/*.txt
+public/assets/aistudio/*.md
+public/assets/aistudio/*.log
 
 # Local synthetic browser fixture build output
 qa/synthetic-shell/artifacts/

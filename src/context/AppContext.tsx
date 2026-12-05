@@ -31,6 +31,7 @@ import {
   supabaseMfaStatus,
   verifySupabaseMfa,
   registerWithEmail as supabaseRegisterWithEmail,
+  createRegistrationCorrelationId,
   logout as supabaseLogout,
   getSupabaseAccessToken,
   resendVerificationEmail as supabaseResendVerificationEmail,
@@ -171,12 +172,22 @@ interface AppContextType {
   }>;
   register: (payload: {
     name: string;
+    firstName?: string;
+    middleName?: string;
+    lastName?: string;
     email: string;
     password?: string;
     phone?: string;
     companyName?: string;
     company?: string;
     clientType?: 'individual' | 'business';
+    clientClassification?: string;
+    preferredChannel?: string;
+    timeZone?: string;
+    referralSource?: string;
+    termsAccepted?: boolean;
+    privacyAcknowledged?: boolean;
+    section7216Acknowledged?: boolean;
     role?: UserRole;
     taxFilingType?: string;
   }) => Promise<{
@@ -185,6 +196,7 @@ interface AppContextType {
     emailVerificationRequired?: boolean;
     duplicateRegistration?: boolean;
     code?: ControlledAuthErrorCode;
+    correlationId?: string;
     email?: string;
     redirectPage?: PageRoute;
     error?: string;
@@ -690,6 +702,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       navigateIfAuthRoute?: boolean;
       trackRegistrationStates?: boolean;
       portal?: 'staff' | 'client';
+      correlationId?: string;
     }
   ): Promise<{ user: User; redirectPage: PageRoute }> => {
     clearTaxpayerState();
@@ -700,7 +713,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setRegistrationState('ESTABLISHING_SESSION');
     }
 
-    const liveSession = await api.auth.supabaseSession({ accessToken, ...(options?.portal ? { portal: options.portal } : {}) });
+    const liveSession = await api.auth.supabaseSession({
+      accessToken,
+      ...(options?.portal ? { portal: options.portal } : {}),
+      ...(options?.correlationId ? { correlationId: options.correlationId } : {})
+    });
     if (!liveSession?.token || !liveSession?.user) {
       const err = new Error('A secure TaxGuard server session could not be established.') as Error & {
         code?: ControlledAuthErrorCode;
@@ -1174,12 +1191,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const register = async (payload: {
     name: string;
+    firstName?: string;
+    middleName?: string;
+    lastName?: string;
     email: string;
     password?: string;
     phone?: string;
     companyName?: string;
     company?: string;
     clientType?: 'individual' | 'business';
+    clientClassification?: string;
+    preferredChannel?: string;
+    timeZone?: string;
+    referralSource?: string;
+    termsAccepted?: boolean;
+    privacyAcknowledged?: boolean;
+    section7216Acknowledged?: boolean;
     role?: UserRole;
     taxFilingType?: string;
   }): Promise<{
@@ -1188,12 +1215,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     emailVerificationRequired?: boolean;
     duplicateRegistration?: boolean;
     code?: ControlledAuthErrorCode;
+    correlationId?: string;
     email?: string;
     redirectPage?: PageRoute;
     error?: string;
     verificationTokenSimulated?: string;
   }> => {
     const normalizedEmail = (payload.email || '').trim().toLowerCase();
+    const correlationId = createRegistrationCorrelationId();
 
     if (!payload.password) {
       setRegistrationState('FAILED');
@@ -1201,6 +1230,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         success: false,
         status: 'FAILED',
         code: 'VALIDATION_FAILED',
+        correlationId,
         error: 'Password is required.'
       };
     }
@@ -1224,7 +1254,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         normalizedEmail,
         payload.password,
         payload.phone,
-        effectiveCompanyName
+        effectiveCompanyName,
+        {
+          firstName: payload.firstName,
+          middleName: payload.middleName,
+          lastName: payload.lastName,
+          preferredChannel: payload.preferredChannel,
+          timeZone: payload.timeZone,
+          referralSource: payload.referralSource,
+          clientClassification: payload.clientClassification,
+          termsAccepted: payload.termsAccepted,
+          privacyAcknowledged: payload.privacyAcknowledged,
+          section7216Acknowledged: payload.section7216Acknowledged,
+          correlationId
+        }
       );
 
       if (!sbResult.success) {
@@ -1233,6 +1276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           success: false,
           status: 'FAILED',
           code: sbResult.code || 'REGISTRATION_FAILED',
+          correlationId: sbResult.correlationId || correlationId,
           duplicateRegistration: sbResult.duplicateRegistration,
           error: sbResult.error || 'Registration could not be completed at this time.'
         };
@@ -1250,6 +1294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           status: 'EMAIL_VERIFICATION_REQUIRED',
           emailVerificationRequired: true,
           code: 'EMAIL_VERIFICATION_REQUIRED',
+          correlationId: sbResult.correlationId || correlationId,
           email: normalizedEmail
         };
       }
@@ -1258,13 +1303,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const { redirectPage } = await establishSupabaseServerSession(sbResult.accessToken, {
         navigateIfAuthRoute: true,
         trackRegistrationStates: true,
-        portal: 'client'
+        portal: 'client',
+        correlationId: sbResult.correlationId || correlationId
       });
 
       return {
         success: true,
         status: 'READY',
         emailVerificationRequired: false,
+        correlationId: sbResult.correlationId || correlationId,
         redirectPage,
         verificationTokenSimulated: 'supabase-verified'
       };
@@ -1283,6 +1330,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         success: false,
         status: 'FAILED',
         code: sanitized.code,
+        correlationId,
         error: sanitized.message
       };
     } finally {
