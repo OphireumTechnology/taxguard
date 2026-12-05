@@ -306,6 +306,12 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(repeat.created).toBe(false);
     expect(repeat.job.job_id).toBe(first.job.job_id);
 
+    const custom = { request_id: 'req-custom', idempotency_key: 'custom-retry', scope: BASE_SCOPE };
+    await h.service.submitDuplicateCheckJob('tok_preparer', { ...custom, evidence_source_ids: [SRC_1] });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+      ...custom, evidence_source_ids: [SRC_2],
+    })).rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT' });
+
     // 2. Worker processes job and produces bounded advisory without assessing fraud or mutating records
     const processed = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, first.job.job_id);
     expect(processed.job.status).toBe('COMPLETED');

@@ -132,7 +132,7 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       const a10 = new A10DuplicateWorkflowService(env, store);
       const result = await a10.submitDuplicateCheckJob(bearerToken(req), {
         request_id: String(req.body?.request_id ?? ''),
-        idempotency_key: typeof req.body?.idempotency_key === 'string' ? req.body.idempotency_key : undefined,
+        idempotency_key: req.body?.idempotency_key,
         scope: req.body?.scope,
         evidence_source_ids: Array.isArray(req.body?.evidence_source_ids) ? req.body.evidence_source_ids : [],
       });
