@@ -1,0 +1,209 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_13_0",
+  "generatedAt": "2026-12-04T09:19:10.389Z",
+  "baselineCommit": "4f186fb4fd57af462bdbac195ef4c5dd7f8242c9",
+  "totalConfirmedDefects": 18,
+  "resolvedCount": 18,
+  "defects": [
+    {
+      "id": "MR12-001",
+      "severity": "CRITICAL",
+      "file": "src/server/taxguard/providerReadiness.service.ts",
+      "previousDefect": "Fallback initialized registrationFunctionsVerified to REQUIRED_REGISTRATION_RPCS.length when client.rpc was missing (fail-open).",
+      "fixSummary": "Always initializes registrationFunctionsVerified to 0 and sets missingRegistrationObject=true when client.rpc is absent.",
+      "regressionTests": [
+        "src/tests/readinessProbeBoundaries.test.ts",
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-002",
+      "severity": "CRITICAL",
+      "file": "src/server/taxguard/providerReadiness.service.ts",
+      "previousDefect": "Accepted !error or any P0001 error code on empty invalid RPC probe arguments.",
+      "fixSummary": "Requires exact expectedProbeError per RPC (CLIENT_IDENTITY_INPUT_INVALID or SESSION_INPUT_INVALID) with SQLSTATE P0001; rejects null errors and unrelated P0001 errors.",
+      "regressionTests": [
+        "src/tests/masterRecovery11.test.ts",
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-003",
+      "severity": "HIGH",
+      "file": "scripts/commissioning/commission-master-recovery-11-1.mjs",
+      "previousDefect": "Used dbUrl.includes(EXPECTED_PROJECT_REF) allowing substring spoofing in passwords/paths/query parameters.",
+      "fixSummary": "Strict URL parsing verifying db.<ref>.supabase.co or pooler user *.<ref> plus live SQL destination verification before mutations.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-004",
+      "severity": "HIGH",
+      "file": "scripts/commissioning/commission-master-recovery-11-1.mjs",
+      "previousDefect": "Passed full SUPABASE_DB_URL containing credentials as a CLI argv parameter to psql.",
+      "fixSummary": "Injects PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD/PGSSLMODE solely via child process env, removes SUPABASE_DB_URL, and redacts credentials in error output.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-005",
+      "severity": "HIGH",
+      "file": "scripts/commissioning/commission-master-recovery-11-1.mjs",
+      "previousDefect": "Checked only aggregate counts and queried non-existent taxguard_client_id_counter table.",
+      "fixSummary": "Computes deterministic SHA-256 fingerprints over sorted (tenant_id, client_id, owner_uid) and member rows, queries taxguard_client_id_sequence.current_sequence, and verifies every existing client ID mapping survives unchanged.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-006",
+      "severity": "HIGH",
+      "file": "scripts/commissioning/commission-master-recovery-11-1.mjs",
+      "previousDefect": "HTTP probes and psql subprocesses lacked bounded timeouts and retry guards.",
+      "fixSummary": "Enforces AbortSignal.timeout(8000) with bounded retries (max 2) on HTTP probes and PGCONNECT_TIMEOUT=10, statement_timeout=30000, lock_timeout=10000, and 60s subprocess timeout on psql.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-007",
+      "severity": "HIGH",
+      "file": "src/server/accountReconciliation.ts",
+      "previousDefect": "Hardcoded .limit(100) silently truncated tenant account reconciliation scans.",
+      "fixSummary": "Implements deterministic ordered range pagination across the entire tenant dataset (250 rows/page up to 50,000 safety ceiling) with explicit truncated indicator.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-008",
+      "severity": "HIGH",
+      "file": "src/server/accountReconciliation.ts",
+      "previousDefect": "Ignored { error } returned by taxguard_audit_log.insert() and swallowed exceptions.",
+      "fixSummary": "Explicitly checks { error } on audit insert, fails closed with AuthorityError(ACCOUNT_RECONCILIATION_AUDIT_FAILED, 503) on execution audit failure, and exposes auditPersisted.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-009",
+      "severity": "HIGH",
+      "file": "scripts/commissioning/commission-master-recovery-11-1.mjs",
+      "previousDefect": "Exited 0 on --execute even when Railway API readiness failed, and used non-canonical classifications.",
+      "fixSummary": "Returns deterministic non-zero exit codes (1/2/3) and exact Section 26 classifications whenever --execute does not verify DB + API + website readiness.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MR12-010",
+      "severity": "MEDIUM",
+      "file": "scripts/commissioning/commission-master-recovery-11-1.mjs",
+      "previousDefect": "Checked only raw HTML substrings on / without verifying deployed JS/CSS assets or security headers.",
+      "fixSummary": "Verifies /, /404.html, extracts & fetches deployed /assets/*.js and /assets/*.css bundles, scans bundle corpus for branding/legacy phone regressions, inspects security headers, and labels output HTTP_AND_DEPLOYED_ASSET_VERIFIED.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-011",
+      "severity": "HIGH",
+      "file": "src/server/developmentControlCenter.ts",
+      "previousDefect": "Top-level metrics risked conflating source file coverage with functional validation and production commissioning.",
+      "fixSummary": "Explicitly computes and renders all 10 separated governance & commissioning dimensions on backend and admin UI.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-012",
+      "severity": "MEDIUM",
+      "file": "src/server/developmentControlCenter.ts",
+      "previousDefect": "Used unsafe (row as any).commissioningStatus cast on WorkforceMatrixRow.",
+      "fixSummary": "Reads strongly typed productionCommissioned, stagingAccepted, locallyImplemented, and websiteIntegrated fields directly.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-013",
+      "severity": "HIGH",
+      "file": "src/server/developmentControlCenter.ts",
+      "previousDefect": "Trusted static deployment JSON without freshness window, commit matching, or live probe option.",
+      "fixSummary": "Validates timestamp freshness, checks deployedCommitSha against source commit, and supports optional live Railway probing.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-014",
+      "severity": "HIGH",
+      "file": "src/server/developmentControlCenter.ts",
+      "previousDefect": "Accepted bare boolean resend.verified flag without provider confirmation metadata.",
+      "fixSummary": "Requires provider=resend, deliveryStatus=delivered, non-empty providerMessageId, and fresh ISO providerConfirmedAt timestamp.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-015",
+      "severity": "MEDIUM",
+      "file": "src/server/developmentControlCenter.ts",
+      "previousDefect": "Test execution telemetry was not bound to git commit SHA, build artifact digest, Node version, or environment.",
+      "fixSummary": "Requires and exposes gitCommitSha, buildArtifactSha256, nodeVersion, environment, commitBound, and matchesCurrentSource.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-016",
+      "severity": "HIGH",
+      "file": "src/tests/masterDevelopment13.test.tsx",
+      "previousDefect": "Master 12 tests checked stage gate file existence on disk rather than executing all 18 stage gates.",
+      "fixSummary": "Executes all 18 deterministic stage gates (stageOneServerGate through stageEighteenServerGate) with both valid passing inputs and invalid fail-closed inputs.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-017",
+      "severity": "HIGH",
+      "file": "src/tests/masterDevelopment13.test.tsx",
+      "previousDefect": "Master 12 tests checked role workspace file existence rather than testing all 7 core roles over HTTP/RBAC.",
+      "fixSummary": "Tests all 7 core roles (client, accountant, reviewer, bookkeeper, practice_manager, operations, admin) on live production Express router for authentication, cross-role 403 denials, AAL2 enforcement, and A39 restriction.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    },
+    {
+      "id": "MD12-018",
+      "severity": "CRITICAL",
+      "file": "src/server/developmentControlCenter.ts",
+      "previousDefect": "Release classification did not enforce an explicit 10-gate mandatory checklist.",
+      "fixSummary": "Implements explicit 10-gate releaseGates array; PRODUCTION_FULLY_ACCEPTED requires all 10 gates passed === true.",
+      "regressionTests": [
+        "src/tests/masterDevelopment13.test.tsx"
+      ],
+      "status": "RESOLVED_AND_VERIFIED"
+    }
+  ]
+}

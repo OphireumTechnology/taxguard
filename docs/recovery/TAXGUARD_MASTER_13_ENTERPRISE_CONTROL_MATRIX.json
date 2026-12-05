@@ -1,0 +1,578 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_13_0",
+  "generatedAt": "2026-12-04T09:19:10.389Z",
+  "totalEnterpriseControls": 112,
+  "validatedCount": 35,
+  "implementedCount": 105,
+  "validatedPercentage": 31.3,
+  "implementedPercentage": 93.8,
+  "byStatus": {
+    "IMPLEMENTED AND VALIDATED": 35,
+    "IMPLEMENTED BUT INSUFFICIENTLY TESTED": 70,
+    "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL": 2,
+    "MISSING OR INCOMPLETE": 1,
+    "REQUIRES EXTERNAL INFRASTRUCTURE": 4
+  },
+  "controls": [
+    {
+      "id": "CONTROL-STAGING-SCENARIOS",
+      "requirement": "All-role and eighteen-stage browser acceptance inventory",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-TRACEABILITY-HASHES",
+      "requirement": "Read-only requirement source/test hash verification",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-E2E-DURABLE-STAFF-SECURITY",
+      "requirement": "Browser/real-server E2E of durable staff identity: provider MFA sign-in, durable sessions, recent sign-in, full MFA recovery via the real adapter",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-STAFF-ACCESS-HARDENING",
+      "requirement": "Staff invitation, activation and membership hardening with safe search_path, actor gating, issuer-bound invitations and serialized administrator changes",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-MFA-RECOVERY-COMPLETION",
+      "requirement": "Staff MFA recovery completion with fenced reset jobs, verified provider reset, provider-verified re-enrolment and independent reactivation; recent-sign-in enforcement",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-MFA-RECOVERY-UI",
+      "requirement": "Administrator recovery panel (request, independent approval, reset status, retry, cancel, reactivation, audit history) and staff re-enrolment on the staff portal; provider-mode browser E2E",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-TAX-RULE-VERIFICATION-CASES",
+      "requirement": "Source-cited verification cases gating rule-set submission and approval with immutable pinned engine runs",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-MIGRATION-READINESS-AUDIT",
+      "requirement": "Canonical migration execution manifest: per-file catalog diff, idempotency, hazards and client-role exposure with Supabase default privileges",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-BILLING-CLIENT-PROJECTION-DB",
+      "requirement": "Database-enforced client billing projection (allow-list; staff unchanged; fails closed)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DURABLE-SECURITY-EVENTS",
+      "requirement": "Durable, redacted, bounded security-event recording with administrator-only reads",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DATA-API-LOCKDOWN",
+      "requirement": "Data API lock-down: tenant-claim policies removed, client-role grants revoked, default privileges tightened",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DOCUMENT-SCAN-REQUESTS",
+      "requirement": "Asynchronous malware-scan requests with HMAC-authenticated, single-use, expiring verdicts; quarantine on outage",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-LEGACY-ROUTE-RETIREMENT",
+      "requirement": "Superseded in-memory routes retired with 410 and their replacement; retained routes documented",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-STAGING-ENVIRONMENT-VALIDATOR",
+      "requirement": "Offline 15-area staging validator refusing the protected project and staging/production overlap; codes only",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-MFA-VALIDATION-READINESS",
+      "requirement": "Real-provider MFA validation guard with project-ref confirmation, production overlap refusal and readiness mode",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-BACKUP-RESTORE-REHEARSAL",
+      "requirement": "Logical backup, verified restore and migration rollback rehearsal on disposable local PostgreSQL",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-HEALTH-OBSERVABILITY",
+      "requirement": "Separate liveness, readiness and administrator diagnostics without sensitive disclosure",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-AI-COMMISSIONING-MATRIX",
+      "requirement": "AI commissioning readiness matrix for the 61 canonical agents",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-FRONTEND-TRUTHFUL-STAGES",
+      "requirement": "Client stage views driven by canonical stage capabilities mirroring server policy 026; stages 09-18 blocked with reasons",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-FRONTEND-DURABLE-CLIENT-PORTAL",
+      "requirement": "Client portal uses durable Stage 02 collection, vault and notifications; server workflow authority not overridden; view restored after refresh",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-FRONTEND-REACHABILITY-GUARD",
+      "requirement": "Reachable frontend contains no retired APIs, fabricated status claims, simulated latency, native dialogs or mojibake",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-FRONTEND-STAFF-WORKSPACES",
+      "requirement": "Accountant and reviewer reach durable case workflow and document review; book-to-tax reachable in the ledger workspace",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-FRONTEND-AI-COMMISSIONING-VIEW",
+      "requirement": "AI control center commissioning readiness tab: build evidence, nothing operational, AI-16 blocked, no enable controls",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-FRONTEND-HONEST-PUBLIC-FORMS",
+      "requirement": "Pricing takes no payment and collects no card data; contact form hands off to the visitor e-mail application without claiming delivery",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE12C-SESSION-ISOLATION",
+      "requirement": "Client panels discard cached state across token and authority changes; stale expiration cannot revoke a replacement session",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE12C-NOTIFICATIONS",
+      "requirement": "Durable portal notices with unread filtering, confirmed receipts, failure feedback and document-request navigation",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE12C-NAVIGATION",
+      "requirement": "Allowlisted workspace hashes with browser history, refresh restoration and preserved skip-link focus",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE12C-REPLACEMENT",
+      "requirement": "Latest actionable document replacement keeps original scope and creates a quarantined version under server authority",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE12C-ACCESSIBILITY",
+      "requirement": "Automated named controls, notification text contrast, responsive layout, skip navigation and mobile focus checks",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE12C-C9-CONFIDENTIALITY",
+      "requirement": "Client-safe document list/detail projection must omit internal review notes and staff actor metadata",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C3-CLIENT-CASE-STAGES",
+      "requirement": "Client reads for tax stages 04-08 from the durable case: status, requirements, booleans-only checks, evidence counts, team presence",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C1-CONSULTATION-HISTORY",
+      "requirement": "Client consultation history: own converted requests with current appointment status, keyset paged",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C4-STAFF-ONBOARDING",
+      "requirement": "Durable staff onboarding status for the verified identity: membership, MFA assurance, recovery and assignments; replaces the in-memory dossier",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C5-CONSULTATION-ROOMS",
+      "requirement": "Durable consultation rooms derived from appointments: participant scope, access window, link only while open, append-only join/leave events, no video provider",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C6-NOTIFICATION-PREFERENCES",
+      "requirement": "Durable per-user in-app notification preferences: reminders optional, required notices locked on, e-mail and SMS not commissioned and not storable",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C7-LIVE-COMMISSIONING",
+      "requirement": "Read-only per-agent commissioning facts from live governance tables (registry, model, prompt, grants, approval policies, stops, runs); never commissioned; AI-16 material actions blocked",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C8-CONTACT-INTAKE",
+      "requirement": "Server-backed contact intake prepared but disabled: refused until an approved intake policy (retention, consent version, abuse limits) is recorded; no delivery claims",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONTRACT-C2-CLIENT-MFA-STATUS",
+      "requirement": "Client MFA status read from the identity provider for its own session (assurance level, factor counts); no parallel credential store; enrolment blocked",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE13A-BROWSER-JOURNEYS",
+      "requirement": "Browser journeys for C1, C3, C5, C6, C7 screens, blocked C2 enrolment, disabled C8 intake and no unapproved tax output (C4 on the provider profile)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CONSULTATION-REQUESTS",
+      "requirement": "Public consultation requests: validated, consented, rate-limited, idempotent submissions; manager review and conversion through the appointment service",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CLIENT-PORTAL-READS",
+      "requirement": "Client-portal engagement reads and narrower client legal view (counsel shown only after the referral is recorded)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-REASSIGNMENT-REQUESTS",
+      "requirement": "Durable client reassignment requests with leadership review; approval does not reassign",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-AUDIT-SECURITY-VIEW",
+      "requirement": "Security-event view of the audit center by category (sessions, staff access, sign-in, AI governance)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CLIENT-BILLING-PROJECTION",
+      "requirement": "Database-enforced client billing projections with HTTP allow-list defense in depth",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE10-MANIFEST",
+      "requirement": "Canonical migration execution chain, dependency review and file integrity",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE10-SECURITY-INGEST",
+      "requirement": "Bounded service-only durable security-event ingestion with sanitized metadata and immutable records",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE10-SCANNER",
+      "requirement": "Authenticated byte-bound scanner adapter with nonce replay rejection, timeout and quarantine",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE10-LEGACY",
+      "requirement": "Retirement boundary for locally proven replaced legacy contracts",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PHASE10-AI-READINESS",
+      "requirement": "A00-A60 commissioning and tax-stage safety readiness matrix",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-APPOINTMENTS",
+      "requirement": "Durable appointments: client requests, staff booking, database-locked conflict prevention, versions, idempotent changes, state machine, immutable history",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-AUDIT-CENTER",
+      "requirement": "Read-only administrator audit center with allow-list redaction, bounded ranges and keyset pagination",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-LEGAL-COORDINATION",
+      "requirement": "Durable tracking of coordination with independent counsel: disclaimer at intake, staff-only defined status order, evidence references",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CLIENT-MESSAGING",
+      "requirement": "Durable client / staff conversations: client-scoped threads, internal notes never visible to clients, immutable idempotent messages, audited posts",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-TAX-RULE-COVERAGE",
+      "requirement": "Verification-case coverage: every declared output and every filing-status variant (and the default path) must be exercised before submission or approval",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-TAX-ENGINE-FOUNDATION",
+      "requirement": "Tax engine foundation: verified sources, versioned independently approved rule sets, deterministic exact-decimal evaluation with pinned provenance and reviewer-only run review (no tax rules shipped)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-ROLE-DASHBOARDS-DURABLE",
+      "requirement": "Durable role dashboards with recorded figures and definitions only (work queues, manager summary, bookkeeper panels, client status)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DOCUMENT-REQUESTS",
+      "requirement": "Engagement-year document requests and firm checklists with review-driven fulfilment, in-app client notices and stage 2/3 gates",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-E2E-BROWSER",
+      "requirement": "Opt-in browser end-to-end suite on the real server with local PostgreSQL and synthetic users (Edge)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DB-CONCURRENCY",
+      "requirement": "Real PostgreSQL multi-connection composition, concurrency, idempotency and rollback tests",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-BOOKKEEPER-LEDGER",
+      "requirement": "Bookkeeper durable ledger workspace with forced independent review and explicit capability list",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-BOOK-TO-TAX",
+      "requirement": "Durable book-to-tax mappings, reviewed adjustments and reconciled workpapers (no tax computation)",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-BILLING",
+      "requirement": "Durable billing with independent approval, gapless numbering, idempotent payments, refunds, approved credits and AR aging",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DOCUMENT-VAULT",
+      "requirement": "Durable private document vault with scan boundary, versioning, independent review, audited downloads and verified OCR proposals",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-DOCUMENT-C9-CONFIDENTIALITY",
+      "requirement": "Server and database client projections redact internal review metadata while retaining explicitly authorized rejection/replacement reasons",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-CASE-WORKFLOW",
+      "requirement": "Durable case creation and sequential canonical 18-stage transitions with database-computed or reviewer-attested evidence",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PRACTICE-CLIENTS",
+      "requirement": "Client directory and engagement lifecycle with team, tasks, notes and deadlines",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-LEDGER-DURABLE",
+      "requirement": "Durable tenant/client-isolated ledger with database-enforced balance, immutability, period locks and idempotency",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-LEDGER-WORKFLOWS",
+      "requirement": "Bookkeeping review, correction, reversal, period, reconciliation and reporting workflows on the durable store",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-LEDGER-INTEGRITY",
+      "requirement": "Scoped ledger mutations, cent-exact balancing, reversing entries and period close controls",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-PROPOSAL-COMPOSITION",
+      "requirement": "All proposals composed on the core schema with database security invariants and cross-module isolation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-STAFF-ACCOUNT-SECURITY",
+      "requirement": "Staff-wide account security page with own sessions and security history",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-STAFF-SESSIONS",
+      "requirement": "Durable own-session list/revocation and administrator step-up session revocation",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-STAFF-CEILING",
+      "requirement": "No illustrative role fallback to Accountant",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-LEGACY-PROFESSIONAL",
+      "requirement": "Fail-closed legacy professional/maker-checker helpers",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-STAGING-CONFIG",
+      "requirement": "Offline staging configuration validation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-ACCEPTANCE-RUNNER",
+      "requirement": "Fixed synthetic acceptance command and evidence runner",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-ENV-CONFIG",
+      "requirement": "Immutable browser environment presentation configuration",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-SCHEMA-PROBES",
+      "requirement": "Bounded readiness probes and test override isolation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-SHELL-SESSION",
+      "requirement": "Remount shell navigation/dialog state across authority changes",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-MIGRATION-PREP",
+      "requirement": "Disposable ordered schema and proposal rollback verification",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-AUDIT-PROPOSAL",
+      "requirement": "Core audit append-only database guard proposal",
+      "status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED"
+    },
+    {
+      "id": "CONTROL-GATE-BOOLEAN",
+      "requirement": "Workflow bridge requires explicit boolean success",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-IDENTITY",
+      "requirement": "Verified current session and active membership",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-ASSIGNMENT",
+      "requirement": "Exact tenant/client/case/engagement/year effective assignment",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-RLS",
+      "requirement": "SQL RLS/private storage/default deny definitions",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-CONSENT",
+      "requirement": "Recorded consent minimization and purpose limitation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-CONSENT-POLICY",
+      "requirement": "Section 7216 purpose/recipient/use/expiry legal policy",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL"
+    },
+    {
+      "id": "CONTROL-EVIDENCE",
+      "requirement": "Exact identity/version/hash/scope/release/quarantine evidence",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-UNTRUSTED",
+      "requirement": "Untrusted document/model output cannot grant tools/actions",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-KILL",
+      "requirement": "GLOBAL/AGENT/MODEL/TOOL/WORKFLOW kill switches",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-GATEWAY",
+      "requirement": "Independent model/prompt/schema/budget/pricing/usage validation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-CAPABILITY",
+      "requirement": "Fresh independently authorized scoped read capabilities",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-LEDGER",
+      "requirement": "Immutable root/child/run/attempt/evidence terminal ledger",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-HUMAN-RETURN",
+      "requirement": "Human-only A34 RETURN/REJECT and maker-checker",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-MATERIAL-DRAFT",
+      "requirement": "AI-16 policy structures and always-denied preparation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-MATERIAL-WRITE",
+      "requirement": "AI-16 authoritative material service",
+      "status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL"
+    },
+    {
+      "id": "CONTROL-SQL-READ",
+      "requirement": "Disabled SQL scoped metadata adapter",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-DURABILITY",
+      "requirement": "Replace process-local domain authority with durable adapters",
+      "status": "MISSING OR INCOMPLETE"
+    },
+    {
+      "id": "CONTROL-IDEMPOTENCY",
+      "requirement": "Fingerprint-bound simulated replay and ambiguous expiry",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-JOB-QUEUE",
+      "requirement": "Process-local job scheduling/retry simulation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-MALWARE",
+      "requirement": "Verified clean scanner transport",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE"
+    },
+    {
+      "id": "CONTROL-OCR",
+      "requirement": "Cloud extraction confidence/timeout/hash preparation",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-CALCULATION",
+      "requirement": "Deterministic federal/state rule/calculation contract",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-ACCOUNTING-PROVIDER",
+      "requirement": "QuickBooks/Xero durable integration",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE"
+    },
+    {
+      "id": "CONTROL-PAYMENT",
+      "requirement": "Signature-only payment proof and webhook replay boundary",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE"
+    },
+    {
+      "id": "CONTROL-COMMUNICATION",
+      "requirement": "Scoped client-visible/internal message boundaries",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-LEGACY",
+      "requirement": "Refuse fixed sample extraction/Gemini/legacy production cutover",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-NAVIGATION",
+      "requirement": "Shared responsive role-aware shell and mobile inert background",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-BROWSER",
+      "requirement": "Synthetic browser acceptance harness",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-BUNDLE",
+      "requirement": "Measured role-level frontend loading optimization",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-READINESS",
+      "requirement": "Configuration vs verified health distinction",
+      "status": "IMPLEMENTED AND VALIDATED"
+    },
+    {
+      "id": "CONTROL-OPS",
+      "requirement": "Monitoring/recovery/rollback/commissioning acceptance",
+      "status": "REQUIRES EXTERNAL INFRASTRUCTURE"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_13_0",
+  "generatedAt": "2026-12-04T09:19:10.389Z",
+  "totalCanonicalAgents": 61,
+  "authorizedOperationalAgents": 60,
+  "locallyImplementedOperationalAgents": 60,
+  "specializedHandlersImplemented": 60,
+  "a39ReservedFailClosed": true,
+  "stagingAcceptedOperationalAgents": 0,
+  "productionCommissionedOperationalAgents": 0,
+  "commissioningStatus": "LOCAL_IMPLEMENTATION_VERIFIED_HOSTED_COMMISSIONING_PENDING"
+}

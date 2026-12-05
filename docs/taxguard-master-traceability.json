@@ -7486,6 +7486,83 @@
       ]
     },
     {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_DATABASE_ACCEPTANCE.md",
+      "sha256": "50d56f9da3f7086ce59be04b0ee98f7d9c1753e8ead94595137e35df503df3b5",
+      "bytes": 1947,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — DATABASE ACCEPTANCE",
+        "## Integrity-Verified SQL Artifacts",
+        "## Master 13.0 Database Hardening Verified"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_EXECUTIVE_REPORT.md",
+      "sha256": "f67175caecb97f338e0835eb9d511f9fe3c3616686dff0f2b1752f52c3fc7914",
+      "bytes": 3024,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — EXECUTIVE REPORT",
+        "## 1. Executive Summary",
+        "## 2. All 10 Separated Governance & Commissioning Dimensions (No Conflation)",
+        "## 3. Verified Local Automated Evidence"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_PRODUCTION_ACCEPTANCE_REPORT.md",
+      "sha256": "edf64b8f2de8f2ca371193bd0948edc77e238b1d8b218c2e4b04bade8d086c3d",
+      "bytes": 1153,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — PRODUCTION ACCEPTANCE REPORT",
+        "## Live Infrastructure Probe Summary",
+        "## 10 Mandatory Production Release Gates"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_PRODUCTION_HANDOFF.md",
+      "sha256": "53d980f64245e22c7cfca4fde108eb30e20b3b0570e99a3e545efd5c545823de",
+      "bytes": 1629,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — PRODUCTION OPERATOR HANDOFF",
+        "## Exact Operator Commissioning Sequence"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_REGISTRATION_ACCEPTANCE.md",
+      "sha256": "aba6525c2b687849f30cd59a2ee4a758f13951c27946ee7e64bdf8d998641e37",
+      "bytes": 1162,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — REGISTRATION & ACCOUNT RECONCILIATION ACCEPTANCE",
+        "## Verified Locally",
+        "## Pending Live Production Commissioning"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_REMAINING_EXTERNAL_DEPENDENCIES.md",
+      "sha256": "1e693ea93eddc1e0db69603f38d9aabf0fee60780d11b92bf8a90a953cc86e9a",
+      "bytes": 1600,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — REMAINING EXTERNAL DEPENDENCIES"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_SECURITY_ACCEPTANCE.md",
+      "sha256": "dcebe571cd2a5e03037822d354344127d4a6c5813df355bc015f1cc46a9ed9c6",
+      "bytes": 1451,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — SECURITY ACCEPTANCE",
+        "## Verified Security Controls"
+      ]
+    },
+    {
+      "file": "docs/recovery/TAXGUARD_MASTER_13_SOURCE_CODE_AUDIT.md",
+      "sha256": "3557054704e3e610c16e9911d407a7e62169fc3da58cbec18ac61b673a322b70",
+      "bytes": 2154,
+      "headings": [
+        "# TAXGUARD MASTER DEVELOPMENT 13.0 — SOURCE CODE AUDIT",
+        "## Audited & Remediated Modules",
+        "## Security & Preservation Verification"
+      ]
+    },
+    {
       "file": "docs/recovery/TAXGUARD_MASTER_RECOVERY_10_PRODUCTION_HANDOFF.md",
       "sha256": "a1378dd78199f03a72df64365187ead28bcf0629d3d247858a4465477d9a6bef",
       "bytes": 53553,
@@ -8778,7 +8855,7 @@
     "src/server/taxguard/operations/durableIdempotency.service.ts": "36e14828cdae5a962a2b21b4fbcbf4742c433d6001393ab707470320d2317645",
     "src/server/taxguard/operations/durableJobQueue.service.ts": "185f6a504c3ad7903949086da8afed986c42bd21a66d59ce063985b052662f7d",
     "src/server/taxguard/operations/engagementBilling.service.ts": "fa33866e63357f72f5e034bce537cde6b1af7b878d1c8223e64b0ec22a5b4f70",
-    "src/server/taxguard/providerReadiness.service.ts": "742e457f3290a5d94e0e1c917f37ee85e8a5b50d37e963abacc22b1ef22b4fda",
+    "src/server/taxguard/providerReadiness.service.ts": "460452d36b1ce2f0f548e3f281175bc1f1e7042291301091deef3fc0c0dad392",
     "src/server/taxguard/stageEightServerGate.ts": "0df3b99d0c273d94e4181cd1e235936df375259e91a67de340cffaca4886f863",
     "src/server/taxguard/stageEighteenServerGate.ts": "ba92ef08d8c50ebe434bd3f55bf0167ca787a4360e7c842fc5d659983d8ca7fc",
     "src/server/taxguard/stageElevenServerGate.ts": "e1d632c317dd26bc1f7a8ce063cda73f3999bff5a52145591f0d42919ed6d7ba",
@@ -8906,7 +8983,7 @@
     "src/tests/proposalCompositionSecurity.test.ts": "d521301708283ebf2a8560f1d88bc7e01b1b6ad7be6a6199aca16813419f7a11",
     "src/tests/providerConfigurationTruthfulness.test.ts": "ad4d9773501f4b5835e7115b16d74bbf498db598a340ee04ea54778d9da0cfd9",
     "src/tests/providerValidationTarget.test.ts": "810a6fafdc181861d5130ab449de0c50af287e57ffec7ed6d5e9ee25da10c68a",
-    "src/tests/readinessProbeBoundaries.test.ts": "14facbda89f7dcf48cf3d400a4f19d32a51f04bf58e6a6d77bedf82ace016c10",
+    "src/tests/readinessProbeBoundaries.test.ts": "cf76edde3012db6d7ed628f716335f48670cc1bf0adb2e4b4e7e0aef6b4ca859",
     "src/tests/reviewerDashboardAuthority.test.ts": "d9da6a6d2c315e68914cf5f20082662ccf45473a5162adf8a07bb838b2b332d7",
     "src/tests/roleDashboardsHttp.test.ts": "2548e0e4af23d96c1f058fcaef9330804c231b2fd64904bad72de5de690434af",
     "src/tests/securityEventRecorder.test.ts": "a0b7301d2d81544dc071f921ee0c435106dfdbb15ced22053ff288e73e1e51a4",

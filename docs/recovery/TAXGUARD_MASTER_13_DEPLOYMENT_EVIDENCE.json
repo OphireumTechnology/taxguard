@@ -1,0 +1,65 @@
+{
+  "release": "TAXGUARD_MASTER_DEVELOPMENT_13_0",
+  "generatedAt": "2026-12-04T09:19:10.389Z",
+  "gitCommitSha": "4f186fb4fd57af462bdbac195ef4c5dd7f8242c9",
+  "baselineMainCommitSha": "4f186fb4fd57af462bdbac195ef4c5dd7f8242c9",
+  "railway": {
+    "url": "https://api.destriataxservices.com/",
+    "synchronized": false,
+    "deployedCommitSha": null,
+    "healthStatus": 200,
+    "healthLiveStatus": 200,
+    "healthReadyStatus": 503,
+    "readyStatus": 503,
+    "readyCode": "API_NOT_RELEASED",
+    "versionStatus": 503,
+    "probedAt": "2026-12-04T09:10:39.832Z"
+  },
+  "githubPages": {
+    "url": "https://destriataxservices.com/",
+    "verified": false,
+    "verificationLevel": "HTTP_AND_DEPLOYED_ASSET_VERIFIED",
+    "headlessBrowserVerified": false,
+    "status": 200,
+    "spaFallbackStatus": 200,
+    "allDeployedAssetsReachable": true,
+    "deployedAssets": [
+      {
+        "path": "/assets/index-D9qDUrcx.js",
+        "status": 200,
+        "ok": true,
+        "bytes": 1195528
+      },
+      {
+        "path": "/assets/index-DtnK68XF.css",
+        "status": 200,
+        "ok": true,
+        "bytes": 276266
+      }
+    ],
+    "hasDestriaBranding": true,
+    "hasCanonicalPhone": true,
+    "hasCanonicalEmail": true,
+    "hasLegacyPhone678InDeployedBundle": true,
+    "redeployRequiredForBrandingCleanup": true,
+    "securityHeaders": {
+      "hstsPresent": false,
+      "xContentTypeOptionsPresent": false
+    },
+    "probedAt": "2026-12-04T09:10:39.832Z"
+  },
+  "supabase": {
+    "projectRef": "yialkjanoxqrlcsbykzc",
+    "isolatedPostgresValidated": true,
+    "liveRepairApplied": false,
+    "verificationPassed": false,
+    "clientPreservationOk": false,
+    "probedAt": "2026-12-04T09:10:39.832Z"
+  },
+  "resend": {
+    "provider": "resend",
+    "deliveryStatus": "unverified",
+    "providerMessageId": null,
+    "providerConfirmedAt": null
+  }
+}

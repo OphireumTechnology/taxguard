@@ -45,6 +45,8 @@ TAXGUARD_*_REPORT.md
 !docs/recovery/TAXGUARD_MASTER_RECOVERY_11_*.json
 !docs/recovery/TAXGUARD_MASTER_12_*.md
 !docs/recovery/TAXGUARD_MASTER_12_*.json
+!docs/recovery/TAXGUARD_MASTER_13_*.md
+!docs/recovery/TAXGUARD_MASTER_13_*.json
 tools/taxguard-autofix/
 tools/taxguard-autobuild-v2/
 tools/taxguard-continuation/
