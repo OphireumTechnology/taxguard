@@ -796,6 +796,18 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     }
   }, 20_000);
 
+  it('refuses to publish an advisory when staff assignment is revoked during processing', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'revoked-processing', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
+    expect(h.store.advisories.size).toBe(0);
+    expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'DENIED' });
+  });
+
   it('rejects malformed processing IDs without querying the job store', async () => {
     const h = createPilotHarness();
     const getJob = vi.spyOn(h.store, 'getJob');

@@ -327,6 +327,18 @@ export class A10DuplicateWorkflowService {
         requested_by: job.requested_by,
       };
 
+      const freshActor = await this.env.verifyActor(token);
+      assertActiveActor(freshActor);
+      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(freshCase, scope, [3]);
+      if (freshCase.case_record_id !== job.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+
       const completedJob = await this.store.completeJobWithAdvisory(advisory);
 
       return { job: completedJob, advisory, replayed: false };
