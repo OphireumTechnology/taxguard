@@ -32,7 +32,7 @@ const dbRoot = path.join(work, 'db');
 const credentials = path.join(work, 'credentials.json');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const base32 = buf => { let bits = 0, v = 0, out = ''; for (const b of buf) { v = (v << 8) | b; bits += 8; while (bits >= 5) { out += B32[(v >>> (bits - 5)) & 31]; bits -= 5; } } if (bits) out += B32[(v << (5 - bits)) & 31]; return out; };
-fs.writeFileSync(credentials, JSON.stringify({ users: [{ id: 'gate-admin', email: 'gate-admin@example.test', name: 'Synthetic Gate Administrator', role: 'admin', tenantId: 'tenantGate',
+fs.writeFileSync(credentials, JSON.stringify({ users: [{ id: 'gate-admin', email: 'gate-admin@example.test', name: 'Synthetic Gate Administrator', role: 'admin', tenantId: 'tenantE2E',
   password: randomBytes(18).toString('base64url') + 'aA1!', totp: base32(randomBytes(20)) }] }), { mode: 0o600 });
 
 const port = await freePort();
