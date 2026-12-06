@@ -751,7 +751,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         transaction: work => pg.transaction(tx => work({ query: (sql, params) => tx.query(sql, params) })),
       });
       await store.createOrGetJob({ ...job, status: 'PROCESSING' });
-      await expect(store.completeJobWithAdvisory({ ...advisory, evidence_fingerprint: 'f'.repeat(64) }))
+      await expect(store.completeJobWithAdvisory({ ...advisory, evidence_pins: [] }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
+      await expect(store.completeJobWithAdvisory({ ...advisory, requested_by: 'different-maker' }))
         .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
       expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });

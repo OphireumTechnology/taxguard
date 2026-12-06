@@ -1,3 +1,4 @@
+import { sha256Json } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -153,6 +154,12 @@ export class SqlWorkforceStore implements WorkforceStore {
   }
 
   async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
+    if (advisory.agent_id === 'A10' && (
+      !advisory.evidence_pins.length || sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint
+    )) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
+    }
+
     return this.db.transaction(async sql => {
       await this.insertAdvisory(sql, advisory);
       const { rows } = await sql.query<WorkforceJobRecord>(
