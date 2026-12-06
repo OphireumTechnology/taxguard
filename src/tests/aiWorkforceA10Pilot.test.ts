@@ -790,7 +790,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       );
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
       await store.recordDecisionAtomic(decision);
-      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toHaveLength(1);
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([decision]);
     } finally {
       await pg.close();
     }
