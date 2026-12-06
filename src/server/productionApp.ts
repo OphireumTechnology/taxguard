@@ -29,6 +29,7 @@ import { activateProductionPracticeStore, practiceStoreActivation, productionPra
 import { getSupabaseAdmin, isSupabaseServerConfigured } from './supabase';
 import { createPracticeRouter } from './routes/practice.routes';
 import { createOnboardingRouter } from './routes/onboarding-durable.routes';
+import { createOnboardingStatusRouter } from './routes/onboarding-status.routes';
 import { createCasesRouter } from './routes/cases.routes';
 import { createVaultRouter } from './routes/vault.routes';
 import { createBillingRouter } from './routes/billing.routes';
@@ -161,6 +162,8 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   });
 
   app.use('/api/auth', authRouter);
+  // A narrow independently authorized read-only status: no case creation, no stage release.
+  app.use('/api/portal/onboarding', createOnboardingStatusRouter());
   app.use('/api/registration', createRegistrationDiagnosticsRouter({ authenticate: authenticateToken as any }));
   app.use('/api/ai-governance', createAiGovernanceRouter());
   app.use('/api/ai-workforce', createAiWorkforceRouter());

@@ -65,7 +65,7 @@ const inMemoryWorkflowDb = {
 };
 
 function getWorkflowDb(): any {
-  if (process.env.NODE_ENV === 'production' || isSupabaseServerConfigured()) {
+  if (process.env.NODE_ENV !== 'test' || isSupabaseServerConfigured()) {
     throw new Error('DURABLE_LIVE_WORKFLOW_STORE_REQUIRED');
   }
   return inMemoryWorkflowDb;
