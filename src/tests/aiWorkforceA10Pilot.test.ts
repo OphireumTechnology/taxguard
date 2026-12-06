@@ -778,6 +778,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
       await expect(store.recordDecisionAtomic({ ...decision, reviewer_uid: job.requested_by }))
         .rejects.toMatchObject({ code: 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED' });
+      await pg.query(
+        'UPDATE ai_workforce_advisories SET permitted_decisions = $1::jsonb WHERE advisory_id = $2',
+        [JSON.stringify(['ESCALATE']), advisory.advisory_id],
+      );
+      await expect(store.recordDecisionAtomic(decision))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+      await pg.query(
+        'UPDATE ai_workforce_advisories SET permitted_decisions = $1::jsonb WHERE advisory_id = $2',
+        [JSON.stringify(advisory.permitted_decisions), advisory.advisory_id],
+      );
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
       await store.recordDecisionAtomic(decision);
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toHaveLength(1);
@@ -812,7 +822,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
           async query<R>(text: string, params: readonly unknown[] = []) {
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
-              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: 'fp-1', pins_match: pinsMatch }] as unknown as R[] };
+              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: 'fp-1', pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
               return { rows: [{ decision_id: 'dec-1' }] as unknown as R[] };
@@ -845,7 +855,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await store.recordDecisionAtomic(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     expect(executedSql.some(q => q.text.includes('INSERT INTO ai_workforce_decisions'))).toBe(true);
-    expect(executedSql[0].params).toEqual(['tenant_destria', 'adv-1', 'client_100', 'case_2025_100', 2025, 'A10', '[]']);
+    expect(executedSql[0].params).toEqual(['tenant_destria', 'adv-1', 'client_100', 'case_2025_100', 2025, 'A10', '[]', 'ACKNOWLEDGE']);
 
     serializationFailures = 1;
     alreadyDecided = true;

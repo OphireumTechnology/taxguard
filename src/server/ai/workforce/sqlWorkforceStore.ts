@@ -265,14 +265,15 @@ export class SqlWorkforceStore implements WorkforceStore {
   private insertDecision(decision: WorkforceHumanDecisionRecord) {
     return this.db.transaction(async sql => {
       const advisoryRows = (
-        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string }>(
-          `SELECT evidence_fingerprint, requested_by, evidence_pins = $7::jsonb AS pins_match
+        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean }>(
+          `SELECT evidence_fingerprint, requested_by, evidence_pins = $7::jsonb AS pins_match,
+                  permitted_decisions @> jsonb_build_array($8::text) AS decision_permitted
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
            FOR UPDATE`,
           [decision.tenant_id, decision.advisory_id, decision.client_id, decision.tax_case_id,
-            decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions)],
+            decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions), decision.decision],
         )
       ).rows;
 
@@ -285,6 +286,10 @@ export class SqlWorkforceStore implements WorkforceStore {
 
       if (advisoryRows[0].requested_by === decision.reviewer_uid) {
         throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
+      }
+
+      if (decision.agent_id === 'A10' && !advisoryRows[0].decision_permitted) {
+        throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
 
       const inserted = await sql.query<{ decision_id: string }>(
