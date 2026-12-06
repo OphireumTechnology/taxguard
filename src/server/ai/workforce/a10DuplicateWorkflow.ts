@@ -79,6 +79,8 @@ export interface A10CaseAdvisoryInspection {
  *   explicit synthetic staging permission enables full end-to-end staging/test validation.
  * - Never auto-declares fraud, deletes documents, or alters tax records.
  */
+const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -171,6 +173,10 @@ export class A10DuplicateWorkflowService {
     assertActiveActor(actor);
     if (actor.tenant_id !== tenantId) {
       throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
+    }
+
+    if (typeof jobId !== 'string' || !WORKFORCE_UUID_PATTERN.test(jobId)) {
+      throw new WorkforceError('WORKFORCE_INVALID_JOB_ID', 400);
     }
 
     const job = await this.store.getJob(actor.tenant_id, jobId);
@@ -449,7 +455,7 @@ export class A10DuplicateWorkflowService {
       !rawRequest.request_id.trim() ||
       rawRequest.request_id.length > 128 ||
       typeof rawRequest.advisory_id !== 'string' ||
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(rawRequest.advisory_id) ||
+      !WORKFORCE_UUID_PATTERN.test(rawRequest.advisory_id) ||
       typeof rawRequest.expected_evidence_fingerprint !== 'string' ||
       !/^[0-9a-f]{64}$/.test(rawRequest.expected_evidence_fingerprint) ||
       !A10_PERMITTED_DECISIONS.includes(rawRequest.decision) ||

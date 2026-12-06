@@ -796,6 +796,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     }
   }, 20_000);
 
+  it('rejects malformed processing IDs without querying the job store', async () => {
+    const h = createPilotHarness();
+    const getJob = vi.spyOn(h.store, 'getJob');
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, 'invalid-job'))
+      .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_JOB_ID', status: 400 });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', 'other-tenant', 'invalid-job'))
+      .rejects.toMatchObject({ code: 'WORKFORCE_CROSS_TENANT_DENIED', status: 403 });
+    expect(getJob).not.toHaveBeenCalled();
+  });
+
   it('rejects malformed decision identifiers before resolving an actor or advisory', async () => {
     const h = createPilotHarness();
     const verifyActor = vi.spyOn(h.env, 'verifyActor');
