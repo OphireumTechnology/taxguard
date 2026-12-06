@@ -233,7 +233,12 @@ if (process.env.NODE_ENV !== 'production') {
 if (IS_PRODUCTION) {
   // Every API, webhook and liveness request goes to the production application, which is terminal for them (released
   // routes, 503 API_NOT_RELEASED, 404 WEBHOOK_NOT_FOUND). The match ignores case, exactly as Express mount paths do.
-  app.use((req, res, next) => (isProductionDispatchPath(req.path) ? productionApi(req, res, next) : next()));
+  // Defence in depth: should the production application ever pass a request on without answering, it ends here as a
+  // 404 instead of continuing to the static or SPA layers below. Errors keep their normal path.
+  app.use((req, res, next) => {
+    if (!isProductionDispatchPath(req.path)) return next();
+    return productionApi(req, res, (error?: unknown) => (error ? next(error) : res.status(404).json({ code: 'NOT_FOUND' })));
+  });
 }
 
 /**
