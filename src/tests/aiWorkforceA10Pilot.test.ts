@@ -832,6 +832,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('withholds idempotent submissions whose durable evidence selection differs', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', input);
+    vi.spyOn(h.store, 'createOrGetJob').mockResolvedValueOnce({
+      job: { ...job, evidence_source_ids: [SRC_2] }, created: false,
+    });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
+  });
+
   it('refuses to process a job without its original evidence fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {

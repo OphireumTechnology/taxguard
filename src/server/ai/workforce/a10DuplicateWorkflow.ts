@@ -158,7 +158,9 @@ export class A10DuplicateWorkflowService {
       job.tenant_id !== scope.tenant_id || job.client_id !== scope.client_id ||
       job.tax_case_id !== scope.tax_case_id || job.tax_year !== scope.tax_year ||
       job.case_record_id !== caseRecord.case_record_id ||
-      job.metadata_payload.evidence_fingerprint !== fingerprint) {
+      job.metadata_payload.evidence_fingerprint !== fingerprint ||
+      job.evidence_source_ids.length !== pins.length ||
+      pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
       throw new WorkforceError('WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', 409);
     }
     return submitted;
