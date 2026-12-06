@@ -104,7 +104,10 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
   const handleRecordDecision = async (item: ClientA10InspectionItem) => {
     if (busy) return;
     const advisoryId = item.advisory.advisory_id;
-    const decision = selectedDecision[advisoryId] || 'ACKNOWLEDGE';
+    const options = DECISIONS.filter(option => item.advisory.permitted_decisions.includes(option));
+    const selected = selectedDecision[advisoryId];
+    const decision = options.find(option => option === selected) ?? options[0];
+    if (!decision) return;
     const rationale = (rationales[advisoryId] ?? '').trim();
     if (rationale.length < 10) {
       setNotice({ error: true, text: 'Enter a review rationale of at least 10 characters.' });
@@ -209,10 +212,12 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
         )}
         {items.map(item => {
           const adv = item.advisory;
+          const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
           const decisionDisabled =
             busy ||
             alreadyDecided ||
+            options.length === 0 ||
             item.stale_evidence ||
             !item.live_decision_available ||
             (rationales[adv.advisory_id] ?? '').trim().length < 10;
@@ -260,12 +265,12 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
                     <label className="flex items-center gap-1.5">
                       <span>Disposition</span>
                       <select
-                        value={selectedDecision[adv.advisory_id] ?? 'ACKNOWLEDGE'}
+                        value={options.find(option => option === selectedDecision[adv.advisory_id]) ?? options[0] ?? ''}
                         onChange={e => setSelectedDecision(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
                         disabled={!item.live_decision_available || item.stale_evidence}
                         className="rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                       >
-                        {DECISIONS.map(d => (
+                        {options.map(d => (
                           <option key={d} value={d}>{d}</option>
                         ))}
                       </select>

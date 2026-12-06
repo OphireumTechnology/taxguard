@@ -438,6 +438,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       decision: 'ACKNOWLEDGE' as const,
       rationale: 'The reviewer assignment changed during this review.',
     };
+    h.store.advisories.set(processed.advisory.advisory_id, {
+      ...processed.advisory, permitted_decisions: ['ESCALATE'],
+    });
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', revokedReview))
+      .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+    expect(h.store.decisionsByAdvisory.size).toBe(0);
+    h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
+
     const staffAssignment = vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await expect(h.service.recordDuplicateDecision('tok_reviewer', revokedReview))
       .rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });

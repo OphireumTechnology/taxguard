@@ -384,6 +384,7 @@ export class A10DuplicateWorkflowService {
         typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
+        advisory.permitted_decisions.includes(decision.decision) &&
         typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
         decision.rationale.length <= 2000 &&
         decision.authoritative_mutation === false &&
@@ -486,6 +487,10 @@ export class A10DuplicateWorkflowService {
     if (advisory.workflow_stage !== 3 || advisory.evidence_pins.length === 0 ||
         sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
+    }
+
+    if (!advisory.permitted_decisions.includes(rawRequest.decision)) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
     if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
