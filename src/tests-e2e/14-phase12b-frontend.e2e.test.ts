@@ -178,13 +178,14 @@ describe('public website', () => {
   it('plan selection takes no payment and collects no card details', async () => {
     const s = await newSession();
     await s.page.goto(ORIGIN + '/pricing', { waitUntil: 'domcontentloaded' });
+    // Since the pricing overhaul (d07fdd76) a plan request opens the consultation booking page with a prefilled
+    // draft instead of a dialog. The guarantee is unchanged: no payment is taken and no card details are collected.
+    await s.page.getByText('No online payment', { exact: false }).first().waitFor();
     await s.page.getByRole('button', { name: /^Request / }).first().click();
-    const dialog = s.page.getByRole('dialog');
-    await dialog.waitFor();
-    expect(await dialog.innerText()).toContain('Online payment is not available');
-    expect(await dialog.locator('input').count()).toBe(0);
-    await s.page.keyboard.press('Escape');
-    expect(await s.page.getByRole('dialog').count()).toBe(0);
+    await s.page.waitForURL(/\/book-consultation/);
+    await s.page.getByRole('form', { name: 'Consultation request' }).or(s.page.getByRole('status', { name: 'Online consultation requests unavailable' })).first().waitFor();
+    expect(await s.page.locator('input[autocomplete^="cc-"], input[name*="card" i], input[id*="card" i], input[placeholder*="card number" i]').count()).toBe(0);
+    expect(await s.page.getByLabel(/card number|cvc|cvv|expiry/i).count()).toBe(0);
     expect(await body(s)).not.toMatch(/Payment Confirmed|4242|Michael Perotti/);
     await s.context.close();
   });
