@@ -430,7 +430,7 @@ export class A10DuplicateWorkflowService {
         typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
         decision.rationale.length <= 2000 &&
         decision.authoritative_mutation === false &&
-        typeof decision.synthetic_staging_gate_used === 'boolean' &&
+        decision.synthetic_staging_gate_used === true &&
         typeof decision.recorded_at === 'string' && Number.isFinite(Date.parse(decision.recorded_at)) &&
         decision.tenant_id === scope.tenant_id &&
         decision.client_id === scope.client_id &&

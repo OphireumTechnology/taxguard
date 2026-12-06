@@ -820,6 +820,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([decision]);
       await expect(durableService.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
         .resolves.toMatchObject([{ decisions: [decision] }]);
+      await pg.query('UPDATE ai_workforce_decisions SET synthetic_staging_gate_used = false WHERE decision_id = $1',
+        [decision.decision_id]);
+      await expect(durableService.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+        .resolves.toMatchObject([{
+          decisions: [], live_decision_available: false,
+          live_decision_block_reason: 'WORKFORCE_DECISION_BINDING_MISMATCH',
+        }]);
     } finally {
       await pg.close();
     }
