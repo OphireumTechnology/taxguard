@@ -13,7 +13,6 @@ import {
   FileText
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
-import { getStoredToken } from '../../../services/api';
 
 interface TransactionInquiry {
   id: string;
@@ -72,24 +71,20 @@ export const AccountingView: React.FC = () => {
   const handleToggleWriteAuth = async () => {
     const nextState = !clientWriteAuthorized;
     setClientWriteAuthorized(nextState);
-    try {
-      const token = getStoredToken();
-      await fetch('/api/bookkeeping/sync/write-authorize/client', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          clientId: currentUser?.clientId || 'CLIENT-1001',
-          provider: 'QUICKBOOKS',
-          authorize: nextState,
-        }),
-      });
-    } catch {
-      // ignore offline
-    }
     if (nextState) {
+      try {
+        const token = localStorage.getItem('artax_session_token') || localStorage.getItem('supabase_auth_token');
+        await fetch('/api/bookkeeping/sync/write-authorize/client', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}`, 'x-session-token': token } : {})
+          },
+          body: JSON.stringify({ provider: 'QUICKBOOKS' })
+        });
+      } catch {
+        // graceful client fallback
+      }
       setNotice({
         type: 'info',
         message: 'Provisional write authorization granted to DESTRIA TAX SERVICES, LLC CPAs. All modifications require independent maker-checker review before posting.'
@@ -427,18 +422,11 @@ export const AccountingView: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => {
-                        setInquiries((prev) =>
-                          prev.map((item) =>
-                            item.id === inq.id ? { ...item, uploadedReceiptName: 'Receipt_Amazon_Invoice_4819.pdf' } : item,
-                          ),
-                        );
-                        setNotice({ type: 'info', message: 'Attached Receipt_Amazon_Invoice_4819.pdf to clarification draft.' });
-                      }}
+                      onClick={() => alert('Simulated document picker: Selected Amazon_Receipt.pdf')}
                       className="px-3 py-1.5 bg-[#0D2745] hover:bg-[#14375F] text-slate-300 text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-[#C6A15B]" />
-                      <span>{inq.uploadedReceiptName ? `Attached: ${inq.uploadedReceiptName}` : 'Attach Receipt PDF'}</span>
+                      <span>Attach Receipt PDF</span>
                     </button>
                     <button
                       type="button"

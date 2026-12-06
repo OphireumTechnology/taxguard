@@ -1,55 +1,162 @@
-import React, { useState } from 'react';
-import { HomePage } from '../components/public/HomePage';
-import { ServicesPage } from '../components/public/ServicesPage';
-import { IndustriesPage } from '../components/public/IndustriesPage';
-import { PricingPage } from '../components/public/PricingPage';
-import { TaxStrategiesPage } from '../components/public/TaxStrategiesPage';
-import { BookConsultationPage } from '../components/public/BookConsultationPage';
-import { PublicLayout } from '../components/layout/PublicLayout';
+import React, { useState, useEffect } from 'react';
+import { PublicV2Layout } from './components/PublicV2Layout';
+import { PublicV2HomePage } from './pages/PublicV2HomePage';
+import { PublicV2AboutPage } from './pages/PublicV2AboutPage';
+import { PublicV2ServicesPage } from './pages/PublicV2ServicesPage';
+import { PublicV2IndustriesPage } from './pages/PublicV2IndustriesPage';
+import { PublicV2ResourcesPage } from './pages/PublicV2ResourcesPage';
+import { PublicV2ContactPage } from './pages/PublicV2ContactPage';
+import { PublicV2PortalsPage } from './pages/PublicV2PortalsPage';
+import { PublicV2AssistantPage } from './assistant/PublicV2AssistantPage';
+
+export function getPublicV2Path(): string {
+  if (typeof window === 'undefined') return '/public-v2';
+
+  // Check hash first (e.g. #/public-v2/accounting-assistant)
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#/public-v2') || hash.startsWith('#public-v2')) {
+    const cleanHash = hash.replace(/^#\/?/, '/');
+    return cleanHash;
+  }
+
+  // Check pathname
+  const path = window.location.pathname || '';
+  if (path.startsWith('/public-v2')) {
+    return path;
+  }
+
+  return '/public-v2';
+}
 
 export const PublicV2Router: React.FC = () => {
-  const [section, setSection] = useState<'home' | 'services' | 'industries' | 'pricing' | 'strategies' | 'book'>('home');
+  const [currentPath, setCurrentPath] = useState<string>(getPublicV2Path);
+
+  useEffect(() => {
+    const handleLocationChange = () => {
+      setCurrentPath(getPublicV2Path());
+    };
+
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
+  }, []);
+
+  const handleNavigate = (targetPath: string) => {
+    // If navigating back to primary site:
+    if (targetPath === '/' || targetPath === '#/' || targetPath === 'home') {
+      try {
+        window.history.pushState(null, '', '/');
+      } catch {
+        // fallback
+      }
+      window.location.pathname = '/';
+      return;
+    }
+
+    // Standardize to hash or history:
+    // If current URL uses hash, preserve hash routing
+    if (window.location.hash.startsWith('#/public-v2') || window.location.hash.startsWith('#public-v2')) {
+      window.location.hash = `#${targetPath}`;
+    } else {
+      try {
+        window.history.pushState(null, '', targetPath);
+      } catch {
+        window.location.hash = `#${targetPath}`;
+      }
+    }
+    setCurrentPath(targetPath);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Render appropriate page view
+  const renderCurrentView = () => {
+    const clean = currentPath.replace(/\/+$/, '');
+
+    switch (clean) {
+      case '/public-v2/about':
+        return (
+          <PublicV2AboutPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => handleNavigate('/public-v2/contact')}
+          />
+        );
+
+      case '/public-v2/services':
+        return (
+          <PublicV2ServicesPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => handleNavigate('/public-v2/contact')}
+          />
+        );
+
+      case '/public-v2/industries':
+        return (
+          <PublicV2IndustriesPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => handleNavigate('/public-v2/contact')}
+          />
+        );
+
+      case '/public-v2/resources':
+        return (
+          <PublicV2ResourcesPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => handleNavigate('/public-v2/contact')}
+          />
+        );
+
+      case '/public-v2/accounting-assistant':
+      case '/public-v2/assistant':
+        return (
+          <PublicV2AssistantPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => handleNavigate('/public-v2/contact')}
+          />
+        );
+
+      case '/public-v2/contact':
+        return (
+          <PublicV2ContactPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => {}}
+          />
+        );
+
+      case '/public-v2/portals':
+        return (
+          <PublicV2PortalsPage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => handleNavigate('/public-v2/contact')}
+          />
+        );
+
+      case '/public-v2':
+      default:
+        return (
+          <PublicV2HomePage
+            onNavigate={handleNavigate}
+            onOpenConsultation={() => {
+              const el = document.getElementById('consultation-section');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth' });
+              } else {
+                handleNavigate('/public-v2/contact');
+              }
+            }}
+          />
+        );
+    }
+  };
 
   return (
-    <PublicLayout>
-      <div className="bg-[#06182B] border-b border-slate-800 px-4 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-mono uppercase tracking-wider text-[#E5B552]">
-            Destria Public Experience Preview
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['home', 'Home'],
-                ['services', 'Services'],
-                ['industries', 'Industries'],
-                ['strategies', 'Strategies'],
-                ['pricing', 'Pricing'],
-                ['book', 'Book Consultation'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSection(id)}
-                className={`px-3 py-1 rounded-md transition ${
-                  section === id
-                    ? 'bg-[#D4A843] text-[#06182B] font-bold'
-                    : 'text-slate-300 hover:text-white bg-[#0A2038]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      {section === 'home' && <HomePage />}
-      {section === 'services' && <ServicesPage />}
-      {section === 'industries' && <IndustriesPage />}
-      {section === 'strategies' && <TaxStrategiesPage />}
-      {section === 'pricing' && <PricingPage />}
-      {section === 'book' && <BookConsultationPage />}
-    </PublicLayout>
+    <PublicV2Layout
+      activePath={currentPath.replace(/\/+$/, '')}
+      onNavigate={handleNavigate}
+    >
+      {renderCurrentView()}
+    </PublicV2Layout>
   );
 };

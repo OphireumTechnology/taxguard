@@ -1,43 +1,64 @@
-export const SESSION_BROADCAST_CHANNEL = 'destria_session_sync';
-export const SESSION_LOGOUT_SYNC_KEY = 'destria_session_logout_sync';
-export const SESSION_SYNC_STORAGE_KEY = 'destria_session_activity_sync';
+/**
+ * Automatic Session Lock & Inactivity Protection Policy (Master Recovery 10.0 — Section 20)
+ *
+ * Role-based client-side inactivity timeouts, pre-expiration warnings, absolute session
+ * ceilings, and cross-tab activity/logout synchronization. Server-side expiration remains
+ * authoritative; this module ensures unattended browser sessions lock promptly and clear
+ * in-memory state across all open tabs.
+ */
 
-export interface CrossTabSessionMessage {
-  type: 'ACTIVITY' | 'LOGOUT';
-  timestamp: number;
-  reason?: 'idle_timeout' | 'absolute_timeout';
-}
+import type { UserRole } from '../types';
 
 export interface SessionTimeoutPolicy {
-  tier: 'client' | 'staff' | 'admin';
+  /** Inactivity window (ms) before automatic sign-out and state clearing. */
   idleTimeoutMs: number;
+  /** Lead time (ms) before idle timeout when the warning dialog is shown. */
+  warningWindowMs: number;
+  /** Maximum session duration (ms) regardless of ongoing activity. */
   absoluteTimeoutMs: number;
-  warningThresholdMs: number;
+  /** Human-readable policy label for security notices. */
+  tier: 'administrator' | 'staff' | 'client';
 }
 
-export function getSessionTimeoutPolicy(role?: string): SessionTimeoutPolicy {
-  if (role === 'super_admin' || role === 'super_administrator' || role === 'admin') {
+export const SESSION_SYNC_STORAGE_KEY = 'taxguard_session_activity_ts';
+export const SESSION_LOGOUT_SYNC_KEY = 'taxguard_session_logout_event';
+export const SESSION_BROADCAST_CHANNEL = 'taxguard_session_security_v1';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+const ADMIN_ROLES = new Set<string>(['admin', 'administrator', 'super_admin', 'super_administrator']);
+const CLIENT_ROLES = new Set<string>(['client', 'prospective_client']);
+
+export function getSessionTimeoutPolicy(role: UserRole | string | undefined | null): SessionTimeoutPolicy {
+  const normalized = String(role || 'client').toLowerCase();
+  if (ADMIN_ROLES.has(normalized)) {
     return {
-      tier: 'admin',
-      idleTimeoutMs: 15 * 60 * 1000,
-      absoluteTimeoutMs: 8 * 60 * 60 * 1000,
-      warningThresholdMs: 2 * 60 * 1000,
+      idleTimeoutMs: 30 * MINUTE,
+      warningWindowMs: 2 * MINUTE,
+      absoluteTimeoutMs: 8 * HOUR,
+      tier: 'administrator',
     };
   }
-  if (role && role !== 'client' && role !== 'prospective_client') {
+  if (CLIENT_ROLES.has(normalized)) {
     return {
-      tier: 'staff',
-      idleTimeoutMs: 30 * 60 * 1000,
-      absoluteTimeoutMs: 12 * 60 * 60 * 1000,
-      warningThresholdMs: 3 * 60 * 1000,
+      idleTimeoutMs: 60 * MINUTE,
+      warningWindowMs: 3 * MINUTE,
+      absoluteTimeoutMs: 12 * HOUR,
+      tier: 'client',
     };
   }
   return {
-    tier: 'client',
-    idleTimeoutMs: 20 * 60 * 1000,
-    absoluteTimeoutMs: 10 * 60 * 60 * 1000,
-    warningThresholdMs: 2 * 60 * 1000,
+    idleTimeoutMs: 45 * MINUTE,
+    warningWindowMs: 3 * MINUTE,
+    absoluteTimeoutMs: 12 * HOUR,
+    tier: 'staff',
   };
+}
+
+export interface SessionLockEvaluation {
+  status: 'active' | 'warning' | 'expired_idle' | 'expired_absolute';
+  remainingMs: number;
 }
 
 export function evaluateSessionLock(params: {
@@ -45,44 +66,56 @@ export function evaluateSessionLock(params: {
   lastActivityAt: number;
   sessionStartedAt: number;
   policy: SessionTimeoutPolicy;
-}): { status: 'active' | 'warning' | 'expired_idle' | 'expired_absolute'; remainingMs: number } {
+}): SessionLockEvaluation {
   const { now, lastActivityAt, sessionStartedAt, policy } = params;
-  const absoluteRemaining = sessionStartedAt + policy.absoluteTimeoutMs - now;
-  if (absoluteRemaining <= 0) {
+  const idleDeadline = lastActivityAt + policy.idleTimeoutMs;
+  const absoluteDeadline = sessionStartedAt + policy.absoluteTimeoutMs;
+
+  if (now >= absoluteDeadline) {
     return { status: 'expired_absolute', remainingMs: 0 };
   }
-  const idleRemaining = lastActivityAt + policy.idleTimeoutMs - now;
-  if (idleRemaining <= 0) {
+  if (now >= idleDeadline) {
     return { status: 'expired_idle', remainingMs: 0 };
   }
-  const remainingMs = Math.min(idleRemaining, absoluteRemaining);
-  if (remainingMs <= policy.warningThresholdMs) {
+
+  const effectiveDeadline = Math.min(idleDeadline, absoluteDeadline);
+  const remainingMs = Math.max(0, effectiveDeadline - now);
+  if (remainingMs <= policy.warningWindowMs) {
     return { status: 'warning', remainingMs };
   }
   return { status: 'active', remainingMs };
 }
 
-export function formatRemainingCountdown(ms: number): string {
-  const totalSec = Math.max(0, Math.ceil(ms / 1000));
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${mins}:${String(secs).padStart(2, '0')}`;
+export function formatRemainingCountdown(remainingMs: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+export type CrossTabSessionMessage =
+  | { type: 'ACTIVITY'; timestamp: number }
+  | { type: 'LOGOUT'; timestamp: number; reason: 'manual' | 'idle_timeout' | 'absolute_timeout' };
 
 export function broadcastSessionEvent(message: CrossTabSessionMessage): void {
   if (typeof window === 'undefined') return;
   try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const ch = new BroadcastChannel(SESSION_BROADCAST_CHANNEL);
-      ch.postMessage(message);
-      ch.close();
-    }
     if (message.type === 'ACTIVITY') {
       window.localStorage.setItem(SESSION_SYNC_STORAGE_KEY, String(message.timestamp));
     } else if (message.type === 'LOGOUT') {
       window.localStorage.setItem(SESSION_LOGOUT_SYNC_KEY, JSON.stringify(message));
     }
   } catch {
-    // ignore storage/channel errors
+    // Storage may be unavailable in restricted contexts.
+  }
+
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel(SESSION_BROADCAST_CHANNEL);
+      channel.postMessage(message);
+      channel.close();
+    }
+  } catch {
+    // BroadcastChannel is optional; localStorage storage events still synchronize tabs.
   }
 }
