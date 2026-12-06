@@ -1,0 +1,35 @@
+{
+  "reportId": "TAXGUARD-MASTER-23-BROWSER-ACCEPTANCE",
+  "releaseTrack": "TAXGUARD-MASTER-23.10",
+  "generatedAt": "2026-12-05T09:34:00Z",
+  "playwrightChromiumAvailable": false,
+  "automatedBrowserStatus": "BLOCKED_NO_CHROMIUM_BINARY",
+  "fallbackVerificationCompleted": {
+    "viteProductionBuild": "PASS",
+    "liveServerRootHtmlServed": {
+      "url": "http://127.0.0.1:3000/",
+      "httpStatus": 200,
+      "rootMountElementPresent": true
+    },
+    "whiteLabelBundleScan": {
+      "status": "PASS",
+      "chunksScanned": 67,
+      "findings": 0
+    },
+    "frontendWorkspaceApisVerified": [
+      "src/context/AppContext.tsx (token persistence + /api/auth/session startup rehydration)",
+      "src/components/portal/views/AccountingView.tsx",
+      "src/components/portal/views/stages/StageTenApproveView.tsx",
+      "src/components/portal/views/stages/StageSeventeenRenewView.tsx",
+      "src/components/workspace/BookkeeperDashboard.tsx",
+      "src/components/workspace/ReviewerWorkspace.tsx",
+      "src/components/workspace/AccountantWorkspace.tsx",
+      "src/components/workspace/PracticeManagerDashboard.tsx",
+      "src/components/workspace/ClientServiceDashboard.tsx",
+      "src/components/workspace/PracticeOperationsPanel.tsx",
+      "src/components/workspace/TeamWorkloadPanel.tsx",
+      "src/components/admin/PracticeAdminWorkspace.tsx"
+    ]
+  },
+  "nextActionWhenChromiumInstalled": "Run npx playwright install chromium && npm run qa:browser against http://127.0.0.1:3000."
+}

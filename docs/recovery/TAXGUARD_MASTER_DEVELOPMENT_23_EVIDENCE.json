@@ -1,0 +1,73 @@
+{
+  "reportId": "TAXGUARD-MASTER-23-EVIDENCE",
+  "releaseTrack": "TAXGUARD-MASTER-23.10",
+  "generatedAt": "2026-12-05T09:34:00Z",
+  "company": {
+    "legalName": "DESTRIA TAX SERVICES, LLC",
+    "platformName": "TaxGuard Enterprise Taxation and Financial Management Platform",
+    "websiteUrl": "https://destriataxservices.com",
+    "apiUrl": "https://api.destriataxservices.com",
+    "phone": "+1 803 200 1257"
+  },
+  "environment": {
+    "nodeRuntime": "v22",
+    "databaseEngineActive": "pglite",
+    "hostedDatabaseUrlConfigured": false,
+    "gitInitializedInContainer": false,
+    "playwrightChromiumBinaryPresent": false
+  },
+  "verificationRuns": {
+    "typecheck": {
+      "command": "npm run typecheck",
+      "status": "PASS",
+      "exitCode": 0
+    },
+    "completeSystemGate": {
+      "command": "npm run taxguard:complete",
+      "status": "PASS",
+      "exitCode": 0,
+      "gatesPassed": 7,
+      "gatesTotal": 7
+    },
+    "vitest": {
+      "command": "npx vitest run",
+      "status": "PASS",
+      "filesPassed": 4,
+      "filesTotal": 4,
+      "testsPassed": 12,
+      "testsTotal": 12,
+      "suites": [
+        "src/tests/liveProductionAuthority.test.ts",
+        "src/tests/productionBoundary.test.ts",
+        "src/tests/taxguardWorkflowAndAccounting.test.ts",
+        "src/tests/securityAndHttpRoutes.test.ts"
+      ]
+    },
+    "productionBuild": {
+      "command": "npm run build",
+      "status": "PASS",
+      "clientBundleDir": "dist",
+      "serverBundle": "build/server.cjs"
+    },
+    "whiteLabelScan": {
+      "command": "npm run security:white-label",
+      "status": "PASS",
+      "scanned": 67,
+      "findings": 0
+    },
+    "liveServerHttpVerification": {
+      "baseUrl": "http://127.0.0.1:3000",
+      "healthz": { "status": 200, "databaseEngine": "pglite" },
+      "apiReady": { "status": 200, "ready": true, "authorityTableCount": 22, "rpcCount": 4 },
+      "apiVersion": { "status": 200, "releaseTrack": "TAXGUARD-MASTER-23.10" },
+      "spaHome": { "status": 200, "rootMountPresent": true },
+      "adminLogin": { "status": 200 },
+      "developmentControlCenter": {
+        "status": 200,
+        "authoritiesVerified": 22,
+        "activeAgentsVerified": 60,
+        "productionReleaseStatus": "DATABASE_COMMISSIONING_INCOMPLETE"
+      }
+    }
+  }
+}

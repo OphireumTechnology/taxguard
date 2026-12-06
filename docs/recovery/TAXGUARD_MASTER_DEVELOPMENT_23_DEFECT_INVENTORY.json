@@ -1,0 +1,86 @@
+{
+  "reportId": "TAXGUARD-MASTER-23-DEFECT-INVENTORY",
+  "releaseTrack": "TAXGUARD-MASTER-23.10",
+  "generatedAt": "2026-12-05T09:34:00Z",
+  "summary": {
+    "applicationDefectsResolved": 6,
+    "openApplicationDefects": 0,
+    "externalInfrastructureBlockers": 5
+  },
+  "resolvedDefects": [
+    {
+      "id": "DEF-23-01",
+      "severity": "P0",
+      "area": "Backend / PostgreSQL Authority",
+      "description": "Replaced legacy placeholder server endpoints with full 22-table PostgreSQL authority schema, 4 mandatory registration/session RPCs, and restart-durable PGlite/PG bootstrap.",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "DEF-23-02",
+      "severity": "P0",
+      "area": "Security / Session & Consultation Schema",
+      "description": "Fixed column alignment on taxguard_consultation_requests and taxguard_career_applications in src/server/app.ts and wrapped async handlers so invalid inputs or DB errors return JSON responses instead of unhandled promise rejections.",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "DEF-23-03",
+      "severity": "P1",
+      "area": "Billing & Renewal Transaction Parameters",
+      "description": "Aligned renewal approval UPDATE WHERE clause in monitoringAndRolloverService.ts to bind all 5 SQL placeholders cleanly ($1..$5).",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "DEF-23-04",
+      "severity": "P1",
+      "area": "Frontend / Bookkeeper & Practice Manager Workspaces",
+      "description": "Fixed journal entry POST line keys (debitAmount/creditAmount), balanceSheet.totalAssets field access, and rollover carryoverChecklistCount display.",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "DEF-23-05",
+      "severity": "P1",
+      "area": "Security / Frontend Auth Token Storage & Session Rehydration",
+      "description": "Synced token storage cleanly, enforced Bearer authorization headers across protected API calls and logout, and removed window.alert usage.",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "DEF-23-06",
+      "severity": "P2",
+      "area": "Release Gate & Test Isolation",
+      "description": "Configured vitest.config.ts to exclude Playwright qa/*.spec.mjs files from unit/integration Vitest runs and excluded markdown prose under docs/ from deployable code secret regexes.",
+      "status": "RESOLVED"
+    }
+  ],
+  "externalBlockers": [
+    {
+      "id": "EXT-01",
+      "provider": "Hosted Supabase / PostgreSQL (yialkjanoxqrlcsbykzc)",
+      "status": "EXTERNAL_CREDENTIALS_UNAVAILABLE",
+      "impact": "Hosted cloud PostgreSQL migrations and cloud DNS checks cannot execute from sandbox."
+    },
+    {
+      "id": "EXT-02",
+      "provider": "Railway Backend Host (890e8916-6d5d-4894-9289-c73aaeeb404c)",
+      "status": "EXTERNAL_CREDENTIALS_UNAVAILABLE",
+      "impact": "Live production deployment and health checks against api.destriataxservices.com remain uncommissioned."
+    },
+    {
+      "id": "EXT-03",
+      "provider": "GitHub Remote Repository (OphireumTechnology/taxguard)",
+      "status": "GIT_NOT_INITIALIZED",
+      "impact": "Cannot push recovery branch commit in sandbox without .git/credentials."
+    },
+    {
+      "id": "EXT-04",
+      "provider": "IRS MeF, Form 8879 KBA e-Sign & Live Stripe",
+      "status": "FAIL_CLOSED_NOT_COMMISSIONED",
+      "impact": "Statutory filing, Form 8879 release, and live card charging intentionally block safely."
+    },
+    {
+      "id": "EXT-05",
+      "provider": "Playwright Chromium Browser Binary",
+      "status": "NO_CHROMIUM_BINARY",
+      "impact": "Automated Chromium click-through tests deferred pending browser binary installation."
+    }
+  ]
+}

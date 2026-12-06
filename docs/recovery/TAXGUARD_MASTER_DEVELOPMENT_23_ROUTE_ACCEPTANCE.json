@@ -1,0 +1,35 @@
+{
+  "reportId": "TAXGUARD-MASTER-23-ROUTE-ACCEPTANCE",
+  "releaseTrack": "TAXGUARD-MASTER-23.10",
+  "generatedAt": "2026-12-05T09:34:00Z",
+  "routersMounted": [
+    "src/server/app.ts (health, readiness, version, public intake)",
+    "src/server/routes/authRoutes.ts",
+    "src/server/routes/portalAndWorkflowRoutes.ts",
+    "src/server/routes/accountingAndBillingRoutes.ts",
+    "src/server/routes/vaultAndOperationsRoutes.ts",
+    "src/server/routes/adminAndAiRoutes.ts"
+  ],
+  "verifiedEndpoints": [
+    { "method": "GET", "path": "/healthz", "expectedStatus": 200, "verifiedBy": ["live-http", "vitest"] },
+    { "method": "GET", "path": "/api/health", "expectedStatus": 200, "verifiedBy": ["code-wired", "vitest"] },
+    { "method": "GET", "path": "/api/ready", "expectedStatus": 200, "verifiedBy": ["live-http", "vitest"] },
+    { "method": "GET", "path": "/api/version", "expectedStatus": 200, "verifiedBy": ["live-http", "vitest"] },
+    { "method": "POST", "path": "/api/public/consultation-requests", "expectedStatus": [201, 400], "verifiedBy": ["vitest"] },
+    { "method": "POST", "path": "/api/auth/login", "expectedStatus": 200, "verifiedBy": ["live-http", "vitest-all-7-roles"] },
+    { "method": "POST", "path": "/api/auth/register", "expectedStatus": 201, "verifiedBy": ["vitest"] },
+    { "method": "GET", "path": "/api/auth/session", "expectedStatus": [200, 401], "verifiedBy": ["vitest"] },
+    { "method": "POST", "path": "/api/auth/logout", "expectedStatus": 200, "verifiedBy": ["vitest"] },
+    { "method": "POST", "path": "/api/vault/clients/:clientId/upload", "expectedStatus": [201, 400], "verifiedBy": ["vitest-eicar-and-clean-pdf"] },
+    { "method": "POST", "path": "/api/billing/clients/:clientId/invoices", "expectedStatus": 201, "verifiedBy": ["vitest-idempotent"] },
+    { "method": "POST", "path": "/api/billing/clients/:clientId/invoices/:invoiceId/lines", "expectedStatus": 200, "verifiedBy": ["vitest"] },
+    { "method": "GET", "path": "/api/billing/clients/:clientId/invoices/:invoiceId/pdf", "expectedStatus": 200, "verifiedBy": ["vitest"] },
+    { "method": "GET", "path": "/api/practice/operations-queue", "expectedStatus": [200, 403], "verifiedBy": ["vitest"] },
+    { "method": "GET", "path": "/api/practice/search", "expectedStatus": 200, "verifiedBy": ["vitest-sqli-safe"] },
+    { "method": "POST", "path": "/api/ai-governance/kill-switches", "expectedStatus": 201, "verifiedBy": ["vitest"] },
+    { "method": "POST", "path": "/api/ai-workforce/agents/:agentId/execute", "expectedStatus": [201, 400, 403, 423], "verifiedBy": ["vitest-a39-and-kill-switch"] },
+    { "method": "GET", "path": "/api/admin/providers/readiness", "expectedStatus": 200, "verifiedBy": ["vitest"] },
+    { "method": "GET", "path": "/api/case-authority/:tenantId/:clientId/:engagementId/cases/:taxYear/filing", "expectedStatus": 200, "verifiedBy": ["vitest-fail-closed"] },
+    { "method": "GET", "path": "/api/development-control-center", "expectedStatus": [200, 401, 403], "verifiedBy": ["live-http", "vitest"] }
+  ]
+}

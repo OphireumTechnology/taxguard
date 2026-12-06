@@ -1,35 +1,268 @@
-import React,{useState} from 'react';
-import {useApp} from '../../context/AppContext';
-import {DashboardApplicationShell} from '../layout/DashboardApplicationShell';
-import {useDashboardInspection} from '../layout/dashboardInspection';
-import {useBookkeeperDashboardData,useBookkeeperClientGrants} from '../../hooks/useBookkeeperDashboardData';
-import {useHashView} from '../../hooks/useHashView';
-import {BOOKKEEPER_MODULES,bookkeeperKpis,transactionMatches} from './bookkeeperDashboardModel';
-import {BookkeeperLedgerWorkspace} from './BookkeeperLedgerWorkspace';
-import {ACCOUNTANT_STAGES} from './accountantDashboardModel';
-import './bookkeeperDashboard.css';
-export function BookkeeperDashboard() {
-  const {currentUser,authLifecycleState}=useApp();
-  const [module,setModule]=useHashView<string>('view',BOOKKEEPER_MODULES,'Dashboard');const [client,setClient]=useState('');const [year,setYear]=useState('');const [period,setPeriod]=useState('');const [refresh,setRefresh]=useState(0);const [collapsed,setCollapsed]=useState(false);const [filter,setFilter]=useState('All');const [query,setQuery]=useState('');const [selected,setSelected]=useState('');
-  const state=useBookkeeperDashboardData(currentUser,authLifecycleState,client,year,period,refresh);
-  const grants=useBookkeeperClientGrants(currentUser,authLifecycleState);
-  const inspecting=useDashboardInspection();
-  if(!state.allowed&&!inspecting)return <p role="alert">Authenticated Bookkeeper access with tenant context is required.</p>;
-  const data=state.data;const kpis=data?bookkeeperKpis(data):null;const txn=data?.transactions.find(t=>t.id===selected);const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
-  const nav=<><p>FINANCIAL OPERATIONS</p>{BOOKKEEPER_MODULES.map(m=><button key={m} title={m} aria-current={module===m?'page':undefined} onClick={()=>setModule(m)}>{collapsed?m.slice(0,2):m}</button>)}</>;
-  const changeScope=()=>{setPeriod('');setSelected('');};
-  return <DashboardApplicationShell workspace="bookkeeper" title="Bookkeeping & Accounting" navigation={nav} navigationCollapsed={collapsed} headerTools={<button aria-label="Toggle bookkeeper navigation" onClick={()=>setCollapsed(!collapsed)}>Menu</button>}>
-    <div className="tg-bookkeeper"><header className="tg-book-welcome"><div><p>FINANCIAL RECORDS / AUTHORIZED WORKSPACE</p><h1>Bookkeeper Dashboard</h1><span>Transactions, reconciliation and general ledger evidence</span></div><button onClick={()=>setRefresh(n=>n+1)} disabled={!state.eligible}>Refresh records</button></header>
-    {grants.error && <p role="alert">Authorized client grants unavailable. No clients are substituted.</p>}<section className="tg-book-scope" aria-label="Accounting scope"><label>Authorized client<select value={client} onChange={e=>{setClient(e.target.value);changeScope();}}><option value="">Select a client</option>{grants.clients.map(id=><option key={id} value={id}>{id}</option>)}</select></label><label>Tax year (2022+)<input type="number" min="2022" max="9999" value={year} placeholder="Select verified tax year" onChange={e=>{setYear(e.target.value);changeScope();}}/></label><label>Accounting period<select disabled={!data} value={period} onChange={e=>{setPeriod(e.target.value);setSelected('');}}><option value="">Full selected year</option>{data?.periods.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></section>
-    <div className="tg-book-kpis">{[['Transactions / Records',kpis?.records,'All'],['Unmatched / Uncategorized',kpis?.uncategorized,'Needs Classification / Match'],['Reconciled',kpis?.reconciled,'Reconciled'],['Exceptions / Discrepancies',kpis?.exceptions,'Reconciliation'],['Ready to Close',null,'Reports'],['Period Status',data?data.periods.find(p=>p.id===period)?.status || 'Select period':null,'Reports']].map(([label,value,target])=><button key={String(label)} disabled={!data} onClick={()=>{if(target==='Reconciliation'||target==='Reports')setModule(target);else{setModule('Transactions');setFilter(String(target));}}}><span>{label}</span><strong>{value??'Unavailable'}</strong><small>{label==='Ready to Close'?'Close readiness is not certified':'Selected client / tax year'}</small></button>)}</div>
-    {!state.eligible?<p className="tg-book-empty" role="status">Select an explicitly authorized client and tax year. No example transactions or taxpayer records are substituted.</p>:state.status==='loading'?<p role="status" className="tg-book-empty">Loading authorized accounting records...</p>:state.status==='error'?<p role="alert" className="tg-book-empty">Accounting records unavailable. Production requires a durable accounting provider; no local or demo data is substituted. Refresh to retry.</p>:null}
-    {module==='Ledger Workspace' && (client && Number(year)>=2000 ? <BookkeeperLedgerWorkspace clientId={client} taxYear={Number(year)}/> : <p role="status" className="tg-book-empty">Select an authorized client and tax year to open the ledger workspace.</p>)}
-    {module!=='Ledger Workspace' && data && <div className="tg-book-layout"><section className="tg-book-card"><h2>{module==='Dashboard'?'Transaction Workspace':module}</h2>
-    {(module==='Dashboard'||module==='Transactions') && <><div className="tg-book-filters">{['All','Uncategorized','Unmatched','Reconciled','Exceptions'].map(f=><button aria-pressed={f===filter} key={f} onClick={()=>setFilter(f)}>{f}</button>)}<label>Search authorized records<input value={query} onChange={e=>setQuery(e.target.value)}/></label></div><div className="tg-book-scroll"><table><thead><tr>{['Date','Description','Amount','Account / Category','Source','Reconciliation','Evidence','Exception'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data.transactions.filter(t=>transactionMatches(t,filter)&&t.description.toLowerCase().includes(query.toLowerCase())).map(t=><tr key={t.id} aria-selected={t.id===selected}><td>{t.date}</td><td><button onClick={()=>setSelected(t.id)}>{t.description}</button><small>{t.classification}</small></td><td>{money(t.amount)}</td><td>{t.category||'Uncategorized'}</td><td>{t.source}</td><td>{t.reconciliation}</td><td>{t.documentCount} linked</td><td>{t.duplicate==='NOT_DUPLICATE'?'No duplicate flag':t.duplicate}</td></tr>)}</tbody></table></div>{!data.transactions.length && <p className="tg-book-empty">No recorded transactions for this client, tax year and period.</p>}</>}
-    {(module==='Dashboard'||module==='Reconciliation') && <><h3>Reconciliation & Exceptions</h3>{!data.reconciliations.length && <p className="tg-book-empty">No verified reconciliation records.</p>}{data.reconciliations.map(r=><article className="tg-book-evidence" key={r.id}><strong>{r.start} to {r.end}</strong><p>{r.status} / {r.matched} cleared / Variance {money(r.variance)}</p>{r.exceptions.map(e=><p key={e.id}>{e.type} / {e.status} / {money(e.amount)} / {e.notes||'No explanation recorded'} / {e.resolution||'No resolution evidence recorded'}</p>)}</article>)}</>}
-    {module==='Chart of Accounts' && <><p>Existing client-wide account configuration; no default accounts are created by this view.</p>{!data.accounts.length && <p className="tg-book-empty">No recorded accounts.</p>}<div className="tg-book-scroll"><table><thead><tr><th>Account</th><th>Name</th><th>Type</th><th>Status</th></tr></thead><tbody>{data.accounts.map(a=><tr key={a.id}><td>{a.number}</td><td>{a.name}</td><td>{a.type}</td><td>{a.active?'Active':'Inactive'}</td></tr>)}</tbody></table></div></>}
-    {(module==='Reports'||module==='Audit Trail') && <><h3>{module==='Reports'?'General Ledger & Adjustments':'Recorded accounting provenance'}</h3><p>Journal status is authoritative. Draft records are not treated as posted balances.</p>{!data.journals.length && <p className="tg-book-empty">No recorded journal entries or accounting evidence.</p>}<div className="tg-book-scroll"><table><thead><tr>{['Entry / Date','Description','Debit','Credit','Status','Source / Adjustment','Creator / Reviewer','Evidence'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data.journals.map(j=><tr key={j.id}><td>{j.number}<small>{j.date}</small></td><td>{j.description}</td><td>{money(j.debit)}</td><td>{money(j.credit)}</td><td>{j.status}</td><td>{j.source} / {j.adjusting?'Adjustment':'Standard'}</td><td>{j.creator} / {j.reviewer||'Not recorded'}</td><td>{j.documentCount} linked</td></tr>)}</tbody></table></div><p>Period close readiness and immutable audit-event integration are unavailable. No close action is released.</p></>}
-    </section><aside><section className="tg-book-card"><h2>Document Traceability</h2>{txn?<><h3>{txn.description}</h3><p>Source: {txn.source}</p><p>Supporting documents: {txn.documentCount} linked references</p><p>Classification: {txn.classification} / {txn.category||'Not assigned'}</p><p>Reconciliation: {txn.reconciliation}</p><p>Ledger link: {txn.journalEntryId||'Not recorded in selected scope'}</p><p>Extraction lineage and private document preview are not connected to this API. No public document links are generated.</p>{txn.ai && <><h3>AI Advisory Proposal</h3><p>{txn.ai.account} / Confidence: {txn.ai.confidence} (provider value)</p><p>{txn.ai.reasoning}</p><p>Human review required. A proposal does not authorize posting.</p></>}</>:<p>Select a recorded transaction to inspect its existing evidence links.</p>}</section><section className="tg-book-card"><h3>Human Controls</h3><p>Categorization posting, reconciliation changes, adjustments and period close are unavailable for this role until durable storage and scoped audited backend operations are released.</p><p>Tax review, approval, signature and filing permissions are not granted.</p></section></aside></div>}
-    <section className="tg-book-card"><h2>Accounting Workflow</h2><div className="tg-book-workflow">{ACCOUNTANT_STAGES.slice(3,9).map((s,i)=><span key={s}><strong>{String(i+4).padStart(2,'0')}</strong>{s}</span>)}</div><p>The current engine uses Record 04, Reconcile 05, Review 06, Report 07, Plan 08 and Prepare Taxes 09. Masterplan categorization, analysis, adjustment and summary operations are accounting capabilities; they do not renumber or advance workflow stages.</p></section>
-    </div></DashboardApplicationShell>;
-}
+import React, { useCallback, useEffect, useState } from 'react';
+import { BookOpen, Calculator, ShieldCheck, PlusCircle, Lock, Unlock } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { getStoredToken } from '../../services/api';
+import { PracticeOperationsPanel } from './PracticeOperationsPanel';
+
+export const BookkeeperDashboard: React.FC = () => {
+  const { currentUser } = useApp();
+  const [clientId, setClientId] = useState('CLIENT-1001');
+  const [taxYear, setTaxYear] = useState(2025);
+  const [coa, setCoa] = useState<any[]>([]);
+  const [statements, setStatements] = useState<any>(null);
+  const [periods, setPeriods] = useState<any[]>([]);
+  const [recons, setRecons] = useState<any[]>([]);
+  const [debitCode, setDebitCode] = useState('1000');
+  const [creditCode, setCreditCode] = useState('4000');
+  const [amount, setAmount] = useState('1500.00');
+  const [memo, setMemo] = useState('Client retainer & advisory fee deposit');
+  const [stmtBalance, setStmtBalance] = useState('1500.00');
+  const [bookBalance, setBookBalance] = useState('1500.00');
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadLedger = useCallback(async () => {
+    setError(null);
+    const token = getStoredToken();
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    try {
+      const [coaRes, stmtRes, perRes, recRes] = await Promise.all([
+        fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/coa`, { headers }),
+        fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/statements?taxYear=${taxYear}`, { headers }),
+        fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/periods?taxYear=${taxYear}`, { headers }),
+        fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/reconciliations?taxYear=${taxYear}`, { headers }),
+      ]);
+      if (coaRes.ok) setCoa((await coaRes.json()).items || []);
+      if (stmtRes.ok) setStatements(await stmtRes.json());
+      if (perRes.ok) setPeriods((await perRes.json()).items || []);
+      if (recRes.ok) setRecons((await recRes.json()).items || []);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load accounting ledger.');
+    }
+  }, [clientId, taxYear]);
+
+  useEffect(() => {
+    void loadLedger();
+  }, [loadLedger]);
+
+  const handlePostEntry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setFeedback(null);
+    const debitAcct = coa.find((a) => a.accountCode === debitCode);
+    const creditAcct = coa.find((a) => a.accountCode === creditCode);
+    if (!debitAcct || !creditAcct) {
+      setError('Select valid debit and credit accounts from Chart of Accounts.');
+      return;
+    }
+    const val = Number(amount || 0);
+    try {
+      const token = getStoredToken();
+      const res = await fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/journal-entries`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          taxYear,
+          entryDate: `${taxYear}-12-15`,
+          memo,
+          lines: [
+            { accountId: debitAcct.accountId, debitAmount: val, creditAmount: 0, description: memo },
+            { accountId: creditAcct.accountId, debitAmount: 0, creditAmount: val, description: memo },
+          ],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Journal entry rejected.');
+      setFeedback(`Posted balanced journal entry ${data.entryNumber} ($${val.toFixed(2)}).`);
+      await loadLedger();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to post journal entry.');
+    }
+  };
+
+  const handleReconcile = async () => {
+    setError(null);
+    setFeedback(null);
+    try {
+      const token = getStoredToken();
+      const res = await fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/reconciliations`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          taxYear,
+          category: 'Operating Checking Reconciliation',
+          statementBalance: Number(stmtBalance),
+          bookBalance: Number(bookBalance),
+          finalize: true,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Reconciliation error.');
+      setFeedback(`Reconciliation recorded (${data.status}, variance $${Number(data.variance || 0).toFixed(2)}).`);
+      await loadLedger();
+    } catch (err: any) {
+      setError(err?.message || 'Reconciliation failed.');
+    }
+  };
+
+  const handlePeriodToggle = async (periodKey: string, currentStatus: string) => {
+    setError(null);
+    setFeedback(null);
+    try {
+      const token = getStoredToken();
+      const action = currentStatus === 'OPEN' ? 'close' : 'reopen';
+      const res = await fetch(`/api/accounting/clients/${encodeURIComponent(clientId)}/periods/${encodeURIComponent(periodKey)}/status`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ taxYear, action, reason: 'Bookkeeper close cycle toggle' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Period status update denied.');
+      setFeedback(`Period ${periodKey} is now ${data.status}.`);
+      await loadLedger();
+    } catch (err: any) {
+      setError(err?.message || 'Unable to change period status.');
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6 text-slate-100">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-700/60 pb-4">
+        <div>
+          <p className="text-[11px] font-mono uppercase tracking-wider text-[#E5B552]">
+            Destria Tax Services · Durable Accounting Ledger
+          </p>
+          <h1 className="font-serif text-2xl font-bold text-white flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-[#D4A843]" />
+            Bookkeeper &amp; Ledger Workspace
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            Signed in as {currentUser?.name || 'Bookkeeper'} ({currentUser?.role || 'bookkeeper'})
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <input
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+            className="px-3 py-1.5 rounded-lg bg-[#0A2038] border border-slate-700 font-mono text-white w-36"
+          />
+          <input
+            type="number"
+            value={taxYear}
+            onChange={(e) => setTaxYear(Number(e.target.value || 2025))}
+            className="px-3 py-1.5 rounded-lg bg-[#0A2038] border border-slate-700 font-mono text-white w-24"
+          />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A2038] border border-[#D4A843]/40 text-[#E5B552]">
+            <Calculator className="w-4 h-4" />
+            Double-Entry Authority
+          </span>
+        </div>
+      </header>
+
+      {error && <div role="alert" className="rounded-lg bg-red-950/60 border border-red-500/40 p-3 text-xs text-red-200">{error}</div>}
+      {feedback && <div role="status" className="rounded-lg bg-emerald-950/60 border border-emerald-500/40 p-3 text-xs text-emerald-200">{feedback}</div>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <form onSubmit={handlePostEntry} className="rounded-xl bg-[#0A2038] border border-slate-700/60 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <PlusCircle className="w-4 h-4 text-[#D4A843]" />
+            Post Balanced Journal Entry (SUM Debits = SUM Credits)
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-slate-400">Debit Account</span>
+              <select value={debitCode} onChange={(e) => setDebitCode(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-[#071A2E] border border-slate-700 text-white">
+                {coa.map((a) => (
+                  <option key={a.accountId} value={a.accountCode}>{a.accountCode} · {a.accountName}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-slate-400">Credit Account</span>
+              <select value={creditCode} onChange={(e) => setCreditCode(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-[#071A2E] border border-slate-700 text-white">
+                {coa.map((a) => (
+                  <option key={a.accountId} value={a.accountCode}>{a.accountCode} · {a.accountName}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-slate-400">Amount (USD)</span>
+              <input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-[#071A2E] border border-slate-700 text-white font-mono" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-slate-400">Memo</span>
+              <input value={memo} onChange={(e) => setMemo(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-[#071A2E] border border-slate-700 text-white" />
+            </label>
+          </div>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4A843] hover:bg-[#E5B552] text-[#06182B] font-bold">
+            Post Journal Entry
+          </button>
+        </form>
+
+        <div className="rounded-xl bg-[#0A2038] border border-slate-700/60 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            Trial Balance, P&amp;L &amp; Bank Reconciliation
+          </h2>
+          {statements && (
+            <div className="grid grid-cols-3 gap-2 font-mono text-center">
+              <div className="p-2.5 rounded-lg bg-[#071A2E] border border-slate-700">
+                <div className="text-[10px] text-slate-400">Debits = Credits</div>
+                <div className="text-emerald-300 font-bold">${statements.trialBalance?.totalDebits}</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#071A2E] border border-slate-700">
+                <div className="text-[10px] text-slate-400">Net Income (P&amp;L)</div>
+                <div className="text-[#E5B552] font-bold">${statements.profitAndLoss?.netIncome}</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#071A2E] border border-slate-700">
+                <div className="text-[10px] text-slate-400">Total Assets</div>
+                <div className="text-white font-bold">${statements.balanceSheet?.totalAssets}</div>
+              </div>
+            </div>
+          )}
+          <div className="grid grid-cols-3 gap-2 items-end">
+            <label className="block space-y-1">
+              <span className="text-slate-400">Bank Statement</span>
+              <input value={stmtBalance} onChange={(e) => setStmtBalance(e.target.value)} className="w-full px-2.5 py-1.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-slate-400">Book Balance</span>
+              <input value={bookBalance} onChange={(e) => setBookBalance(e.target.value)} className="w-full px-2.5 py-1.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-white" />
+            </label>
+            <button type="button" onClick={() => void handleReconcile()} className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold">
+              Finalize Recon ({recons.length})
+            </button>
+          </div>
+          {periods.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-700/60">
+              {periods.map((p) => (
+                <button
+                  key={p.periodKey}
+                  type="button"
+                  onClick={() => void handlePeriodToggle(p.periodKey, p.status)}
+                  className="px-2.5 py-1 rounded bg-[#071A2E] border border-slate-700 font-mono inline-flex items-center gap-1"
+                >
+                  {p.status === 'OPEN' ? <Unlock className="w-3 h-3 text-emerald-400" /> : <Lock className="w-3 h-3 text-amber-400" />}
+                  <span>{p.periodKey}: {p.status}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <PracticeOperationsPanel title="Client Ledger &amp; Close Schedule" />
+    </div>
+  );
+};

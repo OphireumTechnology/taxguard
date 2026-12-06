@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
-import 'react';
+
+import type React from 'react';
 
 declare module 'react' {
-  interface InputHTMLAttributes<T> extends HTMLAttributes<T> {
-    webkitdirectory?: string;
+  interface InputHTMLAttributes<T> extends React.HTMLAttributes<T> {
     directory?: string;
+    webkitdirectory?: string;
   }
 }

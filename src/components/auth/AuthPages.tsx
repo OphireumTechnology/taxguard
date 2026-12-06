@@ -128,7 +128,7 @@ export const ClientLoginPage: React.FC = () => {
       return;
     }
 
-    setErrorCode(result.code || 'INVALID_CREDENTIALS');
+    setErrorCode((result.code as ControlledAuthErrorCode) || 'INVALID_CREDENTIALS');
     setError(result.error || 'Invalid client credentials. Please check your email and password.');
   };
 

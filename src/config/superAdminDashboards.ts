@@ -1,44 +1,125 @@
-/**
- * Super administrator dashboard directory. Shared by the console (client) and the audit
- * endpoint (server). Statuses are factual descriptions of what exists in this codebase.
- *
- * mode:
- * - 'console'     the super administrator's own console (real data for the super administrator)
- * - 'live'        the role's real dashboard component, rendered for its real role; for the
- *                 super administrator it is rendered in inspection mode (layout only, no data)
- * - 'admin_live'  the administrator dashboard; the super administrator is authorized and sees real data
- * - 'restricted'  exists, but rendering it for a non-owner would require taxpayer data access
- * - 'not_built'   no dashboard implementation exists yet
- */
-export type DashboardMode = 'console' | 'live' | 'admin_live' | 'restricted' | 'not_built';
+export const SUPER_ADMIN_CONSOLE_PATH = '/staff/super-admin';
+
+export type DashboardDirectoryMode =
+  | 'console'
+  | 'live'
+  | 'admin_live'
+  | 'restricted'
+  | 'not_built';
 
 export interface DashboardDirectoryEntry {
   id: string;
+  key: string;
   label: string;
-  mode: DashboardMode;
-  /** Role(s) whose real sessions use this dashboard. */
-  roles: string[];
+  title: string;
+  description: string;
+  role: string;
+  path: string;
+  category: string;
+  mode: DashboardDirectoryMode;
   status: string;
 }
 
-export const SUPER_ADMIN_CONSOLE_PATH = '/staff/super-admin';
-
-export const DASHBOARD_DIRECTORY: readonly DashboardDirectoryEntry[] = [
-  { id: 'super_admin', label: 'Super Administrator', mode: 'console', roles: ['super_admin'], status: 'Console: system overview, staff and roles, audit and security events, provider readiness, AI governance, dashboard directory.' },
-  { id: 'client', label: 'Client / Taxpayer', mode: 'restricted', roles: ['client'], status: 'Implemented (live client workflow router). Not rendered for administrators: it loads one taxpayer\'s own records and requires that client\'s session.' },
-  { id: 'accountant', label: 'Accountant / Tax Preparer', mode: 'live', roles: ['accountant'], status: 'Implemented. Work queue, pipeline, deadlines, case tabs. AI preparation, e-file and signature are honestly unavailable.' },
-  { id: 'reviewer', label: 'Reviewer', mode: 'live', roles: ['reviewer', 'senior_reviewer'], status: 'Implemented. Review queue and case evidence. Approve / return needs durable decision storage in production.' },
-  { id: 'bookkeeper', label: 'Bookkeeper', mode: 'live', roles: ['bookkeeper'], status: 'Implemented, read-only. Posting, reconciliation changes and period close are not released for this role.' },
-  { id: 'practice_manager', label: 'Practice Manager', mode: 'live', roles: ['practice_manager'], status: 'Implemented, read-only. Reassignment, escalation, SLA and capacity data are unavailable.' },
-  { id: 'client_service', label: 'Client Service / Operations', mode: 'live', roles: ['operations'], status: 'Implemented, read-only. Messaging, request resolution and appointment mutations are not released.' },
-  { id: 'billing', label: 'Billing / Finance', mode: 'not_built', roles: [], status: 'Not implemented. No billing role or dashboard exists; payments remain blocked by integration (E04) and the role model by decision H06.' },
-  { id: 'administrator', label: 'Administrator', mode: 'admin_live', roles: ['admin'], status: 'Implemented (Practice Administration Console). The super administrator is authorized and sees real administrative data.' },
-  { id: 'security_compliance', label: 'Security / Compliance', mode: 'not_built', roles: [], status: 'No dedicated dashboard. Audit logs, security events and the AI emergency stop are available in the Super Administrator and Administrator consoles. Role model pending H06.' },
-  { id: 'executive', label: 'Executive / Owner', mode: 'not_built', roles: [], status: 'Not implemented. No executive role, metrics contract or dashboard exists (H06).' },
+export const DASHBOARD_DIRECTORY: DashboardDirectoryEntry[] = [
+  {
+    id: 'super_admin',
+    key: 'super_admin',
+    label: 'Super Admin Console',
+    title: 'Super Administrator Command Center',
+    description: 'Governance, security audit, AI workforce controls, and access.',
+    role: 'super_admin',
+    path: '/staff/super-admin',
+    category: 'Administration',
+    mode: 'console',
+    status: 'Authoritative governance console',
+  },
+  {
+    id: 'accountant',
+    key: 'accountant',
+    label: 'Accountant Workspace',
+    title: 'Accountant Preparation Workspace',
+    description: 'Tax return preparation, workpapers, and client document requests.',
+    role: 'accountant',
+    path: '/staff',
+    category: 'Staff',
+    mode: 'live',
+    status: 'Available for layout inspection',
+  },
+  {
+    id: 'reviewer',
+    key: 'reviewer',
+    label: 'Reviewer Workspace',
+    title: 'Quality Control & Sign-Off',
+    description: 'Technical review queue, variance checks, and return authorization.',
+    role: 'reviewer',
+    path: '/staff',
+    category: 'Staff',
+    mode: 'live',
+    status: 'Available for layout inspection',
+  },
+  {
+    id: 'bookkeeper',
+    key: 'bookkeeper',
+    label: 'Bookkeeper Dashboard',
+    title: 'General Ledger & Book-to-Tax',
+    description: 'Trial balance reconciliation and monthly close workqueue.',
+    role: 'bookkeeper',
+    path: '/staff',
+    category: 'Staff',
+    mode: 'live',
+    status: 'Available for layout inspection',
+  },
+  {
+    id: 'practice_manager',
+    key: 'practice_manager',
+    label: 'Practice Manager',
+    title: 'Practice Operations & Assignments',
+    description: 'Staff capacity, deadline escalation, and engagement staffing.',
+    role: 'practice_manager',
+    path: '/staff',
+    category: 'Management',
+    mode: 'live',
+    status: 'Available for layout inspection',
+  },
+  {
+    id: 'client_service',
+    key: 'client_service',
+    label: 'Client Service',
+    title: 'Client Service & Intake Operations',
+    description: 'Client onboarding follow-ups and appointment coordination.',
+    role: 'client_service',
+    path: '/staff',
+    category: 'Staff',
+    mode: 'live',
+    status: 'Available for layout inspection',
+  },
+  {
+    id: 'admin',
+    key: 'admin',
+    label: 'Practice Administration',
+    title: 'Practice Admin Workspace',
+    description: 'Tenant configuration, staff access management, and billing controls.',
+    role: 'admin',
+    path: '/admin/dashboard',
+    category: 'Administration',
+    mode: 'admin_live',
+    status: 'Live administrative workspace',
+  },
+  {
+    id: 'client',
+    key: 'client',
+    label: 'Client Portal',
+    title: 'Client Tax Center',
+    description: 'Taxpayer onboarding, document vault, status tracker, and billing.',
+    role: 'client',
+    path: '/portal',
+    category: 'Client',
+    mode: 'restricted',
+    status: 'Restricted: client owner session only',
+  },
 ];
 
-export const DASHBOARD_IDS: readonly string[] = DASHBOARD_DIRECTORY.map(entry => entry.id);
-
-export function findDashboard(id: string | null | undefined): DashboardDirectoryEntry | undefined {
-  return DASHBOARD_DIRECTORY.find(entry => entry.id === id);
+export function findDashboard(idOrKey: string | null | undefined): DashboardDirectoryEntry | undefined {
+  if (!idOrKey) return undefined;
+  return DASHBOARD_DIRECTORY.find((d) => d.id === idOrKey || d.key === idOrKey);
 }

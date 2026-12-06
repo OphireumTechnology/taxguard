@@ -1,34 +1,42 @@
-import { useSyncExternalStore } from 'react';
-import { supabase } from '../supabase/config';
-export type ProviderIdentityEvent = string;
-export interface ProviderIdentitySession { access_token: string; user: {id: string; email?: string} }
-export type ProviderIdentitySubscribe = (listener: (event: ProviderIdentityEvent, session: ProviderIdentitySession | null) => void) => () => void;
-/** UI privacy boundary only. Server token verification remains authoritative. */
-export function createProviderIdentityBoundary(subscribeProvider: ProviderIdentitySubscribe) {
-  let generation = 0, uid: string | null = null, token: string | null = null;
-  let initialized = false, email: string | null = null;
-  let snapshot = {key: '0', uid, email, initialized};
-  const listeners = new Set<() => void>();
-  let stop: (() => void) | undefined;
-  const receive = (event: string, session: ProviderIdentitySession | null) => {
-    const nextUid = session?.user?.id ?? null, nextToken = session?.access_token ?? null, nextEmail = session?.user?.email?.trim().toLowerCase() ?? null;
-    const sameUserRefresh = ['TOKEN_REFRESHED', 'MFA_CHALLENGE_VERIFIED', 'USER_UPDATED'].includes(event);
-    const changed = !initialized || nextUid !== uid || nextEmail !== email || (event === 'SIGNED_IN' && nextToken !== token && !sameUserRefresh);
-    initialized = true; uid = nextUid; token = nextToken; email = nextEmail;
-    if (changed) {generation++; snapshot = {key: String(generation), uid, email, initialized}; listeners.forEach(listener => listener());}
-  };
-  return {
-    subscribe(listener: () => void) {listeners.add(listener); if (!stop) stop = subscribeProvider(receive); return () => {listeners.delete(listener); if (!listeners.size) {stop?.();stop=undefined;}};},
-    getSnapshot: () => snapshot,
-    capture: () => snapshot.key,
-    isCurrent: (proof: string) => snapshot.key === proof,
-  };
-}
-const boundary = createProviderIdentityBoundary(listener => {
-  const {data} = supabase.auth.onAuthStateChange((event, session) => listener(event, session));
-  return () => data.subscription.unsubscribe();
-});
-export function useProviderIdentityBoundary(source = boundary) {
-  const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot);
-  return {...snapshot, current: source.getSnapshot, capture: source.capture, isCurrent: source.isCurrent};
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase, isSupabaseConfigured } from '../supabase/config';
+
+export function useProviderIdentityBoundary() {
+  const [identity, setIdentity] = useState<{ uid: string | null; email: string | null }>({
+    uid: null,
+    email: null,
+  });
+  const keyRef = useRef('anon:0');
+  const [key, setKey] = useState('anon:0');
+
+  useEffect(() => {
+    if (!supabase || !isSupabaseConfigured()) return;
+    supabase.auth.getUser().then(({ data }) => {
+      const next = {
+        uid: data?.user?.id ?? null,
+        email: data?.user?.email?.toLowerCase() ?? null,
+      };
+      setIdentity(next);
+      const nextKey = `${next.uid ?? 'anon'}:${next.email ?? 'none'}`;
+      keyRef.current = nextKey;
+      setKey(nextKey);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = {
+        uid: session?.user?.id ?? null,
+        email: session?.user?.email?.toLowerCase() ?? null,
+      };
+      setIdentity(next);
+      const nextKey = `${next.uid ?? 'anon'}:${next.email ?? 'none'}`;
+      keyRef.current = nextKey;
+      setKey(nextKey);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const capture = useCallback(() => keyRef.current, []);
+  const isCurrent = useCallback((captured: string) => captured === keyRef.current, []);
+  const current = useCallback(() => identity, [identity]);
+
+  return { key, capture, isCurrent, current };
 }

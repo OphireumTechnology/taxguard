@@ -1,23 +1,19 @@
-import { useSyncExternalStore } from 'react';
-import { useApp } from '../context/AppContext';
-import { getStoredToken, reconcileSessionStorageEvent, SESSION_TOKEN_CHANGED_EVENT } from '../services/api';
+import { useEffect, useState } from 'react';
+import { getStoredToken } from '../services/api';
 
-function subscribe(changed: () => void) {
-  const storage = (event: StorageEvent) => { reconcileSessionStorageEvent(event); changed(); };
-  window.addEventListener('storage', storage);
-  window.addEventListener(SESSION_TOKEN_CHANGED_EVENT, changed);
-  window.addEventListener('taxguard:session-expired', changed);
-  return () => {
-    window.removeEventListener('storage', storage);
-    window.removeEventListener(SESSION_TOKEN_CHANGED_EVENT, changed);
-    window.removeEventListener('taxguard:session-expired', changed);
-  };
-}
+export function useClientPanelSession(clientId: string): string {
+  const [token, setToken] = useState<string | null>(() => getStoredToken());
 
-/** A React key, held only in memory, to discard client panel state across authority changes. */
-export function useClientPanelSession(clientId: string) {
-  const { currentUser, authLifecycleState } = useApp();
-  const token = useSyncExternalStore(subscribe, getStoredToken, () => null);
-  return JSON.stringify([clientId, token, authLifecycleState, currentUser?.id, currentUser?.tenantId,
-    currentUser?.clientId, currentUser?.role, currentUser?.status, currentUser?.updatedAt]);
+  useEffect(() => {
+    const sync = () => setToken(getStoredToken());
+    sync();
+    window.addEventListener('storage', sync);
+    window.addEventListener('taxguard-session-changed', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('taxguard-session-changed', sync);
+    };
+  }, [clientId]);
+
+  return `${clientId}:${token ?? 'none'}`;
 }

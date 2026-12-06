@@ -1,24 +1,21 @@
 import { useEffect, useState, type RefObject } from 'react';
 
-/**
- * Tracks whether a section is inside the viewport and whether the user prefers reduced motion.
- * Pauses nonessential homepage animations whenever scrolled off-screen or when reduced motion is enabled.
- */
-export function useInViewMotion(ref: RefObject<HTMLElement | null>, rootMargin = '120px 0px') {
-  const [inView, setInView] = useState(true);
+export function useInViewMotion(
+  ref: RefObject<Element | null>,
+  rootMargin = '120px 0px'
+): { isInView: boolean; shouldAnimate: boolean } {
+  const [isInView, setIsInView] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setPrefersReducedMotion(mq.matches);
-    update();
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', update);
-      return () => mq.removeEventListener('change', update);
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (mq) {
+      setPrefersReducedMotion(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+      mq.addEventListener?.('change', onChange);
+      return () => mq.removeEventListener?.('change', onChange);
     }
-    mq.addListener(update);
-    return () => mq.removeListener(update);
   }, []);
 
   useEffect(() => {
@@ -26,18 +23,18 @@ export function useInViewMotion(ref: RefObject<HTMLElement | null>, rootMargin =
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
+        if (entries[0]) {
+          setIsInView(entries[0].isIntersecting);
+        }
       },
-      { rootMargin, threshold: 0.05 }
+      { rootMargin, threshold: 0.01 }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref, rootMargin]);
 
   return {
-    inView,
-    prefersReducedMotion,
-    shouldAnimate: inView && !prefersReducedMotion,
+    isInView,
+    shouldAnimate: isInView && !prefersReducedMotion,
   };
 }

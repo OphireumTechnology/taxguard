@@ -1,58 +1,119 @@
-import React,{useState} from 'react';
-import {useApp} from '../../context/AppContext';
-import {DashboardApplicationShell} from '../layout/DashboardApplicationShell';
-import {useDashboardInspection} from '../layout/dashboardInspection';
-import {usePracticeManagerDashboardData} from '../../hooks/usePracticeManagerDashboardData';
-import {useHashView} from '../../hooks/useHashView';
-import {MANAGER_MODULES,MANAGER_STAGES,managerDistribution,managerMetrics,managerWorkload,managerMatches,activeCase,updateAge} from './practiceManagerModel';
-import {PracticeClientsPanel} from './PracticeClientsPanel';
-import {StaffMessageInboxPanel} from '../communications/StaffMessageInboxPanel';
-import {AppointmentsPanel} from '../appointments/AppointmentsPanel';
-import {ConsultationRequestsPanel} from '../consultations/ConsultationRequestsPanel';
-import {ReassignmentRequestsPanel} from './ReassignmentRequestsPanel';
-import {OnboardingReviewPanel} from '../onboarding/OnboardingReviewPanel';
-import {CaseWorkflowPanel} from './CaseWorkflowPanel';
-import {TaxRulesPanel} from './TaxRulesPanel';
-import {StaffDocumentReviewPanel} from '../documents/StaffDocumentReviewPanel';
-import {BillingWorkspacePanel} from '../billing/BillingWorkspacePanel';
-import {StaffDocumentRequestsPanel} from '../documents/StaffDocumentRequestsPanel';
-import {PracticeSummaryPanel} from './PracticeSummaryPanel';
-import {TeamWorkloadPanel} from './TeamWorkloadPanel';
-import {DeadlineEscalationsPanel} from './DeadlineEscalationsPanel';
-import './practiceManagerDashboard.css';
-export function PracticeManagerDashboard(){
- const {currentUser,authLifecycleState}=useApp();const [module,setModule]=useHashView('view',MANAGER_MODULES,'Dashboard');const [year,setYear]=useState('All');const [filter,setFilter]=useState('Active Cases');const [query,setQuery]=useState('');const [stage,setStage]=useState('All');const [refresh,setRefresh]=useState(0);const [collapsed,setCollapsed]=useState(false);
- const state=usePracticeManagerDashboardData(currentUser,authLifecycleState,year,refresh);
- const inspecting=useDashboardInspection();
- if(!state.allowed&&!inspecting)return <p role="alert">Authenticated Practice Manager access with tenant context is required.</p>;
- const data=state.data;const now=new Date();const metrics=data?managerMetrics(data,now):null;const workload=data?managerWorkload(data,now):[];
- const distribution=data?managerDistribution(data):MANAGER_STAGES.map((name,i)=>({name,stage:i+1,count:0}));
- const navigation=<><p>PRACTICE OPERATIONS</p>{MANAGER_MODULES.map(m=><button key={m} title={m} aria-current={module===m?'page':undefined} onClick={()=>setModule(m)}>{collapsed?m.slice(0,2):m}</button>)}</>;
- return <DashboardApplicationShell workspace="practice_manager" title="Practice Operations Command Center" navigation={navigation} navigationCollapsed={collapsed} headerTools={<button aria-label="Toggle practice manager navigation" onClick={()=>setCollapsed(!collapsed)}>Menu</button>}>
- <div className="tg-manager"><header className="tg-manager-welcome"><div><small>AUTHORIZED PRACTICE OPERATIONS</small><h1>Practice Manager Dashboard</h1><p>Case pipeline, workload and recorded deadlines</p></div><button onClick={()=>setRefresh(n=>n+1)}>Refresh operations</button></header>
- <div className="tg-manager-controls"><label>Tax year<select value={year} onChange={e=>setYear(e.target.value)}><option>All</option>{[...new Set(data?.cases.map(c=>c.taxYear)||[])].sort((a,b)=>b-a).map(y=><option key={y}>{y}</option>)}{year!=='All'&&!data?.cases.some(c=>String(c.taxYear)===year)&&<option>{year}</option>}</select></label><span>All figures use authorized cases only. Dates are evaluated in UTC; weeks run Monday to Sunday.</span></div>
- <div className="tg-manager-kpis">{[['Active Cases',metrics?.active],['Due This Week',metrics?.due],['Overdue',metrics?.overdue],['Waiting on Client',metrics?.waiting],['Ready for Review',metrics?.review],['SLA Risk / Escalations',metrics?.escalations],['Team Capacity / Workload',metrics?.active]].map(([label,value],i)=><button key={String(label)} disabled={!data} onClick={()=>{if(i===5)setModule('SLA & Escalations');else if(i===6)setModule('Team Capacity');else{setModule('Workload');setFilter(String(label));}}}><span>{label}</span><strong>{value??'Unavailable'}</strong><small>{i===5?'Recorded deadline escalations; SLA unavailable':i===6?'Active case volume; capacity unavailable':'View authorized operational cases'}</small></button>)}</div>
- {state.status==='loading'&&!inspecting&&<p role="status" className="tg-manager-empty">Loading authorized practice operations...</p>}{state.status==='error'&&<p role="alert" className="tg-manager-empty">Practice operations unavailable. Production requires durable workflow and operations providers. No local or demonstration records are substituted. Refresh to retry.</p>}
- {module==='Dashboard'&&!inspecting&&<PracticeSummaryPanel taxYear={year==='All'?undefined:Number(year)}/>}
- {(module==='Workload'||module==='Team Capacity')&&!inspecting&&<TeamWorkloadPanel/>}
- {(module==='Deadlines'||module==='SLA & Escalations')&&!inspecting&&<DeadlineEscalationsPanel/>}
- {module==='Clients & Engagements'&&<><StaffMessageInboxPanel canArchive/><PracticeClientsPanel/></>}
- {module==='Case Workflow'&&<CaseWorkflowPanel/>}
- {module==='Tax Rules'&&<TaxRulesPanel/>}
- {module==='Document Review'&&<StaffDocumentReviewPanel/>}
- {module==='Document Requests'&&<StaffDocumentRequestsPanel/>}
- {module==='Billing'&&<BillingWorkspacePanel/>}
- {module==='Reassignment Requests'&&<section className="tg-manager-card"><ReassignmentRequestsPanel/></section>}
- {module==='Onboarding Review'&&<OnboardingReviewPanel/>}
- {module==='Consultation Requests'&&<section className="tg-manager-card"><ConsultationRequestsPanel/></section>}
- {module==='Appointments'&&<section className="tg-manager-card"><AppointmentsPanel mode={{kind:'practice'}} actorId={currentUser?.id}/></section>}
- {!['Clients & Engagements','Case Workflow','Document Review','Document Requests','Billing','Appointments','Consultation Requests','Reassignment Requests','Onboarding Review'].includes(module)&&data&&<><div className="tg-manager-layout"><section className="tg-manager-card"><h2>{module==='Dashboard'?'Firm Case Pipeline':module}</h2>
- {(module==='Dashboard'||module==='Workflow'||module==='Reports')&&<><h3>Workflow Distribution ? Active Cases</h3><div className="tg-manager-pipeline">{distribution.map(d=><button key={d.stage} aria-label={d.name+': '+d.count+' active cases'} onClick={()=>{setStage(String(d.stage));setModule('Workload');setFilter('Active Cases');}}><span>{String(d.stage).padStart(2,'0')} {d.name}</span><strong>{d.count}</strong><div aria-hidden="true"><i style={{width:metrics?.active?(d.count/metrics.active*100)+'%':'0%'}}/></div></button>)}</div></>}
- {(module==='Dashboard'||module==='Workload'||module==='Workflow')&&<><div className="tg-manager-controls">{['All','Active Cases','Due This Week','Overdue','Waiting on Client','Ready for Review'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}<label>Stage<select value={stage} onChange={e=>setStage(e.target.value)}><option>All</option>{MANAGER_STAGES.map((s,i)=><option key={s} value={i+1}>{String(i+1).padStart(2,'0')} {s}</option>)}</select></label><label>Search authorized case identifiers<input value={query} onChange={e=>setQuery(e.target.value)}/></label></div><div className="tg-manager-scroll"><table><thead><tr>{['Client / Case','Tax Year','Stage','Status','Responsible Staff','Recorded Due Dates','Last Update Age'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data.cases.filter(c=>managerMatches(c,filter,now)&&(stage==='All'||c.stage===Number(stage))&&[c.clientId,c.engagementId].join(' ').toLowerCase().includes(query.toLowerCase())).map(c=><tr key={c.id}><td>{c.clientId}<small>{c.engagementId}</small></td><td>{c.taxYear}</td><td>{String(c.stage).padStart(2,'0')} {MANAGER_STAGES[c.stage-1]}</td><td>{c.status}{c.waiting&&<small>Waiting on Client</small>}{c.review&&<small>Ready for Review</small>}</td><td>{c.owners.join(', ')||'Not recorded / not visible'}</td><td>{[...new Set(c.dueDates.map(d=>d.slice(0,10)))].join(', ')||'Not recorded'}</td><td>{updateAge(c.updatedAt,now)===null?'Unavailable':updateAge(c.updatedAt,now)+' days'}</td></tr>)}</tbody></table></div>{!data.cases.length&&<p className="tg-manager-empty">No authorized case records for this scope. No taxpayer profiles or example cases are substituted.</p>}</>}
- {(module==='Dashboard'||module==='Team Capacity'||module==='Workload'||module==='Reports')&&<><h3>Team Workload</h3><p>Only active staff assigned to visible cases appear. Capacity targets and available hours are unavailable.</p><div className="tg-manager-scroll"><table><thead><tr>{['Staff Identifier','Role','Assigned Cases','Due This Week','Overdue','Review Workload','Capacity'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{workload.map(w=><tr key={w.id}><td>{w.id}</td><td>{w.role}</td><td>{w.assigned}</td><td>{w.due}</td><td>{w.overdue}</td><td>{w.review}</td><td>Unavailable</td></tr>)}</tbody></table></div>{!workload.length&&<p className="tg-manager-empty">No authorized active staff workload records.</p>}</>}
- {(module==='Dashboard'||module==='Deadlines'||module==='SLA & Escalations')&&<><h3>{module==='SLA & Escalations'?'Recorded Escalations':'Verified Deadlines'}</h3><div className="tg-manager-scroll"><table><thead><tr>{['Client / Year','Category / Authority','Due Date','Status','Stored Escalation','Owner','Age / Required Action'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data.deadlines.filter(d=>module!=='SLA & Escalations'||(!['MET','WAIVED'].includes(d.status)&&d.escalation>0)).map(d=><tr key={d.id}><td>{d.clientId} / {d.taxYear}</td><td>{d.category} / {d.authority}</td><td>{d.dueDate.slice(0,10)}</td><td>{d.status}</td><td>Level {d.escalation}</td><td>{d.owner||'Not recorded'}</td><td>{updateAge(d.createdAt,now)===null?'Age unavailable':updateAge(d.createdAt,now)+' days since registration'}<small>Required action not recorded in deadline contract</small></td></tr>)}</tbody></table></div>{!data.deadlines.length&&<p className="tg-manager-empty">No verified deadline records. Regulatory dates are not inferred.</p>}<p>SLA policy and violation evidence are unavailable. Stored deadline escalation levels are not presented as SLA violations. This read does not run an escalation sweep.</p></>}
- {module==='Reports'&&<p>Completion trends, throughput durations and SLA compliance reports are unavailable until authoritative transition history and policy contracts are connected.</p>}
- </section><aside><section className="tg-manager-card"><h2>Workload Concentration</h2>{distribution.filter(d=>d.count>0).sort((a,b)=>b.count-a.count).slice(0,4).map(d=><p key={d.stage}><strong>{d.name}</strong>: {d.count} active cases</p>)}{!metrics?.active&&<p>No active workload concentration to display.</p>}<p>Concentration identifies where work is accumulating. It does not prove a delay or SLA failure; stage dwell-time evidence is unavailable.</p><p>Reconciliation backlog: {distribution[4].count} stage 05 cases</p><p>Review backlog: {metrics?.review} verified review-ready cases</p><p>Filing-stage workload: {distribution[11].count} stage 12 cases</p></section><section className="tg-manager-card"><h3>Management Controls</h3><p>Reassignment and escalation mutations are unavailable until scoped durable operations and audit evidence are released.</p><p>No administrative, security, accounting posting, final tax approval, signature or filing privileges are granted.</p></section><section className="tg-manager-card"><h3>AI / Human Oversight</h3><p>No AI analysis provider is connected to this operational contract. Any future AI recommendation remains advisory; human approval and existing workflow gates control action.</p></section></aside></div></>}
- <footer className="tg-manager-card"><h2>Authoritative Lifecycle 01?18</h2><ol className="tg-manager-lifecycle">{MANAGER_STAGES.map((s,i)=><li key={s}><strong>{String(i+1).padStart(2,'0')}</strong>{s}</li>)}</ol><p>Existing persisted stage names and numbers remain controlling. Observation never advances a case or approves, signs or files a return.</p></footer>
- </div></DashboardApplicationShell>;
-}
+import React, { useState } from 'react';
+import { LayoutDashboard, BellPlus, RotateCw } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { getStoredToken } from '../../services/api';
+import { PracticeOperationsPanel } from './PracticeOperationsPanel';
+import { TeamWorkloadPanel } from './TeamWorkloadPanel';
+
+export const PracticeManagerDashboard: React.FC = () => {
+  const { currentUser } = useApp();
+  const [clientId, setClientId] = useState('CLIENT-1001');
+  const [taxYear, setTaxYear] = useState(2025);
+  const [noticeCode, setNoticeCode] = useState('CP2000');
+  const [dueDate, setDueDate] = useState('2026-05-01');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLogNotice = async () => {
+    setError(null);
+    setMsg(null);
+    try {
+      const token = getStoredToken();
+      const res = await fetch('/api/monitoring/notices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          clientId,
+          taxYear,
+          jurisdiction: 'IRS',
+          noticeCode,
+          title: `IRS ${noticeCode} Statutory Notice Monitoring`,
+          dueDate,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Unable to log tax notice.');
+      setMsg(`Logged tax notice ${data.itemId} (SLA L${data.escalationLevel}).`);
+    } catch (err: any) {
+      setError(err?.message || 'Notice creation failed.');
+    }
+  };
+
+  const handleRunRollover = async () => {
+    setError(null);
+    setMsg(null);
+    try {
+      const token = getStoredToken();
+      const engId = `eng_${taxYear}_${clientId}`;
+      const res = await fetch(
+        `/api/case-authority/tenant_destria_default/${encodeURIComponent(clientId)}/${encodeURIComponent(engId)}/cases/${taxYear}/rollover`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ toTaxYear: taxYear + 1 }),
+        },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Annual rollover failed.');
+      setMsg(`Atomic rollover completed: ${data.newEngagementId} · ${data.carryoverChecklistCount} carryovers transferred.`);
+    } catch (err: any) {
+      setError(err?.message || 'Rollover error.');
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6 text-slate-100">
+      <header className="border-b border-slate-700/60 pb-4">
+        <p className="text-[11px] font-mono uppercase tracking-wider text-[#E5B552]">
+          Destria Tax Services · Practice Management
+        </p>
+        <h1 className="font-serif text-2xl font-bold text-white flex items-center gap-2">
+          <LayoutDashboard className="w-6 h-6 text-[#D4A843]" />
+          Practice Manager Dashboard
+        </h1>
+        <p className="text-xs text-slate-400 mt-1">
+          Signed in as {currentUser?.name || 'Practice Manager'} ({currentUser?.role || 'practice_manager'})
+        </p>
+      </header>
+
+      {error && <div role="alert" className="rounded-lg bg-red-950/60 border border-red-500/40 p-3 text-xs text-red-200">{error}</div>}
+      {msg && <div role="status" className="rounded-lg bg-emerald-950/60 border border-emerald-500/40 p-3 text-xs text-emerald-200">{msg}</div>}
+
+      <section className="rounded-xl bg-[#0A2038] border border-slate-700/60 p-5 flex flex-wrap items-end gap-3 text-xs">
+        <label className="space-y-1">
+          <span className="text-slate-400">Client ID</span>
+          <input value={clientId} onChange={(e) => setClientId(e.target.value)} className="px-3 py-1.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-white w-36 block" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-slate-400">Tax Year</span>
+          <input type="number" value={taxYear} onChange={(e) => setTaxYear(Number(e.target.value || 2025))} className="px-3 py-1.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-white w-24 block" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-slate-400">Notice Code</span>
+          <input value={noticeCode} onChange={(e) => setNoticeCode(e.target.value)} className="px-3 py-1.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-white w-28 block" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-slate-400">Response Due Date</span>
+          <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="px-3 py-1.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-white block" />
+        </label>
+        <button type="button" onClick={() => void handleLogNotice()} className="px-3.5 py-2 rounded-lg bg-[#071A2E] hover:bg-[#132E52] border border-slate-700 text-[#E5B552] font-semibold inline-flex items-center gap-1.5">
+          <BellPlus className="w-3.5 h-3.5" />
+          <span>Record IRS Notice</span>
+        </button>
+        <button type="button" onClick={() => void handleRunRollover()} className="px-4 py-2 rounded-lg bg-[#D4A843] hover:bg-[#E5B552] text-[#06182B] font-bold inline-flex items-center gap-1.5">
+          <RotateCw className="w-3.5 h-3.5" />
+          <span>Execute Atomic Rollover ({taxYear} → {taxYear + 1})</span>
+        </button>
+      </section>
+
+      <TeamWorkloadPanel />
+      <PracticeOperationsPanel title="Practice-Wide Engagement Pipeline" />
+    </div>
+  );
+};

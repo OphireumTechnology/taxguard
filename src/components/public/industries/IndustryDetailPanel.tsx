@@ -1,11 +1,6 @@
 import React from 'react';
-import { ArrowRight, Shield } from 'lucide-react';
+import { CheckCircle2, FileText, AlertTriangle, ArrowRight } from 'lucide-react';
 import type { IndustrySolutionRecord } from '../../../types';
-import { getIndustryVisualProfile } from './industryVisualAssets';
-import { IndustryTechnologyVisual } from './IndustryTechnologyVisual';
-import { IndustryFinancialFlow } from './IndustryFinancialFlow';
-import { IndustryChallengesPanel } from './IndustryChallengesPanel';
-import { IndustryCompliancePanel } from './IndustryCompliancePanel';
 
 interface IndustryDetailPanelProps {
   industry: IndustrySolutionRecord;
@@ -13,150 +8,99 @@ interface IndustryDetailPanelProps {
   onBookConsultation: () => void;
   onViewPricing: () => void;
   onViewStrategies: () => void;
-  shouldAnimate: boolean;
+  shouldAnimate?: boolean;
 }
 
-/**
- * Comprehensive Selected Industry Detail Panel orchestrating executive overview,
- * photorealistic industry technology visualization, adaptive 7-stage financial
- * transparency flow, challenges/solutions architecture, and compliance panels.
- */
 export const IndustryDetailPanel: React.FC<IndustryDetailPanelProps> = ({
   industry,
   icon: Icon,
   onBookConsultation,
   onViewPricing,
   onViewStrategies,
-  shouldAnimate,
 }) => {
-  const profile = getIndustryVisualProfile(industry.slug);
-  const shortName = industry.name.split(',')[0];
-
   return (
-    <section
-      id="selected-industry-detail-panel"
-      aria-live="polite"
-      aria-labelledby="selected-industry-heading"
-      className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8"
-    >
-      <div
-        key={industry.id}
-        className="destria-hero-enter rounded-3xl bg-[#0B1F38]/95 border border-[#D4A843]/40 p-6 sm:p-9 lg:p-11 shadow-2xl space-y-9"
-      >
-        {/* Top Sector Spotlight Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-700/50 pb-7">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold uppercase tracking-[0.16em] text-[#E1BB60]">
-              <Icon className="w-4 h-4 text-[#D4A843] shrink-0" aria-hidden="true" />
-              <span>Strategic Sector Spotlight</span>
-              <span className="text-slate-500" aria-hidden="true">
-                ·
+    <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
+      <div className="rounded-3xl bg-[#0C2440] border border-[#D4A843]/40 p-7 sm:p-10 space-y-8 shadow-2xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[#1E3A5F] pb-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E5B552]">
+              <Icon className="w-4 h-4" />
+              <span>Sector Practice Blueprint</span>
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">{industry.name}</h2>
+            <p className="text-sm text-slate-300 leading-relaxed">{industry.overview}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {industry.keyForms.map((f) => (
+              <span key={f} className="px-3 py-1 rounded-lg bg-[#071A2E] border border-[#1E3A5F] text-xs font-mono text-[#E5B552]">
+                {f}
               </span>
-              <span className="text-slate-300 tabular-nums">Sector {profile.sectorCode} of 08</span>
-            </div>
-
-            <h2
-              id="selected-industry-heading"
-              className="font-serif text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight"
-              style={{ textWrap: 'balance' }}
-            >
-              {industry.name}
-            </h2>
-
-            <p className="text-sm sm:text-base font-medium text-[#E2BD67] leading-relaxed max-w-3xl">
-              {industry.tagline}
-            </p>
-          </div>
-
-          <div className="shrink-0">
-            <button
-              type="button"
-              onClick={onBookConsultation}
-              className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#C99A3D] via-[#D9AE51] to-[#E5BE68] text-[#06182B] font-bold text-xs sm:text-sm hover:brightness-105 transition-all duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <span>Consult on {shortName}</span>
-              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
+            ))}
           </div>
         </div>
 
-        {/* Spacious Two-Column Overview & Large Industry Technology Visualization */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left Narrative & Regulatory Standard */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="space-y-3">
-              <div className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#D4A843]">
-                Sector Advisory Overview
-              </div>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                {industry.description}
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#07182C] border border-slate-700/55 p-5 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#E1BB60] uppercase tracking-[0.14em]">
-                <Shield className="w-4 h-4 text-[#D4A843] shrink-0" aria-hidden="true" />
-                <span>Core Regulatory Standard</span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Tailored adherence to South Carolina Department of Revenue statutory reporting and
-                IRS Industry Specialization Program guidelines.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3.5">
-              <div className="rounded-xl bg-[#07182C]/90 border border-slate-700/45 p-4 space-y-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Primary Filings Covered
-                </div>
-                <div className="font-serif text-xl font-bold text-white tabular-nums">
-                  {industry.applicableForms.length} Core Schedules
-                </div>
-              </div>
-              <div className="rounded-xl bg-[#07182C]/90 border border-slate-700/45 p-4 space-y-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Oversight Model
-                </div>
-                <div className="font-serif text-xl font-bold text-[#E5B552]">
-                  Advisor Verified
-                </div>
-              </div>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-5 rounded-2xl bg-[#071A2E] border border-slate-700/70 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" />
+              Key Tax Challenges
+            </h3>
+            <ul className="space-y-2 text-xs text-slate-300">
+              {industry.taxChallenges.map((c) => (
+                <li key={c} className="leading-relaxed">• {c}</li>
+              ))}
+            </ul>
           </div>
 
-          {/* Right Large Industry Technology Visualization */}
-          <div className="lg:col-span-6">
-            <IndustryTechnologyVisual
-              slug={industry.slug}
-              industryName={shortName}
-              primaryForm={industry.applicableForms[0]}
-              shouldAnimate={shouldAnimate}
-            />
+          <div className="p-5 rounded-2xl bg-[#071A2E] border border-slate-700/70 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#E5B552] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              Advisory Solutions
+            </h3>
+            <ul className="space-y-2 text-xs text-slate-300">
+              {industry.advisorySolutions.map((s) => (
+                <li key={s} className="leading-relaxed">• {s}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-[#071A2E] border border-slate-700/70 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              Bookkeeping Focus
+            </h3>
+            <ul className="space-y-2 text-xs text-slate-300">
+              {industry.bookkeepingFocus.map((b) => (
+                <li key={b} className="leading-relaxed">• {b}</li>
+              ))}
+            </ul>
           </div>
         </div>
 
-        {/* Adaptive 7-Stage Blockchain-Inspired Conceptual Transparency Flow */}
-        <IndustryFinancialFlow
-          slug={industry.slug}
-          sectorTitle={shortName}
-          shouldAnimate={shouldAnimate}
-        />
-
-        {/* Critical Challenges & Bespoke Practice Architecture */}
-        <IndustryChallengesPanel
-          keyChallenges={industry.keyChallenges}
-          strategicSolutions={industry.strategicSolutions}
-        />
-
-        {/* Filings, Service Alignment & Illustrative Scenario */}
-        <IndustryCompliancePanel
-          applicableForms={industry.applicableForms}
-          recommendedServicePlan={industry.recommendedServicePlan}
-          clientCaseExample={industry.clientCaseExample}
-          onViewPricing={onViewPricing}
-          onViewStrategies={onViewStrategies}
-          onBookConsultation={onBookConsultation}
-        />
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onBookConsultation}
+            className="px-5 py-3 rounded-xl font-bold text-xs text-[#071D3A] bg-gradient-to-r from-[#C99A35] to-[#E5B552] inline-flex items-center gap-2"
+          >
+            <span>Discuss Your {industry.name} Needs</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onViewPricing}
+            className="px-5 py-3 rounded-xl font-semibold text-xs text-white bg-[#071A2E] border border-slate-700 hover:border-[#D4A843]/50"
+          >
+            View Engagement Pricing
+          </button>
+          <button
+            type="button"
+            onClick={onViewStrategies}
+            className="px-5 py-3 rounded-xl font-semibold text-xs text-slate-200 bg-[#071A2E] border border-slate-700 hover:border-[#D4A843]/50"
+          >
+            Explore Tax Strategies
+          </button>
+        </div>
       </div>
     </section>
   );

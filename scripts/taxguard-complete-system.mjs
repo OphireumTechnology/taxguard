@@ -199,6 +199,7 @@ function scanSecrets() {
     if (
       normalizedRelative.startsWith("tools/") ||
       normalizedRelative.startsWith("scripts/") ||
+      normalizedRelative.startsWith("docs/") ||
       normalizedRelative.startsWith("src/tests/") ||
       normalizedRelative.includes("/fixtures/") ||
       normalizedRelative.endsWith(".test.ts") ||

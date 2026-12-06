@@ -11,7 +11,7 @@ export function normalizeStaffInvitation(input: StaffInvitationIssueInput): Staf
   const email = input.email.trim().toLowerCase();
   const legalFirstName = input.legalFirstName.trim().replace(/\s+/g, ' ');
   const legalLastName = input.legalLastName.trim().replace(/\s+/g, ' ');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !legalFirstName || !legalLastName || legalFirstName.length > 100 || legalLastName.length > 100 || !STAFF_INVITATION_ROLES.includes(input.role)) throw new Error('Enter a valid email, legal name, and allowed staff role.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !legalFirstName || !legalLastName || legalFirstName.length > 100 || legalLastName.length > 100 || !(STAFF_INVITATION_ROLES as readonly string[]).includes(input.role)) throw new Error('Enter a valid email, legal name, and allowed staff role.');
   return {email, legalFirstName, legalLastName, role: input.role};
 }
 export function staffActionAvailable(row: StaffMemberRecord | StaffInvitationRecord, action: string): boolean {
