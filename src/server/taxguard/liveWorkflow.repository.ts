@@ -200,7 +200,7 @@ export class LiveWorkflowRepository {
     actorRole: string;
     idempotencyKey?: string;
   }) {
-    if (input.targetStage < 1 || input.targetStage > 18) {
+    if (!Number.isInteger(input.targetStage) || input.targetStage < 1 || input.targetStage > 18) {
       throw Object.assign(new Error('Target stage must be between 1 and 18.'), { code: 'INVALID_STAGE', status: 400 });
     }
 
@@ -256,10 +256,10 @@ export class LiveWorkflowRepository {
         throw Object.assign(new Error('Case is currently ON_HOLD. Resume case before advancing stages.'), { code: 'CASE_ON_HOLD', status: 409 });
       }
 
-      // Gate: cannot jump more than 1 forward unless returning backwards
-      if (input.action === 'advance' && input.targetStage > wf.active_stage + 1) {
+      // Advance must move exactly one stage forward; backward movement requires return.
+      if (input.action === 'advance' && input.targetStage !== wf.active_stage + 1) {
         throw Object.assign(
-          new Error(`Cannot skip workflow stages directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
+          new Error(`Cannot advance workflow directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
           { code: 'STAGE_TRANSITION_FORBIDDEN', status: 409 },
         );
       }
