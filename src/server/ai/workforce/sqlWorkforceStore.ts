@@ -251,6 +251,18 @@ export class SqlWorkforceStore implements WorkforceStore {
   async recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord> {
+    // A concurrent decision can invalidate the transaction snapshot at insert or commit.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.insertDecision(decision);
+      } catch (error) {
+        if (!(error instanceof Error && 'code' in error && error.code === '40001')) throw error;
+        if (attempt === 3) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+      }
+    }
+  }
+
+  private insertDecision(decision: WorkforceHumanDecisionRecord) {
     return this.db.transaction(async sql => {
       const advisoryRows = (
         await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string }>(
@@ -275,25 +287,15 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
       }
 
-      const existing = (
-        await sql.query<{ decision_id: string }>(
-          `SELECT decision_id FROM ai_workforce_decisions
-           WHERE tenant_id = $1 AND advisory_id = $2 LIMIT 1`,
-          [decision.tenant_id, decision.advisory_id],
-        )
-      ).rows;
-
-      if (existing.length > 0) {
-        throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
-      }
-
-      await sql.query(
+      const inserted = await sql.query<{ decision_id: string }>(
         `INSERT INTO ai_workforce_decisions (
            decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
            agent_id, bound_evidence_fingerprint, bound_evidence_versions,
            reviewer_uid, reviewer_role, decision, rationale,
            synthetic_staging_gate_used, authoritative_mutation, recorded_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,false,$15)`,
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,false,$15)
+         ON CONFLICT (tenant_id, advisory_id) DO NOTHING
+         RETURNING decision_id`,
         [
           decision.decision_id,
           decision.advisory_id,
@@ -312,6 +314,10 @@ export class SqlWorkforceStore implements WorkforceStore {
           decision.recorded_at,
         ],
       );
+
+      if (inserted.rows.length === 0) {
+        throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
+      }
 
       return decision;
     });
