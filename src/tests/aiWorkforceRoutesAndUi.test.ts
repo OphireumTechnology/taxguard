@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { aiWorkforceService } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -346,6 +346,11 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       }),
     });
     expect(conflictRes.status).toBe(409);
+  });
+
+  it('tells reviewers to check the advisory before retrying an unconfirmed decision', () => {
+    const error = new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
+    expect(workforceErrorMessage(error)).toContain('Check the current advisory before trying again.');
   });
 
   it('exports frontend service and website UI panels cleanly', () => {
