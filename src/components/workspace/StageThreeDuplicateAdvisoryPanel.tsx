@@ -95,6 +95,11 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
       });
       await loadAdvisories();
     } catch (error) {
+      if (error instanceof AiWorkforceRequestError &&
+          ['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT'].includes(error.code)) {
+        setItems([]);
+        await loadAdvisories();
+      }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
       setBusy(false);

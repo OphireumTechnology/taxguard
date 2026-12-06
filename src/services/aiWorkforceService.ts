@@ -214,6 +214,8 @@ export function workforceErrorMessage(error: unknown): string {
       WORKFORCE_DUPLICATE_EVIDENCE_IDS: 'Select each evidence source only once.',
       WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH:
         'The advisory could not be verified against its recorded evidence. Run a new duplicate check before reviewing.',
+      WORKFORCE_EVIDENCE_SUPERSEDED:
+        'A selected document version has been superseded. Select the current released evidence before running the duplicate check again.',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
       WORKFORCE_DECISION_UNCONFIRMED:

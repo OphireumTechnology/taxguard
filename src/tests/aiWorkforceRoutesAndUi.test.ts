@@ -353,6 +353,11 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(workforceErrorMessage(error)).toContain('Check the current advisory before trying again.');
   });
 
+  it('directs staff to select current released evidence after a version is superseded', () => {
+    const error = new AiWorkforceRequestError(409, 'WORKFORCE_EVIDENCE_SUPERSEDED');
+    expect(workforceErrorMessage(error)).toContain('Select the current released evidence');
+  });
+
   it('exports frontend service and website UI panels cleanly', () => {
     expect(typeof aiWorkforceService.getMatrix).toBe('function');
     expect(typeof aiWorkforceService.executeAgent).toBe('function');
