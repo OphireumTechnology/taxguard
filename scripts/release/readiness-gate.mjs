@@ -83,7 +83,11 @@ export async function checkReadiness(baseUrl, options = {}, deps = {}) {
     const remaining = timeoutMs - (now() - started);
     if (remaining <= 0) break;
     attempts += 1;
-    last = await probeOnce(readyUrl, Math.min(requestTimeoutMs, Math.max(remaining, 1)), fetchImpl);
+    const clipped = remaining < requestTimeoutMs;
+    const probe = await probeOnce(readyUrl, Math.min(requestTimeoutMs, Math.max(remaining, 1)), fetchImpl);
+    // A request cut short by the overall deadline that then times out says nothing new about the service: keep the
+    // last answer it actually gave (NOT_READY, INVALID_RESPONSE, ...) instead of reporting TIMEOUT. Never upgrades.
+    if (!(clipped && probe.result === 'TIMEOUT' && attempts > 1)) last = probe;
     if (last.result === 'READY') break;
     if (timeoutMs - (now() - started) <= intervalMs) break;
     await sleep(intervalMs);

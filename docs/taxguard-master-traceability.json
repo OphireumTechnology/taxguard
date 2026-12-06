@@ -9024,7 +9024,7 @@
     "src/components/portal/AuthenticatedClientDashboard.tsx": "ed2dd71797d8dab1b93e874e05ff68e81370d89b5b42ffd383b3935f71054a40",
     "src/components/portal/dashboard/ClientNotificationsPanel.tsx": "873fdc578ab2eea2b5df6e2cf7c066ce9d9fab983e2c214d1eb0c9be1e82d4df",
     "src/components/public/PlanRequestDialog.tsx": "2cdf4e7c8c0dd70941a96a90f55aec3e1c76cdb89b2bb2e537c3ef7fd6c64943",
-    "src/components/workflow/LiveClientWorkflowRouter.tsx": "368f3fa46a626b1743326e1c8764e8210b7b82e306bb024ab83f53404e86bb31",
+    "src/components/workflow/LiveClientWorkflowRouter.tsx": "5b375484ffc4b01b0ac077f78c4affed6f70a1f238197e309a979b6ccc975fe6",
     "src/components/workspace/AccountantDashboard.tsx": "4a35a3581b7142210d04188590c19c42bf3715b444e44964bac8a8d282b23b1b",
     "src/components/workspace/AccountantWorkspace.tsx": "b79b8cd398e25a03e49630f67ab38e05662f8370c3a1e5f0cf3e2f0d686fefee",
     "src/components/workspace/BookkeeperDashboard.tsx": "de799cd694b9c01ce53458d176ebecd110b894b0abf83e3427dfd99166dac90c",

@@ -181,28 +181,49 @@ React.FC<LiveClientWorkflowRouterProps> = ({
     !authority.eligibility
   ) {
 
+    /*
+     * The tax-year workflow state could not be verified (for example the legacy workflow store is retired
+     * once durable storage is configured: DURABLE_LIVE_WORKFLOW_STORE_REQUIRED). Stages stay closed: the
+     * dashboard discards unverified authority and opens no stage. The client's durable, server-authorized
+     * modules (messages, documents, requests, invoices, records) remain reachable instead of the whole
+     * portal being replaced by this notice.
+     */
     return (
-      <div
-        className="max-w-3xl mx-auto mt-10 rounded-xl border border-amber-200 bg-amber-50 p-6"
-        role="alert"
-      >
-        <h2 className="font-bold text-amber-900">
-          LIVE Workflow Temporarily Unavailable
-        </h2>
-
-        <p className="mt-2 text-sm text-amber-800">
-          {authority.error ||
-            'Authoritative workflow state could not be verified.'}
-        </p>
-
-        <button
-          type="button"
-          onClick={refreshAuthority}
-          className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+      <>
+        <div
+          className="max-w-3xl mx-auto mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"
+          role="alert"
         >
-          Retry Secure Sync
-        </button>
-      </div>
+          <h2 className="font-bold text-amber-900">
+            LIVE Workflow Temporarily Unavailable
+          </h2>
+
+          <p className="mt-2 text-sm text-amber-800">
+            {authority.error ||
+              'Authoritative workflow state could not be verified.'}
+            {' '}No tax-year stage can be opened until it is verified.
+          </p>
+
+          <button
+            type="button"
+            onClick={refreshAuthority}
+            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+          >
+            Retry Secure Sync
+          </button>
+        </div>
+
+        <AuthenticatedClientDashboard
+          clientId={clientId}
+          selectedTaxYear={selectedTaxYear}
+          onTaxYearChange={handleTaxYearChange}
+          onEnterStageTwo={refreshAuthority}
+          onReviewStageOne={refreshAuthority}
+          initialNav="home"
+          authority={authority}
+          onServerWorkflowRefresh={refreshAuthority}
+        />
+      </>
     );
   }
 

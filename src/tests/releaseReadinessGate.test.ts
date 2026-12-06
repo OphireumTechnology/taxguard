@@ -60,6 +60,26 @@ describe('release readiness gate', () => {
     }
   });
 
+  it('a final request clipped by the deadline does not replace the last real answer with TIMEOUT', async () => {
+    let t = 0; let calls = 0;
+    const deps = {
+      now: () => t,
+      sleep: async (ms: number) => { t += ms; },
+      fetch: async () => {
+        calls += 1;
+        if (calls === 1) { t += 50; return new Response('{"status":"not_ready"}', { status: 503 }); }
+        t = 10_000; // the clipped request runs into the overall deadline
+        throw Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+      },
+    };
+    const r = await checkReadiness('http://127.0.0.1:9', { timeoutMs: 1000, requestTimeoutMs: 5000, intervalMs: 100 }, deps);
+    expect(calls).toBe(2);
+    expect(r).toMatchObject({ result: 'NOT_READY', httpStatus: 503, attempts: 2 });
+    // An unclipped timeout is still reported as TIMEOUT.
+    t = 0; calls = 1;
+    expect((await checkReadiness('http://127.0.0.1:9', { timeoutMs: 1000, requestTimeoutMs: 500, intervalMs: 100 }, deps)).result).toBe('TIMEOUT');
+  });
+
   it('reports UNREACHABLE for a closed port', async () => {
     const f = await fixture(() => ({ status: 200, body: '{"status":"ready"}' }));
     const s = servers.pop()!; s.closeAllConnections(); await new Promise<void>(r => s.close(() => r()));
