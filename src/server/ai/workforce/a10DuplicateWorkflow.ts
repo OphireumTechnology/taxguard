@@ -241,6 +241,7 @@ export class A10DuplicateWorkflowService {
         ? await this.store.getAdvisory(actor.tenant_id, job.advisory_id)
         : null;
       if (!advisory || advisory.advisory_id !== job.advisory_id || advisory.job_id !== job.job_id || advisory.agent_id !== 'A10' ||
+          advisory.requested_by !== job.requested_by ||
           advisory.workflow_stage !== 3 || advisory.scope.tenant_id !== scope.tenant_id ||
           advisory.scope.client_id !== scope.client_id || advisory.scope.tax_case_id !== scope.tax_case_id ||
           advisory.scope.tax_year !== scope.tax_year ||

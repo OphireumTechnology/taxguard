@@ -781,6 +781,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         status: 'COMPLETED', advisory_id: advisory.advisory_id, error_code: null,
       });
 
+      const durableService = new A10DuplicateWorkflowService(h.env, store);
+      const replay = () => durableService.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+      await expect(replay()).resolves.toMatchObject({ replayed: true, advisory: { advisory_id: advisory.advisory_id } });
+      await pg.query('UPDATE ai_workforce_advisories SET requested_by = $1 WHERE advisory_id = $2',
+        ['different-maker', advisory.advisory_id]);
+      await expect(replay()).rejects.toMatchObject({ code: 'WORKFORCE_PROCESSING_FAILED', status: 503 });
+      await pg.query('UPDATE ai_workforce_advisories SET requested_by = $1 WHERE advisory_id = $2',
+        [job.requested_by, advisory.advisory_id]);
+
       h.setSynthetic({ allow_a10_synthetic_staging_decisions: true });
       const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
         request_id: 'postgres-decision',
@@ -809,6 +818,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
       await store.recordDecisionAtomic(decision);
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([decision]);
+      await expect(durableService.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+        .resolves.toMatchObject([{ decisions: [decision] }]);
     } finally {
       await pg.close();
     }
