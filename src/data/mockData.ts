@@ -1,15 +1,15 @@
-import { 
-  User, 
-  Engagement, 
-  DocumentItem, 
-  Appointment, 
-  ServicePlan, 
-  Invoice, 
-  AccountingConnection, 
-  Message, 
-  JobListing, 
-  Applicant, 
-  AuditLog 
+import {
+  User,
+  Engagement,
+  DocumentItem,
+  Appointment,
+  ServicePlan,
+  Invoice,
+  AccountingConnection,
+  Message,
+  JobListing,
+  Applicant,
+  AuditLog
 } from '../types';
 import { buildInitialServicePlans } from '../config/pricingCatalog';
 
