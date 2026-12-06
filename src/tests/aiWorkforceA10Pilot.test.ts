@@ -821,6 +821,20 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('refuses to process a job without its original evidence fingerprint', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'missing-job-fingerprint', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    vi.spyOn(h.store, 'getJob').mockResolvedValueOnce({ ...job, metadata_payload: {} });
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', status: 409 });
+    expect(loadEvidence).not.toHaveBeenCalled();
+    expect(h.store.advisories.size).toBe(0);
+    expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'FAILED' });
+  });
+
   it('rejects malformed processing IDs without querying the job store', async () => {
     const h = createPilotHarness();
     const getJob = vi.spyOn(h.store, 'getJob');

@@ -254,17 +254,18 @@ export class A10DuplicateWorkflowService {
     }
 
     try {
+      const expectedFingerprint = job.metadata_payload.evidence_fingerprint;
+      if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
+        throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
+      }
+
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       validateEvidenceSelection(job.evidence_source_ids, 10);
       const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
       const verifiedEvidence = verifyAuthorizedEvidence(job.evidence_source_ids, loadedEvidence, scope, 10);
       const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
-      const expectedFingerprint =
-        typeof job.metadata_payload.evidence_fingerprint === 'string'
-          ? job.metadata_payload.evidence_fingerprint
-          : null;
-      if (expectedFingerprint && expectedFingerprint !== fingerprint) {
+      if (expectedFingerprint !== fingerprint) {
         await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
           error_code: 'STALE_EVIDENCE_CONFLICT',
         });
