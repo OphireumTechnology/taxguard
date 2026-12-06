@@ -163,3 +163,6 @@ qa/acceptance-results/
 !/local-ai/rag/autonomous/config/retrieval_evaluation_set.json
 !/local-ai/rag/autonomous/config/authoritative_research_curriculum.json
 !/local-ai/rag/autonomous/config/policy.example.json
+
+# Local PostgreSQL runtime data must never be committed
+.taxguard-pgdata/
