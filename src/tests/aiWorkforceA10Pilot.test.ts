@@ -832,6 +832,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('refuses to queue an A10 job when the staff assignment changes during evidence loading', async () => {
+    const h = createPilotHarness();
+    vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const createJob = vi.spyOn(h.store, 'createOrGetJob');
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'revoked-submission', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    })).rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
   it('withholds idempotent submissions whose durable evidence selection differs', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
