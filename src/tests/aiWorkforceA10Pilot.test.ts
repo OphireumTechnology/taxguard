@@ -774,6 +774,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         evidence_fingerprint: advisory.evidence_fingerprint,
       });
 
+      await expect(store.updateJobStatus(job.tenant_id, job.job_id, 'FAILED', {
+        error_code: 'WORKFORCE_PROCESSING_FAILED',
+      })).rejects.toBeInstanceOf(WorkforceError);
+      expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({
+        status: 'COMPLETED', advisory_id: advisory.advisory_id, error_code: null,
+      });
+
       h.setSynthetic({ allow_a10_synthetic_staging_decisions: true });
       const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
         request_id: 'postgres-decision',
