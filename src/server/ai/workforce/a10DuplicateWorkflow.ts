@@ -445,9 +445,13 @@ export class A10DuplicateWorkflowService {
   ): Promise<WorkforceHumanDecisionRecord> {
     const scope = validateScope(rawRequest?.scope);
     if (
-      !rawRequest?.request_id ||
-      !rawRequest?.advisory_id ||
-      !rawRequest?.expected_evidence_fingerprint ||
+      typeof rawRequest?.request_id !== 'string' ||
+      !rawRequest.request_id.trim() ||
+      rawRequest.request_id.length > 128 ||
+      typeof rawRequest.advisory_id !== 'string' ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(rawRequest.advisory_id) ||
+      typeof rawRequest.expected_evidence_fingerprint !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(rawRequest.expected_evidence_fingerprint) ||
       !A10_PERMITTED_DECISIONS.includes(rawRequest.decision) ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||

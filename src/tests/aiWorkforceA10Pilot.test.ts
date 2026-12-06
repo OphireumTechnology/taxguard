@@ -796,6 +796,27 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     }
   }, 20_000);
 
+  it('rejects malformed decision identifiers before resolving an actor or advisory', async () => {
+    const h = createPilotHarness();
+    const verifyActor = vi.spyOn(h.env, 'verifyActor');
+    const valid = {
+      request_id: 'decision-validation',
+      advisory_id: SRC_1,
+      expected_evidence_fingerprint: 'a'.repeat(64),
+      scope: BASE_SCOPE,
+      decision: 'ACKNOWLEDGE' as const,
+      rationale: 'Independent review of synthetic duplicate evidence.',
+    };
+    for (const invalid of [
+      { request_id: ' ' }, { request_id: 'x'.repeat(129) },
+      { advisory_id: 'invalid-uuid' }, { expected_evidence_fingerprint: 'invalid-digest' },
+    ]) {
+      await expect(h.service.recordDuplicateDecision('tok_reviewer', { ...valid, ...invalid }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_DECISION_REQUEST', status: 400 });
+    }
+    expect(verifyActor).not.toHaveBeenCalled();
+  });
+
   it('rejects malformed and duplicate evidence selections before querying the evidence provider', async () => {
     const h = createPilotHarness();
     const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
