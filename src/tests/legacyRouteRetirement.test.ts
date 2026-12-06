@@ -41,7 +41,9 @@ describe('retired legacy routes', () => {
   });
   it('the development server mounts the retirement and no longer imports the retired routers', () => {
     const source = readFileSync('server.ts', 'utf8');
-    expect(source).toContain('mountRetiredLegacyRoutes(app);');
+    // Mounted on the development-only API router (audit dbb682fd finding 1); production answers through productionApp.
+    expect(source).toContain('mountRetiredLegacyRoutes(devApi);');
+    expect(source).toContain('if (!IS_PRODUCTION) app.use(devApi);');
     for (const name of ['engagements', 'appointments', 'payments', 'messages', 'legal', 'assignments'])
       expect(source).not.toContain(`./src/server/routes/${name}.routes'`);
   });

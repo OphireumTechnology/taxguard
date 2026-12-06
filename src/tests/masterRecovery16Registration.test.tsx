@@ -14,8 +14,8 @@ import {
 import {
   createRegistrationCorrelationId,
   sanitizeAuthErrorMessage,
-  validateRegistrationInput,
 } from '../supabase/auth';
+import { validateRegistrationInput } from '../supabase/registrationValidation';
 import {
   ALLOWED_REGISTRATION_TRANSITIONS,
   canTransitionRegistrationState,

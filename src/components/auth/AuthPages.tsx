@@ -9,10 +9,10 @@ import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
 import { COMPANY_CONTACT } from '../../config/companyBranding';
 import {
   requestPasswordReset as requestSupabasePasswordReset,
-  validateRegistrationInput,
   ControlledAuthErrorCode,
   RegistrationResultState
 } from '../../supabase/auth';
+import { validateRegistrationInput } from '../../supabase/registrationValidation';
 import { isSupabaseConfigured } from '../../supabase/config';
 import { TotpEnrollmentPanel } from './TotpEnrollmentPanel';
 import { logout as signOutProvider } from '../../supabase/auth';

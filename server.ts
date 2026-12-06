@@ -1,3 +1,4 @@
+import './src/server/runtimeModeGuard';
 import { createStaffAccessRouter, staffAccessDevelopmentConfigured } from './src/server/routes/staff-access.routes';
 import { createPracticeRouter } from './src/server/routes/practice.routes';
 import { createOnboardingRouter } from './src/server/routes/onboarding-durable.routes';
@@ -36,6 +37,7 @@ import { legacyRouteBoundary } from './src/server/legacyRouteBoundary';
 import { createAiGovernanceRouter } from './src/server/routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './src/server/routes/ai-workforce.routes';
 import { createProductionApp } from './src/server/productionApp';
+import { isProductionDispatchPath } from './src/server/productionRoutingBoundary';
 import { buildDevelopmentControlCenterSnapshot } from './src/server/developmentControlCenter';
 import { createAccountantDashboardRouter } from './src/server/routes/accountantDashboard.routes';
 import { requireOperationalAdministrator } from './src/server/operationalDiagnostics';
@@ -189,13 +191,9 @@ import {
 import { ProviderReadinessRegistry } from './src/server/taxguard/providerReadiness.service';
 import { ensureCanonicalTenantBootstrap } from './src/server/taxguard/tenantBootstrap';
 
-if (
-  !process.env.NODE_ENV &&
-  typeof __filename !== 'undefined' &&
-  __filename.endsWith('server.cjs')
-) {
-  process.env.NODE_ENV = 'production';
-}
+// The runtime mode is settled by ./src/server/runtimeModeGuard (first import): the compiled artifact runs only as
+// production and refuses any other explicit NODE_ENV before anything below initializes.
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 const app =
   express();
@@ -232,34 +230,34 @@ if (process.env.NODE_ENV !== 'production') {
   if (superAdmin.status === 'provisioned') console.log('[auth] Local super administrator provisioned from environment (MFA required).');
   else if (superAdmin.status === 'rejected') console.warn(`[auth] Super administrator bootstrap refused: ${superAdmin.reason}`);
 }
-if (process.env.NODE_ENV === 'production') {
-  app.use((req, res, next) => {
-    if (
-      req.path === '/healthz' ||
-      req.path === '/api' ||
-      req.path.startsWith('/api/') ||
-      req.path === '/webhooks' ||
-      req.path.startsWith('/webhooks/')
-    ) {
-      return productionApi(req, res, next);
-    }
-    next();
-  });
+if (IS_PRODUCTION) {
+  // Every API, webhook and liveness request goes to the production application, which is terminal for them (released
+  // routes, 503 API_NOT_RELEASED, 404 WEBHOOK_NOT_FOUND). The match ignores case, exactly as Express mount paths do.
+  app.use((req, res, next) => (isProductionDispatchPath(req.path) ? productionApi(req, res, next) : next()));
 }
+
+/**
+ * Development-only routers. They are attached to the application only outside production, so no production request,
+ * whatever its path casing or encoding, can reach a development mount. devPreParsers carries the routers that need
+ * their own body limits and therefore run before the global JSON parser.
+ */
+const devPreParsers = express.Router();
+const devApi = express.Router();
+if (!IS_PRODUCTION) app.use(devPreParsers);
 
 // Public consultation requests (proposal 043) are mounted BEFORE the global body parsers so their
 // own 8 KB JSON limit applies; development-only, 503 unless the durable store is configured.
-app.use('/api/public/consultation-requests', createPublicConsultationRouter());
+devPreParsers.use('/api/public/consultation-requests', createPublicConsultationRouter());
 // Contact intake (contract C8): prepared but disabled (503) until TAXGUARD_CONTACT_INTAKE=enabled AND an
 // approved intake policy is recorded in the database. No e-mail is sent.
-app.use('/api/public/contact', createPublicContactRouter());
+devPreParsers.use('/api/public/contact', createPublicContactRouter());
 // Malware scanning (proposal 050): no real provider is commissioned. Only the local fake scanner can
 // be configured (never in production); otherwise uploads stay quarantined. Status codes only.
 const scanner = scannerConfiguration(process.env);
 console.log('[malware-scanner] ' + (scanner.state === 'REFUSED' ? scanner.code : scanner.state));
 const scanCoordinator = scanner.state === 'CONFIGURED' && practiceStoreConfigured() ? new ScanCoordinator(getSupabaseAdmin() as any, new FakeScanProvider()) : null;
 // Provider callback, before the general JSON parser (own 2 KB limit, HMAC-authenticated).
-app.use('/api/vault-scan', createScanCallbackRouter({ coordinator: () => scanCoordinator, secret: () => scanner.state === 'CONFIGURED' ? scanner.callbackSecret : null,
+devPreParsers.use('/api/vault-scan', createScanCallbackRouter({ coordinator: () => scanCoordinator, secret: () => scanner.state === 'CONFIGURED' ? scanner.callbackSecret : null,
   tenant: () => process.env.TAXGUARD_TENANT_ID || '' }));
 
 /**
@@ -374,13 +372,15 @@ app.use(
   }
 );
 
+if (!IS_PRODUCTION) app.use(devApi);
+
 /**
  * ============================================================
  * PRODUCTION HEALTH
  * ============================================================
  */
 
-app.get(
+devApi.get(
   '/api/health',
   (
     _req,
@@ -414,14 +414,14 @@ const serverProbes = () => runtimeProbes({
   scanCoordinator: () => scanCoordinator,
   securityEvents: () => securityRecorder ? { mode: 'DURABLE_OUTBOX', ...securityRecorder.status() } : { mode: 'MEMORY_ONLY' },
 });
-app.get('/healthz', createLivenessHandler());
-app.get('/api/ready', createReadinessHandler(serverProbes));
-app.get('/api/version', createVersionHandler());
+devApi.get('/healthz', createLivenessHandler());
+devApi.get('/api/ready', createReadinessHandler(serverProbes));
+devApi.get('/api/version', createVersionHandler());
 
 // Liveness / readiness (public, no dependency details) and administrator diagnostics.
-app.use('/api/health', createHealthRouter({ probes: serverProbes, authenticate: authenticateToken as any }));
+devApi.use('/api/health', createHealthRouter({ probes: serverProbes, authenticate: authenticateToken as any }));
 
-app.get(
+devApi.get(
   '/api/provider-readiness',
   authenticateToken,requireOperationalAdministrator,
   (
@@ -434,7 +434,7 @@ app.get(
     });
   }
 );
-app.get('/api/development-control-center', authenticateToken, requireOperationalAdministrator, async (_req, res) => {
+devApi.get('/api/development-control-center', authenticateToken, requireOperationalAdministrator, async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const snapshot = await buildDevelopmentControlCenterSnapshot();
@@ -443,12 +443,12 @@ app.get('/api/development-control-center', authenticateToken, requireOperational
     res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
   }
 });
-app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,async(_req,res)=>{
+devApi.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,async(_req,res)=>{
  try{res.json({http:operationalMetrics.snapshot(),security:securityRecorder?{producer:securityRecorder.status(),outbox:await securityRecorder.durableStatus()}:{configured:false}});}
  catch{res.status(503).json({code:'OPERATIONAL_METRICS_UNAVAILABLE'});}
 });
 
-app.get(
+devApi.get(
   '/api/readiness',
   authenticateToken,requireOperationalAdministrator,
   async (
@@ -490,14 +490,14 @@ app.get(
  * ============================================================
  */
 
-app.use(
+devApi.use(
   '/api/auth',
   authRouter
 );
-app.use('/api/registration', createRegistrationDiagnosticsRouter({ authenticate: authenticateToken as any }));
+devApi.use('/api/registration', createRegistrationDiagnosticsRouter({ authenticate: authenticateToken as any }));
 
 // New durable staff identity APIs are guarded for approved non-production projects only.
-app.use('/api/staff-access', createStaffAccessRouter());
+devApi.use('/api/staff-access', createStaffAccessRouter());
 // MFA reset jobs (proposal 034) run only with the development staff-access APIs and a configured provider.
 if (staffAccessDevelopmentConfigured()) {
   const mfaProvider = configuredMfaResetProvider();
@@ -508,132 +508,132 @@ if (staffAccessDevelopmentConfigured()) {
 // the authoritative outbox. No network-address fingerprint is required by the minimal outbox.
 console.log('[security-events] ' + (securityRecorder?'DURABLE_OUTBOX':configureDurableSecurityEvents(process.env,false,()=>getSupabaseAdmin() as any)));
 // Client and engagement management (proposal 025): development-only, 503 unless configured.
-app.use('/api/practice', createPracticeRouter());
+devApi.use('/api/practice', createPracticeRouter());
 // Durable Stage 01 onboarding (proposal 20261018030000): same boundary as the practice store.
-app.use('/api/stage-one', createOnboardingRouter());
-app.use('/api/cases', createCasesRouter());
-app.use('/api/vault', createVaultRouter({ scanRequests: () => scanCoordinator }));
-app.use('/api/billing', createBillingRouter());
-app.use('/api/book-to-tax', createBookToTaxRouter());
-app.use('/api/tax-engine', createTaxEngineRouter());
+devApi.use('/api/stage-one', createOnboardingRouter());
+devApi.use('/api/cases', createCasesRouter());
+devApi.use('/api/vault', createVaultRouter({ scanRequests: () => scanCoordinator }));
+devApi.use('/api/billing', createBillingRouter());
+devApi.use('/api/book-to-tax', createBookToTaxRouter());
+devApi.use('/api/tax-engine', createTaxEngineRouter());
 // Durable client / staff messaging (proposal 039): development-only, 503 unless configured.
-app.use('/api/communications', createCommunicationsRouter());
+devApi.use('/api/communications', createCommunicationsRouter());
 // Durable appointments and scheduling (proposal 040): development-only, 503 unless configured.
-app.use('/api/scheduling', createSchedulingRouter());
+devApi.use('/api/scheduling', createSchedulingRouter());
 // Read-only administrative audit center (proposal 041): development-only, 503 unless configured.
-app.use('/api/audit-center', createAuditCenterRouter());
+devApi.use('/api/audit-center', createAuditCenterRouter());
 // Durable legal-coordination tracking (proposal 042): development-only, 503 unless configured.
-app.use('/api/legal-matters', createLegalMattersRouter());
+devApi.use('/api/legal-matters', createLegalMattersRouter());
 // Staff review of consultation requests (proposal 043): development-only, 503 unless configured.
-app.use('/api/consultations', createConsultationReviewRouter());
+devApi.use('/api/consultations', createConsultationReviewRouter());
 // Client-portal engagement reads (proposal 044): development-only, 503 unless configured.
-app.use('/api/client-portal', createClientPortalRouter());
+devApi.use('/api/client-portal', createClientPortalRouter());
 // Stage 11 signature package status for clients (proposal 20261019190000): development-only, 503 unless configured.
-app.use('/api/client-signatures', createClientSignaturesRouter());
+devApi.use('/api/client-signatures', createClientSignaturesRouter());
 // Durable reassignment requests (proposal 045): development-only, 503 unless configured.
-app.use('/api/reassignment', createReassignmentRouter());
+devApi.use('/api/reassignment', createReassignmentRouter());
 // Durable background job queue (proposal 20261019240000): development-only, 503 unless configured.
-app.use('/api/jobs', createJobsRouter());
+devApi.use('/api/jobs', createJobsRouter());
 
-app.use('/api', legacyRouteBoundary());
-app.use(
+devApi.use('/api', legacyRouteBoundary());
+devApi.use(
   '/api/onboarding',
   onboardingRouter
 );
 
-app.use(
+devApi.use(
   '/api/documents',
   documentsRouter
 );
 
 // Retired in Phase 10 (durable replacements, no remaining consumers): /api/engagements,
 // /api/appointments, /api/payments, /api/messages, /api/legal and /api/assignments answer 410.
-mountRetiredLegacyRoutes(app);
+mountRetiredLegacyRoutes(devApi);
 
-app.use(
+devApi.use(
   '/api/integrations',
   integrationsRouter
 );
 
-app.use(
+devApi.use(
   '/api/careers',
   careersRouter
 );
 
-app.use(
+devApi.use(
   '/api/admin',
   adminRouter
 );
 
-app.use(
+devApi.use(
   '/api/super-admin',
   superAdminRouter
 );
 
-app.use(
+devApi.use(
   '/api/tax-forms',
   taxFormsRouter
 );
 
-app.use(
+devApi.use(
   '/api/security',
   securityRouter
 );
 
 // Block 102: with the durable store configured, the accountant dashboard reads the durable case directory, as in the
 // production app, so its rows carry the durable case id. The other legacy accountant routes are unchanged.
-if (practiceStoreConfigured()) app.use('/api/accountant', createAccountantDashboardRouter());
-app.use(
+if (practiceStoreConfigured()) devApi.use('/api/accountant', createAccountantDashboardRouter());
+devApi.use(
   '/api/accountant',
   accountantRouter
 );
 
-app.use(
+devApi.use(
   '/api/calendar',
   calendarRouter
 );
 
-app.use(
+devApi.use(
   '/api/consultation-rooms',
   consultationRoomRouter
 );
 
-app.use(
+devApi.use(
   '/api/intake',
   intakeRouter
 );
 
-app.use(
+devApi.use(
   '/api/staging',
   stagingRouter
 );
 
-app.use(
+devApi.use(
   '/api/monitoring',
   monitoringRouter
 );
 
-app.use(
+devApi.use(
   '/api/taxguard',
   taxguardRouter
 );
 
-app.use(
+devApi.use(
   '/api/accounting-intake',
   accountingIntakeRouter
 );
 
-app.use(
+devApi.use(
   ['/api/profile', '/api/profile-amendment'],
   profileAmendmentRouter
 );
 
-app.use(
+devApi.use(
   '/api/practice-console',
   practiceConsoleRouter
 );
 
-app.use(
+devApi.use(
   ['/api/stage-two-three', '/api/stage-workflow'],
   stageTwoThreeRouter
 );
@@ -652,17 +652,17 @@ app.use(
  * GET  /api/live-workflow/eligibility
  */
 
-app.use(
+devApi.use(
   '/api/live-workflow',
   liveWorkflowRouter
 );
 
-app.use(
+devApi.use(
   '/api/bookkeeping',
   bookkeepingRouter
 );
 
-app.use(
+devApi.use(
   '/api/operations',
   practiceOperationsRouter
 );
@@ -694,10 +694,10 @@ app.use(
  * External tax submission remains disabled.
  */
 
-app.use('/api/ai-governance', createAiGovernanceRouter());
-app.use('/api/ai-workforce', createAiWorkforceRouter());
+devApi.use('/api/ai-governance', createAiGovernanceRouter());
+devApi.use('/api/ai-workforce', createAiWorkforceRouter());
 
-app.use(
+devApi.use(
   '/api/taxguard-ai',
   taxguardAiRouter
 );
@@ -778,7 +778,7 @@ app.use(
   }
 );
 
-app.use(
+devApi.use(
   '/api/case-authority',
   caseAuthorityRouter
 );
@@ -787,7 +787,7 @@ app.use(
  * API & Webhook 404 boundaries:
  * Never allow unknown /api or /webhooks routes to reach static or SPA fallback.
  */
-app.use(
+devApi.use(
   ['/webhooks', '/webhooks/*'],
   (_req, res) => {
     res.status(404).json({
@@ -797,7 +797,7 @@ app.use(
   }
 );
 
-app.use(
+devApi.use(
   '/api',
   (_req, res) => {
     res.status(404).json({
@@ -810,6 +810,7 @@ app.use(
 /**
  * Centralized API error handler to prevent internal stack or secret leaks.
  */
+// On the parent app: errors from the global body parsers never enter a mounted router.
 app.use('/api', apiErrorHandler);
 
 /**
