@@ -441,9 +441,10 @@ export class A10DuplicateWorkflowService {
       );
 
       const historyConflict = decisions.length > 1;
+      const historyMismatch = storedDecisions.length !== decisions.length;
       let decisionBlockReason: string | null = historyConflict
         ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
-        : storedDecisions.length !== decisions.length
+        : historyMismatch
           ? 'WORKFORCE_DECISION_BINDING_MISMATCH'
           : decisions.length > 0
             ? 'CONCURRENT_DECISION_CONFLICT'
@@ -470,7 +471,7 @@ export class A10DuplicateWorkflowService {
 
       results.push({
         advisory,
-        decisions: historyConflict ? [] : decisions,
+        decisions: historyConflict || historyMismatch ? [] : decisions,
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
         live_decision_available: decisionBlockReason === null,
