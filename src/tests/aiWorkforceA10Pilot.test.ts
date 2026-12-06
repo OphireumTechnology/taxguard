@@ -808,6 +808,19 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'DENIED' });
   });
 
+  it('withholds completed A10 results when assignment is revoked during replay', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'revoked-replay', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
+    await process();
+    vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
+    expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'COMPLETED' });
+    expect(h.store.advisories.size).toBe(1);
+  });
+
   it('rejects malformed processing IDs without querying the job store', async () => {
     const h = createPilotHarness();
     const getJob = vi.spyOn(h.store, 'getJob');

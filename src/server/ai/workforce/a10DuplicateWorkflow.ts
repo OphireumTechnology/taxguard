@@ -207,6 +207,20 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_JOB_CASE_CHANGED', 409);
     }
 
+    const recheckProcessorAuthority = async () => {
+      const freshActor = await this.env.verifyActor(token);
+      assertActiveActor(freshActor);
+      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(freshCase, scope, [3]);
+      if (freshCase.case_record_id !== job.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+    };
+
     // Replays use current case authorization and preserve the completed record.
     if (job.status === 'COMPLETED') {
       const advisory = job.advisory_id
@@ -226,6 +240,7 @@ export class A10DuplicateWorkflowService {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
+      await recheckProcessorAuthority();
       return { job, advisory, replayed: true };
     }
 
@@ -327,17 +342,7 @@ export class A10DuplicateWorkflowService {
         requested_by: job.requested_by,
       };
 
-      const freshActor = await this.env.verifyActor(token);
-      assertActiveActor(freshActor);
-      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
-        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
-      }
-      const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
-      assertCaseScopeMatch(freshCase, scope, [3]);
-      if (freshCase.case_record_id !== job.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
-        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
-      }
-      assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+      await recheckProcessorAuthority();
 
       const completedJob = await this.store.completeJobWithAdvisory(advisory);
 
