@@ -365,8 +365,11 @@ export class A10DuplicateWorkflowService {
     } catch (error) {
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
       if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') {
+        const failureStatus = code === 'WORKFORCE_EVIDENCE_SUPERSEDED'
+          ? 'STALE'
+          : error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED';
         await this.store
-          .updateJobStatus(actor.tenant_id, job.job_id, error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED', {
+          .updateJobStatus(actor.tenant_id, job.job_id, failureStatus, {
             error_code: code,
           })
           .catch(() => undefined);
