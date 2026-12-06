@@ -96,7 +96,13 @@ for (const conflicting of ['development', 'test', 'staging']) {
 
 // ---- 2. Routing boundary -----------------------------------------------------------------------------------------
 const s = await start(undefined);
-check(await waitHealthy(s), 'production server started for routing checks');
+const started = await waitHealthy(s);
+check(started, 'production server started for routing checks');
+if (!started) {
+  await stop(s);
+  console.log(`\n${failures.length} check(s) failed; routing checks skipped because the production server did not start.`);
+  process.exit(1);
+}
 const cases = [
   // [method, canonical path, casing variants, expected production answer for the canonical path (or null = compare only)]
   ['GET', '/api/practice/clients', ['/API/practice/clients', '/Api/Practice/Clients', '/api/PRACTICE/clients'], { http: 503, code: 'API_NOT_RELEASED' }],
