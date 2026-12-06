@@ -175,6 +175,14 @@ export class SqlWorkforceStore implements WorkforceStore {
           advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint],
       );
       if (!rows[0]) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+      if (advisory.agent_id === 'A10') {
+        const selected = rows[0].evidence_source_ids;
+        const pinned = new Set(advisory.evidence_pins.map(pin => pin.source_id));
+        if (selected.length !== pinned.size || pinned.size !== advisory.evidence_pins.length ||
+            new Set(selected).size !== selected.length || selected.some(sourceId => !pinned.has(sourceId))) {
+          throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
+        }
+      }
       return rows[0];
     });
   }

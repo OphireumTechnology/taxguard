@@ -758,6 +758,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
       expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });
 
+      await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
+        [JSON.stringify([SRC_2]), job.job_id]);
+      await expect(store.completeJobWithAdvisory(advisory))
+        .rejects.toMatchObject({ code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID' });
+      expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
+      expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });
+      await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
+        [JSON.stringify(job.evidence_source_ids), job.job_id]);
+
       await expect(store.completeJobWithAdvisory(advisory)).resolves.toMatchObject({
         status: 'COMPLETED', advisory_id: advisory.advisory_id,
       });
