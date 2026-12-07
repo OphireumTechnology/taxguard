@@ -306,6 +306,17 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0].live_decision_available).toBe(false);
 
+    const invalidDecision = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        request_id: 'decision-invalid-type', agent_id: 'A10', scope: SCOPE,
+        expected_evidence_fingerprint: procBody.advisory.evidence_fingerprint,
+        decision: 'ACKNOWLEDGE', rationale: ['This rationale must be a string.'],
+      }),
+    });
+    expect(invalidDecision.status).toBe(400);
+
     // Live blocked with 503
     const liveDecRes = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',

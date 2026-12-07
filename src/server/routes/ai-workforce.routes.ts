@@ -133,7 +133,7 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       const { env, store } = resolveRuntime();
       const a10 = new A10DuplicateWorkflowService(env, store);
       const result = await a10.submitDuplicateCheckJob(bearerToken(req), {
-        request_id: String(req.body?.request_id ?? ''),
+        request_id: req.body?.request_id,
         idempotency_key: req.body?.idempotency_key,
         scope: req.body?.scope,
         evidence_source_ids: Array.isArray(req.body?.evidence_source_ids) ? req.body.evidence_source_ids : [],
@@ -192,12 +192,12 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       const { env, store } = resolveRuntime();
       const agentId = req.body?.agent_id;
       const request = {
-        request_id: String(req.body?.request_id ?? ''),
+        request_id: agentId === 'A10' ? req.body?.request_id : String(req.body?.request_id ?? ''),
         advisory_id: req.params.advisoryId,
         scope: req.body?.scope,
-        expected_evidence_fingerprint: String(req.body?.expected_evidence_fingerprint ?? ''),
+        expected_evidence_fingerprint: agentId === 'A10' ? req.body?.expected_evidence_fingerprint : String(req.body?.expected_evidence_fingerprint ?? ''),
         decision: req.body?.decision,
-        rationale: String(req.body?.rationale ?? ''),
+        rationale: agentId === 'A10' ? req.body?.rationale : String(req.body?.rationale ?? ''),
       };
       const record =
         agentId === 'A10'
