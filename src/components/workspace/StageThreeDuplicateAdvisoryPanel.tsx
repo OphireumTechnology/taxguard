@@ -3,6 +3,7 @@ import {
   aiWorkforceService,
   AiWorkforceRequestError,
   workforceErrorMessage,
+  parseA10EvidenceSelection,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -82,12 +83,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const ids = sourceIdsInput
-      .split(/[\s,]+/)
-      .map(s => s.trim())
-      .filter(Boolean);
-    if (ids.length === 0 || ids.length > 10) {
-      setNotice({ error: true, text: 'Enter between 1 and 10 authorized clean evidence source UUIDs.' });
+    const ids = parseA10EvidenceSelection(sourceIdsInput);
+    if (!ids) {
+      setNotice({ error: true, text: 'Enter 1 to 10 distinct authorized evidence source UUIDs.' });
       return;
     }
 

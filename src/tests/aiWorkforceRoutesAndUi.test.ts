@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { AiWorkforceRequestError, aiWorkforceService, workforceErrorMessage } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -413,4 +413,12 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(typeof StageThreeDuplicateAdvisoryPanel).toBe('function');
     expect(typeof CaseAiWorkforcePanel).toBe('function');
   });
+});
+
+it('normalizes A10 panel UUIDs and rejects malformed or repeated selections', () => {
+  const first = 'abcdef00-0000-4000-8000-000000000001';
+  const second = 'abcdef00-0000-4000-8000-000000000002';
+  expect(parseA10EvidenceSelection(first.toUpperCase() + ',\n' + second)).toEqual([first, second]);
+  expect(parseA10EvidenceSelection(first + ' ' + first.toUpperCase())).toBeNull();
+  expect(parseA10EvidenceSelection('invalid')).toBeNull();
 });

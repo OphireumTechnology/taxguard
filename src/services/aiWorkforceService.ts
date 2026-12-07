@@ -235,3 +235,11 @@ export function workforceErrorMessage(error: unknown): string {
   }
   return 'The AI workforce service is currently unavailable.';
 }
+
+export function parseA10EvidenceSelection(input: string): string[] | null {
+  const ids = input.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  if (ids.length < 1 || ids.length > 10 || new Set(ids).size !== ids.length ||
+      ids.some(id => !uuidPattern.test(id))) return null;
+  return ids;
+}
