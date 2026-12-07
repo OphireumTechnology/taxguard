@@ -319,7 +319,10 @@ export class SqlWorkforceStore implements WorkforceStore {
            synthetic_staging_gate_used, authoritative_mutation, recorded_at
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,false,$15)
          ON CONFLICT (tenant_id, advisory_id) DO NOTHING
-         RETURNING *`,
+         RETURNING decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
+                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
+                   reviewer_uid, reviewer_role, decision, rationale,
+                   synthetic_staging_gate_used, authoritative_mutation, recorded_at`,
         [
           decision.decision_id,
           decision.advisory_id,

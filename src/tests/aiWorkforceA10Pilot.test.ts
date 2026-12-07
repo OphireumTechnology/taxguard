@@ -1103,7 +1103,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
 
     await store.recordDecisionAtomic(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
-    expect(executedSql.some(q => q.text.includes('INSERT INTO ai_workforce_decisions'))).toBe(true);
+    const insert = executedSql.find(q => q.text.includes('INSERT INTO ai_workforce_decisions'));
+    expect(insert?.text).toContain('RETURNING decision_id, advisory_id, tenant_id');
     expect(executedSql[0].params).toEqual(['tenant_destria', 'adv-1', 'client_100', 'case_2025_100', 2025, 'A10', '[]', 'ACKNOWLEDGE']);
 
     serializationFailures = 1;
