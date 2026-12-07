@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   AiWorkforceRequestError,
@@ -26,7 +26,14 @@ const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'
  * - Live decision button stays disabled/unavailable while A10's production reviewer role awaits owner approval.
  * - Flags stale evidence whenever document version, release status, or quarantine state changes.
  */
-export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = ({
+export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = props => (
+  <ScopedDuplicateAdvisoryPanel
+    key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear])}
+    {...props}
+  />
+);
+
+const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = ({
   tenantId,
   clientId,
   caseId,
@@ -48,22 +55,28 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
     tax_year: taxYear,
   };
 
+  const advisoryRead = useRef(0);
   const loadAdvisories = useCallback(async () => {
-    if (!tenantId || !clientId || !caseId) return;
-    setLoading(true);
+    const read = ++advisoryRead.current;
+    setItems([]);
+    const hasScope = Boolean(tenantId && clientId && caseId);
+    setLoading(hasScope);
+    if (!hasScope) return;
     try {
-      const res = await aiWorkforceService.listA10CaseAdvisories(scope);
-      setItems(res.items);
+      const res = await aiWorkforceService.listA10CaseAdvisories({
+        tenant_id: tenantId, client_id: clientId, tax_case_id: caseId, tax_year: taxYear,
+      });
+      if (read === advisoryRead.current) setItems(res.items);
     } catch (error) {
-      setNotice({ error: true, text: workforceErrorMessage(error) });
+      if (read === advisoryRead.current) setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
-      setLoading(false);
+      if (read === advisoryRead.current) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId, clientId, caseId, taxYear]);
 
   useEffect(() => {
     void loadAdvisories();
+    return () => { advisoryRead.current++; };
   }, [loadAdvisories]);
 
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
@@ -97,7 +110,6 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
     } catch (error) {
       if (error instanceof AiWorkforceRequestError &&
           ['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT'].includes(error.code)) {
-        setItems([]);
         await loadAdvisories();
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
@@ -136,7 +148,6 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
     } catch (error) {
       if (error instanceof AiWorkforceRequestError &&
           ['CONCURRENT_DECISION_CONFLICT', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_DECISION_UNCONFIRMED'].includes(error.code)) {
-        setItems([]);
         await loadAdvisories();
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
