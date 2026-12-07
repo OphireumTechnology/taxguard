@@ -200,7 +200,7 @@ export class LiveWorkflowRepository {
     actorRole: string;
     idempotencyKey?: string;
   }) {
-    if (input.targetStage < 1 || input.targetStage > 18) {
+    if (!Number.isInteger(input.targetStage) || input.targetStage < 1 || input.targetStage > 18) {
       throw Object.assign(new Error('Target stage must be between 1 and 18.'), { code: 'INVALID_STAGE', status: 400 });
     }
 
@@ -249,6 +249,11 @@ export class LiveWorkflowRepository {
           `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1`,
           [wf.case_id],
         );
+        await appendAuditLog(tx, {
+          tenantId: input.tenantId, category: 'WORKFLOW', action: 'CASE_RESUMED',
+          actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, caseId: wf.case_id,
+          details: { previousStatus: wf.case_status, activeStage: wf.active_stage, rowVersion: wf.row_version + 1 },
+        });
         return { caseId: wf.case_id, activeStage: wf.active_stage, caseStatus: 'ACTIVE', rowVersion: wf.row_version + 1 };
       }
 
@@ -256,10 +261,10 @@ export class LiveWorkflowRepository {
         throw Object.assign(new Error('Case is currently ON_HOLD. Resume case before advancing stages.'), { code: 'CASE_ON_HOLD', status: 409 });
       }
 
-      // Gate: cannot jump more than 1 forward unless returning backwards
-      if (input.action === 'advance' && input.targetStage > wf.active_stage + 1) {
+      // Advance must move exactly one stage forward; backward movement requires return.
+      if (input.action === 'advance' && input.targetStage !== wf.active_stage + 1) {
         throw Object.assign(
-          new Error(`Cannot skip workflow stages directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
+          new Error(`Cannot advance workflow directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
           { code: 'STAGE_TRANSITION_FORBIDDEN', status: 409 },
         );
       }
@@ -353,49 +358,51 @@ export class LiveWorkflowRepository {
     actorUid: string;
     actorRole: string;
   }) {
-    const recordId = newId('fact');
-    await this.db.query(
-      `INSERT INTO taxguard_reviewed_facts (
-         record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
-         description, source_document_id, source_document_name, normalized_value, status,
-         certified_by, certified_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
-      [
+    return this.db.withTransaction(async (tx) => {
+      const recordId = newId('fact');
+      await tx.query(
+        `INSERT INTO taxguard_reviewed_facts (
+           record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
+           description, source_document_id, source_document_name, normalized_value, status,
+           certified_by, certified_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
+        [
+          recordId,
+          input.tenantId,
+          input.clientId,
+          `eng_${input.taxYear}_${input.clientId}`,
+          input.taxYear,
+          input.category,
+          input.subcategory,
+          input.description.trim(),
+          input.sourceDocumentId ?? null,
+          input.sourceDocumentName ?? null,
+          Number(input.amount).toFixed(2),
+          input.actorUid,
+        ],
+      );
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'EVIDENCE',
+        action: 'TAX_FACT_CERTIFIED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId: input.clientId,
+        targetId: recordId,
+        details: { category: input.category, amount: Number(input.amount).toFixed(2) },
+      });
+      return {
         recordId,
-        input.tenantId,
-        input.clientId,
-        `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        input.category,
-        input.subcategory,
-        input.description.trim(),
-        input.sourceDocumentId ?? null,
-        input.sourceDocumentName ?? null,
-        Number(input.amount).toFixed(2),
-        input.actorUid,
-      ],
-    );
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'EVIDENCE',
-      action: 'TAX_FACT_CERTIFIED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: recordId,
-      details: { category: input.category, amount: Number(input.amount).toFixed(2) },
+        category: input.category,
+        subcategory: input.subcategory,
+        description: input.description.trim(),
+        normalizedValue: Number(input.amount),
+        status: 'RECORDED',
+        sourceDocumentId: input.sourceDocumentId,
+        sourceDocumentName: input.sourceDocumentName,
+      };
     });
-    return {
-      recordId,
-      category: input.category,
-      subcategory: input.subcategory,
-      description: input.description.trim(),
-      normalizedValue: Number(input.amount),
-      status: 'RECORDED',
-      sourceDocumentId: input.sourceDocumentId,
-      sourceDocumentName: input.sourceDocumentName,
-    };
   }
 
   async submitProfessionalReview(input: {
