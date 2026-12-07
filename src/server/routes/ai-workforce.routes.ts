@@ -161,11 +161,16 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   router.get('/cases/:caseId/advisories', auth, async (req: AuthenticatedRequest, res) => {
     try {
       const { env, store } = resolveRuntime();
+      const { tenant_id: tenantId = req.user?.tenantId, client_id: clientId, tax_year: taxYear } = req.query;
+      if (typeof tenantId !== 'string' || typeof clientId !== 'string' ||
+          typeof taxYear !== 'string' || !/^[0-9]{4}$/.test(taxYear)) {
+        throw new WorkforceError('WORKFORCE_INVALID_CASE_SCOPE_QUERY', 400);
+      }
       const scope = validateScope({
-        tenant_id: String(req.query.tenant_id ?? req.user?.tenantId ?? ''),
-        client_id: String(req.query.client_id ?? ''),
+        tenant_id: tenantId,
+        client_id: clientId,
         tax_case_id: req.params.caseId,
-        tax_year: Number(req.query.tax_year),
+        tax_year: Number(taxYear),
       });
       const requestedAgent = req.query.agent_id;
       if (requestedAgent !== undefined &&
