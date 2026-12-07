@@ -310,7 +310,7 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       method: 'POST',
       headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        request_id: 'decision-invalid-type', agent_id: 'A10', scope: SCOPE,
+        request_id: 'decision-invalid-type', scope: SCOPE,
         expected_evidence_fingerprint: procBody.advisory.evidence_fingerprint,
         decision: 'ACKNOWLEDGE', rationale: ['This rationale must be a string.'],
       }),

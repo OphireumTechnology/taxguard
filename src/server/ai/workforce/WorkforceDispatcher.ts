@@ -279,9 +279,9 @@ export class WorkforceDispatcher {
   ): Promise<WorkforceHumanDecisionRecord> {
     const scope = validateScope(rawRequest?.scope);
     if (
-      !rawRequest?.request_id ||
+      typeof rawRequest?.request_id !== 'string' || !rawRequest.request_id.trim() ||
       !rawRequest?.advisory_id ||
-      !rawRequest?.expected_evidence_fingerprint ||
+      typeof rawRequest.expected_evidence_fingerprint !== 'string' || !rawRequest.expected_evidence_fingerprint.trim() ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||
       rawRequest.rationale.length > 2000
