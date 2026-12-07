@@ -273,6 +273,14 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     const subBody = (await subRes.json()) as any;
     expect(subBody.created).toBe(true);
 
+    const invalidProcessScope = await fetch(`${baseUrl}/a10/jobs/${subBody.job.job_id}/process`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: [SCOPE.tenant_id] }),
+    });
+    expect(invalidProcessScope.status).toBe(400);
+    expect(await invalidProcessScope.json()).toMatchObject({ code: 'WORKFORCE_INVALID_PROCESS_TENANT' });
+
     const procRes = await fetch(`${baseUrl}/a10/jobs/${subBody.job.job_id}/process`, {
       method: 'POST',
       headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },

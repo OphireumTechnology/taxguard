@@ -150,7 +150,10 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
     try {
       const { env, store } = resolveRuntime();
       const a10 = new A10DuplicateWorkflowService(env, store);
-      const tenantId = String(req.body?.tenant_id ?? req.user?.tenantId ?? '');
+      const tenantId = req.body?.tenant_id === undefined ? req.user?.tenantId : req.body.tenant_id;
+      if (typeof tenantId !== 'string' || !tenantId.trim()) {
+        throw new WorkforceError('WORKFORCE_INVALID_PROCESS_TENANT', 400);
+      }
       const result = await a10.processDuplicateCheckJob(bearerToken(req), tenantId, req.params.jobId);
       res.status(200).json(result);
     } catch (error) {
