@@ -313,6 +313,10 @@ export class WorkforceDispatcher {
       throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
     }
 
+    if (!advisory.permitted_decisions.includes(rawRequest.decision)) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
+    }
+
     const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
     assertKillSwitchClear(killSwitches, spec.agent_id, advisory.workflow_stage, spec.authorized_tools);
 

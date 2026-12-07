@@ -307,7 +307,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (decision.agent_id === 'A10' && decision.synthetic_staging_gate_used !== true) {
         throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
       }
-      if (decision.agent_id === 'A10' && !advisoryRows[0].decision_permitted) {
+      if (!advisoryRows[0].decision_permitted) {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
 

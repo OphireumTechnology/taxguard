@@ -299,14 +299,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
             ? 'compliance_reviewer'
             : 'cpa_reviewer';
 
-      const decision = await h.dispatcher.recordHumanDecision(reviewToken, {
+      const reviewRequest = {
         request_id: `dec-${spec.agent_id}`,
         advisory_id: advisory.advisory_id,
         scope: SCOPE,
         expected_evidence_fingerprint: advisory.evidence_fingerprint,
         decision: advisory.permitted_decisions[0],
         rationale: `Independent staff review recorded for ${spec.agent_id} deterministic advisory.`,
-      });
+      };
+      if (spec.agent_id === 'A00') {
+        h.store.advisories.set(advisory.advisory_id, { ...advisory, permitted_decisions: [] });
+        await expect(h.dispatcher.recordHumanDecision(reviewToken, reviewRequest))
+          .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+        h.store.advisories.set(advisory.advisory_id, advisory);
+      }
+      const decision = await h.dispatcher.recordHumanDecision(reviewToken, reviewRequest);
       expect(decision.authoritative_mutation).toBe(false);
       expect(decision.advisory_id).toBe(advisory.advisory_id);
       executedCount += 1;
