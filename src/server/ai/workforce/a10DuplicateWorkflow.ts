@@ -620,6 +620,18 @@ export class A10DuplicateWorkflowService {
       recorded_at: this.now(),
     };
 
-    return this.store.recordDecisionAtomic(record);
+    const recorded = await this.store.recordDecisionAtomic(record);
+    if (recorded.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
+        recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
+        recorded.tax_case_id !== scope.tax_case_id || recorded.tax_year !== scope.tax_year ||
+        recorded.agent_id !== 'A10' || recorded.reviewer_uid !== record.reviewer_uid ||
+        recorded.reviewer_role !== record.reviewer_role || recorded.decision !== record.decision ||
+        recorded.rationale !== record.rationale || recorded.authoritative_mutation !== false ||
+        recorded.synthetic_staging_gate_used !== syntheticUsed ||
+        recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
+        sha256Json(recorded.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+    }
+    return recorded;
   }
 }
