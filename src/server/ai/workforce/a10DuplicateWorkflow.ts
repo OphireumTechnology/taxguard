@@ -93,7 +93,7 @@ export class A10DuplicateWorkflowService {
     rawInput: A10SubmitJobInput,
   ): Promise<{ job: WorkforceJobRecord; created: boolean }> {
     const scope = validateScope(rawInput?.scope);
-    if (!rawInput?.request_id || typeof rawInput.request_id !== 'string' || rawInput.request_id.length > 128) {
+    if (typeof rawInput?.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
     }
 
@@ -101,6 +101,8 @@ export class A10DuplicateWorkflowService {
       (typeof rawInput.idempotency_key !== 'string' || rawInput.idempotency_key.length > 128)) {
       throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
     }
+
+    validateEvidenceSelection(rawInput.evidence_source_ids, 10);
 
     const actor = await this.env.verifyActor(token);
     assertActiveActor(actor);
@@ -118,7 +120,6 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
-    validateEvidenceSelection(rawInput.evidence_source_ids, 10);
     const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, rawInput.evidence_source_ids);
     const verifiedEvidence = verifyAuthorizedEvidence(rawInput.evidence_source_ids, loadedEvidence, scope, 10);
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);

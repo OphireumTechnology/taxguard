@@ -907,6 +907,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(createJob).not.toHaveBeenCalled();
   });
 
+  it('rejects blank request IDs and empty evidence selections before resolving the actor', async () => {
+    const h = createPilotHarness();
+    const verifyActor = vi.spyOn(h.env, 'verifyActor');
+    const input = { scope: BASE_SCOPE, request_id: 'submission', evidence_source_ids: [SRC_1] };
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', { ...input, request_id: '  ' }))
+      .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_REQUEST_ID', status: 400 });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', { ...input, evidence_source_ids: [] }))
+      .rejects.toMatchObject({ status: 400 });
+    expect(verifyActor).not.toHaveBeenCalled();
+  });
+
   it('withholds idempotent submissions whose durable evidence selection differs', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
