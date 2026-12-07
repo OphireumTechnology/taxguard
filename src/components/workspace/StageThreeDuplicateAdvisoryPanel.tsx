@@ -16,6 +16,7 @@ interface StageThreeDuplicateAdvisoryPanelProps {
   activeStage: number;
 }
 
+const MAX_RATIONALE_LENGTH = 2000;
 const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'] as const;
 
 /**
@@ -124,8 +125,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     const decision = options.find(option => option === selected) ?? options[0];
     if (!decision) return;
     const rationale = (rationales[advisoryId] ?? '').trim();
-    if (rationale.length < 10) {
-      setNotice({ error: true, text: 'Enter a review rationale of at least 10 characters.' });
+    if (rationale.length < 10 || rationale.length > MAX_RATIONALE_LENGTH) {
+      setNotice({ error: true, text: 'Enter a review rationale between 10 and 2,000 characters.' });
       return;
     }
 
@@ -291,6 +292,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                     </label>
                     <input
                       type="text"
+                      maxLength={MAX_RATIONALE_LENGTH}
                       value={rationales[adv.advisory_id] ?? ''}
                       onChange={e => setRationales(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
                       disabled={!item.live_decision_available || item.stale_evidence}

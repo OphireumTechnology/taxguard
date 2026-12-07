@@ -1038,6 +1038,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     for (const invalid of [
       { request_id: ' ' }, { request_id: 'x'.repeat(129) },
       { advisory_id: 'invalid-uuid' }, { expected_evidence_fingerprint: 'invalid-digest' },
+      { rationale: 'x'.repeat(2001) }, { rationale: '   too short   ' },
     ]) {
       await expect(h.service.recordDuplicateDecision('tok_reviewer', { ...valid, ...invalid }))
         .rejects.toMatchObject({ code: 'WORKFORCE_INVALID_DECISION_REQUEST', status: 400 });
