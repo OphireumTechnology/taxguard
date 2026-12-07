@@ -918,6 +918,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(verifyActor).not.toHaveBeenCalled();
   });
 
+  it('rejects case variants of the same UUID as duplicate evidence before authorization', async () => {
+    const h = createPilotHarness();
+    const verifyActor = vi.spyOn(h.env, 'verifyActor');
+    const id = 'abcdef00-0000-4000-8000-000000000001';
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'duplicate-uuid', scope: BASE_SCOPE, evidence_source_ids: [id, id.toUpperCase()],
+    })).rejects.toMatchObject({ code: 'WORKFORCE_DUPLICATE_EVIDENCE_IDS', status: 400 });
+    expect(verifyActor).not.toHaveBeenCalled();
+  });
+
   it('withholds idempotent submissions whose durable evidence selection differs', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };

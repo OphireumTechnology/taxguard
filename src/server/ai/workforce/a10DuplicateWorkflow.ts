@@ -103,6 +103,10 @@ export class A10DuplicateWorkflowService {
     }
 
     validateEvidenceSelection(rawInput.evidence_source_ids, 10);
+    const selectedSourceIds = rawInput.evidence_source_ids.map(id => id.toLowerCase());
+    if (new Set(selectedSourceIds).size !== selectedSourceIds.length) {
+      throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
+    }
 
     const actor = await this.env.verifyActor(token);
     assertActiveActor(actor);
@@ -120,8 +124,8 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
-    const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, rawInput.evidence_source_ids);
-    const verifiedEvidence = verifyAuthorizedEvidence(rawInput.evidence_source_ids, loadedEvidence, scope, 10);
+    const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, selectedSourceIds);
+    const verifiedEvidence = verifyAuthorizedEvidence(selectedSourceIds, loadedEvidence, scope, 10);
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
     const idempotencyKey =
