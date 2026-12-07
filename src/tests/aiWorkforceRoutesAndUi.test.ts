@@ -298,6 +298,10 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       { headers: { Authorization: 'Bearer rev_tok' } },
     );
     expect(listRes.status).toBe(200);
+    expect(listRes.headers.get('cache-control')).toBe('no-store');
+    const deniedList = await fetch(listRes.url);
+    expect(deniedList.status).toBe(401);
+    expect(deniedList.headers.get('cache-control')).toBe('no-store');
     const listBody = (await listRes.json()) as any;
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0].live_decision_available).toBe(false);

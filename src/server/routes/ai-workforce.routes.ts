@@ -96,8 +96,12 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   const auth = deps.authenticate ?? defaultAuthMiddleware;
   const resolveRuntime = deps.getRuntime ?? defaultRuntimeFactory;
 
-  router.get('/matrix', auth, (_req: AuthenticatedRequest, res) => {
+  router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
+  router.get('/matrix', auth, (_req: AuthenticatedRequest, res) => {
     const rows = buildWorkforceMatrix();
     res.json({
       rows,
@@ -106,7 +110,6 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   });
 
   router.post('/agents/:agentId/execute', auth, async (req: AuthenticatedRequest, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     try {
       const { env, store } = resolveRuntime();
       const dispatcher = new WorkforceDispatcher(env, store);
@@ -126,7 +129,6 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   });
 
   router.post('/a10/jobs', auth, async (req: AuthenticatedRequest, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     try {
       const { env, store } = resolveRuntime();
       const a10 = new A10DuplicateWorkflowService(env, store);
@@ -143,7 +145,6 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   });
 
   router.post('/a10/jobs/:jobId/process', auth, async (req: AuthenticatedRequest, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     try {
       const { env, store } = resolveRuntime();
       const a10 = new A10DuplicateWorkflowService(env, store);
@@ -156,7 +157,6 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   });
 
   router.get('/cases/:caseId/advisories', auth, async (req: AuthenticatedRequest, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     try {
       const { env, store } = resolveRuntime();
       const scope = {
@@ -188,7 +188,6 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   });
 
   router.post('/advisories/:advisoryId/decisions', auth, async (req: AuthenticatedRequest, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     try {
       const { env, store } = resolveRuntime();
       const agentId = req.body?.agent_id;
