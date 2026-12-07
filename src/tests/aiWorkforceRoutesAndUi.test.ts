@@ -306,6 +306,15 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0].live_decision_available).toBe(false);
 
+    const genericList = new URL(listRes.url);
+    genericList.searchParams.delete('agent_id');
+    const listHeaders = { Authorization: 'Bearer rev_tok' };
+    const sameYear = await fetch(genericList, { headers: listHeaders });
+    expect(await sameYear.json()).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ advisory_id: procBody.advisory.advisory_id })]) });
+    genericList.searchParams.set('tax_year', String(SCOPE.tax_year + 1));
+    const differentYear = await fetch(genericList, { headers: listHeaders });
+    expect(await differentYear.json()).toEqual({ items: [] });
+
     const invalidDecision = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',
       headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },

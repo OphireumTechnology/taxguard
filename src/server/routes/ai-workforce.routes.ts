@@ -181,7 +181,14 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       }
       const agentFilter = typeof req.query.agent_id === 'string' ? (req.query.agent_id as any) : undefined;
       const advisories = await store.listCaseAdvisories(actor.tenant_id, scope.tax_case_id, agentFilter);
-      res.json({ items: advisories });
+      const items = advisories.filter(advisory =>
+        advisory.scope.tenant_id === actor.tenant_id &&
+        advisory.scope.client_id === scope.client_id &&
+        advisory.scope.tax_case_id === scope.tax_case_id &&
+        advisory.scope.tax_year === scope.tax_year &&
+        (!agentFilter || advisory.agent_id === agentFilter)
+      );
+      res.json({ items });
     } catch (error) {
       sendError(res, error);
     }
