@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it, vi } from 'vitest';
@@ -761,6 +762,11 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       const store = new SqlWorkforceStore({
         transaction: work => pg.transaction(tx => work({ query: (sql, params) => tx.query(sql, params) })),
       });
+      const staleJob = { ...job, job_id: randomUUID(), idempotency_key: 'stale-job', status: 'STALE' as const };
+      await store.createOrGetJob(staleJob);
+      await expect(store.updateJobStatus(staleJob.tenant_id, staleJob.job_id, 'PROCESSING'))
+        .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+      expect(await store.getJob(staleJob.tenant_id, staleJob.job_id)).toMatchObject({ status: 'STALE' });
       await store.createOrGetJob({ ...job, status: 'PROCESSING' });
       await expect(store.completeJobWithAdvisory({ ...advisory, evidence_pins: [] }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });

@@ -131,7 +131,7 @@ export class SqlWorkforceStore implements WorkforceStore {
                error_code = $5,
                updated_at = now()
            WHERE tenant_id = $1 AND job_id = $2
-             AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED'))
+             AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED', 'STALE'))
              AND (agent_id <> 'A10' OR status <> 'COMPLETED')
            RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
                      agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
