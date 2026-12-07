@@ -900,6 +900,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({
       status: 'STALE', error_code: 'WORKFORCE_EVIDENCE_SUPERSEDED',
     });
+    const claim = vi.spyOn(h.store, 'updateJobStatus');
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(claim).not.toHaveBeenCalled();
     expect(h.store.advisories.size).toBe(0);
   });
 

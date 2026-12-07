@@ -241,6 +241,10 @@ export class A10DuplicateWorkflowService {
       assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
     };
 
+    if (job.status === 'STALE') {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
+
     // Replays use current case authorization and preserve the completed record.
     if (job.status === 'COMPLETED') {
       const advisory = job.advisory_id
