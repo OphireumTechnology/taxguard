@@ -247,6 +247,8 @@ export class A10DuplicateWorkflowService {
           advisory.scope.tax_year !== scope.tax_year ||
           advisory.evidence_fingerprint !== job.metadata_payload.evidence_fingerprint ||
           !advisory.evidence_pins.length ||
+          advisory.evidence_pins.length !== job.evidence_source_ids.length ||
+          advisory.evidence_pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index]) ||
           sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
