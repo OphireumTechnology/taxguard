@@ -961,6 +961,28 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'FAILED' });
   });
 
+  it('rejects an inconsistent durable job before loading the case or claiming it', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'job-scope-validation', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const loadCase = vi.spyOn(h.env, 'loadCase');
+    const claim = vi.spyOn(h.store, 'updateJobStatus');
+    const getJob = vi.spyOn(h.store, 'getJob');
+
+    for (const inconsistent of [
+      { ...job, job_id: SRC_2 },
+      { ...job, tenant_id: 'other-tenant' },
+      { ...job, workflow_stage: 4 },
+    ]) {
+      getJob.mockResolvedValueOnce(inconsistent);
+      await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+        .rejects.toMatchObject({ code: 'WORKFORCE_JOB_NOT_FOUND', status: 404 });
+    }
+    expect(loadCase).not.toHaveBeenCalled();
+    expect(claim).not.toHaveBeenCalled();
+  });
+
   it('rejects malformed processing IDs without querying the job store', async () => {
     const h = createPilotHarness();
     const getJob = vi.spyOn(h.store, 'getJob');
