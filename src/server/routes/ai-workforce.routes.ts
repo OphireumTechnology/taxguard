@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Response } from 'express';
 import type { AuthenticatedRequest } from '../auth';
+import type { AgentId } from '../../ai/types';
 import { buildWorkforceMatrix, workforceMatrixTotals } from '../../ai/workforceMatrix';
 import { WorkforceDispatcher } from '../ai/workforce/WorkforceDispatcher';
 import { A10DuplicateWorkflowService } from '../ai/workforce/a10DuplicateWorkflow';
@@ -166,7 +167,13 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
         tax_case_id: req.params.caseId,
         tax_year: Number(req.query.tax_year),
       });
-      if (req.query.agent_id === 'A10') {
+      const requestedAgent = req.query.agent_id;
+      if (requestedAgent !== undefined &&
+          (typeof requestedAgent !== 'string' || !/^A(?:[0-5][0-9]|60)$/.test(requestedAgent))) {
+        throw new WorkforceError('WORKFORCE_INVALID_AGENT_FILTER', 400);
+      }
+      const agentFilter = requestedAgent as AgentId | undefined;
+      if (agentFilter === 'A10') {
         const a10 = new A10DuplicateWorkflowService(env, store);
         const items = await a10.getCaseDuplicateAdvisories(bearerToken(req), scope);
         res.json({ items });
@@ -184,7 +191,6 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
           caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year) {
         throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
       }
-      const agentFilter = typeof req.query.agent_id === 'string' ? (req.query.agent_id as any) : undefined;
       const advisories = await store.listCaseAdvisories(actor.tenant_id, scope.tax_case_id, agentFilter);
       const items = advisories.filter(advisory =>
         advisory.scope.tenant_id === actor.tenant_id &&

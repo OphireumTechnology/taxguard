@@ -316,6 +316,12 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(differentYear.status).toBe(403);
     expect(await differentYear.json()).toMatchObject({ code: 'WORKFORCE_CASE_SCOPE_MISMATCH' });
 
+    genericList.searchParams.set('tax_year', String(SCOPE.tax_year));
+    genericList.searchParams.set('agent_id', 'A61');
+    const invalidFilter = await fetch(genericList, { headers: listHeaders });
+    expect(invalidFilter.status).toBe(400);
+    expect(await invalidFilter.json()).toMatchObject({ code: 'WORKFORCE_INVALID_AGENT_FILTER' });
+
     const invalidDecision = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',
       headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
