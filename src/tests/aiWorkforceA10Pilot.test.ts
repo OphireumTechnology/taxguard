@@ -752,7 +752,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
   it('rolls back a mismatched evidence advisory and commits the correctly bound completion in PostgreSQL', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
-      request_id: 'postgres-completion', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+      request_id: 'postgres-completion', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
     });
     const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', BASE_SCOPE.tenant_id, job.job_id);
     const pg = new PGlite();
@@ -770,7 +770,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });
 
       await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
-        [JSON.stringify([SRC_2]), job.job_id]);
+        [JSON.stringify([...job.evidence_source_ids].reverse()), job.job_id]);
       await expect(store.completeJobWithAdvisory(advisory))
         .rejects.toMatchObject({ code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID' });
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
