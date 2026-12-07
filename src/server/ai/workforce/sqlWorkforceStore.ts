@@ -311,7 +311,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
 
-      const inserted = await sql.query<{ decision_id: string }>(
+      const inserted = await sql.query<Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: string | Date }>(
         `INSERT INTO ai_workforce_decisions (
            decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
            agent_id, bound_evidence_fingerprint, bound_evidence_versions,
@@ -319,7 +319,7 @@ export class SqlWorkforceStore implements WorkforceStore {
            synthetic_staging_gate_used, authoritative_mutation, recorded_at
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,false,$15)
          ON CONFLICT (tenant_id, advisory_id) DO NOTHING
-         RETURNING decision_id`,
+         RETURNING *`,
         [
           decision.decision_id,
           decision.advisory_id,
@@ -343,7 +343,11 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
       }
 
-      return decision;
+      const row = inserted.rows[0];
+      return {
+        ...row,
+        recorded_at: row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at,
+      };
     });
   }
 

@@ -845,7 +845,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await expect(store.recordDecisionAtomic({ ...decision, synthetic_staging_gate_used: false }))
         .rejects.toMatchObject({ code: 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', status: 503 });
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
-      await store.recordDecisionAtomic(decision);
+      const committed = await store.recordDecisionAtomic(decision);
+      expect(await store.listAdvisoryDecisions(decision.tenant_id, decision.advisory_id))
+        .toEqual([committed]);
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([decision]);
       await expect(durableService.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
         .resolves.toMatchObject([{ decisions: [decision] }]);
