@@ -1,3 +1,4 @@
+import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
 import type { AgentId } from '../../../ai/types';
@@ -301,6 +302,10 @@ export class WorkforceDispatcher {
       advisory.scope.tax_year !== scope.tax_year
     ) {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
+    }
+
+    if (advisory.agent_id === 'A10') {
+      return new A10DuplicateWorkflowService(this.env, this.store).recordDuplicateDecision(token, rawRequest);
     }
 
     const spec = getWorkforceAgentSpec(advisory.agent_id);

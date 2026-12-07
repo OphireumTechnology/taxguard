@@ -353,7 +353,6 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         request_id: 'http-dec-conflict',
-        agent_id: 'A10',
         scope: SCOPE,
         expected_evidence_fingerprint: procBody.advisory.evidence_fingerprint,
         decision: 'ESCALATE',
