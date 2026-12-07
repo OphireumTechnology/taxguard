@@ -4,6 +4,7 @@ import { buildWorkforceMatrix, workforceMatrixTotals } from '../../ai/workforceM
 import { WorkforceDispatcher } from '../ai/workforce/WorkforceDispatcher';
 import { A10DuplicateWorkflowService } from '../ai/workforce/a10DuplicateWorkflow';
 import { createProductionWorkforceRuntime } from '../ai/workforce/productionWorkforceEnvironment';
+import { validateScope } from '../ai/workforce/authority';
 import { WorkforceError, type WorkforceEnvironment, type WorkforceStore } from '../ai/workforce/contracts';
 
 export type WorkforceAuthMiddleware = (
@@ -159,12 +160,12 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   router.get('/cases/:caseId/advisories', auth, async (req: AuthenticatedRequest, res) => {
     try {
       const { env, store } = resolveRuntime();
-      const scope = {
+      const scope = validateScope({
         tenant_id: String(req.query.tenant_id ?? req.user?.tenantId ?? ''),
         client_id: String(req.query.client_id ?? ''),
         tax_case_id: req.params.caseId,
         tax_year: Number(req.query.tax_year),
-      };
+      });
       if (req.query.agent_id === 'A10') {
         const a10 = new A10DuplicateWorkflowService(env, store);
         const items = await a10.getCaseDuplicateAdvisories(bearerToken(req), scope);
@@ -178,6 +179,10 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       const caseRecord = await env.loadCase(actor.tenant_id, scope);
       if (!caseRecord || !(await env.isStaffAssigned(actor, caseRecord))) {
         throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+      }
+      if (caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
+          caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year) {
+        throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
       }
       const agentFilter = typeof req.query.agent_id === 'string' ? (req.query.agent_id as any) : undefined;
       const advisories = await store.listCaseAdvisories(actor.tenant_id, scope.tax_case_id, agentFilter);

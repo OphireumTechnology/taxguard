@@ -313,7 +313,8 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(await sameYear.json()).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ advisory_id: procBody.advisory.advisory_id })]) });
     genericList.searchParams.set('tax_year', String(SCOPE.tax_year + 1));
     const differentYear = await fetch(genericList, { headers: listHeaders });
-    expect(await differentYear.json()).toEqual({ items: [] });
+    expect(differentYear.status).toBe(403);
+    expect(await differentYear.json()).toMatchObject({ code: 'WORKFORCE_CASE_SCOPE_MISMATCH' });
 
     const invalidDecision = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',
