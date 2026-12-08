@@ -1061,6 +1061,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(verifyActor).not.toHaveBeenCalled();
   });
 
+  it('refuses to queue a source resolved to multiple evidence rows', async () => {
+    const h = createPilotHarness();
+    const [row] = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, [SRC_1]);
+    vi.spyOn(h.env, 'loadEvidence').mockResolvedValueOnce([row, { ...row, document_version: 2 }]);
+    const createJob = vi.spyOn(h.store, 'createOrGetJob');
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'ambiguous-source', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    })).rejects.toMatchObject({ code: 'WORKFORCE_EVIDENCE_METADATA_INVALID', status: 400 });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
   it('refuses to queue evidence with an empty durable document identity', async () => {
     const h = createPilotHarness();
     const evidence = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, [SRC_1]);

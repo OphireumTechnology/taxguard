@@ -218,6 +218,9 @@ export function verifyAuthorizedEvidence(
 ): readonly AuthorizedDocumentEvidence[] {
   validateEvidenceSelection(requestedSourceIds, maxItems);
   const byId = new Map(loadedEvidence.map(item => [item.source_id, item]));
+  if (byId.size !== loadedEvidence.length) {
+    throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+  }
   const verified: AuthorizedDocumentEvidence[] = [];
 
   for (const sourceId of requestedSourceIds) {
