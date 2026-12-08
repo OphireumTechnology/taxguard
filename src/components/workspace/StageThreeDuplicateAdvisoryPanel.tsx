@@ -100,6 +100,15 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         evidence_source_ids: ids,
       });
       const processed = await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
+      const advisory = processed?.advisory;
+      if (processed?.job?.job_id !== submitted.job.job_id || processed.job.status !== 'COMPLETED' ||
+          typeof processed.replayed !== 'boolean' || !advisory?.advisory_id ||
+          advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== submitted.job.job_id ||
+          advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+          advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
+          advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {
+        throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
+      }
       setNotice({
         error: false,
         text: processed.replayed
@@ -108,7 +117,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       });
       await loadAdvisories();
     } catch (error) {
-      if (!(error instanceof AiWorkforceRequestError)) {
+      if (!(error instanceof AiWorkforceRequestError) || error.code === 'A10_PROCESSING_UNCONFIRMED') {
         await loadAdvisories();
         setNotice({
           error: true,
