@@ -99,11 +99,18 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         scope,
         evidence_source_ids: ids,
       });
-      const processed = await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
+      const job = submitted?.job;
+      if (typeof job?.job_id !== 'string' || !job.job_id.trim() ||
+          job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+          job.tenant_id !== tenantId || job.client_id !== clientId ||
+          job.tax_case_id !== caseId || job.tax_year !== taxYear) {
+        throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
+      }
+      const processed = await aiWorkforceService.processA10Job(job.job_id, tenantId);
       const advisory = processed?.advisory;
-      if (processed?.job?.job_id !== submitted.job.job_id || processed.job.status !== 'COMPLETED' ||
+      if (processed?.job?.job_id !== job.job_id || processed.job.status !== 'COMPLETED' ||
           typeof processed.replayed !== 'boolean' || !advisory?.advisory_id ||
-          advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== submitted.job.job_id ||
+          advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== job.job_id ||
           advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
           advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
           advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {

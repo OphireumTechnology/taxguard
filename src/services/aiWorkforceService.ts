@@ -82,7 +82,9 @@ export interface ClientA10InspectionItem {
   live_decision_block_reason: string | null;
 }
 
-export interface ClientA10JobRecord {
+export interface ClientA10JobRecord extends ClientWorkforceScope {
+  agent_id: 'A10';
+  workflow_stage: 3;
   job_id: string;
   idempotency_key: string;
   status: string;
