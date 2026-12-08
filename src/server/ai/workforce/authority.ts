@@ -242,7 +242,9 @@ export function verifyAuthorizedEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(item.document_status)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_RELEASED', 403);
     }
-    if (!Number.isInteger(item.document_version) || item.document_version < 1 || !SHA256_PATTERN.test(item.source_hash)) {
+    if (typeof item.document_record_id !== 'string' || !item.document_record_id.trim() ||
+        !Number.isInteger(item.document_version) || item.document_version < 1 ||
+        typeof item.source_hash !== 'string' || !SHA256_PATTERN.test(item.source_hash)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
     verified.push(item);

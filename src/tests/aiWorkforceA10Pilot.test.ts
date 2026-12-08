@@ -1061,6 +1061,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(verifyActor).not.toHaveBeenCalled();
   });
 
+  it('refuses to queue evidence with an empty durable document identity', async () => {
+    const h = createPilotHarness();
+    const evidence = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, [SRC_1]);
+    h.setEvidence(evidence.map(row => ({ ...row, document_record_id: ' ' })));
+    const createJob = vi.spyOn(h.store, 'createOrGetJob');
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'invalid-document-identity', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    })).rejects.toMatchObject({ code: 'WORKFORCE_EVIDENCE_METADATA_INVALID', status: 400 });
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
   it('rejects malformed and duplicate evidence selections before querying the evidence provider', async () => {
     const h = createPilotHarness();
     const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
