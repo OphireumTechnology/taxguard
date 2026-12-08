@@ -48,6 +48,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const [loading, setLoading] = useState(false);
   const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const actionInFlight = useRef(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [rationales, setRationales] = useState<Record<string, string>>({});
   const [selectedDecision, setSelectedDecision] = useState<Record<string, string>>({});
@@ -94,13 +95,14 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
 
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || activeStage !== 3) return;
+    if (actionInFlight.current || activeStage !== 3) return;
     const ids = parseA10EvidenceSelection(sourceIdsInput);
     if (!ids) {
       setNotice({ error: true, text: 'Enter 1 to 10 distinct authorized evidence source UUIDs.' });
       return;
     }
 
+    actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
     try {
@@ -147,12 +149,13 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   };
 
   const handleRecordDecision = async (item: ClientA10InspectionItem) => {
-    if (busy || activeStage !== 3) return;
+    if (actionInFlight.current || activeStage !== 3) return;
     const advisoryId = item.advisory.advisory_id;
     const options = DECISIONS.filter(option => item.advisory.permitted_decisions.includes(option));
     const selected = selectedDecision[advisoryId];
@@ -164,6 +167,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       return;
     }
 
+    actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
     try {
@@ -193,6 +197,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       }
       setNotice({ error: true, text: workforceErrorMessage(confirmationError) });
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   };
