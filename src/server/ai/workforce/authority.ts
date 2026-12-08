@@ -284,6 +284,9 @@ export function detectStaleEvidence(
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
   const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
+  if (byId.size !== liveEvidence.length) {
+    return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
+  }
   for (const pin of pinned) {
     const live = byId.get(pin.source_id);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
@@ -300,6 +303,9 @@ export function detectStaleEvidence(
     }
     if (!['RELEASED', 'VERIFIED'].includes(live.document_status)) {
       return { stale: true, reason: `EVIDENCE_STATUS_CHANGED:${pin.source_id}:${live.document_status}` };
+    }
+    if (live.document_record_id !== pin.document_record_id) {
+      return { stale: true, reason: `EVIDENCE_DOCUMENT_CHANGED:${pin.source_id}` };
     }
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };

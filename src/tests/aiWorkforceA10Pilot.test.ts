@@ -1061,6 +1061,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(verifyActor).not.toHaveBeenCalled();
   });
 
+  it('rejects completed replays after the live evidence identity becomes ambiguous or changes', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'evidence-identity-replay', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const [row] = await h.env.loadEvidence(job.tenant_id, BASE_SCOPE, [SRC_1]);
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    const replay = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    loadEvidence.mockResolvedValueOnce([row, row]);
+    await expect(replay()).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
+    loadEvidence.mockResolvedValueOnce([{ ...row, document_record_id: DOC_REC_2 }]);
+    await expect(replay()).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
+  });
+
   it('refuses to queue a source resolved to multiple evidence rows', async () => {
     const h = createPilotHarness();
     const [row] = await h.env.loadEvidence(BASE_SCOPE.tenant_id, BASE_SCOPE, [SRC_1]);
