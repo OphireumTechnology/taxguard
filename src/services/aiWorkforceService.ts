@@ -243,3 +243,16 @@ export function parseA10EvidenceSelection(input: string): string[] | null {
       ids.some(id => !uuidPattern.test(id))) return null;
   return ids;
 }
+
+export function matchesA10DecisionReceipt(
+  receipt: unknown,
+  expected: ClientWorkforceScope & { advisory_id: string; decision: string; evidence_fingerprint: string },
+): boolean {
+  if (!receipt || typeof receipt !== 'object') return false;
+  const row = receipt as Record<string, unknown>;
+  return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
+    row.agent_id === 'A10' && row.advisory_id === expected.advisory_id &&
+    row.decision === expected.decision && row.tenant_id === expected.tenant_id &&
+    row.client_id === expected.client_id && row.tax_case_id === expected.tax_case_id &&
+    row.tax_year === expected.tax_year && row.bound_evidence_fingerprint === expected.evidence_fingerprint;
+}

@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { AiWorkforceRequestError, aiWorkforceService, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -421,4 +421,16 @@ it('normalizes A10 panel UUIDs and rejects malformed or repeated selections', ()
   expect(parseA10EvidenceSelection(first.toUpperCase() + ',\n' + second)).toEqual([first, second]);
   expect(parseA10EvidenceSelection(first + ' ' + first.toUpperCase())).toBeNull();
   expect(parseA10EvidenceSelection('invalid')).toBeNull();
+});
+
+it('requires an A10 decision receipt to match the case and pinned evidence', () => {
+  const expected = {
+    tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025,
+    advisory_id: 'advisory', decision: 'ACKNOWLEDGE', evidence_fingerprint: 'digest',
+  };
+  const receipt = { ...expected, agent_id: 'A10', decision_id: 'saved', bound_evidence_fingerprint: 'digest' };
+  expect(matchesA10DecisionReceipt(receipt, expected)).toBe(true);
+  expect(matchesA10DecisionReceipt(null, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, tenant_id: 'other' }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, bound_evidence_fingerprint: 'old' }, expected)).toBe(false);
 });

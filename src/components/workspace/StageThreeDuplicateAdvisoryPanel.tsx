@@ -4,6 +4,7 @@ import {
   AiWorkforceRequestError,
   workforceErrorMessage,
   parseA10EvidenceSelection,
+  matchesA10DecisionReceipt,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -141,9 +142,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         decision,
         rationale,
       });
-      const saved = confirmation?.decision;
-      if (saved?.advisory_id !== advisoryId || saved.agent_id !== 'A10' ||
-          saved.decision !== decision || typeof saved.decision_id !== 'string' || !saved.decision_id) {
+      if (!matchesA10DecisionReceipt(confirmation?.decision, {
+        ...scope, advisory_id: advisoryId, decision, evidence_fingerprint: item.advisory.evidence_fingerprint,
+      })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
       setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
