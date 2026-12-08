@@ -378,6 +378,22 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
     expect(synthDecRes.status).toBe(201);
 
+    const receipt = (await synthDecRes.json()).decision;
+    expect(matchesA10DecisionReceipt(receipt, {
+      ...SCOPE,
+      advisory_id: procBody.advisory.advisory_id,
+      decision: 'ACKNOWLEDGE',
+      evidence_fingerprint: procBody.advisory.evidence_fingerprint,
+    })).toBe(true);
+    expect(synthDecRes.headers.get('cache-control')).toBe('no-store');
+
+    const reread = await fetch(
+      `${baseUrl}/cases/${SCOPE.tax_case_id}/advisories?tenant_id=${SCOPE.tenant_id}&client_id=${SCOPE.client_id}&tax_year=${SCOPE.tax_year}&agent_id=A10`,
+      { headers: { Authorization: 'Bearer rev_tok' } },
+    );
+    expect(reread.status).toBe(200);
+    expect((await reread.json()).items[0].decisions).toEqual([receipt]);
+
     const conflictRes = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',
       headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
