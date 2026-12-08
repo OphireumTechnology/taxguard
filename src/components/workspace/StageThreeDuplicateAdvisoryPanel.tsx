@@ -133,7 +133,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     setBusy(true);
     setNotice(null);
     try {
-      await aiWorkforceService.recordDecision(advisoryId, {
+      const confirmation = await aiWorkforceService.recordDecision(advisoryId, {
         request_id: `a10-dec-${Date.now()}`,
         agent_id: 'A10',
         scope,
@@ -141,6 +141,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         decision,
         rationale,
       });
+      const saved = confirmation?.decision;
+      if (saved?.advisory_id !== advisoryId || saved.agent_id !== 'A10' ||
+          saved.decision !== decision || typeof saved.decision_id !== 'string' || !saved.decision_id) {
+        throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
+      }
       setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
       setRationales(prev => ({ ...prev, [advisoryId]: '' }));
       await loadAdvisories();
