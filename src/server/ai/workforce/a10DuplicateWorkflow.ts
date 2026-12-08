@@ -275,6 +275,11 @@ export class A10DuplicateWorkflowService {
           advisory.evidence_pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
+      const submissionFingerprint = advisory.structured_data?.submission_request_fingerprint;
+      if (submissionFingerprint !== undefined &&
+          submissionFingerprint !== job.metadata_payload.submission_request_fingerprint) {
+        throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
+      }
       const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
       const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
       if (staleness.stale) {

@@ -979,6 +979,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
   });
 
+  it('withholds completed replays with an inconsistent submission fingerprint', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'replay-correlation', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory, structured_data: { ...advisory.structured_data, submission_request_fingerprint: 'a'.repeat(64) },
+    });
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_PROCESSING_FAILED', status: 503 });
+    expect(loadEvidence).not.toHaveBeenCalled();
+  });
+
   it('withholds completed replays when the stored job selection differs from the advisory pins', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
