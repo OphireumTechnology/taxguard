@@ -236,6 +236,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         )}
         {items.map(item => {
           const adv = item.advisory;
+          const submissionFingerprint = adv.structured_data?.submission_request_fingerprint;
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
           const decisionDisabled =
@@ -260,6 +261,12 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                 </span>
               </div>
               <p className="text-white">{adv.summary}</p>
+              {typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint) && (
+                <details className="text-slate-400">
+                  <summary className="cursor-pointer">Submission reference</summary>
+                  <code className="break-all">{submissionFingerprint}</code>
+                </details>
+              )}
 
               {item.stale_evidence && (
                 <p role="alert" className="rounded border border-amber-500/50 bg-amber-950/40 p-2 text-amber-200">

@@ -313,6 +313,10 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     const listBody = (await listRes.json()) as any;
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0].live_decision_available).toBe(false);
+    expect(listBody.items[0].advisory.structured_data.submission_request_fingerprint)
+      .toMatch(/^[0-9a-f]{64}$/);
+    expect(listBody.items[0].advisory.structured_data.submission_request_fingerprint)
+      .toBe(subBody.job.metadata_payload.submission_request_fingerprint);
 
     const genericList = new URL(listRes.url);
     genericList.searchParams.delete('agent_id');
