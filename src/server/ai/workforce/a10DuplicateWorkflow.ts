@@ -344,6 +344,7 @@ export class A10DuplicateWorkflowService {
             },
           ];
 
+      const submissionFingerprint = job.metadata_payload.submission_request_fingerprint;
       const advisory: WorkforceAdvisoryOutput = {
         advisory_id: randomUUID(),
         job_id: job.job_id,
@@ -359,6 +360,9 @@ export class A10DuplicateWorkflowService {
             : `Advisory: 0 exact byte-duplicate groups found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`,
         findings,
         structured_data: {
+          ...(typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint)
+            ? { submission_request_fingerprint: submissionFingerprint }
+            : {}),
           coverage: report.coverage,
           fraud_assessed: false,
           authoritative_mutation: false,

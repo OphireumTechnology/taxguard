@@ -351,6 +351,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       document_deletion_performed: false,
       tax_record_altered: false,
       duplicate_group_count: 1,
+      submission_request_fingerprint: first.job.metadata_payload.submission_request_fingerprint,
     });
 
     await expect(
