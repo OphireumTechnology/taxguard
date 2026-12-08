@@ -71,6 +71,14 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       const res = await aiWorkforceService.listA10CaseAdvisories({
         tenant_id: tenantId, client_id: clientId, tax_case_id: caseId, tax_year: taxYear,
       });
+      if (!Array.isArray(res?.items) || res.items.some(item => {
+        const advisory = item?.advisory;
+        return advisory?.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+          advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
+          advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear;
+      })) {
+        throw new Error('The advisory response did not match this case.');
+      }
       if (read === advisoryRead.current) setItems(res.items);
     } catch (error) {
       if (read === advisoryRead.current) setAdvisoryReadError(workforceErrorMessage(error));
