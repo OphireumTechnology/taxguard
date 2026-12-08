@@ -46,6 +46,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const [sourceIdsInput, setSourceIdsInput] = useState('');
   const [items, setItems] = useState<ClientA10InspectionItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [rationales, setRationales] = useState<Record<string, string>>({});
@@ -62,6 +63,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const loadAdvisories = useCallback(async () => {
     const read = ++advisoryRead.current;
     setItems([]);
+    setAdvisoryReadError(null);
     const hasScope = Boolean(tenantId && clientId && caseId);
     setLoading(hasScope);
     if (!hasScope) return;
@@ -71,7 +73,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       });
       if (read === advisoryRead.current) setItems(res.items);
     } catch (error) {
-      if (read === advisoryRead.current) setNotice({ error: true, text: workforceErrorMessage(error) });
+      if (read === advisoryRead.current) setAdvisoryReadError(workforceErrorMessage(error));
     } finally {
       if (read === advisoryRead.current) setLoading(false);
     }
@@ -218,6 +220,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         </p>
       )}
 
+      {advisoryReadError && (
+        <p role="alert" className="text-rose-300">
+          Could not refresh case advisories. {advisoryReadError}
+        </p>
+      )}
       {notice && (
         <p
           role={notice.error ? 'alert' : 'status'}
@@ -254,7 +261,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       </form>
 
       <div className="space-y-2">
-        {items.length === 0 && !loading && (
+        {items.length === 0 && !loading && !advisoryReadError && (
           <p className="text-slate-400">No A10 duplicate advisories recorded for this case yet.</p>
         )}
         {items.map(item => {
