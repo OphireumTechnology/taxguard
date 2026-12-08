@@ -429,9 +429,10 @@ export class A10DuplicateWorkflowService {
       const staleness = bindingValid
         ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(actor.tenant_id, scope, sourceIds), scope)
         : { stale: true, reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
-      const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
+      const storedDecisions = bindingValid
+        ? await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id)
+        : [];
       const decisions = storedDecisions.filter(decision =>
-        bindingValid &&
         decision.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
         decision.reviewer_uid !== advisory.requested_by &&
@@ -454,7 +455,9 @@ export class A10DuplicateWorkflowService {
 
       const historyConflict = decisions.length > 1;
       const historyMismatch = storedDecisions.length !== decisions.length;
-      let decisionBlockReason: string | null = historyConflict
+      let decisionBlockReason: string | null = !bindingValid
+        ? 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH'
+        : historyConflict
         ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
         : historyMismatch
           ? 'WORKFORCE_DECISION_BINDING_MISMATCH'
