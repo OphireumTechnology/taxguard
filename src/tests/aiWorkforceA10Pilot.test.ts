@@ -321,6 +321,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     });
     expect(repeat.created).toBe(false);
     expect(repeat.job.job_id).toBe(first.job.job_id);
+    expect(repeat.job.metadata_payload.submission_request_fingerprint).toBe(
+      sha256Json({ tenant_id: BASE_SCOPE.tenant_id, request_id: "req-a10-1" }),
+    );
 
     const custom = { request_id: 'req-custom', idempotency_key: 'custom-retry', scope: BASE_SCOPE };
     await h.service.submitDuplicateCheckJob('tok_preparer', { ...custom, evidence_source_ids: [SRC_1] });

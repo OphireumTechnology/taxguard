@@ -177,6 +177,7 @@ export class A10DuplicateWorkflowService {
       metadata_payload: {
         purpose: 'DOCUMENT_DUPLICATE_CHECK',
         evidence_count: pins.length,
+        submission_request_fingerprint: sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() }),
         evidence_fingerprint: fingerprint,
       },
       status: 'QUEUED',
