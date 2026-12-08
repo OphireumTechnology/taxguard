@@ -145,11 +145,14 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       setRationales(prev => ({ ...prev, [advisoryId]: '' }));
       await loadAdvisories();
     } catch (error) {
-      if (error instanceof AiWorkforceRequestError &&
-          ['CONCURRENT_DECISION_CONFLICT', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_DECISION_UNCONFIRMED'].includes(error.code)) {
+      const confirmationError = error instanceof AiWorkforceRequestError
+        ? error
+        : new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
+      if (['CONCURRENT_DECISION_CONFLICT', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_DECISION_UNCONFIRMED']
+        .includes(confirmationError.code)) {
         await loadAdvisories();
       }
-      setNotice({ error: true, text: workforceErrorMessage(error) });
+      setNotice({ error: true, text: workforceErrorMessage(confirmationError) });
     } finally {
       setBusy(false);
     }
