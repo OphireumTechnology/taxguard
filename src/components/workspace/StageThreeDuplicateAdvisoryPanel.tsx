@@ -108,8 +108,15 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       });
       await loadAdvisories();
     } catch (error) {
-      if (error instanceof AiWorkforceRequestError &&
-          ['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT'].includes(error.code)) {
+      if (!(error instanceof AiWorkforceRequestError)) {
+        await loadAdvisories();
+        setNotice({
+          error: true,
+          text: 'The duplicate check could not be confirmed. Check the advisory list before retrying the same evidence selection.',
+        });
+        return;
+      }
+      if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT'].includes(error.code)) {
         await loadAdvisories();
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
