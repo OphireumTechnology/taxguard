@@ -417,7 +417,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       status: 403,
     });
 
-    h.store.advisories.set(processed.advisory.advisory_id, { ...processed.advisory, evidence_pins: [] });
+    h.store.advisories.set(processed.advisory.advisory_id, { ...processed.advisory, evidence_pins: null as unknown as WorkforceAdvisoryOutput['evidence_pins'] });
     const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
     await expect(h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'decision-invalid-pins',
@@ -431,6 +431,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.decisionsByAdvisory.size).toBe(0);
     const readDecisions = vi.spyOn(h.store, 'listAdvisoryDecisions');
     expect((await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))[0]).toMatchObject({
+      advisory: { evidence_pins: [] },
       decisions: [],
       live_decision_available: false,
       live_decision_block_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH',

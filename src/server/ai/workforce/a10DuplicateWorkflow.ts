@@ -81,6 +81,14 @@ export interface A10CaseAdvisoryInspection {
  */
 const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+function hasValidEvidenceBinding(advisory: WorkforceAdvisoryOutput): boolean {
+  const pins = advisory.evidence_pins;
+  return Array.isArray(pins) && pins.length > 0 && pins.length <= 10 &&
+    pins.every(pin => typeof pin?.source_id === 'string' && WORKFORCE_UUID_PATTERN.test(pin.source_id)) &&
+    new Set(pins.map(pin => pin.source_id)).size === pins.length &&
+    sha256Json(pins) === advisory.evidence_fingerprint;
+}
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -256,10 +264,9 @@ export class A10DuplicateWorkflowService {
           advisory.scope.client_id !== scope.client_id || advisory.scope.tax_case_id !== scope.tax_case_id ||
           advisory.scope.tax_year !== scope.tax_year ||
           advisory.evidence_fingerprint !== job.metadata_payload.evidence_fingerprint ||
-          !advisory.evidence_pins.length ||
+          !hasValidEvidenceBinding(advisory) ||
           advisory.evidence_pins.length !== job.evidence_source_ids.length ||
-          advisory.evidence_pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index]) ||
-          sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
+          advisory.evidence_pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
       const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
@@ -423,11 +430,11 @@ export class A10DuplicateWorkflowService {
       ) {
         continue;
       }
-      const sourceIds = advisory.evidence_pins.map(p => p.source_id);
-      const bindingValid = sourceIds.length > 0 &&
-        sha256Json(advisory.evidence_pins) === advisory.evidence_fingerprint;
+      const bindingValid = hasValidEvidenceBinding(advisory);
       const staleness = bindingValid
-        ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(actor.tenant_id, scope, sourceIds), scope)
+        ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(
+            actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id),
+          ), scope)
         : { stale: true, reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
       const storedDecisions = bindingValid
         ? await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id)
@@ -485,7 +492,7 @@ export class A10DuplicateWorkflowService {
       }
 
       results.push({
-        advisory,
+        advisory: bindingValid ? advisory : { ...advisory, evidence_pins: [] },
         decisions: historyConflict || historyMismatch ? [] : decisions,
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
@@ -557,8 +564,7 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
-    if (advisory.workflow_stage !== 3 || advisory.evidence_pins.length === 0 ||
-        sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) {
+    if (advisory.workflow_stage !== 3 || !hasValidEvidenceBinding(advisory)) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 
