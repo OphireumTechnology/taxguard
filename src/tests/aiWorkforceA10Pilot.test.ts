@@ -1,3 +1,4 @@
+import { sha256Json } from '../server/ai/workforce/authority';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -437,6 +438,12 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       live_decision_block_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH',
     });
     expect(readDecisions).not.toHaveBeenCalled();
+    const invalidPins = processed.advisory.evidence_pins.map(pin => ({ ...pin, document_version: 0 }));
+    h.store.advisories.set(processed.advisory.advisory_id, {
+      ...processed.advisory, evidence_pins: invalidPins, evidence_fingerprint: sha256Json(invalidPins),
+    });
+    expect((await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))[0])
+      .toMatchObject({ live_decision_block_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
     h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
 
     vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
