@@ -94,7 +94,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
 
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || activeStage !== 3) return;
     const ids = parseA10EvidenceSelection(sourceIdsInput);
     if (!ids) {
       setNotice({ error: true, text: 'Enter 1 to 10 distinct authorized evidence source UUIDs.' });
@@ -152,7 +152,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   };
 
   const handleRecordDecision = async (item: ClientA10InspectionItem) => {
-    if (busy) return;
+    if (busy || activeStage !== 3) return;
     const advisoryId = item.advisory.advisory_id;
     const options = DECISIONS.filter(option => item.advisory.permitted_decisions.includes(option));
     const selected = selectedDecision[advisoryId];
@@ -224,7 +224,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
 
       {activeStage !== 3 && (
         <p role="note" className="rounded-lg border border-amber-500/40 bg-amber-950/30 p-2 text-amber-200">
-          Case is currently in Stage {activeStage}. New A10 submissions require Stage 3 active gate; existing case advisories remain visible below.
+          Case is currently in Stage {activeStage}. A10 submissions and review decisions require Stage Three. Existing case advisories remain visible below.
         </p>
       )}
 
@@ -278,7 +278,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
           const decisionDisabled =
-            busy ||
+            busy || activeStage !== 3 ||
             alreadyDecided ||
             options.length === 0 ||
             item.stale_evidence ||
