@@ -76,9 +76,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         const advisory = item?.advisory;
         return advisory?.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
           advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
-          advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear;
+          advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear ||
+          typeof advisory.advisory_id !== 'string' || !advisory.advisory_id.trim() ||
+          typeof advisory.evidence_fingerprint !== 'string' || !advisory.evidence_fingerprint.trim() ||
+          typeof advisory.summary !== 'string' ||
+          !Array.isArray(advisory.evidence_pins) || !Array.isArray(advisory.permitted_decisions) ||
+          typeof item.stale_evidence !== 'boolean' || typeof item.live_decision_available !== 'boolean' ||
+          !Array.isArray(item.decisions) || item.decisions.some(decision =>
+            typeof decision?.decision !== 'string' || !matchesA10DecisionReceipt(decision, {
+              ...advisory.scope, advisory_id: advisory.advisory_id, decision: decision.decision,
+              evidence_fingerprint: advisory.evidence_fingerprint,
+            }));
       })) {
-        throw new Error('The advisory response did not match this case.');
+        throw new Error('The advisory response could not be verified for this case.');
       }
       if (read === advisoryRead.current) setItems(res.items);
     } catch (error) {
