@@ -144,7 +144,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         });
         return;
       }
-      if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT'].includes(error.code)) {
+      if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_JOB_CLAIM_CONFLICT'].includes(error.code)) {
         await loadAdvisories();
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
