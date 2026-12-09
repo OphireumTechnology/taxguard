@@ -1098,6 +1098,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'FAILED' });
   });
 
+  it('does not load evidence when the processing claim receipt has a different case', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'claim-scope', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    vi.spyOn(h.store, 'updateJobStatus').mockResolvedValueOnce({
+      ...job, status: 'PROCESSING', tax_case_id: 'different-case',
+    });
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    expect(loadEvidence).not.toHaveBeenCalled();
+    expect(h.store.advisories.size).toBe(0);
+  });
+
   it('rejects an inconsistent durable job before loading the case or claiming it', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
