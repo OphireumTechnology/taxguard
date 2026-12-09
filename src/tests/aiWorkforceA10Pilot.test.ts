@@ -902,6 +902,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         decision: 'ACKNOWLEDGE',
         rationale: 'The independent reviewer checked the synthetic evidence.',
       });
+      await pg.query('UPDATE ai_workforce_advisories SET workflow_stage = 4 WHERE advisory_id = $1',
+        [advisory.advisory_id]);
+      await expect(store.recordDecisionAtomic(decision))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
+      await pg.query('UPDATE ai_workforce_advisories SET workflow_stage = 3 WHERE advisory_id = $1',
+        [advisory.advisory_id]);
       await expect(store.recordDecisionAtomic({ ...decision, tax_year: decision.tax_year + 1 }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND' });
       await expect(store.recordDecisionAtomic({ ...decision, bound_evidence_versions: [] }))
