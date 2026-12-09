@@ -1040,6 +1040,23 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('keeps valid A10 history readable alongside malformed advisory rows', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'history-scope', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    vi.spyOn(h.store, 'listCaseAdvisories').mockResolvedValueOnce([
+      { ...advisory, scope: undefined! },
+      { ...advisory, advisory_id: 'invalid-id' },
+      advisory,
+    ]);
+    const readDecisions = vi.spyOn(h.store, 'listAdvisoryDecisions');
+    const rows = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
+    expect(rows.map(row => row.advisory.advisory_id)).toEqual([advisory.advisory_id]);
+    expect(readDecisions).toHaveBeenCalledExactlyOnceWith(job.tenant_id, advisory.advisory_id);
+  });
+
   it('refuses direct A10 review when saved options include an unsupported action', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
