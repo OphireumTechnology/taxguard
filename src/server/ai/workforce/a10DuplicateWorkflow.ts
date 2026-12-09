@@ -659,7 +659,13 @@ export class A10DuplicateWorkflowService {
       recorded_at: this.now(),
     };
 
-    const recorded = await this.store.recordDecisionAtomic(record);
+    let recorded: WorkforceHumanDecisionRecord;
+    try {
+      recorded = await this.store.recordDecisionAtomic(record);
+    } catch (error) {
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+    }
     if (recorded?.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
         recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
         recorded.tax_case_id !== scope.tax_case_id || recorded.tax_year !== scope.tax_year ||
