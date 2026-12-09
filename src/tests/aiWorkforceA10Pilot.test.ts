@@ -505,6 +505,12 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         decisions: [], live_decision_available: false,
         live_decision_block_reason: 'WORKFORCE_DECISION_BINDING_MISMATCH',
       }]);
+    readHistory.mockResolvedValueOnce([{ ...decision, bound_evidence_versions: undefined! }]);
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+      .resolves.toMatchObject([{
+        decisions: [], live_decision_available: false,
+        live_decision_block_reason: 'WORKFORCE_DECISION_BINDING_MISMATCH',
+      }]);
     readHistory.mockRestore();
 
     // 5. Concurrent second decision conflicts atomically with 409
