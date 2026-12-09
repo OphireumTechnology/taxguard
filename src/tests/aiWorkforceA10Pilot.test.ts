@@ -911,6 +911,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         [advisory.advisory_id]);
       await expect(store.recordDecisionAtomic({ ...decision, tax_year: decision.tax_year + 1 }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND' });
+      await expect(store.recordDecisionAtomic({ ...decision, bound_evidence_versions: undefined! }))
+        .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
       await expect(store.recordDecisionAtomic({ ...decision, bound_evidence_versions: [] }))
         .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT' });
       await expect(store.recordDecisionAtomic({ ...decision, reviewer_uid: job.requested_by }))
