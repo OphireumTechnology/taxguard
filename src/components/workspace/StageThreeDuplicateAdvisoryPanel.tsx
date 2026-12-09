@@ -147,7 +147,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       await loadAdvisories();
     } catch (error) {
       if (!(error instanceof AiWorkforceRequestError) ||
-          ['A10_PROCESSING_UNCONFIRMED', 'WORKFORCE_PROCESSING_FAILED'].includes(error.code)) {
+          error.status >= 500 || error.code === 'A10_PROCESSING_UNCONFIRMED') {
         await loadAdvisories();
         setNotice({
           error: true,
