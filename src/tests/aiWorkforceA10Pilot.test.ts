@@ -1029,6 +1029,23 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('recovers the same queued A10 job after its submission response is lost', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'lost-submit', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
+    const saveJob = h.store.createOrGetJob.bind(h.store);
+    vi.spyOn(h.store, 'createOrGetJob').mockImplementationOnce(async job => {
+      await saveJob(job);
+      throw new Error('Connection lost after submission committed');
+    });
+
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    const [saved] = h.store.jobs.values();
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .resolves.toMatchObject({ created: false, job: { job_id: saved.job_id, status: 'QUEUED' } });
+    expect(h.store.jobs.size).toBe(1);
+  });
+
   it('withholds completed replays with an inconsistent submission fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
