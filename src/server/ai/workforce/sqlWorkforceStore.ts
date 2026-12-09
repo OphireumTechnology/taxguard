@@ -267,7 +267,10 @@ export class SqlWorkforceStore implements WorkforceStore {
   async recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord> {
-    if (decision.agent_id === 'A10' && !Array.isArray(decision.bound_evidence_versions)) {
+    if (decision.agent_id === 'A10' && (
+      !Array.isArray(decision.bound_evidence_versions) ||
+      sha256Json(decision.bound_evidence_versions) !== decision.bound_evidence_fingerprint
+    )) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
