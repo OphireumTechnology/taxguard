@@ -266,10 +266,11 @@ export class A10DuplicateWorkflowService {
         : null;
       if (!advisory || advisory.advisory_id !== job.advisory_id || advisory.job_id !== job.job_id || advisory.agent_id !== 'A10' ||
           advisory.requested_by !== job.requested_by ||
-          advisory.workflow_stage !== 3 || advisory.scope.tenant_id !== scope.tenant_id ||
+          advisory.workflow_stage !== 3 || advisory.scope?.tenant_id !== scope.tenant_id ||
           advisory.scope.client_id !== scope.client_id || advisory.scope.tax_case_id !== scope.tax_case_id ||
           advisory.scope.tax_year !== scope.tax_year ||
-          advisory.evidence_fingerprint !== job.metadata_payload.evidence_fingerprint ||
+          advisory.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
+          !Array.isArray(job.evidence_source_ids) ||
           !hasValidEvidenceBinding(advisory) ||
           advisory.evidence_pins.length !== job.evidence_source_ids.length ||
           advisory.evidence_pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
