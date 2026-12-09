@@ -991,6 +991,23 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
   });
 
+  it('preserves a completed job when the store returns an inconsistent completion receipt', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'completion-receipt', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const complete = h.store.completeJobWithAdvisory.bind(h.store);
+    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async advisory => ({
+      ...await complete(advisory), advisory_id: SRC_2,
+    }));
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .resolves.toMatchObject({ replayed: true, job: { status: 'COMPLETED' } });
+    expect(h.store.advisories.size).toBe(1);
+  });
+
   it('withholds completed replays with an inconsistent submission fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
