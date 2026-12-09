@@ -450,14 +450,20 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .toMatchObject({ live_decision_block_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
     h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
 
-    vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
-      ...record, reviewer_uid: processed.advisory.requested_by,
-    }));
-    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
-      request_id: 'unconfirmed-review', advisory_id: processed.advisory.advisory_id, scope: BASE_SCOPE,
-      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
-      decision: 'ACKNOWLEDGE', rationale: 'Independent reviewer checked the selected evidence.',
-    })).rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    for (const invalidReceipt of [
+      { reviewer_uid: processed.advisory.requested_by },
+      { bound_evidence_versions: undefined! },
+      { recorded_at: 'invalid timestamp' },
+    ]) {
+      vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
+        ...record, ...invalidReceipt,
+      }));
+      await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+        request_id: 'unconfirmed-review', advisory_id: processed.advisory.advisory_id, scope: BASE_SCOPE,
+        expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+        decision: 'ACKNOWLEDGE', rationale: 'Independent reviewer checked the selected evidence.',
+      })).rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    }
 
     const revokedReview = {
       request_id: 'decision-revoked-assignment',
