@@ -287,6 +287,7 @@ export class SqlWorkforceStore implements WorkforceStore {
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
+             AND (agent_id <> 'A10' OR workflow_stage = 3)
            FOR UPDATE`,
           [decision.tenant_id, decision.advisory_id, decision.client_id, decision.tax_case_id,
             decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions), decision.decision],
