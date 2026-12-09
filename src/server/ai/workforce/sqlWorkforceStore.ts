@@ -179,7 +179,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (advisory.agent_id === 'A10') {
         const selected = rows[0].evidence_source_ids;
         const pins = advisory.evidence_pins;
-        if (selected.length !== pins.length || new Set(selected).size !== selected.length ||
+        if (!Array.isArray(selected) || selected.length !== pins.length || new Set(selected).size !== selected.length ||
             pins.some((pin, index) => pin.source_id !== selected[index])) {
           throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
         }
