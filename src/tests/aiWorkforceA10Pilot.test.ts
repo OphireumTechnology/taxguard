@@ -1343,7 +1343,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
               expect(text).toContain("AND (agent_id <> 'A10' OR workflow_stage = 3)");
-              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: 'fp-1', pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
+              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json([]), pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
               return { rows: [{ decision_id: 'dec-1' }] as unknown as R[] };
@@ -1362,7 +1362,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       tax_case_id: 'case_2025_100',
       tax_year: 2025,
       agent_id: 'A10',
-      bound_evidence_fingerprint: 'fp-1',
+      bound_evidence_fingerprint: sha256Json([]),
       bound_evidence_versions: [],
       reviewer_uid: 'staff_rev_1',
       reviewer_role: 'reviewer',
@@ -1373,6 +1373,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       recorded_at: new Date().toISOString(),
     };
 
+    await expect(store.recordDecisionAtomic({ ...record, bound_evidence_fingerprint: 'wrong-digest' }))
+      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect(executedSql).toHaveLength(0);
     await store.recordDecisionAtomic(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     const insert = executedSql.find(q => q.text.includes('INSERT INTO ai_workforce_decisions'));
