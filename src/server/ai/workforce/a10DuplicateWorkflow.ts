@@ -397,10 +397,18 @@ export class A10DuplicateWorkflowService {
 
       const completedJob = await this.store.completeJobWithAdvisory(advisory);
 
+      if (completedJob?.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
+          completedJob.advisory_id !== advisory.advisory_id || completedJob.agent_id !== 'A10' ||
+          completedJob.workflow_stage !== 3 || completedJob.tenant_id !== scope.tenant_id ||
+          completedJob.client_id !== scope.client_id || completedJob.tax_case_id !== scope.tax_case_id ||
+          completedJob.tax_year !== scope.tax_year) {
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      }
       return { job: completedJob, advisory, replayed: false };
     } catch (error) {
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
-      if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') {
+      if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT' &&
+          code !== 'A10_PROCESSING_UNCONFIRMED') {
         const failureStatus = code === 'WORKFORCE_EVIDENCE_SUPERSEDED'
           ? 'STALE'
           : error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED';
