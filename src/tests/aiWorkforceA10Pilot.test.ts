@@ -74,8 +74,11 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     const candidate = this.jobs.get(jobId);
     const current = candidate?.tenant_id === tenantId ? candidate : null;
     if (!current) throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
-    if (status === 'PROCESSING' && ['PROCESSING', 'COMPLETED'].includes(current.status)) {
+    if (status === 'PROCESSING' && ['PROCESSING', 'COMPLETED', 'STALE'].includes(current.status)) {
       throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+    }
+    if (current.agent_id === 'A10' && current.status === 'COMPLETED') {
+      throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
     }
     const updated: WorkforceJobRecord = {
       ...current,
@@ -991,15 +994,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
   });
 
-  it('preserves a completed job when the store returns an inconsistent completion receipt', async () => {
+  it.each(['incorrect receipt', 'lost response'])('preserves a completed job after a %s', async outcome => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'completion-receipt', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     const complete = h.store.completeJobWithAdvisory.bind(h.store);
-    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async advisory => ({
-      ...await complete(advisory), advisory_id: SRC_2,
-    }));
+    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async advisory => {
+      const completed = await complete(advisory);
+      if (outcome === 'lost response') throw new Error('Connection lost after commit');
+      return { ...completed, advisory_id: SRC_2 };
+    });
 
     await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
       .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
