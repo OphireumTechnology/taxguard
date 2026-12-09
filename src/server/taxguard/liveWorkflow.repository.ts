@@ -428,10 +428,16 @@ export class LiveWorkflowRepository {
   }) {
     return this.db.withTransaction(async (tx) => {
       const caseRes = await tx.query<{ case_id: string; preparer_uid: string | null }>(
-        `SELECT case_id, preparer_uid FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1`,
+        `SELECT case_id, preparer_uid FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1 FOR UPDATE`,
         [input.tenantId, input.clientId, input.taxYear],
       );
-      const preparerUid = caseRes.rows[0]?.preparer_uid || 'usr-staff-01';
+      const workflowCase = caseRes.rows[0];
+      if (!workflowCase?.preparer_uid) {
+        throw Object.assign(new Error('A persisted case with an assigned preparer is required.'), {
+          code: 'CASE_PREPARER_REQUIRED', status: 409,
+        });
+      }
+      const preparerUid = workflowCase.preparer_uid;
       if (preparerUid === input.reviewerUid) {
         throw Object.assign(
           new Error('Maker-Checker violation: the assigned preparer cannot independently review and sign off their own return.'),
@@ -452,7 +458,7 @@ export class LiveWorkflowRepository {
           input.tenantId,
           input.clientId,
           `eng_${input.taxYear}_${input.clientId}`,
-          caseRes.rows[0]?.case_id ?? `case_${input.taxYear}_${input.clientId}`,
+          workflowCase.case_id,
           input.taxYear,
           preparerUid,
           input.reviewerUid,
@@ -489,7 +495,7 @@ export class LiveWorkflowRepository {
   }) {
     return this.db.withTransaction(async (tx) => {
       const caseRes = await tx.query<{ case_id: string; preparer_uid: string | null }>(
-        `SELECT case_id, preparer_uid FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1`,
+        `SELECT case_id, preparer_uid FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1 FOR UPDATE`,
         [input.tenantId, input.clientId, input.taxYear],
       );
       const calcRes = await tx.query<{ calculation_id: string; payload_json: Record<string, unknown> }>(
@@ -504,8 +510,14 @@ export class LiveWorkflowRepository {
         );
       }
 
-      const preparerUid = caseRes.rows[0]?.preparer_uid || 'usr-staff-01';
-      if (preparerUid === input.actorUid && input.actorRole !== 'client') {
+      const workflowCase = caseRes.rows[0];
+      if (!workflowCase?.preparer_uid) {
+        throw Object.assign(new Error('A persisted case with an assigned preparer is required.'), {
+          code: 'CASE_PREPARER_REQUIRED', status: 409,
+        });
+      }
+      const preparerUid = workflowCase.preparer_uid;
+      if (preparerUid === input.actorUid) {
         throw Object.assign(
           new Error('Maker-Checker violation: preparer cannot issue final CPA return approval.'),
           { code: 'MAKER_CHECKER_SELF_APPROVAL_FORBIDDEN', status: 403 },
@@ -528,7 +540,7 @@ export class LiveWorkflowRepository {
           `eng_${input.taxYear}_${input.clientId}`,
           input.taxYear,
           preparerUid,
-          input.actorUid === preparerUid ? 'usr-reviewer-01' : input.actorUid,
+          input.actorUid,
           input.actorRole === 'client' ? input.actorUid : null,
           input.attestationText,
           hashSeal,
