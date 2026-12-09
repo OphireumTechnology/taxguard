@@ -1040,6 +1040,24 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('refuses direct A10 review when saved options include an unsupported action', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'invalid-review-options', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory, permitted_decisions: ['ACKNOWLEDGE', 'INVALID' as never],
+    });
+    const saveDecision = vi.spyOn(h.store, 'recordDecisionAtomic');
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'review-invalid-options', advisory_id: advisory.advisory_id, scope: BASE_SCOPE,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Independent reviewer checked the selected evidence.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+    expect(saveDecision).not.toHaveBeenCalled();
+  });
+
   it('refuses review when the store returns a different advisory in the same case', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
