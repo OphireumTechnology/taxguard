@@ -473,6 +473,11 @@ export class A10DuplicateWorkflowService {
       ) {
         continue;
       }
+      const reviewOptions = Array.isArray(advisory.permitted_decisions)
+        ? advisory.permitted_decisions.filter(action => A10_PERMITTED_DECISIONS.includes(action))
+        : [];
+      const reviewOptionsValid = reviewOptions.length > 0 &&
+        reviewOptions.length === advisory.permitted_decisions?.length;
       const bindingValid = hasValidEvidenceBinding(advisory);
       const staleness = bindingValid
         ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(
@@ -489,7 +494,7 @@ export class A10DuplicateWorkflowService {
         typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
-        advisory.permitted_decisions.includes(decision.decision) &&
+        reviewOptions.includes(decision.decision) &&
         typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
         decision.rationale.length <= 2000 &&
         decision.authoritative_mutation === false &&
@@ -508,6 +513,8 @@ export class A10DuplicateWorkflowService {
       const historyMismatch = storedDecisions.length !== decisions.length;
       let decisionBlockReason: string | null = !bindingValid
         ? 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH'
+        : !reviewOptionsValid
+        ? 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED'
         : historyConflict
         ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
         : historyMismatch
@@ -536,8 +543,9 @@ export class A10DuplicateWorkflowService {
       }
 
       results.push({
-        advisory: bindingValid ? advisory : { ...advisory, evidence_pins: [] },
-        decisions: historyConflict || historyMismatch ? [] : decisions,
+        advisory: { ...advisory, permitted_decisions: reviewOptionsValid ? reviewOptions : [],
+          evidence_pins: bindingValid ? advisory.evidence_pins : [] },
+        decisions: !reviewOptionsValid || historyConflict || historyMismatch ? [] : decisions,
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
         live_decision_available: decisionBlockReason === null,
