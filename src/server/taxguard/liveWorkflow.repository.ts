@@ -371,49 +371,51 @@ export class LiveWorkflowRepository {
     actorUid: string;
     actorRole: string;
   }) {
-    const recordId = newId('fact');
-    await this.db.query(
-      `INSERT INTO taxguard_reviewed_facts (
-         record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
-         description, source_document_id, source_document_name, normalized_value, status,
-         certified_by, certified_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
-      [
+    return this.db.withTransaction(async (tx) => {
+      const recordId = newId('fact');
+      await tx.query(
+        `INSERT INTO taxguard_reviewed_facts (
+           record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
+           description, source_document_id, source_document_name, normalized_value, status,
+           certified_by, certified_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
+        [
+          recordId,
+          input.tenantId,
+          input.clientId,
+          `eng_${input.taxYear}_${input.clientId}`,
+          input.taxYear,
+          input.category,
+          input.subcategory,
+          input.description.trim(),
+          input.sourceDocumentId ?? null,
+          input.sourceDocumentName ?? null,
+          Number(input.amount).toFixed(2),
+          input.actorUid,
+        ],
+      );
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'EVIDENCE',
+        action: 'TAX_FACT_CERTIFIED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId: input.clientId,
+        targetId: recordId,
+        details: { category: input.category, amount: Number(input.amount).toFixed(2) },
+      });
+      return {
         recordId,
-        input.tenantId,
-        input.clientId,
-        `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        input.category,
-        input.subcategory,
-        input.description.trim(),
-        input.sourceDocumentId ?? null,
-        input.sourceDocumentName ?? null,
-        Number(input.amount).toFixed(2),
-        input.actorUid,
-      ],
-    );
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'EVIDENCE',
-      action: 'TAX_FACT_CERTIFIED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: recordId,
-      details: { category: input.category, amount: Number(input.amount).toFixed(2) },
+        category: input.category,
+        subcategory: input.subcategory,
+        description: input.description.trim(),
+        normalizedValue: Number(input.amount),
+        status: 'RECORDED',
+        sourceDocumentId: input.sourceDocumentId,
+        sourceDocumentName: input.sourceDocumentName,
+      };
     });
-    return {
-      recordId,
-      category: input.category,
-      subcategory: input.subcategory,
-      description: input.description.trim(),
-      normalizedValue: Number(input.amount),
-      status: 'RECORDED',
-      sourceDocumentId: input.sourceDocumentId,
-      sourceDocumentName: input.sourceDocumentName,
-    };
   }
 
   async submitProfessionalReview(input: {
