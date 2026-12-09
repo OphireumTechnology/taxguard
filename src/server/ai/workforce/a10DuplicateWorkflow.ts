@@ -300,7 +300,7 @@ export class A10DuplicateWorkflowService {
     }
 
     try {
-      const expectedFingerprint = job.metadata_payload.evidence_fingerprint;
+      const expectedFingerprint = job.metadata_payload?.evidence_fingerprint;
       if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
         throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
       }
