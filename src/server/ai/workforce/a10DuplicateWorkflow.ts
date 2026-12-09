@@ -596,11 +596,11 @@ export class A10DuplicateWorkflowService {
     }
 
     const advisory = await this.store.getAdvisory(actor.tenant_id, rawRequest.advisory_id);
-    if (!advisory || advisory.agent_id !== 'A10') {
+    if (!advisory || advisory.agent_id !== 'A10' || advisory.advisory_id !== rawRequest.advisory_id) {
       throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
     }
     if (
-      advisory.scope.tenant_id !== scope.tenant_id ||
+      advisory.scope?.tenant_id !== scope.tenant_id ||
       advisory.scope.client_id !== scope.client_id ||
       advisory.scope.tax_case_id !== scope.tax_case_id ||
       advisory.scope.tax_year !== scope.tax_year
@@ -612,7 +612,7 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 
-    if (!advisory.permitted_decisions.includes(rawRequest.decision)) {
+    if (!Array.isArray(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(rawRequest.decision)) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
