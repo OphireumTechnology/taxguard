@@ -306,12 +306,16 @@ export class LiveWorkflowRepository {
         nextStatuses[String(input.targetStage)] = 'IN_PROGRESS';
       }
 
-      await tx.query(
+      const transitioned = await tx.query(
         `UPDATE taxguard_workflow_cases
          SET active_stage = $2, stage_statuses = $3::jsonb, row_version = row_version + 1, updated_at = NOW()
-         WHERE case_id = $1`,
-        [wf.case_id, input.targetStage, JSON.stringify(nextStatuses)],
+         WHERE case_id = $1 AND tenant_id = $4 AND client_id = $5 AND tax_year = $6
+           AND row_version = $7 AND case_status = $8 AND active_stage = $9`,
+        [wf.case_id, input.targetStage, JSON.stringify(nextStatuses), input.tenantId, input.clientId, input.taxYear, wf.row_version, wf.case_status, wf.active_stage],
       );
+      if (transitioned.rowCount !== 1) {
+        throw Object.assign(new Error('Workflow stage could not be changed. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
+      }
 
       await tx.query(
         `INSERT INTO taxguard_workflow_stage_events (
