@@ -1029,6 +1029,22 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('refuses review when the store returns a different advisory in the same case', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'review-target', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    vi.spyOn(h.store, 'getAdvisory').mockResolvedValueOnce({ ...advisory, advisory_id: SRC_2 });
+    const saveDecision = vi.spyOn(h.store, 'recordDecisionAtomic');
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'review-wrong-target', advisory_id: advisory.advisory_id, scope: BASE_SCOPE,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Independent reviewer checked the selected evidence.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
+    expect(saveDecision).not.toHaveBeenCalled();
+  });
+
   it('recovers the same queued A10 job after its submission response is lost', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'lost-submit', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
