@@ -299,6 +299,7 @@ export class A10DuplicateWorkflowService {
       throw error;
     }
 
+    let savingAdvisory = false;
     try {
       const expectedFingerprint = job.metadata_payload?.evidence_fingerprint;
       if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
@@ -395,6 +396,7 @@ export class A10DuplicateWorkflowService {
 
       await recheckProcessorAuthority();
 
+      savingAdvisory = true;
       const completedJob = await this.store.completeJobWithAdvisory(advisory);
 
       if (completedJob?.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
@@ -417,6 +419,9 @@ export class A10DuplicateWorkflowService {
             error_code: code,
           })
           .catch(() => undefined);
+      }
+      if (savingAdvisory && !(error instanceof WorkforceError)) {
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
       throw error;
     }
