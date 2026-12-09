@@ -514,6 +514,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(decision.synthetic_staging_gate_used).toBe(true);
     expect(decision.authoritative_mutation).toBe(false);
 
+    h.store.advisories.set(processed.advisory.advisory_id, {
+      ...processed.advisory, permitted_decisions: undefined!,
+    });
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+      .resolves.toMatchObject([{
+        advisory: { permitted_decisions: [] },
+        decisions: [], live_decision_available: false,
+        live_decision_block_reason: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED',
+      }]);
+    h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
+
     const readHistory = vi.spyOn(h.store, 'listAdvisoryDecisions').mockResolvedValueOnce([
       decision,
       { ...decision, decision_id: 'unverified-history', synthetic_staging_gate_used: false },
