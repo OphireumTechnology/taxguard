@@ -1098,6 +1098,24 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'FAILED' });
   });
 
+  it('does not process or reclaim a job after losing the claim acknowledgement', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'lost-claim', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const update = h.store.updateJobStatus.bind(h.store);
+    vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (...args) => {
+      await update(...args);
+      throw new Error('Connection lost after processing claim');
+    });
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
+    await expect(process()).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT', status: 409 });
+    expect(loadEvidence).not.toHaveBeenCalled();
+    expect(h.store.advisories.size).toBe(0);
+  });
+
   it('does not load evidence when the processing claim receipt has a different case', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
