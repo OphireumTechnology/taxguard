@@ -267,6 +267,10 @@ export class SqlWorkforceStore implements WorkforceStore {
   async recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord> {
+    if (decision.agent_id === 'A10' && !Array.isArray(decision.bound_evidence_versions)) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
+
     // A concurrent decision can invalidate the transaction snapshot at insert or commit.
     for (let attempt = 1; ; attempt++) {
       try {
