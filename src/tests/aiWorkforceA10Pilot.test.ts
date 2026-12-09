@@ -781,6 +781,29 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(transactions).toBe(2);
   });
 
+  it('refuses SQL completion when the returned job lacks an evidence selection', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'malformed-completion-row', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const store = new SqlWorkforceStore({
+      async transaction(work) {
+        return work({
+          async query<R>(sql: string) {
+            const rows = sql.includes('UPDATE ai_workforce_jobs')
+              ? [{ ...job, evidence_source_ids: null }]
+              : [];
+            return { rows: rows as R[] };
+          },
+        });
+      },
+    });
+    await expect(store.completeJobWithAdvisory(advisory)).rejects.toMatchObject({
+      code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', status: 409,
+    });
+  });
+
   it('rejects the entire SQL completion transaction when the processing claim no longer matches', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
