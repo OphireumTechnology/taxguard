@@ -309,7 +309,8 @@ export class A10DuplicateWorkflowService {
       if (error instanceof Error && 'code' in error && error.code === '40001') {
         throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
       }
-      throw error;
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
 
     let savingAdvisory = false;
