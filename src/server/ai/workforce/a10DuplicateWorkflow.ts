@@ -455,7 +455,7 @@ export class A10DuplicateWorkflowService {
         ? await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id)
         : [];
       const decisions = storedDecisions.filter(decision =>
-        decision.advisory_id === advisory.advisory_id &&
+        decision?.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
         decision.reviewer_uid !== advisory.requested_by &&
         typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
@@ -472,6 +472,7 @@ export class A10DuplicateWorkflowService {
         decision.tax_case_id === scope.tax_case_id &&
         decision.tax_year === scope.tax_year &&
         decision.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
+        Array.isArray(decision.bound_evidence_versions) &&
         sha256Json(decision.bound_evidence_versions) === advisory.evidence_fingerprint
       );
 
