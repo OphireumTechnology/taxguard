@@ -1328,6 +1328,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
   });
 
   it('SqlWorkforceStore issues parameterized queries with FOR UPDATE locking for atomic decision recording', async () => {
+    const pins = [{
+      source_id: SRC_1, document_record_id: SRC_1, document_version: 1, source_hash: 'a'.repeat(64),
+    }];
     const executedSql: { text: string; params: readonly unknown[] }[] = [];
     let pinsMatch = true;
     let serializationFailures = 0;
@@ -1343,7 +1346,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
               expect(text).toContain("AND (agent_id <> 'A10' OR workflow_stage = 3)");
-              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json([]), pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
+              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
               return { rows: [{ decision_id: 'dec-1' }] as unknown as R[] };
@@ -1362,8 +1365,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       tax_case_id: 'case_2025_100',
       tax_year: 2025,
       agent_id: 'A10',
-      bound_evidence_fingerprint: sha256Json([]),
-      bound_evidence_versions: [],
+      bound_evidence_fingerprint: sha256Json(pins),
+      bound_evidence_versions: pins,
       reviewer_uid: 'staff_rev_1',
       reviewer_role: 'reviewer',
       decision: 'ACKNOWLEDGE',
@@ -1375,12 +1378,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
 
     await expect(store.recordDecisionAtomic({ ...record, bound_evidence_fingerprint: 'wrong-digest' }))
       .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    await expect(store.recordDecisionAtomic({
+      ...record, bound_evidence_versions: [], bound_evidence_fingerprint: sha256Json([]),
+    })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
     expect(executedSql).toHaveLength(0);
     await store.recordDecisionAtomic(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
     const insert = executedSql.find(q => q.text.includes('INSERT INTO ai_workforce_decisions'));
     expect(insert?.text).toContain('RETURNING decision_id, advisory_id, tenant_id');
-    expect(executedSql[0].params).toEqual(['tenant_destria', 'adv-1', 'client_100', 'case_2025_100', 2025, 'A10', '[]', 'ACKNOWLEDGE']);
+    expect(executedSql[0].params).toEqual(['tenant_destria', 'adv-1', 'client_100', 'case_2025_100', 2025, 'A10', JSON.stringify(pins), 'ACKNOWLEDGE']);
 
     serializationFailures = 1;
     alreadyDecided = true;
