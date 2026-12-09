@@ -297,7 +297,14 @@ export class A10DuplicateWorkflowService {
     }
 
     try {
-      await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+      const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+      if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
+          claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
+          claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
+          claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
+          claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by) {
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      }
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === '40001') {
         throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
