@@ -183,6 +183,9 @@ export class A10DuplicateWorkflowService {
       status: 'QUEUED',
       advisory_id: null,
       error_code: null,
+    }).catch((error: unknown) => {
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     });
     const job = submitted?.job;
     if (typeof submitted?.created !== 'boolean' || !job ||
