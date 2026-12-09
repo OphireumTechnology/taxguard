@@ -248,10 +248,13 @@ export class LiveWorkflowRepository {
         if (wf.case_status !== 'ON_HOLD') {
           throw Object.assign(new Error('Only a held case can be resumed.'), { code: 'CASE_NOT_ON_HOLD', status: 409 });
         }
-        await tx.query(
-          `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1 AND tenant_id = $2 AND client_id = $3 AND tax_year = $4`,
-          [wf.case_id, input.tenantId, input.clientId, input.taxYear],
+        const resumed = await tx.query(
+          `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1 AND tenant_id = $2 AND client_id = $3 AND tax_year = $4 AND case_status = 'ON_HOLD' AND row_version = $5`,
+          [wf.case_id, input.tenantId, input.clientId, input.taxYear, wf.row_version],
         );
+        if (resumed.rowCount !== 1) {
+          throw Object.assign(new Error('Workflow case could not be resumed. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
+        }
         await appendAuditLog(tx, {
           tenantId: input.tenantId, category: 'WORKFLOW', action: 'CASE_RESUMED',
           actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, caseId: wf.case_id,
