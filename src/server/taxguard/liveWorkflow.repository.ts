@@ -596,7 +596,8 @@ export class LiveWorkflowRepository {
   async createArchiveManifest(tenantId: string, clientId: string, taxYear: number, actorUid: string) {
     const docsRes = await this.db.query<{ file_name: string; category: string; size_bytes: number; sha256_hash: string }>(
       `SELECT file_name, category, size_bytes, sha256_hash FROM taxguard_documents
-       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3`,
+       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
+       ORDER BY sha256_hash, file_name, category, size_bytes`,
       [tenantId, clientId, taxYear],
     );
     if (docsRes.rows.length === 0) {
