@@ -90,7 +90,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       })) {
         throw new Error('The advisory response could not be verified for this case.');
       }
-      if (read === advisoryRead.current) setItems(res.items);
+      if (read === advisoryRead.current) {
+        setItems(res.items);
+        return res.items;
+      }
     } catch (error) {
       if (read === advisoryRead.current) setAdvisoryReadError(workforceErrorMessage(error));
     } finally {
@@ -201,7 +204,15 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     } catch (error) {
       if (!(error instanceof AiWorkforceRequestError) ||
           error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED') {
-        await loadAdvisories();
+        const refreshed = await loadAdvisories();
+        const saved = refreshed?.find(entry => entry.advisory.advisory_id === advisoryId)?.decisions[0];
+        if (saved?.rationale === rationale && matchesA10DecisionReceipt(saved, {
+          ...scope, advisory_id: advisoryId, decision, evidence_fingerprint: item.advisory.evidence_fingerprint,
+        })) {
+          setNotice({ error: false, text: 'The saved review matches this disposition, rationale, and evidence version.' });
+          setRationales(prev => ({ ...prev, [advisoryId]: '' }));
+          return;
+        }
         setNotice({
           error: true,
           text: 'The decision could not be confirmed. Check the saved decision before retrying.',
