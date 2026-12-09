@@ -1333,6 +1333,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
           async query<R>(text: string, params: readonly unknown[] = []) {
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
+              expect(text).toContain("AND (agent_id <> 'A10' OR workflow_stage = 3)");
               return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: 'fp-1', pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
