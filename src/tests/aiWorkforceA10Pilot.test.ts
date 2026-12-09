@@ -996,11 +996,18 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const h = createPilotHarness();
     const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', input);
-    vi.spyOn(h.store, 'createOrGetJob').mockResolvedValueOnce({
-      job: { ...job, evidence_source_ids: [SRC_2] }, created: false,
-    });
-    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
-      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
+    const createOrGetJob = vi.spyOn(h.store, 'createOrGetJob');
+    for (const invalidFields of [
+      { evidence_source_ids: [SRC_2] },
+      { evidence_source_ids: undefined! },
+      { metadata_payload: undefined! },
+      { idempotency_key: 'different-job-key' },
+      { job_id: 'invalid-job-id' },
+    ]) {
+      createOrGetJob.mockResolvedValueOnce({ job: { ...job, ...invalidFields }, created: false });
+      await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+        .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
+    }
   });
 
   it.each(['incorrect receipt', 'lost response'])('preserves a completed job after a %s', async outcome => {
