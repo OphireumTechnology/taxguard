@@ -491,14 +491,23 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     staffAssignment.mockRestore();
 
     // Independent reviewer commits bound human decision
-    const decision = await h.service.recordDuplicateDecision('tok_reviewer', {
+    const reviewRequest = {
       request_id: 'req-dec-1',
       advisory_id: processed.advisory.advisory_id,
       scope: BASE_SCOPE,
       expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
-      decision: 'ACKNOWLEDGE',
+      decision: 'ACKNOWLEDGE' as const,
       rationale: 'Confirmed duplicate W-2 upload in Stage Three; marked duplicate for staff follow-up without deleting audit trail.',
+    };
+    const saveReview = h.store.recordDecisionAtomic.bind(h.store);
+    vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => {
+      await saveReview(record);
+      throw new Error('Connection lost after decision commit');
     });
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', reviewRequest))
+      .rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    const [savedReview] = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
+    const [decision] = savedReview.decisions;
     expect(decision.advisory_id).toBe(processed.advisory.advisory_id);
     expect(decision.bound_evidence_fingerprint).toBe(processed.advisory.evidence_fingerprint);
     expect(decision.reviewer_uid).toBe('staff_rev_1');
