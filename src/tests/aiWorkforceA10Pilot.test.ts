@@ -1012,13 +1012,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       request_id: 'completed-selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     const completed = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
-    vi.spyOn(h.store, 'getJob').mockResolvedValueOnce({
-      ...completed.job, evidence_source_ids: [SRC_1, SRC_2],
-    });
-
     const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
-    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
-      .rejects.toMatchObject({ code: 'WORKFORCE_PROCESSING_FAILED', status: 503 });
+    const getJob = vi.spyOn(h.store, 'getJob');
+    for (const invalidFields of [
+      { evidence_source_ids: [SRC_1, SRC_2] },
+      { evidence_source_ids: undefined! },
+      { metadata_payload: undefined! },
+    ]) {
+      getJob.mockResolvedValueOnce({ ...completed.job, ...invalidFields });
+      await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+        .rejects.toMatchObject({ code: 'WORKFORCE_PROCESSING_FAILED', status: 503 });
+    }
     expect(loadEvidence).not.toHaveBeenCalled();
     expect(h.store.jobs.get(job.job_id)?.status).toBe('COMPLETED');
     expect(h.store.advisories.size).toBe(1);
