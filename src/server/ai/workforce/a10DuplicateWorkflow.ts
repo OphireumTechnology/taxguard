@@ -184,12 +184,15 @@ export class A10DuplicateWorkflowService {
       advisory_id: null,
       error_code: null,
     });
-    const { job } = submitted;
-    if (!job || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+    const job = submitted?.job;
+    if (typeof submitted?.created !== 'boolean' || !job ||
+      typeof job.job_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(job.job_id) ||
+      job.idempotency_key !== idempotencyKey || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
       job.tenant_id !== scope.tenant_id || job.client_id !== scope.client_id ||
       job.tax_case_id !== scope.tax_case_id || job.tax_year !== scope.tax_year ||
       job.case_record_id !== caseRecord.case_record_id ||
-      job.metadata_payload.evidence_fingerprint !== fingerprint ||
+      job.metadata_payload?.evidence_fingerprint !== fingerprint ||
+      !Array.isArray(job.evidence_source_ids) ||
       job.evidence_source_ids.length !== pins.length ||
       pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
       throw new WorkforceError('WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', 409);
