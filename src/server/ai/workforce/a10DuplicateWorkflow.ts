@@ -43,6 +43,11 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
+function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
+  return Array.isArray(options) && options.length > 0 &&
+    options.every(action => A10_PERMITTED_DECISIONS.includes(action));
+}
+
 export interface A10SubmitJobInput {
   readonly request_id: string;
   readonly idempotency_key?: string;
@@ -473,11 +478,8 @@ export class A10DuplicateWorkflowService {
       ) {
         continue;
       }
-      const reviewOptions = Array.isArray(advisory.permitted_decisions)
-        ? advisory.permitted_decisions.filter(action => A10_PERMITTED_DECISIONS.includes(action))
-        : [];
-      const reviewOptionsValid = reviewOptions.length > 0 &&
-        reviewOptions.length === advisory.permitted_decisions?.length;
+      const reviewOptionsValid = validA10ReviewOptions(advisory.permitted_decisions);
+      const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
       const bindingValid = hasValidEvidenceBinding(advisory);
       const staleness = bindingValid
         ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(
@@ -543,7 +545,7 @@ export class A10DuplicateWorkflowService {
       }
 
       results.push({
-        advisory: { ...advisory, permitted_decisions: reviewOptionsValid ? reviewOptions : [],
+        advisory: { ...advisory, permitted_decisions: reviewOptions,
           evidence_pins: bindingValid ? advisory.evidence_pins : [] },
         decisions: !reviewOptionsValid || historyConflict || historyMismatch ? [] : decisions,
         stale_evidence: staleness.stale,
@@ -620,7 +622,7 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 
-    if (!Array.isArray(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(rawRequest.decision)) {
+    if (!validA10ReviewOptions(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(rawRequest.decision)) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
