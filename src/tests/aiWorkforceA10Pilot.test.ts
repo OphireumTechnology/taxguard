@@ -950,6 +950,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await expect(store.recordDecisionAtomic({ ...decision, synthetic_staging_gate_used: false }))
         .rejects.toMatchObject({ code: 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', status: 503 });
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
+      await pg.query('UPDATE ai_workforce_advisories SET required_reviewer_role = $1 WHERE advisory_id = $2',
+        ['PREPARER', advisory.advisory_id]);
+      await expect(store.recordDecisionAtomic(decision))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
+      await pg.query('UPDATE ai_workforce_advisories SET required_reviewer_role = $1 WHERE advisory_id = $2',
+        [advisory.required_reviewer_role, advisory.advisory_id]);
       const committed = await store.recordDecisionAtomic(decision);
       expect(await store.listAdvisoryDecisions(decision.tenant_id, decision.advisory_id))
         .toEqual([committed]);
@@ -1365,7 +1372,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
               expect(text).toContain("AND (agent_id <> 'A10' OR workflow_stage = 3)");
-              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true, permitted_decisions: ['ACKNOWLEDGE'] }] as unknown as R[] };
+              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true, required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ACKNOWLEDGE'] }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
               return { rows: [{ decision_id: 'dec-1' }] as unknown as R[] };
