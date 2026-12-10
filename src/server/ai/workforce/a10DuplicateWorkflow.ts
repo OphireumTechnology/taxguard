@@ -292,13 +292,22 @@ export class A10DuplicateWorkflowService {
       return { job, advisory, replayed: true };
     }
 
+    const expectedFingerprint = job.metadata_payload?.evidence_fingerprint;
+    if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
+      throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
+    }
+
     try {
       const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
       if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
           claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
           claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
           claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
-          claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by) {
+          claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
+          claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
+          !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
+          claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
+          job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
         throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
     } catch (error) {
@@ -311,11 +320,6 @@ export class A10DuplicateWorkflowService {
 
     let savingAdvisory = false;
     try {
-      const expectedFingerprint = job.metadata_payload?.evidence_fingerprint;
-      if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
-        throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
-      }
-
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       validateEvidenceSelection(job.evidence_source_ids, 10);
       const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
