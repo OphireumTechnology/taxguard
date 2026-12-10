@@ -434,6 +434,10 @@ export class A10DuplicateWorkflowService {
       }
       return { job: completedJob, advisory, replayed: false };
     } catch (error) {
+      // A storage exception can arrive after the advisory transaction commits.
+      if (savingAdvisory && !(error instanceof WorkforceError)) {
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      }
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
       if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT' &&
           code !== 'A10_PROCESSING_UNCONFIRMED') {
@@ -445,9 +449,6 @@ export class A10DuplicateWorkflowService {
             error_code: code,
           })
           .catch(() => undefined);
-      }
-      if (savingAdvisory && !(error instanceof WorkforceError)) {
-        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
       throw error;
     }
