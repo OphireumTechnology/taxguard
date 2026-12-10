@@ -1,4 +1,4 @@
-import { hasValidA10EvidenceBinding, sha256Json } from './authority';
+import { hasValidA10EvidenceBinding } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -156,7 +156,7 @@ export class SqlWorkforceStore implements WorkforceStore {
 
   async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
     if (advisory.agent_id === 'A10' && (
-      !advisory.evidence_pins.length || sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint
+      !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)
     )) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
