@@ -253,6 +253,11 @@ export function matchesA10DecisionReceipt(
   if (!receipt || typeof receipt !== 'object') return false;
   const row = receipt as Record<string, unknown>;
   return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
+    typeof row.reviewer_uid === 'string' && row.reviewer_uid.trim().length > 0 &&
+    typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
+    typeof row.recorded_at === 'string' && Number.isFinite(Date.parse(row.recorded_at)) &&
+    typeof row.rationale === 'string' && row.rationale.trim().length >= 10 &&
+    typeof row.synthetic_staging_gate_used === 'boolean' && row.authoritative_mutation === false &&
     row.agent_id === 'A10' && row.advisory_id === expected.advisory_id &&
     row.decision === expected.decision &&
     (expected.rationale === undefined || row.rationale === expected.rationale) && row.tenant_id === expected.tenant_id &&
