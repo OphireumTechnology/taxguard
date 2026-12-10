@@ -83,7 +83,7 @@ export const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
           {secondaryActionLabel && onSecondaryAction && (
             <BrandedButton
               size="sm"
-              variant={isLight ? 'outline' : 'secondary'}
+              variant="secondary"
               onClick={onSecondaryAction}
             >
               {secondaryActionLabel}
