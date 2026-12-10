@@ -363,3 +363,17 @@ export function assertDecisionAuthority(params: {
   }
   return { syntheticUsed: false };
 }
+
+export const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): boolean {
+  return Array.isArray(pins) && pins.length > 0 && pins.length <= 10 &&
+    pins.every(pin =>
+      typeof pin?.source_id === 'string' && WORKFORCE_UUID_PATTERN.test(pin.source_id) &&
+      typeof pin.document_record_id === 'string' && pin.document_record_id.trim().length > 0 &&
+      Number.isInteger(pin.document_version) && pin.document_version > 0 &&
+      typeof pin.source_hash === 'string' && /^[0-9a-f]{64}$/.test(pin.source_hash)
+    ) &&
+    new Set(pins.map(pin => pin.source_id)).size === pins.length &&
+    sha256Json(pins) === fingerprint;
+}
