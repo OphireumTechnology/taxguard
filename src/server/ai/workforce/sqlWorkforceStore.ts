@@ -270,6 +270,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     if (decision.agent_id === 'A10' && (
       !Array.isArray(decision.bound_evidence_versions) ||
       decision.bound_evidence_versions.length === 0 ||
+      decision.bound_evidence_versions.length > 10 ||
       sha256Json(decision.bound_evidence_versions) !== decision.bound_evidence_fingerprint
     )) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
