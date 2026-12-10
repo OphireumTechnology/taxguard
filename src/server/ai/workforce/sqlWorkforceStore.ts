@@ -1,3 +1,4 @@
+import { validA10ReviewOptions } from './a10DuplicateWorkflow';
 import { hasValidA10EvidenceBinding } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
@@ -190,6 +191,9 @@ export class SqlWorkforceStore implements WorkforceStore {
       advisory.workflow_stage !== 3 || !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)
     )) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
+    }
+    if (advisory.agent_id === 'A10' && !validA10ReviewOptions(advisory.permitted_decisions)) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
     await sql.query(
       `INSERT INTO ai_workforce_advisories (
