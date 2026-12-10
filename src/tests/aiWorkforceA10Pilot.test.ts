@@ -854,6 +854,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
       expect(await store.getJob(staleJob.tenant_id, staleJob.job_id)).toMatchObject({ status: 'STALE' });
       await store.createOrGetJob({ ...job, status: 'PROCESSING' });
+      const duplicatedPins = [...advisory.evidence_pins, advisory.evidence_pins[0]];
+      await expect(store.completeJobWithAdvisory({
+        ...advisory, evidence_pins: duplicatedPins, evidence_fingerprint: sha256Json(duplicatedPins),
+      })).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', status: 409 });
       await expect(store.completeJobWithAdvisory({ ...advisory, evidence_pins: [] }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
       await expect(store.completeJobWithAdvisory({ ...advisory, requested_by: 'different-maker' }))
