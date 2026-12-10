@@ -1,4 +1,4 @@
-import { sha256Json } from './authority';
+import { hasValidA10EvidenceBinding, sha256Json } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -267,12 +267,8 @@ export class SqlWorkforceStore implements WorkforceStore {
   async recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord> {
-    if (decision.agent_id === 'A10' && (
-      !Array.isArray(decision.bound_evidence_versions) ||
-      decision.bound_evidence_versions.length === 0 ||
-      decision.bound_evidence_versions.length > 10 ||
-      sha256Json(decision.bound_evidence_versions) !== decision.bound_evidence_fingerprint
-    )) {
+    if (decision.agent_id === 'A10' &&
+        !hasValidA10EvidenceBinding(decision.bound_evidence_versions, decision.bound_evidence_fingerprint)) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
