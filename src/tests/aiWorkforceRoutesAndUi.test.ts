@@ -451,6 +451,10 @@ it('requires an A10 decision receipt to match the case and pinned evidence', () 
   const receipt = { ...expected, agent_id: 'A10', decision_id: 'saved', bound_evidence_fingerprint: 'digest' };
   expect(matchesA10DecisionReceipt(receipt, expected)).toBe(true);
   expect(matchesA10DecisionReceipt(null, expected)).toBe(false);
+  const submitted = { ...expected, rationale: 'Reviewed the selected evidence.' };
+  expect(matchesA10DecisionReceipt(receipt, submitted)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, rationale: 'Different rationale.' }, submitted)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, rationale: submitted.rationale }, submitted)).toBe(true);
   expect(matchesA10DecisionReceipt({ ...receipt, tenant_id: 'other' }, expected)).toBe(false);
   expect(matchesA10DecisionReceipt({ ...receipt, bound_evidence_fingerprint: 'old' }, expected)).toBe(false);
 });
