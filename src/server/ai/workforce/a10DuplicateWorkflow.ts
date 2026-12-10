@@ -257,6 +257,10 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
+    if (job.status === 'FAILED' || job.status === 'DENIED') {
+      throw new WorkforceError('A10_JOB_TERMINAL', 409);
+    }
+
     // Replays use current case authorization and preserve the completed record.
     if (job.status === 'COMPLETED') {
       const advisory = job.advisory_id
