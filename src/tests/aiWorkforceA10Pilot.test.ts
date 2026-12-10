@@ -1154,6 +1154,19 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(saveDecision).not.toHaveBeenCalled();
   });
 
+  it.each(['FAILED', 'DENIED'] as const)('refuses to reclaim an A10 job in %s state', async status => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'terminal-job', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    h.store.jobs.set(job.job_id, { ...job, status });
+    const update = vi.spyOn(h.store, 'updateJobStatus');
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'A10_JOB_TERMINAL', status: 409 });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('recovers the same queued A10 job after its submission response is lost', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'lost-submit', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
