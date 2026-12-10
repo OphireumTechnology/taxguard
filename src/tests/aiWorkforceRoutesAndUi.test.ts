@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { AiWorkforceRequestError, aiWorkforceService, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, matchesA10AdvisoryEvidence, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -381,6 +381,10 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       }),
     });
     expect(synthDecRes.status).toBe(201);
+
+    expect(matchesA10AdvisoryEvidence(procBody.advisory, [SRC_B, SRC_A])).toBe(true);
+    expect(matchesA10AdvisoryEvidence(procBody.advisory, [SRC_A])).toBe(false);
+    expect(matchesA10AdvisoryEvidence({ ...procBody.advisory, human_review_required: false }, [SRC_A, SRC_B])).toBe(false);
 
     const receipt = (await synthDecRes.json()).decision;
     expect(matchesA10DecisionReceipt(receipt, {
