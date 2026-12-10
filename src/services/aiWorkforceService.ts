@@ -246,6 +246,15 @@ export function parseA10EvidenceSelection(input: string): string[] | null {
   return ids;
 }
 
+export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
+  return advisory.human_review_required === true &&
+    advisory.authoritative_mutation === false &&
+    advisory.external_submission_allowed === false &&
+    typeof advisory.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) &&
+    Array.isArray(advisory.evidence_pins) && advisory.evidence_pins.length === selectedIds.length &&
+    selectedIds.every(id => advisory.evidence_pins.some(pin => pin?.source_id === id));
+}
+
 export function matchesA10DecisionReceipt(
   receipt: unknown,
   expected: ClientWorkforceScope & { advisory_id: string; decision: string; evidence_fingerprint: string; rationale?: string },
