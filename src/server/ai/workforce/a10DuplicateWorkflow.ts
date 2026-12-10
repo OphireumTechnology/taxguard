@@ -45,7 +45,7 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
-function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
+export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
   return Array.isArray(options) && options.length > 0 &&
     options.every(action => A10_PERMITTED_DECISIONS.includes(action));
 }
