@@ -1115,15 +1115,20 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(readDecisions).toHaveBeenCalledExactlyOnceWith(job.tenant_id, advisory.advisory_id);
   });
 
-  it('refuses direct A10 review when saved options include an unsupported action', async () => {
+  it.each([
+    { permitted_decisions: ['ACKNOWLEDGE', 'INVALID' as never] as const },
+    { required_reviewer_role: 'PREPARER' as const },
+  ])('blocks A10 review in history and on direct submission for invalid saved policy %j', async invalidPolicy => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'invalid-review-options', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
     h.store.advisories.set(advisory.advisory_id, {
-      ...advisory, permitted_decisions: ['ACKNOWLEDGE', 'INVALID' as never],
+      ...advisory, ...invalidPolicy,
     });
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+      .resolves.toMatchObject([{ live_decision_available: false, live_decision_block_reason: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', advisory: { permitted_decisions: [] } }]);
     const saveDecision = vi.spyOn(h.store, 'recordDecisionAtomic');
     await expect(h.service.recordDuplicateDecision('tok_reviewer', {
       request_id: 'review-invalid-options', advisory_id: advisory.advisory_id, scope: BASE_SCOPE,
