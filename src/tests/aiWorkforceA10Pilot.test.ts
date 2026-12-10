@@ -936,6 +936,12 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
       await pg.query(
         'UPDATE ai_workforce_advisories SET permitted_decisions = $1::jsonb WHERE advisory_id = $2',
+        [JSON.stringify(['ACKNOWLEDGE', 'INVALID']), advisory.advisory_id],
+      );
+      await expect(store.recordDecisionAtomic(decision))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+      await pg.query(
+        'UPDATE ai_workforce_advisories SET permitted_decisions = $1::jsonb WHERE advisory_id = $2',
         [JSON.stringify(advisory.permitted_decisions), advisory.advisory_id],
       );
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
@@ -1357,7 +1363,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
               expect(text).toContain("AND (agent_id <> 'A10' OR workflow_stage = 3)");
-              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true }] as unknown as R[] };
+              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true, permitted_decisions: ['ACKNOWLEDGE'] }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
               return { rows: [{ decision_id: 'dec-1' }] as unknown as R[] };
