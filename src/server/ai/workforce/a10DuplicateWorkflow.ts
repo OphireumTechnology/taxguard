@@ -3,6 +3,8 @@ import { inspectSelectedDocumentDuplicates } from '../documents/DocumentDuplicat
 import type { EvidenceMetadata } from '../capabilities/contracts';
 import {
   assertActiveActor,
+  hasValidA10EvidenceBinding,
+  WORKFORCE_UUID_PATTERN,
   assertCaseScopeMatch,
   assertDecisionAuthority,
   assertKillSwitchClear,
@@ -84,21 +86,6 @@ export interface A10CaseAdvisoryInspection {
  *   explicit synthetic staging permission enables full end-to-end staging/test validation.
  * - Never auto-declares fraud, deletes documents, or alters tax records.
  */
-const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-function hasValidEvidenceBinding(advisory: WorkforceAdvisoryOutput): boolean {
-  const pins = advisory.evidence_pins;
-  return Array.isArray(pins) && pins.length > 0 && pins.length <= 10 &&
-    pins.every(pin =>
-      typeof pin?.source_id === 'string' && WORKFORCE_UUID_PATTERN.test(pin.source_id) &&
-      typeof pin.document_record_id === 'string' && pin.document_record_id.trim().length > 0 &&
-      Number.isInteger(pin.document_version) && pin.document_version > 0 &&
-      typeof pin.source_hash === 'string' && /^[0-9a-f]{64}$/.test(pin.source_hash)
-    ) &&
-    new Set(pins.map(pin => pin.source_id)).size === pins.length &&
-    sha256Json(pins) === advisory.evidence_fingerprint;
-}
-
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -282,7 +269,7 @@ export class A10DuplicateWorkflowService {
           advisory.scope.tax_year !== scope.tax_year ||
           advisory.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
           !Array.isArray(job.evidence_source_ids) ||
-          !hasValidEvidenceBinding(advisory) ||
+          !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint) ||
           advisory.evidence_pins.length !== job.evidence_source_ids.length ||
           advisory.evidence_pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
@@ -482,7 +469,7 @@ export class A10DuplicateWorkflowService {
       }
       const reviewOptionsValid = validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
-      const bindingValid = hasValidEvidenceBinding(advisory);
+      const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
       const staleness = bindingValid
         ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(
             actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id),
@@ -620,7 +607,7 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
-    if (advisory.workflow_stage !== 3 || !hasValidEvidenceBinding(advisory)) {
+    if (advisory.workflow_stage !== 3 || !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 
