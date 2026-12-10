@@ -155,12 +155,6 @@ export class SqlWorkforceStore implements WorkforceStore {
   }
 
   async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
-    if (advisory.agent_id === 'A10' && (
-      !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)
-    )) {
-      throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
-    }
-
     return this.db.transaction(async sql => {
       await this.insertAdvisory(sql, advisory);
       const { rows } = await sql.query<WorkforceJobRecord>(
@@ -192,6 +186,11 @@ export class SqlWorkforceStore implements WorkforceStore {
     sql: Parameters<Parameters<TransactionalSql['transaction']>[0]>[0],
     advisory: WorkforceAdvisoryOutput,
   ): Promise<void> {
+    if (advisory.agent_id === 'A10' && (
+      !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)
+    )) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
+    }
     await sql.query(
       `INSERT INTO ai_workforce_advisories (
          advisory_id, job_id, tenant_id, client_id, tax_case_id, tax_year,
