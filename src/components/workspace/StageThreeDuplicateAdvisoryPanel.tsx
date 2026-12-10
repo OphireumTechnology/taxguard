@@ -49,6 +49,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const actionInFlight = useRef(false);
+  const pendingSubmission = useRef<{ selection: string; requestId: string } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [rationales, setRationales] = useState<Record<string, string>>({});
   const [selectedDecision, setSelectedDecision] = useState<Record<string, string>>({});
@@ -115,12 +116,17 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       return;
     }
 
+    const selection = [...ids].sort().join(',');
+    if (pendingSubmission.current?.selection !== selection) {
+      pendingSubmission.current = { selection, requestId: `a10-${crypto.randomUUID()}` };
+    }
+    const { requestId } = pendingSubmission.current;
     actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
     try {
       const submitted = await aiWorkforceService.submitA10Job({
-        request_id: `a10-${Date.now()}`,
+        request_id: requestId,
         scope,
         evidence_source_ids: ids,
       });
@@ -141,6 +147,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {
         throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
       }
+      pendingSubmission.current = null;
       setNotice({
         error: false,
         text: processed.replayed
@@ -158,6 +165,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         });
         return;
       }
+      if (error.code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') pendingSubmission.current = null;
       if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_JOB_CLAIM_CONFLICT'].includes(error.code)) {
         await loadAdvisories();
       }
