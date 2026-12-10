@@ -202,7 +202,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         rationale,
       });
       if (!matchesA10DecisionReceipt(confirmation?.decision, {
-        ...scope, advisory_id: advisoryId, decision, evidence_fingerprint: item.advisory.evidence_fingerprint,
+        ...scope, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
@@ -211,14 +211,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       await loadAdvisories();
     } catch (error) {
       if (!(error instanceof AiWorkforceRequestError) ||
-          error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED') {
+          error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
+          error.code === 'CONCURRENT_DECISION_CONFLICT') {
         const refreshed = await loadAdvisories();
         const saved = refreshed?.find(entry => entry.advisory.advisory_id === advisoryId)?.decisions[0];
-        if (saved?.rationale === rationale && matchesA10DecisionReceipt(saved, {
-          ...scope, advisory_id: advisoryId, decision, evidence_fingerprint: item.advisory.evidence_fingerprint,
+        if (matchesA10DecisionReceipt(saved, {
+          ...scope, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
           setNotice({ error: false, text: 'The saved review matches this disposition, rationale, and evidence version.' });
           setRationales(prev => ({ ...prev, [advisoryId]: '' }));
+          return;
+        }
+        if (error instanceof AiWorkforceRequestError && error.code === 'CONCURRENT_DECISION_CONFLICT') {
+          setNotice({ error: true, text: workforceErrorMessage(error) });
           return;
         }
         setNotice({
@@ -227,7 +232,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         });
         return;
       }
-      if (['CONCURRENT_DECISION_CONFLICT', 'STALE_EVIDENCE_CONFLICT'].includes(error.code)) {
+      if (error.code === 'STALE_EVIDENCE_CONFLICT') {
         await loadAdvisories();
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
