@@ -848,11 +848,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       const store = new SqlWorkforceStore({
         transaction: work => pg.transaction(tx => work({ query: (sql, params) => tx.query(sql, params) })),
       });
-      const staleJob = { ...job, job_id: randomUUID(), idempotency_key: 'stale-job', status: 'STALE' as const };
-      await store.createOrGetJob(staleJob);
-      await expect(store.updateJobStatus(staleJob.tenant_id, staleJob.job_id, 'PROCESSING'))
-        .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
-      expect(await store.getJob(staleJob.tenant_id, staleJob.job_id)).toMatchObject({ status: 'STALE' });
+      for (const status of ['STALE', 'FAILED', 'DENIED'] as const) {
+        const terminalJob = { ...job, job_id: randomUUID(), idempotency_key: `terminal-${status}`, status };
+        await store.createOrGetJob(terminalJob);
+        await expect(store.updateJobStatus(terminalJob.tenant_id, terminalJob.job_id, 'PROCESSING'))
+          .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+        expect(await store.getJob(terminalJob.tenant_id, terminalJob.job_id)).toMatchObject({ status });
+      }
       await store.createOrGetJob({ ...job, status: 'PROCESSING' });
       await expect(store.saveAdvisory({ ...advisory, required_reviewer_role: 'PREPARER' }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
