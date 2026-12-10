@@ -600,7 +600,10 @@ export class LiveWorkflowRepository {
        ORDER BY sha256_hash, file_name, category, size_bytes`,
       [tenantId, clientId, taxYear],
     );
-    if (docsRes.rows.length === 0) {
+    // A manifest cannot attest to documents without valid persisted SHA-256 evidence.
+    if (docsRes.rows.length === 0 || docsRes.rows.some((doc) =>
+      typeof doc.sha256_hash !== 'string' || !/^[a-fA-F0-9]{64}$/.test(doc.sha256_hash)
+    )) {
       return null;
     }
     const shaSum = sha256Hex(docsRes.rows.map((d) => d.sha256_hash).join('|') + `:${clientId}:${taxYear}`);
