@@ -1235,7 +1235,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .rejects.toMatchObject({ code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', status: 409 });
     expect(loadEvidence).not.toHaveBeenCalled();
     expect(h.store.advisories.size).toBe(0);
-    expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'FAILED' });
+    expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'QUEUED' });
   });
 
   it('does not process or reclaim a job after losing the claim acknowledgement', async () => {
@@ -1256,13 +1256,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(0);
   });
 
-  it('does not load evidence when the processing claim receipt has a different case', async () => {
+  it.each([
+    { tax_case_id: 'different-case' },
+    { evidence_source_ids: [SRC_2] },
+    { metadata_payload: { evidence_fingerprint: '0'.repeat(64) } },
+  ])('does not load evidence when the processing claim receipt differs: %j', async changes => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'claim-scope', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     vi.spyOn(h.store, 'updateJobStatus').mockResolvedValueOnce({
-      ...job, status: 'PROCESSING', tax_case_id: 'different-case',
+      ...job, status: 'PROCESSING', ...changes,
     });
     const loadEvidence = vi.spyOn(h.env, 'loadEvidence');
     await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
