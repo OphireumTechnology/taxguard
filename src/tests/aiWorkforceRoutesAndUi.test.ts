@@ -448,7 +448,14 @@ it('requires an A10 decision receipt to match the case and pinned evidence', () 
     tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025,
     advisory_id: 'advisory', decision: 'ACKNOWLEDGE', evidence_fingerprint: 'digest',
   };
-  const receipt = { ...expected, agent_id: 'A10', decision_id: 'saved', bound_evidence_fingerprint: 'digest' };
+  const receipt = {
+    ...expected, agent_id: 'A10', decision_id: 'saved', bound_evidence_fingerprint: 'digest',
+    reviewer_uid: 'reviewer', reviewer_role: 'REVIEWER', recorded_at: '2026-12-10T12:00:00Z',
+    rationale: 'Existing independent review.', authoritative_mutation: false, synthetic_staging_gate_used: true,
+  };
+  expect(matchesA10DecisionReceipt({ ...receipt, reviewer_uid: '' }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, recorded_at: 'invalid' }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, authoritative_mutation: true }, expected)).toBe(false);
   expect(matchesA10DecisionReceipt(receipt, expected)).toBe(true);
   expect(matchesA10DecisionReceipt(null, expected)).toBe(false);
   const submitted = { ...expected, rationale: 'Reviewed the selected evidence.' };
