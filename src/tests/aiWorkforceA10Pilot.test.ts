@@ -1387,6 +1387,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(store.recordDecisionAtomic({
       ...record, bound_evidence_versions: oversizedPins, bound_evidence_fingerprint: sha256Json(oversizedPins),
     })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    const duplicatePins = [...pins, ...pins];
+    await expect(store.recordDecisionAtomic({
+      ...record, bound_evidence_versions: duplicatePins, bound_evidence_fingerprint: sha256Json(duplicatePins),
+    })).rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
     expect(executedSql).toHaveLength(0);
     await store.recordDecisionAtomic(record);
     expect(executedSql.some(q => q.text.includes('FOR UPDATE') && q.params[0] === 'tenant_destria')).toBe(true);
