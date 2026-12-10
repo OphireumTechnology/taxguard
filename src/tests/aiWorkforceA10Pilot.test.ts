@@ -854,6 +854,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
       expect(await store.getJob(staleJob.tenant_id, staleJob.job_id)).toMatchObject({ status: 'STALE' });
       await store.createOrGetJob({ ...job, status: 'PROCESSING' });
+      await expect(store.saveAdvisory({ ...advisory, permitted_decisions: [] }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
       await expect(store.saveAdvisory({ ...advisory, workflow_stage: 4 }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', status: 409 });
       await expect(store.saveAdvisory({ ...advisory, evidence_pins: [] }))
