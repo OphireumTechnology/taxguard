@@ -192,7 +192,10 @@ export class SqlWorkforceStore implements WorkforceStore {
     )) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
-    if (advisory.agent_id === 'A10' && !validA10ReviewOptions(advisory.permitted_decisions)) {
+    if (advisory.agent_id === 'A10' && (
+      advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+      !validA10ReviewOptions(advisory.permitted_decisions)
+    )) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
     await sql.query(
