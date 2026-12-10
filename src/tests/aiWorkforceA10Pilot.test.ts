@@ -1086,6 +1086,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'completion-receipt', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
+    const update = vi.spyOn(h.store, 'updateJobStatus');
     const complete = h.store.completeJobWithAdvisory.bind(h.store);
     vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async advisory => {
       const completed = await complete(advisory);
@@ -1097,6 +1098,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
     await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
       .resolves.toMatchObject({ replayed: true, job: { status: 'COMPLETED' } });
+    expect(update.mock.calls.map(([, , status]) => status)).toEqual(['PROCESSING', 'COMPLETED']);
     expect(h.store.advisories.size).toBe(1);
   });
 
