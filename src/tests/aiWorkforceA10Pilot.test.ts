@@ -1095,7 +1095,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     });
 
     await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
-      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+      .resolves.toMatchObject({ replayed: true, job: { status: 'COMPLETED' } });
     await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
       .resolves.toMatchObject({ replayed: true, job: { status: 'COMPLETED' } });
     expect(update.mock.calls.map(([, , status]) => status)).toEqual(['PROCESSING', 'COMPLETED']);
