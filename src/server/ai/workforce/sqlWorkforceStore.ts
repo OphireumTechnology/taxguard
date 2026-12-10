@@ -289,8 +289,8 @@ export class SqlWorkforceStore implements WorkforceStore {
   private insertDecision(decision: WorkforceHumanDecisionRecord) {
     return this.db.transaction(async sql => {
       const advisoryRows = (
-        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean }>(
-          `SELECT evidence_fingerprint, requested_by, evidence_pins = $7::jsonb AS pins_match,
+        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean; permitted_decisions: unknown }>(
+          `SELECT evidence_fingerprint, requested_by, permitted_decisions, evidence_pins = $7::jsonb AS pins_match,
                   permitted_decisions @> jsonb_build_array($8::text) AS decision_permitted
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
@@ -316,7 +316,8 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (decision.agent_id === 'A10' && decision.synthetic_staging_gate_used !== true) {
         throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
       }
-      if (!advisoryRows[0].decision_permitted) {
+      if (!advisoryRows[0].decision_permitted ||
+          (decision.agent_id === 'A10' && !validA10ReviewOptions(advisoryRows[0].permitted_decisions))) {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
 
