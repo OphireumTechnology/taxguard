@@ -187,7 +187,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     advisory: WorkforceAdvisoryOutput,
   ): Promise<void> {
     if (advisory.agent_id === 'A10' && (
-      !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)
+      advisory.workflow_stage !== 3 || !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)
     )) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
