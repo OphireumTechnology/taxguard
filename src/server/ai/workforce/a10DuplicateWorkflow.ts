@@ -467,7 +467,8 @@ export class A10DuplicateWorkflowService {
       ) {
         continue;
       }
-      const reviewOptionsValid = validA10ReviewOptions(advisory.permitted_decisions);
+      const reviewOptionsValid = advisory.required_reviewer_role === 'PENDING_OWNER_APPROVAL' &&
+        validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
       const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
       const staleness = bindingValid
@@ -611,7 +612,11 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 
-    if (!validA10ReviewOptions(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(rawRequest.decision)) {
+    if (
+      advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+      !validA10ReviewOptions(advisory.permitted_decisions) ||
+      !advisory.permitted_decisions.includes(rawRequest.decision)
+    ) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
