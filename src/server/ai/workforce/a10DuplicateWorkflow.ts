@@ -186,7 +186,14 @@ export class A10DuplicateWorkflowService {
       job.tenant_id !== scope.tenant_id || job.client_id !== scope.client_id ||
       job.tax_case_id !== scope.tax_case_id || job.tax_year !== scope.tax_year ||
       job.case_record_id !== caseRecord.case_record_id ||
+      job.requested_by !== actor.uid ||
       job.metadata_payload?.evidence_fingerprint !== fingerprint ||
+      job.metadata_payload.purpose !== 'DOCUMENT_DUPLICATE_CHECK' ||
+      job.metadata_payload.evidence_count !== pins.length ||
+      typeof job.metadata_payload.submission_request_fingerprint !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(job.metadata_payload.submission_request_fingerprint) ||
+      (submitted.created && job.metadata_payload.submission_request_fingerprint !==
+        sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() })) ||
       !Array.isArray(job.evidence_source_ids) ||
       job.evidence_source_ids.length !== pins.length ||
       pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
