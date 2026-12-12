@@ -1314,6 +1314,19 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(0);
   });
 
+  it('retries the atomic A10 claim once when a transport error leaves the job queued', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'claim-transport-queued', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const update = vi.spyOn(h.store, 'updateJobStatus').mockRejectedValueOnce(new Error('Claim did not commit'));
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .resolves.toMatchObject({ replayed: false, job: { job_id: job.job_id, status: 'COMPLETED' } });
+    expect(update.mock.calls.map(([, , status]) => status)).toEqual(['PROCESSING', 'PROCESSING', 'COMPLETED']);
+    expect(h.store.advisories.size).toBe(1);
+  });
+
   it.each(['contested', 'interrupted'])('returns the saved A10 result after a %s claim', async outcome => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
