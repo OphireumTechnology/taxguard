@@ -92,7 +92,10 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     return updated;
   }
 
-  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string) {
+    if ((this.jobs.get(advisory.job_id!)?.metadata_payload.processing_claim ?? undefined) !== claimId) {
+      throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+    }
     const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
       advisory_id: advisory.advisory_id, error_code: null,
     });
@@ -880,7 +883,13 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .resolves.toMatchObject({ metadata_payload: { processing_claim: claimId } });
       expect((await store.getJob(retryJob.tenant_id, retryJob.job_id))?.metadata_payload.processing_claim).toBe(claimId);
       await expect(transition('QUEUED', { advisory_id: advisory.advisory_id })).rejects.toBeInstanceOf(WorkforceError);
-      await expect(transition('QUEUED', { error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' }))
+      for (const status of ['QUEUED', 'STALE', 'FAILED', 'DENIED'] as const) {
+        await expect(store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, status, { claim_id: randomUUID() }))
+          .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+      }
+      await expect(store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, 'QUEUED', {
+        claim_id: claimId, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
+      }))
         .resolves.toMatchObject({ status: 'QUEUED', advisory_id: null, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' });
       await expect(transition('PROCESSING'))
         .resolves.toMatchObject({ job_id: retryJob.job_id, status: 'PROCESSING', error_code: null });
@@ -914,7 +923,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
         [JSON.stringify(job.evidence_source_ids), job.job_id]);
 
-      await expect(store.completeJobWithAdvisory(advisory)).resolves.toMatchObject({
+      const owner = randomUUID();
+      await pg.query(`UPDATE ai_workforce_jobs SET metadata_payload = metadata_payload ||
+        jsonb_build_object('processing_claim', $1::uuid) WHERE job_id = $2`, [owner, job.job_id]);
+      for (const stale of [undefined, randomUUID()]) {
+        await expect(store.completeJobWithAdvisory(advisory, stale))
+          .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+        expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
+      }
+      await expect(store.completeJobWithAdvisory(advisory, owner)).resolves.toMatchObject({
         status: 'COMPLETED', advisory_id: advisory.advisory_id,
       });
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toMatchObject({
@@ -1117,8 +1134,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     });
     const update = vi.spyOn(h.store, 'updateJobStatus');
     const complete = h.store.completeJobWithAdvisory.bind(h.store);
-    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async advisory => {
-      const completed = await complete(advisory);
+    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async (advisory, claimId) => {
+      const completed = await complete(advisory, claimId);
       if (outcome === 'lost response') throw new Error('Connection lost after commit');
       return { ...completed, advisory_id: SRC_2 };
     });
