@@ -67,6 +67,23 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       ],
     });
     expect(je1.status).toBe('POSTED');
+    const books = await ledger.getTrialBalanceAndStatements(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025);
+    const postedCash = books.trialBalance.accounts.find(account => account.accountId === cash.accountId)!;
+    const reconciliation = await ledger.createOrFinalizeReconciliation({
+      tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025, category: 'BANK',
+      accountId: cash.accountId, statementBalance: 10000, bookBalance: Number(postedCash.balance),
+      actorUid: 'usr-bookkeeper-01', actorRole: 'bookkeeper', finalize: false,
+    });
+    expect(reconciliation.status).toBe('BALANCED');
+    const audit = await db.query(
+      `SELECT action, target_id FROM taxguard_audit_log WHERE tenant_id = $1 AND client_id = $2
+       AND actor_uid = $3 AND target_id IN ($4, $5) ORDER BY action`,
+      [DEFAULT_TENANT_ID, 'CLIENT-1001', 'usr-bookkeeper-01', je1.entryId, reconciliation.reconciliationId],
+    );
+    expect(audit.rows).toEqual([
+      { action: 'JOURNAL_ENTRY_POSTED', target_id: je1.entryId },
+      { action: 'RECONCILIATION_RECORDED', target_id: reconciliation.reconciliationId },
+    ]);
 
     const je2 = await ledger.postJournalEntry({
       tenantId: DEFAULT_TENANT_ID,
