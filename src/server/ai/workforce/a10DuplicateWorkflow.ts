@@ -332,13 +332,14 @@ export class A10DuplicateWorkflowService {
         throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
     } catch (error) {
-      if (error instanceof Error && 'code' in error &&
-          (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT')) {
-        const completed = await readCompleted();
-        if (completed) return replayCompleted(completed);
-        throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+      const claimConflict = error instanceof Error && 'code' in error &&
+        (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT');
+      if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
+        throw error;
       }
-      if (error instanceof WorkforceError) throw error;
+      const completed = await readCompleted();
+      if (completed) return replayCompleted(completed);
+      if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
       throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
 
