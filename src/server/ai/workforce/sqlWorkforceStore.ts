@@ -121,7 +121,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     tenantId: string,
     jobId: string,
     status: WorkforceJobStatus,
-    patch?: { advisory_id?: string | null; error_code?: string | null },
+    patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord> {
     return this.db.transaction(async sql => {
       const rows = (
@@ -130,6 +130,12 @@ export class SqlWorkforceStore implements WorkforceStore {
            SET status = $3,
                advisory_id = COALESCE($4, advisory_id),
                error_code = $5,
+               metadata_payload = CASE
+                 WHEN agent_id <> 'A10' THEN metadata_payload
+                 WHEN $3 = 'PROCESSING' AND $6::uuid IS NOT NULL
+                   THEN metadata_payload || jsonb_build_object('processing_claim', $6::uuid)
+                 ELSE metadata_payload - 'processing_claim'
+               END,
                updated_at = now()
            WHERE tenant_id = $1 AND job_id = $2
              AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED', 'STALE'))
@@ -139,7 +145,7 @@ export class SqlWorkforceStore implements WorkforceStore {
            RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
                      agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
                      status, advisory_id, error_code, created_at, updated_at`,
-          [tenantId, jobId, status, patch?.advisory_id ?? null, patch?.error_code ?? null],
+          [tenantId, jobId, status, patch?.advisory_id ?? null, patch?.error_code ?? null, patch?.claim_id ?? null],
         )
       ).rows;
       if (!rows[0]) {
@@ -162,7 +168,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       await this.insertAdvisory(sql, advisory);
       const { rows } = await sql.query<WorkforceJobRecord>(
         `UPDATE ai_workforce_jobs
-         SET status = 'COMPLETED', advisory_id = $3, error_code = NULL, updated_at = now()
+         SET status = 'COMPLETED', advisory_id = $3, error_code = NULL, metadata_payload = metadata_payload - 'processing_claim', updated_at = now()
          WHERE tenant_id = $1 AND job_id = $2 AND status = 'PROCESSING'
            AND agent_id = $4 AND client_id = $5 AND tax_case_id = $6 AND tax_year = $7
            AND workflow_stage = $8 AND requested_by = $9
