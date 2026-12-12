@@ -255,3 +255,31 @@ describe('A39 (reserved)', () => {
     expect(A39.required_reviewer_role).toBe('UNASSIGNED');
   });
 });
+
+describe('A10 dispatcher evidence attribution', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A10')!;
+
+  it('isolates each matching group and retains unmatched evidence only in the full audit selection', async () => {
+    const h = createPerAgentHarness(spec);
+    const rows = ['b', 'a', 'c', 'a', 'b'].map((hash, i) => ({
+      ...SCOPE, source_id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa${i}`,
+      document_record_id: `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb${i}`,
+      document_version: 1, source_hash: hash.repeat(64),
+      document_status: 'VERIFIED' as const, quarantine_status: 'CLEAN' as const,
+    }));
+    vi.spyOn(h.env, 'loadEvidence').mockResolvedValue(rows);
+    const ids = rows.map(row => row.source_id);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: ids }));
+    expect(result.structured_data.duplicate_group_count).toBe(2);
+    expect(result.evidence_pins).toHaveLength(5);
+    expect(result.findings.map(f => f.evidence_source_ids)).toEqual([[ids[1], ids[3]], [ids[0], ids[4]]]);
+    expect(h.store.advisories.get(result.advisory_id)).toEqual(result);
+  });
+
+  it('reports zero groups without requesting duplicate inspection for distinct hashes', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input());
+    expect(result.structured_data.duplicate_group_count).toBe(0);
+    expect(result.findings).toMatchObject([{ code: 'NO_EXACT_BYTE_DUPLICATE', severity: 'INFO' }]);
+  });
+});
