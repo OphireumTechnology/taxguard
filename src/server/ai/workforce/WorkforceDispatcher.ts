@@ -85,8 +85,15 @@ export class WorkforceDispatcher {
     if (!rawInput || typeof rawInput !== 'object') {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
     }
-    if (!rawInput.request_id || typeof rawInput.request_id !== 'string' || rawInput.request_id.length > 128) {
+    if (typeof rawInput.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
+    }
+
+    if (!Number.isInteger(rawInput.workflow_stage) || rawInput.workflow_stage < 1 || rawInput.workflow_stage > 18) {
+      throw new WorkforceError('WORKFORCE_INVALID_STAGE', 400);
+    }
+    if (!Array.isArray(rawInput.evidence_source_ids)) {
+      throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
     }
 
     let spec: WorkforceAgentSpec;
@@ -128,7 +135,7 @@ export class WorkforceDispatcher {
       }
     }
 
-    const sourceIds = Array.isArray(rawInput.evidence_source_ids) ? rawInput.evidence_source_ids : [];
+    const sourceIds = rawInput.evidence_source_ids;
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
       const maxItems = spec.agent_id === 'A10' ? 10 : 50;
