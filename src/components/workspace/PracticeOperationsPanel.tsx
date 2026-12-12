@@ -1,191 +1,105 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Briefcase, FolderCheck, RefreshCw, ArrowRightCircle, PauseCircle, PlayCircle } from 'lucide-react';
-import { getStoredToken } from '../../services/api';
+import React, { useEffect, useState } from 'react';
+import { PracticeRequestError, practiceService, type DeadlineEscalations, type EscalationLevelName, type PracticeSearch, type StaffNotifications,
+  type Workload } from '../../services/practiceService';
 
-export const ENTITY_LABELS: Record<string, string> = {
-  client: 'Client',
-  case: 'Tax Case',
-  task: 'Workflow Task',
-  document_request: 'Document Request',
-};
+export const LEVEL_LABELS: Record<EscalationLevelName, string> = { NORMAL: 'Normal', APPROACHING: 'Approaching', DUE_SOON: 'Due soon', OVERDUE: 'Overdue', CRITICAL: 'Critical' };
+export const ENTITY_LABELS: Record<PracticeSearch['matches'][number]['entityType'], string> = { client: 'Client', case: 'Case', task: 'Task', document_request: 'Document request' };
 
-export interface PracticeOperationsPanelProps {
-  title?: string;
+/** When a deadline falls due, in whole hours, as the server computed it. */
+export function dueText(hoursUntilDue: number): string {
+  if (hoursUntilDue === 0) return 'due now';
+  const n = Math.abs(hoursUntilDue), unit = n >= 48 ? `${Math.round(n / 24)} days` : `${n} hour${n === 1 ? '' : 's'}`;
+  return hoursUntilDue > 0 ? `due in ${unit}` : `${unit} overdue`;
 }
 
-interface QueueCase {
-  caseId: string;
-  clientId: string;
-  clientName: string;
-  engagementId: string;
-  taxYear: number;
-  activeStage: number;
-  caseStatus: string;
-  preparerUid: string | null;
-  reviewerUid: string | null;
-  rowVersion: number;
-  updatedAt: string;
+/** A staff notification in words. A task the recipient may no longer see is named only as unavailable. */
+export function notificationText(n: StaffNotifications['notifications'][number]): string {
+  if (!n.available || !n.task) return 'A task was assigned to you that you can no longer see.';
+  return `Task assigned to you by ${n.createdBy}: ${n.task.title}${n.task.assignedToMe ? '' : ' (since reassigned)'}`;
 }
 
-export const PracticeOperationsPanel: React.FC<PracticeOperationsPanelProps> = ({
-  title = 'Practice Operations Control Queue',
-}) => {
-  const [cases, setCases] = useState<QueueCase[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [actionMsg, setActionMsg] = useState<string | null>(null);
+type Load<T> = { status: 'loading' | 'ready' | 'error'; data?: T };
+const isOff = (e: unknown) => e instanceof PracticeRequestError && (e.status === 503 || e.status === 403);
 
-  const loadQueue = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const token = getStoredToken();
-      const res = await fetch('/api/practice/operations-queue', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'Unable to load practice queue.');
-      setCases(Array.isArray(data.items) ? data.items : []);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to reach practice operations queue.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+/**
+ * Durable practice operations for the signed-in staff member (Blocks 84–88): their own workload, the deadlines in their
+ * scope that are due soon or overdue, their in-app notifications, and a search of the practice records they may see.
+ * Every figure is the server's, with its definition on hover. Hidden when the durable store is not enabled.
+ */
+export function PracticeOperationsPanel() {
+  const [off, setOff] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [workload, setWorkload] = useState<Load<Workload>>({ status: 'loading' });
+  const [deadlines, setDeadlines] = useState<Load<DeadlineEscalations>>({ status: 'loading' });
+  const [notes, setNotes] = useState<Load<StaffNotifications>>({ status: 'loading' });
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Load<PracticeSearch> | null>(null);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    void loadQueue();
-  }, [loadQueue]);
+    let live = true;
+    const load = <T,>(p: Promise<T>, set: (v: Load<T>) => void) => p.then(data => { if (live) set({ status: 'ready', data }); })
+      .catch(e => { if (!live) return; if (isOff(e)) setOff(true); else set({ status: 'error' }); });
+    load(practiceService.workload(), setWorkload);
+    load(practiceService.deadlineEscalations(2), setDeadlines);
+    load(practiceService.notifications(), setNotes);
+    return () => { live = false; };
+  }, [refresh]);
+  if (off) return null;
 
-  const handleTransition = async (item: QueueCase, action: 'advance' | 'hold' | 'resume') => {
-    setError(null);
-    setActionMsg(null);
-    try {
-      const token = getStoredToken();
-      const targetStage = action === 'advance' ? Math.min(18, item.activeStage + 1) : item.activeStage;
-      const res = await fetch('/api/live-workflow/transition', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          clientId: item.clientId,
-          taxYear: item.taxYear,
-          targetStage,
-          action,
-          rowVersion: item.rowVersion,
-          reason: `Staff console ${action} action`,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error || 'Workflow transition denied.');
-      setActionMsg(`Case ${item.caseId} updated to Stage ${data.activeStage} (${data.caseStatus}).`);
-      await loadQueue();
-    } catch (err: any) {
-      setError(err?.message || 'Unable to update stage.');
-    }
+  const markRead = async (id: string) => {
+    setNotice('');
+    try { await practiceService.markNotificationRead(id); setRefresh(n => n + 1); setNotice('Notification marked as read.'); }
+    catch { setNotice('The notification could not be marked as read. Nothing was changed.'); }
   };
+  const search = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (query.trim().length < 2) { setResults({ status: 'error' }); return; }
+    setResults({ status: 'loading' });
+    try { setResults({ status: 'ready', data: await practiceService.search(query.trim()) }); } catch { setResults({ status: 'error' }); }
+  };
+  const w = workload.data, d = deadlines.data, n = notes.data;
+  const tiles: Array<[string, number, string]> = w ? [
+    ['Open tasks', w.openTasks, w.definitions.openTasks], ['Overdue tasks', w.overdueTasks, w.definitions.overdueTasks],
+    ['Assigned clients', w.assignedClients, w.definitions.assignedClients], ['Assigned engagements', w.assignedEngagements, w.definitions.assignedEngagements],
+  ] : [];
 
-  return (
-    <section className="space-y-4 rounded-xl border border-slate-700/60 bg-[#0A2038] p-5 text-slate-200">
-      <div className="flex items-center justify-between border-b border-slate-700/50 pb-3">
-        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <Briefcase className="w-5 h-5 text-[#D4A843]" />
-          {title}
-        </h2>
-        <button
-          type="button"
-          onClick={() => void loadQueue()}
-          className="text-xs font-mono text-[#E5B552] hover:text-white inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#071A2E] border border-slate-700"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Durable PostgreSQL Queue</span>
-        </button>
-      </div>
+  return <section aria-labelledby="practice-operations-heading" className="tg-acct-card">
+    <h2 id="practice-operations-heading">Practice operations <button type="button" onClick={() => setRefresh(x => x + 1)}>Refresh</button></h2>
+    {notice && <p role="status">{notice}</p>}
 
-      {error && (
-        <div role="alert" className="rounded-lg bg-red-950/60 border border-red-500/40 p-3 text-xs text-red-200">
-          {error}
-        </div>
-      )}
-      {actionMsg && (
-        <div role="status" className="rounded-lg bg-emerald-950/60 border border-emerald-500/40 p-3 text-xs text-emerald-200">
-          {actionMsg}
-        </div>
-      )}
+    <h3>My workload</h3>
+    {workload.status === 'loading' && <p role="status">Loading your workload…</p>}
+    {workload.status === 'error' && <p role="alert">Your workload could not be loaded. Nothing is shown in its place.</p>}
+    {w && <ul className="tg-acct-kpis" aria-label="Workload counts">{tiles.map(([label, value, def]) => <li key={label} title={def}><span>{label}</span> <strong>{value}</strong></li>)}</ul>}
 
-      {loading ? (
-        <p className="text-xs text-slate-400">Loading active tax engagements...</p>
-      ) : cases.length === 0 ? (
-        <div className="rounded-lg bg-[#071A2E] border border-slate-700/60 p-4 text-xs text-slate-400 flex items-center gap-2">
-          <FolderCheck className="w-4 h-4 text-emerald-400" />
-          <span>No active cases found in this tenant scope.</span>
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-700/60 text-slate-400 font-mono text-[11px]">
-                <th className="py-2 pr-3">Client</th>
-                <th className="py-2 pr-3">Tax Year</th>
-                <th className="py-2 pr-3">Stage</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Version</th>
-                <th className="py-2 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/70">
-              {cases.map((item) => (
-                <tr key={item.caseId} className="hover:bg-[#071A2E]/60">
-                  <td className="py-2.5 pr-3">
-                    <div className="font-semibold text-white">{item.clientName}</div>
-                    <div className="text-[11px] font-mono text-slate-400">{item.clientId} · {item.caseId}</div>
-                  </td>
-                  <td className="py-2.5 pr-3 font-mono">{item.taxYear}</td>
-                  <td className="py-2.5 pr-3">
-                    <span className="px-2 py-0.5 rounded bg-[#071A2E] border border-slate-700 font-mono text-[#E5B552]">
-                      Stage {String(item.activeStage).padStart(2, '0')} / 18
-                    </span>
-                  </td>
-                  <td className="py-2.5 pr-3 font-mono">{item.caseStatus}</td>
-                  <td className="py-2.5 pr-3 font-mono text-slate-400">v{item.rowVersion}</td>
-                  <td className="py-2.5 text-right space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleTransition(item, 'advance')}
-                      disabled={item.activeStage >= 18}
-                      className="px-2.5 py-1 rounded bg-[#D4A843] hover:bg-[#E5B552] text-[#06182B] font-bold inline-flex items-center gap-1 disabled:opacity-40"
-                    >
-                      <ArrowRightCircle className="w-3.5 h-3.5" />
-                      <span>Advance</span>
-                    </button>
-                    {item.caseStatus === 'ON_HOLD' ? (
-                      <button
-                        type="button"
-                        onClick={() => void handleTransition(item, 'resume')}
-                        className="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold inline-flex items-center gap-1"
-                      >
-                        <PlayCircle className="w-3.5 h-3.5" />
-                        <span>Resume</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => void handleTransition(item, 'hold')}
-                        className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 inline-flex items-center gap-1"
-                      >
-                        <PauseCircle className="w-3.5 h-3.5" />
-                        <span>Hold</span>
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-};
+    <h3>Deadlines due soon or overdue</h3>
+    {deadlines.status === 'loading' && <p role="status">Loading deadlines…</p>}
+    {deadlines.status === 'error' && <p role="alert">Deadlines could not be loaded. Nothing is shown in its place.</p>}
+    {d && (d.deadlines.length === 0 ? <p>No deadline in your scope is due within {d.thresholds.dueSoonHours} hours or overdue.</p>
+      : <ul aria-label="Escalated deadlines">{d.deadlines.map(x => <li key={x.deadlineId}>
+          <strong>{LEVEL_LABELS[x.levelName]}</strong> — {x.title} ({x.clientId}{x.taxYear ? ` ${x.taxYear}` : ''}), {dueText(x.hoursUntilDue)}</li>)}</ul>)}
+    {d && <p className="text-xs" title={d.thresholds.source}>Levels: due soon within {d.thresholds.dueSoonHours} hours; critical after {d.thresholds.criticalOverdueHours} hours overdue
+      {d.thresholds.statutoryOverdueIsCritical ? ' or when a statutory deadline is overdue' : ''}. These are default thresholds, not a reviewed policy.</p>}
+
+    <h3>My notifications {n ? <span aria-label="Unread notifications">({n.unread} unread)</span> : null}</h3>
+    {notes.status === 'loading' && <p role="status">Loading notifications…</p>}
+    {notes.status === 'error' && <p role="alert">Notifications could not be loaded. Nothing is shown in its place.</p>}
+    {n && (n.notifications.length === 0 ? <p>You have no notifications.</p>
+      : <ul aria-label="Staff notifications">{n.notifications.map(x => <li key={x.notificationId}>{notificationText(x)}
+          {x.readAt ? ' (read)' : <> <button type="button" onClick={() => markRead(x.notificationId)}>Mark as read</button></>}</li>)}</ul>)}
+
+    <h3>Search</h3>
+    <form onSubmit={search} role="search" aria-label="Search practice records">
+      <label htmlFor="practice-search-input">Search clients, cases, tasks and document requests</label>{' '}
+      <input id="practice-search-input" value={query} minLength={2} maxLength={100} onChange={e => setQuery(e.target.value)} />{' '}
+      <button type="submit">Search</button>
+    </form>
+    {results?.status === 'loading' && <p role="status">Searching…</p>}
+    {results?.status === 'error' && <p role="alert">Enter at least two characters. If you did, the search could not be completed.</p>}
+    {results?.data && (results.data.matches.length === 0 ? <p>No records you may see match “{results.data.query}”.</p>
+      : <><p>{results.data.totalMatches} match{results.data.totalMatches === 1 ? '' : 'es'}{results.data.totalMatches > results.data.matches.length ? `, showing ${results.data.matches.length}` : ''}.</p>
+        <ul aria-label="Search results">{results.data.matches.map(m => <li key={m.entityType + m.id}>{ENTITY_LABELS[m.entityType]}: {m.label}
+          {m.entityType !== 'client' ? ` — ${m.clientId}` : ''}{m.status ? ` (${m.status})` : ''}</li>)}</ul></>)}
+  </section>;
+}

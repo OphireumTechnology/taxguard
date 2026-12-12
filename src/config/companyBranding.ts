@@ -1,25 +1,29 @@
+/**
+ * Canonical company branding configuration for Destria Tax Services, LLC.
+ * Single source of truth for legal/display names, official website, email, and tagline.
+ */
 export const COMPANY_BRANDING = {
+  legalName: 'Destria Tax Services, LLC',
   displayName: 'Destria Tax Services, LLC',
-  legalName: 'DESTRIA TAX SERVICES, LLC',
-  uppercaseName: 'DESTRIA TAX SERVICES LLC',
-  shortName: 'Destria Tax Services',
-  founderName: 'Desmond Hinds',
-  founderTitle: 'Founder & Chief Executive Officer',
-  tagline: 'Preserving Wealth. Building Legacies.',
+  uppercaseName: 'DESTRIA TAX SERVICES, LLC',
+  shortName: 'Destria',
   website: 'https://destriataxservices.com',
   email: 'info@destriataxservices.com',
-  location: 'Columbia, South Carolina',
+  tagline: 'Preserving Wealth. Building Legacies.',
 } as const;
 
+export const COMPANY_MAILTO_HREF = `mailto:${COMPANY_BRANDING.email}` as const;
+
+/**
+ * Centralized official contact configuration for Destria Tax Services, LLC.
+ * Display format: +1 XXX XXX XXXX | Click-to-call href: canonical E.164 tel:+1XXXXXXXXXX.
+ */
 export const COMPANY_CONTACT = {
-  email: 'info@destriataxservices.com',
-  phoneDisplay: '+1 (803) 200-1257',
+  companyName: COMPANY_BRANDING.legalName,
+  phoneDisplay: '+1 803 200 1257',
   phoneE164: '+18032001257',
   phoneHref: 'tel:+18032001257',
-  location: 'Columbia, South Carolina',
-  address: 'Columbia, SC 29201',
-  website: 'https://destriataxservices.com',
-  hours: 'Mon–Fri 9:00 AM – 6:00 PM EST',
+  email: COMPANY_BRANDING.email,
+  website: COMPANY_BRANDING.website,
+  location: 'Columbia, South Carolina, USA',
 } as const;
-
-export const COMPANY_MAILTO_HREF = `mailto:${COMPANY_CONTACT.email}`;

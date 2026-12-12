@@ -22,7 +22,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
   // ===========================================================================
   router.get('/accounting/clients/:clientId/coa', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const accounts = await ledger.listChartOfAccounts(req.auth!.tenantId, req.params.clientId);
+    const accounts = await ledger.listChartOfAccounts(req.postgresAuth!.tenantId, req.params.clientId);
     res.json({ items: accounts });
   });
 
@@ -30,12 +30,12 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     try {
       const created = await ledger.createAccount({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
         accountCode: sanitizeText(req.body?.accountCode, 20),
         accountName: sanitizeText(req.body?.accountName, 120),
         accountType: req.body?.accountType,
-        actorUid: req.auth!.identityId,
+        actorUid: req.postgresAuth!.identityId,
       });
       res.status(201).json(created);
     } catch (err: any) {
@@ -46,7 +46,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
   router.get('/accounting/clients/:clientId/journal-entries', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
-    const items = await ledger.listJournalEntries(req.auth!.tenantId, req.params.clientId, taxYear);
+    const items = await ledger.listJournalEntries(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
     res.json({ items });
   });
 
@@ -54,14 +54,14 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     try {
       const entry = await ledger.postJournalEntry({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
         taxYear: Number(req.body?.taxYear || 2025),
         entryDate: sanitizeText(req.body?.entryDate || new Date().toISOString().slice(0, 10), 10),
         memo: sanitizeText(req.body?.memo, 500),
         sourceRef: req.body?.sourceRef ? sanitizeText(req.body.sourceRef, 120) : undefined,
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
         lines: req.body?.lines || [],
       });
       res.status(201).json(entry);
@@ -74,12 +74,12 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     try {
       const rev = await ledger.reverseJournalEntry({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
         entryId: req.params.entryId,
         reason: sanitizeText(req.body?.reason, 500),
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
       });
       res.status(201).json(rev);
     } catch (err: any) {
@@ -90,14 +90,14 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
   router.get('/accounting/clients/:clientId/statements', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
-    const statements = await ledger.getTrialBalanceAndStatements(req.auth!.tenantId, req.params.clientId, taxYear);
+    const statements = await ledger.getTrialBalanceAndStatements(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
     res.json(statements);
   });
 
   router.get('/accounting/clients/:clientId/periods', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
-    const items = await ledger.listPeriods(req.auth!.tenantId, req.params.clientId, taxYear);
+    const items = await ledger.listPeriods(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
     res.json({ items });
   });
 
@@ -105,14 +105,14 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     try {
       const updated = await ledger.setPeriodStatus({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
         taxYear: Number(req.body?.taxYear || 2025),
         periodKey: req.params.periodKey,
         action: req.body?.action || 'close',
         reason: req.body?.reason,
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
       });
       res.json(updated);
     } catch (err: any) {
@@ -130,7 +130,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
        FROM taxguard_reconciliations
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY created_at DESC`,
-      [req.auth!.tenantId, req.params.clientId, taxYear],
+      [req.postgresAuth!.tenantId, req.params.clientId, taxYear],
     );
     res.json({ items: rows.rows });
   });
@@ -140,7 +140,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     try {
       const taxYear = Number(req.body?.taxYear || 2025);
       const rec = await ledger.createOrFinalizeReconciliation({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
         taxYear,
         engagementId: req.body?.engagementId || `eng_${taxYear}_${req.params.clientId}`,
@@ -150,8 +150,8 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
         bookBalance: Number(req.body?.bookBalance ?? 0),
         notes: req.body?.notes,
         finalize: Boolean(req.body?.finalize),
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
       });
       res.status(201).json(rec);
     } catch (err: any) {
@@ -160,7 +160,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
   });
 
   router.post('/bookkeeping/sync/write-authorize/client', authGuard, async (req, res) => {
-    const clientId = String(req.body?.clientId || req.auth!.clientId || '');
+    const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!clientId) return res.status(400).json({ error: 'clientId required.' });
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const provider = sanitizeText(req.body?.provider || 'QUICKBOOKS', 40).toUpperCase();
@@ -170,14 +170,14 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
        VALUES ($1, $2, $3, $4, TRUE, $5, $6, NOW())
        ON CONFLICT (tenant_id, client_id, provider)
        DO UPDATE SET write_authorized = $5, authorized_by = $6, authorized_at = NOW(), revoked_at = CASE WHEN $5 = FALSE THEN NOW() ELSE NULL END`,
-      [newId('sync'), req.auth!.tenantId, clientId, provider, authorize, req.auth!.identityId],
+      [newId('sync'), req.postgresAuth!.tenantId, clientId, provider, authorize, req.postgresAuth!.identityId],
     );
     await appendAuditLog(db, {
-      tenantId: req.auth!.tenantId,
+      tenantId: req.postgresAuth!.tenantId,
       category: 'ACCOUNTING',
       action: authorize ? 'BOOKKEEPING_WRITE_AUTHORIZED' : 'BOOKKEEPING_WRITE_REVOKED',
-      actorUid: req.auth!.identityId,
-      actorRole: req.auth!.role,
+      actorUid: req.postgresAuth!.identityId,
+      actorRole: req.postgresAuth!.role,
       clientId,
       details: { provider },
     });
@@ -253,7 +253,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     const rows = await db.query(
       `SELECT service_code AS "serviceCode", name, base_fee::text AS "baseFee", is_active AS "isActive"
        FROM taxguard_billing_catalog WHERE tenant_id = $1 ORDER BY service_code ASC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ items: rows.rows });
   });
@@ -271,11 +271,11 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
        WHERE i.tenant_id = $1 AND i.status IN ('ISSUED','PARTIALLY_PAID','PAST_DUE') AND i.balance_due > 0
        GROUP BY i.client_id, c.legal_name
        ORDER BY SUM(i.balance_due) DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     const pendingRes = await db.query<{ cnt: string }>(
       `SELECT COUNT(*)::text AS cnt FROM taxguard_invoices WHERE tenant_id = $1 AND status = 'PENDING_APPROVAL'`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     const clients = rows.rows.map((r) => ({
       clientId: r.client_id,
@@ -295,7 +295,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     const ids = await db.query<{ invoice_id: string }>(
       `SELECT invoice_id FROM taxguard_invoices WHERE tenant_id = $1 AND client_id = $2 ORDER BY created_at DESC`,
-      [req.auth!.tenantId, req.params.clientId],
+      [req.postgresAuth!.tenantId, req.params.clientId],
     );
     const items = [];
     for (const row of ids.rows) {
@@ -306,12 +306,12 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
   });
 
   router.get('/billing/invoices', authGuard, async (req, res) => {
-    const isClient = req.auth!.role === 'client';
+    const isClient = req.postgresAuth!.role === 'client';
     const ids = await db.query<{ invoice_id: string }>(
       isClient
         ? `SELECT invoice_id FROM taxguard_invoices WHERE tenant_id = $1 AND client_id = $2 ORDER BY created_at DESC`
         : `SELECT invoice_id FROM taxguard_invoices WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-      isClient ? [req.auth!.tenantId, req.auth!.clientId] : [req.auth!.tenantId],
+      isClient ? [req.postgresAuth!.tenantId, req.postgresAuth!.clientId] : [req.postgresAuth!.tenantId],
     );
     const items = [];
     for (const row of ids.rows) {
@@ -335,11 +335,11 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       await db.query(
         `INSERT INTO taxguard_invoices (invoice_id, invoice_number, tenant_id, client_id, issue_date, due_date, status, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, 'DRAFT', $7)`,
-        [invoiceId, invoiceNumber, req.auth!.tenantId, clientId, issueDate, dueDate, req.auth!.identityId],
+        [invoiceId, invoiceNumber, req.postgresAuth!.tenantId, clientId, issueDate, dueDate, req.postgresAuth!.identityId],
       );
       await appendAuditLog(db, {
-        tenantId: req.auth!.tenantId, category: 'BILLING', action: 'INVOICE_DRAFT_CREATED',
-        actorUid: req.auth!.identityId, actorRole: req.auth!.role, clientId, targetId: invoiceId,
+        tenantId: req.postgresAuth!.tenantId, category: 'BILLING', action: 'INVOICE_DRAFT_CREATED',
+        actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, targetId: invoiceId,
       });
       return { status: 201, body: await loadInvoiceFull(invoiceId) };
     });
@@ -424,7 +424,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
         await tx.query(
           `INSERT INTO taxguard_invoice_payments (payment_id, invoice_id, tenant_id, client_id, amount, method, status, recorded_by)
            VALUES ($1, $2, $3, $4, $5, $6, 'SETTLED', $7)`,
-          [newId('pay'), invoiceId, req.auth!.tenantId, clientId, fromCents(amountCents), sanitizeText(req.body?.method || 'ACH', 20), req.auth!.identityId],
+          [newId('pay'), invoiceId, req.postgresAuth!.tenantId, clientId, fromCents(amountCents), sanitizeText(req.body?.method || 'ACH', 20), req.postgresAuth!.identityId],
         );
         await tx.query(
           `UPDATE taxguard_invoices
@@ -457,7 +457,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       await tx.query(
         `INSERT INTO taxguard_invoice_payments (payment_id, invoice_id, tenant_id, client_id, amount, method, status, recorded_by)
          VALUES ($1, $2, $3, $4, $5, 'SANDBOX_CARD', 'SETTLED_SANDBOX', $6)`,
-        [newId('pay'), invoiceId, req.auth!.tenantId, clientId, fromCents(amountCents), req.auth!.identityId],
+        [newId('pay'), invoiceId, req.postgresAuth!.tenantId, clientId, fromCents(amountCents), req.postgresAuth!.identityId],
       );
       await tx.query(
         `UPDATE taxguard_invoices
@@ -497,7 +497,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
         await tx.query(
           `INSERT INTO taxguard_invoice_refunds (refund_id, payment_id, invoice_id, amount, reason, recorded_by)
            VALUES ($1, $2, $3, $4, $5, $6)`,
-          [newId('ref'), paymentId, p.invoice_id, fromCents(amountCents), reason, req.auth!.identityId],
+          [newId('ref'), paymentId, p.invoice_id, fromCents(amountCents), reason, req.postgresAuth!.identityId],
         );
         await tx.query(`UPDATE taxguard_invoice_payments SET refunded_amount = refunded_amount + $2::numeric WHERE payment_id = $1`, [paymentId, fromCents(amountCents)]);
       });
@@ -516,7 +516,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_invoice_credits (credit_id, invoice_id, tenant_id, client_id, amount, requested_by, reason, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'REQUESTED')`,
-      [creditId, invoiceId, req.auth!.tenantId, clientId, fromCents(amountCents), req.auth!.identityId, reason],
+      [creditId, invoiceId, req.postgresAuth!.tenantId, clientId, fromCents(amountCents), req.postgresAuth!.identityId, reason],
     );
     res.status(201).json({ creditId, status: 'REQUESTED' });
   });
@@ -534,7 +534,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
         if (cr.rows.length === 0) throw Object.assign(new Error('Credit not found.'), { status: 404 });
         await tx.query(
           `UPDATE taxguard_invoice_credits SET status = $2, decided_by = $3, decided_at = NOW() WHERE credit_id = $1`,
-          [creditId, approved ? 'APPLIED' : 'REJECTED', req.auth!.identityId],
+          [creditId, approved ? 'APPLIED' : 'REJECTED', req.postgresAuth!.identityId],
         );
         if (approved) {
           await tx.query(
@@ -566,7 +566,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_invoices (invoice_id, invoice_number, tenant_id, client_id, issue_date, due_date, status, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, 'DRAFT', $7)`,
-      [invoiceId, invoiceNumber, req.auth!.tenantId, clientId, issueDate, dueDate, req.auth!.identityId],
+      [invoiceId, invoiceNumber, req.postgresAuth!.tenantId, clientId, issueDate, dueDate, req.postgresAuth!.identityId],
     );
     res.status(201).json(await loadInvoiceFull(invoiceId));
   });

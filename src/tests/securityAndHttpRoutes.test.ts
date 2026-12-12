@@ -4,7 +4,7 @@ import type { DbClient } from '../server/db/postgres';
 import { createPgAdapter } from '../server/db/postgres';
 import { ensureSchema } from '../server/db/schema';
 import { seedDatabase } from '../server/db/seed';
-import { createTaxGuardApp } from '../server/app';
+import { createTaxGuardApp } from '../server/postgresApp';
 
 async function loginRole(baseUrl: string, email: string, password: string): Promise<{ token: string; user: any }> {
   const res = await fetch(`${baseUrl}/api/auth/login`, {

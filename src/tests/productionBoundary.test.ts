@@ -3,9 +3,9 @@ import type { DbClient } from '../server/db/postgres';
 import { createPgAdapter } from '../server/db/postgres';
 import { ensureSchema } from '../server/db/schema';
 import { DEFAULT_TENANT_ID, seedDatabase } from '../server/db/seed';
-import { AiWorkforceEngine } from '../server/ai/workforceEngine';
+import { AiWorkforceEngine } from '../server/ai/postgresWorkforceEngine';
 import { CANONICAL_AGENTS } from '../ai/registry';
-import { createTaxGuardApp } from '../server/app';
+import { createTaxGuardApp } from '../server/postgresApp';
 import type { Server } from 'node:http';
 
 describe('WP 23.8 & External Boundaries: AI Workforce (A00-A60), Fail-Closed A39 & Uncommissioned Gateways', () => {

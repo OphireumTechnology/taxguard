@@ -10,8 +10,6 @@ import { AdminWorkloadPanel } from './AdminWorkloadPanel';
 import { AiEmergencyStopPanel } from './AiEmergencyStopPanel';
 import { AiControlCenterPanel } from './AiControlCenterPanel';
 import { DevelopmentControlCenterPanel } from './DevelopmentControlCenterPanel';
-import { BillingWorkspacePanel } from '../billing/BillingWorkspacePanel';
-import { PracticeOperationsPanel } from '../workspace/PracticeOperationsPanel';
 /**
  * DESTRIA TAX SERVICES, LLC — Practice Administration Console
  * Reported provider configuration, guarded staff administration and unavailable integrations.
@@ -177,7 +175,7 @@ export const PracticeAdminWorkspace: React.FC = () => {
             <div>Postgres / Supabase: <span className="text-slate-300">Not verified by this workspace</span></div>
           </div>
         </aside>)} >
-      <main className="flex-1 overflow-y-auto p-6 space-y-6">{activeTab === 'dev_control' ? <DevelopmentControlCenterPanel /> : activeTab === 'users' ? <StaffAccessManagementPanel user={currentUser} authStatus={authLifecycleState} refresh={refresh} /> : activeTab === 'billing' ? <BillingWorkspacePanel /> : activeTab === 'retention' ? <PracticeOperationsPanel title="Retention Archive & Annual Rollover Control" /> : activeTab === 'audit' ? <AuditCenterPanel /> : activeTab === 'jobs' ? <AdminJobQueuePanel /> : activeTab === 'workload' ? <AdminWorkloadPanel /> : activeTab === 'search' ? <AdminPracticeSearchPanel /> : activeTab === 'ai_control' ? <AiControlCenterPanel /> : activeTab === 'ai_stop'
+      <main className="flex-1 overflow-y-auto p-6 space-y-6">{activeTab === 'dev_control' ? <DevelopmentControlCenterPanel /> : activeTab === 'users' ? <StaffAccessManagementPanel user={currentUser} authStatus={authLifecycleState} refresh={refresh} /> : activeTab === 'audit' ? <AuditCenterPanel /> : activeTab === 'jobs' ? <AdminJobQueuePanel /> : activeTab === 'workload' ? <AdminWorkloadPanel /> : activeTab === 'search' ? <AdminPracticeSearchPanel /> : activeTab === 'ai_control' ? <AiControlCenterPanel /> : activeTab === 'ai_stop'
         ? <AiEmergencyStopPanel />
         : <AdminOperationalPanel tab={activeTab} status={readiness.status} providers={readiness.providers} onRefresh={() => setRefresh(value => value + 1)}/>}</main>
 
