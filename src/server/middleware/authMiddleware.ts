@@ -25,7 +25,7 @@ export interface AuthContext {
 declare global {
   namespace Express {
     interface Request {
-      auth?: AuthContext;
+      postgresAuth?: AuthContext;
     }
   }
 }
@@ -121,7 +121,7 @@ export function requireAuth(db: DbClient) {
       if (outcome.ok === false) {
         return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });
       }
-      req.auth = outcome.auth;
+      req.postgresAuth = outcome.auth;
       return next();
     } catch (err) {
       return next(err);
@@ -131,16 +131,16 @@ export function requireAuth(db: DbClient) {
 
 export function requireStaff(db: DbClient) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (!req.auth) {
+    if (!req.postgresAuth) {
       return res.status(401).json({ error: 'Authentication required.', code: 'AUTH_REQUIRED' });
     }
-    if (!isStaffRole(req.auth.role)) {
+    if (!isStaffRole(req.postgresAuth.role)) {
       await recordSecurityEvent(db, {
-        tenantId: req.auth.tenantId,
+        tenantId: req.postgresAuth.tenantId,
         eventType: 'AUTHORIZATION_DENIAL',
         severity: 'MATERIAL',
-        actorUid: req.auth.identityId,
-        details: { path: req.originalUrl, role: req.auth.role, reason: 'STAFF_ROLE_REQUIRED' },
+        actorUid: req.postgresAuth.identityId,
+        details: { path: req.originalUrl, role: req.postgresAuth.role, reason: 'STAFF_ROLE_REQUIRED' },
       });
       return res.status(403).json({ error: 'Staff authorization required.', code: 'STAFF_ROLE_REQUIRED' });
     }
@@ -150,16 +150,16 @@ export function requireStaff(db: DbClient) {
 
 export function requireAdmin(db: DbClient) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (!req.auth) {
+    if (!req.postgresAuth) {
       return res.status(401).json({ error: 'Authentication required.', code: 'AUTH_REQUIRED' });
     }
-    if (!isAdminRole(req.auth.role)) {
+    if (!isAdminRole(req.postgresAuth.role)) {
       await recordSecurityEvent(db, {
-        tenantId: req.auth.tenantId,
+        tenantId: req.postgresAuth.tenantId,
         eventType: 'AUTHORIZATION_DENIAL',
         severity: 'HIGH',
-        actorUid: req.auth.identityId,
-        details: { path: req.originalUrl, role: req.auth.role, reason: 'ADMIN_ROLE_REQUIRED' },
+        actorUid: req.postgresAuth.identityId,
+        details: { path: req.originalUrl, role: req.postgresAuth.role, reason: 'ADMIN_ROLE_REQUIRED' },
       });
       return res.status(403).json({ error: 'Administrator authorization required.', code: 'AUDIT_ADMIN_REQUIRED' });
     }
@@ -169,16 +169,16 @@ export function requireAdmin(db: DbClient) {
 
 export function requireReviewer(db: DbClient) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (!req.auth) {
+    if (!req.postgresAuth) {
       return res.status(401).json({ error: 'Authentication required.', code: 'AUTH_REQUIRED' });
     }
-    if (!isReviewerRole(req.auth.role)) {
+    if (!isReviewerRole(req.postgresAuth.role)) {
       await recordSecurityEvent(db, {
-        tenantId: req.auth.tenantId,
+        tenantId: req.postgresAuth.tenantId,
         eventType: 'AUTHORIZATION_DENIAL',
         severity: 'MATERIAL',
-        actorUid: req.auth.identityId,
-        details: { path: req.originalUrl, role: req.auth.role, reason: 'REVIEWER_ROLE_REQUIRED' },
+        actorUid: req.postgresAuth.identityId,
+        details: { path: req.originalUrl, role: req.postgresAuth.role, reason: 'REVIEWER_ROLE_REQUIRED' },
       });
       return res.status(403).json({ error: 'Reviewer authorization required.', code: 'REVIEWER_ROLE_REQUIRED' });
     }
@@ -193,17 +193,17 @@ export async function assertClientAccess(
   targetClientId: string,
   targetTenantId?: string,
 ): Promise<boolean> {
-  if (!req.auth) {
+  if (!req.postgresAuth) {
     res.status(401).json({ error: 'Authentication required.', code: 'AUTH_REQUIRED' });
     return false;
   }
 
-  if (targetTenantId && targetTenantId !== req.auth.tenantId) {
+  if (targetTenantId && targetTenantId !== req.postgresAuth.tenantId) {
     await recordSecurityEvent(db, {
-      tenantId: req.auth.tenantId,
+      tenantId: req.postgresAuth.tenantId,
       eventType: 'CROSS_TENANT_ATTEMPT',
       severity: 'CRITICAL',
-      actorUid: req.auth.identityId,
+      actorUid: req.postgresAuth.identityId,
       details: { targetTenantId, targetClientId, path: req.originalUrl },
     });
     res.status(403).json({ error: 'Cross-tenant access denied.', code: 'CROSS_TENANT_DENIED' });
@@ -219,29 +219,29 @@ export async function assertClientAccess(
     res.status(404).json({ error: 'Client record not found.', code: 'CLIENT_NOT_FOUND' });
     return false;
   }
-  if (clientRow.rows[0].tenant_id !== req.auth.tenantId) {
+  if (clientRow.rows[0].tenant_id !== req.postgresAuth.tenantId) {
     await recordSecurityEvent(db, {
-      tenantId: req.auth.tenantId,
+      tenantId: req.postgresAuth.tenantId,
       eventType: 'CROSS_TENANT_ATTEMPT',
       severity: 'CRITICAL',
-      actorUid: req.auth.identityId,
+      actorUid: req.postgresAuth.identityId,
       details: { targetClientId, ownerTenant: clientRow.rows[0].tenant_id, path: req.originalUrl },
     });
     res.status(403).json({ error: 'Cross-tenant client access denied.', code: 'CROSS_TENANT_DENIED' });
     return false;
   }
 
-  if (isStaffRole(req.auth.role)) {
+  if (isStaffRole(req.postgresAuth.role)) {
     return true;
   }
 
-  if (req.auth.clientId !== targetClientId) {
+  if (req.postgresAuth.clientId !== targetClientId) {
     await recordSecurityEvent(db, {
-      tenantId: req.auth.tenantId,
+      tenantId: req.postgresAuth.tenantId,
       eventType: 'CROSS_CLIENT_ATTEMPT',
       severity: 'HIGH',
-      actorUid: req.auth.identityId,
-      details: { ownClientId: req.auth.clientId, attemptedClientId: targetClientId, path: req.originalUrl },
+      actorUid: req.postgresAuth.identityId,
+      details: { ownClientId: req.postgresAuth.clientId, attemptedClientId: targetClientId, path: req.originalUrl },
     });
     res.status(403).json({ error: 'Access to another taxpayer record is forbidden.', code: 'CROSS_CLIENT_DENIED' });
     return false;

@@ -5,7 +5,7 @@ import { ensureSchema } from '../server/db/schema';
 import { DEFAULT_TENANT_ID, seedDatabase } from '../server/db/seed';
 import { LedgerService } from '../server/accounting/ledgerService';
 import { TaxCalculationEngine } from '../server/tax/taxCalculationEngine';
-import { LiveWorkflowRepository } from '../server/taxguard/liveWorkflow.repository';
+import { LiveWorkflowRepository } from '../server/taxguard/postgresWorkflow.repository';
 import { MonitoringAndRolloverService } from '../server/operations/monitoringAndRolloverService';
 
 describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry Ledger, Deterministic Tax & Atomic Rollover', () => {

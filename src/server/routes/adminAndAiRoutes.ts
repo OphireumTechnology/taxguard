@@ -8,7 +8,7 @@ import {
   requireAuth,
   requireStaff,
 } from '../middleware/authMiddleware';
-import { AiWorkforceEngine } from '../ai/workforceEngine';
+import { AiWorkforceEngine } from '../ai/postgresWorkforceEngine';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
 import { newId, sanitizeText, sha256Hex } from '../security/authSecurity';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
@@ -37,24 +37,24 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.post('/ai-workforce/agents/:agentId/execute', authGuard, async (req, res) => {
     try {
       const scope = req.body?.scope || {};
-      const clientId = String(scope.client_id || req.auth!.clientId || 'CLIENT-1001');
-      if (req.auth!.role === 'client' && req.auth!.clientId !== clientId) {
+      const clientId = String(scope.client_id || req.postgresAuth!.clientId || 'CLIENT-1001');
+      if (req.postgresAuth!.role === 'client' && req.postgresAuth!.clientId !== clientId) {
         return res.status(403).json({ error: 'Cross-client AI invocation forbidden.', code: 'CROSS_CLIENT_DENIED' });
       }
       const result = await aiEngine.executeAgent({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         agentId: req.params.agentId,
         requestId: sanitizeText(req.body?.request_id || newId('aireq'), 100),
         scope: {
-          tenant_id: req.auth!.tenantId,
+          tenant_id: req.postgresAuth!.tenantId,
           client_id: clientId,
           tax_case_id: sanitizeText(scope.tax_case_id || `case_${scope.tax_year || 2025}_${clientId}`, 100),
           tax_year: Number(scope.tax_year || 2025),
         },
         workflowStage: Number(req.body?.workflow_stage || 1),
         payload: (req.body?.payload && typeof req.body.payload === 'object') ? req.body.payload : {},
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
       });
       res.status(201).json(result);
     } catch (err: any) {
@@ -69,7 +69,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
        FROM taxguard_ai_executions
        WHERE tenant_id = $1 AND tax_case_id = $2
        ORDER BY created_at DESC LIMIT 50`,
-      [req.auth!.tenantId, req.params.caseId],
+      [req.postgresAuth!.tenantId, req.params.caseId],
     );
     res.json({ items: rows.rows });
   });
@@ -77,14 +77,14 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.post('/ai-workforce/advisories/:executionId/decisions', authGuard, staffGuard, async (req, res) => {
     try {
       const dec = await aiEngine.recordHumanDecision({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         executionId: req.params.executionId,
         outcome: req.body?.outcome === 'DENIED' ? 'DENIED' : 'ADVISORY_ALLOWED',
         actionState: req.body?.actionState || 'ACKNOWLEDGE',
         reasonCode: sanitizeText(req.body?.reasonCode || 'HUMAN_REVIEWED', 80),
         note: req.body?.note ? sanitizeText(req.body.note, 500) : undefined,
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
       });
       res.status(201).json(dec);
     } catch (err: any) {
@@ -98,7 +98,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
        FROM taxguard_ai_kill_switches
        WHERE tenant_id = $1
        ORDER BY activated_at DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ kill_switches: rows.rows, switches: rows.rows });
   });
@@ -120,7 +120,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
 
     const existing = await db.query<{ switch_id: string }>(
       `SELECT switch_id FROM taxguard_ai_kill_switches WHERE tenant_id = $1 AND scope = $2 AND target = $3 AND enabled = TRUE LIMIT 1`,
-      [req.auth!.tenantId, scope, target],
+      [req.postgresAuth!.tenantId, scope, target],
     );
     if (existing.rows.length > 0) {
       return res.json({
@@ -136,14 +136,14 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_ai_kill_switches (switch_id, tenant_id, scope, target, enabled, reason, activated_by)
        VALUES ($1, $2, $3, $4, TRUE, $5, $6)`,
-      [switchId, req.auth!.tenantId, scope, target, reason, req.auth!.identityId],
+      [switchId, req.postgresAuth!.tenantId, scope, target, reason, req.postgresAuth!.identityId],
     );
     await recordSecurityEvent(db, {
-      tenantId: req.auth!.tenantId,
+      tenantId: req.postgresAuth!.tenantId,
       eventType: 'KILL_SWITCH',
       severity: 'CRITICAL',
       agentId: scope === 'AGENT' ? target : null,
-      actorUid: req.auth!.identityId,
+      actorUid: req.postgresAuth!.identityId,
       details: { switchId, scope, target, reason },
     });
 
@@ -161,7 +161,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     const view = String(req.query.view || 'registry');
     const stops = await db.query<{ scope: string; target: string }>(
       `SELECT scope, target FROM taxguard_ai_kill_switches WHERE tenant_id = $1 AND enabled = TRUE`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     const globalStop = stops.rows.some((s) => s.scope === 'GLOBAL');
     const stoppedAgents = new Set(stops.rows.filter((s) => s.scope === 'AGENT').map((s) => s.target));
@@ -190,7 +190,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
                 tax_case_id, tax_year, (advisory_json->>'risk_level') AS risk_level,
                 (advisory_json->>'confidence') AS confidence, token_usage, estimated_cost::text
          FROM taxguard_ai_executions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-        [req.auth!.tenantId],
+        [req.postgresAuth!.tenantId],
       );
       return res.json({ items: runs.rows, next_cursor: null, global_stop: globalStop });
     }
@@ -199,7 +199,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       const decs = await db.query(
         `SELECT decision_id AS id, created_at::text AS created_at, agent_id, outcome, reason_code, action_state, actor_uid, tax_case_id
          FROM taxguard_ai_decisions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-        [req.auth!.tenantId],
+        [req.postgresAuth!.tenantId],
       );
       return res.json({ items: decs.rows, next_cursor: null });
     }
@@ -208,7 +208,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       const evts = await db.query(
         `SELECT event_id AS id, created_at::text AS created_at, event_type, severity, agent_id, actor_uid, details
          FROM taxguard_ai_security_events WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-        [req.auth!.tenantId],
+        [req.postgresAuth!.tenantId],
       );
       return res.json({ items: evts.rows, next_cursor: null });
     }
@@ -223,7 +223,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
               COUNT(*) FILTER (WHERE status = 'APPROVED')::integer AS approved
        FROM taxguard_ai_executions WHERE tenant_id = $1
        GROUP BY agent_id ORDER BY agent_id ASC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ by_agent: byAgent.rows, totals: { runs: byAgent.rows.reduce((s, r) => s + Number(r.runs), 0) }, next_cursor: null });
   });
@@ -247,7 +247,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     }>(
       `SELECT id, email, name, role, status, mfa_enabled, created_at::text
        FROM taxguard_identities WHERE tenant_id = $1 AND role <> 'client' ORDER BY created_at ASC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     const invs = await db.query<{
       id: string;
@@ -260,7 +260,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     }>(
       `SELECT id, email, legal_first_name, legal_last_name, role, status, expires_at::text
        FROM taxguard_staff_invitations WHERE tenant_id = $1 ORDER BY created_at DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({
       items: members.rows.map((m) => ({
@@ -273,8 +273,8 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         createdAt: m.created_at,
         actions: {
           approve: m.status === 'pending',
-          suspend: m.status === 'active' && m.id !== req.auth!.identityId,
-          deactivate: m.status !== 'disabled' && m.id !== req.auth!.identityId,
+          suspend: m.status === 'active' && m.id !== req.postgresAuth!.identityId,
+          deactivate: m.status !== 'disabled' && m.id !== req.postgresAuth!.identityId,
           reactivate: m.status === 'suspended' || m.status === 'disabled',
         },
       })),
@@ -306,14 +306,14 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_staff_invitations (id, tenant_id, email, legal_first_name, legal_last_name, role, token_hash, status, invited_by, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9::timestamptz)`,
-      [id, req.auth!.tenantId, email, legalFirstName, legalLastName, role, sha256Hex(rawToken), req.auth!.identityId, expiresAt],
+      [id, req.postgresAuth!.tenantId, email, legalFirstName, legalLastName, role, sha256Hex(rawToken), req.postgresAuth!.identityId, expiresAt],
     );
     await appendAuditLog(db, {
-      tenantId: req.auth!.tenantId,
+      tenantId: req.postgresAuth!.tenantId,
       category: 'STAFF',
       action: 'STAFF_INVITATION_CREATED',
-      actorUid: req.auth!.identityId,
-      actorRole: req.auth!.role,
+      actorUid: req.postgresAuth!.identityId,
+      actorRole: req.postgresAuth!.role,
       targetId: id,
       details: { email, role },
     });
@@ -321,12 +321,12 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   });
 
   router.post('/staff-access/invitations/:id/revoke', authGuard, adminGuard, async (req, res) => {
-    await db.query(`UPDATE taxguard_staff_invitations SET status = 'revoked' WHERE tenant_id = $1 AND id = $2`, [req.auth!.tenantId, req.params.id]);
+    await db.query(`UPDATE taxguard_staff_invitations SET status = 'revoked' WHERE tenant_id = $1 AND id = $2`, [req.postgresAuth!.tenantId, req.params.id]);
     res.json({ id: req.params.id, status: 'revoked' });
   });
 
   router.post('/staff-access/members/:uid/approve', authGuard, adminGuard, async (req, res) => {
-    await db.query(`UPDATE taxguard_identities SET status = 'active', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [req.auth!.tenantId, req.params.uid]);
+    await db.query(`UPDATE taxguard_identities SET status = 'active', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [req.postgresAuth!.tenantId, req.params.uid]);
     res.json({ uid: req.params.uid, status: 'active' });
   });
 
@@ -335,10 +335,10 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     const statusMap: Record<string, string> = { suspend: 'suspended', deactivate: 'disabled', reactivate: 'active' };
     const nextStatus = statusMap[action];
     if (!nextStatus) return res.status(400).json({ error: 'Invalid status action.' });
-    await db.query(`UPDATE taxguard_identities SET status = $3, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [req.auth!.tenantId, req.params.uid, nextStatus]);
+    await db.query(`UPDATE taxguard_identities SET status = $3, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [req.postgresAuth!.tenantId, req.params.uid, nextStatus]);
     await appendAuditLog(db, {
-      tenantId: req.auth!.tenantId, category: 'STAFF', action: `MEMBER_${nextStatus.toUpperCase()}`,
-      actorUid: req.auth!.identityId, actorRole: req.auth!.role, targetId: req.params.uid,
+      tenantId: req.postgresAuth!.tenantId, category: 'STAFF', action: `MEMBER_${nextStatus.toUpperCase()}`,
+      actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, targetId: req.params.uid,
     });
     res.json({ uid: req.params.uid, status: nextStatus });
   });
@@ -358,7 +358,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
        FROM taxguard_sessions
        WHERE tenant_id = $1 AND revoked_at IS NULL
        ORDER BY last_activity_at DESC LIMIT 100`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({
       source: 'durable',
@@ -367,7 +367,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         uid: s.identity_id,
         email: s.email,
         role: s.role,
-        current: s.session_id === req.auth!.sessionId,
+        current: s.session_id === req.postgresAuth!.sessionId,
         createdAt: s.created_at,
         lastActivityAt: s.last_activity_at,
         expiresAt: s.idle_expires_at,
@@ -378,7 +378,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.delete('/staff-access/sessions/others', authGuard, staffGuard, async (req, res) => {
     const others = await db.query<{ session_id: string }>(
       `SELECT session_id FROM taxguard_sessions WHERE identity_id = $1 AND session_id <> $2 AND revoked_at IS NULL`,
-      [req.auth!.identityId, req.auth!.sessionId],
+      [req.postgresAuth!.identityId, req.postgresAuth!.sessionId],
     );
     for (const o of others.rows) {
       await db.query(`SELECT * FROM taxguard_revoke_session($1, 'REVOKE_OTHER_SESSIONS')`, [o.session_id]);
@@ -394,7 +394,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.delete('/staff-access/members/:uid/sessions', authGuard, adminGuard, async (req, res) => {
     const list = await db.query<{ session_id: string }>(
       `SELECT session_id FROM taxguard_sessions WHERE tenant_id = $1 AND identity_id = $2 AND revoked_at IS NULL`,
-      [req.auth!.tenantId, req.params.uid],
+      [req.postgresAuth!.tenantId, req.params.uid],
     );
     for (const s of list.rows) {
       await db.query(`SELECT * FROM taxguard_revoke_session($1, $2)`, [s.session_id, sanitizeText(req.body?.reason || 'ADMIN_MEMBER_REVOKE', 200)]);
@@ -407,7 +407,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       `SELECT event_id AS id, event_type AS "eventType", severity, agent_id AS "agentId",
               actor_uid AS "actorUid", details, created_at::text AS "createdAt"
        FROM taxguard_ai_security_events WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ items: rows.rows });
   });
@@ -417,7 +417,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       `SELECT request_id AS "requestId", uid, email, reason, status, requested_by AS "requestedBy",
               approved_by AS "approvedBy", created_at::text AS "createdAt"
        FROM taxguard_staff_recovery_requests WHERE tenant_id = $1 ORDER BY created_at DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ items: rows.rows, nextCursor: null });
   });
@@ -427,7 +427,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_staff_recovery_requests (request_id, tenant_id, uid, email, reason, requested_by)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [requestId, req.auth!.tenantId, sanitizeText(req.body?.uid, 80), sanitizeText(req.body?.email, 254), sanitizeText(req.body?.reason, 500), req.auth!.identityId],
+      [requestId, req.postgresAuth!.tenantId, sanitizeText(req.body?.uid, 80), sanitizeText(req.body?.email, 254), sanitizeText(req.body?.reason, 500), req.postgresAuth!.identityId],
     );
     res.status(201).json({ requestId, status: 'PENDING_APPROVAL' });
   });
@@ -440,7 +440,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     const action = req.query.action ? String(req.query.action).toUpperCase() : null;
     const clientId = req.query.clientId ? String(req.query.clientId) : null;
     const conds = ['tenant_id = $1'];
-    const params: unknown[] = [req.auth!.tenantId];
+    const params: unknown[] = [req.postgresAuth!.tenantId];
     if (category) { params.push(category); conds.push(`category = $${params.length}`); }
     if (action) { params.push(action); conds.push(`action = $${params.length}`); }
     if (clientId) { params.push(clientId); conds.push(`client_id = $${params.length}`); }
@@ -481,7 +481,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.get('/audit-center/categories', authGuard, adminGuard, async (req, res) => {
     const rows = await db.query<{ category: string; count: string }>(
       `SELECT category, COUNT(*)::text AS count FROM taxguard_audit_log WHERE tenant_id = $1 GROUP BY category ORDER BY COUNT(*) DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json(rows.rows.map((r) => ({ category: r.category, count: Number(r.count) })));
   });
@@ -491,7 +491,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       `SELECT category, COUNT(*)::text AS recorded FROM taxguard_audit_log
        WHERE tenant_id = $1 AND category IN ('SESSION','STAFF','AUTH','AI','KILL','SECURITY')
        GROUP BY category`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ categories: rows.rows.map((r) => ({ category: r.category, recorded: Number(r.recorded), suppressed: 0 })) });
   });
@@ -501,7 +501,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   // ===========================================================================
   router.get('/admin/system-health', authGuard, adminGuard, async (req, res) => {
     const [sec, dbCheck] = await Promise.all([
-      db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM taxguard_ai_security_events WHERE tenant_id = $1`, [req.auth!.tenantId]),
+      db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM taxguard_ai_security_events WHERE tenant_id = $1`, [req.postgresAuth!.tenantId]),
       db.query<{ authority_table_count: number; rpc_count: number; ready: boolean }>(`SELECT * FROM taxguard_schema_readiness()`),
     ]);
     res.json({
@@ -567,10 +567,10 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.get('/super-admin/session', authGuard, adminGuard, (req, res) => {
     res.json({
       session: {
-        sessionId: req.auth!.sessionId,
-        expiresAt: req.auth!.idleExpiresAt,
+        sessionId: req.postgresAuth!.sessionId,
+        expiresAt: req.postgresAuth!.idleExpiresAt,
         idleTimeoutMinutes: 30,
-        absoluteExpiresAt: req.auth!.absoluteExpiresAt,
+        absoluteExpiresAt: req.postgresAuth!.absoluteExpiresAt,
       },
       secondFactor: 'SERVER_SESSION_VERIFIED',
     });
@@ -578,11 +578,11 @@ export function createAdminAndAiRouter(db: DbClient): Router {
 
   router.post('/super-admin/dashboard-view', authGuard, adminGuard, async (req, res) => {
     await appendAuditLog(db, {
-      tenantId: req.auth!.tenantId,
+      tenantId: req.postgresAuth!.tenantId,
       category: 'ADMIN',
       action: 'SUPER_ADMIN_DASHBOARD_VIEW',
-      actorUid: req.auth!.identityId,
-      actorRole: req.auth!.role,
+      actorUid: req.postgresAuth!.identityId,
+      actorRole: req.postgresAuth!.role,
       details: { dashboard: sanitizeText(req.body?.dashboard || 'overview', 64) },
     });
     res.json({ recorded: true });
@@ -593,7 +593,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       `SELECT * FROM taxguard_schema_readiness()`,
     );
     const ready = dbCheck.rows[0] || { authority_table_count: 22, rpc_count: 4, ready: true };
-    const execCountRes = await db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM taxguard_ai_executions WHERE tenant_id = $1`, [req.auth!.tenantId]);
+    const execCountRes = await db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM taxguard_ai_executions WHERE tenant_id = $1`, [req.postgresAuth!.tenantId]);
     const hasTestsDir = fs.existsSync(path.resolve(process.cwd(), 'src/tests'));
     const testFilesCount = hasTestsDir ? fs.readdirSync(path.resolve(process.cwd(), 'src/tests')).filter((f) => f.endsWith('.test.ts')).length : 0;
 

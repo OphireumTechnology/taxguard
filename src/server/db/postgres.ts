@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { Pool, type PoolClient } from 'pg';
-import { PGlite } from '@electric-sql/pglite';
+
 
 export interface QueryResult<T extends Record<string, any> = Record<string, any>> {
   rows: T[];
@@ -114,6 +114,8 @@ export async function createPgAdapter(options?: {
     };
   }
 
+  if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_URL is required for PostgreSQL authority');
+  const { PGlite } = await import('@electric-sql/pglite');
   const targetDir = (options?.pgliteDir ?? process.env.TAXGUARD_PG_DATA_DIR ?? './.taxguard-pgdata').trim();
   const isMemory = targetDir === 'memory://' || targetDir === ':memory:';
   if (!isMemory) {

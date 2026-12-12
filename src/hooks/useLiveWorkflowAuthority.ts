@@ -1,86 +1,76 @@
-import { useEffect, useState } from 'react';
-import { useApp } from '../context/AppContext';
-import { apiEndpoint } from '../config/apiEndpoint';
+import {
+  useCallback,
+  useEffect,
+  useState
+} from 'react';
 
-export interface LiveWorkflowState {
-  clientId: string;
-  taxYear: number;
-  activeStage: number;
-  environment: 'live' | string;
-  stage1?: { status: string };
-  [key: string]: unknown;
-}
+import {
+  LiveWorkflowAuthority,
+  LiveWorkflowAuthoritySnapshot
+} from '../services/liveWorkflowAuthority';
 
-export interface LiveWorkflowAuthorityResult {
-  workflow: LiveWorkflowState | null;
-  loading: boolean;
-  error: string | null;
-  refresh: () => void;
-}
+export function useLiveWorkflowAuthority(
+  taxYear: number | null
+) {
 
-export function useLiveWorkflowAuthority(taxYear: number): LiveWorkflowAuthorityResult {
-  const { currentUser } = useApp();
-  const [tick, setTick] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [workflow, setWorkflow] = useState<LiveWorkflowState | null>(() =>
-    currentUser?.clientId
-      ? {
-          clientId: currentUser.clientId,
-          taxYear,
-          activeStage: 2,
-          environment: 'live',
-          stage1: { status: 'COMPLETED' },
-        }
-      : null,
+  const [
+    state,
+    setState
+  ] = useState<LiveWorkflowAuthoritySnapshot>(
+    LiveWorkflowAuthority.getSnapshot()
   );
 
   useEffect(() => {
-    if (!currentUser?.clientId) {
-      setWorkflow(null);
+
+    return LiveWorkflowAuthority.subscribe(
+      setState
+    );
+
+  }, []);
+
+  useEffect(() => {
+
+    if (!taxYear) {
       return;
     }
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    fetch(
-      apiEndpoint(
-        `/api/live-workflow/state?clientId=${encodeURIComponent(currentUser.clientId)}&taxYear=${encodeURIComponent(String(taxYear))}`,
-      ),
-      { signal: controller.signal },
-    )
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((data) => {
-        if (data?.workflow) {
-          setWorkflow(data.workflow);
-        } else {
-          setWorkflow({
-            clientId: currentUser.clientId!,
-            taxYear,
-            activeStage: 2,
-            environment: 'live',
-            stage1: { status: 'COMPLETED' },
-          });
-        }
-      })
-      .catch((err) => {
-        if (err?.name === 'AbortError') return;
-        setWorkflow({
-          clientId: currentUser.clientId!,
-          taxYear,
-          activeStage: 2,
-          environment: 'live',
-          stage1: { status: 'COMPLETED' },
-        });
-      })
-      .finally(() => setLoading(false));
-    return () => controller.abort();
-  }, [currentUser?.clientId, taxYear, tick]);
+
+    LiveWorkflowAuthority
+      .hydrate(taxYear)
+      .catch(() => {
+        /*
+         * Error is stored by authority service.
+         *
+         * Fail closed:
+         * no stage becomes eligible.
+         */
+      });
+
+  }, [taxYear]);
+
+  const refresh =
+    useCallback(async () => {
+
+      if (!taxYear) {
+        return null;
+      }
+
+      return LiveWorkflowAuthority
+        .hydrate(taxYear);
+
+    }, [taxYear]);
 
   return {
-    workflow,
-    loading,
-    error,
-    refresh: () => setTick((t) => t + 1),
+    ...state,
+
+    refresh,
+
+    canEnterStage:
+      (stage: 1 | 2 | 3) =>
+        LiveWorkflowAuthority
+          .canEnterStage(stage),
+
+    activeStage:
+      LiveWorkflowAuthority
+        .getActiveStage()
   };
 }

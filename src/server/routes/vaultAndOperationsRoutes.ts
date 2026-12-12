@@ -89,13 +89,13 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        JOIN taxguard_clients c ON c.client_id = d.client_id
        WHERE d.tenant_id = $1 AND d.client_id = $2
        ORDER BY d.created_at DESC, d.version DESC`,
-      [req.auth!.tenantId, clientId],
+      [req.postgresAuth!.tenantId, clientId],
     );
     res.json({ items: rows.rows });
   });
 
   router.get('/documents', authGuard, async (req, res) => {
-    const clientId = String(req.query.clientId || req.auth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = req.query.taxYear ? Number(req.query.taxYear) : null;
     const rows = await db.query(
@@ -104,7 +104,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            FROM taxguard_documents WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 ORDER BY created_at DESC`
         : `SELECT document_id AS "documentId", file_name AS "fileName", category, tax_year AS "taxYear", status, version, created_at::text AS "createdAt"
            FROM taxguard_documents WHERE tenant_id = $1 AND client_id = $2 ORDER BY created_at DESC`,
-      taxYear ? [req.auth!.tenantId, clientId, taxYear] : [req.auth!.tenantId, clientId],
+      taxYear ? [req.postgresAuth!.tenantId, clientId, taxYear] : [req.postgresAuth!.tenantId, clientId],
     );
     res.json({ items: rows.rows });
   });
@@ -116,7 +116,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        FROM taxguard_engagements
        WHERE tenant_id = $1 AND client_id = $2 AND engagement_status IN ('active','pending')
        ORDER BY tax_year DESC`,
-      [req.auth!.tenantId, req.params.clientId],
+      [req.postgresAuth!.tenantId, req.params.clientId],
     );
     res.json({ items: rows.rows });
   });
@@ -165,7 +165,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       );
       const nextVersion = Number(verRes.rows[0]?.max_ver || 0) + 1;
       const sha = sha256Hex(fileBuffer);
-      const storageKey = `vault/${req.auth!.tenantId}/${clientId}/${taxYear}/${docId}/v${nextVersion}/${fileName}`;
+      const storageKey = `vault/${req.postgresAuth!.tenantId}/${clientId}/${taxYear}/${docId}/v${nextVersion}/${fileName}`;
 
       if (!scan.clean) {
         await db.query(
@@ -176,15 +176,15 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            )
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'REJECTED_MALWARE', 'QUARANTINED', $13, $13, $14, $15)`,
           [
-            docId, nextVersion, req.auth!.tenantId, clientId, engagementId, taxYear, category,
-            fileName, mimeType, fileBuffer.byteLength, sha, storageKey, scan.reason, req.auth!.identityId, req.auth!.role,
+            docId, nextVersion, req.postgresAuth!.tenantId, clientId, engagementId, taxYear, category,
+            fileName, mimeType, fileBuffer.byteLength, sha, storageKey, scan.reason, req.postgresAuth!.identityId, req.postgresAuth!.role,
           ],
         );
         await recordSecurityEvent(db, {
-          tenantId: req.auth!.tenantId,
+          tenantId: req.postgresAuth!.tenantId,
           eventType: 'MALWARE_OR_POLICY_UPLOAD_BLOCKED',
           severity: 'HIGH',
-          actorUid: req.auth!.identityId,
+          actorUid: req.postgresAuth!.identityId,
           details: { clientId, fileName, mimeType, reason: scan.reason },
         });
         return res.status(400).json({ error: scan.reason, code: 'UPLOAD_QUARANTINED', status: 'REJECTED_MALWARE' });
@@ -205,8 +205,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            )
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'PENDING_REVIEW', 'CLEAN', 'CLEAN_VERIFIED', $14, $15)`,
           [
-            docId, nextVersion, req.auth!.tenantId, clientId, engagementId, taxYear, category,
-            fileName, mimeType, fileBuffer.byteLength, sha, storageKey, fileBuffer.toString('base64'), req.auth!.identityId, req.auth!.role,
+            docId, nextVersion, req.postgresAuth!.tenantId, clientId, engagementId, taxYear, category,
+            fileName, mimeType, fileBuffer.byteLength, sha, storageKey, fileBuffer.toString('base64'), req.postgresAuth!.identityId, req.postgresAuth!.role,
           ],
         );
 
@@ -214,15 +214,15 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         await tx.query(
           `INSERT INTO taxguard_evidence_extractions (field_id, tenant_id, client_id, document_id, doc_version, field_key, proposed_value, confidence, provider)
            VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 0.9600, 'TAXGUARD_VAULT_PARSER')`,
-          [newId('ext'), req.auth!.tenantId, clientId, docId, nextVersion, `${category}.sourceFileChecksum`, JSON.stringify(sha.slice(0, 16))],
+          [newId('ext'), req.postgresAuth!.tenantId, clientId, docId, nextVersion, `${category}.sourceFileChecksum`, JSON.stringify(sha.slice(0, 16))],
         );
 
         await appendAuditLog(tx, {
-          tenantId: req.auth!.tenantId,
+          tenantId: req.postgresAuth!.tenantId,
           category: 'DOCUMENT',
           action: 'VAULT_DOCUMENT_UPLOADED',
-          actorUid: req.auth!.identityId,
-          actorRole: req.auth!.role,
+          actorUid: req.postgresAuth!.identityId,
+          actorRole: req.postgresAuth!.role,
           clientId,
           targetId: docId,
           details: { version: nextVersion, fileName, sha256: sha.slice(0, 16), sizeBytes: fileBuffer.byteLength },
@@ -241,7 +241,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         rowVersion: 1,
         status: 'PENDING_REVIEW',
         quarantineStatus: 'CLEAN',
-        uploadedBy: req.auth!.identityId,
+        uploadedBy: req.postgresAuth!.identityId,
         createdAt: new Date().toISOString(),
       });
     },
@@ -258,7 +258,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        JOIN taxguard_clients c ON c.client_id = d.client_id
        WHERE d.tenant_id = $1 AND d.status IN ('PENDING_REVIEW','SCAN_PENDING')
        ORDER BY d.created_at ASC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ items: rows.rows });
   });
@@ -274,7 +274,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        FROM taxguard_documents
        WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3
        ORDER BY version DESC LIMIT 1`,
-      [req.auth!.tenantId, clientId, documentId],
+      [req.postgresAuth!.tenantId, clientId, documentId],
     );
     if (docRes.rows.length === 0) return res.status(404).json({ error: 'Document not found.' });
     const exts = await db.query(
@@ -283,7 +283,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
               confidence::float8 AS confidence, provider, decision
        FROM taxguard_evidence_extractions
        WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3`,
-      [req.auth!.tenantId, clientId, documentId],
+      [req.postgresAuth!.tenantId, clientId, documentId],
     );
     res.json({ document: docRes.rows[0], extractions: exts.rows });
   });
@@ -295,7 +295,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const docRes = await db.query<{ status: string; quarantine_status: string; file_name: string }>(
       `SELECT status, quarantine_status, file_name FROM taxguard_documents
        WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3 AND version = $4 LIMIT 1`,
-      [req.auth!.tenantId, clientId, documentId, version],
+      [req.postgresAuth!.tenantId, clientId, documentId, version],
     );
     if (docRes.rows.length === 0) return res.status(404).json({ error: 'Document not found.' });
     if (docRes.rows[0].quarantine_status !== 'CLEAN' || docRes.rows[0].status === 'REJECTED_MALWARE') {
@@ -316,7 +316,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT client_id, file_name, mime_type, content_base64, quarantine_status
        FROM taxguard_documents WHERE tenant_id = $1 AND document_id = $2
        ORDER BY version DESC LIMIT 1`,
-      [req.auth!.tenantId, documentId],
+      [req.postgresAuth!.tenantId, documentId],
     );
     if (docRes.rows.length === 0) return res.status(404).json({ error: 'Document not found.' });
     const d = docRes.rows[0];
@@ -335,7 +335,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `UPDATE taxguard_evidence_extractions
        SET decision = $2, verified_value = $3::jsonb, verified_by = $4, verified_at = NOW()
        WHERE tenant_id = $1 AND client_id = $5 AND field_id = $6`,
-      [req.auth!.tenantId, decision || 'ACCEPTED', JSON.stringify(verifiedValue ?? null), req.auth!.identityId, clientId, fieldId],
+      [req.postgresAuth!.tenantId, decision || 'ACCEPTED', JSON.stringify(verifiedValue ?? null), req.postgresAuth!.identityId, clientId, fieldId],
     );
     res.json({ fieldId, decision: decision || 'ACCEPTED' });
   });
@@ -354,7 +354,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const cur = await db.query<{ row_version: number; uploaded_by: string }>(
       `SELECT row_version, uploaded_by FROM taxguard_documents
        WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3 AND version = $4 LIMIT 1`,
-      [req.auth!.tenantId, clientId, documentId, Number(version || 1)],
+      [req.postgresAuth!.tenantId, clientId, documentId, Number(version || 1)],
     );
     if (cur.rows.length === 0) return res.status(404).json({ error: 'Document version not found.' });
     if (rowVersion !== undefined && cur.rows[0].row_version !== Number(rowVersion)) {
@@ -366,15 +366,15 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        SET status = $5, client_reason = COALESCE($6, client_reason), reviewed_by = $7, reviewed_at = NOW(),
            row_version = row_version + 1, updated_at = NOW()
        WHERE document_id = $1 AND version = $2 AND tenant_id = $3 AND client_id = $4`,
-      [documentId, Number(version || 1), req.auth!.tenantId, clientId, nextStatus, clientReason ? sanitizeText(clientReason, 500) : null, req.auth!.identityId],
+      [documentId, Number(version || 1), req.postgresAuth!.tenantId, clientId, nextStatus, clientReason ? sanitizeText(clientReason, 500) : null, req.postgresAuth!.identityId],
     );
 
     await appendAuditLog(db, {
-      tenantId: req.auth!.tenantId,
+      tenantId: req.postgresAuth!.tenantId,
       category: 'DOCUMENT',
       action: `DOCUMENT_${nextStatus}`,
-      actorUid: req.auth!.identityId,
-      actorRole: req.auth!.role,
+      actorUid: req.postgresAuth!.identityId,
+      actorRole: req.postgresAuth!.role,
       clientId,
       targetId: documentId,
     });
@@ -402,7 +402,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            JOIN taxguard_clients c ON c.client_id = r.client_id
            WHERE r.tenant_id = $1 AND r.status IN ('OPEN','REQUESTED','SUBMITTED')
            ORDER BY r.due_date ASC NULLS LAST`,
-      taxYear ? [req.auth!.tenantId, taxYear] : [req.auth!.tenantId],
+      taxYear ? [req.postgresAuth!.tenantId, taxYear] : [req.postgresAuth!.tenantId],
     );
     res.json({ items: rows.rows.map((r) => ({ ...r, documents: [], acceptedTypes: ['application/pdf'] })) });
   });
@@ -411,7 +411,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const rows = await db.query(
       `SELECT template_id AS "templateId", name, status, version, items_json AS items
        FROM taxguard_checklist_templates WHERE tenant_id = $1`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ items: rows.rows });
   });
@@ -421,7 +421,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_checklist_templates (template_id, tenant_id, name, status, version, items_json)
        VALUES ($1, $2, $3, 'ACTIVE', 1, $4::jsonb)`,
-      [templateId, req.auth!.tenantId, sanitizeText(req.body?.name || 'Custom Checklist', 160), JSON.stringify(req.body?.items || [])],
+      [templateId, req.postgresAuth!.tenantId, sanitizeText(req.body?.name || 'Custom Checklist', 160), JSON.stringify(req.body?.items || [])],
     );
     res.status(201).json({ templateId });
   });
@@ -436,7 +436,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        FROM taxguard_document_requests
        WHERE tenant_id = $1 AND client_id = $2
        ORDER BY created_at DESC`,
-      [req.auth!.tenantId, clientId],
+      [req.postgresAuth!.tenantId, clientId],
     );
     res.json({ items: rows.rows.map((r) => ({ ...r, documents: [], acceptedTypes: ['application/pdf', 'image/jpeg', 'image/png'] })) });
   });
@@ -452,7 +452,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'OPEN')`,
       [
         requestId,
-        req.auth!.tenantId,
+        req.postgresAuth!.tenantId,
         clientId,
         req.body?.engagementId || `eng_${req.body?.taxYear || 2025}_${clientId}`,
         Number(req.body?.taxYear || 2025),
@@ -484,7 +484,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_notifications (notification_id, tenant_id, client_id, category, kind, title, message, request_id)
        VALUES ($1, $2, $3, 'DOCUMENTS', 'REMINDER', 'Document Upload Reminder', 'Please upload the requested tax document at your earliest convenience.', $4)`,
-      [newId('ntf'), req.auth!.tenantId, clientId, requestId],
+      [newId('ntf'), req.postgresAuth!.tenantId, clientId, requestId],
     );
     res.json({ reminded: true });
   });
@@ -515,7 +515,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       await db.query(
         `INSERT INTO taxguard_document_requests (request_id, tenant_id, client_id, engagement_id, tax_year, title, category, required, due_date, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN')`,
-        [newId('req'), req.auth!.tenantId, clientId, req.body?.engagementId || `eng_${req.body?.taxYear || 2025}_${clientId}`, Number(req.body?.taxYear || 2025), item.title, item.category, item.required, req.body?.dueDate || null],
+        [newId('req'), req.postgresAuth!.tenantId, clientId, req.body?.engagementId || `eng_${req.body?.taxYear || 2025}_${clientId}`, Number(req.body?.taxYear || 2025), item.title, item.category, item.required, req.body?.dueDate || null],
       );
     }
     res.status(201).json({ applied: items.length });
@@ -530,7 +530,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        FROM taxguard_notifications
        WHERE tenant_id = $1 AND client_id = $2
        ORDER BY created_at DESC LIMIT 50`,
-      [req.auth!.tenantId, clientId],
+      [req.postgresAuth!.tenantId, clientId],
     );
     const unread = rows.rows.filter((r) => !r.readAt).length;
     res.json({ unread, items: rows.rows });
@@ -579,7 +579,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT thread_id AS "threadId", client_id AS "clientId", subject, category, status,
               unread, awaiting_staff_reply AS "awaitingStaffReply", last_message_at::text AS "lastMessageAt"
        FROM taxguard_comm_threads WHERE tenant_id = $1 ORDER BY last_message_at DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json(rows.rows);
   });
@@ -590,7 +590,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT thread_id AS "threadId", client_id AS "clientId", subject, category, status,
               unread, awaiting_staff_reply AS "awaitingStaffReply", last_message_at::text AS "lastMessageAt"
        FROM taxguard_comm_threads WHERE tenant_id = $1 AND client_id = $2 ORDER BY last_message_at DESC`,
-      [req.auth!.tenantId, req.params.clientId],
+      [req.postgresAuth!.tenantId, req.params.clientId],
     );
     res.json(rows.rows);
   });
@@ -601,17 +601,17 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const thRes = await db.query(
       `SELECT thread_id AS "threadId", client_id AS "clientId", subject, category, status, unread, last_message_at::text AS "lastMessageAt"
        FROM taxguard_comm_threads WHERE tenant_id = $1 AND client_id = $2 AND thread_id = $3 LIMIT 1`,
-      [req.auth!.tenantId, clientId, threadId],
+      [req.postgresAuth!.tenantId, clientId, threadId],
     );
     if (thRes.rows.length === 0) return res.status(404).json({ error: 'Thread not found.' });
-    const isClient = req.auth!.role === 'client';
+    const isClient = req.postgresAuth!.role === 'client';
     const msgRes = await db.query(
       `SELECT message_id AS "messageId", thread_id AS "threadId", body, sender_role AS "senderRole",
               sender_name AS "senderName", (sender_uid = $2) AS own, visibility, created_at::text AS "createdAt"
        FROM taxguard_comm_messages
        WHERE thread_id = $1 ${isClient ? "AND visibility = 'CLIENT_VISIBLE'" : ''}
        ORDER BY created_at ASC`,
-      [threadId, req.auth!.identityId],
+      [threadId, req.postgresAuth!.identityId],
     );
     res.json({ thread: thRes.rows[0], messages: msgRes.rows });
   });
@@ -628,12 +628,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       await tx.query(
         `INSERT INTO taxguard_comm_threads (thread_id, tenant_id, client_id, engagement_id, subject, category, awaiting_staff_reply)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [threadId, req.auth!.tenantId, clientId, req.body?.engagementId || null, subject, sanitizeText(req.body?.category || 'GENERAL', 40), req.auth!.role === 'client'],
+        [threadId, req.postgresAuth!.tenantId, clientId, req.body?.engagementId || null, subject, sanitizeText(req.body?.category || 'GENERAL', 40), req.postgresAuth!.role === 'client'],
       );
       await tx.query(
         `INSERT INTO taxguard_comm_messages (message_id, thread_id, tenant_id, client_id, body, sender_uid, sender_role, sender_name, visibility)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'CLIENT_VISIBLE')`,
-        [newId('msg'), threadId, req.auth!.tenantId, clientId, body, req.auth!.identityId, req.auth!.role, req.auth!.name],
+        [newId('msg'), threadId, req.postgresAuth!.tenantId, clientId, body, req.postgresAuth!.identityId, req.postgresAuth!.role, req.postgresAuth!.name],
       );
     });
 
@@ -643,20 +643,20 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.post('/communications/clients/:clientId/threads/:threadId/messages', authGuard, async (req, res) => {
     const { clientId, threadId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const visibility = req.auth!.role === 'client' ? 'CLIENT_VISIBLE' : (req.body?.visibility === 'INTERNAL_ONLY' ? 'INTERNAL_ONLY' : 'CLIENT_VISIBLE');
+    const visibility = req.postgresAuth!.role === 'client' ? 'CLIENT_VISIBLE' : (req.body?.visibility === 'INTERNAL_ONLY' ? 'INTERNAL_ONLY' : 'CLIENT_VISIBLE');
     const messageId = newId('msg');
     await db.query(
       `INSERT INTO taxguard_comm_messages (message_id, thread_id, tenant_id, client_id, body, sender_uid, sender_role, sender_name, visibility)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [messageId, threadId, req.auth!.tenantId, clientId, sanitizeText(req.body?.body, 4000), req.auth!.identityId, req.auth!.role, req.auth!.name, visibility],
+      [messageId, threadId, req.postgresAuth!.tenantId, clientId, sanitizeText(req.body?.body, 4000), req.postgresAuth!.identityId, req.postgresAuth!.role, req.postgresAuth!.name, visibility],
     );
-    await db.query(`UPDATE taxguard_comm_threads SET last_message_at = NOW(), awaiting_staff_reply = $2 WHERE thread_id = $1`, [threadId, req.auth!.role === 'client']);
+    await db.query(`UPDATE taxguard_comm_threads SET last_message_at = NOW(), awaiting_staff_reply = $2 WHERE thread_id = $1`, [threadId, req.postgresAuth!.role === 'client']);
     res.status(201).json({
       messageId,
       threadId,
       body: sanitizeText(req.body?.body, 4000),
-      senderRole: req.auth!.role,
-      senderName: req.auth!.name,
+      senderRole: req.postgresAuth!.role,
+      senderName: req.postgresAuth!.name,
       own: true,
       visibility,
       createdAt: new Date().toISOString(),
@@ -703,16 +703,16 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.post('/calendar/book', authGuard, async (req, res) => {
     const appointmentId = newId('appt');
-    const clientId = req.body?.clientId || req.auth!.clientId || null;
+    const clientId = req.body?.clientId || req.postgresAuth!.clientId || null;
     await db.query(
       `INSERT INTO taxguard_appointments (appointment_id, tenant_id, client_id, client_name, client_email, service_type_code, title, starts_at, ends_at, mode, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'CONFIRMED')`,
       [
         appointmentId,
-        req.auth!.tenantId,
+        req.postgresAuth!.tenantId,
         clientId,
-        sanitizeText(req.body?.clientName || req.auth!.name, 160),
-        sanitizeText(req.body?.clientEmail || req.auth!.email, 254),
+        sanitizeText(req.body?.clientName || req.postgresAuth!.name, 160),
+        sanitizeText(req.body?.clientEmail || req.postgresAuth!.email, 254),
         sanitizeText(req.body?.serviceTypeCode || 'tax_consultation', 60),
         sanitizeText(req.body?.title || 'CPA Advisory Consultation', 200),
         sanitizeText(req.body?.startsAt || new Date(Date.now() + 86_400_000).toISOString(), 64),
@@ -728,7 +728,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT appointment_id AS id, client_id AS "clientId", client_name AS "clientName", title,
               starts_at AS "startsAt", ends_at AS "endsAt", timezone, mode, status
        FROM taxguard_appointments WHERE tenant_id = $1 ORDER BY created_at DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ appointments: rows.rows });
   });
@@ -738,7 +738,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT appointment_id AS "appointmentId", client_id AS "clientId", client_name AS "clientName",
               title, starts_at AS "startsAt", timezone, mode, status
        FROM taxguard_appointments WHERE tenant_id = $1 ORDER BY starts_at ASC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json(rows.rows);
   });
@@ -749,7 +749,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT appointment_id AS "appointmentId", client_id AS "clientId", title,
               starts_at AS "startsAt", timezone, mode, status
        FROM taxguard_appointments WHERE tenant_id = $1 AND client_id = $2 ORDER BY starts_at ASC`,
-      [req.auth!.tenantId, req.params.clientId],
+      [req.postgresAuth!.tenantId, req.params.clientId],
     );
     res.json(rows.rows);
   });
@@ -769,7 +769,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
               law_firm AS "lawFirm", attorney_bar_number AS "attorneyBarNumber", filing_deadline AS "filingDeadline",
               version, updated_at::text AS "updatedAt", cancel_reason AS "cancelReason", documents_json AS documents
        FROM taxguard_legal_matters WHERE tenant_id = $1 AND client_id = $2 ORDER BY created_at DESC`,
-      [req.auth!.tenantId, req.params.clientId],
+      [req.postgresAuth!.tenantId, req.params.clientId],
     );
     res.json(rows.rows);
   });
@@ -782,7 +782,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_legal_matters (matter_id, tenant_id, client_id, category, title, summary)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [matterId, req.auth!.tenantId, clientId, sanitizeText(req.body?.category || 'estate_trust', 40), sanitizeText(req.body?.title, 200), sanitizeText(req.body?.summary, 1000) || null],
+      [matterId, req.postgresAuth!.tenantId, clientId, sanitizeText(req.body?.category || 'estate_trust', 40), sanitizeText(req.body?.title, 200), sanitizeText(req.body?.summary, 1000) || null],
     );
     res.status(201).json({ matterId, status: 'INTAKE' });
   });
@@ -793,7 +793,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `SELECT request_id AS "requestId", client_id AS "clientId", reason, preferred_specialization AS "preferredSpecialization",
               status, created_at::text AS "createdAt"
        FROM taxguard_reassignment_requests WHERE tenant_id = $1 AND client_id = $2 ORDER BY created_at DESC`,
-      [req.auth!.tenantId, req.params.clientId],
+      [req.postgresAuth!.tenantId, req.params.clientId],
     );
     res.json(rows.rows);
   });
@@ -804,15 +804,15 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     await db.query(
       `INSERT INTO taxguard_reassignment_requests (request_id, tenant_id, client_id, reason, preferred_specialization)
        VALUES ($1, $2, $3, $4, $5)`,
-      [requestId, req.auth!.tenantId, req.params.clientId, sanitizeText(req.body?.reason, 500), sanitizeText(req.body?.preferredSpecialization, 100) || null],
+      [requestId, req.postgresAuth!.tenantId, req.params.clientId, sanitizeText(req.body?.reason, 500), sanitizeText(req.body?.preferredSpecialization, 100) || null],
     );
     res.status(201).json({ requestId, status: 'PENDING' });
   });
 
   // Monitoring & Jobs & Search & Practice Workload
   router.get('/monitoring/items', authGuard, async (req, res) => {
-    const clientId = req.auth!.role === 'client' ? (req.auth!.clientId || undefined) : (req.query.clientId as string | undefined);
-    const items = await monitorService.listMonitoringItems(req.auth!.tenantId, clientId, req.query.taxYear ? Number(req.query.taxYear) : undefined);
+    const clientId = req.postgresAuth!.role === 'client' ? (req.postgresAuth!.clientId || undefined) : (req.query.clientId as string | undefined);
+    const items = await monitorService.listMonitoringItems(req.postgresAuth!.tenantId, clientId, req.query.taxYear ? Number(req.query.taxYear) : undefined);
     res.json({ items });
   });
 
@@ -820,7 +820,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const clientId = String(req.body?.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const created = await monitorService.recordTaxNotice({
-      tenantId: req.auth!.tenantId,
+      tenantId: req.postgresAuth!.tenantId,
       clientId,
       taxYear: Number(req.body?.taxYear || 2025),
       jurisdiction: sanitizeText(req.body?.jurisdiction || 'IRS', 40),
@@ -829,8 +829,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       dueDate: sanitizeText(req.body?.dueDate || new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10), 10),
       statutoryDays: Number(req.body?.statutoryDays || 30),
       amountDue: Number(req.body?.amountDue || 0),
-      actorUid: req.auth!.identityId,
-      actorRole: req.auth!.role,
+      actorUid: req.postgresAuth!.identityId,
+      actorRole: req.postgresAuth!.role,
     });
     res.status(201).json(created);
   });
@@ -838,11 +838,11 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.post('/monitoring/items/:itemId/resolve', authGuard, staffGuard, async (req, res) => {
     try {
       const updated = await monitorService.resolveMonitoringItem({
-        tenantId: req.auth!.tenantId,
+        tenantId: req.postgresAuth!.tenantId,
         itemId: req.params.itemId,
         resolutionNotes: sanitizeText(req.body?.resolutionNotes, 1000),
-        actorUid: req.auth!.identityId,
-        actorRole: req.auth!.role,
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
       });
       res.json(updated);
     } catch (err: any) {
@@ -858,7 +858,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       status
         ? `SELECT COUNT(*)::text AS cnt FROM taxguard_durable_jobs WHERE tenant_id = $1 AND status = $2`
         : `SELECT COUNT(*)::text AS cnt FROM taxguard_durable_jobs WHERE tenant_id = $1`,
-      status ? [req.auth!.tenantId, status] : [req.auth!.tenantId],
+      status ? [req.postgresAuth!.tenantId, status] : [req.postgresAuth!.tenantId],
     );
     const rows = await db.query(
       status
@@ -870,7 +870,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
                   status, attempt_count AS "attemptCount", max_attempts AS "maxAttempts",
                   last_error_code AS "lastErrorCode", last_error_message AS "lastErrorMessage", created_at::text AS "createdAt"
            FROM taxguard_durable_jobs WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
-      status ? [req.auth!.tenantId, status, limit, offset] : [req.auth!.tenantId, limit, offset],
+      status ? [req.postgresAuth!.tenantId, status, limit, offset] : [req.postgresAuth!.tenantId, limit, offset],
     );
     res.json({ total: Number(countRes.rows[0]?.cnt || 0), jobs: rows.rows });
   });
@@ -880,7 +880,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `UPDATE taxguard_durable_jobs SET status = 'pending', max_attempts = max_attempts + 1, updated_at = NOW()
        WHERE tenant_id = $1 AND job_id = $2 AND status IN ('failed','dead_letter')
        RETURNING job_id AS id, job_type AS "jobType", status, attempt_count AS "attemptCount", max_attempts AS "maxAttempts", created_at::text AS "createdAt"`,
-      [req.auth!.tenantId, req.params.jobId],
+      [req.postgresAuth!.tenantId, req.params.jobId],
     );
     if (upd.rows.length === 0) return res.status(404).json({ error: 'Retryable job not found.' });
     res.json(upd.rows[0]);
@@ -891,7 +891,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       `UPDATE taxguard_durable_jobs SET status = 'cancelled', updated_at = NOW()
        WHERE tenant_id = $1 AND job_id = $2 AND status IN ('pending','leased')
        RETURNING job_id AS id, job_type AS "jobType", status, attempt_count AS "attemptCount", max_attempts AS "maxAttempts", created_at::text AS "createdAt"`,
-      [req.auth!.tenantId, req.params.jobId],
+      [req.postgresAuth!.tenantId, req.params.jobId],
     );
     if (upd.rows.length === 0) return res.status(404).json({ error: 'Cancellable job not found.' });
     res.json(upd.rows[0]);
@@ -905,17 +905,17 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       db.query<{ id: string; label: string; client_id: string; status: string }>(
         `SELECT client_id AS id, legal_name AS label, client_id, onboarding_status AS status
          FROM taxguard_clients WHERE tenant_id = $1 AND (LOWER(legal_name) LIKE $2 OR LOWER(client_id) LIKE $2 OR LOWER(email) LIKE $2) LIMIT 20`,
-        [req.auth!.tenantId, pattern],
+        [req.postgresAuth!.tenantId, pattern],
       ),
       db.query<{ id: string; label: string; client_id: string; tax_year: number; status: string }>(
         `SELECT case_id AS id, ('Stage ' || active_stage::text || ' Case') AS label, client_id, tax_year, case_status AS status
          FROM taxguard_workflow_cases WHERE tenant_id = $1 AND (LOWER(case_id) LIKE $2 OR LOWER(client_id) LIKE $2) LIMIT 20`,
-        [req.auth!.tenantId, pattern],
+        [req.postgresAuth!.tenantId, pattern],
       ),
       db.query<{ id: string; label: string; client_id: string; tax_year: number; status: string }>(
         `SELECT request_id AS id, title AS label, client_id, tax_year, status
          FROM taxguard_document_requests WHERE tenant_id = $1 AND (LOWER(title) LIKE $2 OR LOWER(client_id) LIKE $2) LIMIT 20`,
-        [req.auth!.tenantId, pattern],
+        [req.postgresAuth!.tenantId, pattern],
       ),
     ]);
     const matches = [
@@ -936,7 +936,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        JOIN taxguard_clients c ON c.client_id = w.client_id
        WHERE w.tenant_id = $1
        ORDER BY w.updated_at DESC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
     res.json({ items: cases.rows });
   });
@@ -956,9 +956,9 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        WHERE i.tenant_id = $1 AND i.role <> 'client'
        GROUP BY i.id, i.name, i.email, i.role
        ORDER BY i.role ASC`,
-      [req.auth!.tenantId],
+      [req.postgresAuth!.tenantId],
     );
-    const escalations = await monitorService.listMonitoringItems(req.auth!.tenantId);
+    const escalations = await monitorService.listMonitoringItems(req.postgresAuth!.tenantId);
     res.json({ staff: staff.rows.map((s) => ({ ...s, assignedCases: Number(s.assigned_cases) })), escalations });
   });
 
@@ -973,7 +973,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            reviewer_uid = COALESCE($3, reviewer_uid),
            row_version = row_version + 1, updated_at = NOW()
        WHERE tenant_id = $1 AND case_id = $4`,
-      [req.auth!.tenantId, preparerUid || null, reviewerUid || null, req.params.caseId],
+      [req.postgresAuth!.tenantId, preparerUid || null, reviewerUid || null, req.params.caseId],
     );
     res.json({ updated: true });
   });

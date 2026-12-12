@@ -284,7 +284,7 @@ export function createAuthRouter(db: DbClient): Router {
   });
 
   router.get('/session', requireAuth(db), async (req, res) => {
-    const auth = req.auth!;
+    const auth = req.postgresAuth!;
     let onboardingStatus = 'COMPLETED';
     if (auth.clientId) {
       const cli = await db.query<{ onboarding_status: string }>(
