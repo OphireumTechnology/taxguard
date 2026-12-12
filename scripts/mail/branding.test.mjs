@@ -13,7 +13,7 @@ for (const reply of [false,true]) test(reply ? 'reply' : 'new thread', async () 
   }),saved);
   assert.equal(calls.length,1);
   const payload = JSON.parse(calls[0].body);
-  assert.equal(payload.template.id,reply?'8cf3efdf-d3d8-46c1-9cc6-2d241e9a8729':'37fab0a4-b6e9-4d0a-b113-58674332953c');
+  assert.equal(payload.template.id,reply?'6a5fc685-7687-4729-829f-544320b6775a':'f773e27e-0232-4303-80d8-ff79242af6b2');
   assert.deepEqual(payload.to,['verified@example.org']);
   assert.ok(!calls[0].body.includes('confidential'));
   assert.ok(calls[0].headers['Idempotency-Key']);
