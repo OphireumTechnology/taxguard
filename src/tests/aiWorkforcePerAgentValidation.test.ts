@@ -283,3 +283,33 @@ describe('A10 dispatcher evidence attribution', () => {
     expect(result.findings).toMatchObject([{ code: 'NO_EXACT_BYTE_DUPLICATE', severity: 'INFO' }]);
   });
 });
+
+describe('A11 evidence lineage', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A11')!;
+  it('keeps stale and missing references out of the persisted evidence chain', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: { case_facts: [
+      { fact_id: 'valid', source_id: DOC_1, document_version: 1 },
+      { fact_id: 'prior', source_id: DOC_1, document_version: 2 },
+      { fact_id: 'changed', source_id: DOC_1, source_hash: 'f'.repeat(64) },
+      { fact_id: 'missing' },
+    ] } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'EVIDENCE_REQUIRED', structured_data: {
+        chain: [{ fact_id: 'valid', link_hash: expect.stringMatching(/^[a-f0-9]{64}$/) }],
+        unlinked_fact_ids: ['missing'], stale_fact_ids: ['prior', 'changed'],
+      },
+    });
+  });
+  it('requests evidence for empty input', async () => {
+    const h = createPerAgentHarness(spec);
+    expect((await h.dispatcher.executeAgent('executor', h.input())).status).toBe('EVIDENCE_REQUIRED');
+  });
+  it.each([{ document_version: 0 }, { source_hash: 'bad' }, { fact_id: ' ' }])('rejects malformed references %j', async patch => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: {
+      case_facts: [{ fact_id: 'ref', source_id: DOC_1, ...patch }],
+    } }))).rejects.toMatchObject({ status: 400 });
+    expect(h.store.advisories.size).toBe(0);
+  });
+});
