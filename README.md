@@ -26,6 +26,8 @@ TaxGuard AI is designed as a controlled, auditable multi-agent tax operations pl
 
 ### Agent ecosystem and hierarchy
 
+![Animated 61-agent supervisor network](docs/visuals/agent-network-motion.svg)
+
 | Agent range | Responsibility |
 |---|---|
 | A00 | Supervisor / orchestrator: routing, workflow coordination, policy enforcement and escalation |
@@ -41,6 +43,10 @@ TaxGuard AI is designed as a controlled, auditable multi-agent tax operations pl
 Agents operate through A00 and defined workflows rather than arbitrary peer-to-peer communication. Access is limited by tenant, role, case, stage and tool permissions. External actions require authorized human approval where policy demands it.
 
 ### Controlled agent execution
+
+![Animated agent orchestration conceptual workflow](docs/visuals/agent-orchestration-motion.svg)
+
+*Illustrative process animation; not live system activity.*
 
 ```mermaid
 flowchart TD
@@ -62,17 +68,31 @@ flowchart TD
 
 ### Example: W-2 document processing
 
+![Animated document intelligence conceptual workflow](docs/visuals/document-intelligence-motion.svg)
+
+*Illustrative process animation; not live system activity.*
+
 Document upload → A05 intake → security gate → A06 classification → A07 OCR extraction → A08 validation → A10 duplicate/fraud checks → A11 evidence → human validation → A18 federal and A19 state analysis → deterministic tax engine → A28 calculation verification → A30 form mapping → A31 diagnostics → A34 review → human reviewer.
 
 The design separates extracted information, AI proposals, verified calculations and authoritative records. Confidence scores do not replace evidence or required professional approval.
 
 ### Tax return multi-agent pipeline
 
+![Animated tax calculation conceptual workflow](docs/visuals/tax-calculation-motion.svg)
+
+*Illustrative process animation; not live system activity.*
+
 Client data, documents and accounting records feed A11 evidence, A16 book-to-tax reconciliation and A17 tax research. Domain agents A18–A27 analyze applicable tax matters. A tax rule engine and deterministic calculation engine produce calculation results; A28 verifies them, A29 prepares the return, A30 maps forms and A31 performs diagnostics. A33 risk/materiality, A34 review and A35 independent quality control precede CPA/EA review and authorized approval. Final outputs include the approved return, workpapers, evidence, audit record and filing status.
 
 ### AI governance control plane
 
+![Animated governance conceptual workflow](docs/visuals/governance-motion.svg)
+
+*Illustrative process animation; not live system activity.*
+
 The architecture defines agent, model and prompt registries; tool, data and stage permissions; confidence thresholds; human approval requirements; token/cost limits; model versioning; evaluations; AI audit logs; a kill switch; compliance policy enforcement; and monitoring and alerts.
+
+![Animated AI evidence and audit lineage](docs/visuals/audit-lineage-motion.svg)
 
 Every AI execution is designed to create an `ai_run` record with agent/model/prompt versions, tenant and case identifiers, tax year and workflow stage, source evidence, input/output hashes, confidence, risk, proposed action, review decision, timestamps and audit-event linkage. These records support traceability and reconstruction subject to access and retention controls.
 
@@ -85,6 +105,8 @@ Preparers, reviewers and CPA/EA professionals retain their defined decision auth
 The proposed administrative control center provides agent registry and configuration, lifecycle status, run outcomes, performance and exception monitoring, token/cost monitoring, security events, human approval queues and emergency kill-switch controls. Dashboard figures in the architecture illustrations are illustrative, not live operating metrics.
 
 ### Architecture integration
+
+![Animated 18-stage operating workflow](docs/visuals/stage-network-motion.svg)
 
 The design connects client, staff and admin experiences to authentication and authorization, A00 orchestration, the governance control plane, model providers, tax rules, tools and integrations, evidence, verification, human control, authoritative actions, the 18-stage workflow, PostgreSQL/Supabase and the audit ledger. External integrations include accounting, payments, tax portals, email/calendar and document storage, subject to commissioning.
 
@@ -146,6 +168,14 @@ Do not bypass integration guards, weaken tests, alter applied migrations or depl
 | [Multi-agent integration](docs/development/multi-agent-integration.md) | Branches, source protection and release process |
 | [Recovery issue #112](https://github.com/OphireumTechnology/taxguard/issues/112) | CI recovery tracking |
 | [Commissioning issue #90](https://github.com/OphireumTechnology/taxguard/issues/90) | Deployment acceptance |
+
+## Founder & executive leadership
+
+**Desmond Hinds** — Founder & Chief Executive Officer, Destria Tax Services, LLC
+
+- **Telephone:** [+1 803 200 1257](tel:+18032001257)
+- **Email:** [desmond.hinds@destriataxservices.com](mailto:desmond.hinds@destriataxservices.com)
+- **Official website:** [destriataxservices.com](https://destriataxservices.com/)
 
 ## Responsible development
 
