@@ -1306,6 +1306,24 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
   });
 
   it.each([
+    ['STALE', 'STALE_EVIDENCE_CONFLICT'],
+    ['FAILED', 'A10_JOB_TERMINAL'],
+    ['DENIED', 'A10_JOB_TERMINAL'],
+  ] as const)('reports the persisted %s state after a contested claim', async (status, code) => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'claim-terminal-race', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    h.store.jobs.set(job.job_id, { ...job, status });
+    vi.spyOn(h.store, 'getJob').mockResolvedValueOnce(job);
+    vi.spyOn(h.store, 'updateJobStatus').mockRejectedValueOnce(new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409));
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code, status: 409 });
+    expect(h.store.jobs.get(job.job_id)?.status).toBe(status);
+  });
+
+  it.each([
     { tax_case_id: 'different-case' },
     { evidence_source_ids: [SRC_2] },
     { metadata_payload: { evidence_fingerprint: '0'.repeat(64) } },
