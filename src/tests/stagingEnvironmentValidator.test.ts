@@ -99,7 +99,7 @@ describe('check-staging-config CLI (offline)', () => {
     try {
       writeFileSync(path.join(dir, 'staging.env'), text);
       const env = { ...process.env }; delete env.SUPABASE_URL; delete env.VITE_SUPABASE_URL;
-      return spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(dir, 'staging.env')], { encoding: 'utf8', env, timeout: 60000 });
+      return spawnSync(process.execPath, ['--import', 'tsx', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(dir, 'staging.env')], { encoding: 'utf8', env, timeout: 60000 });
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
   const asText = (v: Record<string, string | undefined>) => Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${k}=${x}`).join('\n');
@@ -113,7 +113,7 @@ describe('check-staging-config CLI (offline)', () => {
     for (const value of [SERVICE, ANON, 'synthetic-consultation-salt-0123456789abcdef']) { expect(ok.stdout).not.toContain(value); expect(bad.stdout).not.toContain(value); }
   }, 120000);
   it('exits 2 for an unreadable file', () => {
-    const r = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(os.tmpdir(), 'tg-missing-' + Date.now())], { encoding: 'utf8', timeout: 60000 });
+    const r = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(os.tmpdir(), 'tg-missing-' + Date.now())], { encoding: 'utf8', timeout: 60000 });
     expect(r.status).toBe(2);
     expect(JSON.parse(r.stdout)).toEqual({ error: 'ENV_FILE_UNREADABLE' });
   }, 120000);
