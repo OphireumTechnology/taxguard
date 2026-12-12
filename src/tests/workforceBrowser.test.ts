@@ -88,6 +88,18 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const verified: string[] = [];
+    // Drop only the first successful receipt after Express has committed the synthetic job.
+    const submissions = new Map<string, string[]>();
+    await page.route(/\/api\/ai-workforce\/(agents\/A00\/execute|a10\/jobs)$/, async route => {
+      const path = new URL(route.request().url()).pathname;
+      const attempts = submissions.get(path) ?? [];
+      attempts.push(route.request().postData()!);
+      submissions.set(path, attempts);
+      if (attempts.length > 1) return route.continue();
+      const receipt = await route.fetch();
+      expect(receipt.status()).toBe(201);
+      await route.abort('failed');
+    });
     try {
       for (const spec of specs.filter((s) => s.agent_id !== 'A39')) {
         const id = spec.agent_id,
@@ -131,7 +143,13 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
             external_submission_allowed: false,
           },
         ]);
+        if (id === 'A00' || pilot) expect(h.store.jobs.size).toBe(1);
         verified.push(id);
+      }
+      expect(submissions.size).toBe(2);
+      for (const attempts of submissions.values()) {
+        expect(attempts).toHaveLength(2);
+        expect(attempts[1]).toBe(attempts[0]);
       }
       expect(errors).toEqual([]);
       expect(new Set(verified).size).toBe(60);
