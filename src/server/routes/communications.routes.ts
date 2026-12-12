@@ -5,6 +5,7 @@
  * createProductionApp. Clients and staff share the routes; the database decides what each may see
  * (clients: own client only, never internal notes; staff: assigned clients or managers).
  */
+import { withStaffNotice } from '../taxguard/communications/destriaMail';
 import { Router, type RequestHandler, type Response } from 'express';
 import { authenticateToken, type AuthenticatedRequest } from '../auth';
 import { getSupabaseAdmin } from '../supabase';
@@ -45,10 +46,10 @@ export function createCommunicationsRouter(deps: CommunicationsRouterDeps = {}) 
     return store().inbox(t(req), u(req), limit);
   }));
   router.get('/clients/:clientId/threads', run(req => store().threads(t(req), c(req), u(req), str(req.query.status))));
-  router.post('/clients/:clientId/threads', run(req => store().createThread(t(req), c(req), u(req), key(req), {
-    subject: req.body?.subject, body: req.body?.body, category: str(req.body?.category), engagementId: str(req.body?.engagementId), visibility: str(req.body?.visibility) }), 201));
+  router.post('/clients/:clientId/threads', run(req => withStaffNotice(store().createThread(t(req), c(req), u(req), key(req), {
+    subject: req.body?.subject, body: req.body?.body, category: str(req.body?.category), engagementId: str(req.body?.engagementId), visibility: str(req.body?.visibility) }), t(req), c(req), false), 201));
   router.get('/clients/:clientId/threads/:threadId', run(req => store().messages(t(req), c(req), u(req), req.params.threadId)));
-  router.post('/clients/:clientId/threads/:threadId/messages', run(req => store().post(t(req), c(req), u(req), req.params.threadId, key(req), req.body?.body, str(req.body?.visibility)), 201));
+  router.post('/clients/:clientId/threads/:threadId/messages', run(req => withStaffNotice(store().post(t(req), c(req), u(req), req.params.threadId, key(req), req.body?.body, str(req.body?.visibility)), t(req), c(req), true), 201));
   router.post('/clients/:clientId/threads/:threadId/read', run(req => store().markRead(t(req), c(req), u(req), req.params.threadId)));
   router.post('/clients/:clientId/threads/:threadId/status', run(req => store().setStatus(t(req), c(req), u(req), req.params.threadId, req.body?.status)));
   return router;
