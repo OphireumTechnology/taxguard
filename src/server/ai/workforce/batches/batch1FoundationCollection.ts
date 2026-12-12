@@ -442,18 +442,23 @@ export function runA10DuplicateIndicator(
   return {
     status: 'ADVISORY',
     summary: `Exact SHA-256 byte check inspected ${rows.length} document(s): ${report.duplicate_groups.length} duplicate group(s). Fraud not assessed.`,
-    findings: [
-      {
-        code: report.duplicate_groups.length ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE',
-        severity: report.duplicate_groups.length ? 'WARNING' : 'INFO',
-        summary: report.duplicate_groups.length
-          ? `${report.duplicate_groups.length} exact byte-duplicate group(s) detected; equal hashes indicate equal recorded bytes only.`
-          : 'No exact byte duplicates detected among selected authorized documents.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Inspect duplicate group in Stage 3; live disposition awaits owner approval of A10 reviewer role.',
-      },
-    ],
+    findings: report.duplicate_groups.length
+      ? report.duplicate_groups.map(group => ({
+          code: 'EXACT_BYTE_DUPLICATE_DETECTED',
+          severity: 'WARNING' as const,
+          summary: `Exact byte match across ${group.document_record_ids.length} distinct document records. Fraud was not assessed.`,
+          evidence_source_ids: rows.filter(row => row.source_hash === group.source_hash).map(row => row.source_id),
+          recommended_human_action: 'Compare these matching records independently and preserve the source history.',
+        }))
+      : [{
+          code: 'NO_EXACT_BYTE_DUPLICATE',
+          severity: 'INFO',
+          summary: 'No exact byte duplicates detected among selected authorized documents.',
+          evidence_source_ids: rows.map(row => row.source_id),
+          recommended_human_action: 'Review the selected documents and acknowledge the result.',
+        }],
     structured_data: {
+      duplicate_group_count: report.duplicate_groups.length,
       coverage: report.coverage,
       fraud_assessed: false,
       authoritative_mutation: false,
