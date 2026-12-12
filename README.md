@@ -42,6 +42,10 @@ Agents operate through A00 and defined workflows rather than arbitrary peer-to-p
 
 ### Controlled agent execution
 
+![Animated agent orchestration conceptual workflow](docs/visuals/agent-orchestration-motion.svg)
+
+*Illustrative process animation; not live system activity.*
+
 ```mermaid
 flowchart TD
     A[Event or user request] --> B[A00 supervisor]
@@ -62,15 +66,27 @@ flowchart TD
 
 ### Example: W-2 document processing
 
+![Animated document intelligence conceptual workflow](docs/visuals/document-intelligence-motion.svg)
+
+*Illustrative process animation; not live system activity.*
+
 Document upload → A05 intake → security gate → A06 classification → A07 OCR extraction → A08 validation → A10 duplicate/fraud checks → A11 evidence → human validation → A18 federal and A19 state analysis → deterministic tax engine → A28 calculation verification → A30 form mapping → A31 diagnostics → A34 review → human reviewer.
 
 The design separates extracted information, AI proposals, verified calculations and authoritative records. Confidence scores do not replace evidence or required professional approval.
 
 ### Tax return multi-agent pipeline
 
+![Animated tax calculation conceptual workflow](docs/visuals/tax-calculation-motion.svg)
+
+*Illustrative process animation; not live system activity.*
+
 Client data, documents and accounting records feed A11 evidence, A16 book-to-tax reconciliation and A17 tax research. Domain agents A18–A27 analyze applicable tax matters. A tax rule engine and deterministic calculation engine produce calculation results; A28 verifies them, A29 prepares the return, A30 maps forms and A31 performs diagnostics. A33 risk/materiality, A34 review and A35 independent quality control precede CPA/EA review and authorized approval. Final outputs include the approved return, workpapers, evidence, audit record and filing status.
 
 ### AI governance control plane
+
+![Animated governance conceptual workflow](docs/visuals/governance-motion.svg)
+
+*Illustrative process animation; not live system activity.*
 
 The architecture defines agent, model and prompt registries; tool, data and stage permissions; confidence thresholds; human approval requirements; token/cost limits; model versioning; evaluations; AI audit logs; a kill switch; compliance policy enforcement; and monitoring and alerts.
 
