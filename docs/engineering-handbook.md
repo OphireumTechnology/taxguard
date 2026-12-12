@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Use the URL printed by the development server. Do not assume that startup establishes database readiness. The current main baseline has a known failed integration guard.
+Use the URL printed by the development server. Do not assume that startup establishes database readiness. Historical main commits had integration guard failures; the 2026-12-12 current-main CI completed successfully. Consult the latest [engineering status](engineering-status.md) and exact commit before making release claims.
 
 ## Verification commands
 

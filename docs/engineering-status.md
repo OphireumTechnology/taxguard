@@ -1,19 +1,26 @@
-# Engineering status — 2026-12-12
+# Engineering status — 2026-12-13
 
-This is a dated snapshot, not a live badge.
+This is a dated, evidence-linked status snapshot, not a live build badge or production acceptance.
 
 | Baseline | Evidence | Result |
 |---|---|---|
-| main 8bce0f1 | [Run 47625611199](https://github.com/OphireumTechnology/taxguard/actions/runs/47625611199) | Failed: eight SERVICE_STUBBED flags |
-| Draft PR #116 2b2d3ff | [Run 48929693274](https://github.com/OphireumTechnology/taxguard/actions/runs/48929693274) | Passed: 3,889 automated tests, 421 database tests, 48 branding checks |
-| Production | [Issue #90](https://github.com/OphireumTechnology/taxguard/issues/90) | Acceptance not established |
+| Historical main `8bce0f1` | [Run 47625611199](https://github.com/OphireumTechnology/taxguard/actions/runs/47625611199) | Failed integration guard with eight SERVICE_STUBBED flags; **historical**, not the current main result |
+| Repair PR #116 | [PR #116](https://github.com/OphireumTechnology/taxguard/pull/116), [run 48967339415](https://github.com/OphireumTechnology/taxguard/actions/runs/48967339415) | Merged; passing CI evidence for the recovery candidate |
+| Current main `2a63192bdf294de1d1508c0b366cffff1d3fdf93` | [Run 48971722195](https://github.com/OphireumTechnology/taxguard/actions/runs/48971722195) | **Passed** the required `Build and test (synthetic data only)` job |
+| Production commissioning | [Issue #90](https://github.com/OphireumTechnology/taxguard/issues/90) | Not accepted; release authorization remains blocked |
 
-Main guard flags: liveWorkflowAuthority, stageOneOnboardingService, stageTwoCollectionOperationsService, stageTwoDocumentIntelligenceService, stageTwoIntakeSecurityService, stageTwoOrchestratorService, stageTwoReconciliationService and src/supabase/auth.ts. These are guard findings, not independently reproduced runtime failures.
+## What the passing main workflow verifies
 
-Candidate CI also passed typecheck, build, dependency startup, offline migration/readiness and secret scanning. Its database was disposable loopback PostgreSQL, not hosted production. Browser acceptance was explicitly NOT VERIFIED and releaseAuthorized was false. The logical recovery rehearsal passed; physical utility rehearsal was not run by that command.
+The exact main commit above completed the repository's GitHub Actions validation job. The workflow includes installation of locked dependencies, patch formatting, the integration guard, lint and TypeScript checking, build, dependency startup smoke, automated tests, branding verification, offline migration and readiness checks, local recovery rehearsal, traceability/secret checks, and disposable PostgreSQL integration. **The CI result establishes these configured gates passed at that SHA; it does not establish that every runtime workflow or external integration was tested.**
 
-[PR #116](https://github.com/OphireumTechnology/taxguard/pull/116) is a draft, unmerged, and changes 163 files. Review security, persistence, route contracts and overlapping PRs before integration. Staff email notices are disabled by default; delivery and inbound mail are not established.
+## What remains unverified or open
 
-Open recovery tracking: [#112](https://github.com/OphireumTechnology/taxguard/issues/112), [#65](https://github.com/OphireumTechnology/taxguard/issues/65). The successful candidate does not automatically close historical issues. GitHub Actions also warns about the Node 20 runtime used by checkout/setup-node v4.
+- Hosted staging acceptance, actual provider commissioning (payments, document security, OCR, signature and filing), production database readiness, physical backup/restore and rollback rehearsals, and external delivery are **not established by this synthetic CI run**.
+- Browser end-to-end acceptance in a representative hosted environment and complete user journey validation are not evidenced by the cited main workflow.
+- [Issue #90](https://github.com/OphireumTechnology/taxguard/issues/90) remains open for explicit owner acceptance and provider readiness. Historical recovery issues [#112](https://github.com/OphireumTechnology/taxguard/issues/112) and [#65](https://github.com/OphireumTechnology/taxguard/issues/65) remain open and must be reconciled against the new main implementation rather than presumed closed.
+- Older failed or cancelled GitHub Actions runs may belong to **unmerged branches or superseded commits**. Do not represent them as failures of the current main SHA.
+- Staff email delivery, inbound mail, and Stage 10/Stage 17 external authorizations require separate acceptance evidence; a passing synthetic run does not prove provider commissioning.
 
-**Release decision: not authorized.** Obtain owner review, exact-main CI, hosted staging acceptance, provider commissioning and rollback evidence.
+**Release decision: NOT AUTHORIZED.** Preserve the current branch protections and integration guard. Do not enable live payments, e-filing, production data migrations or deployment without owner approval, exact-commit staging evidence and documented rollback and professional reviews.
+
+For live status, inspect the [GitHub Actions history](https://github.com/OphireumTechnology/taxguard/actions) for the currently deployed or proposed SHA rather than relying on this dated report.
