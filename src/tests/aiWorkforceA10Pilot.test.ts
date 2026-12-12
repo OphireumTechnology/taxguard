@@ -1289,13 +1289,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(0);
   });
 
-  it('returns the saved A10 result when another request completes while the claim is contested', async () => {
+  it.each(['contested', 'interrupted'])('returns the saved A10 result after a %s claim', async outcome => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'claim-race', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     const completed = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
     vi.spyOn(h.store, 'getJob').mockResolvedValueOnce(job);
+    if (outcome === 'interrupted') {
+      vi.spyOn(h.store, 'updateJobStatus').mockRejectedValueOnce(new Error('Claim response lost'));
+    }
 
     await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
       .resolves.toEqual({ ...completed, replayed: true });
