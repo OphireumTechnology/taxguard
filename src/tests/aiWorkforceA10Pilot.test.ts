@@ -69,7 +69,7 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     tenantId: string,
     jobId: string,
     status: WorkforceJobStatus,
-    patch?: { advisory_id?: string | null; error_code?: string | null },
+    patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord> {
     const candidate = this.jobs.get(jobId);
     const current = candidate?.tenant_id === tenantId ? candidate : null;
@@ -82,6 +82,7 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     }
     const updated: WorkforceJobRecord = {
       ...current,
+      metadata_payload: { ...current.metadata_payload, processing_claim: patch?.claim_id ?? null },
       status,
       advisory_id: patch?.advisory_id !== undefined ? patch.advisory_id : current.advisory_id,
       error_code: patch?.error_code !== undefined ? patch.error_code : current.error_code,
@@ -874,7 +875,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await store.createOrGetJob(retryJob);
       const transition = (status: WorkforceJobStatus, patch?: { advisory_id?: string; error_code?: string }) =>
         store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, status, patch);
-      await transition('PROCESSING');
+      const claimId = randomUUID();
+      await expect(store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, 'PROCESSING', { claim_id: claimId }))
+        .resolves.toMatchObject({ metadata_payload: { processing_claim: claimId } });
+      expect((await store.getJob(retryJob.tenant_id, retryJob.job_id))?.metadata_payload.processing_claim).toBe(claimId);
       await expect(transition('QUEUED', { advisory_id: advisory.advisory_id })).rejects.toBeInstanceOf(WorkforceError);
       await expect(transition('QUEUED', { error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' }))
         .resolves.toMatchObject({ status: 'QUEUED', advisory_id: null, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' });
@@ -1296,14 +1300,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'QUEUED' });
   });
 
-  it('does not process or reclaim a job after losing the claim acknowledgement', async () => {
+  it('does not process or reclaim an unmarked legacy claim after losing acknowledgement', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'lost-claim', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     const update = h.store.updateJobStatus.bind(h.store);
     vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (...args) => {
-      await update(...args);
+      await update(args[0], args[1], args[2]);
       throw new Error('Connection lost after processing claim');
     });
     const process = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
@@ -1311,6 +1315,46 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
     await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT', status: 409 });
     expect(loadEvidence).not.toHaveBeenCalled();
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it.each([true, false])('recovers a lost processing receipt only for its own claim (owned=%s)', async owned => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'lost-processing-receipt', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const write = h.store.updateJobStatus.bind(h.store);
+    const update = vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (tenant, id, status, patch) => {
+      await write(tenant, id, status, owned ? patch : { claim_id: randomUUID() });
+      throw new Error('Response lost after commit');
+    });
+    const result = h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    if (owned) {
+      await expect(result).resolves.toMatchObject({ job: { status: 'COMPLETED' }, replayed: false });
+      expect(h.store.advisories.size).toBe(1);
+    } else {
+      await expect(result).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+      expect(h.store.advisories.size).toBe(0);
+      expect(h.store.jobs.get(job.job_id)?.status).toBe('PROCESSING');
+    }
+    expect(update.mock.calls.filter(call => call[2] === 'PROCESSING')).toHaveLength(1);
+  });
+
+  it('rechecks assignment before loading evidence on recovered claims', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'lost-processing-revoked', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const load = vi.spyOn(h.env, 'loadEvidence');
+    const write = h.store.updateJobStatus.bind(h.store);
+    vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (...args) => {
+      await write(...args);
+      vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValue(false);
+      throw new Error('Lost receipt');
+    });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
+    expect(load).not.toHaveBeenCalled();
     expect(h.store.advisories.size).toBe(0);
   });
 
