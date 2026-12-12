@@ -226,6 +226,27 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
   });
 
+  it.each([
+    [{ idempotency_key: 123 }, 'WORKFORCE_INVALID_IDEMPOTENCY_KEY'],
+    [{ idempotency_key: null }, 'WORKFORCE_INVALID_IDEMPOTENCY_KEY'],
+    [{ request_id: ['unexpected'] }, 'WORKFORCE_INVALID_REQUEST_ID'],
+    [{ request_id: '   ' }, 'WORKFORCE_INVALID_REQUEST_ID'],
+    [{ workflow_stage: [3] }, 'WORKFORCE_INVALID_STAGE'],
+    [{ workflow_stage: 19 }, 'WORKFORCE_INVALID_STAGE'],
+    [{ evidence_source_ids: SRC_A }, 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
+    [{ evidence_source_ids: null }, 'WORKFORCE_INVALID_EVIDENCE_SELECTION'],
+  ] as const)('rejects malformed execution fields without writing jobs or advisories: %j', async (patch, code) => {
+    const counts = [store.jobs.size, store.advisories.size];
+    const response = await fetch(`${baseUrl}/agents/A00/execute`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request_id: 'http-strict', scope: SCOPE, workflow_stage: 3, ...patch }),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code });
+    expect([store.jobs.size, store.advisories.size]).toEqual(counts);
+  });
+
   it('executes bounded agents over HTTP and fails closed on reserved A39', async () => {
     const resA00 = await fetch(`${baseUrl}/agents/A00/execute`, {
       method: 'POST',
