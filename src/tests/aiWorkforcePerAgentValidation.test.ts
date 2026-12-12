@@ -129,6 +129,26 @@ describe.each(byId)('%s', (agentId, spec) => {
     expect(h.store.decisions.size).toBe(0);
   });
 
+  it('rejects replay after a document revision without replacing the original advisory', async () => {
+    const h = createPerAgentHarness(spec);
+    const input = h.input({ evidence_source_ids: [DOC_1], idempotency_key: `revision-${agentId}` });
+    const first = await h.dispatcher.executeAgent('executor', input);
+    h.reviseEvidence(DOC_1);
+    await expect(h.dispatcher.executeAgent('executor', input))
+      .rejects.toMatchObject({ code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    expect([...h.store.advisories.values()]).toEqual([first]);
+    expect([...h.store.jobs.values()].map(job => job.status)).toEqual(['COMPLETED']);
+  });
+
+  it('refuses a replay linked to a different client', async () => {
+    const h = createPerAgentHarness(spec);
+    const input = h.input({ idempotency_key: `binding-${agentId}` });
+    const first = await h.dispatcher.executeAgent('executor', input);
+    h.store.advisories.set(first.advisory_id, { ...first, scope: { ...first.scope, client_id: DOC_1 } });
+    await expect(h.dispatcher.executeAgent('executor', input))
+      .rejects.toMatchObject({ code: 'WORKFORCE_REPLAY_MISMATCH', status: 409 });
+  });
+
   it('replays a duplicate execution with the same idempotency key instead of creating a second advisory', async () => {
     const h = createPerAgentHarness(spec);
     const first = await h.dispatcher.executeAgent('executor', h.input({ idempotency_key: `idem-${agentId}-0001` }));
