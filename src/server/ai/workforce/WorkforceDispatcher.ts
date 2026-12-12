@@ -1,3 +1,4 @@
+import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
 import type { AgentId } from '../../../ai/types';
@@ -14,6 +15,7 @@ import {
   sha256Json,
   validateScope,
   verifyAuthorizedEvidence,
+  validateEvidenceSelection,
 } from './authority';
 import {
   WorkforceError,
@@ -129,8 +131,10 @@ export class WorkforceDispatcher {
     const sourceIds = Array.isArray(rawInput.evidence_source_ids) ? rawInput.evidence_source_ids : [];
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
+      const maxItems = spec.agent_id === 'A10' ? 10 : 50;
+      validateEvidenceSelection(sourceIds, maxItems);
       const loaded = await this.env.loadEvidence(actor.tenant_id, scope, sourceIds);
-      verifiedEvidence = verifyAuthorizedEvidence(sourceIds, loaded, scope, spec.agent_id === 'A10' ? 10 : 50);
+      verifiedEvidence = verifyAuthorizedEvidence(sourceIds, loaded, scope, maxItems);
     }
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
@@ -287,9 +291,9 @@ export class WorkforceDispatcher {
   ): Promise<WorkforceHumanDecisionRecord> {
     const scope = validateScope(rawRequest?.scope);
     if (
-      !rawRequest?.request_id ||
+      typeof rawRequest?.request_id !== 'string' || !rawRequest.request_id.trim() ||
       !rawRequest?.advisory_id ||
-      !rawRequest?.expected_evidence_fingerprint ||
+      typeof rawRequest.expected_evidence_fingerprint !== 'string' || !rawRequest.expected_evidence_fingerprint.trim() ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||
       rawRequest.rationale.length > 2000
@@ -315,6 +319,14 @@ export class WorkforceDispatcher {
     const spec = getWorkforceAgentSpec(advisory.agent_id);
     if (!spec.permitted_decisions.includes(rawRequest.decision)) {
       throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
+    }
+
+    if (advisory.agent_id === 'A10') {
+      return new A10DuplicateWorkflowService(this.env, this.store).recordDuplicateDecision(token, rawRequest);
+    }
+
+    if (!advisory.permitted_decisions.includes(rawRequest.decision)) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
     const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
