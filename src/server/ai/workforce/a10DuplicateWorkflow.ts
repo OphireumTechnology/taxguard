@@ -318,33 +318,40 @@ export class A10DuplicateWorkflowService {
       return null;
     };
 
-    try {
-      const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
-      if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
-          claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
-          claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
-          claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
-          claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
-          claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
-          !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
-          claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
-          job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+        if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
+            claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
+            claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
+            claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
+            claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
+            claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
+            !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
+            claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
+            job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
+          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+        }
+        break;
+      } catch (error) {
+        const claimConflict = error instanceof Error && 'code' in error &&
+          (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT');
+        if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
+          throw error;
+        }
+        const completed = await readMatchingJob();
+        if (completed?.status === 'COMPLETED') return replayCompleted(completed);
+        if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+        if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
+          throw new WorkforceError('A10_JOB_TERMINAL', 409);
+        }
+        if (attempt === 0 && !claimConflict && !(error instanceof WorkforceError) && completed?.status === 'QUEUED') {
+          await recheckProcessorAuthority();
+          continue;
+        }
+        if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
         throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
-    } catch (error) {
-      const claimConflict = error instanceof Error && 'code' in error &&
-        (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT');
-      if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
-        throw error;
-      }
-      const completed = await readMatchingJob();
-      if (completed?.status === 'COMPLETED') return replayCompleted(completed);
-      if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
-      if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
-        throw new WorkforceError('A10_JOB_TERMINAL', 409);
-      }
-      if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
-      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
 
     let savingAdvisory = false;
