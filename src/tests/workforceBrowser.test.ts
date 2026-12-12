@@ -1,0 +1,145 @@
+import { it, expect } from 'vitest';
+import express from 'express';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+import { ALL_WORKFORCE_AGENT_SPECS as specs } from '../server/ai/workforce/WorkforceDispatcher';
+import {
+  createPerAgentHarness,
+  SCOPE,
+  DOC_1,
+  DOC_2,
+} from './helpers/workforcePerAgentHarness';
+import { createAiWorkforceRouter } from '../server/routes/ai-workforce.routes';
+// Run with TAXGUARD_TEST_CHROMIUM pointing at an installed Chromium executable.
+// Real React panels and Express router, synthetic sessions, evidence and storage.
+it.runIf(process.env.TAXGUARD_TEST_CHROMIUM)(
+  'executes all assigned agents through their panels and the loopback API',
+  async () => {
+    const js = (
+      await build({
+        bundle: true,
+        write: false,
+        define: {
+          'import.meta.env': '{}',
+          'process.env.NODE_ENV': '"production"',
+        },
+        stdin: {
+          resolveDir: process.cwd(),
+          loader: 'tsx',
+          contents: `
+import React from 'react'
+import {createRoot} from 'react-dom/client'
+import {CaseAiWorkforcePanel as Case} from './src/components/workspace/CaseAiWorkforcePanel'
+import {AiWorkforceMatrixView as Admin} from './src/components/admin/AiWorkforceMatrixView'
+import {StageThreeDuplicateAdvisoryPanel as Pilot} from './src/components/workspace/StageThreeDuplicateAdvisoryPanel'
+const props=window.fixture
+const View=props.admin?Admin:props.pilot?Pilot:Case
+createRoot(document.getElementById('root')).render(<View {...props}/>)`,
+        },
+        plugins: [
+          {
+            name: 'fixtures',
+            setup(b) {
+              b.onResolve(
+                { filter: /context\/AppContext$|^\.\/api$/ },
+                (a) => ({ namespace: 'fixture', path: a.path }),
+              );
+              b.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
+                contents:
+                  "export const getStoredToken=()=> 'executor'; export const useApp=()=>({currentUser:{tenantId:'tenant_synthetic_a'}})",
+              }));
+            },
+          },
+        ],
+      })
+    ).outputFiles[0].text;
+    let h: ReturnType<typeof createPerAgentHarness>,
+      fixture: Record<string, unknown>;
+    const app = express();
+    app.use(express.json());
+    app.use(
+      '/api/ai-workforce',
+      createAiWorkforceRouter({
+        getRuntime: () => h,
+        authenticate: (req, res, next) => {
+          if (req.headers.authorization !== 'Bearer executor') {
+            res.sendStatus(401);
+            return;
+          }
+          next();
+        },
+      }),
+    );
+    app.get('/', (_, r) =>
+      r.send(
+        '<div id="root"></div><script>window.fixture=' +
+          JSON.stringify(fixture) +
+          '</script><script src="/ui.js"></script>',
+      ),
+    );
+    app.get('/ui.js', (_, r) => r.type('js').send(js));
+    const server = app.listen(0, '127.0.0.1');
+    const browser = await chromium.launch({
+      executablePath: process.env.TAXGUARD_TEST_CHROMIUM,
+      args: ['--disable-gpu'],
+    });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const verified: string[] = [];
+    try {
+      for (const spec of specs.filter((s) => s.agent_id !== 'A39')) {
+        const id = spec.agent_id,
+          admin = id > 'A50',
+          pilot = id === 'A10';
+        h = createPerAgentHarness(spec);
+        fixture = {
+          admin,
+          pilot,
+          activeStage: pilot ? 3 : h.stage,
+          tenantId: SCOPE.tenant_id,
+          caseId: SCOPE.tax_case_id,
+          clientId: SCOPE.client_id,
+          taxYear: SCOPE.tax_year,
+        };
+        await page.goto('http://127.0.0.1:' + (server.address() as any).port);
+        if (!pilot) await page.locator('select').first().selectOption(id);
+        if (!admin) {
+          if (!pilot)
+            await page
+              .locator('form input')
+              .fill(h.input().evidence_source_ids.join(','));
+          await page
+            .locator('form textarea')
+            .fill(
+              pilot
+                ? [DOC_1, DOC_2].join(',')
+                : JSON.stringify(h.input().payload),
+            );
+        }
+        await page
+          .locator(admin ? 'button' : 'form button[type=submit]')
+          .first()
+          .click();
+        await page.locator('[role=status]').first().waitFor();
+        expect([...h.store.advisories.values()], id).toMatchObject([
+          {
+            agent_id: id,
+            authoritative_mutation: false,
+            human_review_required: true,
+            external_submission_allowed: false,
+          },
+        ]);
+        verified.push(id);
+      }
+      expect(errors).toEqual([]);
+      expect(new Set(verified).size).toBe(60);
+      expect(verified).not.toContain('A39');
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  },
+  180000,
+);
