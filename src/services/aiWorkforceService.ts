@@ -82,7 +82,9 @@ export interface ClientA10InspectionItem {
   live_decision_block_reason: string | null;
 }
 
-export interface ClientA10JobRecord {
+export interface ClientA10JobRecord extends ClientWorkforceScope {
+  agent_id: 'A10';
+  workflow_stage: 3;
   job_id: string;
   idempotency_key: string;
   status: string;
@@ -148,7 +150,7 @@ export const aiWorkforceService = {
   }) => request<{ job: ClientA10JobRecord; created: boolean }>('POST', '/a10/jobs', input),
 
   processA10Job: (jobId: string, tenantId: string) =>
-    request<{ job: ClientA10JobRecord; advisory: ClientWorkforceAdvisory }>(
+    request<{ job: ClientA10JobRecord; advisory: ClientWorkforceAdvisory; replayed: boolean }>(
       'POST',
       '/a10/jobs/' + encodeURIComponent(jobId) + '/process',
       { tenant_id: tenantId },
@@ -206,12 +208,30 @@ export function workforceErrorMessage(error: unknown): string {
         'Live A10 human decision recording is unavailable until the owner approves A10’s reviewer role policy.',
       AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION:
         'Agent A39 is reserved and unassigned pending owner definition (OV-01).',
+      A10_JOB_TERMINAL:
+        'This duplicate check ended without a confirmed advisory. Contact your TaxGuard administrator with the case reference.',
+      WORKFORCE_JOB_CLAIM_CONFLICT:
+        'Another request is processing this duplicate check or has already completed it. Refresh the advisory before retrying.',
+      WORKFORCE_JOB_CASE_CHANGED:
+        'The case record changed after this duplicate check was requested. Refresh the case before running a new check.',
+      WORKFORCE_INVALID_EVIDENCE_ID: 'Enter valid evidence source UUIDs before running the check.',
+      WORKFORCE_DUPLICATE_EVIDENCE_IDS: 'Select each evidence source only once.',
+      WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH:
+        'The advisory could not be verified against its recorded evidence. Run a new duplicate check before reviewing.',
+      WORKFORCE_EVIDENCE_SUPERSEDED:
+        'A selected document version has been superseded. Select the current released evidence before running the duplicate check again.',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
+      WORKFORCE_EVIDENCE_UNAVAILABLE:
+        'Evidence verification is temporarily unavailable. Your decision was not recorded. Try again when verification is available.',
+      WORKFORCE_DECISION_UNCONFIRMED:
+        'The decision could not be confirmed. Check the current advisory before trying again.',
       CONCURRENT_DECISION_CONFLICT:
         'A human decision has already been recorded for this advisory.',
       WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED:
         'Maker-checker separation requires an independent reviewer distinct from the requester.',
+      WORKFORCE_AUTHORITY_CHANGED:
+        'Your access or the case assignment changed during review. Refresh the case before trying again.',
       WORKFORCE_STAFF_ASSIGNMENT_REQUIRED:
         'You must hold an active staff assignment on this client, engagement, and tax year.',
       WORKFORCE_DATABASE_UNAVAILABLE:
@@ -220,4 +240,40 @@ export function workforceErrorMessage(error: unknown): string {
     return map[error.code] ?? `AI workforce request refused (${error.code}).`;
   }
   return 'The AI workforce service is currently unavailable.';
+}
+
+export function parseA10EvidenceSelection(input: string): string[] | null {
+  const ids = input.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  if (ids.length < 1 || ids.length > 10 || new Set(ids).size !== ids.length ||
+      ids.some(id => !uuidPattern.test(id))) return null;
+  return ids;
+}
+
+export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
+  return advisory.human_review_required === true &&
+    advisory.authoritative_mutation === false &&
+    advisory.external_submission_allowed === false &&
+    typeof advisory.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) &&
+    Array.isArray(advisory.evidence_pins) && advisory.evidence_pins.length === selectedIds.length &&
+    selectedIds.every(id => advisory.evidence_pins.some(pin => pin?.source_id === id));
+}
+
+export function matchesA10DecisionReceipt(
+  receipt: unknown,
+  expected: ClientWorkforceScope & { advisory_id: string; decision: string; evidence_fingerprint: string; rationale?: string },
+): boolean {
+  if (!receipt || typeof receipt !== 'object') return false;
+  const row = receipt as Record<string, unknown>;
+  return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
+    typeof row.reviewer_uid === 'string' && row.reviewer_uid.trim().length > 0 &&
+    typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
+    typeof row.recorded_at === 'string' && Number.isFinite(Date.parse(row.recorded_at)) &&
+    typeof row.rationale === 'string' && row.rationale.trim().length >= 10 &&
+    typeof row.synthetic_staging_gate_used === 'boolean' && row.authoritative_mutation === false &&
+    row.agent_id === 'A10' && row.advisory_id === expected.advisory_id &&
+    row.decision === expected.decision &&
+    (expected.rationale === undefined || row.rationale === expected.rationale) && row.tenant_id === expected.tenant_id &&
+    row.client_id === expected.client_id && row.tax_case_id === expected.tax_case_id &&
+    row.tax_year === expected.tax_year && row.bound_evidence_fingerprint === expected.evidence_fingerprint;
 }

@@ -3,6 +3,8 @@ import { inspectSelectedDocumentDuplicates } from '../documents/DocumentDuplicat
 import type { EvidenceMetadata } from '../capabilities/contracts';
 import {
   assertActiveActor,
+  hasValidA10EvidenceBinding,
+  WORKFORCE_UUID_PATTERN,
   assertCaseScopeMatch,
   assertDecisionAuthority,
   assertKillSwitchClear,
@@ -12,6 +14,7 @@ import {
   detectStaleEvidence,
   sha256Json,
   validateScope,
+  validateEvidenceSelection,
   verifyAuthorizedEvidence,
 } from './authority';
 import {
@@ -41,6 +44,11 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'DISMISS',
   'RETURN_FOR_CORRECTION',
 ];
+
+export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
+  return Array.isArray(options) && options.length > 0 &&
+    options.every(action => A10_PERMITTED_DECISIONS.includes(action));
+}
 
 export interface A10SubmitJobInput {
   readonly request_id: string;
@@ -90,8 +98,19 @@ export class A10DuplicateWorkflowService {
     rawInput: A10SubmitJobInput,
   ): Promise<{ job: WorkforceJobRecord; created: boolean }> {
     const scope = validateScope(rawInput?.scope);
-    if (!rawInput?.request_id || typeof rawInput.request_id !== 'string' || rawInput.request_id.length > 128) {
+    if (typeof rawInput?.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
+    }
+
+    if (rawInput.idempotency_key !== undefined &&
+      (typeof rawInput.idempotency_key !== 'string' || rawInput.idempotency_key.length > 128)) {
+      throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
+    }
+
+    validateEvidenceSelection(rawInput.evidence_source_ids, 10);
+    const selectedSourceIds = rawInput.evidence_source_ids.map(id => id.toLowerCase());
+    if (new Set(selectedSourceIds).size !== selectedSourceIds.length) {
+      throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
     }
 
     const actor = await this.env.verifyActor(token);
@@ -110,8 +129,8 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
-    const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, rawInput.evidence_source_ids);
-    const verifiedEvidence = verifyAuthorizedEvidence(rawInput.evidence_source_ids, loadedEvidence, scope, 10);
+    const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, selectedSourceIds);
+    const verifiedEvidence = verifyAuthorizedEvidence(selectedSourceIds, loadedEvidence, scope, 10);
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
     const idempotencyKey =
@@ -123,7 +142,19 @@ export class A10DuplicateWorkflowService {
             evidence_fingerprint: fingerprint,
           });
 
-    return this.store.createOrGetJob({
+    const freshActor = await this.env.verifyActor(token);
+    assertActiveActor(freshActor);
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+    assertCaseScopeMatch(freshCase, scope, [3]);
+    if (freshCase.case_record_id !== caseRecord.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+
+    const submitted = await this.store.createOrGetJob({
       job_id: randomUUID(),
       idempotency_key: idempotencyKey,
       tenant_id: scope.tenant_id,
@@ -138,36 +169,51 @@ export class A10DuplicateWorkflowService {
       metadata_payload: {
         purpose: 'DOCUMENT_DUPLICATE_CHECK',
         evidence_count: pins.length,
+        submission_request_fingerprint: sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() }),
         evidence_fingerprint: fingerprint,
       },
       status: 'QUEUED',
       advisory_id: null,
       error_code: null,
+    }).catch((error: unknown) => {
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     });
+    const job = submitted?.job;
+    if (typeof submitted?.created !== 'boolean' || !job ||
+      typeof job.job_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(job.job_id) ||
+      job.idempotency_key !== idempotencyKey || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+      job.tenant_id !== scope.tenant_id || job.client_id !== scope.client_id ||
+      job.tax_case_id !== scope.tax_case_id || job.tax_year !== scope.tax_year ||
+      job.case_record_id !== caseRecord.case_record_id ||
+      job.metadata_payload?.evidence_fingerprint !== fingerprint ||
+      !Array.isArray(job.evidence_source_ids) ||
+      job.evidence_source_ids.length !== pins.length ||
+      pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
+      throw new WorkforceError('WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', 409);
+    }
+    return submitted;
   }
 
   async processDuplicateCheckJob(
     token: string,
     tenantId: string,
     jobId: string,
-  ): Promise<{ job: WorkforceJobRecord; advisory: WorkforceAdvisoryOutput }> {
+  ): Promise<{ job: WorkforceJobRecord; advisory: WorkforceAdvisoryOutput; replayed: boolean }> {
     const actor = await this.env.verifyActor(token);
     assertActiveActor(actor);
     if (actor.tenant_id !== tenantId) {
       throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
     }
 
-    const job = await this.store.getJob(actor.tenant_id, jobId);
-    if (!job || job.agent_id !== 'A10') {
-      throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
+    if (typeof jobId !== 'string' || !WORKFORCE_UUID_PATTERN.test(jobId)) {
+      throw new WorkforceError('WORKFORCE_INVALID_JOB_ID', 400);
     }
 
-    // Idempotent replay when job already completed cleanly.
-    if (job.status === 'COMPLETED' && job.advisory_id) {
-      const existingAdvisory = await this.store.getAdvisory(actor.tenant_id, job.advisory_id);
-      if (existingAdvisory) {
-        return { job, advisory: existingAdvisory };
-      }
+    const job = await this.store.getJob(actor.tenant_id, jobId);
+    if (!job || job.job_id !== jobId || job.tenant_id !== actor.tenant_id ||
+        job.agent_id !== 'A10' || job.workflow_stage !== 3) {
+      throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
     }
 
     const scope = {
@@ -177,31 +223,146 @@ export class A10DuplicateWorkflowService {
       tax_year: job.tax_year,
     };
 
-    try {
-      assertRoleAllowed(actor, A10_ALLOWED_ROLES);
-      const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
-      assertKillSwitchClear(killSwitches, 'A10', 3, ['document.read']);
+    assertRoleAllowed(actor, A10_ALLOWED_ROLES);
+    const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
+    assertKillSwitchClear(killSwitches, 'A10', 3, ['document.read']);
 
-      const caseRecord = await this.env.loadCase(actor.tenant_id, scope);
-      assertCaseScopeMatch(caseRecord, scope, [3]);
+    const caseRecord = await this.env.loadCase(actor.tenant_id, scope);
+    assertCaseScopeMatch(caseRecord, scope, [3]);
 
-      const assigned = await this.env.isStaffAssigned(actor, caseRecord);
-      if (!assigned) {
-        throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+    const assigned = await this.env.isStaffAssigned(actor, caseRecord);
+    if (!assigned) {
+      throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+    }
+
+    if (caseRecord.case_record_id !== job.case_record_id) {
+      throw new WorkforceError('WORKFORCE_JOB_CASE_CHANGED', 409);
+    }
+
+    const recheckProcessorAuthority = async () => {
+      const freshActor = await this.env.verifyActor(token);
+      assertActiveActor(freshActor);
+      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
       }
+      const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(freshCase, scope, [3]);
+      if (freshCase.case_record_id !== job.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+    };
 
-      await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+    if (job.status === 'STALE') {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
 
+    if (job.status === 'FAILED' || job.status === 'DENIED') {
+      throw new WorkforceError('A10_JOB_TERMINAL', 409);
+    }
+
+    // Replays use current case authorization and preserve the completed record.
+    const replayCompleted = async (completed: WorkforceJobRecord) => {
+      const advisory = completed.advisory_id
+        ? await this.store.getAdvisory(actor.tenant_id, completed.advisory_id).catch(() => {
+            throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+          })
+        : null;
+      if (!advisory || advisory.advisory_id !== completed.advisory_id || advisory.job_id !== completed.job_id || advisory.agent_id !== 'A10' ||
+          advisory.requested_by !== completed.requested_by ||
+          advisory.workflow_stage !== 3 || advisory.scope?.tenant_id !== scope.tenant_id ||
+          advisory.scope.client_id !== scope.client_id || advisory.scope.tax_case_id !== scope.tax_case_id ||
+          advisory.scope.tax_year !== scope.tax_year ||
+          advisory.evidence_fingerprint !== completed.metadata_payload?.evidence_fingerprint ||
+          !Array.isArray(completed.evidence_source_ids) ||
+          !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint) ||
+          advisory.evidence_pins.length !== completed.evidence_source_ids.length ||
+          advisory.evidence_pins.some((pin, index) => pin.source_id !== completed.evidence_source_ids[index])) {
+        throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
+      }
+      const submissionFingerprint = advisory.structured_data?.submission_request_fingerprint;
+      if (submissionFingerprint !== undefined &&
+          submissionFingerprint !== completed.metadata_payload.submission_request_fingerprint) {
+        throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
+      }
+      const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, completed.evidence_source_ids)
+        .catch(error => {
+          if (error instanceof WorkforceError) throw error;
+          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+        });
+      const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
+      if (staleness.stale) {
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
+      }
+      await recheckProcessorAuthority();
+      return { job: completed, advisory, replayed: true };
+    };
+
+    if (job.status === 'COMPLETED') return replayCompleted(job);
+
+    const expectedFingerprint = job.metadata_payload?.evidence_fingerprint;
+    if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
+      throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
+    }
+
+    const readMatchingJob = async () => {
+      const current = await this.store.getJob(actor.tenant_id, job.job_id).catch(() => null);
+      if (current?.job_id === job.job_id &&
+          current.tenant_id === scope.tenant_id && current.client_id === scope.client_id &&
+          current.tax_case_id === scope.tax_case_id && current.tax_year === scope.tax_year &&
+          current.case_record_id === job.case_record_id && current.agent_id === 'A10' &&
+          current.workflow_stage === 3 && current.requested_by === job.requested_by &&
+          current.metadata_payload?.evidence_fingerprint === expectedFingerprint) {
+        return current;
+      }
+      return null;
+    };
+
+    try {
+      const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+      if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
+          claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
+          claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
+          claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
+          claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
+          claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
+          !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
+          claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
+          job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      }
+    } catch (error) {
+      const claimConflict = error instanceof Error && 'code' in error &&
+        (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT');
+      if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
+        throw error;
+      }
+      const completed = await readMatchingJob();
+      if (completed?.status === 'COMPLETED') return replayCompleted(completed);
+      if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
+        throw new WorkforceError('A10_JOB_TERMINAL', 409);
+      }
+      if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+    }
+
+    let savingAdvisory = false;
+    try {
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
-      const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
+      validateEvidenceSelection(job.evidence_source_ids, 10);
+      const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids)
+        .catch(async error => {
+          if (error instanceof WorkforceError) throw error;
+          await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'QUEUED', {
+            error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
+          }).catch(() => undefined);
+          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+        });
       const verifiedEvidence = verifyAuthorizedEvidence(job.evidence_source_ids, loadedEvidence, scope, 10);
       const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
-      const expectedFingerprint =
-        typeof job.metadata_payload.evidence_fingerprint === 'string'
-          ? job.metadata_payload.evidence_fingerprint
-          : null;
-      if (expectedFingerprint && expectedFingerprint !== fingerprint) {
+      if (expectedFingerprint !== fingerprint) {
         await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
           error_code: 'STALE_EVIDENCE_CONFLICT',
         });
@@ -240,6 +401,7 @@ export class A10DuplicateWorkflowService {
             },
           ];
 
+      const submissionFingerprint = job.metadata_payload.submission_request_fingerprint;
       const advisory: WorkforceAdvisoryOutput = {
         advisory_id: randomUUID(),
         job_id: job.job_id,
@@ -255,6 +417,9 @@ export class A10DuplicateWorkflowService {
             : `Advisory: 0 exact byte-duplicate groups found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`,
         findings,
         structured_data: {
+          ...(typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint)
+            ? { submission_request_fingerprint: submissionFingerprint }
+            : {}),
           coverage: report.coverage,
           fraud_assessed: false,
           authoritative_mutation: false,
@@ -279,18 +444,34 @@ export class A10DuplicateWorkflowService {
         requested_by: job.requested_by,
       };
 
-      await this.store.saveAdvisory(advisory);
-      const completedJob = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'COMPLETED', {
-        advisory_id: advisory.advisory_id,
-        error_code: null,
-      });
+      await recheckProcessorAuthority();
 
-      return { job: completedJob, advisory };
+      savingAdvisory = true;
+      const completedJob = await this.store.completeJobWithAdvisory(advisory);
+
+      if (completedJob?.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
+          completedJob.advisory_id !== advisory.advisory_id || completedJob.agent_id !== 'A10' ||
+          completedJob.workflow_stage !== 3 || completedJob.tenant_id !== scope.tenant_id ||
+          completedJob.client_id !== scope.client_id || completedJob.tax_case_id !== scope.tax_case_id ||
+          completedJob.tax_year !== scope.tax_year) {
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      }
+      return { job: completedJob, advisory, replayed: false };
     } catch (error) {
+      // A storage exception can arrive after the advisory transaction commits.
+      if (savingAdvisory && (!(error instanceof WorkforceError) || error.code === 'A10_PROCESSING_UNCONFIRMED')) {
+        const completed = await readMatchingJob();
+        if (completed?.status === 'COMPLETED') return replayCompleted(completed);
+        throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      }
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
-      if (code !== 'STALE_EVIDENCE_CONFLICT') {
+      if (code !== 'STALE_EVIDENCE_CONFLICT' && code !== 'WORKFORCE_JOB_CLAIM_CONFLICT' &&
+          code !== 'A10_PROCESSING_UNCONFIRMED') {
+        const failureStatus = code === 'WORKFORCE_EVIDENCE_SUPERSEDED'
+          ? 'STALE'
+          : error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED';
         await this.store
-          .updateJobStatus(actor.tenant_id, job.job_id, error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED', {
+          .updateJobStatus(actor.tenant_id, job.job_id, failureStatus, {
             error_code: code,
           })
           .catch(() => undefined);
@@ -322,62 +503,111 @@ export class A10DuplicateWorkflowService {
 
     for (const advisory of advisories) {
       if (
-        advisory.agent_id !== 'A10' ||
+        advisory?.agent_id !== 'A10' ||
         advisory.workflow_stage !== 3 ||
-        advisory.scope.tenant_id !== scope.tenant_id ||
+        typeof advisory.advisory_id !== 'string' ||
+        !WORKFORCE_UUID_PATTERN.test(advisory.advisory_id) ||
+        advisory.scope?.tenant_id !== scope.tenant_id ||
         advisory.scope.client_id !== scope.client_id ||
         advisory.scope.tax_case_id !== scope.tax_case_id ||
         advisory.scope.tax_year !== scope.tax_year
       ) {
         continue;
       }
-      const sourceIds = advisory.evidence_pins.map(p => p.source_id);
-      const bindingValid = sourceIds.length > 0 &&
-        sha256Json(advisory.evidence_pins) === advisory.evidence_fingerprint;
-      const staleness = bindingValid
-        ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(actor.tenant_id, scope, sourceIds), scope)
-        : { stale: true, reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
-      const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
+      const reviewOptionsValid = advisory.required_reviewer_role === 'PENDING_OWNER_APPROVAL' &&
+        validA10ReviewOptions(advisory.permitted_decisions);
+      const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
+      const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
+      const currentEvidence = bindingValid
+        ? await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
+            .catch(error => {
+              if (error instanceof WorkforceError) throw error;
+              return null;
+            })
+        : null;
+      const staleness = currentEvidence
+        ? detectStaleEvidence(advisory.evidence_pins, currentEvidence, scope)
+        : { stale: true, reason: bindingValid
+            ? 'WORKFORCE_EVIDENCE_UNAVAILABLE' : 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
+      const storedDecisions = bindingValid
+        ? await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id)
+        : [];
       const decisions = storedDecisions.filter(decision =>
-        bindingValid &&
-        decision.advisory_id === advisory.advisory_id &&
+        decision?.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
         decision.reviewer_uid !== advisory.requested_by &&
         typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
+        reviewOptions.includes(decision.decision) &&
         typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
         decision.rationale.length <= 2000 &&
         decision.authoritative_mutation === false &&
-        typeof decision.synthetic_staging_gate_used === 'boolean' &&
+        decision.synthetic_staging_gate_used === true &&
         typeof decision.recorded_at === 'string' && Number.isFinite(Date.parse(decision.recorded_at)) &&
         decision.tenant_id === scope.tenant_id &&
         decision.client_id === scope.client_id &&
         decision.tax_case_id === scope.tax_case_id &&
         decision.tax_year === scope.tax_year &&
         decision.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
+        Array.isArray(decision.bound_evidence_versions) &&
         sha256Json(decision.bound_evidence_versions) === advisory.evidence_fingerprint
       );
 
       const historyConflict = decisions.length > 1;
-      const decisionBlockReason = historyConflict
+      const historyMismatch = storedDecisions.length !== decisions.length;
+      let decisionBlockReason: string | null = !bindingValid
+        ? 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH'
+        : !reviewOptionsValid
+        ? 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED'
+        : historyConflict
         ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
-        : storedDecisions.length !== decisions.length
+        : historyMismatch
           ? 'WORKFORCE_DECISION_BINDING_MISMATCH'
           : decisions.length > 0
             ? 'CONCURRENT_DECISION_CONFLICT'
             : !staging.allow_a10_synthetic_staging_decisions
               ? 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
-              : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
+              : staleness.reason === 'WORKFORCE_EVIDENCE_UNAVAILABLE'
+                ? staleness.reason : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
+
+      if (decisionBlockReason === null) {
+        try {
+          assertCaseScopeMatch(caseRecord, scope, [3]);
+          assertDecisionAuthority({
+            agentId: 'A10',
+            actor,
+            requestedBy: advisory.requested_by,
+            caseRecord,
+            requiredReviewerRole: advisory.required_reviewer_role,
+            syntheticStaging: staging,
+          });
+        } catch (error) {
+          if (!(error instanceof WorkforceError)) throw error;
+          decisionBlockReason = error.code;
+        }
+      }
 
       results.push({
-        advisory,
-        decisions: historyConflict ? [] : decisions,
+        advisory: { ...advisory, permitted_decisions: reviewOptions,
+          evidence_pins: bindingValid ? advisory.evidence_pins : [] },
+        decisions: !reviewOptionsValid || historyConflict || historyMismatch ? [] : decisions,
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
         live_decision_available: decisionBlockReason === null,
         live_decision_block_reason: decisionBlockReason,
       });
+    }
+
+    const freshActor = await this.env.verifyActor(token);
+    assertActiveActor(freshActor);
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+    assertCaseScopeMatch(freshCase, scope);
+    if (freshCase.case_record_id !== caseRecord.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
 
     return results;
@@ -389,9 +619,13 @@ export class A10DuplicateWorkflowService {
   ): Promise<WorkforceHumanDecisionRecord> {
     const scope = validateScope(rawRequest?.scope);
     if (
-      !rawRequest?.request_id ||
-      !rawRequest?.advisory_id ||
-      !rawRequest?.expected_evidence_fingerprint ||
+      typeof rawRequest?.request_id !== 'string' ||
+      !rawRequest.request_id.trim() ||
+      rawRequest.request_id.length > 128 ||
+      typeof rawRequest.advisory_id !== 'string' ||
+      !WORKFORCE_UUID_PATTERN.test(rawRequest.advisory_id) ||
+      typeof rawRequest.expected_evidence_fingerprint !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(rawRequest.expected_evidence_fingerprint) ||
       !A10_PERMITTED_DECISIONS.includes(rawRequest.decision) ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||
@@ -416,16 +650,28 @@ export class A10DuplicateWorkflowService {
     }
 
     const advisory = await this.store.getAdvisory(actor.tenant_id, rawRequest.advisory_id);
-    if (!advisory || advisory.agent_id !== 'A10') {
+    if (!advisory || advisory.agent_id !== 'A10' || advisory.advisory_id !== rawRequest.advisory_id) {
       throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
     }
     if (
-      advisory.scope.tenant_id !== scope.tenant_id ||
+      advisory.scope?.tenant_id !== scope.tenant_id ||
       advisory.scope.client_id !== scope.client_id ||
       advisory.scope.tax_case_id !== scope.tax_case_id ||
       advisory.scope.tax_year !== scope.tax_year
     ) {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
+    }
+
+    if (advisory.workflow_stage !== 3 || !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
+    }
+
+    if (
+      advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+      !validA10ReviewOptions(advisory.permitted_decisions) ||
+      !advisory.permitted_decisions.includes(rawRequest.decision)
+    ) {
+      throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
     if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
@@ -437,7 +683,10 @@ export class A10DuplicateWorkflowService {
       actor.tenant_id,
       scope,
       advisory.evidence_pins.map(p => p.source_id),
-    );
+    ).catch(error => {
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
+    });
     const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
     if (staleness.stale) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
@@ -445,22 +694,26 @@ export class A10DuplicateWorkflowService {
       });
     }
 
-    // Enforce pending owner-approval live gate + maker-checker + role authority.
+    // Refresh the reviewer and case authority after reading the evidence.
+    const freshActor = await this.env.verifyActor(token);
+    assertActiveActor(freshActor);
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+    assertCaseScopeMatch(freshCase, scope, [3]);
+    if (freshCase.case_record_id !== caseRecord.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
     const { syntheticUsed } = assertDecisionAuthority({
       agentId: 'A10',
-      actor,
+      actor: freshActor,
       requestedBy: advisory.requested_by,
-      caseRecord,
+      caseRecord: freshCase,
       requiredReviewerRole: advisory.required_reviewer_role,
       syntheticStaging: this.env.getSyntheticStagingConfig(),
     });
-
-    // Final live session recheck right before atomic commit (revocation guard).
-    const freshActor = await this.env.verifyActor(token);
-    assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
-      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
-    }
 
     const record: WorkforceHumanDecisionRecord = {
       decision_id: randomUUID(),
@@ -481,6 +734,26 @@ export class A10DuplicateWorkflowService {
       recorded_at: this.now(),
     };
 
-    return this.store.recordDecisionAtomic(record);
+    let recorded: WorkforceHumanDecisionRecord;
+    try {
+      recorded = await this.store.recordDecisionAtomic(record);
+    } catch (error) {
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+    }
+    if (recorded?.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
+        recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
+        recorded.tax_case_id !== scope.tax_case_id || recorded.tax_year !== scope.tax_year ||
+        recorded.agent_id !== 'A10' || recorded.reviewer_uid !== record.reviewer_uid ||
+        recorded.reviewer_role !== record.reviewer_role || recorded.decision !== record.decision ||
+        recorded.rationale !== record.rationale || recorded.authoritative_mutation !== false ||
+        recorded.synthetic_staging_gate_used !== syntheticUsed ||
+        recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
+        typeof recorded.recorded_at !== 'string' || !Number.isFinite(Date.parse(recorded.recorded_at)) ||
+        !Array.isArray(recorded.bound_evidence_versions) ||
+        sha256Json(recorded.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+    }
+    return recorded;
   }
 }
