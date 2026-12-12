@@ -499,6 +499,12 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       decision: 'ACKNOWLEDGE' as const,
       rationale: 'Confirmed duplicate W-2 upload in Stage Three; marked duplicate for staff follow-up without deleting audit trail.',
     };
+    const readEvidence = vi.spyOn(h.env, 'loadEvidence').mockRejectedValueOnce(new Error('Evidence storage unavailable'));
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', reviewRequest))
+      .rejects.toMatchObject({ code: 'WORKFORCE_EVIDENCE_UNAVAILABLE', status: 503 });
+    expect(h.store.decisionsByAdvisory.size).toBe(0);
+    readEvidence.mockRestore();
+
     const saveReview = h.store.recordDecisionAtomic.bind(h.store);
     vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => {
       await saveReview(record);
