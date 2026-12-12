@@ -1117,6 +1117,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('requeues the same A10 job when evidence storage fails before saving', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'processing-evidence-outage', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    vi.spyOn(h.env, 'loadEvidence').mockRejectedValueOnce(new Error('Evidence storage unavailable'));
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+
+    await expect(process()).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    expect(h.store.jobs.get(job.job_id)).toMatchObject({ status: 'QUEUED', error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' });
+    expect(h.store.advisories.size).toBe(0);
+    await expect(process()).resolves.toMatchObject({ job: { job_id: job.job_id, status: 'COMPLETED' } });
+    expect(h.store.advisories.size).toBe(1);
+  });
+
   it.each(['advisory', 'evidence'] as const)('replays completed A10 work after a transient %s read failure', async source => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
