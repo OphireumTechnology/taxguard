@@ -476,38 +476,57 @@ export function runA11EvidenceChain(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const facts = Array.isArray(payload.case_facts) ? payload.case_facts : [];
+  const facts = payload.case_facts === undefined ? [] : payload.case_facts;
+  if (!Array.isArray(facts)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
   const sourceById = new Map(ctx.evidence.map(e => [e.source_id, e]));
   const chain: Json[] = [];
   const unlinked: string[] = [];
+  const stale: string[] = [];
+  const seen = new Set<string>();
+  const linkedSources = new Set<string>();
 
-  for (const f of facts) {
-    if (!f || typeof f !== 'object') continue;
-    const fact = f as Record<string, unknown>;
-    const factId = typeof fact.fact_id === 'string' ? fact.fact_id : 'unknown';
-    const sourceId = typeof fact.source_id === 'string' ? fact.source_id : '';
+  for (const fact of facts) {
+    if (!fact || typeof fact.fact_id !== 'string' || !fact.fact_id.trim() ||
+        (fact.source_id !== undefined && typeof fact.source_id !== 'string') ||
+        (fact.document_version !== undefined && (!Number.isSafeInteger(fact.document_version) || fact.document_version < 1)) ||
+        (fact.source_hash !== undefined && (typeof fact.source_hash !== 'string' || !/^[a-f0-9]{64}$/i.test(fact.source_hash)))) {
+      throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    }
+    const factId = fact.fact_id.trim();
+    const sourceId = fact.source_id?.trim() ?? '';
+    const key = JSON.stringify([factId, sourceId]);
+    if (seen.has(key)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    seen.add(key);
     const src = sourceById.get(sourceId);
     if (!src) {
       unlinked.push(factId);
       continue;
     }
+    if ((fact.document_version !== undefined && fact.document_version !== src.document_version) ||
+        (fact.source_hash !== undefined && fact.source_hash.toLowerCase() !== src.source_hash.toLowerCase())) {
+      stale.push(factId);
+      continue;
+    }
+    linkedSources.add(sourceId);
     const linkHash = sha256Json({ fact_id: factId, source_id: src.source_id, source_hash: src.source_hash, version: src.document_version });
     chain.push({ fact_id: factId, source_id: src.source_id, document_version: src.document_version, link_hash: linkHash });
   }
 
+  const incomplete = !facts.length || !!unlinked.length || !!stale.length;
+  const summary = facts.length
+    ? `${chain.length} linked references, ${unlinked.length} missing sources, ${stale.length} stale references.`
+    : 'Provide case facts and their source references to build an evidence chain.';
   return {
-    status: unlinked.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: `Constructed ${chain.length} hash-linked evidence chain node(s); ${unlinked.length} fact(s) lack verified source linkage.`,
-    findings: [
-      {
-        code: unlinked.length ? 'UNLINKED_CASE_FACTS' : 'EVIDENCE_CHAIN_BUILT',
-        severity: unlinked.length ? 'WARNING' : 'INFO',
-        summary: unlinked.length ? `Unlinked fact IDs: ${unlinked.join(', ')}.` : `All ${chain.length} fact(s) linked to verified document versions.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer must verify source-to-fact lineage before return assembly.',
-      },
-    ],
-    structured_data: { chain, unlinked_fact_ids: unlinked },
+    status: incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: incomplete ? 'UNLINKED_CASE_FACTS' : 'EVIDENCE_CHAIN_BUILT',
+      severity: incomplete ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: [...linkedSources],
+      recommended_human_action: 'Preparer must resolve missing or stale references and verify lineage before return assembly.',
+    }],
+    structured_data: { chain, unlinked_fact_ids: unlinked, stale_fact_ids: stale },
   };
 }
 
