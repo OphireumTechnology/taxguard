@@ -24,6 +24,13 @@ import {
  * - Atomic row-locked concurrent-decision conflict prevention (`SELECT ... FOR UPDATE` +
  *   unique constraint on advisory_id).
  */
+// Check persisted policy before mapping literal flags and again under the decision lock.
+const a10ReadPolicy = `(agent_id <> 'A10' OR (
+  output_audience = 'STAFF_REVIEWER' AND human_review_required IS TRUE
+  AND authoritative_mutation IS FALSE AND external_submission_allowed IS FALSE
+  AND length(btrim(requested_by)) > 0
+))`;
+
 export class SqlWorkforceStore implements WorkforceStore {
   constructor(private readonly db: TransactionalSql) {}
 
@@ -205,6 +212,10 @@ export class SqlWorkforceStore implements WorkforceStore {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
     if (advisory.agent_id === 'A10' && (
+      advisory.output_audience !== 'STAFF_REVIEWER' ||
+      advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false ||
+      typeof advisory.requested_by !== 'string' || !advisory.requested_by.trim() ||
       advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
       !validA10ReviewOptions(advisory.permitted_decisions)
     )) {
@@ -254,7 +265,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     return this.db.transaction(async sql => {
       const rows = (
         await sql.query<any>(
-          `SELECT * FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 LIMIT 1`,
+          `SELECT * FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 AND ${a10ReadPolicy} LIMIT 1`,
           [tenantId, advisoryId],
         )
       ).rows;
@@ -273,7 +284,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       const rows = (
         await sql.query<any>(
           `SELECT * FROM ai_workforce_advisories
-           WHERE tenant_id = $1 AND tax_case_id = $2${filter}
+           WHERE tenant_id = $1 AND tax_case_id = $2${filter} AND ${a10ReadPolicy}
            ORDER BY created_at DESC LIMIT 100`,
           params,
         )
@@ -310,7 +321,7 @@ export class SqlWorkforceStore implements WorkforceStore {
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
-             AND (agent_id <> 'A10' OR workflow_stage = 3)
+             AND ${a10ReadPolicy} AND (agent_id <> 'A10' OR workflow_stage = 3)
            FOR UPDATE`,
           [decision.tenant_id, decision.advisory_id, decision.client_id, decision.tax_case_id,
             decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions), decision.decision],
