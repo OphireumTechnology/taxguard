@@ -14,11 +14,81 @@ Destria Tax Services, LLC · Ophireum Technology
 
 </div>
 
-> **Development status (December 12, 2026):** main CI failed; draft repair PR #116 passed 3,889 automated and 421 database tests. Production acceptance is not established. See the dated [status report](docs/engineering-status.md).
+> **Development status (December 12, 2026):** repair PR #116 passed CI and was merged into main; consult the latest main workflow for post-merge validation. Production acceptance is not established. See the dated [status report](docs/engineering-status.md).
 
 ## Platform overview
 
 TaxGuard AI brings client onboarding, document collection, tax workflow management, staff operations and governed AI assistance into a shared application architecture. Its design separates client, staff, accountant and administrative experiences and requires authorized human decisions for controlled workflow transitions.
+
+## AI-powered tax operating system
+
+TaxGuard AI is designed as a controlled, auditable multi-agent tax operations platform for Destria Tax Services, LLC. Its architecture coordinates 61 registered agents (A00–A60) across 18 tax workflow stages, combining document intelligence, accounting, deterministic tax calculations, compliance, security and authorized professional oversight. The following describes the architecture design, not a certification that every capability is deployed.
+
+### Agent ecosystem and hierarchy
+
+| Agent range | Responsibility |
+|---|---|
+| A00 | Supervisor / orchestrator: routing, workflow coordination, policy enforcement and escalation |
+| A01–A04 | Client services and onboarding |
+| A05–A11 | Document intake, classification, OCR, validation, missing documents, duplicate/fraud signals and evidence |
+| A12–A16 | Accounting, reconciliation, journals, financial statements and book-to-tax adjustments |
+| A17–A31 | Tax research, federal/state/entity/individual tax intelligence, specialized tax analysis, calculation verification, return preparation, form mapping and diagnostics |
+| A32–A35 | Risk, materiality, review and independent quality control |
+| A36–A42 | Signature readiness, filing, acknowledgments, rejection and amendment workflows |
+| A43–A50 | Practice operations, communications, appointments, tasks, deadlines, billing and records |
+| A51–A60 | Governance, security, access controls, audit and platform intelligence |
+
+Agents operate through A00 and defined workflows rather than arbitrary peer-to-peer communication. Access is limited by tenant, role, case, stage and tool permissions. External actions require authorized human approval where policy demands it.
+
+### Controlled agent execution
+
+```mermaid
+flowchart TD
+    A[Event or user request] --> B[A00 supervisor]
+    B --> C[Identify case and verify permissions]
+    C --> D[Select agent and retrieve authorized context]
+    D --> E[AI reasoning and structured proposal]
+    E --> F[Independent verification]
+    F --> G[Confidence, evidence and risk assessment]
+    G --> H{Policy decision}
+    H -->|Low risk and authorized| I[Controlled automatic action]
+    H -->|Material risk| J[Human review]
+    J -->|Approved| K[Authoritative action]
+    J -->|Rejected or modified| L[Return for correction]
+    I --> M[Audit ledger]
+    K --> M
+    L --> M
+```
+
+### Example: W-2 document processing
+
+Document upload → A05 intake → security gate → A06 classification → A07 OCR extraction → A08 validation → A10 duplicate/fraud checks → A11 evidence → human validation → A18 federal and A19 state analysis → deterministic tax engine → A28 calculation verification → A30 form mapping → A31 diagnostics → A34 review → human reviewer.
+
+The design separates extracted information, AI proposals, verified calculations and authoritative records. Confidence scores do not replace evidence or required professional approval.
+
+### Tax return multi-agent pipeline
+
+Client data, documents and accounting records feed A11 evidence, A16 book-to-tax reconciliation and A17 tax research. Domain agents A18–A27 analyze applicable tax matters. A tax rule engine and deterministic calculation engine produce calculation results; A28 verifies them, A29 prepares the return, A30 maps forms and A31 performs diagnostics. A33 risk/materiality, A34 review and A35 independent quality control precede CPA/EA review and authorized approval. Final outputs include the approved return, workpapers, evidence, audit record and filing status.
+
+### AI governance control plane
+
+The architecture defines agent, model and prompt registries; tool, data and stage permissions; confidence thresholds; human approval requirements; token/cost limits; model versioning; evaluations; AI audit logs; a kill switch; compliance policy enforcement; and monitoring and alerts.
+
+Every AI execution is designed to create an `ai_run` record with agent/model/prompt versions, tenant and case identifiers, tax year and workflow stage, source evidence, input/output hashes, confidence, risk, proposed action, review decision, timestamps and audit-event linkage. These records support traceability and reconstruction subject to access and retention controls.
+
+### Human authorization and security
+
+Preparers, reviewers and CPA/EA professionals retain their defined decision authority. Agents cannot grant themselves access, bypass approval, sign returns, or perform unauthorized filing. The design includes authentication, RBAC/RLS, scoped evidence access, private document storage, audit trails and controlled authoritative writes.
+
+### AI Control Center
+
+The proposed administrative control center provides agent registry and configuration, lifecycle status, run outcomes, performance and exception monitoring, token/cost monitoring, security events, human approval queues and emergency kill-switch controls. Dashboard figures in the architecture illustrations are illustrative, not live operating metrics.
+
+### Architecture integration
+
+The design connects client, staff and admin experiences to authentication and authorization, A00 orchestration, the governance control plane, model providers, tax rules, tools and integrations, evidence, verification, human control, authoritative actions, the 18-stage workflow, PostgreSQL/Supabase and the audit ledger. External integrations include accounting, payments, tax portals, email/calendar and document storage, subject to commissioning.
+
+*Architecture source: TaxGuard AI Architecture Overview, 11-page design supplied by the project owner (pages 1–11).*
 
 ## System architecture
 
@@ -59,7 +129,7 @@ npm test
 npm run test:db
 ```
 
-Run database and browser tests only with approved synthetic/disposable environments. The current main branch has known CI failures; use the status report for the exact baseline.
+Run database and browser tests only with approved synthetic/disposable environments. Use the latest CI workflow and dated status report for the exact baseline.
 
 ## Release governance
 
