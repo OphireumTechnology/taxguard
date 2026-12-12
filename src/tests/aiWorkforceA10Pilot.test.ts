@@ -513,6 +513,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(h.service.recordDuplicateDecision('tok_reviewer', reviewRequest))
       .rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
     const [savedReview] = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
+    const historyEvidence = vi.spyOn(h.env, 'loadEvidence').mockRejectedValueOnce(new Error('Evidence storage unavailable'));
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+      .resolves.toMatchObject([{
+        decisions: savedReview.decisions,
+        stale_evidence: true,
+        stale_reason: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
+        live_decision_available: false,
+      }]);
+    historyEvidence.mockRestore();
     const [decision] = savedReview.decisions;
     expect(decision.advisory_id).toBe(processed.advisory.advisory_id);
     expect(decision.bound_evidence_fingerprint).toBe(processed.advisory.evidence_fingerprint);
