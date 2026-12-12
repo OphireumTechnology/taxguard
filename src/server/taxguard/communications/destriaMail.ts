@@ -32,7 +32,7 @@ export async function withStaffNotice<T>(
         from: 'Destria Tax Services, LLC <' + from + '>', to: [to], reply_to: from,
         subject: reply ? 'Destria replied in your Client Portal' : 'New message from Destria Tax Services',
         template: {
-          id: reply ? '8cf3efdf-d3d8-46c1-9cc6-2d241e9a8729' : '37fab0a4-b6e9-4d0a-b113-58674332953c',
+          id: reply ? '6a5fc685-7687-4729-829f-544320b6775a' : 'f773e27e-0232-4303-80d8-ff79242af6b2',
           variables: {
             SENDER_NAME: 'The Destria Tax Services Team',
             MESSAGE_BODY: reply
