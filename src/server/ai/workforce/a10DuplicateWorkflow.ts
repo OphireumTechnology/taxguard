@@ -323,11 +323,13 @@ export class A10DuplicateWorkflowService {
     };
 
     for (let attempt = 0; ; attempt++) {
+      const claimId = randomUUID();
       try {
-        const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
+        const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING', { claim_id: claimId });
         if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
             claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
             claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
+            claimed.idempotency_key !== job.idempotency_key || claimed.advisory_id != null ||
             claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
             claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
             claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
@@ -348,6 +350,13 @@ export class A10DuplicateWorkflowService {
         if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
         if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
           throw new WorkforceError('A10_JOB_TERMINAL', 409);
+        }
+        // A lost response can hide a committed claim. Never adopt a competing worker's job.
+        if (!claimConflict && !(error instanceof WorkforceError) && completed?.status === 'PROCESSING' &&
+            completed.advisory_id === null && completed.metadata_payload.processing_claim === claimId &&
+            completed.metadata_payload.submission_request_fingerprint === job.metadata_payload.submission_request_fingerprint) {
+          await recheckProcessorAuthority();
+          break;
         }
         if (attempt === 0 && !claimConflict && !(error instanceof WorkforceError) && completed?.status === 'QUEUED') {
           await recheckProcessorAuthority();
