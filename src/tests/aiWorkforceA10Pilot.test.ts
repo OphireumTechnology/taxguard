@@ -1005,6 +1005,19 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
       await pg.query('UPDATE ai_workforce_advisories SET required_reviewer_role = $1 WHERE advisory_id = $2',
         [advisory.required_reviewer_role, advisory.advisory_id]);
+      // Simulate a policy change between inspection and acquiring the decision lock.
+      await expect(store.saveAdvisory({ ...advisory, requested_by: ' ' }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED' });
+      await pg.query('UPDATE ai_workforce_advisories SET output_audience = $1 WHERE advisory_id = $2',
+        ['CLIENT', advisory.advisory_id]);
+      expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
+      expect(await store.listCaseAdvisories(job.tenant_id, BASE_SCOPE.tax_case_id))
+        .not.toContainEqual(expect.objectContaining({ advisory_id: advisory.advisory_id }));
+      await expect(store.recordDecisionAtomic(decision))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
+      await pg.query('UPDATE ai_workforce_advisories SET output_audience = $1 WHERE advisory_id = $2',
+        [advisory.output_audience, advisory.advisory_id]);
       const committed = await store.recordDecisionAtomic(decision);
       expect(await store.listAdvisoryDecisions(decision.tenant_id, decision.advisory_id))
         .toEqual([committed]);
