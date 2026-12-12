@@ -351,7 +351,14 @@ export class A10DuplicateWorkflowService {
     try {
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       validateEvidenceSelection(job.evidence_source_ids, 10);
-      const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids);
+      const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids)
+        .catch(async error => {
+          if (error instanceof WorkforceError) throw error;
+          await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'QUEUED', {
+            error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
+          }).catch(() => undefined);
+          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+        });
       const verifiedEvidence = verifyAuthorizedEvidence(job.evidence_source_ids, loadedEvidence, scope, 10);
       const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
