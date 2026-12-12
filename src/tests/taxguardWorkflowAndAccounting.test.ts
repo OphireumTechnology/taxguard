@@ -241,6 +241,17 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       actorRole: 'accountant',
     });
     expect(resumed.caseStatus).toBe('ACTIVE');
+    await expect(workflow.transitionStage({
+      tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025,
+      targetStage: resumed.activeStage, action: 'resume', actorUid: 'usr-staff-01', actorRole: 'accountant',
+    })).rejects.toMatchObject({ code: 'CASE_NOT_ON_HOLD', status: 409 });
+    const events = await db.query(
+      `SELECT action FROM taxguard_audit_log
+       WHERE tenant_id = $1 AND client_id = $2 AND case_id = $3 AND actor_uid = $4
+       AND action IN ('CASE_PLACED_ON_HOLD', 'CASE_RESUMED') ORDER BY action`,
+      [DEFAULT_TENANT_ID, 'CLIENT-1001', held.caseId, 'usr-staff-01'],
+    );
+    expect(events.rows).toEqual([{ action: 'CASE_PLACED_ON_HOLD' }, { action: 'CASE_RESUMED' }]);
 
     // Maker-checker self-review must fail for the preparer (usr-staff-01)
     await expect(
@@ -298,6 +309,11 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
        VALUES ('doc_arch_1', 1, $1, 'CLIENT-1001', 2025, 'return', 'filed_2025_1040.pdf', 'application/pdf', 4096, 'archive_sha256_test', 'vault/arch_1', 'VERIFIED', 'CLEAN', 'usr-staff-01', 'accountant')
        ON CONFLICT (document_id, version) DO NOTHING`,
       [DEFAULT_TENANT_ID],
+    );
+    expect(await workflow.createArchiveManifest(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025, 'usr-admin-01')).toBeNull();
+    await db.query(
+      `UPDATE taxguard_documents SET sha256_hash = $1 WHERE tenant_id = $2 AND client_id = 'CLIENT-1001'
+       AND document_id = 'doc_arch_1' AND version = 1`, ['a'.repeat(64), DEFAULT_TENANT_ID],
     );
     const archive = await workflow.createArchiveManifest(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025, 'usr-admin-01');
     expect(archive?.status).toBe('LOCKED_IMMUTABLE');
