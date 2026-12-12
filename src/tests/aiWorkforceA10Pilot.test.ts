@@ -1327,6 +1327,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('does not retry a queued A10 claim if the readback changed the evidence selection', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'claim-readback-evidence-changed', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    vi.spyOn(h.store, 'getJob').mockResolvedValueOnce(job)
+      .mockResolvedValueOnce({ ...job, evidence_source_ids: [SRC_2] });
+    const update = vi.spyOn(h.store, 'updateJobStatus').mockRejectedValueOnce(new Error('Claim response interrupted'));
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(h.store.advisories.size).toBe(0);
+  });
+
   it.each(['contested', 'interrupted'])('returns the saved A10 result after a %s claim', async outcome => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
