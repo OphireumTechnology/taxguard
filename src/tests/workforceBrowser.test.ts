@@ -106,6 +106,10 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           admin = id > 'A50',
           pilot = id === 'A10';
         h = createPerAgentHarness(spec);
+        if (pilot) {
+          h.reviseEvidence(DOC_1);
+          h.reviseEvidence(DOC_2);
+        }
         fixture = {
           admin,
           pilot,
@@ -144,6 +148,17 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           },
         ]);
         if (id === 'A00' || pilot) expect(h.store.jobs.size).toBe(1);
+        if (pilot) {
+          const groups = page.getByRole('region', { name: 'Matching document groups' });
+          await groups.getByText('Match 1 · 2 distinct documents').click();
+          const items = groups.getByRole('listitem');
+          expect(await items.count()).toBe(2);
+          for (const pin of [...h.store.advisories.values()][0].evidence_pins) {
+            const row = items.filter({ hasText: pin.source_id });
+            expect(await row.innerText()).toContain(pin.document_record_id);
+            expect(await row.innerText()).toContain('Version 2');
+          }
+        }
         verified.push(id);
       }
       expect(submissions.size).toBe(2);
