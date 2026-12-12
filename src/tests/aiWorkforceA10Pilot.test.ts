@@ -1102,6 +1102,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.advisories.size).toBe(1);
   });
 
+  it('replays completed A10 work after a transient advisory read failure', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'completion-read-unavailable', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const process = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const saved = await process();
+    vi.spyOn(h.store, 'getAdvisory').mockRejectedValueOnce(new Error('Storage unavailable'));
+    const update = vi.spyOn(h.store, 'updateJobStatus');
+
+    await expect(process()).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    await expect(process()).resolves.toEqual({ ...saved, replayed: true });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('keeps valid A10 history readable alongside malformed advisory rows', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
