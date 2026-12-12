@@ -264,7 +264,9 @@ export class A10DuplicateWorkflowService {
     // Replays use current case authorization and preserve the completed record.
     const replayCompleted = async (completed: WorkforceJobRecord) => {
       const advisory = completed.advisory_id
-        ? await this.store.getAdvisory(actor.tenant_id, completed.advisory_id)
+        ? await this.store.getAdvisory(actor.tenant_id, completed.advisory_id).catch(() => {
+            throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+          })
         : null;
       if (!advisory || advisory.advisory_id !== completed.advisory_id || advisory.job_id !== completed.job_id || advisory.agent_id !== 'A10' ||
           advisory.requested_by !== completed.requested_by ||
