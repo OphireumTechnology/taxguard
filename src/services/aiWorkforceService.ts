@@ -222,6 +222,8 @@ export function workforceErrorMessage(error: unknown): string {
         'A selected document version has been superseded. Select the current released evidence before running the duplicate check again.',
       STALE_EVIDENCE_CONFLICT:
         'Underlying document version, status, or quarantine state changed after this advisory was created. Re-run the check before deciding.',
+      WORKFORCE_EVIDENCE_UNAVAILABLE:
+        'Evidence verification is temporarily unavailable. Your decision was not recorded. Try again when verification is available.',
       WORKFORCE_DECISION_UNCONFIRMED:
         'The decision could not be confirmed. Check the current advisory before trying again.',
       CONCURRENT_DECISION_CONFLICT:
