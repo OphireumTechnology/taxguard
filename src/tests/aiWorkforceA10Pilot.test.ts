@@ -870,6 +870,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
           .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
         expect(await store.getJob(terminalJob.tenant_id, terminalJob.job_id)).toMatchObject({ status });
       }
+      const retryJob = { ...job, job_id: randomUUID(), idempotency_key: 'retry-evidence-read' };
+      await store.createOrGetJob(retryJob);
+      const transition = (status: WorkforceJobStatus, patch?: { advisory_id?: string; error_code?: string }) =>
+        store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, status, patch);
+      await transition('PROCESSING');
+      await expect(transition('QUEUED', { advisory_id: advisory.advisory_id })).rejects.toBeInstanceOf(WorkforceError);
+      await expect(transition('QUEUED', { error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' }))
+        .resolves.toMatchObject({ status: 'QUEUED', advisory_id: null, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' });
+      await expect(transition('PROCESSING'))
+        .resolves.toMatchObject({ job_id: retryJob.job_id, status: 'PROCESSING', error_code: null });
       await store.createOrGetJob({ ...job, status: 'PROCESSING' });
       await expect(store.saveAdvisory({ ...advisory, required_reviewer_role: 'PREPARER' }))
         .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
