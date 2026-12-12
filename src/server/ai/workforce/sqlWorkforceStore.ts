@@ -135,6 +135,7 @@ export class SqlWorkforceStore implements WorkforceStore {
              AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED', 'STALE'))
              AND (agent_id <> 'A10' OR status <> 'COMPLETED')
              AND (agent_id <> 'A10' OR $3 <> 'PROCESSING' OR status = 'QUEUED')
+             AND (agent_id <> 'A10' OR $3 <> 'QUEUED' OR (status = 'PROCESSING' AND advisory_id IS NULL))
            RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
                      agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
                      status, advisory_id, error_code, created_at, updated_at`,
