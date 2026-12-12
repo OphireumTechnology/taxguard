@@ -1206,6 +1206,33 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { duplicate_group_count: 0 },
+    { duplicate_groups: [{ source_hash: 'a'.repeat(64), document_record_ids: [] }] },
+    { fraud_assessed: true },
+  ])('rejects altered duplicate output despite unchanged evidence pins %j', async change => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'report-integrity', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    expect(advisory.structured_data.duplicate_group_count).toBe(1);
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory, structured_data: { ...advisory.structured_data, ...change },
+    });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_PROCESSING_FAILED' });
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+      .resolves.toMatchObject([{ live_decision_available: false, stale_evidence: true }]);
+    const save = vi.spyOn(h.store, 'recordDecisionAtomic');
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'invalid-report', scope: BASE_SCOPE, advisory_id: advisory.advisory_id,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Independent review of duplicate report.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('keeps valid A10 history readable alongside malformed advisory rows', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
