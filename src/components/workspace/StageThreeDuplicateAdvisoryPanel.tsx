@@ -359,7 +359,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
 
               {item.stale_evidence && (
                 <p role="alert" className="rounded border border-amber-500/50 bg-amber-950/40 p-2 text-amber-200">
-                  Stale evidence detected ({item.stale_reason}). Re-run A10 on current document versions before recording any decision.
+                  {item.stale_reason === 'WORKFORCE_EVIDENCE_UNAVAILABLE'
+                    ? 'Evidence verification is temporarily unavailable. Refresh advisories before reviewing.'
+                    : `Stale evidence detected (${item.stale_reason}). Re-run A10 on current document versions before recording any decision.`}
                 </p>
               )}
 
