@@ -312,7 +312,11 @@ export class A10DuplicateWorkflowService {
           current.tax_case_id === scope.tax_case_id && current.tax_year === scope.tax_year &&
           current.case_record_id === job.case_record_id && current.agent_id === 'A10' &&
           current.workflow_stage === 3 && current.requested_by === job.requested_by &&
-          current.metadata_payload?.evidence_fingerprint === expectedFingerprint) {
+          current.idempotency_key === job.idempotency_key &&
+          current.metadata_payload?.evidence_fingerprint === expectedFingerprint &&
+          Array.isArray(current.evidence_source_ids) && Array.isArray(job.evidence_source_ids) &&
+          current.evidence_source_ids.length === job.evidence_source_ids.length &&
+          job.evidence_source_ids.every((id, index) => current.evidence_source_ids[index] === id)) {
         return current;
       }
       return null;
