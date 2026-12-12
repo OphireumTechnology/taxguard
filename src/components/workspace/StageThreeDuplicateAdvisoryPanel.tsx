@@ -212,6 +212,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       setRationales(prev => ({ ...prev, [advisoryId]: '' }));
       await loadAdvisories();
     } catch (error) {
+      if (error instanceof AiWorkforceRequestError && error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE') {
+        setNotice({ error: true, text: workforceErrorMessage(error) });
+        return;
+      }
       if (!(error instanceof AiWorkforceRequestError) ||
           error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
           error.code === 'CONCURRENT_DECISION_CONFLICT') {
