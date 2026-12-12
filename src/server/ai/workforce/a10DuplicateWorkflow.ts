@@ -45,6 +45,39 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
+// Recompute the historical comparison from pinned records. Current access and
+// evidence freshness are checked separately before allowing a decision.
+function matchesDuplicateReport(advisory: WorkforceAdvisoryOutput): boolean {
+  if (!hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)) return false;
+  const data = advisory.structured_data;
+  if (data?.coverage !== 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY' || data.fraud_assessed !== false ||
+      data.authoritative_mutation !== false || (data.document_deletion_performed !== undefined && data.document_deletion_performed !== false) ||
+      (data.tax_record_altered !== undefined && data.tax_record_altered !== false) || !Array.isArray(data.duplicate_groups)) return false;
+
+  const byHash = new Map<string, Set<string>>();
+  for (const pin of advisory.evidence_pins) {
+    const ids = byHash.get(pin.source_hash) ?? new Set<string>();
+    ids.add(pin.document_record_id);
+    byHash.set(pin.source_hash, ids);
+  }
+  const expected = [...byHash].filter(([, ids]) => ids.size > 1)
+    .sort(([a], [b]) => a.localeCompare(b));
+  // Dispatcher reports historically contain groups without a separate count.
+  if (data.submission_request_fingerprint !== undefined || data.duplicate_group_count !== undefined) {
+    if (data.duplicate_group_count !== expected.length) return false;
+  }
+  return data.duplicate_groups.length === expected.length &&
+    data.duplicate_groups.every((group, index) => {
+      const [hash, ids] = expected[index];
+      const sorted = [...ids].sort();
+      if (!group || typeof group !== "object" || Array.isArray(group)) return false;
+      const records = group.document_record_ids;
+      return group.source_hash === hash && Array.isArray(records) &&
+        records.length === sorted.length &&
+        sorted.every((id, position) => records[position] === id);
+    });
+}
+
 export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
   return Array.isArray(options) && options.length > 0 &&
     options.every(action => A10_PERMITTED_DECISIONS.includes(action));
@@ -282,7 +315,7 @@ export class A10DuplicateWorkflowService {
           advisory.scope.tax_year !== scope.tax_year ||
           advisory.evidence_fingerprint !== completed.metadata_payload?.evidence_fingerprint ||
           !Array.isArray(completed.evidence_source_ids) ||
-          !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint) ||
+          !matchesDuplicateReport(advisory) ||
           advisory.evidence_pins.length !== completed.evidence_source_ids.length ||
           advisory.evidence_pins.some((pin, index) => pin.source_id !== completed.evidence_source_ids[index])) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
@@ -548,7 +581,7 @@ export class A10DuplicateWorkflowService {
       const reviewOptionsValid = advisory.required_reviewer_role === 'PENDING_OWNER_APPROVAL' &&
         validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
-      const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
+      const bindingValid = matchesDuplicateReport(advisory);
       const currentEvidence = bindingValid
         ? await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
             .catch(error => {
@@ -693,7 +726,7 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
-    if (advisory.workflow_stage !== 3 || !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)) {
+    if (advisory.workflow_stage !== 3 || !matchesDuplicateReport(advisory)) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 
