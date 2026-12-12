@@ -1,6 +1,8 @@
 <div align="center">
 
-![TaxGuard AI engineering banner](docs/visuals/taxguard-engineering-banner.svg)
+[![TaxGuard AI animated finance technology banner](docs/visuals/taxguard-finance-motion.svg)](https://destriataxservices.com/)
+
+[Visit Destria Tax Services](https://destriataxservices.com/)
 
 # TaxGuard AI
 
