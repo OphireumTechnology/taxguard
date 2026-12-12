@@ -26,6 +26,8 @@ TaxGuard AI is designed as a controlled, auditable multi-agent tax operations pl
 
 ### Agent ecosystem and hierarchy
 
+![Animated 61-agent supervisor network](docs/visuals/agent-network-motion.svg)
+
 | Agent range | Responsibility |
 |---|---|
 | A00 | Supervisor / orchestrator: routing, workflow coordination, policy enforcement and escalation |
@@ -90,6 +92,8 @@ Client data, documents and accounting records feed A11 evidence, A16 book-to-tax
 
 The architecture defines agent, model and prompt registries; tool, data and stage permissions; confidence thresholds; human approval requirements; token/cost limits; model versioning; evaluations; AI audit logs; a kill switch; compliance policy enforcement; and monitoring and alerts.
 
+![Animated AI evidence and audit lineage](docs/visuals/audit-lineage-motion.svg)
+
 Every AI execution is designed to create an `ai_run` record with agent/model/prompt versions, tenant and case identifiers, tax year and workflow stage, source evidence, input/output hashes, confidence, risk, proposed action, review decision, timestamps and audit-event linkage. These records support traceability and reconstruction subject to access and retention controls.
 
 ### Human authorization and security
@@ -101,6 +105,8 @@ Preparers, reviewers and CPA/EA professionals retain their defined decision auth
 The proposed administrative control center provides agent registry and configuration, lifecycle status, run outcomes, performance and exception monitoring, token/cost monitoring, security events, human approval queues and emergency kill-switch controls. Dashboard figures in the architecture illustrations are illustrative, not live operating metrics.
 
 ### Architecture integration
+
+![Animated 18-stage operating workflow](docs/visuals/stage-network-motion.svg)
 
 The design connects client, staff and admin experiences to authentication and authorization, A00 orchestration, the governance control plane, model providers, tax rules, tools and integrations, evidence, verification, human control, authoritative actions, the 18-stage workflow, PostgreSQL/Supabase and the audit ledger. External integrations include accounting, payments, tax portals, email/calendar and document storage, subject to commissioning.
 
@@ -162,6 +168,14 @@ Do not bypass integration guards, weaken tests, alter applied migrations or depl
 | [Multi-agent integration](docs/development/multi-agent-integration.md) | Branches, source protection and release process |
 | [Recovery issue #112](https://github.com/OphireumTechnology/taxguard/issues/112) | CI recovery tracking |
 | [Commissioning issue #90](https://github.com/OphireumTechnology/taxguard/issues/90) | Deployment acceptance |
+
+## Founder & executive leadership
+
+**Desmond Hinds** — Founder & Chief Executive Officer, Destria Tax Services, LLC
+
+- **Telephone:** [+1 803 200 1257](tel:+18032001257)
+- **Email:** [desmond.hinds@destriataxservices.com](mailto:desmond.hinds@destriataxservices.com)
+- **Official website:** [destriataxservices.com](https://destriataxservices.com/)
 
 ## Responsible development
 
