@@ -141,7 +141,7 @@ export class WorkforceDispatcher {
 
     const effectiveStage = caseRecord?.active_stage ?? rawInput.workflow_stage;
     const claim = await this.claimIdempotentExecution(rawInput.idempotency_key, {
-      spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload,
+      spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload, effectiveFingerprint,
     });
     if (claim !== null && typeof claim === 'object') return claim.replay;
     const jobId: string | null = typeof claim === 'string' ? claim : null;
@@ -172,6 +172,7 @@ export class WorkforceDispatcher {
       effectiveStage: number;
       sourceIds: readonly string[];
       safePayload: unknown;
+      effectiveFingerprint: string;
     },
   ): Promise<string | { replay: WorkforceAdvisoryOutput } | null> {
     if (idempotencyKey === undefined) return null;
@@ -208,7 +209,18 @@ export class WorkforceDispatcher {
     }
     if (job.status === 'COMPLETED' && job.advisory_id) {
       const stored = await this.store.getAdvisory(actor.tenant_id, job.advisory_id);
-      if (stored) return { replay: stored };
+      if (!stored || stored.advisory_id !== job.advisory_id || stored.job_id !== job.job_id ||
+          stored.agent_id !== spec.agent_id || stored.requested_by !== actor.uid ||
+          stored.workflow_stage !== effectiveStage || stored.scope?.tenant_id !== scope.tenant_id ||
+          stored.scope.client_id !== scope.client_id || stored.scope.tax_case_id !== scope.tax_case_id ||
+          stored.scope.tax_year !== scope.tax_year) {
+        throw new WorkforceError('WORKFORCE_REPLAY_MISMATCH', 409);
+      }
+      // A stable source ID can point to a newer document version on retry.
+      if (stored.evidence_fingerprint !== ctx.effectiveFingerprint) {
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      }
+      return { replay: stored };
     }
     throw new WorkforceError(job.status === 'FAILED' ? 'WORKFORCE_PREVIOUS_ATTEMPT_FAILED' : 'WORKFORCE_EXECUTION_IN_PROGRESS', 409);
   }
