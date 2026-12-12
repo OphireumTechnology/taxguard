@@ -664,7 +664,10 @@ export class A10DuplicateWorkflowService {
       actor.tenant_id,
       scope,
       advisory.evidence_pins.map(p => p.source_id),
-    );
+    ).catch(error => {
+      if (error instanceof WorkforceError) throw error;
+      throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
+    });
     const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
     if (staleness.stale) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
