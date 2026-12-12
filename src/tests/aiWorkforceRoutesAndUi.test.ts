@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { AiWorkforceRequestError, aiWorkforceService, matchesA10AdvisoryEvidence, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, matchesExecutionReceipt, matchesA10AdvisoryEvidence, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -403,6 +403,19 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
     expect(synthDecRes.status).toBe(201);
 
+    const saved = procBody.advisory;
+    const matches = (candidate: typeof saved) => matchesExecutionReceipt(candidate, 'A10', SCOPE, [SRC_A, SRC_B]);
+    expect(matches(saved)).toBe(true);
+    for (const key of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year']) {
+      expect(matches({ ...saved, scope: { ...SCOPE, [key]: 'other' } })).toBe(false);
+    }
+    for (const patch of [{ job_id: null }, { agent_id: 'A09' }, { external_submission_allowed: true }]) {
+      expect(matches({ ...saved, ...patch })).toBe(false);
+    }
+    for (const invalid of [{ source_hash: 'bad' }, { document_version: 0 }, { document_record_id: ' ' }]) {
+      const pins = [{ ...saved.evidence_pins[0], ...invalid }, saved.evidence_pins[1]];
+      expect(matchesA10AdvisoryEvidence({ ...saved, evidence_pins: pins }, [SRC_A, SRC_B])).toBe(false);
+    }
     expect(matchesA10AdvisoryEvidence(procBody.advisory, [SRC_B, SRC_A])).toBe(true);
     expect(matchesA10AdvisoryEvidence(procBody.advisory, [SRC_A])).toBe(false);
     expect(matchesA10AdvisoryEvidence({ ...procBody.advisory, human_review_required: false }, [SRC_A, SRC_B])).toBe(false);
