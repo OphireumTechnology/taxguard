@@ -305,15 +305,15 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
     }
 
-    const readCompleted = async () => {
-      const completed = await this.store.getJob(actor.tenant_id, job.job_id).catch(() => null);
-      if (completed?.status === 'COMPLETED' && completed.job_id === job.job_id &&
-          completed.tenant_id === scope.tenant_id && completed.client_id === scope.client_id &&
-          completed.tax_case_id === scope.tax_case_id && completed.tax_year === scope.tax_year &&
-          completed.case_record_id === job.case_record_id && completed.agent_id === 'A10' &&
-          completed.workflow_stage === 3 && completed.requested_by === job.requested_by &&
-          completed.metadata_payload?.evidence_fingerprint === expectedFingerprint) {
-        return completed;
+    const readMatchingJob = async () => {
+      const current = await this.store.getJob(actor.tenant_id, job.job_id).catch(() => null);
+      if (current?.job_id === job.job_id &&
+          current.tenant_id === scope.tenant_id && current.client_id === scope.client_id &&
+          current.tax_case_id === scope.tax_case_id && current.tax_year === scope.tax_year &&
+          current.case_record_id === job.case_record_id && current.agent_id === 'A10' &&
+          current.workflow_stage === 3 && current.requested_by === job.requested_by &&
+          current.metadata_payload?.evidence_fingerprint === expectedFingerprint) {
+        return current;
       }
       return null;
     };
@@ -337,8 +337,12 @@ export class A10DuplicateWorkflowService {
       if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
         throw error;
       }
-      const completed = await readCompleted();
-      if (completed) return replayCompleted(completed);
+      const completed = await readMatchingJob();
+      if (completed?.status === 'COMPLETED') return replayCompleted(completed);
+      if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
+        throw new WorkforceError('A10_JOB_TERMINAL', 409);
+      }
       if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
       throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
@@ -449,8 +453,8 @@ export class A10DuplicateWorkflowService {
     } catch (error) {
       // A storage exception can arrive after the advisory transaction commits.
       if (savingAdvisory && (!(error instanceof WorkforceError) || error.code === 'A10_PROCESSING_UNCONFIRMED')) {
-        const completed = await readCompleted();
-        if (completed) return replayCompleted(completed);
+        const completed = await readMatchingJob();
+        if (completed?.status === 'COMPLETED') return replayCompleted(completed);
         throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
       const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_PROCESSING_FAILED';
