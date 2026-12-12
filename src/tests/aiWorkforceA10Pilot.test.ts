@@ -1109,6 +1109,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(verifyActor).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, 'explicit-retry'])('refuses a second assigned actor replaying the same A10 key: %s', async idempotency_key => {
+    const h = createPilotHarness();
+    const input = { request_id: 'maker-bound', scope: BASE_SCOPE, evidence_source_ids: [SRC_1], idempotency_key };
+    const first = await h.service.submitDuplicateCheckJob('tok_preparer', input);
+    await expect(h.service.submitDuplicateCheckJob('tok_reviewer', input))
+      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
+    expect(h.store.jobs.size).toBe(1);
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .resolves.toMatchObject({ created: false, job: first.job });
+  });
+
   it('withholds idempotent submissions whose durable evidence selection differs', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
@@ -1118,6 +1129,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       { evidence_source_ids: [SRC_2] },
       { evidence_source_ids: undefined! },
       { metadata_payload: undefined! },
+      { metadata_payload: { ...job.metadata_payload, submission_request_fingerprint: 'invalid' } },
+      { metadata_payload: { ...job.metadata_payload, evidence_count: 2 } },
+      { metadata_payload: { ...job.metadata_payload, purpose: 'OTHER' } },
       { idempotency_key: 'different-job-key' },
       { job_id: 'invalid-job-id' },
     ]) {
