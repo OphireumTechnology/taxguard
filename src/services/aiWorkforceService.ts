@@ -93,11 +93,12 @@ export interface ClientA10JobRecord extends ClientWorkforceScope {
   created_at: string;
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, retrySubmission = false): Promise<T> {
   const token = getStoredToken();
   if (!token) throw new AiWorkforceRequestError(401, 'WORKFORCE_AUTH_REQUIRED');
 
-  const response = await fetch(apiEndpoint('/api/ai-workforce' + path), {
+  const url = apiEndpoint('/api/ai-workforce' + path);
+  const options: RequestInit = {
     method,
     cache: 'no-store',
     credentials: 'omit',
@@ -106,6 +107,12 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
       'Content-Type': 'application/json',
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  };
+  // Reuse the serialized request after an uncertain transport outcome. Never retry decisions.
+  const response = await fetch(url, options).catch(error => {
+    if (!retrySubmission || !(error instanceof TypeError)) throw error;
+    if (getStoredToken() !== token) throw new AiWorkforceRequestError(409, 'SESSION_CHANGED');
+    return fetch(url, options);
   });
 
   const data = await response.json().catch(() => null);
@@ -130,6 +137,7 @@ export const aiWorkforceService = {
     agentId: AgentId,
     input: {
       request_id: string;
+      idempotency_key?: string;
       scope: ClientWorkforceScope;
       workflow_stage: number;
       evidence_source_ids?: string[];
@@ -139,7 +147,8 @@ export const aiWorkforceService = {
     request<{ advisory: ClientWorkforceAdvisory }>(
       'POST',
       '/agents/' + encodeURIComponent(agentId) + '/execute',
-      input,
+      { ...input, idempotency_key: input.idempotency_key === undefined ? crypto.randomUUID() : input.idempotency_key },
+      true,
     ),
 
   submitA10Job: (input: {
@@ -147,7 +156,7 @@ export const aiWorkforceService = {
     idempotency_key?: string;
     scope: ClientWorkforceScope;
     evidence_source_ids: string[];
-  }) => request<{ job: ClientA10JobRecord; created: boolean }>('POST', '/a10/jobs', input),
+  }) => request<{ job: ClientA10JobRecord; created: boolean }>('POST', '/a10/jobs', input, true),
 
   processA10Job: (jobId: string, tenantId: string) =>
     request<{ job: ClientA10JobRecord; advisory: ClientWorkforceAdvisory; replayed: boolean }>(
