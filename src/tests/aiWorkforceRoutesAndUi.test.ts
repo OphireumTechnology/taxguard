@@ -416,6 +416,11 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(conflictRes.status).toBe(409);
   });
 
+  it('explains that an unavailable evidence check prevented the decision write', () => {
+    const error = new AiWorkforceRequestError(503, 'WORKFORCE_EVIDENCE_UNAVAILABLE');
+    expect(workforceErrorMessage(error)).toContain('Your decision was not recorded.');
+  });
+
   it('tells reviewers to check the advisory before retrying an unconfirmed decision', () => {
     const error = new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
     expect(workforceErrorMessage(error)).toContain('Check the current advisory before trying again.');
