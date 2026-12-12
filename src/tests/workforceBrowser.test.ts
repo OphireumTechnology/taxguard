@@ -131,7 +131,11 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
             .fill(
               pilot
                 ? [DOC_1, DOC_2].join(',')
-                : JSON.stringify(h.input().payload),
+                : JSON.stringify(id === 'A11' ? { case_facts: [
+                    { fact_id: 'salary', source_id: DOC_1, document_version: 1 },
+                    { fact_id: 'interest', source_id: DOC_2, document_version: 2 },
+                    { fact_id: 'rent' },
+                  ] } : h.input().payload),
             );
         }
         await page
@@ -158,6 +162,14 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
             expect(await row.innerText()).toContain(pin.document_record_id);
             expect(await row.innerText()).toContain('Version 2');
           }
+        }
+        if (id === 'A11') {
+          const draft = page.getByRole('region', { name: 'Evidence chain draft' });
+          await draft.waitFor();
+          expect(await draft.innerText()).toContain('Missing source for rent');
+          expect(await draft.innerText()).toContain('Stale reference for interest');
+          expect(await draft.getByRole('listitem').innerText()).toContain(DOC_1);
+          expect(await draft.innerText()).not.toContain(DOC_2);
         }
         verified.push(id);
       }
