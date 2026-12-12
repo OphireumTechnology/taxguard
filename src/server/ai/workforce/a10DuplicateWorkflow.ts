@@ -285,7 +285,11 @@ export class A10DuplicateWorkflowService {
           submissionFingerprint !== completed.metadata_payload.submission_request_fingerprint) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
-      const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, completed.evidence_source_ids);
+      const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, completed.evidence_source_ids)
+        .catch(error => {
+          if (error instanceof WorkforceError) throw error;
+          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+        });
       const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
