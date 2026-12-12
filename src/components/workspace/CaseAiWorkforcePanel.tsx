@@ -215,8 +215,14 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A11' && (
+            <span className="block text-slate-300">
+              Supply a case_facts array with fact_id and source_id for each reference.
+              Include document_version or source_hash to check for changes.
+            </span>
+          )}
           <textarea
-            rows={2}
+            rows={selectedAgent === 'A11' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -236,7 +242,9 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         {advisories.length === 0 && !loading && (
           <p className="text-slate-400">No case workforce advisories recorded yet.</p>
         )}
-        {advisories.map(adv => (
+        {advisories.filter(adv => adv?.scope?.tenant_id === tenantId &&
+          adv.scope.client_id === clientId && adv.scope.tax_case_id === caseId &&
+          adv.scope.tax_year === taxYear).map(adv => (
           <article key={adv.advisory_id} className="rounded-lg border border-slate-700 bg-[#0A223D]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#D4A843]">
@@ -247,6 +255,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </span>
             </div>
             <p className="text-white">{adv.summary}</p>
+            {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
             {adv.authority_citations.length > 0 && (
               <p className="text-slate-300">
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
@@ -280,3 +289,33 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
     </section>
   );
 };
+
+function EvidenceChainDetails({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const missing = data?.unlinked_fact_ids;
+  const stale = data?.stale_fact_ids ?? [];
+  const chain = data?.chain;
+  const validId = (id: unknown) => typeof id === 'string' && !!id.trim();
+  if (!Array.isArray(chain) || !Array.isArray(missing) || !Array.isArray(stale) ||
+      !missing.every(validId) || !stale.every(validId) || !Array.isArray(advisory.evidence_pins) ||
+      !chain.every(link => validId(link?.fact_id) && validId(link.source_id) &&
+        Number.isSafeInteger(link.document_version) && link.document_version > 0 &&
+        advisory.evidence_pins.some(pin => pin?.source_id === link.source_id &&
+          pin.document_version === link.document_version))) {
+    return <p role="alert">Evidence references could not be verified. Run A11 again before review.</p>;
+  }
+
+  return (
+    <section aria-label="Evidence chain draft" className="space-y-2 break-words text-slate-200">
+      {missing.length > 0 && <p>Missing source for {missing.join(', ')}. Select the supporting documents.</p>}
+      {stale.length > 0 && <p>Stale reference for {stale.join(', ')}. Check the latest document version.</p>}
+      {chain.length > 0 && (
+        <ul className="list-disc pl-5">
+          {chain.map((link, index) => (
+            <li key={index}>{link.fact_id} · Source <code>{link.source_id}</code> · Version {link.document_version}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
