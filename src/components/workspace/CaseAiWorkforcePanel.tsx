@@ -20,7 +20,11 @@ interface CaseAiWorkforcePanelProps {
  * Case-level bounded AI Workforce panel covering Batches 1–5 (A00–A50, excluding reserved A39).
  * All outputs remain strictly advisory with human review required; zero authoritative mutations.
  */
-export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
+export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = props => (
+  <ScopedWorkforcePanel key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear, props.activeStage])} {...props} />
+);
+
+const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   tenantId,
   clientId,
   caseId,
@@ -36,6 +40,7 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   );
 
   const [selectedAgent, setSelectedAgent] = useState<AgentId>('A00');
+  const [sources, setSources] = useState('');
   const [payloadJson, setPayloadJson] = useState('{}');
   const [advisories, setAdvisories] = useState<ClientWorkforceAdvisory[]>([]);
   const [loading, setLoading] = useState(false);
@@ -73,6 +78,12 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   const handleRun = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    const ids = sources.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    if (ids.length > 50 || new Set(ids).size !== ids.length ||
+        ids.some(id => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))) {
+      setNotice({ error: true, text: 'Enter up to 50 distinct evidence source UUIDs.' });
+      return;
+    }
     let parsedPayload: Record<string, unknown> = {};
     try {
       const parsed = JSON.parse(payloadJson || '{}');
@@ -92,6 +103,7 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         request_id: `wf-${selectedAgent}-${Date.now()}`,
         scope,
         workflow_stage: activeStage,
+        evidence_source_ids: ids,
         payload: parsedPayload,
       });
       setNotice({
@@ -178,7 +190,8 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             <span className="text-slate-300 font-medium">Select application agent</span>
             <select
               value={selectedAgent}
-              onChange={e => setSelectedAgent(e.target.value as AgentId)}
+              disabled={busy}
+              onChange={e => { setSelectedAgent(e.target.value as AgentId); setSources(''); setPayloadJson('{}'); setNotice(null); }}
               className="w-full rounded-lg border border-slate-600 bg-[#06182B] px-2.5 py-1.5 text-white"
             >
               {caseAgents.map(row => (
@@ -195,6 +208,11 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           </div>
         </div>
 
+        <label className="block space-y-1">
+          <span>Authorized evidence source IDs (up to 50 UUIDs, separated by commas or spaces)</span>
+          <input value={sources} disabled={busy} maxLength={2048} onChange={e => setSources(e.target.value)}
+            className="w-full rounded-lg border border-slate-600 bg-[#06182B] px-2.5 py-1.5 text-white" />
+        </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
           <textarea
