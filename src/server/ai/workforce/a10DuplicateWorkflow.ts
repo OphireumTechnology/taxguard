@@ -322,8 +322,9 @@ export class A10DuplicateWorkflowService {
       return null;
     };
 
+    let claimId: string;
     for (let attempt = 0; ; attempt++) {
-      const claimId = randomUUID();
+      claimId = randomUUID();
       try {
         const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING', { claim_id: claimId });
         if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
@@ -375,6 +376,7 @@ export class A10DuplicateWorkflowService {
         .catch(async error => {
           if (error instanceof WorkforceError) throw error;
           await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'QUEUED', {
+            claim_id: claimId,
             error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
           }).catch(() => undefined);
           throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
@@ -384,6 +386,7 @@ export class A10DuplicateWorkflowService {
 
       if (expectedFingerprint !== fingerprint) {
         await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
+          claim_id: claimId,
           error_code: 'STALE_EVIDENCE_CONFLICT',
         });
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
@@ -467,7 +470,7 @@ export class A10DuplicateWorkflowService {
       await recheckProcessorAuthority();
 
       savingAdvisory = true;
-      const completedJob = await this.store.completeJobWithAdvisory(advisory);
+      const completedJob = await this.store.completeJobWithAdvisory(advisory, claimId);
 
       if (completedJob?.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
           completedJob.advisory_id !== advisory.advisory_id || completedJob.agent_id !== 'A10' ||
@@ -492,6 +495,7 @@ export class A10DuplicateWorkflowService {
           : error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED';
         await this.store
           .updateJobStatus(actor.tenant_id, job.job_id, failureStatus, {
+            claim_id: claimId,
             error_code: code,
           })
           .catch(() => undefined);
