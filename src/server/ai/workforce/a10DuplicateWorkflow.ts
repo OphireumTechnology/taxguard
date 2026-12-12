@@ -506,11 +506,17 @@ export class A10DuplicateWorkflowService {
         validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
       const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
-      const staleness = bindingValid
-        ? detectStaleEvidence(advisory.evidence_pins, await this.env.loadEvidence(
-            actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id),
-          ), scope)
-        : { stale: true, reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
+      const currentEvidence = bindingValid
+        ? await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
+            .catch(error => {
+              if (error instanceof WorkforceError) throw error;
+              return null;
+            })
+        : null;
+      const staleness = currentEvidence
+        ? detectStaleEvidence(advisory.evidence_pins, currentEvidence, scope)
+        : { stale: true, reason: bindingValid
+            ? 'WORKFORCE_EVIDENCE_UNAVAILABLE' : 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
       const storedDecisions = bindingValid
         ? await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id)
         : [];
@@ -550,7 +556,8 @@ export class A10DuplicateWorkflowService {
             ? 'CONCURRENT_DECISION_CONFLICT'
             : !staging.allow_a10_synthetic_staging_decisions
               ? 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
-              : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
+              : staleness.reason === 'WORKFORCE_EVIDENCE_UNAVAILABLE'
+                ? staleness.reason : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
 
       if (decisionBlockReason === null) {
         try {
