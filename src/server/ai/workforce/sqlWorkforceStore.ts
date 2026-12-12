@@ -140,6 +140,9 @@ export class SqlWorkforceStore implements WorkforceStore {
            WHERE tenant_id = $1 AND job_id = $2
              AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED', 'STALE'))
              AND (agent_id <> 'A10' OR status <> 'COMPLETED')
+             AND (agent_id <> 'A10' OR $3 = 'PROCESSING' OR
+                  ((metadata_payload->>'processing_claim') IS NOT DISTINCT FROM $6::uuid::text
+                   AND ($6::uuid IS NULL OR status = 'PROCESSING')))
              AND (agent_id <> 'A10' OR $3 <> 'PROCESSING' OR status = 'QUEUED')
              AND (agent_id <> 'A10' OR $3 <> 'QUEUED' OR (status = 'PROCESSING' AND advisory_id IS NULL AND $4::uuid IS NULL))
            RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
@@ -149,7 +152,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         )
       ).rows;
       if (!rows[0]) {
-        if (status === 'PROCESSING') throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+        if (status === 'PROCESSING' || patch?.claim_id) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
         throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
       }
       return rows[0];
@@ -163,7 +166,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     });
   }
 
-  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string): Promise<WorkforceJobRecord> {
     return this.db.transaction(async sql => {
       await this.insertAdvisory(sql, advisory);
       const { rows } = await sql.query<WorkforceJobRecord>(
@@ -173,10 +176,11 @@ export class SqlWorkforceStore implements WorkforceStore {
            AND agent_id = $4 AND client_id = $5 AND tax_case_id = $6 AND tax_year = $7
            AND workflow_stage = $8 AND requested_by = $9
            AND metadata_payload->>'evidence_fingerprint' = $10
+           AND (agent_id <> 'A10' OR (metadata_payload->>'processing_claim') IS NOT DISTINCT FROM $11::uuid::text)
          RETURNING *`,
         [advisory.scope.tenant_id, advisory.job_id, advisory.advisory_id, advisory.agent_id,
           advisory.scope.client_id, advisory.scope.tax_case_id, advisory.scope.tax_year,
-          advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint],
+          advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint, claimId ?? null],
       );
       if (!rows[0]) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
       if (advisory.agent_id === 'A10') {
