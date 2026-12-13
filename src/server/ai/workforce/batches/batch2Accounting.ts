@@ -290,29 +290,63 @@ export function runA15FinancialStatement(
     throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
   }
 
-  const balanceSheetDiff = assets - (liabilities + equity);
-  const netIncome = revenue - expenses;
-  const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : 0;
-
+  const cents = (value: bigint) => {
+    const result = Number(value);
+    if (!isInt(result)) throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    return result;
+  };
+  const balanceSheetDiff = cents(BigInt(assets) - BigInt(liabilities) - BigInt(equity));
+  const netIncome = cents(BigInt(revenue) - BigInt(expenses));
+  const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : null;
+  const checks: Array<{ code: string; line_ids: string[]; difference_cents: number }> = [{
+    code: 'BALANCE_SHEET_OUT_OF_BALANCE',
+    line_ids: ['total_assets_cents', 'total_liabilities_cents', 'total_equity_cents'],
+    difference_cents: balanceSheetDiff,
+  }];
+  const reported = payload.reported_net_income_cents;
+  if (reported !== undefined) {
+    if (!isInt(reported)) throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    checks.push({
+      code: 'NET_INCOME_MISMATCH',
+      line_ids: ['reported_net_income_cents', 'total_revenue_cents', 'total_expenses_cents'],
+      difference_cents: cents(BigInt(reported) - BigInt(netIncome)),
+    });
+  }
+  const opening = payload.opening_cash_cents;
+  const movement = payload.net_cash_flow_cents;
+  const closing = payload.closing_cash_cents;
+  if (opening !== undefined || movement !== undefined || closing !== undefined) {
+    if (!isInt(opening) || !isInt(movement) || !isInt(closing)) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    }
+    checks.push({
+      code: 'CASH_FLOW_MISMATCH',
+      line_ids: ['closing_cash_cents', 'opening_cash_cents', 'net_cash_flow_cents'],
+      difference_cents: cents(BigInt(closing) - BigInt(opening) - BigInt(movement)),
+    });
+  }
+  const differences = checks.filter(check => check.difference_cents !== 0);
+  const summary = `${differences.length} discrepancies in ${checks.length} statement checks. Net income ${netIncome} cents. ` +
+    (marginPct === null ? 'Margin unavailable for nonpositive revenue.' : `Net margin ${marginPct}%.`);
+  const review = {
+    evidence_source_ids: ctx.evidence.map(e => e.source_id),
+    recommended_human_action: 'Accountant must verify statement lines against the reviewed trial balance.',
+  };
   return {
-    status: balanceSheetDiff !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary:
-      balanceSheetDiff !== 0
-        ? `Balance sheet out of balance by ${balanceSheetDiff} cents (A=${assets}, L+E=${liabilities + equity}). Net income: ${netIncome} cents.`
-        : `Balance sheet ties exactly (A=L+E=${assets} cents); net income ${netIncome} cents (${marginPct}% margin).`,
-    findings: [
-      {
-        code: balanceSheetDiff !== 0 ? 'BALANCE_SHEET_OUT_OF_BALANCE' : 'FINANCIAL_STATEMENTS_TIED_ADVISORY',
-        severity: balanceSheetDiff !== 0 ? 'CRITICAL' : 'INFO',
-        summary:
-          balanceSheetDiff !== 0
-            ? `Accounting equation A = L + E fails by ${balanceSheetDiff} cents.`
-            : `Accounting equation holds; net profit margin is ${marginPct}%.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accountant must review trial balance tie-out and footnote disclosures.',
-      },
-    ],
+    status: differences.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: differences.length ? differences.map(check => ({
+      ...review, code: check.code, severity: 'CRITICAL' as const,
+      summary: `${check.line_ids[0]} differs from the calculation using ${check.line_ids.slice(1).join(' and ')} by ${check.difference_cents} cents.`,
+    })) : [{ ...review, code: 'FINANCIAL_STATEMENTS_TIED_ADVISORY', severity: 'INFO', summary }],
     structured_data: {
+      statement_checks: checks,
+      total_revenue_cents: revenue,
+      total_expenses_cents: expenses,
+      ...(isInt(reported) ? { reported_net_income_cents: reported } : {}),
+      ...(isInt(opening) && isInt(movement) && isInt(closing) ? {
+        opening_cash_cents: opening, net_cash_flow_cents: movement, closing_cash_cents: closing,
+      } : {}),
       total_assets_cents: assets,
       total_liabilities_cents: liabilities,
       total_equity_cents: equity,
@@ -403,7 +437,8 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Financial Statement Agent', workflow_stages: [6, 7],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents'],
+    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents',
+      'reported_net_income_cents', 'opening_cash_cents', 'net_cash_flow_cents', 'closing_cash_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA15FinancialStatement',
