@@ -635,3 +635,34 @@ describe('A21 individual income screening', () => {
       expect(h.store.advisories.size).toBe(0);
     });
 });
+
+describe('A22 Schedule A candidate reconciliation', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A22')!;
+  const base = { filing_status: 'SINGLE', state_local_tax_paid_cents: 5000000,
+    mortgage_interest_cents: 100, charitable_contributions_cents: 0 };
+  it.each([
+    ['SINGLE', 50000000, 4000000], ['MFJ', 55000000, 2500000], ['HOH', 65000000, 1000000],
+    ['MFS', 25000000, 2000000], ['MFS', 30000000, 1250000], ['MFS', 40000000, 500000],
+  ] as const)('applies %s limits at %i cents', async (status, magi, expected) => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [],
+      payload: { ...base, filing_status: status, salt_magi_cents: magi } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: {
+      allowable_salt_cents: expected, total_itemized_cents: expected + 100, salt_excluded_cents: 5000000 - expected,
+      issues: expect.arrayContaining(['SUBSTANTIATION_MISSING', 'SALT_CAP_APPLIED']), eligibility_verified: false,
+    } });
+  });
+  it('withholds the subtotal when required MAGI is unknown', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: base }));
+    expect(result.structured_data).toMatchObject({ total_itemized_cents: null,
+      issues: expect.arrayContaining(['SALT_MAGI_REQUIRED']) });
+  });
+  it.each([-1, 0.1, '100', null, Number.MAX_SAFE_INTEGER])('rejects unsafe totals or amounts %j', async value => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...base, state_local_tax_paid_cents: 1, mortgage_interest_cents: value,
+    } }))).rejects.toMatchObject({ code: 'DEDUCTION_INVALID_AMOUNT' });
+    expect(h.store.advisories.size).toBe(0);
+  });
+});
