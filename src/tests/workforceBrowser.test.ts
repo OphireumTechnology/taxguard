@@ -125,7 +125,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           if (!pilot)
             await page
               .locator('form input')
-              .fill(id === 'A14' ? DOC_1 : h.input().evidence_source_ids.join(','));
+              .fill(id === 'A14' || id === 'A20' ? DOC_1 : h.input().evidence_source_ids.join(','));
           await page
             .locator('form textarea')
             .fill(
@@ -160,6 +160,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                   } : id === 'A19' ? {
                     resident_state: 'NJ', income_source_states: ['NY', 'ny', 'NJ'],
                     state_adjustments: [{ state: 'NY', additions_cents: 25, subtractions_cents: 60 }],
+                  } : id === 'A20' ? {
+                    entity_type: 'LLC', llc_tax_classification: 'S_CORP', owner_count: 2,
+                    election_source_id: DOC_1, distributions_cents: 100,
                   } : h.input().payload),
             );
         }
@@ -261,6 +264,15 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(await rows.first().innerText()).toContain('Adjustments not supplied');
           expect(await rows.last().innerText()).toContain('NY · Potential nonresident');
           expect(await rows.last().innerText()).toContain('Additions 25 − subtractions 60 = -35 cents');
+        }
+        if (id === 'A20') {
+          const panel = page.getByRole('region', { name: 'Entity review' });
+          const details = await panel.innerText();
+          expect(details).toContain('Proposed return · 1120-S');
+          expect(details).toContain('Form 2553 · ' + DOC_1 + ' · Version 1');
+          expect(details).toContain('Verify election effective date');
+          expect(details).toContain('Officer compensation missing');
+          expect(details).toContain('Filing is not authorized');
         }
         verified.push(id);
       }
