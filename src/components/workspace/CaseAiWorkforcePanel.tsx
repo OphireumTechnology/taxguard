@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A22' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), state_local_tax_paid_cents, salt_magi_cents, mortgage_interest_cents and charitable_contributions_cents. Omit unknown amounts. Select supporting documents.</span>}
           {selectedAgent === 'A21' && <span className="block text-slate-300">Enter w2_wages_cents, schedule_c_net_cents and investment_income_cents. Supply net_se_earnings_cents and church_employee_income_cents separately for screening. Omit unknown amounts.</span>}
           {selectedAgent === 'A20' && (
             <span className="block text-slate-300">
@@ -293,6 +294,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
             {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
             {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
+            {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
@@ -748,6 +750,7 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A18': return Boolean(federalFigures(adv));
     case 'A19': return Boolean(stateRows(adv));
     case 'A20': return Boolean(entityDetails(adv));
+    case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
     default: return true;
   }
@@ -849,4 +852,47 @@ function IndividualReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       <p>A preparer must confirm missing amounts and filing requirements.</p>
     </section>
   );
+}
+
+function deductionDetails(adv: ClientWorkforceAdvisory) {
+  const d = adv.structured_data;
+  if (adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== adv.scope.tax_year ||
+      d.eligibility_verified !== false || d.filing_authorized !== false ||
+      typeof d.filing_status !== 'string' || !Array.isArray(d.issues) ||
+      !d.issues.every(x => typeof x === 'string')) return null;
+  const fields = [
+    ['salt_paid_cents', 'State and local taxes paid'], ['salt_magi_cents', 'Modified AGI'],
+    ['salt_cap_cents', 'Tax limit'], ['salt_excluded_cents', 'Excluded by limit'],
+    ['allowable_salt_cents', 'Tax candidate'], ['mortgage_interest_cents', 'Mortgage interest'],
+    ['charitable_contributions_cents', 'Gifts'], ['total_itemized_cents', 'Candidate subtotal'],
+  ] as const;
+  const rows = [];
+  for (const [key, label] of fields) {
+    const value = d[key];
+    if (value !== null && (typeof value !== 'number' || !Number.isSafeInteger(value) ||
+        (value < 0 && key !== 'salt_magi_cents'))) return null;
+    rows.push({ label, value: value === null ? 'Unresolved' : value + ' cents' });
+  }
+  const paid = d.salt_paid_cents as number | null;
+  const cap = d.salt_cap_cents as number | null;
+  const tax = d.allowable_salt_cents as number | null;
+  const interest = d.mortgage_interest_cents as number | null;
+  const gifts = d.charitable_contributions_cents as number | null;
+  if (paid === null ? tax !== null : cap !== null ? tax !== Math.min(paid, cap) :
+      tax !== null && tax !== paid) return null;
+  if (d.salt_excluded_cents !== (paid === null || tax === null ? null : paid - tax) ||
+      d.total_itemized_cents !== (tax === null || interest === null || gifts === null ? null : tax + interest + gifts)) return null;
+  return { rows, issues: d.issues, status: d.filing_status };
+}
+
+function DeductionReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = deductionDetails(advisory);
+  if (!data) return <p role="alert">Inconsistent deduction worksheet. Run A22 again before review.</p>;
+  return <section aria-label="Deduction worksheet">
+    <p>Filing status · {data.status || 'Unresolved'}</p>
+    <ul>{data.rows.map(row => <li key={row.label}>{row.label} · {row.value}</li>)}</ul>
+    {data.issues.map((issue, i) => <p key={i}>{issue.replaceAll('_', ' ')}</p>)}
+    <p>Preparer must verify eligibility and supporting records. Filing is not authorized.</p>
+  </section>;
 }
