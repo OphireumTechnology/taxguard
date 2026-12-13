@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
           {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
           {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero.</span>}
           {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together.</span>}
@@ -244,7 +245,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' || selectedAgent === 'A16' || selectedAgent === 'A17' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' || selectedAgent === 'A16' || selectedAgent === 'A17' || selectedAgent === 'A18' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -281,6 +282,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A15' && <StatementChecks advisory={adv} />}
             {adv.agent_id === 'A16' && <TaxBridge advisory={adv} />}
             {adv.agent_id === 'A17' && <ResearchMemo advisory={adv} />}
+            {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -289,7 +291,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (adv.agent_id !== 'A17' || researchRows(adv)) && (
+            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (adv.agent_id !== 'A17' || researchRows(adv)) && (adv.agent_id !== 'A18' || federalFigures(adv)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -620,6 +622,49 @@ function ResearchMemo({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       <p>Calendar year {advisory.scope.tax_year} · Unverified references. CPA/EA review required.</p>
       {!rows.length && <p>No citations supplied.</p>}
       <ul>{rows.map(({ citation, detail }) => <li key={citation}>{citation} · {detail}</li>)}</ul>
+    </section>
+  );
+}
+
+function federalFigures(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.tax_year !== advisory.scope.tax_year ||
+      d.authority_missing === true || d.deduction_eligibility_verified !== false ||
+      typeof d.filing_status !== 'string' || !['SINGLE', 'MFJ', 'MFS', 'HOH'].includes(d.filing_status)) return null;
+  const inputs = [d.gross_income_cents, d.above_the_line_adjustments_cents,
+    d.standard_deduction_cents, d.itemized_deductions_cents];
+  if (!inputs.every((v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0)) return null;
+  const [gross, adjustments, standard, itemized] = inputs;
+  const agi = gross - adjustments;
+  const taxable = (deduction: number) => agi > deduction ? agi - deduction : 0;
+  const method = itemized > standard ? 'ITEMIZED' : 'STANDARD';
+  if (!standard || d.agi_cents !== agi || d.recommended_method !== method ||
+      d.standard_taxable_income_cents !== taxable(standard) ||
+      d.itemized_taxable_income_cents !== taxable(itemized) ||
+      d.taxable_income_cents !== taxable(Math.max(standard, itemized))) return null;
+  return { status: d.filing_status, agi, standard, itemized, method,
+    standardBase: taxable(standard), itemizedBase: taxable(itemized) };
+}
+
+function FederalComparison({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const figures = federalFigures(advisory);
+  if (!figures) return <p role="alert">Federal comparison unavailable. Check the filing status, year and figures with a CPA before rerunning A18.</p>;
+  const usd = (cents: number) => {
+    const magnitude = Math.abs(cents);
+    const dollars = Math.trunc(magnitude / 100).toLocaleString('en-US');
+    return (cents < 0 ? '-$' : '$') + dollars + '.' + String(magnitude % 100).padStart(2, '0');
+  };
+  return (
+    <section aria-label="Federal deduction comparison">
+      <p>{advisory.scope.tax_year} · {figures.status} · Adjusted gross income {usd(figures.agi)}</p>
+      <ul>
+        <li>Standard {usd(figures.standard)} · Taxable income {usd(figures.standardBase)}</li>
+        <li>Itemized {usd(figures.itemized)} · Taxable income {usd(figures.itemizedBase)}</li>
+      </ul>
+      <p>{figures.standardBase === figures.itemizedBase ? 'Both methods give the same taxable income.' :
+        'Lower taxable income with ' + figures.method.toLowerCase() + ' deductions.'}</p>
+      <p>Eligibility unverified. A preparer or CPA must check eligibility and special limits.</p>
     </section>
   );
 }
