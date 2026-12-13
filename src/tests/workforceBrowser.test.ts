@@ -157,6 +157,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                     authority_versions: [{ citation: 'Example', jurisdiction: 'US', version: 'v2', effective_from: '2025-06-01' }],
                    } : id === 'A18' ? {
                     ...h.input().payload, above_the_line_adjustments_cents: 10001, itemized_deductions_cents: 1600000,
+                  } : id === 'A19' ? {
+                    resident_state: 'NJ', income_source_states: ['NY', 'ny', 'NJ'],
+                    state_adjustments: [{ state: 'NY', additions_cents: 25, subtractions_cents: 60 }],
                   } : h.input().payload),
             );
         }
@@ -249,6 +252,15 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           ]);
           expect(await panel.innerText()).toContain('Lower taxable income with itemized deductions.');
           expect(await panel.innerText()).toContain('Eligibility unverified.');
+        }
+        if (id === 'A19') {
+          const panel = page.getByRole('region', { name: 'State review checklist' });
+          const rows = panel.getByRole('listitem');
+          expect(await rows.count()).toBe(2);
+          expect(await rows.first().innerText()).toContain('Check credit for other states');
+          expect(await rows.first().innerText()).toContain('Adjustments not supplied');
+          expect(await rows.last().innerText()).toContain('NY · Potential nonresident');
+          expect(await rows.last().innerText()).toContain('Additions 25 − subtractions 60 = -35 cents');
         }
         verified.push(id);
       }
