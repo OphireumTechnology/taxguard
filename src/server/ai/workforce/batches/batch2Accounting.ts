@@ -366,14 +366,29 @@ export function runA16BookToTax(
   if (!isInt(bookNetIncome)) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_INCOME', 400);
   }
-  const mealsExpense = isInt(payload.business_meals_cents) ? payload.business_meals_cents : 0;
-  const nondeductiblePenalties = isInt(payload.penalties_cents) ? payload.penalties_cents : 0;
-  const bookDepreciation = isInt(payload.book_depreciation_cents) ? payload.book_depreciation_cents : 0;
-  const taxDepreciation = isInt(payload.tax_depreciation_cents) ? payload.tax_depreciation_cents : 0;
-
-  const mealsAddback = Math.round(mealsExpense * 0.5);
-  const depreciationTimingDiff = bookDepreciation - taxDepreciation;
-  const estimatedTaxableIncome = bookNetIncome + mealsAddback + nondeductiblePenalties + depreciationTimingDiff;
+  function expense(key: string): number {
+    const value = payload[key];
+    if (value === undefined) return 0;
+    if (!isInt(value) || value < 0) throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENT', 400);
+    return value;
+  }
+  function checked(value: bigint): number {
+    const cents = Number(value);
+    if (!isInt(cents)) throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENT', 400);
+    return cents;
+  }
+  const mealsAddback = Math.round(expense('business_meals_cents') / 2);
+  const nondeductiblePenalties = expense('penalties_cents');
+  const depreciationTimingDiff = expense('book_depreciation_cents') - expense('tax_depreciation_cents');
+  const permanent = checked(BigInt(mealsAddback) + BigInt(nondeductiblePenalties));
+  const adjustment = checked(BigInt(permanent) + BigInt(depreciationTimingDiff));
+  const estimatedTaxableIncome = checked(BigInt(bookNetIncome) + BigInt(adjustment));
+  const adjustmentLines = [
+    { kind: 'PERMANENT', input_fields: ['business_meals_cents'], adjustment_cents: mealsAddback },
+    { kind: 'PERMANENT', input_fields: ['penalties_cents'], adjustment_cents: nondeductiblePenalties },
+    { kind: 'TEMPORARY', input_fields: ['book_depreciation_cents', 'tax_depreciation_cents'],
+      adjustment_cents: depreciationTimingDiff },
+  ].filter(line => line.input_fields.some(key => payload[key] !== undefined));
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -390,6 +405,9 @@ export function runA16BookToTax(
     ],
     structured_data: {
       book_net_income_cents: bookNetIncome,
+      adjustment_lines: adjustmentLines,
+      total_permanent_adjustments_cents: permanent,
+      net_adjustment_cents: adjustment,
       permanent_meals_addback_cents: mealsAddback,
       permanent_penalties_addback_cents: nondeductiblePenalties,
       temporary_depreciation_diff_cents: depreciationTimingDiff,
