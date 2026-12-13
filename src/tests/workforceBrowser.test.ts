@@ -152,7 +152,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                    } : id === 'A14' ? { lines: [
                     { account_code: '1010', debit_cents: 7500, credit_cents: 0, source_id: DOC_1, document_version: 1 },
                     { account_code: '4000', debit_cents: 0, credit_cents: 7500 },
-                  ] } : h.input().payload),
+                  ] } : id === 'A15' ? { ...h.input().payload, reported_net_income_cents: 300001, opening_cash_cents: 50, net_cash_flow_cents: -10, closing_cash_cents: 38 } : h.input().payload),
             );
         }
         await page
@@ -219,6 +219,10 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(await rows.last().innerText()).toContain('4000 · Credit 7500 cents');
           expect(await rows.last().innerText()).toContain('Supporting reference missing');
           expect([...h.store.advisories.values()][0].structured_data.posting_allowed).toBe(false);
+        }
+        if (id === 'A15') {
+          const rows = page.getByRole('region', { name: 'Statement checks' }).getByRole('listitem');
+          expect(await rows.allTextContents()).toEqual(['Balance sheet · Balanced', 'Net income · +1 cents', 'Cash flow · -2 cents']);
         }
         verified.push(id);
       }
