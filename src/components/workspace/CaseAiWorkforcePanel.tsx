@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero.</span>}
           {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together.</span>}
           {selectedAgent === 'A14' && (
             <span className="block text-slate-300">
@@ -242,7 +243,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' || selectedAgent === 'A16' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -277,6 +278,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             <p className="text-white">{adv.summary}</p>
             {adv.agent_id === 'A14' && <JournalDraft advisory={adv} />}
             {adv.agent_id === 'A15' && <StatementChecks advisory={adv} />}
+            {adv.agent_id === 'A16' && <TaxBridge advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -285,7 +287,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (
+            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -523,6 +525,54 @@ function StatementChecks({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       <ul>{rows.map(({ label, difference }) => (
         <li key={label}>{label} · {difference === 0 ? 'Balanced' : (difference > 0 ? '+' : '') + difference + ' cents'}</li>
       ))}</ul>
+    </section>
+  );
+}
+
+function verifiedBridge(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.authoritative_return_updated !== false ||
+      !Array.isArray(d.adjustment_lines)) return null;
+  const amounts = [d.book_net_income_cents, d.permanent_meals_addback_cents,
+    d.permanent_penalties_addback_cents, d.temporary_depreciation_diff_cents,
+    d.total_permanent_adjustments_cents, d.net_adjustment_cents, d.advisory_taxable_income_cents];
+  if (!amounts.every((n): n is number => typeof n === 'number' && Number.isSafeInteger(n))) return null;
+  const [book, meals, penalties, timing, permanent, net, estimate] = amounts;
+  if (meals < 0 || penalties < 0 || meals + penalties !== permanent ||
+      permanent + timing !== net || book + net !== estimate) return null;
+  const specs = [
+    { label: 'Meals', kind: 'PERMANENT', fields: ['business_meals_cents'], amount: meals },
+    { label: 'Penalties', kind: 'PERMANENT', fields: ['penalties_cents'], amount: penalties },
+    { label: 'Depreciation', kind: 'TEMPORARY', fields: ['book_depreciation_cents', 'tax_depreciation_cents'], amount: timing },
+  ];
+  const rows = [];
+  for (const spec of specs) {
+    const line = d.adjustment_lines[rows.length];
+    if (JSON.stringify(line?.input_fields) !== JSON.stringify(spec.fields)) {
+      if (spec.amount !== 0) return null;
+      continue;
+    }
+    if (line.kind !== spec.kind || line.adjustment_cents !== spec.amount) return null;
+    rows.push(spec);
+  }
+  return rows.length === d.adjustment_lines.length ? { rows, book, net, estimate } : null;
+}
+
+function TaxBridge({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const bridge = verifiedBridge(advisory);
+  if (!bridge) return <p role="alert">Adjustment details could not be verified. Run A16 again before review.</p>;
+  return (
+    <section aria-label="Book-to-tax adjustments">
+      <p>Book income {bridge.book} cents</p>
+      {bridge.rows.length === 0 && <p>No adjustments supplied.</p>}
+      <ul>{bridge.rows.map(row => (
+        <li key={row.label}>{row.label} · {row.kind} · {row.amount > 0 ? '+' : ''}{row.amount} cents
+          <small className="block">{row.fields.join(' − ')}</small>
+        </li>
+      ))}</ul>
+      <p>Net adjustment {bridge.net} cents · Estimated taxable income {bridge.estimate} cents</p>
+      <p>Tax professional review required. No return has been updated.</p>
     </section>
   );
 }
