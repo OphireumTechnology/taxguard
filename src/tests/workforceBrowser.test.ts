@@ -152,7 +152,10 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                    } : id === 'A14' ? { lines: [
                     { account_code: '1010', debit_cents: 7500, credit_cents: 0, source_id: DOC_1, document_version: 1 },
                     { account_code: '4000', debit_cents: 0, credit_cents: 7500 },
-                  ] } : id === 'A15' ? { ...h.input().payload, reported_net_income_cents: 300001, opening_cash_cents: 50, net_cash_flow_cents: -10, closing_cash_cents: 38 } : id === 'A16' ? { ...h.input().payload, book_depreciation_cents: 500, tax_depreciation_cents: 800 } : h.input().payload),
+                  ] } : id === 'A15' ? { ...h.input().payload, reported_net_income_cents: 300001, opening_cash_cents: 50, net_cash_flow_cents: -10, closing_cash_cents: 38 } : id === 'A16' ? { ...h.input().payload, book_depreciation_cents: 500, tax_depreciation_cents: 800 } : id === 'A17' ? {
+                    tax_issue: 'Synthetic research', authority_citations: ['Example'],
+                    authority_versions: [{ citation: 'Example', jurisdiction: 'US', version: 'v2', effective_from: '2025-06-01' }],
+                  } : h.input().payload),
             );
         }
         await page
@@ -230,6 +233,11 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Meals · PERMANENT · +10000 cents');
           expect(details).toContain('Depreciation · TEMPORARY · -300 cents');
           expect(details).toContain('Net adjustment 9700 cents · Estimated taxable income 309700 cents');
+        }
+        if (id === 'A17') {
+          const memo = page.getByRole('region', { name: 'Tax research memo' });
+          expect(await memo.innerText()).toContain('Unverified references. CPA/EA review required.');
+          expect(await memo.getByRole('listitem').innerText()).toBe('Example · US · v2 · 2025-06-01 to open · Partial year');
         }
         verified.push(id);
       }
