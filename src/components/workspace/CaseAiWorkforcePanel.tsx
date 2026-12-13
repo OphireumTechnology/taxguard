@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents.</span>}
           {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
           {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
           {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero.</span>}
@@ -245,7 +246,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' || selectedAgent === 'A16' || selectedAgent === 'A17' || selectedAgent === 'A18' ? 5 : 2}
+            rows={/^A1[1-9]$/.test(selectedAgent) ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -283,6 +284,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A16' && <TaxBridge advisory={adv} />}
             {adv.agent_id === 'A17' && <ResearchMemo advisory={adv} />}
             {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
+            {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -291,7 +293,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (adv.agent_id !== 'A17' || researchRows(adv)) && (adv.agent_id !== 'A18' || federalFigures(adv)) && (
+            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (adv.agent_id !== 'A17' || researchRows(adv)) && (adv.agent_id !== 'A18' || federalFigures(adv)) && (adv.agent_id !== 'A19' || stateRows(adv)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -665,6 +667,64 @@ function FederalComparison({ advisory }: { advisory: ClientWorkforceAdvisory }) 
       <p>{figures.standardBase === figures.itemizedBase ? 'Both methods give the same taxable income.' :
         'Lower taxable income with ' + figures.method.toLowerCase() + ' deductions.'}</p>
       <p>Eligibility unverified. A preparer or CPA must check eligibility and special limits.</p>
+    </section>
+  );
+}
+
+function stateRows(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  const validCode = (s: unknown): s is string => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.tax_year !== advisory.scope.tax_year ||
+      d.state_rules_verified !== false || d.filing_obligation_determined !== false ||
+      !(d.resident_state === null || validCode(d.resident_state)) ||
+      !Array.isArray(d.income_source_states) || !d.income_source_states.every(validCode) ||
+      !Array.isArray(d.jurisdiction_checks)) return null;
+  const sources = new Set<string>(d.income_source_states);
+  const remaining = new Set(sources);
+  if (validCode(d.resident_state)) remaining.add(d.resident_state);
+  const other = d.resident_state ? [...sources].filter(s => s !== d.resident_state) : [];
+  if (sources.size !== d.income_source_states.length ||
+      JSON.stringify(other) !== JSON.stringify(d.non_resident_states)) return null;
+  const rows = [];
+  for (const check of d.jurisdiction_checks) {
+    if (!remaining.delete(check?.state) || check.income_source !== sources.has(check.state)) return null;
+    const home = check.state === d.resident_state;
+    const role = !d.resident_state ? 'UNRESOLVED' : home ? 'RESIDENT' : 'NONRESIDENT_CANDIDATE';
+    const items = [!d.resident_state ? 'CONFIRM_DOMICILE' : home ? 'VERIFY_RESIDENCY' : 'CHECK_SOURCE_THRESHOLD',
+      'VERIFY_CONFORMITY', ...(home && other.length ? ['CHECK_OTHER_STATE_CREDIT'] : [])];
+    if (check.residency !== role || JSON.stringify(items) !== JSON.stringify(check.review_items)) return null;
+    const { additions_cents: plus, subtractions_cents: minus, net_adjustment_cents: net } = check;
+    if (net === null) {
+      if (plus !== null || minus !== null) return null;
+    } else if (!Number.isSafeInteger(plus) || !Number.isSafeInteger(minus) ||
+               plus < 0 || minus < 0 || plus - minus !== net) return null;
+    rows.push({ state: check.state, role, items, plus, minus, net });
+  }
+  return remaining.size ? null : rows;
+}
+
+function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const rows = stateRows(advisory);
+  if (!rows) return <p role="alert">State details are inconsistent. Run A19 again before review.</p>;
+  const labels: Record<string, string> = {
+    CONFIRM_DOMICILE: 'Confirm domicile', VERIFY_RESIDENCY: 'Verify residency',
+    CHECK_SOURCE_THRESHOLD: 'Check income threshold', VERIFY_CONFORMITY: 'Verify federal conformity',
+    CHECK_OTHER_STATE_CREDIT: 'Check credit for other states',
+  };
+  return (
+    <section aria-label="State review checklist">
+      <p>State rules unverified. A CPA must determine filing obligations.</p>
+      {!rows.length && <p>Confirm domicile and income sources.</p>}
+      <ul>{rows.map(row => (
+        <li key={row.state}>
+          <strong>{row.state} · {row.role === 'RESIDENT' ? 'Resident' :
+            row.role === 'UNRESOLVED' ? 'Residency unresolved' : 'Potential nonresident'}</strong>
+          <p>{row.items.map(item => labels[item]).join(' · ')}</p>
+          <p>{row.net === null ? 'Adjustments not supplied' :
+            'Additions ' + row.plus + ' − subtractions ' + row.minus + ' = ' + row.net + ' cents'}</p>
+        </li>
+      ))}</ul>
     </section>
   );
 }
