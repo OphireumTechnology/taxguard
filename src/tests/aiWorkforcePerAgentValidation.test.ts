@@ -471,3 +471,30 @@ describe('A16 bridge reconciliation', () => {
       expect(h.store.advisories.size).toBe(0);
     });
 });
+
+describe('A17 submitted authority coverage', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A17')!;
+  const source = { citation: 'Example', jurisdiction: 'US', version: 'v1', effective_from: '2025-01-01' };
+  const payload = { tax_issue: 'Synthetic research', authority_citations: ['Example'] };
+  it.each([
+    [undefined, 'VERSION_REQUIRED'], [source, 'FULL_YEAR'],
+    [{ ...source, effective_from: '2025-06-01' }, 'PARTIAL_YEAR'],
+    [{ ...source, effective_from: '2026-01-01' }, 'OUTSIDE_YEAR'],
+  ] as const)('checks %j without asserting approval', async (version, applicability) => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...payload, ...(version ? { authority_versions: [version] } : {}),
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({ structured_data: {
+      sources_verified: false, position_approved: false, source_checks: [{ applicability }],
+    } });
+  });
+  it.each([{ citation: 'Other' }, { effective_from: '2025-02-29' }, { effective_through: '2024-12-31' }])(
+    'rejects inconsistent metadata %j', async patch => {
+      const h = createPerAgentHarness(spec);
+      await expect(h.dispatcher.executeAgent('executor', h.input({ payload: {
+        ...payload, authority_versions: [{ ...source, ...patch }],
+      } }))).rejects.toMatchObject({ code: 'TAX_RESEARCH_INVALID_SOURCE' });
+      expect(h.store.advisories.size).toBe(0);
+    });
+});
