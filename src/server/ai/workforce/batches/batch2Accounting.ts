@@ -17,6 +17,7 @@ export function runA12Bookkeeping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  if (payload.transactions !== undefined && !Array.isArray(payload.transactions)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
   const txns = Array.isArray(payload.transactions) ? payload.transactions : [];
   if (txns.length === 0) {
     return {
@@ -35,37 +36,43 @@ export function runA12Bookkeeping(
     };
   }
 
-  const classifyAccount = (desc: string, amountCents: number): { account_code: string; account_name: string; category: string } => {
-    const d = desc.toUpperCase();
-    if (amountCents > 0 && (d.includes('CLIENT') || d.includes('INVOICE') || d.includes('REVENUE') || d.includes('DEPOSIT'))) {
-      return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' };
-    }
-    if (d.includes('PAYROLL') || d.includes('ADP') || d.includes('GUSTO')) {
-      return { account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' };
-    }
-    if (d.includes('RENT') || d.includes('LEASE')) {
-      return { account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' };
-    }
-    if (d.includes('MEAL') || d.includes('RESTAURANT') || d.includes('CAFE')) {
-      return { account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' };
-    }
-    if (d.includes('SOFTWARE') || d.includes('SAAS') || d.includes('CLOUD')) {
-      return { account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' };
-    }
-    return { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required', category: 'SUSPENSE' };
-  };
-
+  const rules = [
+    { pattern: /\b(client|invoice|revenue)\b/i, account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' },
+    { pattern: /\b(payroll|adp|gusto)\b/i, account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' },
+    { pattern: /\b(rent|lease)\b/i, account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' },
+    { pattern: /\b(meals?|restaurant|cafe)\b/i, account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' },
+    { pattern: /\b(software|saas|cloud)\b/i, account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' },
+  ];
   const proposals: Json[] = [];
+  const seen = new Set<string>();
   let suspenseCount = 0;
+  let skipped = 0;
 
   for (const t of txns) {
-    if (!t || typeof t !== 'object') continue;
-    const rec = t as Record<string, unknown>;
-    const id = typeof rec.transaction_id === 'string' ? rec.transaction_id : '';
-    const desc = typeof rec.description === 'string' ? rec.description : '';
-    const amountCents = isInt(rec.amount_cents) ? rec.amount_cents : 0;
-    if (!id) continue;
-    const suggestion = classifyAccount(desc, amountCents);
+    if (!t || typeof t.transaction_id !== 'string' || !t.transaction_id.trim() ||
+        !isInt(t.amount_cents) || typeof t.description !== 'string' ||
+        (t.account_code != null && typeof t.account_code !== 'string')) {
+      throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    }
+    const id = t.transaction_id.trim();
+    if (seen.has(id)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    seen.add(id);
+    if (t.account_code?.trim()) {
+      skipped++;
+      continue;
+    }
+    const amountCents = t.amount_cents;
+    const matches = rules.filter(rule => rule.pattern.test(t.description));
+    const rule = matches[0];
+    const reason = /\b(refund|transfer|reversal|loan|chargeback)\b/i.test(t.description)
+      ? 'Transfer, financing or reversal requires manual review.'
+      : matches.length !== 1 ? 'Description has no unique account match.'
+      : amountCents === 0 || (amountCents > 0) !== (rule.category === 'INCOME')
+      ? 'Transaction direction does not support the suggested account.' : null;
+    const suggestion = reason
+      ? { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required', category: 'SUSPENSE', rationale: reason }
+      : { account_code: rule.account_code, account_name: rule.account_name, category: rule.category,
+          rationale: `Matched ${rule.pattern.exec(t.description)?.[0]} and a compatible ${amountCents > 0 ? 'inflow' : 'outflow'}.` };
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
@@ -87,7 +94,7 @@ export function runA12Bookkeeping(
         recommended_human_action: 'Accountant must review and post approved classifications via authoritative ledger service.',
       },
     ],
-    structured_data: { proposals, suspense_count: suspenseCount, ledger_posted: false },
+    structured_data: { proposals, already_coded_count: skipped, suspense_count: suspenseCount, ledger_posted: false },
   };
 }
 
