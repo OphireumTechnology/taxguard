@@ -139,7 +139,17 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                     { transaction_id: 'office', description: 'Office rent', amount_cents: -32000 },
                     { transaction_id: 'unknown', description: 'Transfer', amount_cents: 500 },
                     { transaction_id: 'coded-line', description: 'Rent', amount_cents: -200, account_code: '1000' },
-                  ] } : h.input().payload),
+                  ] } : id === 'A13' ? {
+                    bank_ending_balance_cents: 100, ledger_ending_balance_cents: 100,
+                    bank_rows: [
+                      { transaction_id: 'B1', match_key: 'rent', amount_cents: -500 },
+                      { transaction_id: 'B2', match_key: 'other', amount_cents: 600 },
+                    ],
+                    ledger_rows: [
+                      { transaction_id: 'L1', match_key: 'rent', amount_cents: -500 },
+                      { transaction_id: 'L2', match_key: 'pending', amount_cents: 600 },
+                    ],
+                  } : h.input().payload),
             );
         }
         await page
@@ -186,6 +196,15 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(rent).toContain('Matched rent');
           expect(await rows.filter({ hasText: 'unknown' }).innerText()).toContain('Needs accountant classification');
           expect(await panel.innerText()).not.toContain('coded-line');
+        }
+        if (id === 'A13') {
+          const panel = page.getByRole('region', { name: 'Reconciliation details' });
+          await panel.waitFor();
+          expect(await panel.innerText()).toContain('Variance 0 cents');
+          expect(await panel.innerText()).toContain('Unmatched bank IDs · B2');
+          expect(await panel.innerText()).toContain('Unmatched ledger IDs · L2');
+          expect(await panel.getByRole('listitem').innerText()).toContain('Bank B1 · Ledger L1 · -500 cents');
+          expect([...h.store.advisories.values()][0].structured_data.period_closed).toBe(false);
         }
         verified.push(id);
       }
