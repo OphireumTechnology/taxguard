@@ -381,3 +381,40 @@ describe('A13 statement matching', () => {
     } }))).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe('A14 journal evidence', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A14')!;
+  const debit = { account_code: '1010', debit_cents: 100, credit_cents: 0 };
+  const credit = { account_code: '4000', debit_cents: 0, credit_cents: 100 };
+  it('pins verified references and identifies unsupported lines without permitting posting', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({
+      evidence_source_ids: [DOC_1], payload: { lines: [{ ...debit, source_id: DOC_1 }, credit] },
+    }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', findings: [{ code: 'JOURNAL_LINE_SUPPORT_REQUIRED' }],
+      structured_data: {
+        unsupported_line_numbers: [2], posting_allowed: false, posted_to_ledger: false,
+        lines: [{ ...debit, source_id: DOC_1, document_version: 1, source_hash: '1'.repeat(64) }, credit],
+      },
+    });
+  });
+  it.each([
+    { patch: { source_id: 'unselected' }, status: 400 },
+    { patch: { tenant_id: 'another' }, status: 403 },
+    { patch: { source_id: DOC_1, document_version: 2 }, status: 409 },
+  ])('rejects invalid journal references %j', async ({ patch, status }) => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({
+      evidence_source_ids: [DOC_1], payload: { lines: [{ ...debit, ...patch }, credit] },
+    }))).rejects.toMatchObject({ status });
+    expect(h.store.advisories.size).toBe(0);
+  });
+  it('rejects totals beyond safe integer precision even for balanced lines', async () => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { lines: [
+      { ...debit, debit_cents: Number.MAX_SAFE_INTEGER }, debit,
+      { ...credit, credit_cents: Number.MAX_SAFE_INTEGER }, credit,
+    ] } }))).rejects.toMatchObject({ code: 'ACCOUNTING_INVALID_CENT_AMOUNTS' });
+  });
+});
