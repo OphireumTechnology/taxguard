@@ -565,3 +565,38 @@ describe('A19 state jurisdiction review', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A20 reported classifications and election review', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A20')!;
+  it('links an LLC election to selected evidence without approving it', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload: {
+      entity_type: 'LLC', llc_tax_classification: 'S_CORP', owner_count: 2,
+      election_source_id: DOC_1, distributions_cents: 1,
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: {
+        proposed_return_family: '1120-S', election_form_for_review: '2553',
+        election_source_id: DOC_1, election_document_version: 1, election_verified: false,
+        filing_authorized: false, issues: ['VERIFY_ELECTION_EFFECTIVE_DATE', 'OFFICER_COMPENSATION_MISSING'],
+      },
+    });
+  });
+  it.each([
+    [{ entity_type: 'LLC', owner_count: 2 }, null, 'ENTITY_CLASSIFICATION_AMBIGUOUS'],
+    [{ entity_type: 'LLC', llc_tax_classification: 'C_CORP', owner_count: 1 }, '1120', 'ELECTION_EVIDENCE_MISSING'],
+    [{ entity_type: 'PARTNERSHIP', owner_count: 1 }, '1065', 'PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS'],
+  ] as const)('flags unresolved facts for %j', async (payload, family, issue) => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload }));
+    expect(result.structured_data).toMatchObject({ proposed_return_family: family, issues: [issue] });
+  });
+  it.each([{ owner_count: 0 }, { owner_count: 1.2 }, { distributions_cents: -1 },
+    { officer_compensation_cents: '0' }, { election_source_id: DOC_1 }, { llc_tax_classification: 'C_CORP' }])(
+    'rejects invalid facts or unselected election evidence %j', async patch => {
+      const h = createPerAgentHarness(spec);
+      await expect(h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [],
+        payload: { entity_type: 'S_CORP', ...patch } }))).rejects.toMatchObject({ code: 'ENTITY_INVALID_FACTS' });
+      expect(h.store.advisories.size).toBe(0);
+    });
+});
