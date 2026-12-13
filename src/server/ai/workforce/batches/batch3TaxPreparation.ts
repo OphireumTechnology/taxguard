@@ -427,34 +427,61 @@ export function runA22Deduction(
   };
 }
 
-/** A23: Credit Agent — screens qualifying dependent/child & education credit eligibility against AGI phaseouts. */
+/** A23: Schedule 8812 Part I screening before the tax liability limit. */
 export function runA23Credit(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const qualifyingChildren = intOr(payload.qualifying_children_under_17, 0);
-  const agi = intOr(payload.agi_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
-  const phaseoutStart = filingStatus === 'MFJ' ? 40_000_000 : 20_000_000;
-  const maxCtc = qualifyingChildren * 200_000; // $2,000 per child baseline IRC §24
-  const excessUnits = agi > phaseoutStart ? Math.ceil((agi - phaseoutStart) / 100_000) : 0;
-  const advisoryCtc = Math.max(0, maxCtc - excessUnits * 5_000);
-
+  const issues: string[] = [];
+  function read(key: string, signed = false): number | null {
+    const n = payload[key];
+    if (n === undefined) {
+      issues.push(key.toUpperCase() + '_REQUIRED');
+      return null;
+    }
+    if (typeof n !== 'number' || !Number.isSafeInteger(n) || (!signed && n < 0))
+      throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
+    return n;
+  }
+  const children = read('qualifying_children_under_17');
+  const others = read('other_qualifying_dependents');
+  // Line 3 includes excluded income. AGI alone cannot substitute for it.
+  const magi = read('credit_magi_cents', true);
+  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  const threshold = status === 'MFJ' ? 40000000 :
+    ['SINGLE', 'MFS', 'HOH', 'QSS'].includes(status) ? 20000000 : null;
+  if (threshold === null) issues.push('FILING_STATUS_REQUIRED');
+  const year = ctx.scope.tax_year;
+  const rate = year === 2025 ? 220000 : year === 2024 ? 200000 : null;
+  if (rate === null) issues.push('CREDIT_YEAR_RULES_REQUIRED');
+  const gross = children === null || others === null || rate === null ? null : children * rate + others * 50000;
+  if (gross !== null && !Number.isSafeInteger(gross)) throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
+  const reduction = gross === null || threshold === null || magi === null ? null :
+    Math.min(gross, Math.ceil(Math.max(0, magi - threshold) / 100000) * 5000);
+  const candidate = gross === null || reduction === null ? null : gross - reduction;
+  if (reduction) issues.push('PHASEOUT_APPLIED');
+  const sources = ctx.evidence.map(e => e.source_id);
+  if (!sources.length) issues.push('SUBSTANTIATION_MISSING');
+  const summary = (candidate === null ? 'Dependent credit unresolved.' :
+    'Combined child and other dependent credit before liability limits · ' + candidate + ' cents.') +
+    (issues.length ? ' Review ' + issues.join(', ') : '');
+  const citations = rate === null ? ['IRC §24'] : ['IRC §24', year + ' Schedule 8812 Part I lines 3–12'];
   return {
-    status: 'ADVISORY',
-    summary: `Credit screening: ${qualifyingChildren} qualifying child(ren) → advisory Child Tax Credit ${advisoryCtc} cents (phaseout reduction ${maxCtc - advisoryCtc} cents).`,
-    findings: [
-      {
-        code: 'TAX_CREDITS_SCREENED',
-        severity: 'INFO',
-        summary: `Baseline IRC §24 computation: max ${maxCtc} cents, phaseout-adjusted ${advisoryCtc} cents. Due diligence Form 8867 required if applicable.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §24 (Child Tax Credit)', 'IRC §6695(g) (Paid Preparer Due Diligence)'],
-        recommended_human_action: 'Preparer must complete statutory due-diligence checklist and verify SSNs.',
-      },
-    ],
-    structured_data: { qualifying_children: qualifyingChildren, advisory_ctc_cents: advisoryCtc, form_8867_due_diligence_required: qualifyingChildren > 0 },
-    authority_citations: ['IRC §24', 'IRC §6695(g)'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: 'TAX_CREDITS_SCREENED', severity: issues.length ? 'WARNING' : 'INFO', summary,
+      evidence_source_ids: sources, authority_citations: citations,
+      recommended_human_action: 'Verify dependent eligibility, SSNs, modified AGI, Form 8867 and liability limits. Review refundable credits separately.',
+    }],
+    structured_data: {
+      tax_year: year, filing_status: status, qualifying_children: children, other_qualifying_dependents: others,
+      credit_magi_cents: magi, phaseout_start_cents: rate === null ? null : threshold,
+      gross_credit_cents: gross, phaseout_reduction_cents: reduction, combined_candidate_cents: candidate,
+      advisory_ctc_cents: others === 0 ? candidate : null, issues,
+      form_8867_due_diligence_required: children !== 0 || others !== 0,
+      eligibility_verified: false, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
