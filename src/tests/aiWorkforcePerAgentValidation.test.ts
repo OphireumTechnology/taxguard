@@ -418,3 +418,29 @@ describe('A14 journal evidence', () => {
     ] } }))).rejects.toMatchObject({ code: 'ACCOUNTING_INVALID_CENT_AMOUNTS' });
   });
 });
+
+describe('A15 statement checks', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A15')!;
+  const totals = { total_assets_cents: 100, total_liabilities_cents: 60, total_equity_cents: 40,
+    total_revenue_cents: 0, total_expenses_cents: 10 };
+  it('preserves simultaneous income and cash discrepancies even when assets tie', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...totals, reported_net_income_cents: -9, opening_cash_cents: 50, net_cash_flow_cents: -10, closing_cash_cents: 38,
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', findings: [{ code: 'NET_INCOME_MISMATCH' }, { code: 'CASH_FLOW_MISMATCH' }],
+      structured_data: { net_margin_pct: null, net_income_cents: -10, statement_checks: [
+        { difference_cents: 0 }, { difference_cents: 1 },
+        { difference_cents: -2, line_ids: ['closing_cash_cents', 'opening_cash_cents', 'net_cash_flow_cents'] },
+      ] },
+    });
+  });
+  it.each([{ opening_cash_cents: 1 }, { reported_net_income_cents: 0.1 },
+    { total_revenue_cents: Number.MIN_SAFE_INTEGER }])('rejects incomplete or unsafe totals %j', async patch => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { ...totals, ...patch } })))
+      .rejects.toMatchObject({ code: 'FINANCIAL_STATEMENT_INVALID_TOTALS' });
+    expect(h.store.advisories.size).toBe(0);
+  });
+});
