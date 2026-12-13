@@ -163,6 +163,8 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                   } : id === 'A20' ? {
                     entity_type: 'LLC', llc_tax_classification: 'S_CORP', owner_count: 2,
                     election_source_id: DOC_1, distributions_cents: 100,
+                  } : id === 'A21' ? {
+                    w2_wages_cents: 50000, schedule_c_net_cents: -500, investment_income_cents: 0, net_se_earnings_cents: 40000,
                   } : h.input().payload),
             );
         }
@@ -273,6 +275,13 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Verify election effective date');
           expect(details).toContain('Officer compensation missing');
           expect(details).toContain('Filing is not authorized');
+        }
+        if (id === 'A21') {
+          const details = await page.getByRole('region', { name: 'Individual income review' }).innerText();
+          expect(details).toContain('Reported subtotal · 49500 cents');
+          expect(details).toContain('Investment income · 0 cents');
+          expect(details).toContain('Church employee income · Not supplied');
+          expect(details).toContain('Review self-employment earnings threshold.');
         }
         verified.push(id);
       }
