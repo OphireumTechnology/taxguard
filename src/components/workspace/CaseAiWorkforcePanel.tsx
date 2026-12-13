@@ -215,6 +215,13 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A13' && (
+            <span className="block text-slate-300">
+              Enter bank_ending_balance_cents and ledger_ending_balance_cents.
+              To compare transactions, include bank_rows and ledger_rows with transaction_id,
+              match_key and signed amount_cents. Equal balances can still have unmatched rows.
+            </span>
+          )}
           {selectedAgent === 'A12' && (
             <span className="block text-slate-300">
               Supply a transactions array with transaction_id, description and signed amount_cents.
@@ -228,7 +235,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -261,6 +268,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </span>
             </div>
             <p className="text-white">{adv.summary}</p>
+            {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
             {adv.authority_citations.length > 0 && (
@@ -358,6 +366,50 @@ function BookkeepingDetails({ advisory }: { advisory: ClientWorkforceAdvisory })
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function ReconciliationDetails({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const pairs = data?.candidate_matches;
+  const bank = data?.unmatched_bank_ids;
+  const ledger = data?.unmatched_ledger_ids;
+  const validIds = (ids: unknown[]) => ids.every(id => typeof id === 'string' && id.trim() === id && !!id) &&
+    new Set(ids).size === ids.length;
+  const adjusted = data?.adjusted_bank_cents;
+  const ending = data?.ledger_ending_balance_cents;
+  const variance = data?.variance_cents;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || data?.period_closed !== false ||
+      typeof adjusted !== 'number' || typeof ending !== 'number' ||
+      ![adjusted, ending, variance].every(Number.isSafeInteger) || adjusted - ending !== variance ||
+      !Array.isArray(pairs) || !Array.isArray(bank) || !Array.isArray(ledger) ||
+      !pairs.every(pair => Number.isSafeInteger(pair?.amount_cents)) ||
+      !validIds([...bank, ...pairs.map(pair => pair.bank_transaction_id)]) ||
+      !validIds([...ledger, ...pairs.map(pair => pair.ledger_transaction_id)])) {
+    return <p role="alert">Reconciliation details could not be verified. Run A13 again before review.</p>;
+  }
+  return (
+    <section aria-label="Reconciliation details" className="space-y-2 break-words text-slate-200">
+      <p>Adjusted bank {adjusted} cents · Ledger {ending} cents · Variance {variance} cents</p>
+      {bank.length + ledger.length > 0 && (
+        <div className="text-amber-300">
+          <strong>Investigate unmatched transactions before closing the period.</strong>
+          {bank.length > 0 && <p>Unmatched bank IDs · {bank.join(', ')}</p>}
+          {ledger.length > 0 && <p>Unmatched ledger IDs · {ledger.join(', ')}</p>}
+        </div>
+      )}
+      {pairs.length > 0 ? (
+        <ul aria-label="Candidate matches">
+          {pairs.map(pair => (
+            <li key={pair.bank_transaction_id}>
+              Bank {pair.bank_transaction_id} · Ledger {pair.ledger_transaction_id} · {pair.amount_cents} cents
+            </li>
+          ))}
+        </ul>
+      ) : <p>{bank.length + ledger.length ? 'No unique matches.' : 'Only balances were compared.'}</p>}
+      <p>Accountant review required. This advisory leaves the period open.</p>
     </section>
   );
 }
