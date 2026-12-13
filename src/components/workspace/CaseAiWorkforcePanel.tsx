@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together.</span>}
           {selectedAgent === 'A14' && (
             <span className="block text-slate-300">
               Supply at least two lines with account_code, debit_cents and credit_cents.
@@ -241,7 +242,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -275,6 +276,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </div>
             <p className="text-white">{adv.summary}</p>
             {adv.agent_id === 'A14' && <JournalDraft advisory={adv} />}
+            {adv.agent_id === 'A15' && <StatementChecks advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -283,7 +285,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (
+            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -474,6 +476,53 @@ function JournalDraft({ advisory }: { advisory: ClientWorkforceAdvisory }) {
         ))}
       </ol>
       <p>Debits {String(data.total_debits_cents)} cents · Credits {String(data.total_credits_cents)} cents</p>
+    </section>
+  );
+}
+
+function statementRows(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  if (!advisory.human_review_required || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || !Array.isArray(d?.statement_checks)) return null;
+  const specs = [
+    { label: 'Balance sheet', code: 'BALANCE_SHEET_OUT_OF_BALANCE',
+      keys: ['total_assets_cents', 'total_liabilities_cents', 'total_equity_cents'] },
+    { label: 'Net income', code: 'NET_INCOME_MISMATCH',
+      keys: ['reported_net_income_cents', 'total_revenue_cents', 'total_expenses_cents'] },
+    { label: 'Cash flow', code: 'CASH_FLOW_MISMATCH',
+      keys: ['closing_cash_cents', 'opening_cash_cents', 'net_cash_flow_cents'] },
+  ];
+  const integer = (value: unknown): value is number => Number.isSafeInteger(value);
+  const revenue = d.total_revenue_cents;
+  const expenses = d.total_expenses_cents;
+  const income = d.net_income_cents;
+  if (!integer(revenue) || !integer(expenses) || !integer(income) || revenue - expenses !== income) return null;
+  const rows = [];
+  for (const { label, code, keys } of specs) {
+    if (label === 'Net income' && d.reported_net_income_cents === undefined) continue;
+    if (label === 'Cash flow' && keys.every(key => d[key] === undefined)) continue;
+    const [a, b, c] = keys.map(key => d[key]);
+    if (!integer(a) || !integer(b) || !integer(c)) return null;
+    const check = d.statement_checks[rows.length];
+    const difference = check?.difference_cents;
+    const expected = label === 'Net income' ? BigInt(a) - BigInt(income) : BigInt(a) - BigInt(b) - BigInt(c);
+    if (!integer(difference) || BigInt(difference) !== expected || check.code !== code ||
+        JSON.stringify(check.line_ids) !== JSON.stringify(keys) ||
+        (rows.length === 0 && d.balance_sheet_diff_cents !== difference)) return null;
+    rows.push({ label, difference });
+  }
+  return rows.length === d.statement_checks.length ? rows : null;
+}
+
+function StatementChecks({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const rows = statementRows(advisory);
+  if (!rows) return <p role="alert">Statement checks could not be verified. Run A15 again before review.</p>;
+  return (
+    <section aria-label="Statement checks">
+      <p>Verify each difference against the reviewed trial balance.</p>
+      <ul>{rows.map(({ label, difference }) => (
+        <li key={label}>{label} · {difference === 0 ? 'Balanced' : (difference > 0 ? '+' : '') + difference + ' cents'}</li>
+      ))}</ul>
     </section>
   );
 }
