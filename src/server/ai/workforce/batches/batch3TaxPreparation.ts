@@ -19,8 +19,9 @@ function strArray(v: unknown): string[] {
 /** Deterministic standard deduction lookup (2024/2025/2026 IRS Rev. Proc. reference constants, integer cents). */
 const STANDARD_DEDUCTION_CENTS: Record<number, Record<string, number>> = {
   2024: { SINGLE: 1_460_000, MFJ: 2_920_000, MFS: 1_460_000, HOH: 2_190_000 },
-  2025: { SINGLE: 1_500_000, MFJ: 3_000_000, MFS: 1_500_000, HOH: 2_250_000 },
-  2026: { SINGLE: 1_540_000, MFJ: 3_080_000, MFS: 1_540_000, HOH: 2_310_000 },
+  // https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers
+  2025: { SINGLE: 1_575_000, MFJ: 3_150_000, MFS: 1_575_000, HOH: 2_362_500 },
+  2026: { SINGLE: 1_610_000, MFJ: 3_220_000, MFS: 1_610_000, HOH: 2_415_000 },
 };
 
 /** A17: Tax Research Agent — verifies versioned authority citations & routes missing/ambiguous authority to CPA/EA. */
@@ -86,14 +87,22 @@ export function runA17TaxResearch(
 
 /** A18: Federal Tax Agent — analyzes federal gross income, AGI, deduction comparison, and taxable income deterministically. */
 export function runA18FederalTax(
-  ctx: WorkforceAgentContext,
+  ctx: Pick<WorkforceAgentContext, 'scope' | 'evidence'>,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
+  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : 'UNKNOWN';
   const grossIncome = intOr(payload.gross_income_cents, -1);
   if (grossIncome < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_INCOME', 400);
-  const adjustments = intOr(payload.above_the_line_adjustments_cents, 0);
-  const itemized = intOr(payload.itemized_deductions_cents, 0);
+  function optionalAmount(key: string): number {
+    const amount = payload[key];
+    if (amount === undefined) return 0;
+    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0) {
+      throw new WorkforceError('FEDERAL_TAX_INVALID_DEDUCTION', 400);
+    }
+    return amount;
+  }
+  const adjustments = optionalAmount('above_the_line_adjustments_cents');
+  const itemized = optionalAmount('itemized_deductions_cents');
   const yearTable = STANDARD_DEDUCTION_CENTS[ctx.scope.tax_year];
   if (!yearTable || !yearTable[filingStatus]) {
     return {
@@ -112,10 +121,12 @@ export function runA18FederalTax(
     };
   }
   const stdDed = yearTable[filingStatus];
-  const agi = Math.max(0, grossIncome - adjustments);
+  const agi = grossIncome - adjustments;
   const chosenDeduction = Math.max(stdDed, itemized);
   const deductionMethod = itemized > stdDed ? 'ITEMIZED' : 'STANDARD';
-  const taxableIncome = Math.max(0, agi - chosenDeduction);
+  const standardBase = Math.max(0, Math.max(0, agi) - stdDed);
+  const itemizedBase = Math.max(0, Math.max(0, agi) - itemized);
+  const taxableIncome = Math.min(standardBase, itemizedBase);
 
   return {
     status: 'ADVISORY',
@@ -127,13 +138,18 @@ export function runA18FederalTax(
         summary: `Deterministic federal computation recommends ${deductionMethod} deduction (${chosenDeduction} cents) yielding ${taxableIncome} cents taxable income.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: [`IRC §63 (${ctx.scope.tax_year} Standard vs. Itemized Deduction)`],
-        recommended_human_action: 'Preparer/CPA must confirm federal filing status and verify against deterministic tax engine run.',
+        recommended_human_action: 'Preparer/CPA must confirm filing status, deduction eligibility and special limits before using this base comparison.',
       },
     ],
     structured_data: {
       filing_status: filingStatus,
       gross_income_cents: grossIncome,
       agi_cents: agi,
+      tax_year: ctx.scope.tax_year,
+      above_the_line_adjustments_cents: adjustments,
+      standard_taxable_income_cents: standardBase,
+      itemized_taxable_income_cents: itemizedBase,
+      deduction_eligibility_verified: false,
       standard_deduction_cents: stdDed,
       itemized_deductions_cents: itemized,
       recommended_method: deductionMethod,
