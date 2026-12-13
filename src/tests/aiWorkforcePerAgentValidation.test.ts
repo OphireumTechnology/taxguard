@@ -530,3 +530,38 @@ describe('A18 base deduction comparison', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A19 state jurisdiction review', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A19')!;
+  const amount = { state: 'ny', additions_cents: 25, subtractions_cents: 60 };
+  it('deduplicates jurisdictions and separates unknown adjustments from signed amounts', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      resident_state: ' nj ', income_source_states: ['NY', ' ny ', 'nj'], state_adjustments: [amount],
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: {
+        non_resident_states: ['NY'], filing_obligation_determined: false, state_rules_verified: false,
+        jurisdiction_checks: [
+          { state: 'NJ', net_adjustment_cents: null, review_items: expect.arrayContaining(['CHECK_OTHER_STATE_CREDIT']) },
+          { state: 'NY', net_adjustment_cents: -35, residency: 'NONRESIDENT_CANDIDATE' },
+        ],
+      },
+    });
+  });
+  it('does not infer nonresidency from missing domicile', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: { income_source_states: ['DC'] } }));
+    expect(result.structured_data).toMatchObject({ non_resident_states: [],
+      jurisdiction_checks: [{ state: 'DC', residency: 'UNRESOLVED' }] });
+  });
+  it.each([{ resident_state: 'ZZ' }, { income_source_states: ['NY', 5] }, { income_source_states: 'NY' },
+    { state_adjustments: [amount, amount] }, { state_adjustments: [{ ...amount, state: 'CA' }] },
+    { state_adjustments: [{ ...amount, additions_cents: -1 }] },
+    { state_adjustments: [{ ...amount, subtractions_cents: 1.5 }] }])('rejects %j', async patch => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { resident_state: 'NY', ...patch } })))
+      .rejects.toMatchObject({ code: expect.stringMatching(/^STATE_INVALID_/) });
+    expect(h.store.advisories.size).toBe(0);
+  });
+});
