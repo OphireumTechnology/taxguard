@@ -125,7 +125,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           if (!pilot)
             await page
               .locator('form input')
-              .fill(h.input().evidence_source_ids.join(','));
+              .fill(id === 'A14' ? DOC_1 : h.input().evidence_source_ids.join(','));
           await page
             .locator('form textarea')
             .fill(
@@ -149,7 +149,10 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                       { transaction_id: 'L1', match_key: 'rent', amount_cents: -500 },
                       { transaction_id: 'L2', match_key: 'pending', amount_cents: 600 },
                     ],
-                  } : h.input().payload),
+                   } : id === 'A14' ? { lines: [
+                    { account_code: '1010', debit_cents: 7500, credit_cents: 0, source_id: DOC_1, document_version: 1 },
+                    { account_code: '4000', debit_cents: 0, credit_cents: 7500 },
+                  ] } : h.input().payload),
             );
         }
         await page
@@ -205,6 +208,17 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(await panel.innerText()).toContain('Unmatched ledger IDs · L2');
           expect(await panel.getByRole('listitem').innerText()).toContain('Bank B1 · Ledger L1 · -500 cents');
           expect([...h.store.advisories.values()][0].structured_data.period_closed).toBe(false);
+        }
+        if (id === 'A14') {
+          const panel = page.getByRole('region', { name: 'Journal draft' });
+          await panel.waitFor();
+          const rows = panel.getByRole('listitem');
+          expect(await rows.count()).toBe(2);
+          expect(await rows.first().innerText()).toContain('1010 · Debit 7500 cents');
+          expect(await rows.first().innerText()).toContain(DOC_1 + ' · Version 1');
+          expect(await rows.last().innerText()).toContain('4000 · Credit 7500 cents');
+          expect(await rows.last().innerText()).toContain('Supporting reference missing');
+          expect([...h.store.advisories.values()][0].structured_data.posting_allowed).toBe(false);
         }
         verified.push(id);
       }
