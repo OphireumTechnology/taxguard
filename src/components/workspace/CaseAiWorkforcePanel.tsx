@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
           {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero.</span>}
           {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together.</span>}
           {selectedAgent === 'A14' && (
@@ -243,7 +244,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' || selectedAgent === 'A16' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' || selectedAgent === 'A15' || selectedAgent === 'A16' || selectedAgent === 'A17' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -279,6 +280,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A14' && <JournalDraft advisory={adv} />}
             {adv.agent_id === 'A15' && <StatementChecks advisory={adv} />}
             {adv.agent_id === 'A16' && <TaxBridge advisory={adv} />}
+            {adv.agent_id === 'A17' && <ResearchMemo advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -287,7 +289,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (
+            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (adv.agent_id !== 'A17' || researchRows(adv)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -573,6 +575,51 @@ function TaxBridge({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       ))}</ul>
       <p>Net adjustment {bridge.net} cents · Estimated taxable income {bridge.estimate} cents</p>
       <p>Tax professional review required. No return has been updated.</p>
+    </section>
+  );
+}
+
+function researchRows(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  const year = advisory.scope.tax_year;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.position_approved !== false ||
+      d.sources_verified !== false || d.tax_year !== year || typeof d.tax_issue !== 'string' ||
+      !Array.isArray(d.source_checks) || !Array.isArray(d.authorities) ||
+      d.authority_count !== d.source_checks.length || d.authorities.length !== d.authority_count) return null;
+  const validDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+    Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+  const rows = [];
+  for (const [index, check] of d.source_checks.entries()) {
+    const citation = d.authorities[index];
+    if (typeof citation !== 'string' || !citation.trim() || check?.citation !== citation) return null;
+    if (check.applicability === 'VERSION_REQUIRED') {
+      rows.push({ citation, detail: 'Version required' });
+      continue;
+    }
+    const { effective_from: start, effective_through: end, jurisdiction, version } = check;
+    if (!validDate(start) || (end !== null && (!validDate(end) || end < start)) ||
+        typeof jurisdiction !== 'string' || !/^[A-Z]{2}(-[A-Z]{2})?$/.test(jurisdiction) ||
+        typeof version !== 'string' || !version.trim()) return null;
+    const coverage = start > year + '-12-31' || (end && end < year + '-01-01')
+      ? 'OUTSIDE_YEAR' : start > year + '-01-01' || (end && end < year + '-12-31')
+        ? 'PARTIAL_YEAR' : 'FULL_YEAR';
+    if (check.applicability !== coverage) return null;
+    const label = { OUTSIDE_YEAR: 'Outside year', PARTIAL_YEAR: 'Partial year', FULL_YEAR: 'Full year' }[coverage];
+    rows.push({ citation, detail: [jurisdiction, version, start + ' to ' + (end ?? 'open'), label].join(' · ') });
+  }
+  return rows;
+}
+
+function ResearchMemo({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const rows = researchRows(advisory);
+  if (!rows) return <p role="alert">Citation details are inconsistent or missing. Run A17 again before review.</p>;
+  return (
+    <section aria-label="Tax research memo">
+      <p>{String(advisory.structured_data.tax_issue)}</p>
+      <p>Calendar year {advisory.scope.tax_year} · Unverified references. CPA/EA review required.</p>
+      {!rows.length && <p>No citations supplied.</p>}
+      <ul>{rows.map(({ citation, detail }) => <li key={citation}>{citation} · {detail}</li>)}</ul>
     </section>
   );
 }
