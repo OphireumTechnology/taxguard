@@ -697,3 +697,32 @@ describe('A23 Schedule 8812 screening', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A23 preparer worksheet', () => {
+  async function render(changes: Record<string, unknown>, missing = false) {
+    const { CreditReview } = await import('../components/workspace/CaseAiWorkforcePanel');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const h = createPerAgentHarness(ACTIVE.find(s => s.agent_id === 'A23')!);
+    const r = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      filing_status: 'MFJ', qualifying_children_under_17: 1, other_qualifying_dependents: 0,
+      ...(missing ? {} : { credit_magi_cents: 40000001 }),
+    } }));
+    return renderToStaticMarkup(CreditReview({ advisory: {
+      ...r, structured_data: { ...r.structured_data, ...changes },
+    } }));
+  }
+  it('renders the dispatcher result before liability limits', async () => {
+    const html = await render({});
+    expect(html).toContain('Phaseout reduction · 5000 cents');
+    expect(html).toContain('Combined candidate before liability limits · 215000 cents');
+    expect(html).toContain('SUBSTANTIATION MISSING');
+  });
+  it('distinguishes missing income from zero', async () => {
+    expect(await render({}, true)).toContain('Modified income · Unresolved');
+  });
+  it.each([{ combined_candidate_cents: 1 }, { filing_authorized: true }, { issues: [] },
+    { qualifying_children: -1 }, { tax_year: 2024 }, { phaseout_reduction_cents: 0 }])
+    ('rejects inconsistent data %j', async changes => {
+      expect(await render(changes)).toContain('role="alert"');
+    });
+});
