@@ -313,3 +313,31 @@ describe('A11 evidence lineage', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A12 bookkeeping proposals', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A12')!;
+  const row = { transaction_id: 'line', description: 'Office rent', amount_cents: -45000 };
+  it('preserves coded lines and routes ambiguous or reversed entries for review', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: { transactions: [
+      row, { ...row, transaction_id: 'coded', account_code: '1234' },
+      { ...row, transaction_id: 'mixed', description: 'Rent and software' },
+      { ...row, transaction_id: 'credit', amount_cents: 45000 },
+      { ...row, transaction_id: 'substring', description: 'Current statement' },
+      { ...row, transaction_id: 'loan', description: 'Client loan', amount_cents: 1000 },
+    ] } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', human_review_required: true, structured_data: {
+        already_coded_count: 1, suspense_count: 4, ledger_posted: false,
+        proposals: [{ account_code: '6200', rationale: expect.stringContaining('rent') },
+          ...Array(4).fill({ category: 'SUSPENSE', ledger_posted: false, rationale: expect.any(String) })],
+      },
+    });
+  });
+  it.each([[row, row], [{ ...row, amount_cents: 1.5 }], [{ ...row, transaction_id: ' ' }]].map(transactions => ({ transactions })))(
+    'rejects invalid batches without persisting proposals %j', async payload => {
+      const h = createPerAgentHarness(spec);
+      await expect(h.dispatcher.executeAgent('executor', h.input({ payload }))).rejects.toMatchObject({ status: 400 });
+      expect(h.store.advisories.size).toBe(0);
+    });
+});
