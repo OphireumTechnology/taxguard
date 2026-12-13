@@ -341,3 +341,43 @@ describe('A12 bookkeeping proposals', () => {
       expect(h.store.advisories.size).toBe(0);
     });
 });
+
+describe('A13 statement matching', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A13')!;
+  const balances = { bank_ending_balance_cents: 50, ledger_ending_balance_cents: 50 };
+  const row = (transaction_id: string, match_key: string, amount_cents = 100) =>
+    ({ transaction_id, match_key, amount_cents });
+
+  it('retains ambiguous and opposite-sign exceptions despite equal balances', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...balances,
+      bank_rows: [row('b1', 'one'), row('b2', 'two'), row('b3', 'two'), row('b4', 'three')],
+      ledger_rows: [row('l1', 'one'), row('l2', 'two'), row('l3', 'three', -100)],
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: {
+        period_closed: false, variance_cents: 0,
+        candidate_matches: [{ bank_transaction_id: 'b1', ledger_transaction_id: 'l1', amount_cents: 100 }],
+        unmatched_bank_ids: ['b2', 'b3', 'b4'], unmatched_ledger_ids: ['l2', 'l3'],
+      },
+    });
+  });
+
+  it.each([
+    { bank_rows: [row('x', 'a'), row('x', 'b')] },
+    { outstanding_checks_cents: 0.5 },
+    { bank_ending_balance_cents: Number.MAX_SAFE_INTEGER, deposits_in_transit_cents: 1 },
+  ])('refuses invalid inputs %j', async patch => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { ...balances, ...patch } })))
+      .rejects.toMatchObject({ status: 400 });
+    expect(h.store.advisories.size).toBe(0);
+  });
+  it('rejects a statement row from another tenant', async () => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...balances, bank_rows: [{ ...row('x', 'a'), tenant_id: 'other' }],
+    } }))).rejects.toMatchObject({ status: 403 });
+  });
+});
