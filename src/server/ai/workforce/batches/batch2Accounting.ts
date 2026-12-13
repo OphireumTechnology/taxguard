@@ -108,29 +108,74 @@ export function runA13Reconciliation(
   if (!isInt(bankEnding) || !isInt(ledgerEnding)) {
     throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
   }
-  const depositsInTransit = isInt(payload.deposits_in_transit_cents) ? payload.deposits_in_transit_cents : 0;
-  const outstandingChecks = isInt(payload.outstanding_checks_cents) ? payload.outstanding_checks_cents : 0;
-  const adjustedBank = bankEnding + depositsInTransit - outstandingChecks;
-  const varianceCents = adjustedBank - ledgerEnding;
+  const adjustment = (value: unknown = 0) => {
+    if (!isInt(value) || value < 0) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+    return value;
+  };
+  const depositsInTransit = adjustment(payload.deposits_in_transit_cents);
+  const outstandingChecks = adjustment(payload.outstanding_checks_cents);
+  const adjusted = BigInt(bankEnding) + BigInt(depositsInTransit) - BigInt(outstandingChecks);
+  const adjustedBank = Number(adjusted);
+  const varianceCents = Number(adjusted - BigInt(ledgerEnding));
+  if (!isInt(adjustedBank) || !isInt(varianceCents)) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
 
+  // Only unambiguous one-to-one matches are candidates. Never consume duplicate rows by order.
+  const groups = new Map<string, { bank: string[]; ledger: string[]; amount: number }>();
+  const unmatched = { bank: [] as string[], ledger: [] as string[] };
+  for (const side of ['bank', 'ledger'] as const) {
+    const rows = payload[side + '_rows'];
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (typeof row?.transaction_id !== 'string' || !row.transaction_id.trim() ||
+          seen.has(row.transaction_id.trim()) || !isInt(row.amount_cents) ||
+          (row.match_key != null && typeof row.match_key !== 'string')) {
+        throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+      }
+      for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year'] as const) {
+        if (row[field] !== undefined && row[field] !== ctx.scope[field]) {
+          throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
+        }
+      }
+      const id = row.transaction_id.trim();
+      seen.add(id);
+      const key = row.match_key?.trim();
+      if (!key) {
+        unmatched[side].push(id);
+        continue;
+      }
+      const signature = JSON.stringify([key, row.amount_cents]);
+      const group = groups.get(signature) ?? { bank: [], ledger: [], amount: row.amount_cents };
+      group[side].push(id);
+      groups.set(signature, group);
+    }
+  }
+  const candidates: Json[] = [];
+  for (const { bank, ledger, amount } of groups.values()) {
+    if (bank.length === 1 && ledger.length === 1) {
+      candidates.push({ bank_transaction_id: bank[0], ledger_transaction_id: ledger[0], amount_cents: amount });
+    } else {
+      unmatched.bank.push(...bank);
+      unmatched.ledger.push(...ledger);
+    }
+  }
+  const exceptions = unmatched.bank.length + unmatched.ledger.length;
+  const review = varianceCents !== 0 || exceptions > 0;
+  const summary = `Adjusted bank balance ${adjustedBank} cents. Variance ${varianceCents} cents. ` +
+    (exceptions || candidates.length ? `${candidates.length} candidate matches and ${exceptions} unmatched rows. ` : 'Balances only. ') +
+    'Accountant sign-off required.';
   return {
-    status: varianceCents !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary:
-      varianceCents === 0
-        ? `Reconciliation balanced to the cent (adjusted balance ${adjustedBank} cents). Accountant sign-off required.`
-        : `Reconciliation out of balance by ${varianceCents} cents (adjusted bank ${adjustedBank} vs. ledger ${ledgerEnding}).`,
-    findings: [
-      {
-        code: varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' : 'RECONCILIATION_BALANCED_ADVISORY',
-        severity: varianceCents !== 0 ? 'HIGH' : 'INFO',
-        summary:
-          varianceCents !== 0
-            ? `Unreconciled variance of ${varianceCents} cents requires accountant investigation.`
-            : 'Adjusted bank balance equals ledger balance with zero cent variance.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accountant must investigate variance or formally close the reconciliation period.',
-      },
-    ],
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' :
+        exceptions ? 'RECONCILIATION_UNMATCHED_ROWS' : 'RECONCILIATION_BALANCED_ADVISORY',
+      severity: review ? 'HIGH' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: 'Verify candidates and investigate exceptions before period close.',
+    }],
     structured_data: {
       bank_ending_balance_cents: bankEnding,
       ledger_ending_balance_cents: ledgerEnding,
@@ -138,6 +183,9 @@ export function runA13Reconciliation(
       outstanding_checks_cents: outstandingChecks,
       adjusted_bank_cents: adjustedBank,
       variance_cents: varianceCents,
+      candidate_matches: candidates,
+      unmatched_bank_ids: unmatched.bank,
+      unmatched_ledger_ids: unmatched.ledger,
       period_closed: false,
     },
   };
@@ -308,7 +356,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Reconciliation Agent', workflow_stages: [5, 6],
     allowed_roles: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents'],
+    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents', 'bank_rows', 'ledger_rows'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA13Reconciliation',
