@@ -215,6 +215,12 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A14' && (
+            <span className="block text-slate-300">
+              Supply at least two lines with account_code, debit_cents and credit_cents.
+              Set the unused side to zero. Link each line to a selected source_id and document_version.
+            </span>
+          )}
           {selectedAgent === 'A13' && (
             <span className="block text-slate-300">
               Enter bank_ending_balance_cents and ledger_ending_balance_cents.
@@ -235,7 +241,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' || selectedAgent === 'A13' || selectedAgent === 'A14' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -268,6 +274,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </span>
             </div>
             <p className="text-white">{adv.summary}</p>
+            {adv.agent_id === 'A14' && <JournalDraft advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -276,7 +283,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (
+            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -410,6 +417,63 @@ function ReconciliationDetails({ advisory }: { advisory: ClientWorkforceAdvisory
         </ul>
       ) : <p>{bank.length + ledger.length ? 'No unique matches.' : 'Only balances were compared.'}</p>}
       <p>Accountant review required. This advisory leaves the period open.</p>
+    </section>
+  );
+}
+
+function validJournalDraft(advisory: ClientWorkforceAdvisory): boolean {
+  const data = advisory.structured_data;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || data?.balanced !== true ||
+      data.posting_allowed !== false || data.posted_to_ledger !== false ||
+      !Array.isArray(data.lines) || data.lines.length < 2 || !Array.isArray(data.unsupported_line_numbers) ||
+      !Array.isArray(advisory.evidence_pins)) return false;
+
+  let debits = 0;
+  let credits = 0;
+  const missing: number[] = [];
+  for (const [index, line] of data.lines.entries()) {
+    if (typeof line?.account_code !== 'string' || !line.account_code.trim() ||
+        !Number.isSafeInteger(line.debit_cents) || !Number.isSafeInteger(line.credit_cents) ||
+        line.debit_cents < 0 || line.credit_cents < 0 ||
+        (line.debit_cents === 0) === (line.credit_cents === 0)) return false;
+    debits += line.debit_cents;
+    credits += line.credit_cents;
+    if (line.source_id === undefined) {
+      if (line.document_version !== undefined || line.document_record_id !== undefined || line.source_hash !== undefined) return false;
+      missing.push(index + 1);
+    } else if (typeof line.source_id !== 'string' || !line.source_id.trim() ||
+        !Number.isSafeInteger(line.document_version) || line.document_version < 1 ||
+        !advisory.evidence_pins.some(pin => pin?.source_id === line.source_id &&
+          pin.document_record_id === line.document_record_id && pin.document_version === line.document_version &&
+          pin.source_hash === line.source_hash)) return false;
+  }
+  return Number.isSafeInteger(debits) && debits === credits &&
+    data.total_debits_cents === debits && data.total_credits_cents === credits &&
+    JSON.stringify(missing) === JSON.stringify(data.unsupported_line_numbers);
+}
+
+function JournalDraft({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  if (!validJournalDraft(advisory)) {
+    return <p role="alert">Journal details could not be verified. Run A14 again before review.</p>;
+  }
+  const data = advisory.structured_data;
+  const lines = data.lines as Array<{ account_code: string; debit_cents: number; credit_cents: number;
+    source_id?: string; document_version?: number }>;
+  return (
+    <section aria-label="Journal draft" className="space-y-2 break-words">
+      <p>Accountant review only. This draft cannot post to the ledger.</p>
+      <ol className="list-decimal pl-5">
+        {lines.map((line, index) => (
+          <li key={index}>
+            {line.account_code} · {line.debit_cents ? 'Debit' : 'Credit'} {line.debit_cents || line.credit_cents} cents
+            {line.source_id
+              ? <p>Source {line.source_id} · Version {line.document_version}</p>
+              : <strong className="block text-amber-300">Supporting reference missing</strong>}
+          </li>
+        ))}
+      </ol>
+      <p>Debits {String(data.total_debits_cents)} cents · Credits {String(data.total_credits_cents)} cents</p>
     </section>
   );
 }
