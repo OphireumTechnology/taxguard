@@ -135,6 +135,10 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                     { fact_id: 'salary', source_id: DOC_1, document_version: 1 },
                     { fact_id: 'interest', source_id: DOC_2, document_version: 2 },
                     { fact_id: 'rent' },
+                  ] } : id === 'A12' ? { transactions: [
+                    { transaction_id: 'office', description: 'Office rent', amount_cents: -32000 },
+                    { transaction_id: 'unknown', description: 'Transfer', amount_cents: 500 },
+                    { transaction_id: 'coded-line', description: 'Rent', amount_cents: -200, account_code: '1000' },
                   ] } : h.input().payload),
             );
         }
@@ -170,6 +174,18 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(await draft.innerText()).toContain('Stale reference for interest');
           expect(await draft.getByRole('listitem').innerText()).toContain(DOC_1);
           expect(await draft.innerText()).not.toContain(DOC_2);
+        }
+        if (id === 'A12') {
+          const panel = page.getByRole('region', { name: 'Bookkeeping proposals' });
+          await panel.waitFor();
+          const rows = panel.getByRole('listitem');
+          expect(await rows.count()).toBe(2);
+          const rent = await rows.filter({ hasText: 'office' }).innerText();
+          expect(rent).toContain('-32000 cents');
+          expect(rent).toContain('6200');
+          expect(rent).toContain('Matched rent');
+          expect(await rows.filter({ hasText: 'unknown' }).innerText()).toContain('Needs accountant classification');
+          expect(await panel.innerText()).not.toContain('coded-line');
         }
         verified.push(id);
       }
