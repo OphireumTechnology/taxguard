@@ -12,6 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_WORKFORCE_AGENT_SPECS } from '../server/ai/workforce/WorkforceDispatcher';
+import { runA18FederalTax } from '../server/ai/workforce/batches/batch3TaxPreparation';
 import { CANONICAL_AGENTS } from '../ai/registry';
 import {
   ALL_STAFF_ROLES, DOC_1, PREPARER_UID, REVIEWER_UID, SCOPE, createPerAgentHarness,
@@ -497,4 +498,35 @@ describe('A17 submitted authority coverage', () => {
       } }))).rejects.toMatchObject({ code: 'TAX_RESEARCH_INVALID_SOURCE' });
       expect(h.store.advisories.size).toBe(0);
     });
+});
+
+describe('A18 base deduction comparison', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A18')!;
+  it.each([
+    [2024, 1460000, 2920000, 2190000],
+    [2025, 1575000, 3150000, 2362500],
+    [2026, 1610000, 3220000, 2415000],
+  ])('compares both methods for %i', (year, single, joint, head) => {
+    for (const [status, base] of Object.entries({ SINGLE: single, MFS: single, MFJ: joint, HOH: head })) {
+      const result = runA18FederalTax({ scope: { ...SCOPE, tax_year: year }, evidence: [] },
+        { filing_status: status, gross_income_cents: base + 100, itemized_deductions_cents: base + 1 });
+      expect(result.structured_data).toMatchObject({ standard_deduction_cents: base,
+        standard_taxable_income_cents: 100, itemized_taxable_income_cents: 99,
+        recommended_method: 'ITEMIZED', taxable_income_cents: 99, deduction_eligibility_verified: false });
+    }
+  });
+  it('retains negative AGI in the advisory', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      filing_status: 'single', gross_income_cents: 100, above_the_line_adjustments_cents: 101,
+    } }));
+    expect(result.structured_data).toMatchObject({ agi_cents: -1, taxable_income_cents: 0 });
+  });
+  it.each([-1, 1.5, '30', null, Number.MAX_SAFE_INTEGER + 1])('rejects invalid amounts %j', async amount => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: {
+      filing_status: 'SINGLE', gross_income_cents: 100, itemized_deductions_cents: amount,
+    } }))).rejects.toMatchObject({ code: 'FEDERAL_TAX_INVALID_DEDUCTION' });
+    expect(h.store.advisories.size).toBe(0);
+  });
 });
