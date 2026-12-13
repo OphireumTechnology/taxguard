@@ -666,3 +666,34 @@ describe('A22 Schedule A candidate reconciliation', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A23 Schedule 8812 screening', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A23')!;
+  const base = { qualifying_children_under_17: 1, other_qualifying_dependents: 1, filing_status: 'SINGLE' };
+  it.each([
+    ['SINGLE', 20000000, 270000], ['HOH', 20000001, 265000], ['MFJ', 40000000, 270000],
+    ['MFJ', 40100000, 265000], ['MFJ', 40100001, 260000], ['MFS', 60000000, 0],
+  ] as const)('screens %s at %i', async (status, income, expected) => {
+    const h = createPerAgentHarness(spec);
+    const r = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...base, filing_status: status, credit_magi_cents: income,
+    } }));
+    expect(h.store.advisories.get(r.advisory_id)).toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: {
+      combined_candidate_cents: expected, phaseout_reduction_cents: 270000 - expected,
+      advisory_ctc_cents: null, filing_authorized: false, eligibility_verified: false,
+    } });
+  });
+  it('never substitutes AGI for modified income', async () => {
+    const h = createPerAgentHarness(spec);
+    const r = await h.dispatcher.executeAgent('executor', h.input({ payload: { ...base, agi_cents: 0 } }));
+    expect(r.structured_data).toMatchObject({ combined_candidate_cents: null,
+      issues: expect.arrayContaining(['CREDIT_MAGI_CENTS_REQUIRED']) });
+  });
+  it.each([-1, 1.5, '2', null, Number.MAX_SAFE_INTEGER])('rejects invalid count %j', async count => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...base, qualifying_children_under_17: count,
+    } }))).rejects.toMatchObject({ code: 'CREDIT_INVALID_INPUT' });
+    expect(h.store.advisories.size).toBe(0);
+  });
+});
