@@ -362,29 +362,68 @@ export function runA22Deduction(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const saltPaid = intOr(payload.state_local_tax_paid_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
-  const saltCap = filingStatus === 'MFS' ? 500_000 : 1_000_000; // $5,000 MFS / $10,000 standard IRC §164(b)(6) cap
-  const allowableSalt = Math.min(saltPaid, saltCap);
-  const mortgageInterest = intOr(payload.mortgage_interest_cents, 0);
-  const charitable = intOr(payload.charitable_contributions_cents, 0);
-  const totalItemized = allowableSalt + mortgageInterest + charitable;
-
+  const year = ctx.scope.tax_year;
+  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  const issues: string[] = [];
+  function amount(key: string): number | null {
+    const value = payload[key];
+    if (value === undefined) return null;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (value < 0 && key !== 'salt_magi_cents')) {
+      throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+    }
+    return value;
+  }
+  const paid = amount('state_local_tax_paid_cents');
+  const magi = amount('salt_magi_cents');
+  const mortgage = amount('mortgage_interest_cents');
+  const gifts = amount('charitable_contributions_cents');
+  const separate = status === 'MFS';
+  const floor = separate ? 500000 : 1000000;
+  let cap: number | null = null;
+  let salt: number | null = null;
+  if (paid === null) issues.push('SALT_AMOUNT_MISSING');
+  else if (!['SINGLE', 'MFJ', 'MFS', 'HOH', 'QSS'].includes(status)) issues.push('FILING_STATUS_REQUIRED');
+  else if (year === 2024) cap = floor;
+  else if (year !== 2025) issues.push('SALT_YEAR_RULES_REQUIRED');
+  else if (magi === null) {
+    if (paid <= floor) salt = paid;
+    else issues.push('SALT_MAGI_REQUIRED');
+  } else {
+    // 2025 Schedule A line 5e worksheet. Apply MFS halving after the floor.
+    const excess = Math.max(0, magi - (separate ? 25000000 : 50000000));
+    const reduction = Math.round(Math.min(excess, 10000000) * 3 / 10);
+    cap = Math.round((4000000 - reduction) / (separate ? 2 : 1));
+  }
+  if (paid !== null && cap !== null) salt = Math.min(paid, cap);
+  const excluded = paid !== null && salt !== null ? paid - salt : null;
+  if (excluded) issues.push('SALT_CAP_APPLIED');
+  if (mortgage === null) issues.push('MORTGAGE_AMOUNT_MISSING');
+  if (gifts === null) issues.push('CHARITABLE_AMOUNT_MISSING');
+  const evidence = ctx.evidence.map(e => e.source_id);
+  if ((paid || mortgage || gifts) && !evidence.length) issues.push('SUBSTANTIATION_MISSING');
+  if (mortgage) issues.push('VERIFY_QUALIFYING_DEBT');
+  if (gifts) issues.push('VERIFY_GIFT_LIMITS_AND_RECEIPTS');
+  const total = salt === null || mortgage === null || gifts === null ? null : salt + mortgage + gifts;
+  if (total !== null && !Number.isSafeInteger(total)) throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+  const citations = ['IRC §164(b)(6)', 'IRC §163(h)', 'IRC §170'];
+  if (year === 2025) citations.push('2025 Schedule A instructions, line 5e worksheet');
+  const summary = (total === null ? 'Candidate subtotal unresolved.' : 'Candidate subtotal before eligibility review ' + total + ' cents.') +
+    (issues.length ? ' Review: ' + issues.join(', ') : '');
   return {
-    status: 'ADVISORY',
-    summary: `Deduction analysis: SALT capped at ${allowableSalt} of ${saltPaid} cents; total advisory itemized deductions ${totalItemized} cents.`,
-    findings: [
-      {
-        code: saltPaid > saltCap ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
-        severity: 'INFO',
-        summary: `Allowable SALT ${allowableSalt} cents, mortgage interest ${mortgageInterest} cents, charitable ${charitable} cents.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §164(b)(6) (SALT Cap)', 'IRC §163(h)', 'IRC §170'],
-        recommended_human_action: 'Preparer must confirm written acknowledgments for charitable gifts >= $250 and Form 1098 substantiation.',
-      },
-    ],
-    structured_data: { salt_paid_cents: saltPaid, allowable_salt_cents: allowableSalt, total_itemized_cents: totalItemized },
-    authority_citations: ['IRC §164(b)(6)', 'IRC §163(h)', 'IRC §170'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: excluded ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
+      severity: issues.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: evidence,
+      authority_citations: citations,
+      recommended_human_action: 'Verify eligible taxes, debt limits, gifts and supporting documents before itemizing.',
+    }],
+    structured_data: {
+      tax_year: year, filing_status: status, salt_paid_cents: paid, salt_magi_cents: magi,
+      salt_cap_cents: cap, allowable_salt_cents: salt, salt_excluded_cents: excluded,
+      mortgage_interest_cents: mortgage, charitable_contributions_cents: gifts,
+      total_itemized_cents: total, issues, eligibility_verified: false, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
@@ -764,7 +803,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Deduction Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'],
+    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'salt_magi_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA22Deduction',
