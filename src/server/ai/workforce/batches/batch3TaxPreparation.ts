@@ -29,28 +29,57 @@ export function runA17TaxResearch(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const issue = typeof payload.tax_issue === 'string' ? payload.tax_issue.trim() : '';
-  const authorities = strArray(payload.authority_citations);
   if (!issue) throw new WorkforceError('TAX_RESEARCH_ISSUE_REQUIRED', 400);
+  const invalid = (): never => { throw new WorkforceError('TAX_RESEARCH_INVALID_SOURCE', 400); };
+  const raw = payload.authority_citations;
+  const authorities = strArray(raw).map(v => v.trim());
+  if (raw !== undefined && (!Array.isArray(raw) || raw.length !== authorities.length ||
+      authorities.length > 50 || authorities.some(v => v.length > 256) ||
+      new Set(authorities).size !== authorities.length)) invalid();
+  const metadata = payload.authority_versions;
+  if (metadata !== undefined && (!Array.isArray(metadata) || metadata.length !== authorities.length)) invalid();
+  const year = ctx.scope.tax_year;
+  const date = (v: unknown): string => {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
+        !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) return invalid();
+    return v;
+  };
+  const checks = authorities.map((citation, index) => {
+    if (!Array.isArray(metadata)) return { citation, applicability: 'VERSION_REQUIRED' };
+    const source = metadata[index];
+    if (!source || source.citation !== citation || typeof source.version !== 'string' ||
+        !source.version.trim() || source.version.length > 100 || typeof source.jurisdiction !== 'string' ||
+        !/^[A-Z]{2}(-[A-Z]{2})?$/.test(source.jurisdiction)) return invalid();
+    const start = date(source.effective_from);
+    const end = source.effective_through === undefined ? null : date(source.effective_through);
+    if (end && end < start) return invalid();
+    const applicability = start > year + '-12-31' || (end && end < year + '-01-01')
+      ? 'OUTSIDE_YEAR' : start > year + '-01-01' || (end && end < year + '-12-31')
+        ? 'PARTIAL_YEAR' : 'FULL_YEAR';
+    return { citation, jurisdiction: source.jurisdiction, version: source.version.trim(),
+      effective_from: start, effective_through: end, applicability };
+  });
   const missingAuthority = authorities.length === 0;
+  const uncertain = checks.filter(c => c.applicability !== 'FULL_YEAR').length;
 
   return {
     status: missingAuthority ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
     summary: missingAuthority
       ? `Tax research issue "${issue.slice(0, 80)}" has no approved versioned authority attached; routed to CPA/EA.`
-      : `Tax research package compiled with ${authorities.length} versioned authority citation(s) for CPA/EA sign-off.`,
+      : `CPA/EA verification required for ${authorities.length} submitted citations. ${uncertain} lack full calendar-year coverage for ${year}.`,
     findings: [
       {
         code: missingAuthority ? 'AUTHORITY_CITATION_REQUIRED' : 'RESEARCH_MEMO_READY_FOR_CPA_REVIEW',
-        severity: missingAuthority ? 'HIGH' : 'INFO',
+        severity: missingAuthority || uncertain > 0 ? 'HIGH' : 'INFO',
         summary: missingAuthority
           ? 'No primary IRC/Treasury/IRS authority was supplied; TaxGuard never invents tax positions without verified authority.'
-          : `Attached authorities: ${authorities.join('; ')}.`,
+          : `Unverified references: ${authorities.join('; ')}.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: authorities,
         recommended_human_action: 'CPA/EA must evaluate primary tax authority and record the formal tax position.',
       },
     ],
-    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, position_approved: false },
+    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, source_checks: checks, tax_year: year, sources_verified: false, position_approved: false },
     authority_citations: authorities,
   };
 }
@@ -560,7 +589,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Research Agent', workflow_stages: [7, 8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'tax_issue', 'authority_citations'], authorized_tools: ['tax_authority.search'],
+    authorized_inputs: ['scope', 'tax_issue', 'authority_citations', 'authority_versions'], authorized_tools: ['tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA17TaxResearch',
     handler: runA17TaxResearch,
