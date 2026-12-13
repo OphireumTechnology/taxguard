@@ -165,6 +165,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                     election_source_id: DOC_1, distributions_cents: 100,
                   } : id === 'A21' ? {
                     w2_wages_cents: 50000, schedule_c_net_cents: -500, investment_income_cents: 0, net_se_earnings_cents: 40000,
+                  } : id === 'A22' ? {
+                    filing_status: 'MFJ', state_local_tax_paid_cents: 4500000, salt_magi_cents: 51000000,
+                    mortgage_interest_cents: 10000, charitable_contributions_cents: 0,
                   } : h.input().payload),
             );
         }
@@ -282,6 +285,13 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Investment income · 0 cents');
           expect(details).toContain('Church employee income · Not supplied');
           expect(details).toContain('Review self-employment earnings threshold.');
+        }
+        if (id === 'A22') {
+          const details = await page.getByRole('region', { name: 'Deduction worksheet' }).innerText();
+          expect(details).toContain('Excluded by limit · 800000 cents');
+          expect(details).toContain('Candidate subtotal · 3710000 cents');
+          expect(details).toContain('VERIFY QUALIFYING DEBT');
+          expect(details).toContain('Filing is not authorized');
         }
         verified.push(id);
       }
