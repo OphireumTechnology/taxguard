@@ -236,19 +236,46 @@ export function runA20EntityTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.toUpperCase() : 'UNKNOWN';
-  const shareholderCount = intOr(payload.owner_count, 0);
-  const issues: string[] = [];
-  if (entityType === 'S_CORP' && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
-  if (entityType === 'S_CORP' && payload.officer_compensation_cents === 0 && intOr(payload.distributions_cents, 0) > 0) {
-    issues.push('REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.trim().toUpperCase() : 'UNKNOWN';
+  const invalid = (): never => { throw new WorkforceError('ENTITY_INVALID_FACTS', 400); };
+  function amount(key: string, minimum = 0): number | null {
+    const value = payload[key];
+    if (value === undefined) return null;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) return invalid();
+    return value;
   }
-  if (entityType === 'PARTNERSHIP' && shareholderCount < 2) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
-  if (!['LLC', 'PARTNERSHIP', 'S_CORP', 'C_CORP'].includes(entityType)) issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
+  const shareholderCount = amount('owner_count', 1);
+  const compensation = amount('officer_compensation_cents');
+  const distributions = amount('distributions_cents');
+  const reported = payload.llc_tax_classification;
+  const families = new Map([
+    ['PARTNERSHIP', '1065'], ['S_CORP', '1120-S'], ['C_CORP', '1120'], ['DISREGARDED', 'OWNER_RETURN'],
+  ]);
+  if (reported !== undefined && (entityType !== 'LLC' || typeof reported !== 'string' || !families.has(reported))) invalid();
+  const classification = entityType === 'LLC' ? String(reported ?? 'UNKNOWN') :
+    entityType !== 'DISREGARDED' && families.has(entityType) ? entityType : 'UNKNOWN';
+  const election = classification === 'S_CORP' ? '2553' :
+    entityType === 'LLC' && classification === 'C_CORP' ? '8832' : null;
+  const source = payload.election_source_id;
+  const document = ctx.evidence.find(e => e.source_id === source);
+  if (source !== undefined && (!election || !document || typeof source !== 'string')) invalid();
+  const issues: string[] = [];
+  if (classification === 'UNKNOWN') issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
+  if (shareholderCount === null) issues.push('OWNER_COUNT_MISSING');
+  if (election) issues.push(document ? 'VERIFY_ELECTION_EFFECTIVE_DATE' : 'ELECTION_EVIDENCE_MISSING');
+  if (classification === 'S_CORP') {
+    if (shareholderCount !== null && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
+    if (distributions !== null && distributions > 0 && !compensation) {
+      issues.push(compensation === null ? 'OFFICER_COMPENSATION_MISSING' : 'REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+    }
+  }
+  if (classification === 'PARTNERSHIP' && shareholderCount === 1) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
+  if (classification === 'DISREGARDED' && shareholderCount !== null && shareholderCount !== 1) issues.push('VERIFY_DISREGARDED_OWNERSHIP');
+  const family = families.get(classification) ?? null;
 
   return {
     status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Entity analysis (${entityType}, ${shareholderCount} owner(s)): ${issues.length} structural issue(s) flagged for CPA/EA.`,
+    summary: `Entity analysis (${entityType}, ${shareholderCount ?? 'unknown'} owner(s), proposed family ${family ?? 'unresolved'}): ${issues.length} structural issue(s) flagged for CPA/EA.`,
     findings: [
       {
         code: issues.length ? 'ENTITY_COMPLIANCE_ISSUE_FLAGGED' : 'ENTITY_STRUCTURE_CHECKED',
@@ -259,7 +286,13 @@ export function runA20EntityTax(
         recommended_human_action: 'CPA/EA must review entity elections, K-1 allocations, and basis schedules.',
       },
     ],
-    structured_data: { entity_type: entityType, owner_count: shareholderCount, issues },
+    structured_data: {
+      entity_type: entityType, owner_count: shareholderCount, issues, tax_year: ctx.scope.tax_year,
+      reported_classification: classification, proposed_return_family: family,
+      election_form_for_review: election, election_source_id: document?.source_id ?? null,
+      election_document_version: document?.document_version ?? null,
+      election_verified: false, filing_authorized: false,
+    },
     authority_citations: ['IRC §1361', 'IRC §701', 'Treas. Reg. §301.7701-3'],
   };
 }
@@ -678,7 +711,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Entity Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents'],
+    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents', 'llc_tax_classification', 'election_source_id'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA20EntityTax',
