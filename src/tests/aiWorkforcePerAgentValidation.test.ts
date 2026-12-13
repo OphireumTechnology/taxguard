@@ -600,3 +600,38 @@ describe('A20 reported classifications and election review', () => {
       expect(h.store.advisories.size).toBe(0);
     });
 });
+
+describe('A21 individual income screening', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A21')!;
+  const income = { w2_wages_cents: 50000, schedule_c_net_cents: -500, investment_income_cents: 0 };
+  it.each([
+    [39999, 10827, []],
+    [40000, 0, ['NET_SE_EARNINGS_THRESHOLD']],
+    [0, 10828, ['CHURCH_EMPLOYEE_THRESHOLD']],
+    [40000, 10828, ['NET_SE_EARNINGS_THRESHOLD', 'CHURCH_EMPLOYEE_THRESHOLD']],
+  ] as const)('screens %i and %i without counting earnings twice', async (net, church, triggers) => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      ...income, net_se_earnings_cents: net, church_employee_income_cents: church,
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({ structured_data: {
+      total_income_cents: 49500, unresolved_inputs: [], schedule_se_triggers: triggers,
+      filing_authorized: false, schedule_se_required: null,
+    } });
+  });
+  it('does not infer net earnings or a filing decision from Schedule C alone', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: { schedule_c_net_cents: 40000 } }));
+    expect(result).toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: {
+      schedule_se_triggers: [], unresolved_inputs: expect.arrayContaining(['w2_wages_cents', 'net_se_earnings_cents']),
+    } });
+  });
+  it.each([{ w2_wages_cents: -1 }, { net_se_earnings_cents: '40000' }, { investment_income_cents: 1.5 },
+    { church_employee_income_cents: null }, { investment_income_cents: Number.MAX_SAFE_INTEGER }])(
+    'rejects invalid or overflowing amounts %j', async patch => {
+      const h = createPerAgentHarness(spec);
+      await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { ...income, ...patch } })))
+        .rejects.toMatchObject({ code: 'INDIVIDUAL_INVALID_AMOUNT' });
+      expect(h.store.advisories.size).toBe(0);
+    });
+});
