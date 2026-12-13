@@ -444,3 +444,30 @@ describe('A15 statement checks', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A16 bridge reconciliation', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A16')!;
+  it('retains signed timing differences and rounds odd meal cents before reconciling a loss', async () => {
+    const h = createPerAgentHarness(spec);
+    const result = await h.dispatcher.executeAgent('executor', h.input({ payload: {
+      book_net_income_cents: -100, business_meals_cents: 5, penalties_cents: 10,
+      book_depreciation_cents: 25, tax_depreciation_cents: 40,
+    } }));
+    expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
+      status: 'REVIEW_REQUIRED', structured_data: {
+        adjustment_lines: [{ adjustment_cents: 3 }, { adjustment_cents: 10 },
+          { kind: 'TEMPORARY', adjustment_cents: -15, input_fields: ['book_depreciation_cents', 'tax_depreciation_cents'] }],
+        total_permanent_adjustments_cents: 13, net_adjustment_cents: -2,
+        advisory_taxable_income_cents: -102, authoritative_return_updated: false,
+      },
+    });
+  });
+  it.each([{ penalties_cents: -1 }, { business_meals_cents: '25' }, { tax_depreciation_cents: 1.5 },
+    { book_depreciation_cents: null }, { penalties_cents: Number.MAX_SAFE_INTEGER }])(
+    'refuses malformed or overflowing adjustments %j', async patch => {
+      const h = createPerAgentHarness(spec);
+      await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { book_net_income_cents: 1, ...patch } })))
+        .rejects.toMatchObject({ code: 'BOOK_TO_TAX_INVALID_ADJUSTMENT' });
+      expect(h.store.advisories.size).toBe(0);
+    });
+});
