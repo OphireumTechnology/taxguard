@@ -295,6 +295,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
             {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
             {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
+            {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
@@ -751,6 +752,7 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A18': return Boolean(federalFigures(adv));
     case 'A19': return Boolean(stateRows(adv));
     case 'A20': return Boolean(entityDetails(adv));
+    case 'A23': return Boolean(creditDetails(adv));
     case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
     default: return true;
@@ -895,5 +897,62 @@ function DeductionReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
     <ul>{data.rows.map(row => <li key={row.label}>{row.label} · {row.value}</li>)}</ul>
     {data.issues.map((issue, i) => <p key={i}>{issue.replaceAll('_', ' ')}</p>)}
     <p>Preparer must verify eligibility and supporting records. Filing is not authorized.</p>
+  </section>;
+}
+
+type CreditAdvisory = Pick<ClientWorkforceAdvisory, 'agent_id' | 'scope' | 'structured_data' |
+  'human_review_required' | 'authoritative_mutation' | 'external_submission_allowed'> & { evidence_pins: readonly unknown[] };
+
+function creditDetails(adv: CreditAdvisory) {
+  const d = adv.structured_data;
+  const year = adv.scope.tax_year;
+  if (adv.agent_id !== 'A23' || adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== year || d.eligibility_verified !== false ||
+      d.filing_authorized !== false || typeof d.filing_status !== 'string' || !Array.isArray(d.issues) ||
+      !Array.isArray(adv.evidence_pins)) return null;
+  const count = (v: unknown): v is number | null =>
+    v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0);
+  const children = d.qualifying_children;
+  const others = d.other_qualifying_dependents;
+  const income = d.credit_magi_cents as number | null;
+  if (!count(children) || !count(others) ||
+      (income !== null && (typeof income !== 'number' || !Number.isSafeInteger(income)))) return null;
+  const rate = year === 2025 ? 220000 : year === 2024 ? 200000 : null;
+  const threshold = d.filing_status === 'MFJ' ? 40000000 :
+    ['SINGLE', 'MFS', 'HOH', 'QSS'].includes(d.filing_status) ? 20000000 : null;
+  const gross = rate === null || children === null || others === null ? null : children * rate + others * 50000;
+  const reduction = gross === null || income === null || threshold === null ? null :
+    Math.min(gross, Math.ceil(Math.max(0, income - threshold) / 100000) * 5000);
+  const total = gross === null || reduction === null ? null : gross - reduction;
+  if (!count(gross) || d.gross_credit_cents !== gross || d.phaseout_start_cents !== (rate && threshold) ||
+      d.phaseout_reduction_cents !== reduction || d.combined_candidate_cents !== total ||
+      d.advisory_ctc_cents !== (others === 0 ? total : null) ||
+      d.form_8867_due_diligence_required !== (children !== 0 || others !== 0)) return null;
+  const issues = [
+    children === null && 'QUALIFYING_CHILDREN_UNDER_17_REQUIRED',
+    others === null && 'OTHER_QUALIFYING_DEPENDENTS_REQUIRED',
+    income === null && 'CREDIT_MAGI_CENTS_REQUIRED',
+    threshold === null && 'FILING_STATUS_REQUIRED',
+    rate === null && 'CREDIT_YEAR_RULES_REQUIRED',
+    reduction && 'PHASEOUT_APPLIED',
+    !adv.evidence_pins.length && 'SUBSTANTIATION_MISSING',
+  ].filter((v): v is string => typeof v === 'string');
+  if (issues.length !== d.issues.length || !d.issues.every(x => issues.includes(x)) ||
+      new Set(d.issues).size !== issues.length) return null;
+  return { year, children, others, income, gross, reduction, total, issues, status: d.filing_status };
+}
+
+export function CreditReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = creditDetails(advisory);
+  if (!data) return <p role="alert">Inconsistent credit worksheet. Run A23 again before review.</p>;
+  const money = (value: number | null) => value === null ? 'Unresolved' : value + ' cents';
+  return <section aria-label="Dependent credit worksheet">
+    <p>Tax year {data.year} · {data.status || 'Status missing'}</p>
+    <p>Qualifying children · {data.children ?? 'Unknown'} · Other dependents · {data.others ?? 'Unknown'}</p>
+    <p>Modified income · {money(data.income)}</p>
+    <p>Gross credit · {money(data.gross)} · Phaseout reduction · {money(data.reduction)}</p>
+    <strong>Combined candidate before liability limits · {money(data.total)}</strong>
+    {data.issues.map(issue => <p key={issue}>{issue.replaceAll('_', ' ')}</p>)}
+    <p>Preparer must verify eligibility, documentation and liability limits. Filing is not authorized.</p>
   </section>;
 }
