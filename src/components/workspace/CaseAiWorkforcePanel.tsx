@@ -215,6 +215,12 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A20' && (
+            <span className="block text-slate-300">
+              Enter entity_type and owner_count. For LLCs include llc_tax_classification
+              (PARTNERSHIP, DISREGARDED, S_CORP or C_CORP). Link election_source_id to a selected document.
+            </span>
+          )}
           {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents.</span>}
           {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
           {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
@@ -246,7 +252,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={/^A1[1-9]$/.test(selectedAgent) ? 5 : 2}
+            rows={/^A(1[1-9]|20)$/.test(selectedAgent) ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -285,6 +291,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A17' && <ResearchMemo advisory={adv} />}
             {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
             {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
+            {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -293,7 +300,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (adv.agent_id !== 'A14' || validJournalDraft(adv)) && (adv.agent_id !== 'A15' || statementRows(adv)) && (adv.agent_id !== 'A16' || verifiedBridge(adv)) && (adv.agent_id !== 'A17' || researchRows(adv)) && (adv.agent_id !== 'A18' || federalFigures(adv)) && (adv.agent_id !== 'A19' || stateRows(adv)) && (
+            {adv.permitted_decisions.length > 0 && canReviewDetails(adv) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -725,6 +732,63 @@ function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
             'Additions ' + row.plus + ' − subtractions ' + row.minus + ' = ' + row.net + ' cents'}</p>
         </li>
       ))}</ul>
+    </section>
+  );
+}
+
+function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
+  switch (adv.agent_id) {
+    case 'A10': return false;
+    case 'A14': return validJournalDraft(adv);
+    case 'A15': return Boolean(statementRows(adv));
+    case 'A16': return Boolean(verifiedBridge(adv));
+    case 'A17': return Boolean(researchRows(adv));
+    case 'A18': return Boolean(federalFigures(adv));
+    case 'A19': return Boolean(stateRows(adv));
+    case 'A20': return Boolean(entityDetails(adv));
+    default: return true;
+  }
+}
+
+function entityDetails(adv: ClientWorkforceAdvisory) {
+  const d = adv.structured_data;
+  if (adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== adv.scope.tax_year ||
+      d.election_verified !== false || d.filing_authorized !== false ||
+      typeof d.entity_type !== 'string' || typeof d.reported_classification !== 'string' ||
+      !Array.isArray(d.issues) || !d.issues.every((v): v is string => typeof v === 'string' && /^[A-Z0-9_]+$/.test(v))) return null;
+  const owners = d.owner_count;
+  if (owners !== null && (typeof owners !== 'number' || !Number.isSafeInteger(owners) || owners < 1)) return null;
+  const kind = d.reported_classification;
+  const families = new Map([['S_CORP', '1120-S'], ['C_CORP', '1120'], ['PARTNERSHIP', '1065'],
+    ['DISREGARDED', 'OWNER_RETURN'], ['UNKNOWN', null]]);
+  const family = families.get(kind);
+  const form = kind === 'S_CORP' ? '2553' : kind === 'C_CORP' && d.entity_type === 'LLC' ? '8832' : null;
+  if (family === undefined || family !== d.proposed_return_family || form !== d.election_form_for_review ||
+      (d.entity_type !== 'LLC' && kind !== 'UNKNOWN' && kind !== d.entity_type)) return null;
+  const source = d.election_source_id;
+  const version = d.election_document_version;
+  if (source === null) {
+    if (version !== null || (form && !d.issues.includes('ELECTION_EVIDENCE_MISSING'))) return null;
+  } else if (!form || typeof source !== 'string' || !source.trim() || typeof version !== 'number' ||
+      !Number.isSafeInteger(version) || version < 1 || !Array.isArray(adv.evidence_pins) ||
+      !adv.evidence_pins.some(pin => pin?.source_id === source && pin.document_version === version) ||
+      !d.issues.includes('VERIFY_ELECTION_EFFECTIVE_DATE')) return null;
+  return { entity: d.entity_type, kind, owners, family, form, source, version, issues: d.issues };
+}
+
+function EntityReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = entityDetails(advisory);
+  if (!data) return <p role="alert">Entity or election details are inconsistent. Run A20 again before review.</p>;
+  return (
+    <section aria-label="Entity review">
+      <p>{data.entity} · Reported classification {data.kind} · Owners {typeof data.owners === 'number' ? data.owners : 'unknown'}</p>
+      <p>Proposed return · {data.family ?? 'Unresolved'}</p>
+      {data.form && <p>Form {data.form} · {data.source ? data.source + ' · Version ' + data.version : 'Evidence missing'}</p>}
+      <ul>{data.issues.map(issue => (
+        <li key={issue}>{issue[0] + issue.slice(1).toLowerCase().replaceAll('_', ' ')}</li>
+      ))}</ul>
+      <p>CPA/EA verification required. Filing is not authorized.</p>
     </section>
   );
 }
