@@ -204,6 +204,8 @@ export function runA14JournalEntry(
   let totalDebits = 0;
   let totalCredits = 0;
   const normalizedLines: Json[] = [];
+  const sources = new Map(ctx.evidence.map(source => [source.source_id, source]));
+  const unsupported: number[] = [];
 
   for (const line of rawLines) {
     if (!line || typeof line !== 'object') throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
@@ -214,9 +216,31 @@ export function runA14JournalEntry(
     if (!accountCode || debit === null || credit === null || (debit === 0 && credit === 0) || (debit > 0 && credit > 0)) {
       throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
     }
+    for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year'] as const) {
+      if (l[field] !== undefined && l[field] !== ctx.scope[field]) {
+        throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
+      }
+    }
+    if (l.source_id !== undefined && (typeof l.source_id !== 'string' || !l.source_id.trim())) {
+      throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
+    }
+    const source = typeof l.source_id === 'string' ? sources.get(l.source_id.trim()) : undefined;
+    if (l.source_id !== undefined && !source) throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
+    if (l.document_version !== undefined && (!source || l.document_version !== source.document_version)) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
+    if (!source) unsupported.push(normalizedLines.length + 1);
     totalDebits += debit;
     totalCredits += credit;
-    normalizedLines.push({ account_code: accountCode, debit_cents: debit, credit_cents: credit, memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '' });
+    if (!isInt(totalDebits) || !isInt(totalCredits)) {
+      throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+    }
+    normalizedLines.push({
+      account_code: accountCode, debit_cents: debit, credit_cents: credit,
+      memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '',
+      ...(source ? { source_id: source.source_id, document_version: source.document_version,
+        document_record_id: source.document_record_id, source_hash: source.source_hash } : {}),
+    });
   }
 
   if (totalDebits !== totalCredits) {
@@ -229,11 +253,11 @@ export function runA14JournalEntry(
 
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Awaiting accountant posting approval.`,
+    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Line references missing on ${unsupported.length} lines. Accountant review required.`,
     findings: [
       {
-        code: 'BALANCED_JOURNAL_PROPOSAL_READY',
-        severity: 'INFO',
+        code: unsupported.length ? 'JOURNAL_LINE_SUPPORT_REQUIRED' : 'BALANCED_JOURNAL_PROPOSAL_READY',
+        severity: unsupported.length ? 'WARNING' : 'INFO',
         summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
@@ -244,6 +268,8 @@ export function runA14JournalEntry(
       total_debits_cents: totalDebits,
       total_credits_cents: totalCredits,
       lines: normalizedLines,
+      unsupported_line_numbers: unsupported,
+      posting_allowed: false,
       posted_to_ledger: false,
     },
   };
@@ -367,7 +393,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Journal Entry Agent', workflow_stages: [5, 6],
     allowed_roles: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'lines'], authorized_tools: ['database.read', 'workflow.propose'],
+    authorized_inputs: ['scope', 'lines', 'evidence_source_ids'], authorized_tools: ['database.read', 'workflow.propose'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA14JournalEntry',
     handler: runA14JournalEntry,
