@@ -215,6 +215,12 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A12' && (
+            <span className="block text-slate-300">
+              Supply a transactions array with transaction_id, description and signed amount_cents.
+              Use negative amounts for outflows. Rows with an account_code are skipped.
+            </span>
+          )}
           {selectedAgent === 'A11' && (
             <span className="block text-slate-300">
               Supply a case_facts array with fact_id and source_id for each reference.
@@ -222,7 +228,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={selectedAgent === 'A11' ? 5 : 2}
+            rows={selectedAgent === 'A11' || selectedAgent === 'A12' ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -255,6 +261,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </span>
             </div>
             <p className="text-white">{adv.summary}</p>
+            {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
             {adv.authority_citations.length > 0 && (
               <p className="text-slate-300">
@@ -316,6 +323,41 @@ function EvidenceChainDetails({ advisory }: { advisory: ClientWorkforceAdvisory 
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function BookkeepingDetails({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const rows = data?.proposals;
+  const ids = new Set<string>();
+  const hasText = (value: unknown) => typeof value === 'string' && !!value.trim();
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || data?.ledger_posted !== false ||
+      !Array.isArray(rows) || !rows.every(row => {
+        if (!hasText(row?.transaction_id) || ids.has(row.transaction_id.trim())) return false;
+        ids.add(row.transaction_id.trim());
+        return Number.isSafeInteger(row.amount_cents) && hasText(row.account_code) &&
+          hasText(row.account_name) && hasText(row.rationale) && row.ledger_posted === false &&
+          ['INCOME', 'EXPENSE', 'SUSPENSE'].includes(row.category);
+      })) {
+    return <p role="alert">Proposal details are incomplete. Run A12 again before review.</p>;
+  }
+  if (!rows.length) return <p>No uncategorized transactions to review.</p>;
+
+  return (
+    <section aria-label="Bookkeeping proposals" className="space-y-2">
+      <p>Check each proposed code against the client’s chart of accounts. No ledger entries were posted.</p>
+      <ul className="space-y-2">
+        {rows.map(row => (
+          <li key={row.transaction_id} className="rounded border border-slate-600 p-2 break-words">
+            <p className="font-mono">{row.transaction_id} · {row.amount_cents} cents</p>
+            <p>{row.account_code} · {row.account_name}</p>
+            {row.category === 'SUSPENSE' && <strong className="text-amber-300">Needs accountant classification</strong>}
+            <p>{row.rationale}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
