@@ -164,16 +164,53 @@ export function runA19StateTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const residentState = typeof payload.resident_state === 'string' ? payload.resident_state.toUpperCase() : '';
-  const sourceStates = strArray(payload.income_source_states).map(s => s.toUpperCase());
-  const nonResidentStates = sourceStates.filter(s => s !== residentState);
+  const codes = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT ' +
+    'NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' '));
+  function state(value: unknown): string {
+    const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
+    if (!codes.has(code)) throw new WorkforceError('STATE_INVALID_JURISDICTION', 400);
+    return code;
+  }
+  const raw = payload.resident_state;
+  const residentState = raw === undefined || raw === null || (typeof raw === 'string' && !raw.trim()) ? '' : state(raw);
+  const sources = payload.income_source_states;
+  if (sources !== undefined && !Array.isArray(sources)) throw new WorkforceError('STATE_INVALID_JURISDICTION', 400);
+  const sourceStates = [...new Set(Array.isArray(sources) ? sources.map(state) : [])].sort();
   const missingState = !residentState;
+  const nonResidentStates = missingState ? [] : sourceStates.filter(s => s !== residentState);
+  const jurisdictions = new Set([residentState, ...sourceStates].filter(Boolean));
+  const amounts = new Map<string, { additions: number; subtractions: number }>();
+  const adjustments = payload.state_adjustments;
+  if (adjustments !== undefined) {
+    if (!Array.isArray(adjustments)) throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+    for (const row of adjustments) {
+      const code = state(row?.state);
+      if (!jurisdictions.has(code) || amounts.has(code) ||
+          !Number.isSafeInteger(row.additions_cents) || row.additions_cents < 0 ||
+          !Number.isSafeInteger(row.subtractions_cents) || row.subtractions_cents < 0) {
+        throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+      }
+      amounts.set(code, { additions: row.additions_cents, subtractions: row.subtractions_cents });
+    }
+  }
+  const checklist = [...jurisdictions].map(code => {
+    const amount = amounts.get(code);
+    const resident = code === residentState;
+    return {
+      state: code, income_source: sourceStates.includes(code),
+      residency: missingState ? 'UNRESOLVED' : resident ? 'RESIDENT' : 'NONRESIDENT_CANDIDATE',
+      review_items: [missingState ? 'CONFIRM_DOMICILE' : resident ? 'VERIFY_RESIDENCY' : 'CHECK_SOURCE_THRESHOLD',
+        'VERIFY_CONFORMITY', ...(resident && nonResidentStates.length ? ['CHECK_OTHER_STATE_CREDIT'] : [])],
+      additions_cents: amount?.additions ?? null, subtractions_cents: amount?.subtractions ?? null,
+      net_adjustment_cents: amount ? amount.additions - amount.subtractions : null,
+    };
+  });
 
   return {
-    status: missingState || nonResidentStates.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: missingState || amounts.size > 0 || nonResidentStates.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: missingState
       ? 'Resident state not specified; routed to human preparer/CPA.'
-      : `State scope: resident ${residentState}, ${nonResidentStates.length} non-resident filing state(s) (${nonResidentStates.join(', ') || 'none'}).`,
+      : `State scope: resident ${residentState}, ${nonResidentStates.length} other income-source state(s) for review (${nonResidentStates.join(', ') || 'none'}).`,
     findings: [
       {
         code: missingState ? 'STATE_RESIDENCY_MISSING' : nonResidentStates.length ? 'MULTI_STATE_NEXUS_REVIEW' : 'SINGLE_STATE_RESIDENT_SCOPE',
@@ -185,8 +222,12 @@ export function runA19StateTax(
         recommended_human_action: 'Preparer/CPA must verify state nexus thresholds and state-specific federal conformity adjustments.',
       },
     ],
-    structured_data: { resident_state: residentState || null, non_resident_states: nonResidentStates },
-    authority_citations: ['State Domicile & Nexus Standards'],
+    structured_data: {
+      resident_state: residentState || null, non_resident_states: nonResidentStates,
+      income_source_states: sourceStates, jurisdiction_checks: checklist, tax_year: ctx.scope.tax_year,
+      filing_obligation_determined: false, state_rules_verified: false,
+    },
+    authority_citations: [],
   };
 }
 
@@ -626,7 +667,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'State Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'resident_state', 'income_source_states'],
+    authorized_inputs: ['scope', 'resident_state', 'income_source_states', 'state_adjustments'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA19StateTax',
