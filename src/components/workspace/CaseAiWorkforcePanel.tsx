@@ -215,6 +215,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A21' && <span className="block text-slate-300">Enter w2_wages_cents, schedule_c_net_cents and investment_income_cents. Supply net_se_earnings_cents and church_employee_income_cents separately for screening. Omit unknown amounts.</span>}
           {selectedAgent === 'A20' && (
             <span className="block text-slate-300">
               Enter entity_type and owner_count. For LLCs include llc_tax_classification
@@ -252,7 +253,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             </span>
           )}
           <textarea
-            rows={/^A(1[1-9]|20)$/.test(selectedAgent) ? 5 : 2}
+            rows={/^A(1[1-9]|2[01])$/.test(selectedAgent) ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -292,6 +293,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
             {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
             {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
+            {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
             {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
             {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
             {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
@@ -746,6 +748,7 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A18': return Boolean(federalFigures(adv));
     case 'A19': return Boolean(stateRows(adv));
     case 'A20': return Boolean(entityDetails(adv));
+    case 'A21': return Boolean(individualDetails(adv));
     default: return true;
   }
 }
@@ -789,6 +792,61 @@ function EntityReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
         <li key={issue}>{issue[0] + issue.slice(1).toLowerCase().replaceAll('_', ' ')}</li>
       ))}</ul>
       <p>CPA/EA verification required. Filing is not authorized.</p>
+    </section>
+  );
+}
+
+function individualDetails(adv: ClientWorkforceAdvisory) {
+  const d = adv.structured_data;
+  const year = adv.scope.tax_year;
+  if (adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== year ||
+      d.filing_authorized !== false || d.schedule_se_required !== null) return null;
+  const fields = [
+    ['w2_wages_cents', 'W-2 wages', false],
+    ['schedule_c_net_cents', 'Schedule C net', true],
+    ['investment_income_cents', 'Investment income', true],
+    ['net_se_earnings_cents', 'Net self-employment earnings', true],
+    ['church_employee_income_cents', 'Church employee income', false],
+  ] as const;
+  const missing: string[] = [];
+  const triggers: string[] = [];
+  const rows = [];
+  let subtotal = 0n;
+  for (const [key, label, signed] of fields) {
+    const amount = d[key];
+    const screening = key === 'net_se_earnings_cents' || key === 'church_employee_income_cents';
+    if (amount === null) {
+      if (!screening || year === 2025) missing.push(key);
+      rows.push({ label, screening, value: 'Not supplied' });
+      continue;
+    }
+    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || (!signed && amount < 0)) return null;
+    if (!screening) subtotal += BigInt(amount);
+    if (year === 2025 && key === 'net_se_earnings_cents' && amount >= 40000) triggers.push('NET_SE_EARNINGS_THRESHOLD');
+    if (year === 2025 && key === 'church_employee_income_cents' && amount >= 10828) triggers.push('CHURCH_EMPLOYEE_THRESHOLD');
+    rows.push({ label, screening, value: amount + ' cents' });
+  }
+  if (year !== 2025) missing.push('SCHEDULE_SE_YEAR_RULES');
+  if (!Number.isSafeInteger(Number(subtotal)) || Number(subtotal) !== d.total_income_cents ||
+      JSON.stringify(missing) !== JSON.stringify(d.unresolved_inputs) ||
+      JSON.stringify(triggers) !== JSON.stringify(d.schedule_se_triggers)) return null;
+  return { rows, subtotal: String(subtotal), triggers, year };
+}
+
+function IndividualReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = individualDetails(advisory);
+  if (!data) return <p role="alert">Income or screening details are inconsistent. Run A21 again before review.</p>;
+  return (
+    <section aria-label="Individual income review">
+      <ul>{data.rows.filter(r => !r.screening).map(r => <li key={r.label}>{r.label} · {r.value}</li>)}</ul>
+      <strong>Reported subtotal · {data.subtotal} cents</strong>
+      <p>Schedule SE screening only. These amounts are excluded from the subtotal.</p>
+      <ul>{data.rows.filter(r => r.screening).map(r => <li key={r.label}>{r.label} · {r.value}</li>)}</ul>
+      {data.year !== 2025 && <p>Verify the Schedule SE rules for {data.year}.</p>}
+      {data.triggers.map(code => <p key={code}>{code === 'NET_SE_EARNINGS_THRESHOLD'
+        ? 'Review self-employment earnings threshold.' : 'Review church employee income threshold.'}</p>)}
+      <p>A preparer must confirm missing amounts and filing requirements.</p>
     </section>
   );
 }
