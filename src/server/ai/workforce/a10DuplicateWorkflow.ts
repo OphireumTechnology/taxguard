@@ -45,6 +45,39 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
+function a10Presentation(
+  pins: WorkforceAdvisoryOutput['evidence_pins'],
+  groups: readonly { source_hash: string; document_record_ids: readonly string[] }[],
+) {
+  const findings = groups.length > 0
+  ? groups.map(group => ({
+      code: 'EXACT_BYTE_DUPLICATE_DETECTED',
+      severity: 'WARNING' as const,
+      summary: `Exact SHA-256 byte match across ${group.document_record_ids.length} document records (${group.source_hash.slice(0, 12)}...). Equal hashes indicate equal recorded bytes only, never fraud.`,
+      evidence_source_ids: pins
+        .filter(p => p.source_hash === group.source_hash)
+        .map(p => p.source_id),
+      recommended_human_action:
+        'Inspect duplicate uploads in Stage Three and record an independent staff disposition without deleting source audit history.',
+    }))
+  : [
+      {
+        code: 'NO_EXACT_BYTE_DUPLICATE',
+        severity: 'INFO' as const,
+        summary: `No exact SHA-256 byte duplicates detected across ${pins.length} selected authorized document(s).`,
+        evidence_source_ids: pins.map(p => p.source_id),
+        recommended_human_action: 'Review and acknowledge Stage Three duplicate check advisory.',
+      },
+    ];
+  return {
+    summary:
+    groups.length > 0
+      ? `Advisory: ${groups.length} exact byte-duplicate group(s) found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`
+      : `Advisory: 0 exact byte-duplicate groups found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`,
+    findings,
+  };
+}
+
 function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
   const data = advisory.structured_data;
   if (!data || data.coverage !== 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY' ||
@@ -64,7 +97,12 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
   if (data.duplicate_group_count !== expected.length || groups.length !== expected.length ||
       advisory.findings.length !== Math.max(1, expected.length)) return false;
 
-  for (const [index, finding] of advisory.findings.entries()) {
+  const presentation = a10Presentation(advisory.evidence_pins, expected.map(([source_hash, ids]) => ({
+    source_hash, document_record_ids: [...ids].sort(),
+  })));
+  if (advisory.summary !== presentation.summary) return false;
+  for (const [index, canonical] of presentation.findings.entries()) {
+    const finding = advisory.findings[index];
     const match = expected[index];
     if (match) {
       const group = groups[index];
@@ -72,11 +110,10 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
           group.source_hash !== match[0] ||
           JSON.stringify(group.document_record_ids) !== JSON.stringify([...match[1]].sort())) return false;
     }
-    const sources = advisory.evidence_pins.filter(pin => !match || pin.source_hash === match[0])
-      .map(pin => pin.source_id);
-    if (finding?.code !== (match ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE') ||
-        finding.severity !== (match ? 'WARNING' : 'INFO') ||
-        JSON.stringify(finding.evidence_source_ids) !== JSON.stringify(sources)) return false;
+    if (finding?.code !== canonical.code || finding.severity !== canonical.severity ||
+        finding.summary !== canonical.summary ||
+        finding.recommended_human_action !== canonical.recommended_human_action ||
+        JSON.stringify(finding.evidence_source_ids) !== JSON.stringify(canonical.evidence_source_ids)) return false;
   }
   return true;
 }
@@ -466,27 +503,6 @@ export class A10DuplicateWorkflowService {
       }));
       const report = inspectSelectedDocumentDuplicates(metadataRows);
 
-      const findings = report.duplicate_groups.length > 0
-        ? report.duplicate_groups.map(group => ({
-            code: 'EXACT_BYTE_DUPLICATE_DETECTED',
-            severity: 'WARNING' as const,
-            summary: `Exact SHA-256 byte match across ${group.document_record_ids.length} document records (${group.source_hash.slice(0, 12)}...). Equal hashes indicate equal recorded bytes only, never fraud.`,
-            evidence_source_ids: pins
-              .filter(p => p.source_hash === group.source_hash)
-              .map(p => p.source_id),
-            recommended_human_action:
-              'Inspect duplicate uploads in Stage Three and record an independent staff disposition without deleting source audit history.',
-          }))
-        : [
-            {
-              code: 'NO_EXACT_BYTE_DUPLICATE',
-              severity: 'INFO' as const,
-              summary: `No exact SHA-256 byte duplicates detected across ${pins.length} selected authorized document(s).`,
-              evidence_source_ids: pins.map(p => p.source_id),
-              recommended_human_action: 'Review and acknowledge Stage Three duplicate check advisory.',
-            },
-          ];
-
       const submissionFingerprint = job.metadata_payload.submission_request_fingerprint;
       const advisory: WorkforceAdvisoryOutput = {
         advisory_id: randomUUID(),
@@ -497,11 +513,7 @@ export class A10DuplicateWorkflowService {
         workflow_stage: 3,
         scope,
         status: 'ADVISORY',
-        summary:
-          report.duplicate_groups.length > 0
-            ? `Advisory: ${report.duplicate_groups.length} exact byte-duplicate group(s) found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`
-            : `Advisory: 0 exact byte-duplicate groups found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`,
-        findings,
+        ...a10Presentation(pins, report.duplicate_groups),
         structured_data: {
           ...(typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint)
             ? { submission_request_fingerprint: submissionFingerprint }
