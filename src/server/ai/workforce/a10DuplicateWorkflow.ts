@@ -97,7 +97,7 @@ export class A10DuplicateWorkflowService {
     token: string,
     rawInput: A10SubmitJobInput,
   ): Promise<{ job: WorkforceJobRecord; created: boolean }> {
-    const scope = validateScope(rawInput?.scope);
+    const scope = { ...validateScope(rawInput?.scope) };
     if (typeof rawInput?.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
     }
@@ -107,6 +107,9 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
     }
 
+    // Keep the retry key and audit identity stable across asynchronous checks.
+    const suppliedKey = rawInput.idempotency_key?.trim();
+    const requestFingerprint = sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() });
     validateEvidenceSelection(rawInput.evidence_source_ids, 10);
     const selectedSourceIds = rawInput.evidence_source_ids.map(id => id.toLowerCase());
     if (new Set(selectedSourceIds).size !== selectedSourceIds.length) {
@@ -134,9 +137,7 @@ export class A10DuplicateWorkflowService {
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
     const idempotencyKey =
-      rawInput.idempotency_key && rawInput.idempotency_key.trim().length > 0
-        ? rawInput.idempotency_key.trim()
-        : sha256Json({
+      suppliedKey || sha256Json({
             agent_id: 'A10',
             scope,
             evidence_fingerprint: fingerprint,
@@ -169,7 +170,7 @@ export class A10DuplicateWorkflowService {
       metadata_payload: {
         purpose: 'DOCUMENT_DUPLICATE_CHECK',
         evidence_count: pins.length,
-        submission_request_fingerprint: sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() }),
+        submission_request_fingerprint: requestFingerprint,
         evidence_fingerprint: fingerprint,
       },
       status: 'QUEUED',
@@ -192,8 +193,7 @@ export class A10DuplicateWorkflowService {
       job.metadata_payload.evidence_count !== pins.length ||
       typeof job.metadata_payload.submission_request_fingerprint !== 'string' ||
       !/^[0-9a-f]{64}$/.test(job.metadata_payload.submission_request_fingerprint) ||
-      (submitted.created && job.metadata_payload.submission_request_fingerprint !==
-        sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() })) ||
+      (submitted.created && job.metadata_payload.submission_request_fingerprint !== requestFingerprint) ||
       !Array.isArray(job.evidence_source_ids) ||
       job.evidence_source_ids.length !== pins.length ||
       pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
