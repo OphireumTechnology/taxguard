@@ -1337,6 +1337,26 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.jobs.size).toBe(1);
   });
 
+  it('withholds contradictory retry receipts before reading an advisory', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'state-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', input);
+    const processJob = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const { job: completed } = await processJob();
+    const read = vi.spyOn(h.store, 'getAdvisory');
+    const unavailable = { code: 'A10_PROCESSING_UNCONFIRMED', status: 503 };
+    for (const patch of [{ advisory_id: null }, { advisory_id: 'invalid' }, { error_code: 'FAILED' }]) {
+      h.store.jobs.set(job.job_id, { ...completed, ...patch });
+      await expect(h.service.submitDuplicateCheckJob('tok_preparer', input)).rejects.toMatchObject(unavailable);
+      await expect(processJob()).rejects.toMatchObject(unavailable);
+    }
+    h.store.jobs.set(job.job_id, { ...completed, status: 'QUEUED' });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input)).rejects.toMatchObject(unavailable);
+    expect(read).not.toHaveBeenCalled();
+    h.store.jobs.set(job.job_id, completed);
+    await expect(processJob()).resolves.toMatchObject({ replayed: true });
+  });
+
   it('withholds completed replays with an inconsistent submission fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
