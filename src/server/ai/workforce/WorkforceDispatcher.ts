@@ -1,3 +1,4 @@
+import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationComparison } from '../../../ai/depreciationReview';
 import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
@@ -279,7 +280,8 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: spec.agent_id === 'A24' && !depreciationComparison(domainResult.structured_data, scope.tax_year, pins.length)
+      permitted_decisions: (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins.length)) ||
+        spec.agent_id === 'A24' && !depreciationComparison(domainResult.structured_data, scope.tax_year, pins.length)
         ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
         : spec.permitted_decisions,
       output_audience: spec.output_audience,
@@ -336,6 +338,8 @@ export class WorkforceDispatcher {
     }
 
     if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A26' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !validEstimate(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length)) ||
         (advisory.agent_id === 'A24' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !depreciationComparison(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length))) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
