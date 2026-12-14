@@ -299,6 +299,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
             {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
             {adv.agent_id === 'A24' && <DepreciationReview advisory={adv} />}
+            {adv.agent_id === 'A25' && <PayrollReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
@@ -757,6 +758,7 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A18': return Boolean(federalFigures(adv));
     case 'A19': return Boolean(stateRows(adv));
     case 'A20': return Boolean(entityDetails(adv));
+    case 'A25': return Boolean(payrollDetails(adv));
     case 'A23': return Boolean(creditDetails(adv));
     case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
@@ -972,5 +974,74 @@ export function DepreciationReview({ advisory }: { advisory: CreditAdvisory }) {
     <p>200% declining balance · {data.declining} cents</p>
     <p>{data.reference}</p>
     <p>Verify eligibility and elections separately. Approval does not elect a method or authorize filing.</p>
+  </section>;
+}
+
+type PayrollAdvisory = Omit<CreditAdvisory, 'evidence_pins'> & {
+  evidence_pins: readonly { source_id: string; document_version: number }[];
+};
+
+function payrollDetails(adv: PayrollAdvisory) {
+  const d = adv.structured_data;
+  const money = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (adv.agent_id !== 'A25' || adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== adv.scope.tax_year ||
+      d.filing_authorized !== false || d.payment_authorized !== false || !Array.isArray(adv.evidence_pins) ||
+      !Array.isArray(d.quarters) || d.quarters.length > 4) return null;
+  const wages = d.form_941_wages_cents;
+  const annual = d.form_w3_wages_cents;
+  const tax = d.form_941_withheld_cents;
+  const w3 = d.form_w3_withheld_cents;
+  if (!money(wages) || !money(annual) || (tax !== null && !money(tax)) || (w3 !== null && !money(w3))) return null;
+  const difference = money(tax) && money(w3) ? tax - w3 : null;
+  if (d.variance_cents !== wages - annual || d.withholding_variance_cents !== difference) return null;
+  const rows = [];
+  const affected: number[] = [];
+  let wageSum = 0, taxSum = 0, previous = 0;
+  for (const q of d.quarters) {
+    if (!q || !money(q.quarter) || q.quarter <= previous || q.quarter > 4 ||
+        !money(q.wages_cents) || !money(q.withheld_cents) || !money(q.register_wages_cents) ||
+        !money(q.register_withheld_cents) || q.wages_cents - q.register_wages_cents !== q.wage_variance_cents ||
+        q.withheld_cents - q.register_withheld_cents !== q.withholding_variance_cents) return null;
+    const pin = adv.evidence_pins.find(p => p?.source_id === q.source_id);
+    if (!pin || typeof pin.source_id !== 'string' || !pin.source_id || !money(pin.document_version) || !pin.document_version) return null;
+    previous = q.quarter;
+    wageSum += q.wages_cents;
+    taxSum += q.withheld_cents;
+    if (q.wage_variance_cents || q.withholding_variance_cents) affected.push(previous);
+    rows.push({ ...q, version: pin.document_version });
+  }
+  if (!money(wageSum) || !money(taxSum)) return null;
+  const missing = [1, 2, 3, 4].filter(n => !rows.some(q => q.quarter === n));
+  const issues: string[] = [];
+  if (wages !== annual) issues.push('ANNUAL_WAGE_VARIANCE');
+  if (difference === null) issues.push('WITHHOLDING_INCOMPLETE');
+  else if (difference) issues.push('ANNUAL_WITHHOLDING_VARIANCE');
+  if (!adv.evidence_pins.length) issues.push('SUPPORT_MISSING');
+  if (missing.length) issues.push('QUARTER_COVERAGE_INCOMPLETE');
+  else {
+    if (wageSum !== wages) issues.push('QUARTER_WAGES_DISAGREE_WITH_TOTAL');
+    if (tax !== null && taxSum !== tax) issues.push('QUARTER_WITHHOLDING_DISAGREES_WITH_TOTAL');
+  }
+  if (JSON.stringify(d.issues) !== JSON.stringify(issues) ||
+      JSON.stringify(d.missing_quarters) !== JSON.stringify(missing) ||
+      JSON.stringify(d.affected_quarters) !== JSON.stringify(affected)) return null;
+  return { rows, wages, annual, difference, tax: money(tax) ? tax : 'Unknown', w3: money(w3) ? w3 : 'Unknown', missing, issues };
+}
+
+export function PayrollReview({ advisory }: { advisory: PayrollAdvisory }) {
+  const data = payrollDetails(advisory);
+  if (!data) return <p role="alert">Payroll evidence or calculations are inconsistent. Rerun A25 before review.</p>;
+  return <section aria-label="Payroll reconciliation">
+    <p>Annual wages in cents · 941 {data.wages} · W-3 {data.annual} · Difference {data.wages - data.annual}</p>
+    <p>Federal withholding in cents · 941 {data.tax} · W-3 {data.w3} · Difference {data.difference ?? 'Unknown'}</p>
+    {data.rows.map(q => <div key={q.quarter}>
+      <strong>Q{q.quarter} · {q.source_id} · Version {q.version}</strong>
+      <p>Wages · {q.wages_cents} less register {q.register_wages_cents} = {q.wage_variance_cents} cents</p>
+      <p>Withholding · {q.withheld_cents} less register {q.register_withheld_cents} = {q.withholding_variance_cents} cents</p>
+    </div>)}
+    {data.missing.map(n => <p key={n}>Q{n} missing</p>)}
+    {data.issues.map(code => <p key={code}>{code.replaceAll('_', ' ')}</p>)}
+    <p>Review does not authorize payment or filing.</p>
   </section>;
 }
