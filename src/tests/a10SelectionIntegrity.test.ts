@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createDocumentDuplicateHandler } from '../server/ai/documents/DocumentDuplicateAdvisory';
+import { createDocumentDuplicateHandler, inspectSelectedDocumentDuplicates } from '../server/ai/documents/DocumentDuplicateAdvisory';
 
 const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -51,3 +51,30 @@ for (const [name, selection] of [
     expect(reads).toBe(0);
   });
 }
+
+function aliasRows() {
+  return [a,b].map(source_id => ({
+    source_id, document_record_id: c, document_status: 'RELEASED' as const,
+    document_version: 1, quarantine_status: 'CLEAN' as const, source_hash: 'a'.repeat(64),
+  }));
+}
+
+it('counts matching aliases as one document', () => {
+  expect(inspectSelectedDocumentDuplicates(aliasRows()).duplicate_groups).toEqual([]);
+});
+
+it('rejects conflicting statuses for the same document version in either order', () => {
+  const rows = aliasRows();
+  const verified = {...rows[1]!, document_record_id: c.toUpperCase(), document_status: 'VERIFIED' as const};
+  for (const pair of [[rows[0]!, verified], [verified, rows[0]!]]) {
+    expect(() => inspectSelectedDocumentDuplicates(pair)).toThrow('AI_DOCUMENT_METADATA_INVALID');
+  }
+});
+
+it('allows different review statuses for distinct records with identical bytes', () => {
+  const rows = aliasRows();
+  const report = inspectSelectedDocumentDuplicates([
+    rows[0]!, {...rows[1]!, document_record_id: b, document_status: 'VERIFIED'},
+  ]);
+  expect(report.duplicate_groups).toEqual([{source_hash:'a'.repeat(64), document_record_ids:[b,c]}]);
+});
