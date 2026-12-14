@@ -1,3 +1,4 @@
+import { depreciationComparison } from '../../../ai/depreciationReview';
 import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
@@ -278,7 +279,9 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: spec.permitted_decisions,
+      permitted_decisions: spec.agent_id === 'A24' && !depreciationComparison(domainResult.structured_data, scope.tax_year, pins.length)
+        ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
+        : spec.permitted_decisions,
       output_audience: spec.output_audience,
       human_review_required: true,
       authoritative_mutation: false,
@@ -332,7 +335,9 @@ export class WorkforceDispatcher {
       return new A10DuplicateWorkflowService(this.env, this.store).recordDuplicateDecision(token, rawRequest);
     }
 
-    if (!advisory.permitted_decisions.includes(rawRequest.decision)) {
+    if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A24' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !depreciationComparison(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length))) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
