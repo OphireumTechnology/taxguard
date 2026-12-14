@@ -870,3 +870,40 @@ describe('A25 payroll worksheet', () => {
       expect(await render(patch)).toContain('role="alert"');
     });
 });
+
+describe('A26 estimated payment schedule', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A26')!;
+  const base = { filing_status: 'MFS', full_prior_return: true, regular_individual_rules: true,
+    prior_year_tax_cents: 100001, prior_year_agi_cents: 7500001, projected_current_tax_cents: 200000,
+    expected_withholding_cents: 0, estimated_payments_cents: 30000 };
+  function run(patch: Record<string, unknown>, evidence = true) {
+    const h = createPerAgentHarness(spec);
+    return h.dispatcher.executeAgent('executor', h.input({ payload: { ...base, ...patch },
+      evidence_source_ids: evidence ? [DOC_1] : [] }));
+  }
+  it('allocates cents exactly and credits earlier installments first', async () => {
+    const r = await run({});
+    expect(r.permitted_decisions).toContain('APPROVE_PROPOSAL');
+    expect(r.structured_data).toMatchObject({ remaining_due_cents: 80001, payment_authorized: false,
+      installments: [0, 25001, 27500, 27500].map(remaining_cents => ({ remaining_cents })) });
+  });
+  it.each([[7500000, 100001], [7500001, 110001]])('checks MFS boundary %i', async (agi, target) => {
+    expect((await run({ prior_year_agi_cents: agi })).structured_data.safe_harbor_target_cents).toBe(target);
+  });
+  it.each([{ prior_year_tax_cents: 0 }, { projected_current_tax_cents: 99999 },
+    { estimated_payments_cents: 200000 }])('preserves zero due %j', async patch => {
+    expect((await run(patch)).structured_data.remaining_due_cents).toBe(0);
+  });
+  it.each([{ full_prior_return: false }, { prior_year_tax_cents: null }, { filing_status: '' }])(
+    'withholds incomplete proposal %j', async patch => {
+      const r = await run(patch);
+      expect(r.structured_data.installments).toEqual([]);
+      expect(r.permitted_decisions).not.toContain('APPROVE_PROPOSAL');
+    });
+  it('disallows unsupported approval', async () => {
+    expect((await run({}, false)).permitted_decisions).not.toContain('APPROVE_PROPOSAL');
+  });
+  it.each([-1, 1.1, '1'])('rejects invalid payments %j', async value => {
+    await expect(run({ estimated_payments_cents: value })).rejects.toMatchObject({ status: 400 });
+  });
+});
