@@ -45,6 +45,16 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
+function consistentA10JobState(job: WorkforceJobRecord): boolean {
+  if (job.status === 'COMPLETED') {
+    return typeof job.advisory_id === 'string' && WORKFORCE_UUID_PATTERN.test(job.advisory_id) &&
+      job.error_code === null;
+  }
+  // A requeued job can retain a transient failure code until the next claim.
+  return job.advisory_id === null &&
+    ['QUEUED', 'PROCESSING', 'FAILED', 'DENIED', 'STALE'].includes(job.status);
+}
+
 export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
   return Array.isArray(options) && options.length > 0 &&
     options.every(action => A10_PERMITTED_DECISIONS.includes(action));
@@ -206,6 +216,7 @@ export class A10DuplicateWorkflowService {
         job.advisory_id !== null || job.error_code !== null)) {
       throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
+    if (!consistentA10JobState(job)) throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     return submitted;
   }
 
@@ -277,6 +288,7 @@ export class A10DuplicateWorkflowService {
 
     // Replays use current case authorization and preserve the completed record.
     const replayCompleted = async (completed: WorkforceJobRecord) => {
+      if (!consistentA10JobState(completed)) throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       const advisory = completed.advisory_id
         ? await this.store.getAdvisory(actor.tenant_id, completed.advisory_id).catch(() => {
             throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
