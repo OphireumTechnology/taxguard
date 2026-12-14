@@ -63,6 +63,24 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     if (returned.length !== requested.size || returned.some(row => !requested.has(row.source_id.toLowerCase()))) {
       throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     }
+    // The authorization snapshot can include other documents. Bind only the selected sources.
+    const snapshot = result.provenance.evidence;
+    if (!Array.isArray(snapshot)) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    const pending = new Map(returned.map(row => [row.source_id.toLowerCase(), row] as const));
+    for (const entry of snapshot) {
+      if (!validDocumentId(entry?.source_id)) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+      const key = entry.source_id.toLowerCase();
+      if (!requested.has(key)) continue;
+      const row = pending.get(key);
+      if (!row || !validDocumentId(entry.document_record_id) ||
+          row.document_record_id.toLowerCase() !== entry.document_record_id.toLowerCase() ||
+          row.document_version !== entry.document_version || row.source_hash !== entry.source_hash ||
+          row.document_status !== entry.document_status || row.quarantine_status !== entry.quarantine_status) {
+        throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+      }
+      pending.delete(key);
+    }
+    if (pending.size) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     return {operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
       evidence_source_ids:selected,finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
   };
