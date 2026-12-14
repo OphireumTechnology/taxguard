@@ -1357,6 +1357,28 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(processJob()).resolves.toMatchObject({ replayed: true });
   });
 
+  it('withholds altered duplicate counts on replay, case read and reviewer submission', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'count-integrity', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const replay = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const { advisory } = await replay();
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory, structured_data: { ...advisory.structured_data, duplicate_group_count: 1 },
+    });
+    const save = vi.spyOn(h.store, 'recordDecisionAtomic');
+    const failure = { code: 'WORKFORCE_PROCESSING_FAILED', status: 503 };
+    await expect(replay()).rejects.toMatchObject(failure);
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE)).rejects.toMatchObject(failure);
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'count-review', scope: BASE_SCOPE, advisory_id: advisory.advisory_id,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Independent review of the selected records.',
+    })).rejects.toMatchObject(failure);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('withholds completed replays with an inconsistent submission fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
