@@ -35,10 +35,20 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
 export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecutor,token:string):AdvisoryHandler {
   return async(context,signal)=>{
     if(context.agent_id!=='A10'||context.purpose!=='DOCUMENT_DUPLICATE_CHECK'||context.workflow_stage!==3)throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
-    const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...context.evidence_source_ids]}}},signal);
+    const selected = [...context.evidence_source_ids];
+    const requested = new Set(selected.map(id => typeof id === 'string' ? id.toLowerCase() : ''));
+    if (!requested.size || requested.size > 10 || requested.size !== selected.length || requested.has('')) {
+      throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    }
+    const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
     if(result.output.capability_id!=='document.read')throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     const report=inspectSelectedDocumentDuplicates(result.output.evidence);
+    // Metadata validation above enforces distinct returned sources. Order is immaterial.
+    const returned = result.output.evidence;
+    if (returned.length !== requested.size || returned.some(row => !requested.has(row.source_id.toLowerCase()))) {
+      throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    }
     return {operation_id:context.operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
-      evidence_source_ids:[...context.evidence_source_ids],finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
+      evidence_source_ids:selected,finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
   };
 }
