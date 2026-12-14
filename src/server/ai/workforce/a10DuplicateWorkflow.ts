@@ -45,6 +45,42 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
+function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
+  const data = advisory.structured_data;
+  if (!data || data.coverage !== 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY' ||
+      data.fraud_assessed !== false || data.authoritative_mutation !== false ||
+      data.document_deletion_performed !== false || data.tax_record_altered !== false ||
+      !Array.isArray(data.duplicate_groups) || !Array.isArray(advisory.findings)) return false;
+
+  const records = new Map<string, Set<string>>();
+  for (const pin of advisory.evidence_pins) {
+    const ids = records.get(pin.source_hash) ?? new Set<string>();
+    ids.add(pin.document_record_id);
+    records.set(pin.source_hash, ids);
+  }
+  const expected = [...records].filter(([, ids]) => ids.size > 1)
+    .sort(([a], [b]) => a.localeCompare(b));
+  const groups = data.duplicate_groups;
+  if (data.duplicate_group_count !== expected.length || groups.length !== expected.length ||
+      advisory.findings.length !== Math.max(1, expected.length)) return false;
+
+  for (const [index, finding] of advisory.findings.entries()) {
+    const match = expected[index];
+    if (match) {
+      const group = groups[index];
+      if (!group || typeof group !== 'object' || Array.isArray(group) ||
+          group.source_hash !== match[0] ||
+          JSON.stringify(group.document_record_ids) !== JSON.stringify([...match[1]].sort())) return false;
+    }
+    const sources = advisory.evidence_pins.filter(pin => !match || pin.source_hash === match[0])
+      .map(pin => pin.source_id);
+    if (finding?.code !== (match ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE') ||
+        finding.severity !== (match ? 'WARNING' : 'INFO') ||
+        JSON.stringify(finding.evidence_source_ids) !== JSON.stringify(sources)) return false;
+  }
+  return true;
+}
+
 function consistentA10JobState(job: WorkforceJobRecord): boolean {
   if (job.status === 'COMPLETED') {
     return typeof job.advisory_id === 'string' && WORKFORCE_UUID_PATTERN.test(job.advisory_id) &&
@@ -302,6 +338,7 @@ export class A10DuplicateWorkflowService {
           advisory.evidence_fingerprint !== completed.metadata_payload?.evidence_fingerprint ||
           !Array.isArray(completed.evidence_source_ids) ||
           !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint) ||
+          !matchesA10Results(advisory) ||
           advisory.evidence_pins.length !== completed.evidence_source_ids.length ||
           advisory.evidence_pins.some((pin, index) => pin.source_id !== completed.evidence_source_ids[index])) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
@@ -568,6 +605,9 @@ export class A10DuplicateWorkflowService {
         validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
       const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
+      if (bindingValid && !matchesA10Results(advisory)) {
+        throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
+      }
       const currentEvidence = bindingValid
         ? await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
             .catch(error => {
@@ -725,6 +765,8 @@ export class A10DuplicateWorkflowService {
     ) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
+
+    if (!matchesA10Results(advisory)) throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
 
     if (advisory.evidence_fingerprint !== request.expected_evidence_fingerprint) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
