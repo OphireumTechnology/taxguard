@@ -21,7 +21,8 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
     if (sources.has(sourceId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     sources.add(sourceId);
     const previous=documents.get(documentId);
-    if (previous && (previous.source_hash !== row.source_hash || previous.document_version !== row.document_version)) {
+    if (previous && (previous.source_hash !== row.source_hash || previous.document_version !== row.document_version ||
+        previous.document_status !== row.document_status)) {
       throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     }
     documents.set(documentId, row);
