@@ -1357,6 +1357,29 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(processJob()).resolves.toMatchObject({ replayed: true });
   });
 
+  it.each(['summary', 'finding', 'action'])('rejects altered A10 reviewer text (%s)', async field => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'review-text', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const replay = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const { advisory } = await replay();
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory,
+      summary: field === 'summary' ? 'Incorrect summary' : advisory.summary,
+      findings: advisory.findings.map(f => ({
+        ...f,
+        summary: field === 'finding' ? 'Incorrect finding' : f.summary,
+        recommended_human_action: field === 'action' ? 'Skip review' : f.recommended_human_action,
+      })),
+    });
+    const failure = { code: 'WORKFORCE_PROCESSING_FAILED', status: 503 };
+    await expect(replay()).rejects.toMatchObject(failure);
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE)).rejects.toMatchObject(failure);
+    h.store.advisories.set(advisory.advisory_id, advisory);
+    await expect(replay()).resolves.toMatchObject({ replayed: true });
+  });
+
   it('withholds altered duplicate counts on replay, case read and reviewer submission', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
