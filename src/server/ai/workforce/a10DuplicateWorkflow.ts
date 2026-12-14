@@ -171,6 +171,35 @@ export interface A10CaseAdvisoryInspection {
  *   explicit synthetic staging permission enables full end-to-end staging/test validation.
  * - Never auto-declares fraud, deletes documents, or alters tax records.
  */
+// UUIDv8 derived from the request identity. Payload changes must collide and be rejected.
+export function a10DecisionId(tenant: string, advisory: string, reviewer: string, requestId: string): string {
+  const hex = sha256Json(['A10:decision:v1', tenant, advisory, reviewer, requestId]);
+  const variant = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
+  return [hex.slice(0, 8), hex.slice(8, 12), '8' + hex.slice(13, 16),
+    variant + hex.slice(17, 20), hex.slice(20, 32)].join('-');
+}
+
+export async function persistA10Decision(
+  store: Pick<WorkforceStore, 'listAdvisoryDecisions' | 'recordDecisionAtomic'>,
+  record: WorkforceHumanDecisionRecord,
+): Promise<{ recorded: WorkforceHumanDecisionRecord; replay: boolean }> {
+  try {
+    const history = await store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+    if (history.length > 1) throw new WorkforceError('WORKFORCE_DECISION_HISTORY_CONFLICT', 409);
+    if (!history.length) return { recorded: await store.recordDecisionAtomic(record), replay: false };
+    const prior = history[0];
+    // Compare only the original intent. A retry has a new server timestamp.
+    if (prior.decision_id !== record.decision_id || prior.decision !== record.decision ||
+        prior.rationale !== record.rationale || prior.bound_evidence_fingerprint !== record.bound_evidence_fingerprint) {
+      throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
+    }
+    return { recorded: prior, replay: true };
+  } catch (error) {
+    if (error instanceof WorkforceError) throw error;
+    throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+  }
+}
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -824,7 +853,7 @@ export class A10DuplicateWorkflowService {
     });
 
     const record: WorkforceHumanDecisionRecord = {
-      decision_id: randomUUID(),
+      decision_id: a10DecisionId(scope.tenant_id, advisory.advisory_id, freshActor.uid, request.request_id),
       advisory_id: advisory.advisory_id,
       tenant_id: scope.tenant_id,
       client_id: scope.client_id,
@@ -844,13 +873,7 @@ export class A10DuplicateWorkflowService {
 
     const submittedAt = Date.parse(record.recorded_at);
     if (!Number.isFinite(submittedAt)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
-    let recorded: WorkforceHumanDecisionRecord;
-    try {
-      recorded = await this.store.recordDecisionAtomic(record);
-    } catch (error) {
-      if (error instanceof WorkforceError) throw error;
-      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
-    }
+    const { recorded, replay } = await persistA10Decision(this.store, record);
     if (recorded?.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
         recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
         recorded.tax_case_id !== scope.tax_case_id || recorded.tax_year !== scope.tax_year ||
@@ -859,7 +882,8 @@ export class A10DuplicateWorkflowService {
         recorded.rationale !== record.rationale || recorded.authoritative_mutation !== false ||
         recorded.synthetic_staging_gate_used !== syntheticUsed ||
         recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
-        typeof recorded.recorded_at !== 'string' || Date.parse(recorded.recorded_at) !== submittedAt ||
+        typeof recorded.recorded_at !== 'string' || !Number.isFinite(Date.parse(recorded.recorded_at)) ||
+        (!replay && Date.parse(recorded.recorded_at) !== submittedAt) ||
         !Array.isArray(recorded.bound_evidence_versions) ||
         sha256Json(recorded.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
