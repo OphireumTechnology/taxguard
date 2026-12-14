@@ -88,7 +88,8 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
   const records = new Map<string, Set<string>>();
   for (const pin of advisory.evidence_pins) {
     const ids = records.get(pin.source_hash) ?? new Set<string>();
-    ids.add(pin.document_record_id);
+    if (typeof pin.document_record_id !== 'string') return false;
+    ids.add(pin.document_record_id.toLowerCase());
     records.set(pin.source_hash, ids);
   }
   const expected = [...records].filter(([, ids]) => ids.size > 1)
