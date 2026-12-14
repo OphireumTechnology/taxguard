@@ -184,12 +184,24 @@ export async function persistA10Decision(
   record: WorkforceHumanDecisionRecord,
 ): Promise<{ recorded: WorkforceHumanDecisionRecord; replay: boolean }> {
   try {
-    const history = await store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+    const read = () => store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+    let history = await read();
+    if (Array.isArray(history) && history.length === 0) {
+      try {
+        return { recorded: await store.recordDecisionAtomic(record), replay: false };
+      } catch (error) {
+        // Another request may have committed after the initial read. Never retry the write here.
+        if (!(error instanceof WorkforceError) || error.code !== 'CONCURRENT_DECISION_CONFLICT') throw error;
+        history = await read();
+        if (!Array.isArray(history) || !history.length) throw error;
+      }
+    }
+    if (!Array.isArray(history)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     if (history.length > 1) throw new WorkforceError('WORKFORCE_DECISION_HISTORY_CONFLICT', 409);
-    if (!history.length) return { recorded: await store.recordDecisionAtomic(record), replay: false };
     const prior = history[0];
     // Compare only the original intent. A retry has a new server timestamp.
-    if (prior.decision_id !== record.decision_id || prior.decision !== record.decision ||
+    if (prior.tenant_id !== record.tenant_id || prior.advisory_id !== record.advisory_id ||
+        prior.reviewer_uid !== record.reviewer_uid || prior.decision_id !== record.decision_id || prior.decision !== record.decision ||
         prior.rationale !== record.rationale || prior.bound_evidence_fingerprint !== record.bound_evidence_fingerprint) {
       throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
     }
