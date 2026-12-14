@@ -13,7 +13,7 @@ function run(ids: string[], selected: unknown = [a,b], onRead: () => void = () =
   const executor = { execute: async () => {
     onRead();
     return {status:'ADVISORY', human_review_required:true, authoritative_mutation:false,
-      provider_export_allowed:false, provenance:{root_id:a, operation_id:c}, ...overrides, output: {capability_id:'document.read', evidence}};
+      provider_export_allowed:false, provenance:{root_id:a, operation_id:c, evidence}, ...overrides, output: {capability_id:'document.read', evidence}};
   } };
   const handler = createDocumentDuplicateHandler(executor as unknown as Parameters<typeof createDocumentDuplicateHandler>[0], 'synthetic');
   return handler({
@@ -98,4 +98,33 @@ it('discards a late result after cancellation', async () => {
   const controller = new AbortController();
   await expect(run([a,b], [a,b], () => controller.abort(), {}, controller.signal))
     .rejects.toThrow('AI_OPERATION_CANCELLED');
+});
+
+function snapshotRow(id: string) {
+  return { source_id:id, document_record_id:id, document_status:'RELEASED',
+    document_version:1, quarantine_status:'CLEAN', source_hash:'f'.repeat(64) };
+}
+
+function withSnapshot(evidence: unknown) {
+  return run([a,b], [a,b], undefined, {provenance:{root_id:a, operation_id:c, evidence}});
+}
+
+for (const [label, evidence] of [
+  ['missing snapshot', undefined],
+  ['missing source', [snapshotRow(a)]],
+  ['duplicate source', [snapshotRow(a), snapshotRow(b), snapshotRow(a.toUpperCase())]],
+  ['changed version', [snapshotRow(a), {...snapshotRow(b), document_version:2}]],
+  ['changed hash', [snapshotRow(a), {...snapshotRow(b), source_hash:'0'.repeat(64)}]],
+  ['reassigned record', [snapshotRow(a), {...snapshotRow(b), document_record_id:c}]],
+  ['changed status', [snapshotRow(a), {...snapshotRow(b), document_status:'VERIFIED'}]],
+  ['quarantine', [snapshotRow(a), {...snapshotRow(b), quarantine_status:'HELD'}]],
+] as const) {
+  it('rejects authorization snapshot mismatch for ' + label, async () => {
+    await expect(withSnapshot(evidence)).rejects.toThrow('AI_INVALID_STRUCTURED_OUTPUT');
+  });
+}
+
+it('ignores unrelated snapshot records and matches UUIDs independent of order and case', async () => {
+  expect(await withSnapshot([snapshotRow(c), snapshotRow(b), snapshotRow(a.toUpperCase())]))
+    .toMatchObject({evidence_source_ids:[a,b], human_review_required:true});
 });
