@@ -195,13 +195,14 @@ export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems 
   if (!Array.isArray(requestedSourceIds) || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems) {
     throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
   }
-  if (new Set(requestedSourceIds).size !== requestedSourceIds.length) {
-    throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
-  }
+  const seen = new Set<string>();
   for (const id of requestedSourceIds) {
     if (typeof id !== 'string' || !UUID_PATTERN.test(id)) {
       throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_ID', 400);
     }
+    const key = id.toLowerCase();
+    if (seen.has(key)) throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
+    seen.add(key);
   }
 }
 
@@ -217,7 +218,14 @@ export function verifyAuthorizedEvidence(
   maxItems = 50,
 ): readonly AuthorizedDocumentEvidence[] {
   validateEvidenceSelection(requestedSourceIds, maxItems);
-  const byId = new Map(loadedEvidence.map(item => [item.source_id, item]));
+  const byId = new Map<string, AuthorizedDocumentEvidence>();
+  if (!Array.isArray(loadedEvidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+  for (const row of loadedEvidence) {
+    if (typeof row?.source_id !== 'string' || !UUID_PATTERN.test(row.source_id)) {
+      throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+    }
+    byId.set(row.source_id, Object.freeze({ ...row }));
+  }
   if (byId.size !== loadedEvidence.length) {
     throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   }
@@ -246,13 +254,16 @@ export function verifyAuthorizedEvidence(
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_RELEASED', 403);
     }
     if (typeof item.document_record_id !== 'string' || !item.document_record_id.trim() ||
-        !Number.isInteger(item.document_version) || item.document_version < 1 ||
+        !Number.isSafeInteger(item.document_version) || item.document_version < 1 ||
         typeof item.source_hash !== 'string' || !SHA256_PATTERN.test(item.source_hash)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
     verified.push(item);
   }
 
+  if (byId.size !== verified.length) {
+    throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_AUTHORIZED', 403);
+  }
   return Object.freeze(verified);
 }
 
