@@ -212,6 +212,24 @@ export async function persistA10Decision(
   }
 }
 
+// Only expose contract fields. Storage adapters may attach internal columns.
+export function a10DecisionReceipt(row: WorkforceHumanDecisionRecord): WorkforceHumanDecisionRecord {
+  const {
+    decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year, agent_id,
+    bound_evidence_fingerprint, reviewer_uid, reviewer_role, decision, rationale,
+    synthetic_staging_gate_used, authoritative_mutation, recorded_at,
+  } = row;
+  return Object.freeze({
+    decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year, agent_id,
+    bound_evidence_fingerprint, reviewer_uid, reviewer_role, decision, rationale,
+    synthetic_staging_gate_used, authoritative_mutation, recorded_at,
+    bound_evidence_versions: Object.freeze(row.bound_evidence_versions.map(pin => Object.freeze({
+      source_id: pin.source_id, document_record_id: pin.document_record_id,
+      document_version: pin.document_version, source_hash: pin.source_hash,
+    }))),
+  });
+}
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -736,7 +754,7 @@ export class A10DuplicateWorkflowService {
       results.push({
         advisory: { ...advisory, permitted_decisions: reviewOptions,
           evidence_pins: bindingValid ? advisory.evidence_pins : [] },
-        decisions: !reviewOptionsValid || historyConflict || historyMismatch ? [] : decisions,
+        decisions: !reviewOptionsValid || historyConflict || historyMismatch || !bindingValid ? [] : decisions.map(a10DecisionReceipt),
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
         live_decision_available: decisionBlockReason === null,
@@ -885,7 +903,7 @@ export class A10DuplicateWorkflowService {
 
     const submittedAt = Date.parse(record.recorded_at);
     if (!Number.isFinite(submittedAt)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
-    const { recorded, replay } = await persistA10Decision(this.store, record);
+    const { recorded, replay } = await persistA10Decision(this.store, a10DecisionReceipt(record));
     if (recorded?.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
         recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
         recorded.tax_case_id !== scope.tax_case_id || recorded.tax_year !== scope.tax_year ||
@@ -900,6 +918,6 @@ export class A10DuplicateWorkflowService {
         sha256Json(recorded.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     }
-    return recorded;
+    return a10DecisionReceipt(recorded);
   }
 }
