@@ -1316,6 +1316,27 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.jobs.size).toBe(1);
   });
 
+  it.each([
+    { job_id: randomUUID() },
+    { status: 'PROCESSING' as const },
+    { advisory_id: randomUUID() },
+    { error_code: 'UNEXPECTED_ERROR' },
+  ])('rejects an inconsistent new job receipt and recovers on retry %j', async patch => {
+    const h = createPilotHarness();
+    const input = { request_id: 'receipt-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
+    const save = h.store.createOrGetJob.bind(h.store);
+    vi.spyOn(h.store, 'createOrGetJob').mockImplementationOnce(async job => {
+      const receipt = await save(job);
+      return { ...receipt, job: { ...receipt.job, ...patch } };
+    });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    const [saved] = h.store.jobs.values();
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .resolves.toMatchObject({ created: false, job: { job_id: saved.job_id, status: 'QUEUED' } });
+    expect(h.store.jobs.size).toBe(1);
+  });
+
   it('withholds completed replays with an inconsistent submission fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
