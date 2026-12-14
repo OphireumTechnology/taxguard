@@ -38,6 +38,9 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
 export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecutor,token:string):AdvisoryHandler {
   return async(context,signal)=>{
     if(context.agent_id!=='A10'||context.purpose!=='DOCUMENT_DUPLICATE_CHECK'||context.workflow_stage!==3)throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
+    const {root_id, operation_id} = context;
+    if (!root_id || !operation_id) throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
+    if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
     const ids = context.evidence_source_ids;
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10) {
       throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
@@ -47,14 +50,20 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     const requested = new Set(selected.map(id => id.toLowerCase()));
     if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
-    if(result?.output?.capability_id!=='document.read')throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
+    if (result?.output?.capability_id !== 'document.read' ||
+        result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
+        result.status !== 'ADVISORY' || result.human_review_required !== true ||
+        result.authoritative_mutation !== false || result.provider_export_allowed !== false) {
+      throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    }
     const report=inspectSelectedDocumentDuplicates(result.output.evidence);
     // Metadata validation above enforces distinct returned sources. Order is immaterial.
     const returned = result.output.evidence;
     if (returned.length !== requested.size || returned.some(row => !requested.has(row.source_id.toLowerCase()))) {
       throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     }
-    return {operation_id:context.operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
+    return {operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
       evidence_source_ids:selected,finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
   };
 }
