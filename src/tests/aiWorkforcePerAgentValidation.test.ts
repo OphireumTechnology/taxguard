@@ -726,3 +726,38 @@ describe('A23 preparer worksheet', () => {
       expect(await render(changes)).toContain('role="alert"');
     });
 });
+
+describe('A24 first-year treatment comparison', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A24')!;
+  const asset = { cost_basis_cents: 150000, recovery_period_years: 5, placed_in_service: '2025-04-02',
+    depreciable_basis_cents: 100000, full_calendar_year: true, half_year_convention: true,
+    gds_200_eligible: true, held_at_year_end: true };
+  it('persists both alternatives against adjusted basis without electing either', async () => {
+    const h = createPerAgentHarness(spec);
+    const r = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload: asset }));
+    expect(h.store.advisories.get(r.advisory_id)).toMatchObject({ status: 'REVIEW_REQUIRED',
+      evidence_pins: [{ source_id: DOC_1 }], structured_data: {
+        annual_straight_line_cents: 30000, election_authorized: false, filing_authorized: false,
+        first_year_options: { straight_line_cents: 10000, declining_balance_200_cents: 20000 },
+      } });
+  });
+  it.each([{ placed_in_service: '2024-01-01' }, { full_calendar_year: false }, { held_at_year_end: false },
+    { recovery_period_years: 7 }, { half_year_convention: false }, { gds_200_eligible: false }])(
+    'withholds unsupported comparison %j', async patch => {
+      const h = createPerAgentHarness(spec);
+      const r = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload: { ...asset, ...patch } }));
+      expect(r.structured_data.first_year_options).toBeNull();
+    });
+  it('requires evidence even with all facts supplied', async () => {
+    const h = createPerAgentHarness(spec);
+    const r = await h.dispatcher.executeAgent('executor', h.input({ payload: asset }));
+    expect(r.structured_data).toMatchObject({ first_year_options: null, issues: ['ASSET_EVIDENCE_REQUIRED'] });
+  });
+  it.each([{ placed_in_service: '2025-02-29' }, { cost_basis_cents: 1.5 }, { recovery_period_years: '5' },
+    { depreciable_basis_cents: 150001 }, { half_year_convention: 'true' }])('rejects invalid asset %j', async patch => {
+    const h = createPerAgentHarness(spec);
+    await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { ...asset, ...patch } })))
+      .rejects.toMatchObject({ code: 'DEPRECIATION_INVALID_ASSET_PARAMS' });
+    expect(h.store.advisories.size).toBe(0);
+  });
+});
