@@ -7,6 +7,7 @@ import {
   WORKFORCE_UUID_PATTERN,
   assertCaseScopeMatch,
   assertDecisionAuthority,
+  sameWorkforcePrincipal,
   assertKillSwitchClear,
   assertRoleAllowed,
   assertTenantScope,
@@ -638,7 +639,7 @@ export class A10DuplicateWorkflowService {
       const decisions = storedDecisions.filter(decision =>
         decision?.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
-        decision.reviewer_uid !== advisory.requested_by &&
+        !sameWorkforcePrincipal(decision.reviewer_uid, advisory.requested_by) &&
         typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
