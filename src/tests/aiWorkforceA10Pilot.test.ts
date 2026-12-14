@@ -457,10 +457,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .toMatchObject({ live_decision_block_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
     h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
 
+    const original = {
+      request_id: 'review-snapshot', advisory_id: processed.advisory.advisory_id, scope: {...BASE_SCOPE},
+      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE' as const, rationale: 'Reviewed the selected documents independently.',
+    };
+    vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({...record}));
+    const pendingReview = h.service.recordDuplicateDecision('tok_reviewer', original);
+    original.rationale = 'Changed after the review was submitted.';
+    await expect(pendingReview).resolves.toMatchObject({rationale: 'Reviewed the selected documents independently.'});
+
     for (const invalidReceipt of [
       { reviewer_uid: processed.advisory.requested_by },
       { bound_evidence_versions: undefined! },
       { recorded_at: 'invalid timestamp' },
+      { recorded_at: '1999-12-31T23:59:59.000Z' },
     ]) {
       vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
         ...record, ...invalidReceipt,
