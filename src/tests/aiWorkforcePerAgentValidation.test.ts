@@ -761,3 +761,44 @@ describe('A24 first-year treatment comparison', () => {
     expect(h.store.advisories.size).toBe(0);
   });
 });
+
+describe('A24 evidence and approval gate', () => {
+  async function setup(evidence: boolean) {
+    const h = createPerAgentHarness(ACTIVE.find(s => s.agent_id === 'A24')!);
+    const r = await h.dispatcher.executeAgent('executor', h.input({
+      evidence_source_ids: evidence ? [DOC_1] : [], payload: {
+        cost_basis_cents: 100000, recovery_period_years: 5, placed_in_service: '2025-04-01',
+        depreciable_basis_cents: 90005, full_calendar_year: true, half_year_convention: true,
+        gds_200_eligible: true, held_at_year_end: true,
+      },
+    }));
+    const approve = () => h.dispatcher.recordHumanDecision('reviewer', {
+      request_id: 'decision-a24-test', advisory_id: r.advisory_id, scope: SCOPE,
+      expected_evidence_fingerprint: r.evidence_fingerprint, decision: 'APPROVE_PROPOSAL',
+      rationale: 'Synthetic review of depreciation comparison.',
+    });
+    return { h, r, approve };
+  }
+  it('retains correction but refuses direct approval without evidence', async () => {
+    const { r, approve } = await setup(false);
+    expect(r.permitted_decisions).toContain('RETURN_FOR_CORRECTION');
+    expect(r.permitted_decisions).not.toContain('APPROVE_PROPOSAL');
+    await expect(approve()).rejects.toMatchObject({ status: 409 });
+  });
+  it('rechecks stored assumptions even if approval was previously offered', async () => {
+    const { h, r, approve } = await setup(true);
+    expect(r.permitted_decisions).toContain('APPROVE_PROPOSAL');
+    const stored = h.store.advisories.get(r.advisory_id)!;
+    h.store.advisories.set(r.advisory_id, { ...stored, structured_data: { ...stored.structured_data, held_at_year_end: false } });
+    await expect(approve()).rejects.toMatchObject({ status: 409 });
+  });
+  it('renders exact rounded alternatives and accepts independent proposal review', async () => {
+    const { r, approve } = await setup(true);
+    const { DepreciationReview } = await import('../components/workspace/CaseAiWorkforcePanel');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const html = renderToStaticMarkup(DepreciationReview({ advisory: r }));
+    expect(html).toContain('9001 cents');
+    expect(html).toContain('18001 cents');
+    await expect(approve()).resolves.toBeDefined();
+  });
+});
