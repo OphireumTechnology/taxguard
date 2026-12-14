@@ -587,6 +587,7 @@ export function runA25PayrollTax(
     sumWages = amount(sumWages + reported);
     sumWithheld = amount(sumWithheld + tax);
     return { quarter, source_id: String(row.source_id), wages_cents: reported, withheld_cents: tax,
+      register_wages_cents: row.register_wages_cents, register_withheld_cents: row.register_withheld_cents,
       wage_variance_cents: reported - amount(row.register_wages_cents),
       withholding_variance_cents: tax - amount(row.register_withheld_cents) };
   }).sort((a, b) => a.quarter - b.quarter);
