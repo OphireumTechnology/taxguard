@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { a10DecisionId, persistA10Decision } from '../server/ai/workforce/a10DuplicateWorkflow';
-import type { WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
+import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const key = a10DecisionId('tenant', 'advisory', 'reviewer', 'request');
 const record = {
@@ -28,4 +28,37 @@ it('recovers the original receipt after an ambiguous write without writing twice
 it('refuses a changed disposition for the same request', async () => {
   const store = { listAdvisoryDecisions: async () => [record], recordDecisionAtomic: async () => record };
   await expect(persistA10Decision(store, { ...record, decision: 'DISMISS' })).rejects.toThrow();
+});
+
+function race(winner: WorkforceHumanDecisionRecord[]) {
+  let reads = 0;
+  let writes = 0;
+  const store = {
+    listAdvisoryDecisions: async () => ++reads === 1 ? [] : winner,
+    recordDecisionAtomic: async () => {
+      writes++;
+      throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
+    },
+  };
+  return { result: persistA10Decision(store, record), writes: () => writes };
+}
+
+it('recovers the matching winner after a concurrent insert', async () => {
+  const attempt = race([record]);
+  expect((await attempt.result).replay).toBe(true);
+  expect(attempt.writes()).toBe(1);
+});
+it('rejects another reviewer even with the same receipt ID', async () => {
+  await expect(race([{ ...record, reviewer_uid: 'other' }]).result).rejects.toThrow();
+});
+it('rejects a conflicting winner', async () => {
+  await expect(race([{ ...record, decision: 'DISMISS' }]).result).rejects.toThrow();
+});
+it('rejects ambiguous history', async () => {
+  await expect(race([record, record]).result).rejects.toThrow();
+});
+it('does not repeat an unconfirmed write', async () => {
+  const attempt = race([]);
+  await expect(attempt.result).rejects.toThrow();
+  expect(attempt.writes()).toBe(1);
 });
