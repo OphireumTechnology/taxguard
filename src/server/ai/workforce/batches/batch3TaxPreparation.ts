@@ -490,27 +490,55 @@ export function runA24Depreciation(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const costBasis = intOr(payload.cost_basis_cents, -1);
-  const recoveryYears = intOr(payload.recovery_period_years, 0);
-  if (costBasis < 0 || recoveryYears <= 0 || recoveryYears > 40) {
-    throw new WorkforceError('DEPRECIATION_INVALID_ASSET_PARAMS', 400);
+  const basis = payload.cost_basis_cents;
+  const years = payload.recovery_period_years;
+  const date = payload.placed_in_service;
+  const invalid = () => new WorkforceError('DEPRECIATION_INVALID_ASSET_PARAMS', 400);
+  if (typeof basis !== 'number' || !Number.isSafeInteger(basis) || basis < 0 ||
+      typeof years !== 'number' || !Number.isInteger(years) || years < 1 || years > 40) throw invalid();
+  if (date !== undefined && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) throw invalid();
+  const issues: string[] = [];
+  if (!date) issues.push('SERVICE_DATE_REQUIRED');
+  else if (String(date).slice(0, 4) !== String(ctx.scope.tax_year)) issues.push('NOT_FIRST_YEAR');
+  if (years !== 5 || ctx.scope.tax_year !== 2025) issues.push('OTHER_RULES_REQUIRED');
+  const sources = ctx.evidence.map(e => e.source_id);
+  if (!sources.length) issues.push('ASSET_EVIDENCE_REQUIRED');
+  for (const key of ['full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end']) {
+    if (payload[key] !== undefined && typeof payload[key] !== 'boolean') throw invalid();
+    if (payload[key] !== true) issues.push('CHECK_' + key.toUpperCase());
   }
-  const annualStraightLine = Math.round(costBasis / recoveryYears);
+  // Use separately supplied basis after business-use allocation and elections.
+  const adjusted = payload.depreciable_basis_cents;
+  if (adjusted === undefined) issues.push('ADJUSTED_BASIS_REQUIRED');
+  else if (typeof adjusted !== 'number' || !Number.isSafeInteger(adjusted) || adjusted < 0 || adjusted > basis) throw invalid();
+  const rounded = (n: number, divisor: number) =>
+    Number((2n * BigInt(n) + BigInt(divisor)) / (2n * BigInt(divisor)));
+  const annual = rounded(basis, years);
+  const options = !issues.length && typeof adjusted === 'number' ? {
+    straight_line_cents: rounded(adjusted, 2 * years),
+    declining_balance_200_cents: rounded(adjusted, years),
+    calculation_reference: 'IRS Pub. 946 (2025), chapter 4, Example 1, first year',
+  } : null;
+  const summary = 'Full-year straight-line baseline ' + annual + ' cents. ' + (options
+    ? 'First-year half-year estimates in cents · straight line ' + options.straight_line_cents +
+      ' · 200% declining balance ' + options.declining_balance_200_cents
+    : 'First-year comparison withheld · ' + issues.join(', '));
+  const citations = ['IRC §168', 'IRC §179', 'IRS Pub. 946'];
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Asset depreciation advisory: basis ${costBasis} cents over ${recoveryYears} yr → straight-line baseline ${annualStraightLine} cents/yr (verify MACRS convention & §179/bonus eligibility).`,
-    findings: [
-      {
-        code: 'DEPRECIATION_SCHEDULE_PROPOSED',
-        severity: 'INFO',
-        summary: `Straight-line reference ${annualStraightLine} cents/yr. Confirm placed-in-service convention (HY/MQ/MM) and §179 limits.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §168 (MACRS)', 'IRC §179', 'IRS Pub. 946'],
-        recommended_human_action: 'Preparer must confirm MACRS table convention and Form 4562 elections.',
-      },
-    ],
-    structured_data: { cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine },
-    authority_citations: ['IRC §168', 'IRC §179', 'IRS Pub. 946'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: 'DEPRECIATION_SCHEDULE_PROPOSED', severity: options ? 'INFO' : 'WARNING', summary,
+      evidence_source_ids: sources, authority_citations: citations,
+      recommended_human_action: 'Verify asset class, business use, convention, bonus and §179 adjustments and Form 4562 elections.',
+    }],
+    structured_data: {
+      tax_year: ctx.scope.tax_year, cost_basis_cents: basis, recovery_period_years: years,
+      annual_straight_line_cents: annual, placed_in_service: typeof date === 'string' ? date : null,
+      depreciable_basis_cents: typeof adjusted === 'number' ? adjusted : null, first_year_options: options, issues,
+      eligibility_verified: false, election_authorized: false, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
@@ -852,7 +880,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Depreciation Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years'],
+    authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years', 'placed_in_service',
+      'depreciable_basis_cents', 'full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA24Depreciation',
