@@ -155,8 +155,9 @@ export class A10DuplicateWorkflowService {
     }
     assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
 
+    const proposedJobId = randomUUID();
     const submitted = await this.store.createOrGetJob({
-      job_id: randomUUID(),
+      job_id: proposedJobId,
       idempotency_key: idempotencyKey,
       tenant_id: scope.tenant_id,
       client_id: scope.client_id,
@@ -198,6 +199,12 @@ export class A10DuplicateWorkflowService {
       job.evidence_source_ids.length !== pins.length ||
       pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
       throw new WorkforceError('WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', 409);
+    }
+    // Only a fresh INSERT must echo this attempt's ID and initial queue state.
+    // A retry may legitimately return an earlier job that has already advanced.
+    if (submitted.created && (job.job_id !== proposedJobId || job.status !== 'QUEUED' ||
+        job.advisory_id !== null || job.error_code !== null)) {
+      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
     return submitted;
   }
