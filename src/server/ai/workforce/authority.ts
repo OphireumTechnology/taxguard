@@ -283,6 +283,9 @@ export function detectStaleEvidence(
   liveEvidence: readonly AuthorizedDocumentEvidence[],
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
+  if (!Array.isArray(liveEvidence) || liveEvidence.some(row => typeof row?.source_id !== 'string')) {
+    return { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' };
+  }
   const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
   if (byId.size !== liveEvidence.length) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
@@ -290,6 +293,8 @@ export function detectStaleEvidence(
   for (const pin of pinned) {
     const live = byId.get(pin.source_id);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
+    // Consume each selected source exactly once, regardless of database order.
+    byId.delete(pin.source_id);
     if (
       live.tenant_id !== scope.tenant_id ||
       live.client_id !== scope.client_id ||
@@ -310,6 +315,9 @@ export function detectStaleEvidence(
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };
     }
+  }
+  if (byId.size > 0) {
+    return { stale: true, reason: 'EVIDENCE_UNEXPECTED_SOURCE' };
   }
   return { stale: false, reason: null };
 }
