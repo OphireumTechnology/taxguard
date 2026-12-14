@@ -802,3 +802,40 @@ describe('A24 evidence and approval gate', () => {
     await expect(approve()).resolves.toBeDefined();
   });
 });
+
+describe('A25 payroll reconciliation', () => {
+  const spec = ACTIVE.find(s => s.agent_id === 'A25')!;
+  const annual = { form_941_total_wages_cents: 400, form_w3_total_wages_cents: 400 };
+  const rows = [1, 2, 3, 4].map(quarter => ({ quarter, tax_year: SCOPE.tax_year, source_id: DOC_1,
+    wages_cents: 100, register_wages_cents: 100, withheld_cents: 20, register_withheld_cents: 20 }));
+  const complete = { ...annual, form_941_withheld_cents: 80, form_w3_withheld_cents: 80, quarters: rows };
+  function run(payload: Record<string, unknown>) {
+    const h = createPerAgentHarness(spec);
+    return h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload }));
+  }
+  it('distinguishes missing withholding from zero', async () => {
+    expect(await run(annual)).toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: {
+      withholding_variance_cents: null, missing_quarters: [1, 2, 3, 4] } });
+  });
+  it('reconciles complete records without authorizing payment', async () => {
+    expect(await run(complete)).toMatchObject({ status: 'ADVISORY', structured_data: {
+      issues: [], affected_quarters: [], payment_authorized: false, filing_authorized: false } });
+  });
+  it('detects offsetting period errors even when annual totals agree', async () => {
+    const quarters = rows.map(r => ({ ...r, withheld_cents: [19, 21, 20, 20][r.quarter - 1] }));
+    expect(await run({ ...complete, quarters })).toMatchObject({ status: 'REVIEW_REQUIRED',
+      findings: [{ code: 'PAYROLL_QUARTER_VARIANCE' }], summary: expect.stringContaining('Q1 wages 0, withholding -1'),
+      structured_data: { affected_quarters: [1, 2], withholding_variance_cents: 0 } });
+  });
+  it('flags disagreement with quarterly sums and signed annual differences', async () => {
+    expect((await run({ ...complete, form_941_withheld_cents: 79 })).structured_data).toMatchObject({
+      withholding_variance_cents: -1, issues: ['ANNUAL_WITHHOLDING_VARIANCE', 'QUARTER_WITHHOLDING_DISAGREES_WITH_TOTAL'] });
+  });
+  it.each([{ quarter: 2 }, { tax_year: 2024 }, { wages_cents: -1 }, { withheld_cents: '0' },
+    { wages_cents: Number.MAX_SAFE_INTEGER }, { register_withheld_cents: 1.5 }])('rejects %j', async patch => {
+    await expect(run({ ...complete, quarters: [{ ...rows[0], ...patch }, rows[1]] })).rejects.toMatchObject({ status: 400 });
+  });
+  it('rejects unselected source references', async () => {
+    await expect(run({ ...complete, quarters: [{ ...rows[0], source_id: 'other' }] })).rejects.toMatchObject({ status: 403 });
+  });
+});
