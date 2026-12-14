@@ -1,3 +1,4 @@
+import { depreciationComparison } from '../../ai/depreciationReview';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -296,6 +297,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
             {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
             {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
+            {adv.agent_id === 'A24' && <DepreciationReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
@@ -316,7 +318,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                   placeholder="Reviewer rationale (min 10 chars)"
                   className="flex-1 min-w-[200px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                 />
-                {adv.permitted_decisions.map(dec => (
+                {adv.permitted_decisions.filter(dec => adv.agent_id !== 'A24' || dec !== 'APPROVE_PROPOSAL' ||
+                  depreciationComparison(adv.structured_data, adv.scope.tax_year, adv.evidence_pins.length)).map(dec => (
                   <button
                     key={dec}
                     type="button"
@@ -955,5 +958,18 @@ export function CreditReview({ advisory }: { advisory: CreditAdvisory }) {
     <strong>Combined candidate before liability limits · {money(data.total)}</strong>
     {data.issues.map(issue => <p key={issue}>{issue.replaceAll('_', ' ')}</p>)}
     <p>Preparer must verify eligibility, documentation and liability limits. Filing is not authorized.</p>
+  </section>;
+}
+
+export function DepreciationReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = depreciationComparison(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length);
+  if (!data) return <p role="alert">Approval unavailable. Verify evidence, asset dates, basis and method assumptions, then rerun A24.</p>;
+  return <section aria-label="First-year depreciation comparison">
+    <p>Placed in service {data.date} · Five-year asset · Half-year convention</p>
+    <p>Cost basis {data.basis} cents · Adjusted basis {data.adjusted} cents</p>
+    <p>Straight line · {data.straight} cents</p>
+    <p>200% declining balance · {data.declining} cents</p>
+    <p>{data.reference}</p>
+    <p>Verify eligibility and elections separately. Approval does not elect a method or authorize filing.</p>
   </section>;
 }
