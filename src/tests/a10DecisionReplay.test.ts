@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { a10DecisionId, persistA10Decision } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { a10DecisionReceipt, a10DecisionId, persistA10Decision } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const key = a10DecisionId('tenant', 'advisory', 'reviewer', 'request');
@@ -61,4 +61,20 @@ it('does not repeat an unconfirmed write', async () => {
   const attempt = race([]);
   await expect(attempt.result).rejects.toThrow();
   expect(attempt.writes()).toBe(1);
+});
+
+it('keeps internal storage columns out of receipts and evidence', () => {
+  const pin = { source_id: 'a', document_record_id: 'b', document_version: 1,
+    source_hash: 'a'.repeat(64), private_note: 'internal' };
+  const stored = { ...record, internal_column: 'internal', bound_evidence_versions: [pin] };
+  const receipt = a10DecisionReceipt(stored);
+  expect('internal_column' in receipt).toBe(false);
+  expect('private_note' in receipt.bound_evidence_versions[0]).toBe(false);
+  expect(receipt.decision_id).toBe(record.decision_id);
+  expect(receipt.recorded_at).toBe(record.recorded_at);
+  pin.document_version = 2;
+  expect(receipt.bound_evidence_versions[0].document_version).toBe(1);
+  expect(Object.isFrozen(receipt)).toBe(true);
+  expect(Object.isFrozen(receipt.bound_evidence_versions)).toBe(true);
+  expect(Object.isFrozen(receipt.bound_evidence_versions[0])).toBe(true);
 });
