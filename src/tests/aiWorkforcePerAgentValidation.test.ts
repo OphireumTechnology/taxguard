@@ -839,3 +839,34 @@ describe('A25 payroll reconciliation', () => {
     await expect(run({ ...complete, quarters: [{ ...rows[0], source_id: 'other' }] })).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe('A25 payroll worksheet', () => {
+  async function render(patch: Record<string, unknown> = {}, removePin = false) {
+    const { PayrollReview } = await import('../components/workspace/CaseAiWorkforcePanel');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const h = createPerAgentHarness(ACTIVE.find(s => s.agent_id === 'A25')!);
+    const r = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload: {
+      form_941_total_wages_cents: 100, form_w3_total_wages_cents: 99,
+      quarters: [{ quarter: 2, tax_year: SCOPE.tax_year, source_id: DOC_1, wages_cents: 100,
+        register_wages_cents: 99, withheld_cents: 9, register_withheld_cents: 10 }],
+    } }));
+    return renderToStaticMarkup(PayrollReview({ advisory: { ...r,
+      evidence_pins: removePin ? [] : r.evidence_pins, structured_data: { ...r.structured_data, ...patch },
+    } }));
+  }
+  it('shows signed differences, evidence version and missing inputs', async () => {
+    const html = await render();
+    expect(html).toContain('Q2 · ' + DOC_1 + ' · Version 1');
+    expect(html).toContain('9 less register 10 = -1 cents');
+    expect(html).toContain('Q3 missing');
+    expect(html).toContain('Difference Unknown');
+  });
+  it('rejects an unpinned row', async () => {
+    expect(await render({}, true)).toContain('role="alert"');
+  });
+  it.each([{ issues: [] }, { missing_quarters: [] }, { affected_quarters: [] }, { variance_cents: 0 },
+    { withholding_variance_cents: 0 }, { payment_authorized: true }, { tax_year: 2024 }])(
+    'rejects inconsistent payroll output %j', async patch => {
+      expect(await render(patch)).toContain('role="alert"');
+    });
+});
