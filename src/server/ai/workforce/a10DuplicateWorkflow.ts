@@ -648,19 +648,21 @@ export class A10DuplicateWorkflowService {
     token: string,
     rawRequest: WorkforceHumanDecisionRequest,
   ): Promise<WorkforceHumanDecisionRecord> {
-    const scope = validateScope(rawRequest?.scope);
+    // Pin the reviewer's selection before asynchronous authorization and evidence reads.
+    const scope = { ...validateScope(rawRequest?.scope) };
+    const request = { ...rawRequest, scope };
     if (
-      typeof rawRequest?.request_id !== 'string' ||
-      !rawRequest.request_id.trim() ||
-      rawRequest.request_id.length > 128 ||
-      typeof rawRequest.advisory_id !== 'string' ||
-      !WORKFORCE_UUID_PATTERN.test(rawRequest.advisory_id) ||
-      typeof rawRequest.expected_evidence_fingerprint !== 'string' ||
-      !/^[0-9a-f]{64}$/.test(rawRequest.expected_evidence_fingerprint) ||
-      !A10_PERMITTED_DECISIONS.includes(rawRequest.decision) ||
-      typeof rawRequest.rationale !== 'string' ||
-      rawRequest.rationale.trim().length < 10 ||
-      rawRequest.rationale.length > 2000
+      typeof request?.request_id !== 'string' ||
+      !request.request_id.trim() ||
+      request.request_id.length > 128 ||
+      typeof request.advisory_id !== 'string' ||
+      !WORKFORCE_UUID_PATTERN.test(request.advisory_id) ||
+      typeof request.expected_evidence_fingerprint !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(request.expected_evidence_fingerprint) ||
+      !A10_PERMITTED_DECISIONS.includes(request.decision) ||
+      typeof request.rationale !== 'string' ||
+      request.rationale.trim().length < 10 ||
+      request.rationale.length > 2000
     ) {
       throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
     }
@@ -680,8 +682,8 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
-    const advisory = await this.store.getAdvisory(actor.tenant_id, rawRequest.advisory_id);
-    if (!advisory || advisory.agent_id !== 'A10' || advisory.advisory_id !== rawRequest.advisory_id) {
+    const advisory = await this.store.getAdvisory(actor.tenant_id, request.advisory_id);
+    if (!advisory || advisory.agent_id !== 'A10' || advisory.advisory_id !== request.advisory_id) {
       throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
     }
     if (
@@ -700,12 +702,12 @@ export class A10DuplicateWorkflowService {
     if (
       advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
       !validA10ReviewOptions(advisory.permitted_decisions) ||
-      !advisory.permitted_decisions.includes(rawRequest.decision)
+      !advisory.permitted_decisions.includes(request.decision)
     ) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
-    if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
+    if (advisory.evidence_fingerprint !== request.expected_evidence_fingerprint) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
@@ -758,13 +760,15 @@ export class A10DuplicateWorkflowService {
       bound_evidence_versions: advisory.evidence_pins,
       reviewer_uid: freshActor.uid,
       reviewer_role: freshActor.role,
-      decision: rawRequest.decision,
-      rationale: rawRequest.rationale.trim(),
+      decision: request.decision,
+      rationale: request.rationale.trim(),
       synthetic_staging_gate_used: syntheticUsed,
       authoritative_mutation: false,
       recorded_at: this.now(),
     };
 
+    const submittedAt = Date.parse(record.recorded_at);
+    if (!Number.isFinite(submittedAt)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     let recorded: WorkforceHumanDecisionRecord;
     try {
       recorded = await this.store.recordDecisionAtomic(record);
@@ -780,7 +784,7 @@ export class A10DuplicateWorkflowService {
         recorded.rationale !== record.rationale || recorded.authoritative_mutation !== false ||
         recorded.synthetic_staging_gate_used !== syntheticUsed ||
         recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
-        typeof recorded.recorded_at !== 'string' || !Number.isFinite(Date.parse(recorded.recorded_at)) ||
+        typeof recorded.recorded_at !== 'string' || Date.parse(recorded.recorded_at) !== submittedAt ||
         !Array.isArray(recorded.bound_evidence_versions) ||
         sha256Json(recorded.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
