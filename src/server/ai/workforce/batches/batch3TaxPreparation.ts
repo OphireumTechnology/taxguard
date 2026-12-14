@@ -1,3 +1,4 @@
+import { estimateTax } from '../../../../ai/estimatedTax';
 import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
@@ -630,37 +631,32 @@ export function runA26EstimatedTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const priorYearTax = intOr(payload.prior_year_tax_cents, 0);
-  const priorYearAgi = intOr(payload.prior_year_agi_cents, 0);
-  const currentYearProjectedTax = intOr(payload.projected_current_tax_cents, 0);
-  const withholding = intOr(payload.expected_withholding_cents, 0);
-
-  const priorSafeHarborPct = priorYearAgi > 15_000_000 ? 1.1 : 1.0; // 110% over $150k AGI per IRC §6654(d)(1)(C)
-  const safeHarborPrior = Math.round(priorYearTax * priorSafeHarborPct);
-  const safeHarborCurrent = Math.round(currentYearProjectedTax * 0.9);
-  const targetAnnual = Math.min(safeHarborPrior || safeHarborCurrent, safeHarborCurrent || safeHarborPrior);
-  const remainingDue = Math.max(0, targetAnnual - withholding);
-  const quarterlyVoucher = Math.ceil(remainingDue / 4);
-
+  const year = ctx.scope.tax_year;
+  let result: ReturnType<typeof estimateTax>;
+  try { result = estimateTax(payload, year); }
+  catch { throw new WorkforceError('ESTIMATE_INVALID_AMOUNT', 400); }
+  const { inputs, gaps, proposal } = result;
+  const sources = ctx.evidence.map(e => e.source_id);
+  if (!sources.length) gaps.push('supporting_evidence');
+  const rows = proposal?.installments ?? [];
+  const summary = (proposal ? 'Estimated payments remaining in cents · ' +
+    rows.map(r => 'P' + r.period + ' ' + r.remaining_cents).join(', ') : 'Schedule withheld.') +
+    (gaps.length ? ' Review ' + gaps.join(', ') : '');
+  const citations = ['IRC §6654(d)', '2025 Form 1040-ES, General Rule'];
   return {
-    status: 'ADVISORY',
-    summary: `Safe-harbor projection: annual target ${targetAnnual} cents, remaining after withholding ${remainingDue} cents (${quarterlyVoucher} cents/quarter).`,
-    findings: [
-      {
-        code: 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
-        severity: 'INFO',
-        summary: `Applied ${priorSafeHarborPct * 100}% prior-year / 90% current-year IRC §6654 safe harbor.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §6654(d) (Safe Harbor Estimated Payments)'],
-        recommended_human_action: 'Tax professional must review cash-flow timing before approving Form 1040-ES vouchers.',
-      },
-    ],
-    structured_data: {
-      safe_harbor_target_cents: targetAnnual,
-      remaining_due_cents: remainingDue,
-      quarterly_installment_cents: quarterlyVoucher,
-    },
-    authority_citations: ['IRC §6654(d)'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{ code: gaps.length ? 'ESTIMATE_REVIEW_GAPS' : 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
+      severity: gaps.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: sources,
+      authority_citations: citations,
+      recommended_human_action: 'Verify credits, prior return and payment dates. Payments applied oldest first for planning only. No penalty determination.',
+    }],
+    structured_data: { ...inputs, tax_year: year, gaps, prior_percent: proposal?.prior_percent ?? null,
+      safe_harbor_target_cents: proposal?.safe_harbor_target_cents ?? null,
+      remaining_due_cents: proposal?.remaining_due_cents ?? null, unapplied_cents: proposal?.unapplied_cents ?? null,
+      quarterly_installment_cents: rows.length && rows.every(r => r.remaining_cents === rows[0].remaining_cents)
+        ? rows[0].remaining_cents : null,
+      installments: rows, payment_authorized: false, filing_authorized: false },
+    authority_citations: citations,
   };
 }
 
@@ -958,7 +954,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Estimated Tax Agent', workflow_stages: [9, 10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents'],
+    authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents',
+      'estimated_payments_cents', 'filing_status', 'regular_individual_rules', 'full_prior_return'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA26EstimatedTax',
