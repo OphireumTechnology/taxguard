@@ -180,7 +180,7 @@ export function assertCaseScopeMatch(
   ) {
     throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
   }
-  if (caseRecord.preparer_uid === caseRecord.reviewer_uid) {
+  if (sameWorkforcePrincipal(caseRecord.preparer_uid, caseRecord.reviewer_uid)) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_VIOLATION', 403);
   }
   if (!['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status)) {
@@ -320,6 +320,12 @@ export function detectStaleEvidence(
  * A10's pending reviewer role — unless an explicit synthetic staging permission override is
  * enabled for staging/test verification.
  */
+// UUID aliases cannot establish independence. Opaque account IDs remain case sensitive.
+export function sameWorkforcePrincipal(a: unknown, b: unknown): boolean {
+  return a === b || (typeof a === 'string' && typeof b === 'string' &&
+    WORKFORCE_UUID_PATTERN.test(a) && a.toLowerCase() === b.toLowerCase());
+}
+
 export function assertDecisionAuthority(params: {
   agentId: AgentId;
   actor: WorkforceActor;
@@ -330,10 +336,10 @@ export function assertDecisionAuthority(params: {
 }): { syntheticUsed: boolean } {
   const { agentId, actor, requestedBy, caseRecord, requiredReviewerRole, syntheticStaging } = params;
 
-  if (actor.uid === requestedBy) {
+  if (sameWorkforcePrincipal(actor.uid, requestedBy)) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
   }
-  if (caseRecord && actor.uid === caseRecord.preparer_uid && requiredReviewerRole !== 'PREPARER') {
+  if (caseRecord && sameWorkforcePrincipal(actor.uid, caseRecord.preparer_uid) && requiredReviewerRole !== 'PREPARER') {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_PREPARER_REVIEW_DENIED', 403);
   }
 
@@ -346,6 +352,10 @@ export function assertDecisionAuthority(params: {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
     const allowedSyntheticRoles = syntheticStaging.synthetic_reviewer_roles ?? ['reviewer', 'senior_reviewer', 'cpa', 'ea'];
+    if (agentId === 'A10' && (!caseRecord || typeof actor.uid !== 'string' ||
+        !actor.uid.trim() || actor.uid !== caseRecord.reviewer_uid)) {
+      throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+    }
     if (!allowedSyntheticRoles.includes(actor.role)) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
     }
