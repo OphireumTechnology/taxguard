@@ -304,6 +304,32 @@ function createPilotHarness(overrides?: {
 }
 
 describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot', () => {
+  it('pins the original retry key and audit identity across asynchronous authorization', async () => {
+    const h = createPilotHarness();
+    const input = {
+      request_id: 'original-request', idempotency_key: 'original-key',
+      scope: { ...BASE_SCOPE }, evidence_source_ids: [SRC_1],
+    };
+    const pending = h.service.submitDuplicateCheckJob('tok_preparer', input);
+    input.request_id = 'changed-request';
+    input.idempotency_key = 'changed-key';
+    input.evidence_source_ids[0] = SRC_2;
+    input.scope.tax_year += 1;
+    const { job } = await pending;
+    expect(job).toMatchObject({
+      tax_year: BASE_SCOPE.tax_year, evidence_source_ids: [SRC_1], idempotency_key: 'original-key',
+      metadata_payload: { submission_request_fingerprint: sha256Json({
+        tenant_id: BASE_SCOPE.tenant_id, request_id: 'original-request',
+      }) },
+    });
+    const retry = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'retry-request', idempotency_key: 'original-key',
+      scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    expect(retry.created).toBe(false);
+    expect(retry.job.job_id).toBe(job.job_id);
+  });
+
   it('runs the full Stage 3 workflow: submit -> idempotent repeat -> process -> inspect -> owner-gated decision', async () => {
     const h = createPilotHarness();
 
