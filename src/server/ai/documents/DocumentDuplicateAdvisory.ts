@@ -3,6 +3,8 @@ import type { EvidenceMetadata } from '../capabilities/contracts';
 import type { GovernedCapabilityExecutor } from '../capabilities/GovernedCapabilityExecutor';
 import type { AdvisoryHandler } from '../orchestration/contracts';
 
+const validDocumentId = (id: unknown): id is string => typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
 /** Equal hashes indicate equal recorded bytes, never fraud, classification or verified tax facts. */
 export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMetadata[]) {
   if(!Array.isArray(evidence)||!evidence.length||evidence.length>10)throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
@@ -13,7 +15,7 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
     if(!row||Object.keys(row).sort().join(',')!=='document_record_id,document_status,document_version,quarantine_status,source_hash,source_id'||
       typeof row.source_hash !== 'string'||!/^[a-f0-9]{64}$/.test(row.source_hash)||!Number.isSafeInteger(row.document_version)||row.document_version<1||
       !['RELEASED','VERIFIED'].includes(row.document_status)||row.quarantine_status!=='CLEAN'||
-      ![row.source_id,row.document_record_id].every(id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+      ![row.source_id,row.document_record_id].every(validDocumentId))throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const sourceId = row.source_id.toLowerCase();
     const documentId = row.document_record_id.toLowerCase();
     if (sources.has(sourceId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
@@ -35,13 +37,16 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
 export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecutor,token:string):AdvisoryHandler {
   return async(context,signal)=>{
     if(context.agent_id!=='A10'||context.purpose!=='DOCUMENT_DUPLICATE_CHECK'||context.workflow_stage!==3)throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
-    const selected = [...context.evidence_source_ids];
-    const requested = new Set(selected.map(id => typeof id === 'string' ? id.toLowerCase() : ''));
-    if (!requested.size || requested.size > 10 || requested.size !== selected.length || requested.has('')) {
+    const ids = context.evidence_source_ids;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10) {
       throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     }
+    const selected = [...ids];
+    if (!selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    const requested = new Set(selected.map(id => id.toLowerCase()));
+    if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
-    if(result.output.capability_id!=='document.read')throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    if(result?.output?.capability_id!=='document.read')throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     const report=inspectSelectedDocumentDuplicates(result.output.evidence);
     // Metadata validation above enforces distinct returned sources. Order is immaterial.
     const returned = result.output.evidence;
