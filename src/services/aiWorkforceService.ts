@@ -464,3 +464,14 @@ export function a10SubmissionError(job: ClientA10JobRecord, created: boolean): s
     default: return invalid;
   }
 }
+
+// Drafts are in memory inside a case-scoped panel. A changed review must start blank.
+export function a10DraftKey(advisory: Pick<ClientWorkforceAdvisory,
+  'advisory_id' | 'job_id' | 'evidence_fingerprint' | 'requested_by' | 'permitted_decisions'>): string {
+  return JSON.stringify([advisory.advisory_id, advisory.job_id, advisory.evidence_fingerprint,
+    advisory.requested_by, [...advisory.permitted_decisions].sort()]);
+}
+
+export function selectedA10Disposition<T extends string>(options: readonly T[], choice: string | undefined) {
+  return options.find(option => option === choice);
+}
