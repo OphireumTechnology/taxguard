@@ -20,3 +20,16 @@ it('rejects conflicting hashes', () => expect(valid({ ...second, source_hash: 'b
 it('rejects unsafe versions', () => expect(valid({ ...second, document_version: 2 ** 53 })).toBe(false));
 it('rejects malformed document IDs', () => expect(valid({ ...second, document_record_id: 'invalid' })).toBe(false));
 it('rejects a mismatched fingerprint', () => expect(hasValidA10EvidenceBinding([first], sha256Json([second]))).toBe(false));
+
+it('accepts a JSONB key reorder without changing the original digest', () => {
+  const reordered = { source_hash: first.source_hash, document_version: first.document_version,
+    document_record_id: first.document_record_id, source_id: first.source_id };
+  expect(hasValidA10EvidenceBinding([reordered], sha256Json([first]))).toBe(true);
+});
+it('rejects unrelated metadata even with a matching digest', () => {
+  const pins = [{ ...first, storage_path: 'private' }];
+  expect(hasValidA10EvidenceBinding(pins, sha256Json(pins))).toBe(false);
+});
+it('rejects fields omitted by the JSON encoder', () => {
+  expect(hasValidA10EvidenceBinding([{ ...first, extra: undefined }], sha256Json([first]))).toBe(false);
+});
