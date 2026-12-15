@@ -350,3 +350,21 @@ export function matchesA10DecisionReceipt(
     row.client_id === expected.client_id && row.tax_case_id === expected.tax_case_id &&
     row.tax_year === expected.tax_year && row.bound_evidence_fingerprint === expected.evidence_fingerprint;
 }
+
+// One pending review per advisory, held only for the lifetime of the scoped panel.
+export function createA10DecisionRequests(uuid: () => string = () => crypto.randomUUID()) {
+  const pending = new Map<string, { intent: string; id: string }>();
+  return {
+    requestId(advisoryId: string, fingerprint: string, decision: string, rationale: string) {
+      const intent = JSON.stringify([fingerprint, decision, rationale.trim()]);
+      const prior = pending.get(advisoryId);
+      if (prior?.intent === intent) return prior.id;
+      const id = 'a10-dec-' + uuid();
+      pending.set(advisoryId, { intent, id });
+      return id;
+    },
+    clear(advisoryId: string) {
+      pending.delete(advisoryId);
+    },
+  };
+}
