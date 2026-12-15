@@ -6,6 +6,7 @@ import {
   parseA10EvidenceSelection,
   matchesA10DecisionReceipt,
   matchesA10AdvisoryEvidence,
+  verifiedA10GroupCount,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -80,7 +81,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
           advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear ||
           typeof advisory.advisory_id !== 'string' || !advisory.advisory_id.trim() ||
-          typeof advisory.evidence_fingerprint !== 'string' || !advisory.evidence_fingerprint.trim() ||
+          typeof advisory.evidence_fingerprint !== 'string' ||
+          (item.stale_evidence ? item.live_decision_available :
+            !/^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) || verifiedA10GroupCount(advisory) === null) ||
           typeof advisory.summary !== 'string' ||
           !Array.isArray(advisory.evidence_pins) || !Array.isArray(advisory.permitted_decisions) ||
           typeof item.stale_evidence !== 'boolean' || typeof item.live_decision_available !== 'boolean' ||
@@ -349,7 +352,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                   Fingerprint {adv.evidence_fingerprint.slice(0, 12)}… · {adv.evidence_pins.length} pinned doc(s)
                 </span>
               </div>
-              <p className="text-white">{adv.summary}</p>
+              <p className="text-white">{item.stale_evidence ? 'Duplicate findings unavailable until evidence is refreshed.' :
+                `${verifiedA10GroupCount(adv)} exact byte-duplicate group(s) across selected records. Fraud is not assessed. Human review required.`}</p>
               {typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint) && (
                 <details className="text-slate-400">
                   <summary className="cursor-pointer">Submission reference</summary>
