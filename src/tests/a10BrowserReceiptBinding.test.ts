@@ -8,7 +8,7 @@ const pins = [1, 2].map(n => ({
   document_version: 2, source_hash: 'b'.repeat(64)
 }));
 const advisory = {
-  evidence_pins: pins,
+  required_reviewer_role: 'PENDING_OWNER_APPROVAL', evidence_pins: pins,
   advisory_id: 'a', requested_by: 'staff', created_at: '2026-12-15T08:00:00Z',
   permitted_decisions: ['ESCALATE'], evidence_fingerprint: 'a'.repeat(64)
 } as ClientWorkforceAdvisory;
@@ -62,4 +62,13 @@ it('requires one current saved review matching the write receipt', () => {
     { recorded_at: '2026-12-15T16:01:00+08:00' }]) {
     expect(confirmedA10Review([item], 'a', { ...receipt, ...patch })).toBe(undefined);
   }
+});
+
+it('requires explicit synthetic provenance while the production role is pending', () => {
+  for (const flag of [false, undefined, null, 'true', 1]) {
+    expect(matchesA10DecisionReceipt({ ...receipt, synthetic_staging_gate_used: flag }, expected)).toBe(false);
+  }
+  expect(matchesA10DecisionReceipt(receipt, {
+    ...expected, advisory: { ...advisory, required_reviewer_role: 'UNASSIGNED' }
+  })).toBe(false);
 });
