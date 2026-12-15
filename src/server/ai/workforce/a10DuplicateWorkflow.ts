@@ -80,7 +80,17 @@ function a10Presentation(
   };
 }
 
+// Storage reads must preserve the same advisory-only boundaries as new A10 jobs.
+export function hasA10ReviewBoundary(advisory: WorkforceAdvisoryOutput): boolean {
+  return advisory.agent_id === 'A10' && advisory.workflow_stage === 3 &&
+    advisory.batch_id === 'BATCH_1_FOUNDATION_COLLECTION' && advisory.status === 'ADVISORY' &&
+    advisory.output_audience === 'STAFF_REVIEWER' && advisory.human_review_required === true &&
+    advisory.authoritative_mutation === false && advisory.external_submission_allowed === false &&
+    typeof advisory.requested_by === 'string' && advisory.requested_by.trim().length > 0;
+}
+
 function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
+  if (!hasA10ReviewBoundary(advisory)) return false;
   const data = advisory.structured_data;
   if (!data || data.coverage !== 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY' ||
       data.fraud_assessed !== false || data.authoritative_mutation !== false ||
