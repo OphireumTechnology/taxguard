@@ -64,3 +64,34 @@ for (const mode of ['insert', 'replay', 'conflict']) {
     strictEqual(writes, mode === 'conflict' ? 1 : 0);
   });
 }
+
+for (const outcome of ['committed', 'missing', 'different', 'revoked']) {
+  it('reconciles a lost A10 write acknowledgement when ' + outcome, async () => {
+    let reads = 0;
+    let writes = 0;
+    let checks = 0;
+    const result = persistA10Decision({
+      async listAdvisoryDecisions() {
+        if (++reads === 1 || outcome === 'missing') return [];
+        return outcome === 'different' ? [{ ...record, reviewer_uid: 'other' }] : [record];
+      },
+      async recordDecisionAtomic() {
+        writes++;
+        throw new Error('connection lost');
+      },
+    }, record, async () => {
+      if (++checks === 2 && outcome === 'revoked') throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    });
+    if (outcome === 'committed') {
+      const receipt = await result;
+      strictEqual(receipt.recorded, record);
+      strictEqual(receipt.replay, true);
+    } else {
+      await rejects(result, { code: outcome === 'missing' ? 'WORKFORCE_DECISION_UNCONFIRMED'
+        : outcome === 'different' ? 'CONCURRENT_DECISION_CONFLICT' : 'WORKFORCE_AUTHORITY_CHANGED' });
+    }
+    strictEqual(checks, 2);
+    strictEqual(reads, 2);
+    strictEqual(writes, 1);
+  });
+}
