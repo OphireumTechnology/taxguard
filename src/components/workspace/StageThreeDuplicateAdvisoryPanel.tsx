@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   createA10DecisionRequests,
+  confirmedA10Review,
   AiWorkforceRequestError,
   workforceErrorMessage,
   parseA10EvidenceSelection,
@@ -214,10 +215,16 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
+      const reread = confirmedA10Review(await loadAdvisories(), advisoryId, confirmation.decision);
+      if (!matchesA10DecisionReceipt(reread, {
+        ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
+      })) {
+        setNotice({ error: true, text: 'The saved review could not be verified. Refresh the advisory before retrying.' });
+        return;
+      }
       setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
       decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [advisoryId]: '' }));
-      await loadAdvisories();
     } catch (error) {
       if (error instanceof AiWorkforceRequestError && error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE') {
         setNotice({ error: true, text: workforceErrorMessage(error) });
@@ -227,7 +234,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
           error.code === 'CONCURRENT_DECISION_CONFLICT') {
         const refreshed = await loadAdvisories();
-        const saved = refreshed?.find(entry => entry.advisory.advisory_id === advisoryId)?.decisions[0];
+        const saved = confirmedA10Review(refreshed, advisoryId);
         if (matchesA10DecisionReceipt(saved, {
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
