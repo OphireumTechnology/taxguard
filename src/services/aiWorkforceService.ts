@@ -388,3 +388,24 @@ export function confirmedA10Review(
       Date.parse(saved.recorded_at) !== Date.parse(receipt.recorded_at))) return undefined;
   return saved;
 }
+
+// Processing and inspection are separate requests. Require one current copy of the same job.
+export function confirmedA10Advisory(
+  items: readonly ClientA10InspectionItem[] | undefined,
+  expected: ClientWorkforceAdvisory,
+): boolean {
+  if (!expected.job_id || !expected.advisory_id || !expected.scope) return false;
+  const rows = items?.filter(({ advisory }) =>
+    advisory.advisory_id === expected.advisory_id || advisory.job_id === expected.job_id);
+  if (rows?.length !== 1 || rows[0]?.stale_evidence !== false) return false;
+  const saved = rows[0].advisory;
+  return saved.advisory_id === expected.advisory_id && saved.job_id === expected.job_id &&
+    saved.scope?.tenant_id === expected.scope.tenant_id && saved.scope.client_id === expected.scope.client_id &&
+    saved.scope.tax_case_id === expected.scope.tax_case_id && saved.scope.tax_year === expected.scope.tax_year &&
+    saved.requested_by === expected.requested_by && !!saved.requested_by &&
+    Date.parse(saved.created_at) === Date.parse(expected.created_at) &&
+    saved.evidence_fingerprint === expected.evidence_fingerprint &&
+    saved.structured_data?.submission_request_fingerprint === expected.structured_data?.submission_request_fingerprint &&
+    matchesA10ReceiptPins(expected.evidence_pins, saved.evidence_pins) &&
+    verifiedA10GroupCount(saved) !== null;
+}
