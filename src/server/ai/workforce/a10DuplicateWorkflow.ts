@@ -264,6 +264,27 @@ export function a10DecisionId(tenant: string, advisory: string, reviewer: string
     variant + hex.slice(17, 20), hex.slice(20, 32)].join('-');
 }
 
+export async function verifyA10DecisionEvidence(
+  env: Pick<WorkforceEnvironment, 'loadEvidence'>,
+  scope: Parameters<typeof detectStaleEvidence>[2],
+  pins: WorkforceAdvisoryOutput['evidence_pins'],
+) {
+  const liveEvidence = await env.loadEvidence(
+    scope.tenant_id,
+    scope,
+    pins.map(p => p.source_id),
+  ).catch(error => {
+    if (error instanceof WorkforceError) throw error;
+    throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
+  });
+  const staleness = detectStaleEvidence(pins, liveEvidence, scope);
+  if (staleness.stale) {
+    throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
+      reason: staleness.reason,
+    });
+  }
+}
+
 export async function persistA10Decision(
   store: Pick<WorkforceStore, 'listAdvisoryDecisions' | 'recordDecisionAtomic'>,
   record: WorkforceHumanDecisionRecord,
@@ -937,20 +958,8 @@ export class A10DuplicateWorkflowService {
     }
 
     // Re-check live evidence version, status, and quarantine before recording decision.
-    const liveEvidence = await this.env.loadEvidence(
-      actor.tenant_id,
-      scope,
-      advisory.evidence_pins.map(p => p.source_id),
-    ).catch(error => {
-      if (error instanceof WorkforceError) throw error;
-      throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
-    });
-    const staleness = detectStaleEvidence(advisory.evidence_pins, liveEvidence, scope);
-    if (staleness.stale) {
-      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
-        reason: staleness.reason,
-      });
-    }
+    const verifyEvidence = () => verifyA10DecisionEvidence(this.env, scope, advisory.evidence_pins);
+    await verifyEvidence();
 
     // Refresh the reviewer and case authority after reading the evidence.
     const verifyReviewer = async () => {
@@ -999,6 +1008,7 @@ export class A10DuplicateWorkflowService {
     const submittedAt = Date.parse(record.recorded_at);
     if (!validA10DecisionTime(advisory.created_at, record.recorded_at)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     const { recorded, replay } = await persistA10Decision(this.store, a10DecisionReceipt(record), async () => {
+      await verifyEvidence();
       const current = await verifyReviewer();
       if (current.syntheticUsed !== syntheticUsed) throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     });
