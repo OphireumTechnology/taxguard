@@ -250,8 +250,44 @@ export function parseA10EvidenceSelection(input: string): string[] | null {
   return ids;
 }
 
+export function verifiedA10GroupCount(advisory: ClientWorkforceAdvisory): number | null {
+  const pins = advisory.evidence_pins;
+  const data = advisory.structured_data;
+  if (!matchesA10ReceiptPins(pins, pins) || advisory.agent_id !== 'A10' ||
+      advisory.status !== 'ADVISORY' || advisory.workflow_stage !== 3 ||
+      advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false ||
+      data?.coverage !== 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY' || data.fraud_assessed !== false ||
+      data.authoritative_mutation !== false || data.document_deletion_performed !== false ||
+      data.tax_record_altered !== false || !Array.isArray(data.duplicate_groups)) return null;
+
+  const documents = new Map<string, ClientWorkforceAdvisory['evidence_pins'][number]>();
+  const groups = new Map<string, Set<string>>();
+  for (const pin of pins) {
+    const id = pin.document_record_id.toLowerCase();
+    const prior = documents.get(id);
+    if (prior && (prior.document_version !== pin.document_version || prior.source_hash !== pin.source_hash)) return null;
+    documents.set(id, pin);
+    const ids = groups.get(pin.source_hash) ?? new Set<string>();
+    ids.add(id);
+    groups.set(pin.source_hash, ids);
+  }
+  for (const [hash, ids] of groups) if (ids.size < 2) groups.delete(hash);
+  const count = groups.size;
+  if (data.duplicate_group_count !== count || data.duplicate_groups.length !== count) return null;
+  for (const group of data.duplicate_groups) {
+    const ids = groups.get(group?.source_hash);
+    if (!ids || !Array.isArray(group.document_record_ids) || group.document_record_ids.length !== ids.size) return null;
+    for (const id of group.document_record_ids) {
+      if (typeof id !== 'string' || !ids.delete(id.toLowerCase())) return null;
+    }
+    groups.delete(group.source_hash);
+  }
+  return count;
+}
+
 export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
-  return advisory.human_review_required === true &&
+  return verifiedA10GroupCount(advisory) !== null && advisory.human_review_required === true &&
     advisory.authoritative_mutation === false &&
     advisory.external_submission_allowed === false &&
     typeof advisory.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) &&
