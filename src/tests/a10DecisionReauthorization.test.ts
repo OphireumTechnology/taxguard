@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
-import { persistA10Decision } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const record = { tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
@@ -29,6 +29,38 @@ for (const mode of ['insert', 'replay', 'conflict']) {
       if (mode !== 'conflict' || reads > 1) throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }), { code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
     strictEqual(checks, mode === 'conflict' ? 2 : 1);
+    strictEqual(writes, mode === 'conflict' ? 1 : 0);
+  });
+}
+
+for (const mode of ['insert', 'replay', 'conflict']) {
+  it('rejects evidence removed during the history read for ' + mode, async () => {
+    let reads = 0;
+    let writes = 0;
+    const store = {
+      async listAdvisoryDecisions() {
+        reads++;
+        return mode === 'replay' || reads > 1 ? [record] : [];
+      },
+      async recordDecisionAtomic() {
+        writes++;
+        throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
+      },
+    };
+    const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 } as Parameters<typeof verifyA10DecisionEvidence>[1];
+    const pins = [{ source_id: 'doc' }] as Parameters<typeof verifyA10DecisionEvidence>[2];
+    await rejects(persistA10Decision(store, record, async () => {
+      if (mode === 'conflict' && reads === 1) return;
+      await verifyA10DecisionEvidence({
+        async loadEvidence(tenant, selectedScope, ids) {
+          strictEqual(tenant, 'tenant');
+          strictEqual(selectedScope, scope);
+          strictEqual(ids[0], 'doc');
+          return [];
+        },
+      }, scope, pins);
+    }), { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    strictEqual(reads, mode === 'conflict' ? 2 : 1);
     strictEqual(writes, mode === 'conflict' ? 1 : 0);
   });
 }
