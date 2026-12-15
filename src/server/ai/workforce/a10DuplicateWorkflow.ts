@@ -230,6 +230,30 @@ export function a10DecisionReceipt(row: WorkforceHumanDecisionRecord): Workforce
   });
 }
 
+// A broken binding invalidates every derived finding, including source IDs in summaries.
+export function unavailableA10Inspection(
+  advisoryId: string, scope: WorkforceAdvisoryOutput['scope'],
+): A10CaseAdvisoryInspection {
+  const reason = 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH';
+  const { tenant_id, client_id, tax_case_id, tax_year } = scope;
+  return {
+    advisory: {
+      advisory_id: advisoryId, job_id: null, agent_id: 'A10',
+      agent_name: 'Duplicate / Fraud Indicator Agent (Narrow Byte-Duplicate Check)',
+      batch_id: 'BATCH_1_FOUNDATION_COLLECTION', workflow_stage: 3,
+      scope: { tenant_id, client_id, tax_case_id, tax_year },
+      status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED',
+      summary: 'Evidence could not be verified. Request a new duplicate check.',
+      findings: [], structured_data: {}, evidence_pins: [], evidence_fingerprint: '',
+      authority_citations: [], required_reviewer_role: 'PENDING_OWNER_APPROVAL',
+      permitted_decisions: [], output_audience: 'STAFF_REVIEWER', human_review_required: true,
+      authoritative_mutation: false, external_submission_allowed: false, created_at: '', requested_by: '',
+    },
+    decisions: [], stale_evidence: true, stale_reason: reason,
+    live_decision_available: false, live_decision_block_reason: reason,
+  };
+}
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -678,23 +702,22 @@ export class A10DuplicateWorkflowService {
         validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
       const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
-      if (bindingValid && !matchesA10Results(advisory)) {
+      if (!bindingValid) {
+        results.push(unavailableA10Inspection(advisory.advisory_id, scope));
+        continue;
+      }
+      if (!matchesA10Results(advisory)) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
-      const currentEvidence = bindingValid
-        ? await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
+      const currentEvidence = await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
             .catch(error => {
               if (error instanceof WorkforceError) throw error;
               return null;
-            })
-        : null;
+            });
       const staleness = currentEvidence
         ? detectStaleEvidence(advisory.evidence_pins, currentEvidence, scope)
-        : { stale: true, reason: bindingValid
-            ? 'WORKFORCE_EVIDENCE_UNAVAILABLE' : 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' };
-      const storedDecisions = bindingValid
-        ? await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id)
-        : [];
+        : { stale: true, reason: 'WORKFORCE_EVIDENCE_UNAVAILABLE' };
+      const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
       const decisions = storedDecisions.filter(decision =>
         decision?.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
@@ -719,9 +742,7 @@ export class A10DuplicateWorkflowService {
 
       const historyConflict = decisions.length > 1;
       const historyMismatch = storedDecisions.length !== decisions.length;
-      let decisionBlockReason: string | null = !bindingValid
-        ? 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH'
-        : !reviewOptionsValid
+      let decisionBlockReason: string | null = !reviewOptionsValid
         ? 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED'
         : historyConflict
         ? 'WORKFORCE_DECISION_HISTORY_CONFLICT'
@@ -753,8 +774,8 @@ export class A10DuplicateWorkflowService {
 
       results.push({
         advisory: { ...advisory, permitted_decisions: reviewOptions,
-          evidence_pins: bindingValid ? advisory.evidence_pins : [] },
-        decisions: !reviewOptionsValid || historyConflict || historyMismatch || !bindingValid ? [] : decisions.map(a10DecisionReceipt),
+          evidence_pins: advisory.evidence_pins },
+        decisions: !reviewOptionsValid || historyConflict || historyMismatch ? [] : decisions.map(a10DecisionReceipt),
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
         live_decision_available: decisionBlockReason === null,
