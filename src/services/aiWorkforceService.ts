@@ -409,3 +409,20 @@ export function confirmedA10Advisory(
     matchesA10ReceiptPins(expected.evidence_pins, saved.evidence_pins) &&
     verifiedA10GroupCount(saved) !== null;
 }
+
+export function matchesA10Completion(submitted: ClientA10JobRecord, completed: ClientA10JobRecord, replayed: boolean): boolean {
+  if (!submitted || !completed || typeof replayed !== 'boolean' ||
+      submitted.agent_id !== 'A10' || submitted.workflow_stage !== 3 ||
+      completed.agent_id !== 'A10' || completed.workflow_stage !== 3 ||
+      completed.status !== 'COMPLETED' || completed.error_code != null ||
+      typeof completed.advisory_id !== 'string' || !completed.advisory_id.trim() ||
+      typeof submitted.job_id !== 'string' || !submitted.job_id.trim() ||
+      typeof submitted.idempotency_key !== 'string' || !submitted.idempotency_key.trim() ||
+      typeof submitted.created_at !== 'string' || typeof completed.created_at !== 'string' ||
+      Date.parse(submitted.created_at) !== Date.parse(completed.created_at)) return false;
+  // Another worker may finish a queued job between submission and processing.
+  if (submitted.status === 'COMPLETED' && (!replayed || submitted.advisory_id !== completed.advisory_id)) return false;
+  return submitted.job_id === completed.job_id && submitted.idempotency_key === completed.idempotency_key &&
+    submitted.tenant_id === completed.tenant_id && submitted.client_id === completed.client_id &&
+    submitted.tax_case_id === completed.tax_case_id && submitted.tax_year === completed.tax_year;
+}
