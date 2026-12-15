@@ -38,10 +38,50 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
 export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecutor,token:string):AdvisoryHandler {
   return async(context,signal)=>{
     if(context.agent_id!=='A10'||context.purpose!=='DOCUMENT_DUPLICATE_CHECK'||context.workflow_stage!==3)throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
-    const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...context.evidence_source_ids]}}},signal);
-    if(result.output.capability_id!=='document.read')throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    const {root_id, operation_id} = context;
+    if (!root_id || !operation_id) throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
+    if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
+    const ids = context.evidence_source_ids;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10) {
+      throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    }
+    const selected = [...ids];
+    if (!selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    const requested = new Set(selected.map(id => id.toLowerCase()));
+    if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
+    if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
+    if (result?.output?.capability_id !== 'document.read' ||
+        result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
+        result.status !== 'ADVISORY' || result.human_review_required !== true ||
+        result.authoritative_mutation !== false || result.provider_export_allowed !== false) {
+      throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    }
     const report=inspectSelectedDocumentDuplicates(result.output.evidence);
-    return {operation_id:context.operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
-      evidence_source_ids:[...context.evidence_source_ids],finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
+    // Metadata validation above enforces distinct returned sources. Order is immaterial.
+    const returned = result.output.evidence;
+    if (returned.length !== requested.size || returned.some(row => !requested.has(row.source_id.toLowerCase()))) {
+      throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    }
+    // The authorization snapshot can include other documents. Bind only the selected sources.
+    const snapshot = result.provenance.evidence;
+    if (!Array.isArray(snapshot)) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    const pending = new Map(returned.map(row => [row.source_id.toLowerCase(), row] as const));
+    for (const entry of snapshot) {
+      if (!validDocumentId(entry?.source_id)) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+      const key = entry.source_id.toLowerCase();
+      if (!requested.has(key)) continue;
+      const row = pending.get(key);
+      if (!row || !validDocumentId(entry.document_record_id) ||
+          row.document_record_id.toLowerCase() !== entry.document_record_id.toLowerCase() ||
+          row.document_version !== entry.document_version || row.source_hash !== entry.source_hash ||
+          row.document_status !== entry.document_status || row.quarantine_status !== entry.quarantine_status) {
+        throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+      }
+      pending.delete(key);
+    }
+    if (pending.size) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    return {operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
+      evidence_source_ids:selected,finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
   };
 }
