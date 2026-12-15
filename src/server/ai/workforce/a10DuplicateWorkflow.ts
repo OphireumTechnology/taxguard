@@ -7,6 +7,7 @@ import {
   WORKFORCE_UUID_PATTERN,
   assertCaseScopeMatch,
   assertDecisionAuthority,
+  permitsSyntheticReviewer,
   sameWorkforcePrincipal,
   assertKillSwitchClear,
   assertRoleAllowed,
@@ -732,6 +733,7 @@ export class A10DuplicateWorkflowService {
       const decisions = storedDecisions.filter(decision =>
         decision?.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
+        permitsSyntheticReviewer(decision.reviewer_role, staging) &&
         !sameWorkforcePrincipal(decision.reviewer_uid, advisory.requested_by) &&
         typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
@@ -761,7 +763,7 @@ export class A10DuplicateWorkflowService {
           ? 'WORKFORCE_DECISION_BINDING_MISMATCH'
           : decisions.length > 0
             ? 'CONCURRENT_DECISION_CONFLICT'
-            : !staging.allow_a10_synthetic_staging_decisions
+            : staging.allow_a10_synthetic_staging_decisions !== true
               ? 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
               : null;
 
