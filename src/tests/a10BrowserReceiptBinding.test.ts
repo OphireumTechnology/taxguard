@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { matchesA10DecisionReceipt, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { confirmedA10Review, matchesA10DecisionReceipt, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 
 const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const pins = [1, 2].map(n => ({
@@ -44,5 +44,22 @@ it('rejects changed pins even when the receipt repeats the expected fingerprint'
     [first, { ...pins[1], source_hash: 'c'.repeat(64) }]
   ]) {
     expect(matchesA10DecisionReceipt({ ...receipt, bound_evidence_versions: versions }, expected)).toBe(false);
+  }
+});
+
+it('requires one current saved review matching the write receipt', () => {
+  const item = { advisory, decisions: [receipt], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' };
+  expect(confirmedA10Review([item], 'a', receipt)).toBe(receipt);
+  expect(confirmedA10Review([item], 'a')).toBe(receipt);
+  for (const rows of [undefined, [], [item, item], [{ ...item, decisions: [] }],
+    [{ ...item, decisions: [receipt, receipt] }], [{ ...item, stale_evidence: true }],
+    [{ ...item, live_decision_available: true }]]) {
+    expect(confirmedA10Review(rows, 'a', receipt)).toBe(undefined);
+  }
+  for (const patch of [{ decision_id: 'different' }, { reviewer_uid: 'another' },
+    { reviewer_role: 'other' }, { synthetic_staging_gate_used: false },
+    { recorded_at: '2026-12-15T16:01:00+08:00' }]) {
+    expect(confirmedA10Review([item], 'a', { ...receipt, ...patch })).toBe(undefined);
   }
 });
