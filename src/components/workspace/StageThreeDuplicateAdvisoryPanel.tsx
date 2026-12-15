@@ -86,7 +86,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           typeof item.stale_evidence !== 'boolean' || typeof item.live_decision_available !== 'boolean' ||
           !Array.isArray(item.decisions) || item.decisions.some(decision =>
             typeof decision?.decision !== 'string' || !matchesA10DecisionReceipt(decision, {
-              ...advisory.scope, advisory_id: advisory.advisory_id, decision: decision.decision,
+              ...advisory.scope, advisory, advisory_id: advisory.advisory_id, decision: decision.decision,
               evidence_fingerprint: advisory.evidence_fingerprint,
             }));
       })) {
@@ -204,7 +204,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         rationale,
       });
       if (!matchesA10DecisionReceipt(confirmation?.decision, {
-        ...scope, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
+        ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
@@ -222,7 +222,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         const refreshed = await loadAdvisories();
         const saved = refreshed?.find(entry => entry.advisory.advisory_id === advisoryId)?.decisions[0];
         if (matchesA10DecisionReceipt(saved, {
-          ...scope, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
+          ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
           setNotice({ error: false, text: 'The saved review matches this disposition, rationale, and evidence version.' });
           setRationales(prev => ({ ...prev, [advisoryId]: '' }));
