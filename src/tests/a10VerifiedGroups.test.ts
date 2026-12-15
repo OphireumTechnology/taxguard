@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { verifiedA10GroupCount, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { confirmedA10Advisory, verifiedA10GroupCount, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 
 const hash = 'a'.repeat(64);
 const pins = [1, 2].map(n => ({
@@ -32,5 +32,22 @@ it('refuses inconsistent group evidence and claims of fraud assessment', () => {
     { duplicate_groups: [] }, { duplicate_groups: [{ ...group, source_hash: 'c'.repeat(64) }] },
     { duplicate_groups: [{ ...group, document_record_ids: [ids[0], ids[0]] }] }]) {
     expect(verifiedA10GroupCount({ ...advisory, structured_data: { ...data, ...patch } })).toBe(null);
+  }
+});
+
+it('confirms only a unique current advisory from the same job and case', () => {
+  const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2026 };
+  const expected = { ...advisory, scope, job_id: 'j', advisory_id: 'a', requested_by: 'staff',
+    created_at: '2026-12-15T00:00:00Z', evidence_fingerprint: 'b'.repeat(64) };
+  const row = { advisory: expected, stale_evidence: false, stale_reason: null, decisions: [],
+    live_decision_available: false, live_decision_block_reason: null };
+  expect(confirmedA10Advisory([row], expected)).toBe(true);
+  for (const items of [undefined, [], [row, row], [{ ...row, stale_evidence: true }]]) {
+    expect(confirmedA10Advisory(items, expected)).toBe(false);
+  }
+  for (const patch of [{ job_id: 'other' }, { advisory_id: 'other' }, { requested_by: 'other' },
+    { scope: { ...scope, tenant_id: 'other' } }, { evidence_fingerprint: 'c'.repeat(64) },
+    { evidence_pins: pins.map(pin => ({ ...pin, document_version: 2 })) }]) {
+    expect(confirmedA10Advisory([{ ...row, advisory: { ...expected, ...patch } }], expected)).toBe(false);
   }
 });
