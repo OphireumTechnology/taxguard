@@ -685,6 +685,8 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
+    const { reviewer_uid, preparer_uid, active_stage, case_record_id } = caseRecord;
+    assertKillSwitchClear(await this.env.getKillSwitches(actor.tenant_id), 'A10', 3, ['document.read']);
     const advisories = await this.store.listCaseAdvisories(actor.tenant_id, scope.tax_case_id, 'A10');
     const staging = this.env.getSyntheticStagingConfig();
     const results: A10CaseAdvisoryInspection[] = [];
@@ -802,6 +804,11 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
 
+    if (freshCase.case_record_id !== case_record_id || freshCase.reviewer_uid !== reviewer_uid ||
+        freshCase.preparer_uid !== preparer_uid || freshCase.active_stage !== active_stage) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
     return results;
   }
 
