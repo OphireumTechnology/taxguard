@@ -233,8 +233,10 @@ export function a10DecisionReceipt(row: WorkforceHumanDecisionRecord): Workforce
 // A broken binding invalidates every derived finding, including source IDs in summaries.
 export function unavailableA10Inspection(
   advisoryId: string, scope: WorkforceAdvisoryOutput['scope'],
+  failure: 'binding' | 'stale' | 'unavailable' = 'binding',
 ): A10CaseAdvisoryInspection {
-  const reason = 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH';
+  const reason = failure === 'unavailable' ? 'WORKFORCE_EVIDENCE_UNAVAILABLE'
+    : failure === 'stale' ? 'STALE_EVIDENCE_CONFLICT' : 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH';
   const { tenant_id, client_id, tax_case_id, tax_year } = scope;
   return {
     advisory: {
@@ -243,7 +245,9 @@ export function unavailableA10Inspection(
       batch_id: 'BATCH_1_FOUNDATION_COLLECTION', workflow_stage: 3,
       scope: { tenant_id, client_id, tax_case_id, tax_year },
       status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED',
-      summary: 'Evidence could not be verified. Request a new duplicate check.',
+      summary: failure === 'unavailable'
+        ? 'Evidence is temporarily unavailable. Retry loading this review.'
+        : 'Evidence could not be verified. Request a new duplicate check.',
       findings: [], structured_data: {}, evidence_pins: [], evidence_fingerprint: '',
       authority_citations: [], required_reviewer_role: 'PENDING_OWNER_APPROVAL',
       permitted_decisions: [], output_audience: 'STAFF_REVIEWER', human_review_required: true,
@@ -717,6 +721,11 @@ export class A10DuplicateWorkflowService {
       const staleness = currentEvidence
         ? detectStaleEvidence(advisory.evidence_pins, currentEvidence, scope)
         : { stale: true, reason: 'WORKFORCE_EVIDENCE_UNAVAILABLE' };
+      if (staleness.stale) {
+        // Do not return historical source IDs or reviewer rationale without current evidence.
+        results.push(unavailableA10Inspection(advisory.advisory_id, scope, currentEvidence ? 'stale' : 'unavailable'));
+        continue;
+      }
       const storedDecisions = await this.store.listAdvisoryDecisions(actor.tenant_id, advisory.advisory_id);
       const decisions = storedDecisions.filter(decision =>
         decision?.advisory_id === advisory.advisory_id &&
@@ -752,8 +761,7 @@ export class A10DuplicateWorkflowService {
             ? 'CONCURRENT_DECISION_CONFLICT'
             : !staging.allow_a10_synthetic_staging_decisions
               ? 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL'
-              : staleness.reason === 'WORKFORCE_EVIDENCE_UNAVAILABLE'
-                ? staleness.reason : staleness.stale ? 'STALE_EVIDENCE_CONFLICT' : null;
+              : null;
 
       if (decisionBlockReason === null) {
         try {
