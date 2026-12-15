@@ -12,6 +12,7 @@ import {
   matchesA10DecisionReceipt,
   matchesA10AdvisoryEvidence,
   verifiedA10GroupCount,
+  verifiedA10Groups,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -350,6 +351,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         )}
         {items.map(item => {
           const adv = item.advisory;
+          const groups = item.stale_evidence ? null : verifiedA10Groups(adv);
           const submissionFingerprint = adv.structured_data?.submission_request_fingerprint;
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
@@ -374,8 +376,25 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                   Fingerprint {adv.evidence_fingerprint.slice(0, 12)}… · {adv.evidence_pins.length} pinned doc(s)
                 </span>
               </div>
-              <p className="text-white">{item.stale_evidence ? 'Duplicate findings unavailable until evidence is refreshed.' :
-                `${verifiedA10GroupCount(adv)} exact byte-duplicate group(s) across selected records. Fraud is not assessed. Human review required.`}</p>
+              <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
+                `${groups.length} exact byte-duplicate group(s) across selected records. Fraud is not assessed. Human review required.`}</p>
+              {groups?.map((records, index) => (
+                <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
+                  <summary className="cursor-pointer text-slate-200">
+                    Match group {index + 1} · {records.length} distinct documents
+                  </summary>
+                  <ul className="mt-2 space-y-2">
+                    {records.map(record => (
+                      <li key={record.id} className="break-all text-slate-200">
+                        Document <code>{record.id}</code> · Version {record.version}
+                        {record.sources.map(source => (
+                          <div key={source} className="text-slate-300">Source <code>{source}</code></div>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
               {typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint) && (
                 <details className="text-slate-400">
                   <summary className="cursor-pointer">Submission reference</summary>
