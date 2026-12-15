@@ -416,7 +416,10 @@ export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): 
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceVersionPin>();
   for (const pin of pins) {
-    if (typeof pin?.source_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(pin.source_id) ||
+    // Validate the stored JSON shape independently of the digest. JSONB can reorder keys.
+    if (!pin || typeof pin !== 'object' || Array.isArray(pin) ||
+        Object.keys(pin).sort().join(',') !== 'document_record_id,document_version,source_hash,source_id' ||
+        typeof pin.source_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(pin.source_id) ||
         typeof pin.document_record_id !== 'string' || !UUID_PATTERN.test(pin.document_record_id) ||
         !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
         typeof pin.source_hash !== 'string' || !/^[0-9a-f]{64}$/.test(pin.source_hash)) return false;
