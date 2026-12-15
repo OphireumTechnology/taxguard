@@ -261,10 +261,22 @@ export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, se
 
 export function matchesA10DecisionReceipt(
   receipt: unknown,
-  expected: ClientWorkforceScope & { advisory_id: string; decision: string; evidence_fingerprint: string; rationale?: string },
+  expected: ClientWorkforceScope & { advisory_id: string; decision: string; evidence_fingerprint: string; rationale?: string; advisory?: ClientWorkforceAdvisory },
 ): boolean {
   if (!receipt || typeof receipt !== 'object') return false;
   const row = receipt as Record<string, unknown>;
+  const advisory = expected.advisory;
+  if (advisory !== undefined) {
+    if (!advisory || advisory.advisory_id !== expected.advisory_id ||
+        advisory.evidence_fingerprint !== expected.evidence_fingerprint ||
+        typeof advisory.created_at !== 'string' || typeof row.recorded_at !== 'string' ||
+        !(Date.parse(row.recorded_at) >= Date.parse(advisory.created_at)) ||
+        typeof advisory.requested_by !== 'string' || !advisory.requested_by.trim() ||
+        typeof row.reviewer_uid !== 'string' ||
+        row.reviewer_uid.trim().toLowerCase() === advisory.requested_by.trim().toLowerCase() ||
+        !Array.isArray(advisory.permitted_decisions) ||
+        !advisory.permitted_decisions.includes(expected.decision)) return false;
+  }
   return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
     typeof row.reviewer_uid === 'string' && row.reviewer_uid.trim().length > 0 &&
     typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
