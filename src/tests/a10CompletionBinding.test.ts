@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { matchesA10Completion, type ClientA10JobRecord } from '../services/aiWorkforceService';
+import { a10SubmissionError, matchesA10Completion, type ClientA10JobRecord } from '../services/aiWorkforceService';
 
 const job: ClientA10JobRecord = {
   agent_id: 'A10', workflow_stage: 3, tenant_id: 'tenant', client_id: 'client',
@@ -22,5 +22,24 @@ it('rejects inconsistent completion records', () => {
     { created_at: 'invalid' }, { created_at: '2026-12-15T08:00:01Z' }, { status: 'FAILED' },
     { error_code: 'failure' }, { advisory_id: '' }]) {
     expect(matchesA10Completion(job, { ...done, ...patch }, false)).toBe(false);
+  }
+});
+
+it('permits claim recovery, requeue and completed replay', () => {
+  expect(a10SubmissionError(job, true)).toBe(null);
+  expect(a10SubmissionError({ ...job, error_code: 'TRANSIENT' }, false)).toBe(null);
+  expect(a10SubmissionError({ ...job, status: 'PROCESSING' }, false)).toBe(null);
+  expect(a10SubmissionError(done, false)).toBe(null);
+});
+
+it('stops terminal, stale and contradictory submissions before processing', () => {
+  for (const status of ['DENIED', 'FAILED']) {
+    expect(a10SubmissionError({ ...job, status }, false)).toBe('A10_JOB_TERMINAL');
+  }
+  expect(a10SubmissionError({ ...job, status: 'STALE' }, false)).toBe('STALE_EVIDENCE_CONFLICT');
+  expect(a10SubmissionError(done, true)).toBe('A10_PROCESSING_UNCONFIRMED');
+  for (const patch of [{ status: 'UNKNOWN' }, { status: 'COMPLETED' }, { advisory_id: 'unexpected' },
+    { created_at: 'invalid' }, { idempotency_key: '' }]) {
+    expect(a10SubmissionError({ ...job, ...patch }, false)).toBe('A10_PROCESSING_UNCONFIRMED');
   }
 });
