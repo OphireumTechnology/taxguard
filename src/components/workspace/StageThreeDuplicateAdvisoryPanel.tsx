@@ -5,6 +5,7 @@ import {
   a10DraftKey,
   selectedA10Disposition,
   confirmedA10Review,
+  matchesA10RequestId,
   confirmedA10Advisory,
   matchesA10Completion,
   a10SubmissionError,
@@ -216,16 +217,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
+    let requestId = '';
     try {
+      requestId = decisionRequests.requestId(advisoryId, item.advisory.evidence_fingerprint, decision, rationale);
       const confirmation = await aiWorkforceService.recordDecision(advisoryId, {
-        request_id: decisionRequests.requestId(advisoryId, item.advisory.evidence_fingerprint, decision, rationale),
+        request_id: requestId,
         agent_id: 'A10',
         scope,
         expected_evidence_fingerprint: item.advisory.evidence_fingerprint,
         decision,
         rationale,
       });
-      if (!matchesA10DecisionReceipt(confirmation?.decision, {
+      if (!await matchesA10RequestId(tenantId, advisoryId, requestId, confirmation?.decision) ||
+          !matchesA10DecisionReceipt(confirmation?.decision, {
         ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
@@ -250,7 +254,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           error.code === 'CONCURRENT_DECISION_CONFLICT') {
         const refreshed = await loadAdvisories();
         const saved = confirmedA10Review(refreshed, advisoryId);
-        if (matchesA10DecisionReceipt(saved, {
+        if (await matchesA10RequestId(tenantId, advisoryId, requestId, saved) &&
+            matchesA10DecisionReceipt(saved, {
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
           setNotice({ error: false, text: 'The saved synthetic staging review matches this disposition, rationale and evidence version.' });
