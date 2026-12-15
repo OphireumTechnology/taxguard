@@ -267,9 +267,15 @@ export function a10DecisionId(tenant: string, advisory: string, reviewer: string
 export async function persistA10Decision(
   store: Pick<WorkforceStore, 'listAdvisoryDecisions' | 'recordDecisionAtomic'>,
   record: WorkforceHumanDecisionRecord,
+  reauthorize?: () => Promise<void>,
 ): Promise<{ recorded: WorkforceHumanDecisionRecord; replay: boolean }> {
   try {
-    const read = () => store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+    const read = async () => {
+      const rows = await store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+      // Assignment or staging policy can change during either history lookup.
+      if (reauthorize) await reauthorize();
+      return rows;
+    };
     let history = await read();
     if (Array.isArray(history) && history.length === 0) {
       try {
@@ -947,25 +953,29 @@ export class A10DuplicateWorkflowService {
     }
 
     // Refresh the reviewer and case authority after reading the evidence.
-    const freshActor = await this.env.verifyActor(token);
-    assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
-      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
-    }
-    const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
-    assertCaseScopeMatch(freshCase, scope, [3]);
-    if (freshCase.case_record_id !== caseRecord.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
-      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
-    }
-    assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
-    const { syntheticUsed } = assertDecisionAuthority({
-      agentId: 'A10',
-      actor: freshActor,
-      requestedBy: advisory.requested_by,
-      caseRecord: freshCase,
-      requiredReviewerRole: advisory.required_reviewer_role,
-      syntheticStaging: this.env.getSyntheticStagingConfig(),
-    });
+    const verifyReviewer = async () => {
+      const freshActor = await this.env.verifyActor(token);
+      assertActiveActor(freshActor);
+      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(freshCase, scope, [3]);
+      if (freshCase.case_record_id !== caseRecord.case_record_id || !await this.env.isStaffAssigned(freshActor, freshCase)) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+      const { syntheticUsed } = assertDecisionAuthority({
+        agentId: 'A10',
+        actor: freshActor,
+        requestedBy: advisory.requested_by,
+        caseRecord: freshCase,
+        requiredReviewerRole: advisory.required_reviewer_role,
+        syntheticStaging: this.env.getSyntheticStagingConfig(),
+      });
+      return { freshActor, syntheticUsed };
+    };
+    const { freshActor, syntheticUsed } = await verifyReviewer();
 
     const record: WorkforceHumanDecisionRecord = {
       decision_id: a10DecisionId(scope.tenant_id, advisory.advisory_id, freshActor.uid, request.request_id),
@@ -988,7 +998,10 @@ export class A10DuplicateWorkflowService {
 
     const submittedAt = Date.parse(record.recorded_at);
     if (!validA10DecisionTime(advisory.created_at, record.recorded_at)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
-    const { recorded, replay } = await persistA10Decision(this.store, a10DecisionReceipt(record));
+    const { recorded, replay } = await persistA10Decision(this.store, a10DecisionReceipt(record), async () => {
+      const current = await verifyReviewer();
+      if (current.syntheticUsed !== syntheticUsed) throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    });
     if (recorded?.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
         recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
         recorded.tax_case_id !== scope.tax_case_id || recorded.tax_year !== scope.tax_year ||
