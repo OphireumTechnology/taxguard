@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
+  createA10DecisionRequests,
   AiWorkforceRequestError,
   workforceErrorMessage,
   parseA10EvidenceSelection,
@@ -50,6 +51,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const [loading, setLoading] = useState(false);
   const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [decisionRequests] = useState(() => createA10DecisionRequests());
   const actionInFlight = useRef(false);
   const pendingSubmission = useRef<{ selection: string; requestId: string } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -183,6 +185,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
 
   const handleRecordDecision = async (item: ClientA10InspectionItem) => {
     if (actionInFlight.current || activeStage !== 3) return;
+    if (item.stale_evidence || !item.live_decision_available || item.decisions.length !== 0) return;
     const advisoryId = item.advisory.advisory_id;
     const options = DECISIONS.filter(option => item.advisory.permitted_decisions.includes(option));
     const selected = selectedDecision[advisoryId];
@@ -199,7 +202,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     setNotice(null);
     try {
       const confirmation = await aiWorkforceService.recordDecision(advisoryId, {
-        request_id: `a10-dec-${Date.now()}`,
+        request_id: decisionRequests.requestId(advisoryId, item.advisory.evidence_fingerprint, decision, rationale),
         agent_id: 'A10',
         scope,
         expected_evidence_fingerprint: item.advisory.evidence_fingerprint,
@@ -212,6 +215,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
       setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
+      decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [advisoryId]: '' }));
       await loadAdvisories();
     } catch (error) {
@@ -228,6 +232,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
           setNotice({ error: false, text: 'The saved review matches this disposition, rationale, and evidence version.' });
+          decisionRequests.clear(advisoryId);
           setRationales(prev => ({ ...prev, [advisoryId]: '' }));
           return;
         }
@@ -242,6 +247,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         return;
       }
       if (error.code === 'STALE_EVIDENCE_CONFLICT') {
+        decisionRequests.clear(advisoryId);
         await loadAdvisories();
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
