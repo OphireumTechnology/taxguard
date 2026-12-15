@@ -253,6 +253,10 @@ export function parseA10EvidenceSelection(input: string): string[] | null {
 }
 
 export function verifiedA10GroupCount(advisory: ClientWorkforceAdvisory): number | null {
+  return verifiedA10Groups(advisory)?.length ?? null;
+}
+
+export function verifiedA10Groups(advisory: ClientWorkforceAdvisory) {
   const pins = advisory.evidence_pins;
   const data = advisory.structured_data;
   if (!matchesA10ReceiptPins(pins, pins) || advisory.agent_id !== 'A10' ||
@@ -285,7 +289,16 @@ export function verifiedA10GroupCount(advisory: ClientWorkforceAdvisory): number
     }
     groups.delete(group.source_hash);
   }
-  return count;
+  // Use only validated pins for display. Multiple source references may name one record.
+  return [...new Set([...documents.values()].map(pin => pin.source_hash))].sort()
+    .map(hash => [...documents.keys()].sort().filter(id => documents.get(id)?.source_hash === hash)
+      .map(id => ({
+        id,
+        version: documents.get(id)!.document_version,
+        sources: pins.filter(pin => pin.document_record_id.toLowerCase() === id)
+          .map(pin => pin.source_id).sort(),
+      })))
+    .filter(records => records.length > 1);
 }
 
 export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
