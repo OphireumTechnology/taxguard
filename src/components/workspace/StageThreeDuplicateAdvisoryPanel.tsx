@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   createA10DecisionRequests,
+  a10DraftKey,
+  selectedA10Disposition,
   confirmedA10Review,
   confirmedA10Advisory,
   matchesA10Completion,
@@ -202,10 +204,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     if (item.stale_evidence || !item.live_decision_available || item.decisions.length !== 0) return;
     const advisoryId = item.advisory.advisory_id;
     const options = DECISIONS.filter(option => item.advisory.permitted_decisions.includes(option));
-    const selected = selectedDecision[advisoryId];
-    const decision = options.find(option => option === selected) ?? options[0];
+    const draftKey = a10DraftKey(item.advisory);
+    const decision = selectedA10Disposition(options, selectedDecision[draftKey]);
     if (!decision) return;
-    const rationale = (rationales[advisoryId] ?? '').trim();
+    const rationale = (rationales[draftKey] ?? '').trim();
     if (rationale.length < 10 || rationale.length > MAX_RATIONALE_LENGTH) {
       setNotice({ error: true, text: 'Enter a review rationale between 10 and 2,000 characters.' });
       return;
@@ -237,7 +239,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       }
       setNotice({ error: false, text: `Synthetic staging review (${decision}) verified. Production approval remains pending.` });
       decisionRequests.clear(advisoryId);
-      setRationales(prev => ({ ...prev, [advisoryId]: '' }));
+      setRationales(prev => ({ ...prev, [draftKey]: '' }));
     } catch (error) {
       if (error instanceof AiWorkforceRequestError && error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE') {
         setNotice({ error: true, text: workforceErrorMessage(error) });
@@ -253,7 +255,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         })) {
           setNotice({ error: false, text: 'The saved synthetic staging review matches this disposition, rationale and evidence version.' });
           decisionRequests.clear(advisoryId);
-          setRationales(prev => ({ ...prev, [advisoryId]: '' }));
+          setRationales(prev => ({ ...prev, [draftKey]: '' }));
           return;
         }
         if (error instanceof AiWorkforceRequestError && error.code === 'CONCURRENT_DECISION_CONFLICT') {
@@ -354,17 +356,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         )}
         {items.map(item => {
           const adv = item.advisory;
+          const draftKey = a10DraftKey(adv);
           const groups = item.stale_evidence ? null : verifiedA10Groups(adv);
           const submissionFingerprint = adv.structured_data?.submission_request_fingerprint;
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
+          const choice = selectedA10Disposition(options, selectedDecision[draftKey]);
           const decisionDisabled =
             busy || activeStage !== 3 ||
             alreadyDecided ||
-            options.length === 0 ||
+            !choice ||
             item.stale_evidence ||
             !item.live_decision_available ||
-            (rationales[adv.advisory_id] ?? '').trim().length < 10;
+            (rationales[draftKey] ?? '').trim().length < 10;
 
           return (
             <article
@@ -438,11 +442,12 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                     <label className="flex items-center gap-1.5">
                       <span>Disposition</span>
                       <select
-                        value={options.find(option => option === selectedDecision[adv.advisory_id]) ?? options[0] ?? ''}
-                        onChange={e => setSelectedDecision(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                        disabled={!item.live_decision_available || item.stale_evidence}
+                        value={choice ?? ''}
+                        onChange={e => setSelectedDecision(prev => ({ ...prev, [draftKey]: e.target.value }))}
+                        disabled={busy || !item.live_decision_available || item.stale_evidence}
                         className="rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                       >
+                        <option value="" disabled>Select a disposition</option>
                         {options.map(d => (
                           <option key={d} value={d}>{d}</option>
                         ))}
@@ -451,9 +456,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                     <input
                       type="text"
                       maxLength={MAX_RATIONALE_LENGTH}
-                      value={rationales[adv.advisory_id] ?? ''}
-                      onChange={e => setRationales(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                      disabled={!item.live_decision_available || item.stale_evidence}
+                      value={rationales[draftKey] ?? ''}
+                      onChange={e => setRationales(prev => ({ ...prev, [draftKey]: e.target.value }))}
+                      disabled={busy || !item.live_decision_available || item.stale_evidence}
                       placeholder="Independent reviewer rationale (min 10 chars)"
                       className="flex-1 min-w-[220px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                     />
