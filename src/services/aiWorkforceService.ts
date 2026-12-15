@@ -342,7 +342,8 @@ export function matchesA10DecisionReceipt(
   const row = receipt as Record<string, unknown>;
   const advisory = expected.advisory;
   if (advisory !== undefined) {
-    if (!advisory || !matchesA10ReceiptPins(advisory.evidence_pins, row.bound_evidence_versions) ||
+    if (!advisory || advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+        row.synthetic_staging_gate_used !== true || !matchesA10ReceiptPins(advisory.evidence_pins, row.bound_evidence_versions) ||
         advisory.advisory_id !== expected.advisory_id ||
         advisory.evidence_fingerprint !== expected.evidence_fingerprint ||
         typeof advisory.created_at !== 'string' || typeof row.recorded_at !== 'string' ||
@@ -396,7 +397,7 @@ export function confirmedA10Review(
   if (!item || item.stale_evidence !== false || item.live_decision_available !== false ||
       item.decisions.length !== 1) return undefined;
   const saved = item.decisions[0];
-  if (!saved || saved.advisory_id !== advisoryId) return undefined;
+  if (!saved || saved.synthetic_staging_gate_used !== true || saved.advisory_id !== advisoryId) return undefined;
   if (receipt && (saved.decision_id !== receipt.decision_id ||
       saved.reviewer_uid !== receipt.reviewer_uid || saved.reviewer_role !== receipt.reviewer_role ||
       saved.synthetic_staging_gate_used !== receipt.synthetic_staging_gate_used ||
