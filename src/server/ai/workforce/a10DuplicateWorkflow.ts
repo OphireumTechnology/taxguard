@@ -80,6 +80,14 @@ function a10Presentation(
   };
 }
 
+export function validA10DecisionTime(created: unknown, recorded: unknown): boolean {
+  if (typeof created !== 'string' || typeof recorded !== 'string') return false;
+  const start = Date.parse(created);
+  const end = Date.parse(recorded);
+  // Equal milliseconds are possible with the server clock and immediate reviews.
+  return Number.isFinite(start) && Number.isFinite(end) && end >= start;
+}
+
 // Storage reads must preserve the same advisory-only boundaries as new A10 jobs.
 export function hasA10ReviewBoundary(advisory: WorkforceAdvisoryOutput): boolean {
   return advisory.agent_id === 'A10' && advisory.workflow_stage === 3 &&
@@ -784,7 +792,7 @@ export class A10DuplicateWorkflowService {
         decision.rationale.length <= 2000 &&
         decision.authoritative_mutation === false &&
         decision.synthetic_staging_gate_used === true &&
-        typeof decision.recorded_at === 'string' && Number.isFinite(Date.parse(decision.recorded_at)) &&
+        validA10DecisionTime(advisory.created_at, decision.recorded_at) &&
         decision.tenant_id === scope.tenant_id &&
         decision.client_id === scope.client_id &&
         decision.tax_case_id === scope.tax_case_id &&
@@ -979,7 +987,7 @@ export class A10DuplicateWorkflowService {
     };
 
     const submittedAt = Date.parse(record.recorded_at);
-    if (!Number.isFinite(submittedAt)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+    if (!validA10DecisionTime(advisory.created_at, record.recorded_at)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     const { recorded, replay } = await persistA10Decision(this.store, a10DecisionReceipt(record));
     if (recorded?.decision_id !== record.decision_id || recorded.advisory_id !== record.advisory_id ||
         recorded.tenant_id !== scope.tenant_id || recorded.client_id !== scope.client_id ||
@@ -989,7 +997,7 @@ export class A10DuplicateWorkflowService {
         recorded.rationale !== record.rationale || recorded.authoritative_mutation !== false ||
         recorded.synthetic_staging_gate_used !== syntheticUsed ||
         recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
-        typeof recorded.recorded_at !== 'string' || !Number.isFinite(Date.parse(recorded.recorded_at)) ||
+        !validA10DecisionTime(advisory.created_at, recorded.recorded_at) ||
         (!replay && Date.parse(recorded.recorded_at) !== submittedAt) ||
         !hasValidA10EvidenceBinding(recorded.bound_evidence_versions, record.bound_evidence_fingerprint)) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
