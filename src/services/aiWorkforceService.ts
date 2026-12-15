@@ -475,3 +475,21 @@ export function a10DraftKey(advisory: Pick<ClientWorkforceAdvisory,
 export function selectedA10Disposition<T extends string>(options: readonly T[], choice: string | undefined) {
   return options.find(option => option === choice);
 }
+
+// Match the server's a10DecisionId even when the original POST response was lost.
+export async function matchesA10RequestId(
+  tenant: string, advisory: string, requestId: string, receipt?: ClientWorkforceDecision,
+): Promise<boolean> {
+  if (!receipt || receipt.advisory_id !== advisory || !requestId || !receipt.reviewer_uid) return false;
+  try {
+    const payload = JSON.stringify(['A10:decision:v1', tenant, advisory, receipt.reviewer_uid, requestId]);
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload)));
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    const variant = ((parseInt(hex.charAt(16), 16) & 3) | 8).toString(16);
+    const id = [hex.slice(0, 8), hex.slice(8, 12), '8' + hex.slice(13, 16),
+      variant + hex.slice(17, 20), hex.slice(20, 32)].join('-');
+    return receipt.decision_id === id;
+  } catch {
+    return false;
+  }
+}
