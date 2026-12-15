@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { createA10DecisionRequests } from '../services/aiWorkforceService';
+import { a10DraftKey, selectedA10Disposition, createA10DecisionRequests } from '../services/aiWorkforceService';
 
 it('preserves a pending A10 request across retries and interleaved advisories', () => {
   let seq = 0;
@@ -15,4 +15,18 @@ it('preserves a pending A10 request across retries and interleaved advisories', 
   requests.clear('b');
   expect(id('b')).toBe('a10-dec-6');
   expect(id('a', 'v2', 'DISMISS', 'Confirmed separate records')).toBe('a10-dec-5');
+});
+
+it('keeps drafts only for the same advisory, evidence, requester and decision set', () => {
+  const review = { advisory_id: 'a', job_id: 'j', requested_by: 'staff', evidence_fingerprint: 'v1',
+    permitted_decisions: ['ESCALATE', 'DISMISS'] };
+  const key = a10DraftKey(review);
+  expect(a10DraftKey({ ...review, permitted_decisions: ['DISMISS', 'ESCALATE'] })).toBe(key);
+  for (const patch of [{ advisory_id: 'b' }, { job_id: 'k' }, { requested_by: 'other' },
+    { evidence_fingerprint: 'v2' }, { permitted_decisions: ['DISMISS'] }]) {
+    expect(a10DraftKey({ ...review, ...patch }) === key).toBe(false);
+  }
+  expect(selectedA10Disposition(review.permitted_decisions, undefined)).toBe(undefined);
+  expect(selectedA10Disposition(['DISMISS'], 'ESCALATE')).toBe(undefined);
+  expect(selectedA10Disposition(review.permitted_decisions, 'ESCALATE')).toBe('ESCALATE');
 });
