@@ -345,6 +345,23 @@ export function sameWorkforcePrincipal(a: unknown, b: unknown): boolean {
     WORKFORCE_UUID_PATTERN.test(a) && a.toLowerCase() === b.toLowerCase());
 }
 
+const staffRoles: readonly WorkforceStaffRole[] = [
+  'accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea',
+  'operations', 'practice_manager', 'compliance', 'admin', 'super_admin',
+];
+
+// Historical receipts can be inspected while new decisions are disabled.
+export function permitsSyntheticReviewer(
+  role: WorkforceStaffRole,
+  policy: SyntheticStagingPermissionConfig,
+): boolean {
+  const roles = policy.synthetic_reviewer_roles === undefined
+    ? ['reviewer', 'senior_reviewer', 'cpa', 'ea']
+    : policy.synthetic_reviewer_roles;
+  return Array.isArray(roles) && roles.every(value => staffRoles.includes(value)) &&
+    staffRoles.includes(role) && roles.includes(role);
+}
+
 export function assertDecisionAuthority(params: {
   agentId: AgentId;
   actor: WorkforceActor;
@@ -367,15 +384,14 @@ export function assertDecisionAuthority(params: {
   }
 
   if (agentId === 'A10' || requiredReviewerRole === 'PENDING_OWNER_APPROVAL') {
-    if (!syntheticStaging.allow_a10_synthetic_staging_decisions) {
+    if (syntheticStaging.allow_a10_synthetic_staging_decisions !== true) {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
-    const allowedSyntheticRoles = syntheticStaging.synthetic_reviewer_roles ?? ['reviewer', 'senior_reviewer', 'cpa', 'ea'];
     if (agentId === 'A10' && (!caseRecord || typeof actor.uid !== 'string' ||
         !actor.uid.trim() || actor.uid !== caseRecord.reviewer_uid)) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
     }
-    if (!allowedSyntheticRoles.includes(actor.role)) {
+    if (!permitsSyntheticReviewer(actor.role, syntheticStaging)) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
     }
     return { syntheticUsed: true };
