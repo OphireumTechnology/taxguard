@@ -749,8 +749,7 @@ export class A10DuplicateWorkflowService {
         decision.tax_case_id === scope.tax_case_id &&
         decision.tax_year === scope.tax_year &&
         decision.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
-        Array.isArray(decision.bound_evidence_versions) &&
-        sha256Json(decision.bound_evidence_versions) === advisory.evidence_fingerprint
+        hasValidA10EvidenceBinding(decision.bound_evidence_versions, advisory.evidence_fingerprint)
       );
 
       const historyConflict = decisions.length > 1;
@@ -952,8 +951,7 @@ export class A10DuplicateWorkflowService {
         recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
         typeof recorded.recorded_at !== 'string' || !Number.isFinite(Date.parse(recorded.recorded_at)) ||
         (!replay && Date.parse(recorded.recorded_at) !== submittedAt) ||
-        !Array.isArray(recorded.bound_evidence_versions) ||
-        sha256Json(recorded.bound_evidence_versions) !== record.bound_evidence_fingerprint) {
+        !hasValidA10EvidenceBinding(recorded.bound_evidence_versions, record.bound_evidence_fingerprint)) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     }
     return a10DecisionReceipt(recorded);
