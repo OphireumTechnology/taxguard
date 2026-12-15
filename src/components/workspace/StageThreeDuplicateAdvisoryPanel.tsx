@@ -5,6 +5,7 @@ import {
   confirmedA10Review,
   confirmedA10Advisory,
   matchesA10Completion,
+  a10SubmissionError,
   AiWorkforceRequestError,
   workforceErrorMessage,
   parseA10EvidenceSelection,
@@ -145,6 +146,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           job.tenant_id !== tenantId || job.client_id !== clientId ||
           job.tax_case_id !== caseId || job.tax_year !== taxYear) {
         throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
+      }
+      const submissionError = a10SubmissionError(job, submitted.created);
+      if (submissionError) {
+        throw new AiWorkforceRequestError(submissionError === 'A10_PROCESSING_UNCONFIRMED' ? 503 : 409, submissionError);
       }
       const processed = await aiWorkforceService.processA10Job(job.job_id, tenantId);
       const advisory = processed?.advisory;
