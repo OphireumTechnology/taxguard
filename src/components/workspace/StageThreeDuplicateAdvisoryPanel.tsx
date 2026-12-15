@@ -3,6 +3,7 @@ import {
   aiWorkforceService,
   createA10DecisionRequests,
   confirmedA10Review,
+  confirmedA10Advisory,
   AiWorkforceRequestError,
   workforceErrorMessage,
   parseA10EvidenceSelection,
@@ -155,6 +156,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {
         throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
       }
+      if (!confirmedA10Advisory(await loadAdvisories(), advisory)) {
+        setNotice({ error: true, text: 'The completed duplicate check could not be verified. Refresh or retry the same selection.' });
+        return;
+      }
       pendingSubmission.current = null;
       setNotice({
         error: false,
@@ -162,7 +167,6 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           ? 'Showing the completed A10 advisory for the current evidence versions.'
           : 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).',
       });
-      await loadAdvisories();
     } catch (error) {
       if (!(error instanceof AiWorkforceRequestError) ||
           error.status >= 500 || error.code === 'A10_PROCESSING_UNCONFIRMED') {
