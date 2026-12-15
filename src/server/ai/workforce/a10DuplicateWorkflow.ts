@@ -89,6 +89,72 @@ export function hasA10ReviewBoundary(advisory: WorkforceAdvisoryOutput): boolean
     typeof advisory.requested_by === 'string' && advisory.requested_by.trim().length > 0;
 }
 
+function buildA10Output(
+  advisoryId: string, jobId: string | null, scope: WorkforceAdvisoryOutput['scope'],
+  pins: WorkforceAdvisoryOutput['evidence_pins'], fingerprint: string, submissionFingerprint: unknown,
+  groups: Parameters<typeof a10Presentation>[1], options: readonly HumanDecisionAction[],
+  createdAt: string, requestedBy: string,
+): WorkforceAdvisoryOutput {
+  return {
+    advisory_id: advisoryId,
+    job_id: jobId,
+    agent_id: 'A10',
+    agent_name: 'Duplicate / Fraud Indicator Agent (Narrow Byte-Duplicate Check)',
+    batch_id: 'BATCH_1_FOUNDATION_COLLECTION',
+    workflow_stage: 3,
+    scope,
+    status: 'ADVISORY',
+    ...a10Presentation(pins, groups),
+    structured_data: {
+      ...(typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint)
+        ? { submission_request_fingerprint: submissionFingerprint }
+        : {}),
+      coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY',
+      fraud_assessed: false,
+      authoritative_mutation: false,
+      document_deletion_performed: false,
+      tax_record_altered: false,
+      duplicate_group_count: groups.length,
+      duplicate_groups: groups.map(g => ({
+        source_hash: g.source_hash,
+        document_record_ids: [...g.document_record_ids],
+      })),
+    },
+    evidence_pins: pins,
+    evidence_fingerprint: fingerprint,
+    authority_citations: ['TaxGuard OV-01 (Narrow Byte-Duplicate Scope)', 'TaxGuard Stage 3 Document Integrity Gate'],
+    required_reviewer_role: 'PENDING_OWNER_APPROVAL',
+    permitted_decisions: [...options],
+    output_audience: 'STAFF_REVIEWER',
+    human_review_required: true,
+    authoritative_mutation: false,
+    external_submission_allowed: false,
+    created_at: createdAt,
+    requested_by: requestedBy,
+  };
+}
+
+// Rebuild validated stored results without forwarding adapter-specific fields.
+export function a10ReviewOutput(row: WorkforceAdvisoryOutput): WorkforceAdvisoryOutput {
+  const { tenant_id, client_id, tax_case_id, tax_year } = row.scope;
+  const pins = row.evidence_pins.map(({ source_id, document_record_id, source_hash, document_version }) =>
+    ({ source_id, document_record_id, source_hash, document_version }));
+  const records = new Map<string, Set<string>>();
+  for (const pin of pins) {
+    const ids = records.get(pin.source_hash) ?? new Set<string>();
+    ids.add(pin.document_record_id.toLowerCase());
+    records.set(pin.source_hash, ids);
+  }
+  const groups = [...records].filter(([, ids]) => ids.size > 1)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([source_hash, ids]) => ({ source_hash, document_record_ids: [...ids].sort() }));
+  const options = row.required_reviewer_role === 'PENDING_OWNER_APPROVAL' &&
+    validA10ReviewOptions(row.permitted_decisions) ? row.permitted_decisions : [];
+  return buildA10Output(row.advisory_id, row.job_id, { tenant_id, client_id, tax_case_id, tax_year },
+    pins, row.evidence_fingerprint, row.structured_data.submission_request_fingerprint,
+    groups, options, row.created_at, row.requested_by);
+}
+
 function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
   if (!hasA10ReviewBoundary(advisory)) return false;
   const data = advisory.structured_data;
@@ -495,7 +561,7 @@ export class A10DuplicateWorkflowService {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
       await recheckProcessorAuthority();
-      return { job: completed, advisory, replayed: true };
+      return { job: completed, advisory: a10ReviewOutput(advisory), replayed: true };
     };
 
     if (job.status === 'COMPLETED') return replayCompleted(job);
@@ -604,43 +670,8 @@ export class A10DuplicateWorkflowService {
       const report = inspectSelectedDocumentDuplicates(metadataRows);
 
       const submissionFingerprint = job.metadata_payload.submission_request_fingerprint;
-      const advisory: WorkforceAdvisoryOutput = {
-        advisory_id: randomUUID(),
-        job_id: job.job_id,
-        agent_id: 'A10',
-        agent_name: 'Duplicate / Fraud Indicator Agent (Narrow Byte-Duplicate Check)',
-        batch_id: 'BATCH_1_FOUNDATION_COLLECTION',
-        workflow_stage: 3,
-        scope,
-        status: 'ADVISORY',
-        ...a10Presentation(pins, report.duplicate_groups),
-        structured_data: {
-          ...(typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint)
-            ? { submission_request_fingerprint: submissionFingerprint }
-            : {}),
-          coverage: report.coverage,
-          fraud_assessed: false,
-          authoritative_mutation: false,
-          document_deletion_performed: false,
-          tax_record_altered: false,
-          duplicate_group_count: report.duplicate_groups.length,
-          duplicate_groups: report.duplicate_groups.map(g => ({
-            source_hash: g.source_hash,
-            document_record_ids: [...g.document_record_ids],
-          })),
-        },
-        evidence_pins: pins,
-        evidence_fingerprint: fingerprint,
-        authority_citations: ['TaxGuard OV-01 (Narrow Byte-Duplicate Scope)', 'TaxGuard Stage 3 Document Integrity Gate'],
-        required_reviewer_role: 'PENDING_OWNER_APPROVAL',
-        permitted_decisions: A10_PERMITTED_DECISIONS,
-        output_audience: 'STAFF_REVIEWER',
-        human_review_required: true,
-        authoritative_mutation: false,
-        external_submission_allowed: false,
-        created_at: this.now(),
-        requested_by: job.requested_by,
-      };
+      const advisory = buildA10Output(randomUUID(), job.job_id, scope, pins, fingerprint,
+        submissionFingerprint, report.duplicate_groups, A10_PERMITTED_DECISIONS, this.now(), job.requested_by);
 
       await recheckProcessorAuthority();
 
@@ -794,8 +825,7 @@ export class A10DuplicateWorkflowService {
       }
 
       results.push({
-        advisory: { ...advisory, permitted_decisions: reviewOptions,
-          evidence_pins: advisory.evidence_pins },
+        advisory: a10ReviewOutput(advisory),
         decisions: !reviewOptionsValid || historyConflict || historyMismatch ? [] : decisions.map(a10DecisionReceipt),
         stale_evidence: staleness.stale,
         stale_reason: staleness.reason,
