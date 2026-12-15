@@ -210,6 +210,8 @@ export function workforceErrorMessage(error: unknown): string {
         'Agent A39 is reserved and unassigned pending owner definition (OV-01).',
       A10_JOB_TERMINAL:
         'This duplicate check ended without a confirmed advisory. Contact your TaxGuard administrator with the case reference.',
+      A10_JOB_TERMINAL:
+        'This duplicate check failed or was denied. Ask the case administrator to review the job before resubmitting.',
       WORKFORCE_JOB_CLAIM_CONFLICT:
         'Another request is processing this duplicate check or has already completed it. Refresh the advisory before retrying.',
       WORKFORCE_JOB_CASE_CHANGED:
@@ -425,4 +427,26 @@ export function matchesA10Completion(submitted: ClientA10JobRecord, completed: C
   return submitted.job_id === completed.job_id && submitted.idempotency_key === completed.idempotency_key &&
     submitted.tenant_id === completed.tenant_id && submitted.client_id === completed.client_id &&
     submitted.tax_case_id === completed.tax_case_id && submitted.tax_year === completed.tax_year;
+}
+
+// Preserve server-side claim recovery for in-flight jobs and replay for completed jobs.
+export function a10SubmissionError(job: ClientA10JobRecord, created: boolean): string | null {
+  const invalid = 'A10_PROCESSING_UNCONFIRMED';
+  if (typeof created !== 'boolean' || typeof job.idempotency_key !== 'string' ||
+      !job.idempotency_key.trim() || typeof job.created_at !== 'string' ||
+      !Number.isFinite(Date.parse(job.created_at))) return invalid;
+  if (created && (job.status !== 'QUEUED' || job.error_code !== null)) return invalid;
+  if (job.status === 'COMPLETED') {
+    return typeof job.advisory_id === 'string' && job.advisory_id.trim() && job.error_code === null
+      ? null : invalid;
+  }
+  if (job.advisory_id !== null) return invalid;
+  switch (job.status) {
+    case 'QUEUED':
+    case 'PROCESSING': return null;
+    case 'STALE': return 'STALE_EVIDENCE_CONFLICT';
+    case 'FAILED':
+    case 'DENIED': return 'A10_JOB_TERMINAL';
+    default: return invalid;
+  }
 }
