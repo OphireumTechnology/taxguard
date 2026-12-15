@@ -94,7 +94,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           typeof advisory.summary !== 'string' ||
           !Array.isArray(advisory.evidence_pins) || !Array.isArray(advisory.permitted_decisions) ||
           typeof item.stale_evidence !== 'boolean' || typeof item.live_decision_available !== 'boolean' ||
-          !Array.isArray(item.decisions) || item.decisions.some(decision =>
+          (item.live_decision_available && (advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+            item.live_decision_block_reason !== null)) ||
+          !Array.isArray(item.decisions) || item.decisions.length > 1 ||
+          (item.live_decision_available && item.decisions.length > 0) || item.decisions.some(decision =>
             typeof decision?.decision !== 'string' || !matchesA10DecisionReceipt(decision, {
               ...advisory.scope, advisory, advisory_id: advisory.advisory_id, decision: decision.decision,
               evidence_fingerprint: advisory.evidence_fingerprint,
@@ -232,7 +235,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         setNotice({ error: true, text: 'The saved review could not be verified. Refresh the advisory before retrying.' });
         return;
       }
-      setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
+      setNotice({ error: false, text: `Synthetic staging review (${decision}) verified. Production approval remains pending.` });
       decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [advisoryId]: '' }));
     } catch (error) {
@@ -248,7 +251,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         if (matchesA10DecisionReceipt(saved, {
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
-          setNotice({ error: false, text: 'The saved review matches this disposition, rationale, and evidence version.' });
+          setNotice({ error: false, text: 'The saved synthetic staging review matches this disposition, rationale and evidence version.' });
           decisionRequests.clear(advisoryId);
           setRationales(prev => ({ ...prev, [advisoryId]: '' }));
           return;
@@ -424,7 +427,10 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
 
               {alreadyDecided ? (
                 <div className="rounded border border-emerald-500/40 bg-emerald-950/20 p-2 text-emerald-200">
-                  <strong>Human decision recorded:</strong> {item.decisions[0].decision} by {item.decisions[0].reviewer_uid} ({item.decisions[0].reviewer_role}) — {item.decisions[0].rationale}
+                  <strong>Synthetic staging review</strong>
+                  <div>Production approval remains pending.</div>
+                  <time dateTime={item.decisions[0].recorded_at}>{new Date(item.decisions[0].recorded_at).toISOString()}</time>
+                  <div className="break-all">Decision ID <code>{item.decisions[0].decision_id}</code></div> {item.decisions[0].decision} by {item.decisions[0].reviewer_uid} ({item.decisions[0].reviewer_role}) — {item.decisions[0].rationale}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 pt-1">
@@ -457,7 +463,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                       onClick={() => void handleRecordDecision(item)}
                       className="rounded-lg border border-[#D4A843] px-3 py-1 font-semibold text-[#D4A843] disabled:opacity-40"
                     >
-                      Record Human Decision
+                      {item.live_decision_available ? 'Record synthetic staging review' : 'Review unavailable'}
                     </button>
                   </div>
                 </div>
