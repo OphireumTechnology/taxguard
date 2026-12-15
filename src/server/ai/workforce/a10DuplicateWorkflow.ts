@@ -303,7 +303,10 @@ export async function persistA10Decision(
         return { recorded: await store.recordDecisionAtomic(record), replay: false };
       } catch (error) {
         // Another request may have committed after the initial read. Never retry the write here.
-        if (!(error instanceof WorkforceError) || error.code !== 'CONCURRENT_DECISION_CONFLICT') throw error;
+        // A transport failure can lose the acknowledgement after commit.
+        // Preserve explicit policy failures and reconcile ambiguous writes by read only.
+        if (error instanceof WorkforceError && error.code !== 'CONCURRENT_DECISION_CONFLICT' &&
+            error.code !== 'WORKFORCE_DECISION_UNCONFIRMED') throw error;
         history = await read();
         if (!Array.isArray(history) || !history.length) throw error;
       }
