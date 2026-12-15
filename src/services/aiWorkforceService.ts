@@ -368,3 +368,23 @@ export function createA10DecisionRequests(uuid: () => string = () => crypto.rand
     },
   };
 }
+
+// Inspection rows have already passed scope and evidence validation in loadAdvisories.
+export function confirmedA10Review(
+  items: readonly ClientA10InspectionItem[] | undefined,
+  advisoryId: string,
+  receipt?: ClientWorkforceDecision,
+): ClientWorkforceDecision | undefined {
+  const matches = items?.filter(item => item.advisory.advisory_id === advisoryId);
+  if (matches?.length !== 1) return undefined;
+  const item = matches[0];
+  if (!item || item.stale_evidence !== false || item.live_decision_available !== false ||
+      item.decisions.length !== 1) return undefined;
+  const saved = item.decisions[0];
+  if (!saved || saved.advisory_id !== advisoryId) return undefined;
+  if (receipt && (saved.decision_id !== receipt.decision_id ||
+      saved.reviewer_uid !== receipt.reviewer_uid || saved.reviewer_role !== receipt.reviewer_role ||
+      saved.synthetic_staging_gate_used !== receipt.synthetic_staging_gate_used ||
+      Date.parse(saved.recorded_at) !== Date.parse(receipt.recorded_at))) return undefined;
+  return saved;
+}
