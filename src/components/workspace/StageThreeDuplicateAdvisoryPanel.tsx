@@ -4,6 +4,7 @@ import {
   createA10DecisionRequests,
   confirmedA10Review,
   confirmedA10Advisory,
+  matchesA10Completion,
   AiWorkforceRequestError,
   workforceErrorMessage,
   parseA10EvidenceSelection,
@@ -147,8 +148,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       }
       const processed = await aiWorkforceService.processA10Job(job.job_id, tenantId);
       const advisory = processed?.advisory;
-      if (processed?.job?.job_id !== job.job_id || processed.job.status !== 'COMPLETED' ||
-          typeof processed.replayed !== 'boolean' || !advisory?.advisory_id ||
+      if (!processed || !matchesA10Completion(job, processed.job, processed.replayed) || !advisory?.advisory_id ||
           advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== job.job_id ||
           advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
           !matchesA10AdvisoryEvidence(advisory, ids) ||
