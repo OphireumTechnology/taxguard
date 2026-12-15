@@ -259,6 +259,30 @@ export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, se
     selectedIds.every(id => advisory.evidence_pins.some(pin => pin?.source_id === id));
 }
 
+function matchesA10ReceiptPins(pins: ClientWorkforceAdvisory['evidence_pins'], versions: unknown): boolean {
+  if (!Array.isArray(pins) || pins.length < 1 || pins.length > 10 ||
+      !Array.isArray(versions) || versions.length !== pins.length) return false;
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const pending = new Map<string, ClientWorkforceAdvisory['evidence_pins'][number]>();
+  for (const pin of pins) {
+    if (typeof pin?.source_id !== 'string' || !uuid.test(pin.source_id) ||
+        typeof pin.document_record_id !== 'string' || !uuid.test(pin.document_record_id) ||
+        !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
+        typeof pin.source_hash !== 'string' || !/^[a-f0-9]{64}$/.test(pin.source_hash)) return false;
+    pending.set(pin.source_id.toLowerCase(), pin);
+  }
+  if (pending.size !== pins.length) return false;
+  for (const version of versions) {
+    if (typeof version?.source_id !== 'string') return false;
+    const key = version.source_id.toLowerCase();
+    const pin = pending.get(key);
+    if (!pin || version.document_record_id !== pin.document_record_id ||
+        version.document_version !== pin.document_version || version.source_hash !== pin.source_hash) return false;
+    pending.delete(key);
+  }
+  return pending.size === 0;
+}
+
 export function matchesA10DecisionReceipt(
   receipt: unknown,
   expected: ClientWorkforceScope & { advisory_id: string; decision: string; evidence_fingerprint: string; rationale?: string; advisory?: ClientWorkforceAdvisory },
@@ -267,7 +291,8 @@ export function matchesA10DecisionReceipt(
   const row = receipt as Record<string, unknown>;
   const advisory = expected.advisory;
   if (advisory !== undefined) {
-    if (!advisory || advisory.advisory_id !== expected.advisory_id ||
+    if (!advisory || !matchesA10ReceiptPins(advisory.evidence_pins, row.bound_evidence_versions) ||
+        advisory.advisory_id !== expected.advisory_id ||
         advisory.evidence_fingerprint !== expected.evidence_fingerprint ||
         typeof advisory.created_at !== 'string' || typeof row.recorded_at !== 'string' ||
         !(Date.parse(row.recorded_at) >= Date.parse(advisory.created_at)) ||
