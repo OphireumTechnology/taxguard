@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { confirmedA10Advisory, verifiedA10GroupCount, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { verifiedA10Groups, confirmedA10Advisory, verifiedA10GroupCount, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 
 const hash = 'a'.repeat(64);
 const pins = [1, 2].map(n => ({
@@ -50,4 +50,18 @@ it('confirms only a unique current advisory from the same job and case', () => {
     { evidence_pins: pins.map(pin => ({ ...pin, document_version: 2 })) }]) {
     expect(confirmedA10Advisory([{ ...row, advisory: { ...expected, ...patch } }], expected)).toBe(false);
   }
+});
+
+it('shows matched versions once with every source and omits unrelated documents', () => {
+  const alias = { ...pins[0]!, source_id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003' };
+  const unique = { ...alias, source_id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004',
+    document_record_id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000004', source_hash: 'f'.repeat(64) };
+  const mixed = { ...advisory, evidence_pins: [unique, alias, { ...pins[1]!, document_version: 7 }, pins[0]!] };
+  const groups = verifiedA10Groups(mixed);
+  expect(groups?.length).toBe(1);
+  expect(groups?.[0]?.length).toBe(2);
+  expect(groups?.[0]?.[0]?.id).toBe(ids[0]);
+  expect(groups?.[0]?.[0]?.sources.join(',')).toBe([pins[0]!.source_id, alias.source_id].join(','));
+  expect(groups?.[0]?.[1]?.version).toBe(7);
+  expect(verifiedA10Groups({ ...mixed, structured_data: { ...data, duplicate_groups: [] } })).toBe(null);
 });
