@@ -58,7 +58,7 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [answers, setAnswers] = useState<TaxQuestionnaireAnswers>({
+  const emptyAnswers = (): TaxQuestionnaireAnswers => ({
     filingStatus: 'single',
     hasDependents: false,
     dependentCount: 0,
@@ -94,8 +94,12 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
     additionalStates: []
   });
 
+  const [answers, setAnswers] = useState<TaxQuestionnaireAnswers>(emptyAnswers);
   useEffect(() => {
     if (!isOpen) return;
+    setAnswers(emptyAnswers());
+    setRevision(0);
+    setSuccessMessage(null);
     const controller = new AbortController();
     let active = true;
     setLoading(true);

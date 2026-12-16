@@ -71,8 +71,9 @@ async function startServer() {
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[DESTRIA TAX SERVICES LLC] Server listening on http://0.0.0.0:${PORT} (DB: ${db.engine})`);
+  const listenHost = process.env.TAXGUARD_LISTEN_HOST === '127.0.0.1' ? '127.0.0.1' : '0.0.0.0';
+  const server = app.listen(PORT, listenHost, () => {
+    console.log(`[DESTRIA TAX SERVICES LLC] Server listening on http://${listenHost}:${PORT} (DB: ${db.engine})`);
   });
 
   const gracefulShutdown = async (signal: string) => {

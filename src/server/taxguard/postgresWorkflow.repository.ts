@@ -1,7 +1,8 @@
+import { requireStageEvidence } from './postgresStageEvidence';
 import type { DbClient } from '../db/postgres';
 import { CANONICAL_STAGE_LABELS, type StageNumber } from './persistence.types';
 import { appendAuditLog } from '../audit/auditService';
-import { newId, sha256Hex } from '../security/authSecurity';
+import { isReviewerRole, newId, sha256Hex } from '../security/authSecurity';
 
 export interface WorkflowCaseRecord {
   caseId: string;
@@ -24,11 +25,11 @@ export interface WorkflowCaseRecord {
 export class LiveWorkflowRepository {
   constructor(private readonly db: DbClient) {}
 
-  async getOrCreateCase(
+  async findCase(
     tenantId: string,
     clientId: string,
     taxYear: number,
-  ): Promise<WorkflowCaseRecord> {
+  ): Promise<WorkflowCaseRecord | null> {
     const existing = await this.db.query<{
       case_id: string;
       tenant_id: string;
@@ -76,6 +77,12 @@ export class LiveWorkflowRepository {
       };
     }
 
+    return null;
+  }
+
+  async getOrCreateCase(tenantId: string, clientId: string, taxYear: number): Promise<WorkflowCaseRecord> {
+    const existing = await this.findCase(tenantId, clientId, taxYear);
+    if (existing) return existing;
     return this.db.withTransaction(async (tx) => {
       const tyId = `ty_${taxYear}_${clientId}`;
       const engId = `eng_${taxYear}_${clientId}`;
@@ -95,14 +102,21 @@ export class LiveWorkflowRepository {
         [engId, tenantId, clientId, taxYear, `${taxYear} Tax Preparation & Advisory`],
       );
 
+      const assignments = await tx.query<{ assigned_accountant_uid: string | null; assigned_reviewer_uid: string | null }>(
+        `SELECT assigned_accountant_uid, assigned_reviewer_uid FROM taxguard_clients
+         WHERE tenant_id = $1 AND client_id = $2 FOR SHARE`, [tenantId, clientId],
+      );
+      const assigned = assignments.rows[0];
+      if (!assigned) throw Object.assign(new Error('Client not found.'), { status: 404 });
+
       await tx.query(
         `INSERT INTO taxguard_workflow_cases (
            case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, case_status,
            stage_statuses, preparer_uid, reviewer_uid
          )
-         VALUES ($1, $2, $3, $4, $5, 1, 'ACTIVE', '{"1":"IN_PROGRESS"}'::jsonb, 'usr-staff-01', 'usr-reviewer-01')
+         VALUES ($1, $2, $3, $4, $5, 1, 'ACTIVE', '{"1":"IN_PROGRESS"}'::jsonb, $6, $7)
          ON CONFLICT (tenant_id, client_id, tax_year) DO NOTHING`,
-        [caseId, tenantId, clientId, engId, taxYear],
+        [caseId, tenantId, clientId, engId, taxYear, assigned.assigned_accountant_uid, assigned.assigned_reviewer_uid],
       );
 
       return {
@@ -116,8 +130,8 @@ export class LiveWorkflowRepository {
         stageStatuses: { '1': 'IN_PROGRESS' },
         questionnaireAnswers: {},
         questionnaireVersion: 1,
-        preparerUid: 'usr-staff-01',
-        reviewerUid: 'usr-reviewer-01',
+        preparerUid: assigned.assigned_accountant_uid,
+        reviewerUid: assigned.assigned_reviewer_uid,
         holdReason: null,
         rowVersion: 1,
         updatedAt: new Date().toISOString(),
@@ -126,7 +140,8 @@ export class LiveWorkflowRepository {
   }
 
   async getFullStageSnapshot(tenantId: string, clientId: string, taxYear: number) {
-    const wf = await this.getOrCreateCase(tenantId, clientId, taxYear);
+    const wf = await this.findCase(tenantId, clientId, taxYear);
+    if (!wf) throw Object.assign(new Error('Case unavailable.'), { code: 'CASE_NOT_FOUND', status: 404 });
 
     const docsRes = await this.db.query<{ status: string; quarantine_status: string; cnt: string }>(
       `SELECT status, quarantine_status, COUNT(*)::text AS cnt
@@ -168,6 +183,8 @@ export class LiveWorkflowRepository {
 
     return {
       caseExists: true,
+      taxYear,
+      updatedAt: wf.updatedAt,
       caseId: wf.caseId,
       engagementId: wf.engagementId,
       caseStatus: wf.caseStatus,
@@ -200,7 +217,10 @@ export class LiveWorkflowRepository {
     actorRole: string;
     idempotencyKey?: string;
   }) {
-    if (input.targetStage < 1 || input.targetStage > 18) {
+    if (!['advance', 'return', 'hold', 'resume'].includes(input.action)) {
+      throw Object.assign(new Error('Unknown workflow action.'), { code: 'INVALID_ACTION', status: 400 });
+    }
+    if (!Number.isInteger(input.targetStage) || input.targetStage < 1 || input.targetStage > 18) {
       throw Object.assign(new Error('Target stage must be between 1 and 18.'), { code: 'INVALID_STAGE', status: 400 });
     }
 
@@ -228,6 +248,10 @@ export class LiveWorkflowRepository {
         throw Object.assign(new Error('Workflow case was modified concurrently. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
       }
 
+      if (wf.case_status !== (input.action === 'resume' ? 'ON_HOLD' : 'ACTIVE')) {
+        const code = wf.case_status === 'ON_HOLD' ? 'CASE_ON_HOLD' : 'INVALID_CASE_STATE';
+        throw Object.assign(new Error('Action unavailable in current case state.'), { code, status: 409 });
+      }
       if (input.action === 'hold') {
         if (!input.reason || input.reason.trim().length < 5) {
           throw Object.assign(new Error('Hold reason (min 5 chars) is required.'), { code: 'REASON_REQUIRED', status: 400 });
@@ -249,17 +273,17 @@ export class LiveWorkflowRepository {
           `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1`,
           [wf.case_id],
         );
+        await appendAuditLog(tx, {
+          tenantId: input.tenantId, category: 'WORKFLOW', action: 'CASE_RESUMED',
+          actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, caseId: wf.case_id,
+          details: { stage: wf.active_stage },
+        });
         return { caseId: wf.case_id, activeStage: wf.active_stage, caseStatus: 'ACTIVE', rowVersion: wf.row_version + 1 };
       }
 
-      if (wf.case_status === 'ON_HOLD') {
-        throw Object.assign(new Error('Case is currently ON_HOLD. Resume case before advancing stages.'), { code: 'CASE_ON_HOLD', status: 409 });
-      }
-
-      // Gate: cannot jump more than 1 forward unless returning backwards
-      if (input.action === 'advance' && input.targetStage > wf.active_stage + 1) {
+      if (input.action === 'advance' && input.targetStage !== wf.active_stage + 1) {
         throw Object.assign(
-          new Error(`Cannot skip workflow stages directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
+          new Error(`Cannot advance directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
           { code: 'STAGE_TRANSITION_FORBIDDEN', status: 409 },
         );
       }
@@ -267,20 +291,26 @@ export class LiveWorkflowRepository {
         throw Object.assign(new Error('Return stage must precede the current active stage.'), { code: 'INVALID_RETURN_STAGE', status: 400 });
       }
 
-      // Gate: Stage 10 -> 11 requires verified Maker-Checker approval seal
-      if (input.action === 'advance' && wf.active_stage === 10 && input.targetStage >= 11) {
-        const appRes = await tx.query<{ approval_id: string }>(
-          `SELECT approval_id FROM taxguard_approvals
-           WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'
-           LIMIT 1`,
+      if (input.action === 'advance' && wf.active_stage === 1) {
+        const approved = await tx.query(
+          `SELECT client_id FROM taxguard_onboarding_dossiers
+           WHERE tenant_id = $1 AND client_id = $2 AND status = 'APPROVED' AND consent_at IS NOT NULL`,
+          [input.tenantId, input.clientId],
+        );
+        if (!approved.rows.length) {
+          throw Object.assign(new Error('Approved onboarding required.'), { code: 'ONBOARDING_REQUIRED', status: 409 });
+        }
+      }
+
+      if (input.action === 'advance' && wf.active_stage > 1) {
+        await requireStageEvidence(tx, wf.active_stage, input.tenantId, input.clientId, input.taxYear);
+      }
+      if (input.action === 'return' && input.targetStage <= 10) {
+        await tx.query(
+          `UPDATE taxguard_approvals SET status = 'RETURNED', row_version = row_version + 1
+           WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'`,
           [input.tenantId, input.clientId, input.taxYear],
         );
-        if (appRes.rows.length === 0) {
-          throw Object.assign(
-            new Error('Stage 10 Maker-Checker Approval seal is required before advancing to Stage 11.'),
-            { code: 'APPROVAL_GATE_REQUIRED', status: 409 },
-          );
-        }
       }
 
       const nextStatuses = { ...(wf.stage_statuses || {}) };
@@ -288,7 +318,9 @@ export class LiveWorkflowRepository {
         nextStatuses[String(wf.active_stage)] = 'COMPLETED';
         nextStatuses[String(input.targetStage)] = 'IN_PROGRESS';
       } else {
-        nextStatuses[String(wf.active_stage)] = 'LOCKED';
+        for (let stage = input.targetStage + 1; stage <= 18; stage++) {
+          nextStatuses[String(stage)] = 'LOCKED';
+        }
         nextStatuses[String(input.targetStage)] = 'IN_PROGRESS';
       }
 
@@ -409,11 +441,15 @@ export class LiveWorkflowRepository {
     reviewerRole: string;
   }) {
     return this.db.withTransaction(async (tx) => {
-      const caseRes = await tx.query<{ case_id: string; preparer_uid: string | null }>(
-        `SELECT case_id, preparer_uid FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1`,
+      const caseRes = await tx.query<{ case_id: string; preparer_uid: string | null; reviewer_uid: string | null; engagement_id: string }>(
+        `SELECT case_id, preparer_uid, reviewer_uid, engagement_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
         [input.tenantId, input.clientId, input.taxYear],
       );
-      const preparerUid = caseRes.rows[0]?.preparer_uid || 'usr-staff-01';
+      const current = caseRes.rows[0];
+      const preparerUid = current?.preparer_uid;
+      if (!preparerUid || !current.reviewer_uid) {
+        throw Object.assign(new Error('Case assignments required.'), { code: 'ASSIGNMENT_REQUIRED', status: 409 });
+      }
       if (preparerUid === input.reviewerUid) {
         throw Object.assign(
           new Error('Maker-Checker violation: the assigned preparer cannot independently review and sign off their own return.'),
@@ -421,6 +457,12 @@ export class LiveWorkflowRepository {
         );
       }
 
+      if (!isReviewerRole(input.reviewerRole) || current.reviewer_uid !== input.reviewerUid) {
+        throw Object.assign(new Error('Assigned reviewer required.'), { code: 'REVIEWER_REQUIRED', status: 403 });
+      }
+      if (!['APPROVED', 'RETURNED_FOR_REVISION'].includes(input.decision)) {
+        throw Object.assign(new Error('Explicit review decision required.'), { code: 'INVALID_REVIEW', status: 400 });
+      }
       const reviewId = newId('rev');
       await tx.query(
         `INSERT INTO taxguard_professional_reviews (
@@ -433,7 +475,7 @@ export class LiveWorkflowRepository {
           reviewId,
           input.tenantId,
           input.clientId,
-          `eng_${input.taxYear}_${input.clientId}`,
+          current.engagement_id,
           caseRes.rows[0]?.case_id ?? `case_${input.taxYear}_${input.clientId}`,
           input.taxYear,
           preparerUid,
@@ -470,13 +512,13 @@ export class LiveWorkflowRepository {
     actorRole: string;
   }) {
     return this.db.withTransaction(async (tx) => {
-      const caseRes = await tx.query<{ case_id: string; preparer_uid: string | null }>(
-        `SELECT case_id, preparer_uid FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1`,
+      const caseRes = await tx.query<{ case_id: string; preparer_uid: string | null; reviewer_uid: string | null; engagement_id: string }>(
+        `SELECT case_id, preparer_uid, reviewer_uid, engagement_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
         [input.tenantId, input.clientId, input.taxYear],
       );
       const calcRes = await tx.query<{ calculation_id: string; payload_json: Record<string, unknown> }>(
         `SELECT calculation_id, payload_json FROM taxguard_tax_calculations
-         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND form_type = '1040' LIMIT 1`,
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND form_type = '1040' FOR UPDATE`,
         [input.tenantId, input.clientId, input.taxYear],
       );
       if (calcRes.rows.length === 0) {
@@ -486,14 +528,39 @@ export class LiveWorkflowRepository {
         );
       }
 
-      const preparerUid = caseRes.rows[0]?.preparer_uid || 'usr-staff-01';
-      if (preparerUid === input.actorUid && input.actorRole !== 'client') {
+      const current = caseRes.rows[0];
+      const preparerUid = current?.preparer_uid;
+      if (!preparerUid || !current.reviewer_uid) {
+        throw Object.assign(new Error('Case assignments required.'), { code: 'ASSIGNMENT_REQUIRED', status: 409 });
+      }
+      if (preparerUid === input.actorUid) {
         throw Object.assign(
           new Error('Maker-Checker violation: preparer cannot issue final CPA return approval.'),
           { code: 'MAKER_CHECKER_SELF_APPROVAL_FORBIDDEN', status: 403 },
         );
       }
 
+      if (input.actorRole !== 'client' && (!isReviewerRole(input.actorRole) || input.actorUid !== current.reviewer_uid)) {
+        throw Object.assign(new Error('Taxpayer or assigned reviewer required.'), { code: 'APPROVER_REQUIRED', status: 403 });
+      }
+      if (!input.attestationText?.trim()) {
+        throw Object.assign(new Error('Explicit attestation required.'), { code: 'ATTESTATION_REQUIRED', status: 400 });
+      }
+      const review = await tx.query<{ reviewer_uid: string }>(
+        `SELECT r.reviewer_uid FROM (
+           SELECT * FROM taxguard_professional_reviews
+           WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND case_id = $4
+           ORDER BY created_at DESC, review_id DESC LIMIT 1
+         ) r JOIN taxguard_tax_calculations c
+           ON c.tenant_id = r.tenant_id AND c.client_id = r.client_id AND c.tax_year = r.tax_year
+         WHERE c.form_type = '1040' AND c.calculation_status <> 'PROVISIONAL'
+           AND r.review_status = 'APPROVED' AND r.signed_off_by = r.reviewer_uid
+           AND r.preparer_uid = $5 AND r.reviewer_uid = $6 AND r.signed_off_at >= c.calculated_at`,
+        [input.tenantId, input.clientId, input.taxYear, current.case_id, preparerUid, current.reviewer_uid],
+      );
+      if (!review.rows.length) {
+        throw Object.assign(new Error('Current independent review required.'), { code: 'CURRENT_REVIEW_REQUIRED', status: 409 });
+      }
       const approvalId = newId('appr');
       const hashSeal = sha256Hex(`${approvalId}:${input.clientId}:${input.taxYear}:${JSON.stringify(calcRes.rows[0].payload_json)}`);
 
@@ -507,10 +574,10 @@ export class LiveWorkflowRepository {
           approvalId,
           input.tenantId,
           input.clientId,
-          `eng_${input.taxYear}_${input.clientId}`,
+          current.engagement_id,
           input.taxYear,
           preparerUid,
-          input.actorUid === preparerUid ? 'usr-reviewer-01' : input.actorUid,
+          review.rows[0].reviewer_uid,
           input.actorRole === 'client' ? input.actorUid : null,
           input.attestationText,
           hashSeal,
@@ -528,18 +595,18 @@ export class LiveWorkflowRepository {
         `INSERT INTO taxguard_signature_packages (package_id, tenant_id, client_id, engagement_id, tax_year, form_code, provider_status, status)
          VALUES ($1, $2, $3, $4, $5, 'FORM_8879', 'NOT_CONFIGURED', 'PROVIDER_BLOCKED')
          ON CONFLICT DO NOTHING`,
-        [`sig_${input.taxYear}_${input.clientId}`, input.tenantId, input.clientId, `eng_${input.taxYear}_${input.clientId}`, input.taxYear],
+        [`sig_${input.taxYear}_${input.clientId}`, input.tenantId, input.clientId, current.engagement_id, input.taxYear],
       );
 
       await tx.query(
         `INSERT INTO taxguard_filing_packages (package_id, tenant_id, client_id, engagement_id, tax_year, form_type, submission_mode, efile_status, provider_configured, manifest_json)
-         VALUES ($1, $2, $3, $4, $5, '1040', 'FAIL_CLOSED_STAGED', 'READY_FOR_FILING', FALSE, $6::jsonb)
+         VALUES ($1, $2, $3, $4, $5, '1040', 'FAIL_CLOSED_STAGED', 'PROVIDER_BLOCKED', FALSE, $6::jsonb)
          ON CONFLICT DO NOTHING`,
         [
           `fil_${input.taxYear}_${input.clientId}`,
           input.tenantId,
           input.clientId,
-          `eng_${input.taxYear}_${input.clientId}`,
+          current.engagement_id,
           input.taxYear,
           JSON.stringify({ approvalId, hashSeal, jurisdictions: ['IRS-1040', 'SCDOR-SC1040'] }),
         ],
@@ -562,15 +629,16 @@ export class LiveWorkflowRepository {
   }
 
   async createArchiveManifest(tenantId: string, clientId: string, taxYear: number, actorUid: string) {
-    const docsRes = await this.db.query<{ file_name: string; category: string; size_bytes: number; sha256_hash: string }>(
-      `SELECT file_name, category, size_bytes, sha256_hash FROM taxguard_documents
-       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3`,
+    const docsRes = await this.db.query<{ document_id: string; version: number; file_name: string; category: string; size_bytes: number; sha256_hash: string }>(
+      `SELECT document_id, version, file_name, category, size_bytes, sha256_hash FROM taxguard_documents
+       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
+         AND status = 'VERIFIED' AND quarantine_status = 'CLEAN' ORDER BY document_id, version`,
       [tenantId, clientId, taxYear],
     );
     if (docsRes.rows.length === 0) {
       return null;
     }
-    const shaSum = sha256Hex(docsRes.rows.map((d) => d.sha256_hash).join('|') + `:${clientId}:${taxYear}`);
+    const shaSum = sha256Hex(JSON.stringify([tenantId, clientId, taxYear, docsRes.rows]));
     await appendAuditLog(this.db, {
       tenantId,
       category: 'ARCHIVE',
@@ -582,16 +650,17 @@ export class LiveWorkflowRepository {
     return {
       id: `arch_${taxYear}_${clientId}`,
       taxYear,
-      returnType: 'Federal Form 1040 & State SC-1040 Package',
-      filingDate: new Date().toISOString().slice(0, 10),
-      retentionScheduleYears: 7,
-      scheduledArchiveReviewDate: `${taxYear + 8}-04-15`,
-      isLegalHoldActive: false,
+      returnType: 'Verified document inventory',
+      filingDate: null,
+      retentionScheduleYears: null,
+      scheduledArchiveReviewDate: null,
+      isLegalHoldActive: null,
       fileSizeBytes: docsRes.rows.reduce((s, d) => s + Number(d.size_bytes || 0), 0),
       sha256Hash: shaSum,
-      retentionPolicyBasis: 'IRC § 6501 / Circular 230 Statutory 7-Year Retention Schedule',
-      status: 'LOCKED_IMMUTABLE' as const,
+      retentionPolicyBasis: 'Retention and legal hold require firm confirmation.',
+      status: 'INVENTORY_ONLY' as const,
       documents: docsRes.rows.map((d) => ({
+        documentId: d.document_id, version: d.version, sha256: d.sha256_hash,
         name: d.file_name,
         type: d.category,
         size: `${Math.max(1, Math.round(Number(d.size_bytes || 0) / 1024))} KB`,

@@ -1,3 +1,4 @@
+import { restoreCatalog } from './restore-comparison';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -46,11 +47,16 @@ try {
       if (!/^[a-z0-9_]+$/.test(tablename)) throw new Error('BACKUP_TABLE_INVALID');
       const data = (await client.query(`SELECT COALESCE(jsonb_agg(row_data ORDER BY row_data::text),'[]'::jsonb)::text data
         FROM (SELECT to_jsonb(t) row_data FROM public.${tablename} t) q`)).rows[0].data;
-      const policy = (await client.query('SELECT relrowsecurity, relforcerowsecurity, relacl::text FROM pg_class WHERE oid=$1::regclass', [`public.${tablename}`])).rows[0];
+      const policy = (await client.query('SELECT relrowsecurity, relforcerowsecurity, COALESCE(relacl, acldefault(\'r\', relowner))::text FROM pg_class WHERE oid=$1::regclass', [`public.${tablename}`])).rows[0];
       tablesSnapshot[tablename] = { sha256: createHash('sha256').update(data).digest('hex'), policy };
     }
     const functions = (await client.query("SELECT oid::regprocedure::text sig, pg_get_functiondef(oid) definition, proacl::text FROM pg_proc WHERE pronamespace='public'::regnamespace ORDER BY sig")).rows;
-    return JSON.stringify({ tablesSnapshot, functions,schema:(await schemaFingerprint(client)).sha256 });
+    const defaults = await client.query(`SELECT relname, ARRAY(
+      SELECT unnest(acldefault(CASE WHEN relkind = 'S' THEN 's'::"char" ELSE 'r'::"char" END, relowner))::text ORDER BY 1
+      ) acl FROM pg_class WHERE relnamespace = 'public'::regnamespace`);
+    const fingerprint = await schemaFingerprint(client);
+    const schema = restoreCatalog(fingerprint.groups, new Map(defaults.rows.map(r => [r.relname, r.acl])));
+    return { raw: fingerprint.sha256, comparable: JSON.stringify({ tablesSnapshot, functions, schema }) };
   };
   const before = await snapshot(db.pool);
   const connection = ['--host=127.0.0.1', `--port=${config.port}`, '--username=postgres'];
@@ -59,12 +65,13 @@ try {
   await child(restore, [...connection, '--exit-on-error', '--no-owner', '--dbname=taxguard_restore', archive]);
   restored = new pg.Client({ host: '127.0.0.1', port: config.port, user: 'postgres', password: String(config.password), database: 'taxguard_restore' });
   await restored.connect();
-  if (await snapshot(restored) !== before) throw new Error('BACKUP_RESTORE_INTEGRITY_FAILED');
+  const after = await snapshot(restored);
+  if (after.comparable !== before.comparable) throw new Error('BACKUP_RESTORE_INTEGRITY_FAILED');
   const row = (await restored.query("SELECT metadata FROM taxguard_audit_log WHERE tenant_id='backupSynthetic'")).rows[0];
   if (row.metadata.category !== 'SECURITY') throw new Error('BACKUP_AUDIT_MISSING');
   try { await restored.query("DELETE FROM taxguard_audit_log WHERE tenant_id='backupSynthetic'"); throw new Error('BACKUP_IMMUTABILITY_FAILED'); }
   catch (error: any) { if (error.message !== 'SECURITY_EVENT_IMMUTABLE') throw error; }
-  console.log(JSON.stringify({ status: 'PASS', syntheticOnly: true, destination: 'disposable-loopback', archiveRetained: false, durationMs:Date.now()-startedAt }));
+  console.log(JSON.stringify({ status: 'PASS', rawFingerprintEqual: before.raw === after.raw, comparison: 'postgres17-effective-acl-and-literal-casts', syntheticOnly: true, destination: 'disposable-loopback', archiveRetained: false, durationMs:Date.now()-startedAt }));
 } finally {
   try { await restored?.end(); }
   finally {

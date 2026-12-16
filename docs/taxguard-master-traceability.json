@@ -1,5 +1,5 @@
 {
-  "scope": "Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers. Master Development 18.0 report is not present in this Git revision; its reported SHA-256 e4cf4bab9ba890dde5e5facae701119708b51fa242b1d3f5f36e2900b74ee14f remains unverified pending bundle import. No requirement or acceptance classification is upgraded.",
+  "scope": "Available canonical architecture only; absent per-ID page-9 mapping and external evidence are explicit blockers.",
   "classifications": [
     "IMPLEMENTED AND VALIDATED",
     "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
@@ -23,10 +23,10 @@
       "basis": "Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc."
     },
     "api_integration": {
-      "percent": 23.3,
-      "numerator": 53,
-      "denominator": 227,
-      "basis": "Production-answering routes (DURABLE=36, STATELESS=3, DIAGNOSTIC=14) out of 227 non-retired routes (146 VOLATILE_REFUSED, 27 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed)."
+      "percent": 24.8,
+      "numerator": 57,
+      "denominator": 230,
+      "basis": "Production-answering routes (DURABLE=40, STATELESS=3, DIAGNOSTIC=14) out of 230 non-retired routes (145 VOLATILE_REFUSED, 27 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed)."
     },
     "frontend_integration": {
       "percent": 40.4,
@@ -4788,6 +4788,18 @@
       ]
     },
     {
+      "file": "docs/completion-32.md",
+      "sha256": "65027cf0c8e36bc9f20c75cba2780fa2f395a2cea146a8a254f8ac991ea9b03a",
+      "bytes": 10262,
+      "headings": [
+        "# TaxGuard 32.0 deployment assessment and traceability supplement",
+        "## Release decision",
+        "## Evidence and limits",
+        "## Required work before promotion",
+        "## Deployment and rollback procedure"
+      ]
+    },
+    {
       "file": "docs/dashboard-masterplan-gate-3.md",
       "sha256": "2aaf5b0bc823bfb01a7a203c3748e1453543ea8fb0e8e241bc194a3763a0a6d0",
       "bytes": 8298,
@@ -5729,6 +5741,16 @@
         "### Priority 3: other standards",
         "## Related statements, not counted as claims",
         "## What is needed"
+      ]
+    },
+    {
+      "file": "docs/development/destria-mail.md",
+      "sha256": "3c65fe17aa3fda609e57a612715fcd162d776f391c9967eaf1d80c1a604a69f6",
+      "bytes": 2158,
+      "headings": [
+        "# Destria staff email",
+        "## Deployment",
+        "## Mailbox signatures"
       ]
     },
     {
@@ -6752,6 +6774,29 @@
         "## Findings that change recorded decisions",
         "## Removal proposal (owner decision; nothing deleted)",
         "## Appendix: unreachable modules"
+      ]
+    },
+    {
+      "file": "docs/engineering-handbook.md",
+      "sha256": "0b251e70b7c09316211bfe089f623d94a894fe591eb112320d7761035bb7fa01",
+      "bytes": 3959,
+      "headings": [
+        "# TaxGuard AI engineering handbook",
+        "## Scope and architecture",
+        "## Development setup",
+        "## Verification commands",
+        "## Security and data handling",
+        "## Integration and release",
+        "## Known limitations",
+        "## Maintenance"
+      ]
+    },
+    {
+      "file": "docs/engineering-status.md",
+      "sha256": "cf3f479ab7761f2f86baca7298b21735eaa82728e55154a78bbef876a8e88d16",
+      "bytes": 2029,
+      "headings": [
+        "# Engineering status — 2026-12-12"
       ]
     },
     {
@@ -8012,6 +8057,18 @@
       "headings": []
     },
     {
+      "file": "docs/recovery/sql/taxguard_master_recovery_22_onboarding_bridge.sql",
+      "sha256": "5dc83f99aec90597912608260de07e3d4487240f0fe642f53cdf6bcac86f8ad8",
+      "bytes": 6458,
+      "headings": []
+    },
+    {
+      "file": "docs/recovery/sql/taxguard_master_recovery_23_3_1_onboarding_status.sql",
+      "sha256": "a597b4e081b0a75260c9cf35492f70161efe4752306f383e543f7c4eeabf44f2",
+      "bytes": 1752,
+      "headings": []
+    },
+    {
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "sha256": "0c332306af64bb9e17f41f814cf1850f44f7c9fec73a9936f2810bafb911635e",
       "bytes": 746,
@@ -9083,7 +9140,7 @@
     "src/server/taxguard/stageFourteenServerGate.ts": "f9cc981d2a4a45ddf1282c7eb7590b9a70f0b01c99b836c3ab6e53efe80dcbfa",
     "src/server/taxguard/stageGateBridge.ts": "35f560a0f4cded72d61a83b1b69875b94de0d825d8eecdd38d724897c19e7262",
     "src/server/taxguard/stageNineServerGate.ts": "ae33ead333debb10cb732b4a937c71a296f127f5d2a612c7e23ca9e8ebfb4089",
-    "src/server/taxguard/stageOneServerGate.ts": "c1324d268c43f3413153de77ed6bfe7b6831794eda806c3f4794b9ef54e9a10b",
+    "src/server/taxguard/stageOneServerGate.ts": "5d9388d7499592dd88e4b3594bb94b00e168fa902653e2fbcd0f6ecd54ec09b8",
     "src/server/taxguard/stageSevenServerGate.ts": "b12145fa328d4a8863261a5cf70b7b2cbbfb3ddd388b62376e915c9d7d49c790",
     "src/server/taxguard/stageSeventeenServerGate.ts": "0e2848cd378e6fdb38132583d5eae58b543ed8c29cc8b8415c8f85a65c4e4e82",
     "src/server/taxguard/stageSixServerGate.ts": "ebf35271c125bd769f490d7f9b48a21739bd36e32eef9546b396ee7a17185fff",
@@ -9206,7 +9263,7 @@
     "src/tests/roleDashboardsHttp.test.ts": "2548e0e4af23d96c1f058fcaef9330804c231b2fd64904bad72de5de690434af",
     "src/tests/securityEventRecorder.test.ts": "a0b7301d2d81544dc071f921ee0c435106dfdbb15ced22053ff288e73e1e51a4",
     "src/tests/securityEvents.test.ts": "5d228bb4c96d52d8da81ab463cbe5df47a73cff89d22dcce128fa5fd6b0032e2",
-    "src/tests/serverStageGateOrchestrator.test.ts": "82912d65ff4f3c6fc5205432ac1b3f66a1c9562a1fc1e5f0755ef8a22c8da5ee",
+    "src/tests/serverStageGateOrchestrator.test.ts": "fde8c9fdc527a80df09508f63da646a82a4f1849f2fd954fbece37a83378d0b3",
     "src/tests/sessionTokenStorageRecovery.test.ts": "07b2a4020a6a7679117c52783055536d063fa2bff5d724fb998de90ceea98dc9",
     "src/tests/sqlCaseReadPreparation.test.ts": "cedf0b873212eb2e4ca02825b8434d89196c35583f0ab281ac385b66c7c9e8e3",
     "src/tests/sqlReviewerQueuePreparation.test.ts": "49baf34f194392bc55c4eae4fab1396490cce6553524ea7e9e98269106c0be0f",
@@ -9223,7 +9280,7 @@
     "src/tests/stageTwoStorageAndAssignmentGovernance.test.ts": "778069ef7c287dfae1d001af051ab9b9d3c5a5dcbc15f2cfc4ee60c173772f45",
     "src/tests/stagingAcceptanceCoverage.test.ts": "259cbfeab328766bd3e43919a7ddec83b6ac1b03ae9087befcbc32e866374368",
     "src/tests/stagingConfiguration.test.ts": "d337febae5b1d4e85a129fae45688acc3ba5344764c975e7eb2a79072c8ea5b0",
-    "src/tests/stagingEnvironmentValidator.test.ts": "340fc4908b74616f46cf948f099b631e4d5b9626f76b97672a4be67e260a83e4",
+    "src/tests/stagingEnvironmentValidator.test.ts": "6846cc9bcd933d24fa22cdfe11c3c44707312fd829d4f68c44077b90135a6c9b",
     "src/tests/stagingMigrationManifest.test.ts": "50e7df093aad4280542702cf004bfd7ffcafdc22b89774f375b7e7a3980185b2",
     "src/tests/syntheticAcceptancePlan.test.ts": "13e12715ecddec5731b2960ac5bef709bfe3137cf90cb5ba339363f411fc7bac",
     "src/tests/syntheticFixtureLabels.test.tsx": "36246a115afa65bc0c7b6e494df12b1c96d7dd990e06f78ce8a2e731e97fde8f",
