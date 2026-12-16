@@ -183,6 +183,15 @@ describe('WP 23.6 & 23.9: Full HTTP Integration, All 7 Role Auth, Security Isola
     const uploaded = await cleanRes.json();
     expect(uploaded.quarantineStatus).toBe('CLEAN');
 
+    const url = baseUrl + '/api/documents/' + uploaded.documentId + '?clientId=CLIENT-1001&version=';
+    const options = { headers: { Authorization: 'Bearer ' + clientToken } };
+    const copy = await fetch(url + '1', options);
+    expect(copy.status).toBe(200);
+    expect(await copy.text()).toContain('Clean W-2 Document');
+    expect((await fetch(url + '2', options)).status).toBe(404);
+    await db.query('UPDATE taxguard_documents SET sha256_hash = $1 WHERE document_id = $2', ['synthetic-mismatch', uploaded.documentId]);
+    expect((await fetch(url + '1', options)).status).toBe(409);
+
     // Billing invoice lifecycle + PDF export
     const invCreate = await fetch(`${baseUrl}/api/billing/clients/CLIENT-1001/invoices`, {
       method: 'POST',

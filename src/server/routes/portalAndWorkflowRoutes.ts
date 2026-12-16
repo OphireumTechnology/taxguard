@@ -932,7 +932,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         priorTaxYear: Number(taxYear),
         targetTaxYear: Number(req.body?.targetTaxYear || Number(taxYear) + 1),
         feeQuote: req.body?.feeQuote,
-        action: req.body?.action || (req.postgresAuth!.role === 'client' ? 'consent' : 'offer'),
+        action: req.body?.action,
         actorUid: req.postgresAuth!.identityId,
         actorRole: req.postgresAuth!.role,
       });
@@ -954,9 +954,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     }>(
       `SELECT from_tax_year, to_tax_year, carryovers_json, fixed_assets_json, status
        FROM taxguard_annual_rollovers
-       WHERE tenant_id = $1 AND client_id = $2
+       WHERE tenant_id = $1 AND client_id = $2 AND to_tax_year = $3
        ORDER BY to_tax_year DESC`,
-      [req.postgresAuth!.tenantId, clientId],
+      [req.postgresAuth!.tenantId, clientId, Number(req.params.taxYear)],
     );
     const engs = await db.query<{ tax_year: number; engagement_status: string; title: string }>(
       `SELECT tax_year, engagement_status, title FROM taxguard_engagements WHERE tenant_id = $1 AND client_id = $2 ORDER BY tax_year DESC`,

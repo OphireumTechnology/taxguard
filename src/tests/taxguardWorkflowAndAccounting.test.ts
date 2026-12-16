@@ -315,7 +315,7 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     expect(saved.rows[0]).toEqual({ reviewer_uid: 'usr-reviewer-01', taxpayer_uid: 'usr-client-01' });
     await expect(workflow.approveTaxReturn({ ...taxpayer, attestationText: ' ' })).rejects.toMatchObject({ code: 'ATTESTATION_REQUIRED' });
 
-    // Seed clean document & test Stage 16 immutable retention archive + Stage 17 renewal
+    // Seed clean document & test Stage 16 verified inventory + Stage 17 renewal
     await db.query(
       `INSERT INTO taxguard_documents (document_id, version, tenant_id, client_id, tax_year, category, file_name, mime_type, size_bytes, sha256_hash, storage_key, status, quarantine_status, uploaded_by, uploader_role)
        VALUES ('doc_arch_1', 1, $1, 'CLIENT-1001', 2025, 'return', 'filed_2025_1040.pdf', 'application/pdf', 4096, 'archive_sha256_test', 'vault/arch_1', 'VERIFIED', 'CLEAN', 'usr-staff-01', 'accountant')
@@ -323,7 +323,12 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       [DEFAULT_TENANT_ID],
     );
     const archive = await workflow.createArchiveManifest(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025, 'usr-admin-01');
-    expect(archive?.status).toBe('LOCKED_IMMUTABLE');
+    expect(archive?.status).toBe('INVENTORY_ONLY');
+    expect(archive?.filingDate).toBeNull();
+    expect(archive?.documents).toContainEqual(expect.objectContaining({ documentId: 'doc_arch_1', version: 1 }));
+    await expect(monitor.executeAnnualRollover({ tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001',
+      fromTaxYear: 2025, toTaxYear: 2026, actorUid: 'usr-manager-01', actorRole: 'practice_manager' }))
+      .rejects.toMatchObject({ code: 'RENEWAL_REQUIRED' });
 
     await monitor.offerOrConsentRenewal({
       tenantId: DEFAULT_TENANT_ID,
@@ -344,6 +349,9 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       actorUid: 'usr-client-01',
       actorRole: 'client',
     });
+    await expect(monitor.offerOrConsentRenewal({ tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001',
+      priorTaxYear: 2025, targetTaxYear: 2026, actorUid: 'usr-client-01', actorRole: 'client', action: 'approve' }))
+      .rejects.toMatchObject({ code: 'RENEWAL_FORBIDDEN' });
     const renewal = await monitor.offerOrConsentRenewal({
       tenantId: DEFAULT_TENANT_ID,
       clientId: 'CLIENT-1001',
@@ -385,6 +393,9 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       actorRole: 'practice_manager',
     });
     expect(rollover.status).toBe('COMPLETED');
+    expect(await workflow.getOrCreateCase(DEFAULT_TENANT_ID, 'CLIENT-1001', 2026)).toMatchObject({
+      activeStage: 1, preparerUid: null, reviewerUid: null, stageStatuses: { '1': 'IN_PROGRESS' },
+    });
     expect(rollover.carryoverChecklistCount).toBeGreaterThanOrEqual(0);
 
     // Duplicate rollover fails atomically without corrupting 2026

@@ -624,15 +624,16 @@ export class LiveWorkflowRepository {
   }
 
   async createArchiveManifest(tenantId: string, clientId: string, taxYear: number, actorUid: string) {
-    const docsRes = await this.db.query<{ file_name: string; category: string; size_bytes: number; sha256_hash: string }>(
-      `SELECT file_name, category, size_bytes, sha256_hash FROM taxguard_documents
-       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3`,
+    const docsRes = await this.db.query<{ document_id: string; version: number; file_name: string; category: string; size_bytes: number; sha256_hash: string }>(
+      `SELECT document_id, version, file_name, category, size_bytes, sha256_hash FROM taxguard_documents
+       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
+         AND status = 'VERIFIED' AND quarantine_status = 'CLEAN' ORDER BY document_id, version`,
       [tenantId, clientId, taxYear],
     );
     if (docsRes.rows.length === 0) {
       return null;
     }
-    const shaSum = sha256Hex(docsRes.rows.map((d) => d.sha256_hash).join('|') + `:${clientId}:${taxYear}`);
+    const shaSum = sha256Hex(JSON.stringify([tenantId, clientId, taxYear, docsRes.rows]));
     await appendAuditLog(this.db, {
       tenantId,
       category: 'ARCHIVE',
@@ -644,16 +645,17 @@ export class LiveWorkflowRepository {
     return {
       id: `arch_${taxYear}_${clientId}`,
       taxYear,
-      returnType: 'Federal Form 1040 & State SC-1040 Package',
-      filingDate: new Date().toISOString().slice(0, 10),
-      retentionScheduleYears: 7,
-      scheduledArchiveReviewDate: `${taxYear + 8}-04-15`,
-      isLegalHoldActive: false,
+      returnType: 'Verified document inventory',
+      filingDate: null,
+      retentionScheduleYears: null,
+      scheduledArchiveReviewDate: null,
+      isLegalHoldActive: null,
       fileSizeBytes: docsRes.rows.reduce((s, d) => s + Number(d.size_bytes || 0), 0),
       sha256Hash: shaSum,
-      retentionPolicyBasis: 'IRC § 6501 / Circular 230 Statutory 7-Year Retention Schedule',
-      status: 'LOCKED_IMMUTABLE' as const,
+      retentionPolicyBasis: 'Retention and legal hold require firm confirmation.',
+      status: 'INVENTORY_ONLY' as const,
       documents: docsRes.rows.map((d) => ({
+        documentId: d.document_id, version: d.version, sha256: d.sha256_hash,
         name: d.file_name,
         type: d.category,
         size: `${Math.max(1, Math.round(Number(d.size_bytes || 0) / 1024))} KB`,
