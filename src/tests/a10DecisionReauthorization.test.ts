@@ -1,3 +1,4 @@
+import { sameA10Instant } from '../shared/a10ReviewTime';
 import { verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
@@ -184,4 +185,12 @@ it('checks reviewer coverage against pinned documents before displaying duplicat
   strictEqual(check(counts)?.length, 1);
   strictEqual(check({ selected_source_count: 3 }), null);
   for (const key of Object.keys(counts)) strictEqual(check({ ...counts, [key]: 9 }), null);
+});
+
+it('requires the exact stored A10 receipt instant across timezone formats', () => {
+  const saved = '2026-12-16T13:34:00.123456+08:00';
+  strictEqual(sameA10Instant(saved, '2026-12-16T05:34:00.123456Z'), true);
+  strictEqual(sameA10Instant(saved, '2026-12-16T05:34:00.123457Z'), false);
+  strictEqual(sameA10Instant(saved, '2026-12-16T05:34:00.123Z'), false);
+  strictEqual(sameA10Instant('invalid', 'invalid'), false);
 });
