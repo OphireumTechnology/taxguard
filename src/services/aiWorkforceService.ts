@@ -1,3 +1,4 @@
+import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
 import { apiEndpoint } from '../config/apiEndpoint';
@@ -355,7 +356,7 @@ export function matchesA10DecisionReceipt(
         advisory.advisory_id !== expected.advisory_id ||
         advisory.evidence_fingerprint !== expected.evidence_fingerprint ||
         typeof advisory.created_at !== 'string' || typeof row.recorded_at !== 'string' ||
-        !(Date.parse(row.recorded_at) >= Date.parse(advisory.created_at)) ||
+        !validA10DecisionTime(advisory.created_at, row.recorded_at) ||
         typeof advisory.requested_by !== 'string' || !advisory.requested_by.trim() ||
         typeof row.reviewer_uid !== 'string' ||
         row.reviewer_uid.trim().toLowerCase() === advisory.requested_by.trim().toLowerCase() ||
@@ -365,7 +366,7 @@ export function matchesA10DecisionReceipt(
   return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
     typeof row.reviewer_uid === 'string' && row.reviewer_uid.trim().length > 0 &&
     typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
-    typeof row.recorded_at === 'string' && Number.isFinite(Date.parse(row.recorded_at)) &&
+    typeof row.recorded_at === 'string' && a10Instant(row.recorded_at) !== null &&
     typeof row.rationale === 'string' && row.rationale.trim().length >= 10 &&
     typeof row.synthetic_staging_gate_used === 'boolean' && row.authoritative_mutation === false &&
     row.agent_id === 'A10' && row.advisory_id === expected.advisory_id &&
@@ -409,7 +410,7 @@ export function confirmedA10Review(
   if (receipt && (saved.decision_id !== receipt.decision_id ||
       saved.reviewer_uid !== receipt.reviewer_uid || saved.reviewer_role !== receipt.reviewer_role ||
       saved.synthetic_staging_gate_used !== receipt.synthetic_staging_gate_used ||
-      Date.parse(saved.recorded_at) !== Date.parse(receipt.recorded_at))) return undefined;
+      !sameA10Instant(saved.recorded_at, receipt.recorded_at))) return undefined;
   return saved;
 }
 
@@ -427,7 +428,7 @@ export function confirmedA10Advisory(
     saved.scope?.tenant_id === expected.scope.tenant_id && saved.scope.client_id === expected.scope.client_id &&
     saved.scope.tax_case_id === expected.scope.tax_case_id && saved.scope.tax_year === expected.scope.tax_year &&
     saved.requested_by === expected.requested_by && !!saved.requested_by &&
-    Date.parse(saved.created_at) === Date.parse(expected.created_at) &&
+    sameA10Instant(saved.created_at, expected.created_at) &&
     saved.evidence_fingerprint === expected.evidence_fingerprint &&
     saved.structured_data?.submission_request_fingerprint === expected.structured_data?.submission_request_fingerprint &&
     matchesA10ReceiptPins(expected.evidence_pins, saved.evidence_pins) &&
