@@ -219,7 +219,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     setNotice(null);
     let requestId = '';
     try {
-      requestId = decisionRequests.requestId(advisoryId, item.advisory.evidence_fingerprint, decision, rationale);
+      requestId = decisionRequests.requestId(advisoryId, draftKey, decision, rationale);
       const confirmation = await aiWorkforceService.recordDecision(advisoryId, {
         request_id: requestId,
         agent_id: 'A10',
