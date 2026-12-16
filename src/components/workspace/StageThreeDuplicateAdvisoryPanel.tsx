@@ -368,7 +368,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           const alreadyDecided = item.decisions.length > 0;
           const choice = selectedA10Disposition(options, selectedDecision[draftKey]);
           const decisionDisabled =
-            busy || activeStage !== 3 ||
+            busy || activeStage !== 3 || groups === null ||
             alreadyDecided ||
             !choice ||
             item.stale_evidence ||
@@ -385,11 +385,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                   Advisory {adv.advisory_id.slice(0, 8)} · {adv.status}
                 </span>
                 <span className="text-slate-400">
-                  Fingerprint {adv.evidence_fingerprint.slice(0, 12)}… · {adv.evidence_pins.length} pinned doc(s)
+                  Fingerprint {adv.evidence_fingerprint.slice(0, 12)}… · {adv.evidence_pins.length} pinned source(s)
                 </span>
               </div>
               <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
-                `${groups.length} exact byte-duplicate group(s) across selected records. Fraud is not assessed. Human review required.`}</p>
+                `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Fraud is not assessed. Human review required.`}</p>
               {groups?.map((records, index) => (
                 <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
                   <summary className="cursor-pointer text-slate-200">
