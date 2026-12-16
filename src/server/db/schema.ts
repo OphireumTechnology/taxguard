@@ -1105,14 +1105,21 @@ END;
 $fn$;
 `;
 
-let schemaApplied = false;
+let schemaApplications = new WeakMap<DbClient, Promise<void>>();
 
 export async function ensureSchema(db: DbClient, force = false): Promise<void> {
-  if (schemaApplied && !force) return;
-  await db.exec(SCHEMA_SQL);
-  schemaApplied = true;
+  const pending = schemaApplications.get(db);
+  if (pending && !force) return pending;
+  const apply = (pending ?? Promise.resolve()).then(() => db.exec(SCHEMA_SQL));
+  schemaApplications.set(db, apply);
+  try {
+    await apply;
+  } catch (error) {
+    if (schemaApplications.get(db) === apply) schemaApplications.delete(db);
+    throw error;
+  }
 }
 
 export function resetSchemaAppliedFlag(): void {
-  schemaApplied = false;
+  schemaApplications = new WeakMap();
 }
