@@ -37,7 +37,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   router.post('/ai-workforce/agents/:agentId/execute', authGuard, async (req, res) => {
     try {
       const scope = req.body?.scope || {};
-      const clientId = String(scope.client_id || req.postgresAuth!.clientId || 'CLIENT-1001');
+      const clientId = String(scope.client_id || req.postgresAuth!.clientId || '');
       if (req.postgresAuth!.role === 'client' && req.postgresAuth!.clientId !== clientId) {
         return res.status(403).json({ error: 'Cross-client AI invocation forbidden.', code: 'CROSS_CLIENT_DENIED' });
       }
@@ -68,8 +68,9 @@ export function createAdminAndAiRouter(db: DbClient): Router {
               advisory_json AS advisory, created_at::text AS "createdAt"
        FROM taxguard_ai_executions
        WHERE tenant_id = $1 AND tax_case_id = $2
+         AND ($3::boolean OR client_id = $4)
        ORDER BY created_at DESC LIMIT 50`,
-      [req.postgresAuth!.tenantId, req.params.caseId],
+      [req.postgresAuth!.tenantId, req.params.caseId, req.postgresAuth!.role !== 'client', req.postgresAuth!.clientId],
     );
     res.json({ items: rows.rows });
   });
@@ -79,8 +80,8 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       const dec = await aiEngine.recordHumanDecision({
         tenantId: req.postgresAuth!.tenantId,
         executionId: req.params.executionId,
-        outcome: req.body?.outcome === 'DENIED' ? 'DENIED' : 'ADVISORY_ALLOWED',
-        actionState: req.body?.actionState || 'ACKNOWLEDGE',
+        outcome: req.body?.outcome,
+        actionState: req.body?.actionState,
         reasonCode: sanitizeText(req.body?.reasonCode || 'HUMAN_REVIEWED', 80),
         note: req.body?.note ? sanitizeText(req.body.note, 500) : undefined,
         actorUid: req.postgresAuth!.identityId,
