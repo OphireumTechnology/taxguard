@@ -48,10 +48,17 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
-function a10Presentation(
+export function a10Presentation(
   pins: WorkforceAdvisoryOutput['evidence_pins'],
   groups: readonly { source_hash: string; document_record_ids: readonly string[] }[],
+  legacySummary?: string,
 ) {
+  const count = new Set(pins.map(pin => pin.document_record_id.toLowerCase())).size;
+  const original = `${pins.length} selected authorized document(s)`;
+  const selection = count === pins.length || legacySummary ===
+    `Advisory: ${groups.length} exact byte-duplicate ${groups.length ? 'group(s)' : 'groups'} found among ${original}. Fraud is not assessed; human review required.`
+    ? original
+    : `${count} distinct authorized document record(s) from ${pins.length} selected sources`;
   const findings = groups.length > 0
   ? groups.map(group => ({
       code: 'EXACT_BYTE_DUPLICATE_DETECTED',
@@ -67,7 +74,7 @@ function a10Presentation(
       {
         code: 'NO_EXACT_BYTE_DUPLICATE',
         severity: 'INFO' as const,
-        summary: `No exact SHA-256 byte duplicates detected across ${pins.length} selected authorized document(s).`,
+        summary: `No exact SHA-256 byte duplicates detected across ${selection}.`,
         evidence_source_ids: pins.map(p => p.source_id),
         recommended_human_action: 'Review and acknowledge Stage Three duplicate check advisory.',
       },
@@ -75,8 +82,8 @@ function a10Presentation(
   return {
     summary:
     groups.length > 0
-      ? `Advisory: ${groups.length} exact byte-duplicate group(s) found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`
-      : `Advisory: 0 exact byte-duplicate groups found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`,
+      ? `Advisory: ${groups.length} exact byte-duplicate group(s) found among ${selection}. Fraud is not assessed; human review required.`
+      : `Advisory: 0 exact byte-duplicate groups found among ${selection}. Fraud is not assessed; human review required.`,
     findings,
   };
 }
@@ -195,7 +202,7 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
 
   const presentation = a10Presentation(advisory.evidence_pins, expected.map(([source_hash, ids]) => ({
     source_hash, document_record_ids: [...ids].sort(),
-  })));
+  })), advisory.summary);
   if (advisory.summary !== presentation.summary) return false;
   for (const [index, canonical] of presentation.findings.entries()) {
     const finding = advisory.findings[index];
