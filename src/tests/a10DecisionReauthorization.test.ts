@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
-import { persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const record = { tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
@@ -122,3 +122,16 @@ for (const mode of ['confirmed', 'missing', 'changed', 'duplicate', 'revoked']) 
     strictEqual(writes, 1);
   });
 }
+
+it('orders PostgreSQL review timestamps within one millisecond across offsets', () => {
+  const created = '2026-12-16T09:30:00.123456+08:00';
+  strictEqual(validA10DecisionTime(created, '2026-12-16T01:30:00.123455Z'), false);
+  strictEqual(validA10DecisionTime(created, '2026-12-16T01:30:00.123456Z'), true);
+  strictEqual(validA10DecisionTime(created, '2026-12-16T01:30:00.123457Z'), true);
+});
+
+it('rejects invalid calendar dates and ambiguous audit timestamps', () => {
+  for (const invalid of ['2026-02-29T00:00:00Z', '2026-01-01T00:00:00', '2026-01-01', '2026-01-01T24:00:00Z']) {
+    strictEqual(validA10DecisionTime(invalid, invalid), false);
+  }
+});
