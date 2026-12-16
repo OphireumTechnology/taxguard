@@ -81,12 +81,20 @@ function a10Presentation(
   };
 }
 
+// PostgreSQL can retain six fractional digits. Date.parse alone drops the last three.
+function a10Instant(value: unknown): readonly [number, number] | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.(\d{1,6}))?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  if (!match) return null;
+  const millis = Date.parse(value);
+  if (!Number.isFinite(millis) || new Date(match[1] + 'T00:00:00Z').toISOString().slice(0, 10) !== match[1]) return null;
+  return [millis, Number((match[2] ?? '').padEnd(6, '0').slice(3))];
+}
+
 export function validA10DecisionTime(created: unknown, recorded: unknown): boolean {
-  if (typeof created !== 'string' || typeof recorded !== 'string') return false;
-  const start = Date.parse(created);
-  const end = Date.parse(recorded);
-  // Equal milliseconds are possible with the server clock and immediate reviews.
-  return Number.isFinite(start) && Number.isFinite(end) && end >= start;
+  const start = a10Instant(created);
+  const end = a10Instant(recorded);
+  return !!start && !!end && (end[0] > start[0] || (end[0] === start[0] && end[1] >= start[1]));
 }
 
 // Storage reads must preserve the same advisory-only boundaries as new A10 jobs.
@@ -322,7 +330,7 @@ export async function persistA10Decision(
         }
         if (history.length === 1) {
           const normalize = (row: WorkforceHumanDecisionRecord) => ({
-            ...a10DecisionReceipt(row), recorded_at: Date.parse(row.recorded_at),
+            ...a10DecisionReceipt(row), recorded_at: a10Instant(row.recorded_at),
           });
           if (!isDeepStrictEqual(normalize(receipt), normalize(history[0]))) {
             throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
@@ -1027,7 +1035,7 @@ export class A10DuplicateWorkflowService {
       recorded_at: this.now(),
     };
 
-    const submittedAt = Date.parse(record.recorded_at);
+    const submittedAt = a10Instant(record.recorded_at);
     if (!validA10DecisionTime(advisory.created_at, record.recorded_at)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     const { recorded, replay } = await persistA10Decision(this.store, a10DecisionReceipt(record), async () => {
       await verifyEvidence();
@@ -1043,7 +1051,7 @@ export class A10DuplicateWorkflowService {
         recorded.synthetic_staging_gate_used !== syntheticUsed ||
         recorded.bound_evidence_fingerprint !== record.bound_evidence_fingerprint ||
         !validA10DecisionTime(advisory.created_at, recorded.recorded_at) ||
-        (!replay && Date.parse(recorded.recorded_at) !== submittedAt) ||
+        (!replay && !isDeepStrictEqual(a10Instant(recorded.recorded_at), submittedAt)) ||
         !hasValidA10EvidenceBinding(recorded.bound_evidence_versions, record.bound_evidence_fingerprint)) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     }
