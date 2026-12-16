@@ -113,6 +113,27 @@ export function hasA10ReviewBoundary(advisory: WorkforceAdvisoryOutput): boolean
     typeof advisory.requested_by === 'string' && advisory.requested_by.trim().length > 0;
 }
 
+export function a10CoverageCounts(pins: WorkforceAdvisoryOutput['evidence_pins']) {
+  const documents = new Map<string, Set<string>>();
+  for (const pin of pins) {
+    const ids = documents.get(pin.source_hash) ?? new Set<string>();
+    ids.add(pin.document_record_id.toLowerCase());
+    documents.set(pin.source_hash, ids);
+  }
+  const sizes = [...documents.values()].map(ids => ids.size);
+  return {
+    selected_source_count: pins.length,
+    distinct_document_count: new Set(pins.map(pin => pin.document_record_id.toLowerCase())).size,
+    duplicate_document_count: sizes.reduce((total, size) => total + (size > 1 ? size : 0), 0),
+  };
+}
+
+export function validA10CoverageCounts(data: WorkforceAdvisoryOutput['structured_data'], pins: WorkforceAdvisoryOutput['evidence_pins']) {
+  const entries = Object.entries(a10CoverageCounts(pins));
+  // Earlier advisories omitted the entire breakdown.
+  return entries.every(([key]) => !(key in data)) || entries.every(([key, value]) => data[key] === value);
+}
+
 function buildA10Output(
   advisoryId: string, jobId: string | null, scope: WorkforceAdvisoryOutput['scope'],
   pins: WorkforceAdvisoryOutput['evidence_pins'], fingerprint: string, submissionFingerprint: unknown,
@@ -138,6 +159,7 @@ function buildA10Output(
       authoritative_mutation: false,
       document_deletion_performed: false,
       tax_record_altered: false,
+      ...a10CoverageCounts(pins),
       duplicate_group_count: groups.length,
       duplicate_groups: groups.map(g => ({
         source_hash: g.source_hash,
@@ -194,6 +216,7 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
     ids.add(pin.document_record_id.toLowerCase());
     records.set(pin.source_hash, ids);
   }
+  if (!validA10CoverageCounts(data, advisory.evidence_pins)) return false;
   const expected = [...records].filter(([, ids]) => ids.size > 1)
     .sort(([a], [b]) => a.localeCompare(b));
   const groups = data.duplicate_groups;
