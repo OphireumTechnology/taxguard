@@ -1,3 +1,4 @@
+import { collectionRouter } from './postgresCollectionRoutes';
 import { Router, type RequestHandler } from 'express';
 import type { DbClient } from '../db/postgres';
 import {
@@ -18,6 +19,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   const handle = (handler: RequestHandler): RequestHandler => (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch(next);
   };
+  router.use('/stage-two-three', collectionRouter(db));
   const workflowRepo = new LiveWorkflowRepository(db);
   const taxEngine = new TaxCalculationEngine(db);
   const ledgerService = new LedgerService(db);

@@ -14,3 +14,33 @@ Base 2a63192bdf294de1d1508c0b366cffff1d3fdf93. Synthetic local verification only
 | 8 | PostgreSQL recovery and schema initialization | Fixed per-process schema flag to initialize per database with concurrent deduplication and retry. PostgreSQL 17.12 recovery passed after explicit owner privileges and literal-array casts were compared canonically. Raw fingerprints differ. 15/15 focused tests including drift negatives. Four-role browser smoke repeated successfully. Diff reviewed and checked. | Independent review of catalog equivalence and hosted restore drill required. |
 | 9 | RPC and registration | Application readiness checks exact executable RPC signatures. New registration no longer marks email verified or assigns demo staff. Reviewed diff, 13/13 focused tests including wrong-overload rejection. Disposable PostgreSQL returned 22 authority tables and four RPCs. Chromium portal smoke passed for all four roles. | Verify hosted permissions separately. Identity verification and staff assignment journeys need provider-backed proof. |
 | 10 | Portal scope and read contracts | Connected client-only status, scoped initial workflow, engagement and case-stage reads, appointment projections and unavailable signature responses. Status ignores browser identity parameters and missing years do not create cases. TypeScript passed. 25/25 focused tests passed. Diff reviewed and checked. | Production UI requires a configured identity provider. A loopback production-build login attempt stayed on the sign-in page. Staff and client browser journey verification remains open. |
+| 11 | 02–03 client and staff collection | Added scoped PostgreSQL questionnaire, requirements, clarification and amendment endpoints. Shared the existing checklist generator. Reset stale form values on scope changes. Checked onboarding, client ownership, staff assignment, revision conflicts, replay, response and resolution in synthetic HTTP tests. 46/46 focused checks passed. Diff reviewed and checked. | Full UI, request pagination, legacy dashboard write parity, downstream invalidation and professional validation remain open. |
+
+## Release decision
+
+Hold staging promotion and production. This branch is available for code review and isolated synthetic testing. No hosted database mutation, provider transmission, deployment, or approval is represented. The generated matrix measures bounded implementation under its own inventory rules. A passing build does not certify a stage.
+
+## Evidence and limits
+
+- The early local test run had seven failures. A later run during edits had one failure. A frozen phase 9 checkout passed 3,897 tests and its hosted development workflow passed. All 21 selected mutants were detected. Later changes have their own focused results above. Use the PR checks for the final revision.
+- The separate disposable PostgreSQL suite passed 421 tests across 73 files. The logical recovery rehearsal covered 195 tables and 7,219 synthetic rows. The pg_dump and restore comparison passed after canonicalization as described in phase 8. Review the raw differences before accepting hosted recovery.
+- The migration candidate lists 129 SQL files, 43 classified replay-safe. Thirteen unvalidated constraints had no violations in the disposable check. This does not authorize execution. The Supabase proposal harness and mounted PostgreSQL application have distinct schemas and identity assumptions. Do not apply one inventory to the other.
+- The advisory agent inventory contains 61 agents, three bounded handlers and zero commissioned agents. Material actions remain disabled. Remaining-work inventory reported zero of 21 areas validated on staging. No independent full portal acceptance is claimed.
+
+## Required work before promotion
+
+| Responsibility | Evidence needed to close |
+| --- | --- |
+| Application engineering | Reconcile Supabase browser identity and MFA with mounted server sessions, assignment, verification and duplicate adjudication. Exercise all roles in independent sessions including scope changes and denial tests. Align legacy collection writes with scoped routes. |
+| Workflow engineering | Confirm stage 01–08 evidence, recalculation and downstream invalidation under concurrent edits. Complete scoped adapters for 04–08 and canonical client views for 09–18. Validate independent professional review, taxpayer approval, rejection, reopening and rollover through actual UI. |
+| Database and security | Select the authoritative deployment schema, reconcile RPCs and grants using least-privileged staging roles, test tenant isolation, retention, audit, immutable storage and backup restoration. Review repository data artifacts before packaging. Validate agent concurrency and per-specialist permissions. |
+| Providers | Obtain approved sandbox credentials and authorized endpoints. Verify identity, delivery, signatures, billing, storage and filing callbacks, retry, replay, outage and reconciliation behavior. Keep unavailable providers blocked. |
+| Owner and professionals | Record approval of workflow policy, data use, tax calculations, consent, retention, provider contracts and regulatory filing authority separately. No live filing, payment or autonomous professional decision is authorized. |
+
+## Deployment and rollback procedure
+
+1. Require passing checks on the exact reviewed commit. Build from the lockfile in a clean runner. Exclude local data, credentials and test fixtures. Record artifact digest, schema version and prior known-good release.
+2. Provision an isolated staging database and synthetic identities. Verify backup restoration, dry-run only the approved migration set, compare grants, RPC signatures and row counts, then run readiness probes before opening traffic.
+3. Use staged secrets and restricted outbound destinations. Verify session expiration, MFA, role separation, browser security policy, audit continuity, disabled provider behavior and all portal journeys. Check logs for taxpayer data and secrets. Record owner acceptance and a rollback drill.
+4. Stop on unauthorized access, audit gaps, schema drift, duplicate actions, failed readiness or unexpected provider traffic. Disable writes and provider jobs, preserve evidence, revert to the compatible prior artifact, and have the database owner reconcile or restore into an isolated destination before cutover. Recheck integrity and outstanding operations before resuming. Never replay filing or payment blindly.
+5. Production requires separate change authorization, recovery targets, monitoring thresholds and named incident coverage. Monitor error rates, authentication failures, DB saturation, queue age and audit delivery through the approved observation window.

@@ -305,4 +305,44 @@ describe('WP 23.6 & 23.9: Full HTTP Integration, All 7 Role Auth, Security Isola
     expect((await call(staff.token, decision, { revision: 12, decision: 'approve' })).status).toBe(200);
     expect(await (await call(client.token, 'me')).json()).toMatchObject({ status: 'APPROVED', revision: 13 });
   });
+
+  it('shares scoped collection revisions and separates client replies from staff decisions', async () => {
+    const client = await loginRole(baseUrl, 'client@destriatax.com', 'DemoClientPassword123!');
+    const staff = await loginRole(baseUrl, 'staff@destriatax.com', 'DemoStaffPassword123!');
+    const call = (actor: typeof client, path: string, body?: object, key = 'synthetic-key') =>
+      fetch(baseUrl + '/api/stage-two-three/' + path, {
+        method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + actor.token,
+          'Content-Type': 'application/json', 'Idempotency-Key': key },
+        body: body && JSON.stringify(body),
+      });
+    const scope = { clientId: 'CLIENT-1001', engagementId: 'eng_2025_CLIENT-1001' };
+    const path = 'questionnaire/2025';
+    expect((await call(client, path + '?engagementId=wrong')).status).toBe(404);
+    expect((await call(client, 'requests/1900')).status).toBe(400);
+    const dossier = (status: string) => db.query("UPDATE taxguard_onboarding_dossiers SET status=$1 WHERE client_id='CLIENT-1001'", [status]);
+    await dossier('DRAFT');
+    try {
+      expect((await call(client, path)).status).toBe(403);
+    } finally {
+      await dossier('APPROVED');
+    }
+    const save = { ...scope, revision: 0, answers: { filingStatus: 'single', stateOfResidency: 'SC', hasW2Employment: true } };
+    expect((await call(client, path, save)).status).toBe(200);
+    expect(await (await call(client, path, save)).json()).toMatchObject({ version: 1 });
+    const stored = await (await call(client, path)).json();
+    expect(stored.questionnaire).toMatchObject({ source: 'CLIENT_REPORTED', professionalReviewRequired: true });
+    expect(stored.requirements).toContainEqual(expect.objectContaining({ requirementCode: 'W2-WAGE', status: 'Required' }));
+    expect((await call(client, path, save, 'stale')).status).toBe(409);
+    expect((await (await call(client, 'requirements/2025')).json()).requirements.length).toBeGreaterThan(0);
+    const created = await call(staff, 'requests/2025', { ...scope, requestType: 'CLARIFICATION',
+      title: 'Synthetic question', message: 'Please confirm' });
+    expect(created.status).toBe(200);
+    const detail = 'requests/2025/' + (await created.json()).requestId;
+    expect((await call(client, detail)).status).toBe(200);
+    expect((await call(client, detail + '/respond', { ...scope, rowVersion: 1, message: 'Confirmed' })).status).toBe(200);
+    const decision = { ...scope, rowVersion: 2 };
+    expect((await call(client, detail + '/resolve', decision)).status).toBe(403);
+    expect((await call(staff, detail + '/resolve', decision)).status).toBe(200);
+    expect((await call(staff, detail + '/resolve', decision, 'stale')).status).toBe(409);
+  });
 });
