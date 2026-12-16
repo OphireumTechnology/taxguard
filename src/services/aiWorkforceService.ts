@@ -477,8 +477,15 @@ export function a10SubmissionError(job: ClientA10JobRecord, created: boolean): s
 
 // Drafts are in memory inside a case-scoped panel. A changed review must start blank.
 export function a10DraftKey(advisory: Pick<ClientWorkforceAdvisory,
-  'advisory_id' | 'job_id' | 'evidence_fingerprint' | 'requested_by' | 'permitted_decisions'>): string {
-  return JSON.stringify([advisory.advisory_id, advisory.job_id, advisory.evidence_fingerprint,
+  'advisory_id' | 'job_id' | 'evidence_fingerprint' | 'requested_by' | 'permitted_decisions'> &
+  Partial<Pick<ClientWorkforceAdvisory, 'scope' | 'required_reviewer_role' | 'evidence_pins'>>): string {
+  const scope = advisory.scope;
+  // Stable across API ordering changes, distinct for any change to the reviewed snapshot.
+  const pins = advisory.evidence_pins?.map(pin => JSON.stringify([
+    pin.source_id, pin.document_record_id, pin.document_version, pin.source_hash,
+  ])).sort();
+  return JSON.stringify([scope?.tenant_id, scope?.client_id, scope?.tax_case_id, scope?.tax_year,
+    advisory.required_reviewer_role, pins, advisory.advisory_id, advisory.job_id, advisory.evidence_fingerprint,
     advisory.requested_by, [...advisory.permitted_decisions].sort()]);
 }
 
