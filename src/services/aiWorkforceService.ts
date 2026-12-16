@@ -279,6 +279,14 @@ export function verifiedA10Groups(advisory: ClientWorkforceAdvisory) {
     groups.set(pin.source_hash, ids);
   }
   for (const [hash, ids] of groups) if (ids.size < 2) groups.delete(hash);
+  const coverage = {
+    selected_source_count: pins.length,
+    distinct_document_count: documents.size,
+    duplicate_document_count: [...groups.values()].reduce((sum, ids) => sum + ids.size, 0),
+  };
+  // Older reports omit all three counts. Reject partial or inconsistent snapshots.
+  if (Object.keys(coverage).some(key => key in data) &&
+      Object.entries(coverage).some(([key, value]) => data[key] !== value)) return null;
   const count = groups.size;
   if (data.duplicate_group_count !== count || data.duplicate_groups.length !== count) return null;
   for (const group of data.duplicate_groups) {
