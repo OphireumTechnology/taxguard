@@ -1,3 +1,4 @@
+import { verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -165,4 +166,22 @@ it('counts every distinct document in matched groups and excludes aliases and si
   strictEqual(validA10CoverageCounts({}, pins), true);
   strictEqual(validA10CoverageCounts({ selected_source_count: 6 }, pins), false);
   strictEqual(validA10CoverageCounts({ ...counts, duplicate_document_count: 5 }, pins), false);
+});
+
+it('checks reviewer coverage against pinned documents before displaying duplicate findings', () => {
+  const id = (n: number) => '00000000-0000-4000-8000-00000000000' + n;
+  const hash = 'a'.repeat(64);
+  const data = { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
+    authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
+    duplicate_group_count: 1, duplicate_groups: [{ source_hash: hash, document_record_ids: [id(1), id(2)] }] };
+  const report = { agent_id: 'A10', status: 'ADVISORY', workflow_stage: 3, human_review_required: true,
+    authoritative_mutation: false, external_submission_allowed: false, structured_data: data,
+    evidence_pins: [1, 1, 2].map((n, i) => ({ source_id: id(i + 4), document_record_id: id(n),
+      document_version: 1, source_hash: hash })) } as unknown as ClientWorkforceAdvisory;
+  strictEqual(verifiedA10Groups(report)?.[0].length, 2);
+  const counts = a10CoverageCounts(report.evidence_pins);
+  const check = (fields: Record<string, unknown>) => verifiedA10Groups({ ...report, structured_data: { ...data, ...fields } });
+  strictEqual(check(counts)?.length, 1);
+  strictEqual(check({ selected_source_count: 3 }), null);
+  for (const key of Object.keys(counts)) strictEqual(check({ ...counts, [key]: 9 }), null);
 });
