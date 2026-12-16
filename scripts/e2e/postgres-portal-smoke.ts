@@ -31,6 +31,9 @@ try {
   try {
     await ensureSchema(db);
     await seedDatabase(db);
+    const readiness = await db.query('SELECT * FROM taxguard_schema_readiness()');
+    assert.deepEqual(readiness.rows[0], { authority_table_count: 22, rpc_count: 4, ready: true });
+    console.log('PostgreSQL authority tables and RPC signatures passed');
     const app = createTaxGuardApp(db);
     app.use(express.static('dist'));
     const server = app.listen(0, '127.0.0.1');
