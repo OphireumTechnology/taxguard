@@ -439,12 +439,13 @@ export function matchesA10Completion(submitted: ClientA10JobRecord, completed: C
   if (!submitted || !completed || typeof replayed !== 'boolean' ||
       submitted.agent_id !== 'A10' || submitted.workflow_stage !== 3 ||
       completed.agent_id !== 'A10' || completed.workflow_stage !== 3 ||
-      completed.status !== 'COMPLETED' || completed.error_code != null ||
+      completed.status !== 'COMPLETED' ||
       typeof completed.advisory_id !== 'string' || !completed.advisory_id.trim() ||
       typeof submitted.job_id !== 'string' || !submitted.job_id.trim() ||
       typeof submitted.idempotency_key !== 'string' || !submitted.idempotency_key.trim() ||
       typeof submitted.created_at !== 'string' || typeof completed.created_at !== 'string' ||
-      Date.parse(submitted.created_at) !== Date.parse(completed.created_at)) return false;
+      !sameA10Instant(submitted.created_at, completed.created_at) ||
+      a10SubmissionError(submitted, false) !== null || completed.error_code !== null) return false;
   // Another worker may finish a queued job between submission and processing.
   if (submitted.status === 'COMPLETED' && (!replayed || submitted.advisory_id !== completed.advisory_id)) return false;
   return submitted.job_id === completed.job_id && submitted.idempotency_key === completed.idempotency_key &&
@@ -455,9 +456,9 @@ export function matchesA10Completion(submitted: ClientA10JobRecord, completed: C
 // Preserve server-side claim recovery for in-flight jobs and replay for completed jobs.
 export function a10SubmissionError(job: ClientA10JobRecord, created: boolean): string | null {
   const invalid = 'A10_PROCESSING_UNCONFIRMED';
-  if (typeof created !== 'boolean' || typeof job.idempotency_key !== 'string' ||
+  if (!job || typeof created !== 'boolean' || typeof job.idempotency_key !== 'string' ||
       !job.idempotency_key.trim() || typeof job.created_at !== 'string' ||
-      !Number.isFinite(Date.parse(job.created_at))) return invalid;
+      !a10Instant(job.created_at)) return invalid;
   if (created && (job.status !== 'QUEUED' || job.error_code !== null)) return invalid;
   if (job.status === 'COMPLETED') {
     return typeof job.advisory_id === 'string' && job.advisory_id.trim() && job.error_code === null
