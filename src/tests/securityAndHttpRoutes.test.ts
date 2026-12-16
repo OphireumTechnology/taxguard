@@ -90,6 +90,18 @@ describe('WP 23.6 & 23.9: Full HTTP Integration, All 7 Role Auth, Security Isola
     staffToken = staffAuth.token;
     adminToken = adminAuth.token;
 
+    const planning = baseUrl + '/api/case-authority/tenant_destria_default/CLIENT-1001/eng_2025_CLIENT-1001/cases/2025/planning';
+    const post = (url: string, token: string, body: object) => fetch(url, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const scenario = await (await post(planning, staffToken, { title: 'Synthetic projection', advisoryBasis: 'Test' })).json();
+    const review = planning + '/' + scenario.scenarioId + '/review';
+    const decision = { decision: 'REVIEWED', reason: 'Synthetic projection reviewed' };
+    expect((await post(review, clientToken, decision)).status).toBe(403);
+    expect((await post(review, reviewerAuth.token, decision)).status).toBe(200);
+    expect((await post(review, reviewerAuth.token, decision)).status).toBe(409);
+
     // Unauthenticated rejected
     const unauth = await fetch(`${baseUrl}/api/development-control-center`);
     expect(unauth.status).toBe(401);

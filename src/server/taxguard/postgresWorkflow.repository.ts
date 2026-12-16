@@ -1,3 +1,4 @@
+import { requireStageEvidence } from './postgresStageEvidence';
 import type { DbClient } from '../db/postgres';
 import { CANONICAL_STAGE_LABELS, type StageNumber } from './persistence.types';
 import { appendAuditLog } from '../audit/auditService';
@@ -292,20 +293,15 @@ export class LiveWorkflowRepository {
         }
       }
 
-      // Gate: Stage 10 -> 11 requires verified Maker-Checker approval seal
-      if (input.action === 'advance' && wf.active_stage === 10 && input.targetStage >= 11) {
-        const appRes = await tx.query<{ approval_id: string }>(
-          `SELECT approval_id FROM taxguard_approvals
-           WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'
-           LIMIT 1`,
+      if (input.action === 'advance' && wf.active_stage > 1) {
+        await requireStageEvidence(tx, wf.active_stage, input.tenantId, input.clientId, input.taxYear);
+      }
+      if (input.action === 'return' && input.targetStage <= 10) {
+        await tx.query(
+          `UPDATE taxguard_approvals SET status = 'RETURNED', row_version = row_version + 1
+           WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'`,
           [input.tenantId, input.clientId, input.taxYear],
         );
-        if (appRes.rows.length === 0) {
-          throw Object.assign(
-            new Error('Stage 10 Maker-Checker Approval seal is required before advancing to Stage 11.'),
-            { code: 'APPROVAL_GATE_REQUIRED', status: 409 },
-          );
-        }
       }
 
       const nextStatuses = { ...(wf.stage_statuses || {}) };

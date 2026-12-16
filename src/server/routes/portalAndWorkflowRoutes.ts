@@ -11,7 +11,7 @@ import { TaxCalculationEngine, type FilingStatus } from '../tax/taxCalculationEn
 import { LedgerService } from '../accounting/ledgerService';
 import { MonitoringAndRolloverService } from '../operations/monitoringAndRolloverService';
 import { appendAuditLog } from '../audit/auditService';
-import { newId, sanitizeText } from '../security/authSecurity';
+import { newId, sanitizeText, sha256Hex } from '../security/authSecurity';
 
 export function createPortalAndWorkflowRouter(db: DbClient): Router {
   const router = Router();
@@ -753,10 +753,10 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         title: `TY ${taxYear} Compiled Trial Balance, P&L & Balance Sheet`,
         documentRef: `FIN-TB-${taxYear}`,
         generatedDate: new Date().toISOString().slice(0, 10),
-        certifiedBy: 'DESTRIA Accounting Authority',
-        fileSizeBytes: 18432,
-        status: 'SEALED',
-        sha256Hash: 'sha256:verified-double-entry-ledger',
+        certifiedBy: null,
+        fileSizeBytes: Buffer.byteLength(JSON.stringify(stmts)),
+        status: 'PREVIEW',
+        sha256Hash: sha256Hex(JSON.stringify(stmts)),
       });
     }
     if (calc) {
@@ -766,10 +766,10 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         title: `TY ${taxYear} Federal Form 1040 Calculation & Schedule Tie-Out`,
         documentRef: calc.calculationId,
         generatedDate: new Date().toISOString().slice(0, 10),
-        certifiedBy: 'DESTRIA Tax Engine',
-        fileSizeBytes: 24576,
-        status: 'SEALED',
-        sha256Hash: 'sha256:verified-deterministic-calculation',
+        certifiedBy: null,
+        fileSizeBytes: Buffer.byteLength(JSON.stringify(calc)),
+        status: 'PREVIEW',
+        sha256Hash: sha256Hex(JSON.stringify(calc)),
       });
     }
     res.json({ reports, statements: stmts });
@@ -816,6 +816,36 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     );
     res.status(201).json({ scenarioId, status: 'PROPOSAL_UNDER_REVIEW' });
   });
+
+  router.post(`${caseBase}/planning/:scenarioId/review`, authGuard, reviewerGuard, handle(async (req, res) => {
+    const { clientId, taxYear, scenarioId } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const actor = req.postgresAuth!;
+    const decision = req.body?.decision;
+    const reason = sanitizeText(req.body?.reason, 500);
+    if (!['REVIEWED', 'WAIVED'].includes(decision) || !reason) {
+      return res.status(400).json({ code: 'PLANNING_DECISION_REQUIRED' });
+    }
+    const recorded = await db.withTransaction(async tx => {
+      const result = await tx.query(
+        `UPDATE taxguard_planning_scenarios SET status = $1
+         WHERE tenant_id = $2 AND client_id = $3 AND tax_year = $4 AND scenario_id = $5
+           AND created_by <> $6 AND status = 'PROPOSAL_UNDER_REVIEW'
+           AND EXISTS (SELECT 1 FROM taxguard_workflow_cases WHERE tenant_id = $2 AND client_id = $3
+             AND tax_year = $4 AND reviewer_uid = $6 AND preparer_uid <> $6 AND case_status = 'ACTIVE')
+         RETURNING scenario_id`,
+        [decision, actor.tenantId, clientId, Number(taxYear), scenarioId, actor.identityId],
+      );
+      if (!result.rows.length) return false;
+      await appendAuditLog(tx, {
+        tenantId: actor.tenantId, category: 'WORKFLOW', action: 'PLANNING_' + decision,
+        actorUid: actor.identityId, actorRole: actor.role, clientId, targetId: scenarioId, details: { reason, taxYear },
+      });
+      return true;
+    });
+    if (!recorded) return res.status(409).json({ code: 'PLANNING_REVIEW_UNAVAILABLE' });
+    res.json({ scenarioId, status: decision });
+  }));
 
   router.get(`${caseBase}/1040-calculation`, authGuard, async (req, res) => {
     const { clientId, taxYear } = req.params;

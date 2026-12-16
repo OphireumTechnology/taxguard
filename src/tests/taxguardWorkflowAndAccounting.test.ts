@@ -1,3 +1,4 @@
+import { requireStageEvidence } from '../server/taxguard/postgresStageEvidence';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbClient } from '../server/db/postgres';
 import { createPgAdapter } from '../server/db/postgres';
@@ -216,6 +217,15 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     expect((await read()).rowVersion).toBe(before.rowVersion);
   });
 
+  it('checks persisted evidence for each stage, including unavailable provider and archive evidence', async () => {
+    await db.withTransaction(async tx => {
+      for (const stage of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+        await expect(requireStageEvidence(tx, stage, DEFAULT_TENANT_ID, 'synthetic-empty', 2025))
+          .rejects.toMatchObject({ code: stage === 10 ? 'APPROVAL_GATE_REQUIRED' : 'STAGE_EVIDENCE_REQUIRED' });
+      }
+    });
+  });
+
   it('enforces 18-stage progression, optimistic locking, Maker-Checker separation, Stage 10 approval seal, and Atomic Rollover', async () => {
     const snap0 = await workflow.getFullStageSnapshot(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025);
     expect(snap0.stages.length).toBe(18);
@@ -311,6 +321,7 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     });
     expect(sealed.hashSeal.length).toBe(64);
     expect(sealed.status).toBe('APPROVED');
+    await db.withTransaction(tx => requireStageEvidence(tx, 10, DEFAULT_TENANT_ID, 'CLIENT-1001', 2025));
     const saved = await db.query('SELECT reviewer_uid, taxpayer_uid FROM taxguard_approvals WHERE approval_id = $1', [sealed.approvalId]);
     expect(saved.rows[0]).toEqual({ reviewer_uid: 'usr-reviewer-01', taxpayer_uid: 'usr-client-01' });
     await expect(workflow.approveTaxReturn({ ...taxpayer, attestationText: ' ' })).rejects.toMatchObject({ code: 'ATTESTATION_REQUIRED' });
