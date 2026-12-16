@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
-import { a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const record = { tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
@@ -151,3 +151,18 @@ for (const duplicate of [false, true]) {
     strictEqual(a10Presentation(pins, groups, old + '!').summary, current.summary);
   });
 }
+
+it('counts every distinct document in matched groups and excludes aliases and singletons', () => {
+  const pins = ['abc', 'ABC', 'def', 'ghi', 'jkl', 'mno'].map((id, i) => ({
+    source_id: String(i), document_record_id: id, document_version: 1,
+    source_hash: 'aaabbc'[i].repeat(64),
+  }));
+  const counts = a10CoverageCounts(pins);
+  strictEqual(counts.selected_source_count, 6);
+  strictEqual(counts.distinct_document_count, 5);
+  strictEqual(counts.duplicate_document_count, 4);
+  strictEqual(validA10CoverageCounts(counts, [...pins].reverse()), true);
+  strictEqual(validA10CoverageCounts({}, pins), true);
+  strictEqual(validA10CoverageCounts({ selected_source_count: 6 }, pins), false);
+  strictEqual(validA10CoverageCounts({ ...counts, duplicate_document_count: 5 }, pins), false);
+});
