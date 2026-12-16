@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
-import { validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const record = { tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
@@ -135,3 +135,19 @@ it('rejects invalid calendar dates and ambiguous audit timestamps', () => {
     strictEqual(validA10DecisionTime(invalid, invalid), false);
   }
 });
+
+for (const duplicate of [false, true]) {
+  it('counts distinct records while retaining every selected source, duplicate=' + duplicate, () => {
+    const hash = 'a'.repeat(64);
+    const pins = ['abc', 'ABC', ...(duplicate ? ['def'] : [])].map((id, index) => ({
+      source_id: String(index), document_record_id: id, document_version: 1, source_hash: hash,
+    }));
+    const groups = duplicate ? [{ source_hash: hash, document_record_ids: ['abc', 'def'] }] : [];
+    const current = a10Presentation(pins, groups);
+    strictEqual(current.summary.includes((duplicate ? 2 : 1) + ' distinct authorized document record(s)'), true);
+    strictEqual(current.findings[0].evidence_source_ids.join(), pins.map(p => p.source_id).join());
+    const old = `Advisory: ${groups.length} exact byte-duplicate ${duplicate ? 'group(s)' : 'groups'} found among ${pins.length} selected authorized document(s). Fraud is not assessed; human review required.`;
+    strictEqual(a10Presentation(pins, groups, old).summary, old);
+    strictEqual(a10Presentation(pins, groups, old + '!').summary, current.summary);
+  });
+}
