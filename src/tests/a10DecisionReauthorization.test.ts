@@ -1,5 +1,5 @@
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -193,4 +193,25 @@ it('requires the exact stored A10 receipt instant across timezone formats', () =
   strictEqual(sameA10Instant(saved, '2026-12-16T05:34:00.123457Z'), false);
   strictEqual(sameA10Instant(saved, '2026-12-16T05:34:00.123Z'), false);
   strictEqual(sameA10Instant('invalid', 'invalid'), false);
+});
+
+it('binds A10 completion to a recoverable submission and precise creation instant', () => {
+  const job: ClientA10JobRecord = {
+    agent_id: 'A10', workflow_stage: 3, tenant_id: 'tenant', client_id: 'client',
+    tax_case_id: 'case', tax_year: 2025, job_id: 'job', idempotency_key: 'key',
+    status: 'QUEUED', advisory_id: null, error_code: null, created_at: '2026-12-16T06:00:00.123456Z',
+  };
+  const done = { ...job, status: 'COMPLETED', advisory_id: 'result', created_at: '2026-12-16T14:00:00.123456+08:00' };
+  strictEqual(matchesA10Completion(job, done, false), true);
+  strictEqual(matchesA10Completion({ ...job, status: 'PROCESSING' }, done, true), true);
+  strictEqual(matchesA10Completion(done, done, true), true);
+  strictEqual(matchesA10Completion(done, done, false), false);
+  strictEqual(matchesA10Completion(job, { ...done, created_at: '2026-12-16T06:00:00.123457Z' }, false), false);
+  strictEqual(a10SubmissionError({ ...job, created_at: '2026-02-29T06:00:00Z' }, true), 'A10_PROCESSING_UNCONFIRMED');
+  for (const status of ['DENIED', 'STALE', 'FAILED', 'UNKNOWN']) {
+    strictEqual(matchesA10Completion({ ...job, status }, done, true), false);
+  }
+  for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'idempotency_key', 'job_id']) {
+    strictEqual(matchesA10Completion(job, { ...done, [field]: 'other' }, false), false);
+  }
 });
