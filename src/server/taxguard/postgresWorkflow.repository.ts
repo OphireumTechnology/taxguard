@@ -200,7 +200,10 @@ export class LiveWorkflowRepository {
     actorRole: string;
     idempotencyKey?: string;
   }) {
-    if (input.targetStage < 1 || input.targetStage > 18) {
+    if (!['advance', 'return', 'hold', 'resume'].includes(input.action)) {
+      throw Object.assign(new Error('Unknown workflow action.'), { code: 'INVALID_ACTION', status: 400 });
+    }
+    if (!Number.isInteger(input.targetStage) || input.targetStage < 1 || input.targetStage > 18) {
       throw Object.assign(new Error('Target stage must be between 1 and 18.'), { code: 'INVALID_STAGE', status: 400 });
     }
 
@@ -228,6 +231,10 @@ export class LiveWorkflowRepository {
         throw Object.assign(new Error('Workflow case was modified concurrently. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
       }
 
+      if (wf.case_status !== (input.action === 'resume' ? 'ON_HOLD' : 'ACTIVE')) {
+        const code = wf.case_status === 'ON_HOLD' ? 'CASE_ON_HOLD' : 'INVALID_CASE_STATE';
+        throw Object.assign(new Error('Action unavailable in current case state.'), { code, status: 409 });
+      }
       if (input.action === 'hold') {
         if (!input.reason || input.reason.trim().length < 5) {
           throw Object.assign(new Error('Hold reason (min 5 chars) is required.'), { code: 'REASON_REQUIRED', status: 400 });
@@ -249,17 +256,17 @@ export class LiveWorkflowRepository {
           `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1`,
           [wf.case_id],
         );
+        await appendAuditLog(tx, {
+          tenantId: input.tenantId, category: 'WORKFLOW', action: 'CASE_RESUMED',
+          actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, caseId: wf.case_id,
+          details: { stage: wf.active_stage },
+        });
         return { caseId: wf.case_id, activeStage: wf.active_stage, caseStatus: 'ACTIVE', rowVersion: wf.row_version + 1 };
       }
 
-      if (wf.case_status === 'ON_HOLD') {
-        throw Object.assign(new Error('Case is currently ON_HOLD. Resume case before advancing stages.'), { code: 'CASE_ON_HOLD', status: 409 });
-      }
-
-      // Gate: cannot jump more than 1 forward unless returning backwards
-      if (input.action === 'advance' && input.targetStage > wf.active_stage + 1) {
+      if (input.action === 'advance' && input.targetStage !== wf.active_stage + 1) {
         throw Object.assign(
-          new Error(`Cannot skip workflow stages directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
+          new Error(`Cannot advance directly from Stage ${wf.active_stage} to Stage ${input.targetStage}.`),
           { code: 'STAGE_TRANSITION_FORBIDDEN', status: 409 },
         );
       }
@@ -288,7 +295,9 @@ export class LiveWorkflowRepository {
         nextStatuses[String(wf.active_stage)] = 'COMPLETED';
         nextStatuses[String(input.targetStage)] = 'IN_PROGRESS';
       } else {
-        nextStatuses[String(wf.active_stage)] = 'LOCKED';
+        for (let stage = input.targetStage + 1; stage <= 18; stage++) {
+          nextStatuses[String(stage)] = 'LOCKED';
+        }
         nextStatuses[String(input.targetStage)] = 'IN_PROGRESS';
       }
 

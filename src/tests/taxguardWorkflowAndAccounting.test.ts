@@ -200,6 +200,22 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     expect(partnerCalc.scheduleK1OrdinaryIncome).toBe(200000);
   });
 
+  it('rejects malformed commands, non-adjacent advances and invalid resumes without changing the case', async () => {
+    const scope = { tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025 };
+    const read = () => workflow.getFullStageSnapshot(scope.tenantId, scope.clientId, scope.taxYear);
+    const before = await read();
+    const command = { ...scope, actorUid: 'usr-staff-01', actorRole: 'accountant',
+      targetStage: before.activeStage, action: 'advance' as const };
+    for (const targetStage of [1, before.activeStage, before.activeStage + 2, 2.5, NaN]) {
+      await expect(workflow.transitionStage({ ...command, targetStage })).rejects.toMatchObject({
+        code: Number.isInteger(targetStage) ? 'STAGE_TRANSITION_FORBIDDEN' : 'INVALID_STAGE',
+      });
+    }
+    await expect(workflow.transitionStage({ ...command, action: 'other' as never })).rejects.toMatchObject({ code: 'INVALID_ACTION' });
+    await expect(workflow.transitionStage({ ...command, action: 'resume' })).rejects.toMatchObject({ code: 'INVALID_CASE_STATE' });
+    expect((await read()).rowVersion).toBe(before.rowVersion);
+  });
+
   it('enforces 18-stage progression, optimistic locking, Maker-Checker separation, Stage 10 approval seal, and Atomic Rollover', async () => {
     const snap0 = await workflow.getFullStageSnapshot(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025);
     expect(snap0.stages.length).toBe(18);

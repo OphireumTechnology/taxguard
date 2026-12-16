@@ -266,7 +266,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         caseStatus: snap.caseStatus,
         rowVersion: snap.rowVersion,
         environment: 'live',
-        stage1: { status: snap.stages[0]?.status || 'COMPLETED' },
+        stage1: { status: snap.stages[0]?.status || 'LOCKED' },
         stages: snap.stages,
       },
     });
@@ -282,6 +282,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       taxYear,
       activeStage: snap.activeStage,
       caseStatus: snap.caseStatus,
+      rowVersion: snap.rowVersion,
       stages: snap.stages,
       environment: 'live',
     });
@@ -304,7 +305,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     res.json({ completed: true, activeStage: updated.activeStage, caseId: updated.caseId });
   });
 
-  router.post('/live-workflow/transition', authGuard, async (req, res) => {
+  router.post('/live-workflow/transition', authGuard, staffGuard, async (req, res) => {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!clientId) return res.status(400).json({ error: 'clientId is required.' });
     if (!(await assertClientAccess(db, req, res, clientId))) return;
@@ -313,8 +314,8 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         tenantId: req.postgresAuth!.tenantId,
         clientId,
         taxYear: Number(req.body?.taxYear || 2025),
-        targetStage: Number(req.body?.targetStage || 1),
-        action: req.body?.action || 'advance',
+        targetStage: Number(req.body?.targetStage),
+        action: req.body?.action,
         expectedRowVersion: req.body?.rowVersion !== undefined ? Number(req.body.rowVersion) : undefined,
         reason: req.body?.reason,
         actorUid: req.postgresAuth!.identityId,
