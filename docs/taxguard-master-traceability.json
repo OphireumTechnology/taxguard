@@ -4789,8 +4789,8 @@
     },
     {
       "file": "docs/completion-32.md",
-      "sha256": "5602727e6928a5a584d4138158b4fa89ad40a729b63076170562ca6be170e381",
-      "bytes": 4615,
+      "sha256": "afd67caee907af9fe0f035705a239d60d43381a19e8e312a70f4f265e68173e0",
+      "bytes": 5150,
       "headings": [
         "# TaxGuard 32.0 deployment assessment and traceability supplement"
       ]

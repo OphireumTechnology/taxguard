@@ -25,11 +25,11 @@ export interface WorkflowCaseRecord {
 export class LiveWorkflowRepository {
   constructor(private readonly db: DbClient) {}
 
-  async getOrCreateCase(
+  async findCase(
     tenantId: string,
     clientId: string,
     taxYear: number,
-  ): Promise<WorkflowCaseRecord> {
+  ): Promise<WorkflowCaseRecord | null> {
     const existing = await this.db.query<{
       case_id: string;
       tenant_id: string;
@@ -77,6 +77,12 @@ export class LiveWorkflowRepository {
       };
     }
 
+    return null;
+  }
+
+  async getOrCreateCase(tenantId: string, clientId: string, taxYear: number): Promise<WorkflowCaseRecord> {
+    const existing = await this.findCase(tenantId, clientId, taxYear);
+    if (existing) return existing;
     return this.db.withTransaction(async (tx) => {
       const tyId = `ty_${taxYear}_${clientId}`;
       const engId = `eng_${taxYear}_${clientId}`;
@@ -134,7 +140,8 @@ export class LiveWorkflowRepository {
   }
 
   async getFullStageSnapshot(tenantId: string, clientId: string, taxYear: number) {
-    const wf = await this.getOrCreateCase(tenantId, clientId, taxYear);
+    const wf = await this.findCase(tenantId, clientId, taxYear);
+    if (!wf) throw Object.assign(new Error('Case unavailable.'), { code: 'CASE_NOT_FOUND', status: 404 });
 
     const docsRes = await this.db.query<{ status: string; quarantine_status: string; cnt: string }>(
       `SELECT status, quarantine_status, COUNT(*)::text AS cnt
@@ -176,6 +183,8 @@ export class LiveWorkflowRepository {
 
     return {
       caseExists: true,
+      taxYear,
+      updatedAt: wf.updatedAt,
       caseId: wf.caseId,
       engagementId: wf.engagementId,
       caseStatus: wf.caseStatus,

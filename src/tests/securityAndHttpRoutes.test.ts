@@ -247,6 +247,33 @@ describe('WP 23.6 & 23.9: Full HTTP Integration, All 7 Role Auth, Security Isola
     expect(dcc.aiWorkforce.a39ReservedFailClosed).toBe(true);
   });
 
+  it('serves scoped read-only portal contracts and keeps blocked signatures unavailable', async () => {
+    const client = await loginRole(baseUrl, 'client@destriatax.com', 'DemoClientPassword123!');
+    const get = async (path: string) => {
+      const response = await fetch(baseUrl + '/api/' + path, { headers: { Authorization: 'Bearer ' + client.token } });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const status = await get('portal/onboarding/status?clientId=other');
+    expect(Object.keys(status).sort()).toEqual(['clientId', 'revision', 'status', 'updatedAt']);
+    expect(status.clientId).toBe('CLIENT-1001');
+    const workflow = await get('case-authority/client-onboarding/workflow?taxYear=2025');
+    expect(workflow.workflow.revision).toBe(workflow.eligibility.revision);
+    expect(workflow.eligibility.eligibility).toEqual({ stage1: true, stage2: true, stage3: false });
+    expect(workflow.workflow.externalSubmissionEnabled).toBe(false);
+    const root = 'client-portal/clients/CLIENT-1001/';
+    const engagements = await get(root + 'engagements');
+    expect(engagements.items[0]).toMatchObject({ activeStage: 2, caseStatus: 'ACTIVE', yearStatus: 'IN_PROGRESS' });
+    const stages = await get(root + 'case-stages?engagementId=eng_2025_CLIENT-1001&taxYear=2025');
+    expect(stages.stages).toHaveLength(8);
+    expect(stages.stages[1]).toEqual({ stage: 2, status: 'IN_PROGRESS', completedAt: null });
+    expect((await get(root + 'case-stages?engagementId=other&taxYear=2025')).caseExists).toBe(false);
+    expect((await get(root + 'case-stages?engagementId=other&taxYear=2031')).caseExists).toBe(false);
+    const missing = await db.query("SELECT case_id FROM taxguard_workflow_cases WHERE client_id='CLIENT-1001' AND tax_year=2031");
+    expect(missing.rows).toHaveLength(0);
+    expect(await get('client-signatures/clients/CLIENT-1001/signature-packages')).toEqual({ signature: 'NOT_AVAILABLE', items: [] });
+  });
+
   it('synchronizes Stage 01 drafts and decisions without exposing staff data or accepting stale revisions', async () => {
     const client = await loginRole(baseUrl, 'client@destriatax.com', 'DemoClientPassword123!');
     const staff = await loginRole(baseUrl, 'staff@destriatax.com', 'DemoStaffPassword123!');

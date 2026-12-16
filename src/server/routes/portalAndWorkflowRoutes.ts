@@ -294,6 +294,69 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   // ---------------------------------------------------------------------------
   // 2. Live Workflow & Client Portal Contracts
   // ---------------------------------------------------------------------------
+  const clientOwner: RequestHandler = handle(async (req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const actor = req.postgresAuth!;
+    if (actor.role !== 'client' || !actor.clientId ||
+        (process.env.NODE_ENV === 'production' && actor.tenantId !== process.env.TAXGUARD_TENANT_ID)) {
+      return res.status(403).json({ code: 'ONBOARDING_ACCESS_DENIED' });
+    }
+    const owned = await db.query(
+      'SELECT client_id FROM taxguard_clients WHERE tenant_id = $1 AND client_id = $2 AND identity_id = $3',
+      [actor.tenantId, actor.clientId, actor.identityId],
+    );
+    if (!owned.rows.length) return res.status(403).json({ code: 'ONBOARDING_ACCESS_DENIED' });
+    next();
+  });
+
+  router.get('/portal/onboarding/status', authGuard, clientOwner, handle(async (req, res) => {
+    const actor = req.postgresAuth!;
+    const result = await db.query(
+      `SELECT client_id AS "clientId", status, revision, updated_at::text AS "updatedAt"
+       FROM taxguard_onboarding_dossiers WHERE tenant_id = $1 AND client_id = $2`,
+      [actor.tenantId, actor.clientId],
+    );
+    if (!result.rows.length) return res.status(404).json({ code: 'ONBOARDING_NOT_FOUND' });
+    res.json(result.rows[0]);
+  }));
+
+  router.get('/case-authority/client-onboarding/workflow', authGuard, clientOwner, handle(async (req, res) => {
+    const { tenantId, clientId } = req.postgresAuth!;
+    const taxYear = Number(req.query.taxYear);
+    if (!Number.isInteger(taxYear) || taxYear < 2015 || taxYear > 2040) return res.status(400).json({ code: 'INVALID_YEAR' });
+    const result = await db.query(
+      `SELECT w.case_id, w.engagement_id, w.active_stage, w.stage_statuses, w.row_version,
+          w.created_at::text, w.updated_at::text, w.case_status, d.status AS onboarding_status
+       FROM taxguard_workflow_cases w JOIN taxguard_onboarding_dossiers d USING (tenant_id, client_id)
+       WHERE w.tenant_id = $1 AND w.client_id = $2 AND w.tax_year = $3`, [tenantId, clientId, taxYear],
+    );
+    const row = result.rows[0];
+    if (!row) return res.status(404).json({ code: 'CASE_NOT_FOUND' });
+    // This browser contract only represents the first three stages.
+    if (row.active_stage > 3) return res.status(409).json({ code: 'SCOPED_STAGE_UNAVAILABLE' });
+    const state = (stage: number) => {
+      const recorded = row.stage_statuses?.[stage];
+      return ['IN_PROGRESS', 'READY_FOR_REVIEW', 'COMPLETED'].includes(recorded) ? recorded : 'LOCKED';
+    };
+    const status = { stage1: state(1), stage2: state(2), stage3: state(3) };
+    const active = row.case_status === 'ACTIVE';
+    const onboarded = active && row.onboarding_status === 'APPROVED' && status.stage1 === 'COMPLETED';
+    const eligibility = {
+      stage1: active && status.stage1 !== 'LOCKED',
+      stage2: onboarded && row.active_stage >= 2 && status.stage2 !== 'LOCKED',
+      stage3: onboarded && row.active_stage === 3 && status.stage2 === 'COMPLETED' && status.stage3 !== 'LOCKED',
+    };
+    const scope = { clientId, taxYear, activeStage: row.active_stage, revision: row.row_version, externalSubmissionEnabled: false };
+    res.json({
+      ...scope, tenantId, environment: 'live', resumed: true, caseId: row.case_id, engagementId: row.engagement_id,
+      stageStates: { STAGE_01_IDENTITY: status.stage1, STAGE_02_DOCUMENTS: status.stage2, STAGE_03_EXTRACTION: status.stage3,
+        STAGE_04_PREPARATION: 'LOCKED', STAGE_05_REVIEW: 'LOCKED', STAGE_06_APPROVAL: 'LOCKED', STAGE_07_FILING: 'LOCKED' },
+      workflow: { ...scope, environment: 'live', createdAt: row.created_at, updatedAt: row.updated_at,
+        stage1: { stage: 1, status: status.stage1 }, stage2: { stage: 2, status: status.stage2 }, stage3: { stage: 3, status: status.stage3 } },
+      eligibility: { ...scope, eligibility, status },
+    });
+  }));
+
   router.get('/live-workflow/state', authGuard, handle(async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
@@ -372,22 +435,37 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.get('/client-portal/clients/:clientId/engagements', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     const rows = await db.query(
-      `SELECT engagement_id AS "engagementId", tax_year AS "taxYear", title, engagement_type AS "type",
-              engagement_status AS "engagementStatus", updated_at::text AS "updatedAt"
-       FROM taxguard_engagements
-       WHERE tenant_id = $1 AND client_id = $2
-       ORDER BY tax_year DESC`,
+      `SELECT e.engagement_id AS "engagementId", e.tax_year AS "taxYear", e.title, e.engagement_type AS "type",
+              e.engagement_status AS "engagementStatus", e.updated_at::text AS "updatedAt",
+              y.status AS "yearStatus", w.case_status AS "caseStatus", w.active_stage AS "activeStage"
+       FROM taxguard_engagements e JOIN taxguard_tax_years y USING (tenant_id, client_id, tax_year)
+       LEFT JOIN taxguard_workflow_cases w USING (tenant_id, client_id, tax_year, engagement_id)
+       WHERE e.tenant_id = $1 AND e.client_id = $2
+       ORDER BY e.tax_year DESC`,
       [req.postgresAuth!.tenantId, req.params.clientId],
     );
     res.json({ items: rows.rows });
   });
 
-  router.get('/client-portal/clients/:clientId/cases/:engagementId/stages', authGuard, async (req, res) => {
-    if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
-    const snap = await workflowRepo.getFullStageSnapshot(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
-    res.json(snap);
-  });
+  router.get(['/client-portal/clients/:clientId/case-stages', '/client-portal/clients/:clientId/cases/:engagementId/stages'],
+    authGuard, handle(async (req, res) => {
+      const { clientId } = req.params;
+      if (!(await assertClientAccess(db, req, res, clientId))) return;
+      const engagementId = req.params.engagementId ?? req.query.engagementId;
+      const taxYear = Number(req.query.taxYear);
+      if (typeof engagementId !== 'string' || !engagementId || !Number.isInteger(taxYear) || taxYear < 2015 || taxYear > 2040) {
+        return res.status(400).json({ code: 'INVALID_CASE_SCOPE' });
+      }
+      res.setHeader('Cache-Control', 'private, no-store');
+      const tenantId = req.postgresAuth!.tenantId;
+      const existing = await workflowRepo.findCase(tenantId, clientId, taxYear);
+      if (!existing || existing.engagementId !== engagementId) return res.json({ engagementId, taxYear, caseExists: false });
+      const snap = await workflowRepo.getFullStageSnapshot(tenantId, clientId, taxYear);
+      if (snap.engagementId !== engagementId) return res.status(409).json({ code: 'CASE_CHANGED' });
+      if (req.params.engagementId) return res.json(snap);
+      res.json({ ...snap, activeStagePolicy: null, activeStageChecks: null,
+        stages: snap.stages.slice(0, 8).map(({ stage, status }) => ({ stage, status, completedAt: null })) });
+    }));
 
   router.get('/client-portal/clients/:clientId/consultations', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
@@ -395,12 +473,13 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       appointment_id: string;
       title: string;
       starts_at: string;
+      ends_at: string;
       timezone: string;
       mode: string;
       status: string;
       created_at: string;
     }>(
-      `SELECT appointment_id, title, starts_at, timezone, mode, status, created_at::text
+      `SELECT appointment_id, title, starts_at, ends_at, timezone, mode, status, created_at::text
        FROM taxguard_appointments
        WHERE tenant_id = $1 AND client_id = $2
        ORDER BY created_at DESC LIMIT 50`,
@@ -410,8 +489,12 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       items: appts.rows.map((a) => ({
         requestId: a.appointment_id,
         topic: a.title,
+        status: a.status,
+        preferredWindows: null,
         createdAt: a.created_at,
         appointment: {
+          appointmentId: a.appointment_id,
+          endsAt: a.ends_at,
           status: a.status,
           startsAt: a.starts_at,
           timezone: a.timezone,
@@ -421,6 +504,18 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       nextCursor: null,
     });
   });
+
+  router.get('/client-signatures/clients/:clientId/signature-packages', authGuard, clientOwner, handle(async (req, res) => {
+    if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
+    const result = await db.query(
+      `SELECT package_id AS "packageId", tax_year AS "taxYear", released_at::text AS "releasedAt",
+              status, 'NOT_AVAILABLE' AS signature
+       FROM taxguard_signature_packages WHERE tenant_id = $1 AND client_id = $2
+         AND status = 'AWAITING_SIGNATURE' AND provider_status = 'CONFIGURED' AND released_at IS NOT NULL
+       ORDER BY tax_year DESC`, [req.postgresAuth!.tenantId, req.params.clientId],
+    );
+    res.json({ signature: 'NOT_AVAILABLE', items: result.rows });
+  }));
 
   router.get('/client-portal/clients/:clientId/signature-packages', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
