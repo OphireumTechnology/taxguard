@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { inspectSelectedDocumentDuplicates } from '../documents/DocumentDuplicateAdvisory';
 import type { EvidenceMetadata } from '../capabilities/contracts';
@@ -298,9 +299,12 @@ export async function persistA10Decision(
       return rows;
     };
     let history = await read();
+    let acknowledged = false;
+    let receipt: WorkforceHumanDecisionRecord | undefined;
     if (Array.isArray(history) && history.length === 0) {
       try {
-        return { recorded: await store.recordDecisionAtomic(record), replay: false };
+        receipt = await store.recordDecisionAtomic(record);
+        acknowledged = true;
       } catch (error) {
         // Another request may have committed after the initial read. Never retry the write here.
         // A transport failure can lose the acknowledgement after commit.
@@ -309,6 +313,21 @@ export async function persistA10Decision(
             error.code !== 'WORKFORCE_DECISION_UNCONFIRMED') throw error;
         history = await read();
         if (!Array.isArray(history) || !history.length) throw error;
+      }
+      // Confirm the write independently, outside the write recovery handler.
+      if (acknowledged) {
+        history = await read();
+        if (!receipt || !Array.isArray(history) || !history.length) {
+          throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+        }
+        if (history.length === 1) {
+          const normalize = (row: WorkforceHumanDecisionRecord) => ({
+            ...a10DecisionReceipt(row), recorded_at: Date.parse(row.recorded_at),
+          });
+          if (!isDeepStrictEqual(normalize(receipt), normalize(history[0]))) {
+            throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+          }
+        }
       }
     }
     if (!Array.isArray(history)) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
@@ -320,7 +339,7 @@ export async function persistA10Decision(
         prior.rationale !== record.rationale || prior.bound_evidence_fingerprint !== record.bound_evidence_fingerprint) {
       throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
     }
-    return { recorded: prior, replay: true };
+    return { recorded: prior, replay: !acknowledged };
   } catch (error) {
     if (error instanceof WorkforceError) throw error;
     throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
