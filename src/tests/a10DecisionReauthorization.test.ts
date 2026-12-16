@@ -95,3 +95,30 @@ for (const outcome of ['committed', 'missing', 'different', 'revoked']) {
     strictEqual(writes, 1);
   });
 }
+
+for (const mode of ['confirmed', 'missing', 'changed', 'duplicate', 'revoked']) {
+  it('confirms an acknowledged A10 write against history: ' + mode, async () => {
+    const saved = { ...record, bound_evidence_versions: [], recorded_at: '2026-01-01T00:00:00Z' };
+    let reads = 0;
+    let writes = 0;
+    const result = persistA10Decision({
+      async listAdvisoryDecisions() {
+        if (++reads === 1 || mode === 'missing') return [];
+        if (mode === 'duplicate') return [saved, saved];
+        return [{ ...saved, recorded_at: '2026-01-01T00:00:00.000Z',
+          client_id: mode === 'changed' ? 'other' : saved.client_id }];
+      },
+      async recordDecisionAtomic() {
+        writes++;
+        return saved;
+      },
+    }, saved, async () => {
+      if (reads === 2 && mode === 'revoked') throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    });
+    if (mode === 'confirmed') strictEqual((await result).replay, false);
+    else await rejects(result, { code: mode === 'revoked' ? 'WORKFORCE_AUTHORITY_CHANGED'
+      : mode === 'duplicate' ? 'WORKFORCE_DECISION_HISTORY_CONFLICT' : 'WORKFORCE_DECISION_UNCONFIRMED' });
+    strictEqual(reads, 2);
+    strictEqual(writes, 1);
+  });
+}
