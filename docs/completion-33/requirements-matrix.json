@@ -1,0 +1,107 @@
+{
+  "baseline": "9f8d57457cd08d15f19c4043ab8c082c3d50331b",
+  "requirements": [
+    {
+      "id": "C33-01",
+      "name": "Repository recovery",
+      "status": "PARTIAL",
+      "evidence": "Remote branch created; local Git DNS failure; local work not inspected"
+    },
+    {
+      "id": "C33-02",
+      "name": "PR reconciliation",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-03",
+      "name": "Baseline tests",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-04",
+      "name": "Critical defects",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-05",
+      "name": "Database and RPC",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-06",
+      "name": "Authentication and MFA",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-07",
+      "name": "Tenant isolation",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-08",
+      "name": "18 workflow stages",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-09",
+      "name": "Client portal",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-10",
+      "name": "Staff portals",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-11",
+      "name": "AI workforce",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-12",
+      "name": "Provider adapters",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-13",
+      "name": "Browser acceptance",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-14",
+      "name": "Financial and professional validation",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-15",
+      "name": "Staging and recovery",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-16",
+      "name": "Regression and security",
+      "status": "PENDING",
+      "evidence": null
+    },
+    {
+      "id": "C33-17",
+      "name": "Review PR",
+      "status": "PENDING",
+      "evidence": null
+    }
+  ]
+}
