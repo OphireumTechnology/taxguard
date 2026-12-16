@@ -272,6 +272,10 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       }),
     ).rejects.toMatchObject({ code: 'MAKER_CHECKER_SELF_REVIEW_FORBIDDEN', status: 403 });
 
+    const taxpayer = { tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025,
+      attestationText: 'Synthetic taxpayer approval', actorUid: 'usr-client-01', actorRole: 'client' };
+    await expect(workflow.approveTaxReturn(taxpayer)).rejects.toMatchObject({ code: 'CURRENT_REVIEW_REQUIRED' });
+
     // Independent Reviewer sign-off succeeds
     const rev = await workflow.submitProfessionalReview({
       tenantId: DEFAULT_TENANT_ID,
@@ -307,6 +311,9 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     });
     expect(sealed.hashSeal.length).toBe(64);
     expect(sealed.status).toBe('APPROVED');
+    const saved = await db.query('SELECT reviewer_uid, taxpayer_uid FROM taxguard_approvals WHERE approval_id = $1', [sealed.approvalId]);
+    expect(saved.rows[0]).toEqual({ reviewer_uid: 'usr-reviewer-01', taxpayer_uid: 'usr-client-01' });
+    await expect(workflow.approveTaxReturn({ ...taxpayer, attestationText: ' ' })).rejects.toMatchObject({ code: 'ATTESTATION_REQUIRED' });
 
     // Seed clean document & test Stage 16 immutable retention archive + Stage 17 renewal
     await db.query(

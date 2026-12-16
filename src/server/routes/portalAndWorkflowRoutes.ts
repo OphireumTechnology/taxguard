@@ -687,7 +687,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         tenantId: req.postgresAuth!.tenantId,
         clientId,
         taxYear: Number(taxYear),
-        decision: req.body?.decision === 'RETURNED_FOR_REVISION' ? 'RETURNED_FOR_REVISION' : 'APPROVED',
+        decision: req.body?.decision,
         workpaperNotes: sanitizeText(req.body?.workpaperNotes || '', 2000),
         checklist: Array.isArray(req.body?.checklist) ? req.body.checklist : [],
         reviewerUid: req.postgresAuth!.identityId,
@@ -832,7 +832,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         tenantId: req.postgresAuth!.tenantId,
         clientId,
         taxYear: Number(taxYear),
-        attestationText: sanitizeText(req.body?.attestationText || `I certify and approve the TY ${taxYear} tax return calculation package.`, 1000),
+        attestationText: sanitizeText(req.body?.attestationText || '', 1000),
         actorUid: req.postgresAuth!.identityId,
         actorRole: req.postgresAuth!.role,
       });
