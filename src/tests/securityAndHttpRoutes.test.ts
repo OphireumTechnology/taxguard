@@ -225,4 +225,36 @@ describe('WP 23.6 & 23.9: Full HTTP Integration, All 7 Role Auth, Security Isola
     expect(dcc.aiWorkforce.specializedHandlersImplemented).toBe(60);
     expect(dcc.aiWorkforce.a39ReservedFailClosed).toBe(true);
   });
+
+  it('synchronizes Stage 01 drafts and decisions without exposing staff data or accepting stale revisions', async () => {
+    const client = await loginRole(baseUrl, 'client@destriatax.com', 'DemoClientPassword123!');
+    const staff = await loginRole(baseUrl, 'staff@destriatax.com', 'DemoStaffPassword123!');
+    const call = (token: string, path: string, body?: object) => fetch(baseUrl + '/api/stage-one/' + path, {
+      method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    });
+    await db.query(`UPDATE taxguard_onboarding_dossiers SET status = 'DRAFT', revision = 10 WHERE client_id = 'CLIENT-1001'`);
+    const draft = await (await call(client.token, 'me')).json();
+    expect(draft).toMatchObject({ status: 'DRAFT', revision: 10, taxpayerType: 'individual' });
+    expect(draft).not.toHaveProperty('possibleDuplicates');
+    expect((await call(client.token, 'queue')).status).toBe(403);
+    const save = { revision: 10, fields: { city: 'Synthetic City' } };
+    expect((await call(client.token, 'me', save)).status).toBe(200);
+    expect((await call(client.token, 'me', save)).status).toBe(409);
+    const consent = { revision: 11, consentVersion: draft.consent.version, signer: 'Synthetic Client' };
+    expect((await call(client.token, 'me/submit', consent)).status).toBe(422);
+    await db.query(`INSERT INTO taxguard_documents (document_id, version, tenant_id, client_id, tax_year, category,
+      file_name, mime_type, size_bytes, sha256_hash, storage_key, status, quarantine_status, uploaded_by, uploader_role)
+      SELECT 'synthetic-proof', 1, tenant_id, client_id, 2025, 'identity', 'synthetic.pdf', 'application/pdf',
+        64, 'synthetic', 'synthetic/proof', 'VERIFIED', 'CLEAN', 'usr-client-01', 'client'
+      FROM taxguard_clients WHERE client_id = 'CLIENT-1001'`);
+    expect((await call(client.token, 'me/submit', consent)).status).toBe(200);
+    expect((await call(client.token, 'me/submit', consent)).status).toBe(409);
+    const queue = await (await call(staff.token, 'queue')).json();
+    expect(queue.items).toContainEqual(expect.objectContaining({ clientId: 'CLIENT-1001', revision: 12, identityDocument: true }));
+    const decision = 'clients/CLIENT-1001/decision';
+    expect((await call(staff.token, decision, { revision: 11, decision: 'approve' })).status).toBe(409);
+    expect((await call(staff.token, decision, { revision: 12, decision: 'approve' })).status).toBe(200);
+    expect(await (await call(client.token, 'me')).json()).toMatchObject({ status: 'APPROVED', revision: 13 });
+  });
 });

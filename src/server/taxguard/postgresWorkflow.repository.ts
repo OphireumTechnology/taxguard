@@ -281,6 +281,17 @@ export class LiveWorkflowRepository {
         throw Object.assign(new Error('Return stage must precede the current active stage.'), { code: 'INVALID_RETURN_STAGE', status: 400 });
       }
 
+      if (input.action === 'advance' && wf.active_stage === 1) {
+        const approved = await tx.query(
+          `SELECT client_id FROM taxguard_onboarding_dossiers
+           WHERE tenant_id = $1 AND client_id = $2 AND status = 'APPROVED' AND consent_at IS NOT NULL`,
+          [input.tenantId, input.clientId],
+        );
+        if (!approved.rows.length) {
+          throw Object.assign(new Error('Approved onboarding required.'), { code: 'ONBOARDING_REQUIRED', status: 409 });
+        }
+      }
+
       // Gate: Stage 10 -> 11 requires verified Maker-Checker approval seal
       if (input.action === 'advance' && wf.active_stage === 10 && input.targetStage >= 11) {
         const appRes = await tx.query<{ approval_id: string }>(

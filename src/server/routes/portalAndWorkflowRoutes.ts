@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import type { DbClient } from '../db/postgres';
 import {
   assertClientAccess,
@@ -15,6 +15,9 @@ import { newId, sanitizeText } from '../security/authSecurity';
 
 export function createPortalAndWorkflowRouter(db: DbClient): Router {
   const router = Router();
+  const handle = (handler: RequestHandler): RequestHandler => (req, res, next) => {
+    Promise.resolve(handler(req, res, next)).catch(next);
+  };
   const workflowRepo = new LiveWorkflowRepository(db);
   const taxEngine = new TaxCalculationEngine(db);
   const ledgerService = new LedgerService(db);
@@ -26,8 +29,8 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   // ---------------------------------------------------------------------------
   // 1. Onboarding Routes (/api/onboarding/*)
   // ---------------------------------------------------------------------------
-  async function loadOnboardingView(clientId: string) {
-    const res = await db.query<{
+  async function loadOnboardingView(clientId: string, staff = false, source: Pick<DbClient, 'query'> = db) {
+    const res = await source.query<{
       client_id: string;
       status: string;
       revision: number;
@@ -54,11 +57,13 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     const r = res.rows[0];
     const f = r.fields_json || {};
     const hasAddress = Boolean(f.street && f.city && f.state && f.postalCode);
-    const hasTin = Boolean((f.tinLast4 || r.tin_last4) && (f.tinType || r.tin_type));
+    const digits = String(f.tinLast4 || r.tin_last4 || '');
+    const hasTin = /^[0-9]{4}$/.test(digits) && digits !== '0000' && ['SSN', 'ITIN', 'EIN'].includes(f.tinType || r.tin_type);
+    const taxpayerType = String(f.taxpayerType || r.taxpayer_type).toLowerCase();
     const hasProfile = Boolean(f.legalName || r.legal_name);
 
-    const idDocs = await db.query<{ cnt: string }>(
-      `SELECT COUNT(*)::text AS cnt FROM taxguard_documents WHERE client_id = $1 AND category = 'identity' AND status <> 'REJECTED_MALWARE'`,
+    const idDocs = await source.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt FROM taxguard_documents WHERE client_id = $1 AND category = 'identity' AND status = 'VERIFIED' AND quarantine_status = 'CLEAN'`,
       [clientId],
     );
 
@@ -66,10 +71,10 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       clientId: r.client_id,
       status: r.status,
       revision: r.revision,
-      taxpayerType: f.taxpayerType || r.taxpayer_type,
+      taxpayerType,
       legalName: f.legalName || r.legal_name,
       tinType: f.tinType || r.tin_type || null,
-      tinMasked: (f.tinLast4 || r.tin_last4) ? `***-**-${f.tinLast4 || r.tin_last4}` : null,
+      tinMasked: hasTin ? `***-**-${digits}` : null,
       address: {
         street: f.street || null,
         city: f.city || null,
@@ -85,19 +90,19 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       consentSigner: r.consent_signer,
       consentAt: r.consent_at,
       clientReason: r.client_reason,
-      possibleDuplicates: Array.isArray(r.duplicate_flags) ? r.duplicate_flags : [],
+      ...(staff ? { possibleDuplicates: Array.isArray(r.duplicate_flags) ? r.duplicate_flags : [] } : {}),
       requirements: {
         profile: hasProfile,
         tin: hasTin,
         address: hasAddress,
-        representative: (f.taxpayerType || r.taxpayer_type) === 'INDIVIDUAL' ? true : Boolean(f.repName),
+        representative: taxpayerType === 'individual' || (taxpayerType === 'entity' && Boolean(f.repName && f.repTitle)),
         identityDocument: Number(idDocs.rows[0]?.cnt || 0) > 0,
         consentAvailable: true,
       },
     };
   }
 
-  router.get('/onboarding/mine', authGuard, async (req, res) => {
+  router.get(['/onboarding/mine', '/stage-one/me'], authGuard, async (req, res) => {
     const clientId = req.postgresAuth!.clientId;
     if (!clientId) return res.status(400).json({ error: 'Client profile not linked to this account.' });
     const view = await loadOnboardingView(clientId);
@@ -105,89 +110,109 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     return res.json(view);
   });
 
-  router.put('/onboarding/mine', authGuard, async (req, res) => {
-    const clientId = req.postgresAuth!.clientId;
-    if (!clientId) return res.status(403).json({ error: 'Client identity required.' });
-    const revision = Number(req.body?.revision || 1);
-    const fields = (req.body?.fields && typeof req.body.fields === 'object') ? req.body.fields : {};
+  const saveDraft: RequestHandler = async (req, res, next) => {
+    try {
+      const clientId = req.postgresAuth!.clientId;
+      if (!clientId) return res.status(403).json({ error: 'Client identity required.' });
+      const revision = Number(req.body?.revision);
+      const fields = (req.body?.fields && typeof req.body.fields === 'object') ? req.body.fields : {};
 
-    const updated = await db.withTransaction(async (tx) => {
-      const cur = await tx.query<{ revision: number; fields_json: Record<string, any> }>(
-        `SELECT revision, fields_json FROM taxguard_onboarding_dossiers WHERE client_id = $1 FOR UPDATE`,
-        [clientId],
-      );
-      if (cur.rows.length === 0) throw Object.assign(new Error('Dossier not found'), { status: 404 });
-      if (cur.rows[0].revision !== revision) {
-        throw Object.assign(new Error('Onboarding draft changed concurrently. Reload and try again.'), { status: 409, code: 'REVISION_CONFLICT' });
+      if (fields.tinLast4 !== undefined && !/^[0-9]{4}$/.test(String(fields.tinLast4))) {
+        return res.status(400).json({ code: 'INVALID_TIN_SUFFIX' });
       }
-      const merged = { ...(cur.rows[0].fields_json || {}), ...fields };
-      await tx.query(
-        `UPDATE taxguard_onboarding_dossiers SET fields_json = $2::jsonb, revision = revision + 1, updated_at = NOW() WHERE client_id = $1`,
-        [clientId, JSON.stringify(merged)],
-      );
-      await tx.query(
-        `UPDATE taxguard_clients
-         SET legal_name = COALESCE($2, legal_name),
-             taxpayer_type = COALESCE($3, taxpayer_type),
-             tin_type = COALESCE($4, tin_type),
-             tin_last4 = COALESCE($5, tin_last4),
-             mailing_address = $6::jsonb,
-             updated_at = NOW()
-         WHERE client_id = $1`,
-        [
-          clientId,
-          merged.legalName ? sanitizeText(merged.legalName, 160) : null,
-          merged.taxpayerType ? sanitizeText(merged.taxpayerType, 40) : null,
-          merged.tinType ? sanitizeText(merged.tinType, 20) : null,
-          merged.tinLast4 ? sanitizeText(merged.tinLast4, 4) : null,
-          JSON.stringify({ street: merged.street || null, city: merged.city || null, state: merged.state || null, postalCode: merged.postalCode || null }),
-        ],
-      );
-      return true;
-    });
+      const updated = await db.withTransaction(async (tx) => {
+        const cur = await tx.query<{ revision: number; fields_json: Record<string, any> }>(
+          `SELECT revision, fields_json FROM taxguard_onboarding_dossiers WHERE client_id = $1 AND tenant_id = $2 AND status IN ('DRAFT', 'CHANGES_REQUESTED') FOR UPDATE`,
+          [clientId, req.postgresAuth!.tenantId],
+        );
+        if (!cur.rows.length) throw Object.assign(new Error('Draft unavailable'), { status: 409, code: 'REVISION_CONFLICT' });
+        if (cur.rows[0].revision !== revision) {
+          throw Object.assign(new Error('Onboarding draft changed concurrently. Reload and try again.'), { status: 409, code: 'REVISION_CONFLICT' });
+        }
+        const merged = { ...(cur.rows[0].fields_json || {}), ...fields };
+        await tx.query(
+          `UPDATE taxguard_onboarding_dossiers SET fields_json = $2::jsonb, revision = revision + 1, updated_at = NOW() WHERE client_id = $1`,
+          [clientId, JSON.stringify(merged)],
+        );
+        await tx.query(
+          `UPDATE taxguard_clients
+           SET legal_name = COALESCE($2, legal_name),
+               taxpayer_type = COALESCE($3, taxpayer_type),
+               tin_type = COALESCE($4, tin_type),
+               tin_last4 = COALESCE($5, tin_last4),
+               mailing_address = $6::jsonb,
+               updated_at = NOW()
+           WHERE client_id = $1`,
+          [
+            clientId,
+            merged.legalName ? sanitizeText(merged.legalName, 160) : null,
+            merged.taxpayerType ? sanitizeText(merged.taxpayerType, 40) : null,
+            merged.tinType ? sanitizeText(merged.tinType, 20) : null,
+            merged.tinLast4 ? sanitizeText(merged.tinLast4, 4) : null,
+            JSON.stringify({ street: merged.street || null, city: merged.city || null, state: merged.state || null, postalCode: merged.postalCode || null }),
+          ],
+        );
+        return true;
+      });
 
-    if (updated) {
-      return res.json(await loadOnboardingView(clientId));
-    }
-    return res.status(500).json({ error: 'Update failed.' });
-  });
+      if (updated) {
+        return res.json(await loadOnboardingView(clientId));
+      }
+      return res.status(500).json({ error: 'Update failed.' });
+    } catch (error) { next(error); }
+  };
+  router.put('/onboarding/mine', authGuard, saveDraft);
+  router.post('/stage-one/me', authGuard, saveDraft);
 
-  router.post('/onboarding/mine/submit', authGuard, async (req, res) => {
+  router.post(['/onboarding/mine/submit', '/stage-one/me/submit'], authGuard, handle(async (req, res) => {
     const clientId = req.postgresAuth!.clientId;
     if (!clientId) return res.status(403).json({ error: 'Client identity required.' });
-    const { revision, consentVersion, signerName } = req.body || {};
-    if (!signerName || String(signerName).trim().length < 2) {
-      return res.status(400).json({ error: 'Signer legal name is required.' });
+    const { revision, consentVersion, signerName = req.body?.signer } = req.body || {};
+    if (typeof signerName !== 'string' || signerName.trim().length < 3 || !Number.isInteger(revision)) {
+      return res.status(400).json({ code: 'INVALID_SUBMISSION' });
     }
-    await db.query(
-      `UPDATE taxguard_onboarding_dossiers
-       SET status = 'SUBMITTED', consent_version = $2, consent_signer = $3, consent_at = NOW(),
-           revision = CASE WHEN revision = $4 THEN revision + 1 ELSE revision + 1 END, updated_at = NOW()
-       WHERE client_id = $1`,
-      [clientId, sanitizeText(consentVersion || '2026-01', 32), sanitizeText(signerName, 160), Number(revision || 1)],
-    );
-    await db.query(`UPDATE taxguard_clients SET onboarding_status = 'SUBMITTED', updated_at = NOW() WHERE client_id = $1`, [clientId]);
-    await appendAuditLog(db, {
-      tenantId: req.postgresAuth!.tenantId,
-      category: 'ONBOARDING',
-      action: 'CLIENT_ONBOARDING_SUBMITTED',
-      actorUid: req.postgresAuth!.identityId,
-      actorRole: req.postgresAuth!.role,
-      clientId,
-      details: { consentVersion: consentVersion || '2026-01' },
+    const actor = req.postgresAuth!;
+    const outcome = await db.withTransaction(async tx => {
+      const locked = await tx.query(
+        `SELECT revision FROM taxguard_onboarding_dossiers WHERE client_id = $1 AND tenant_id = $2
+         AND revision = $3 AND status IN ('DRAFT','CHANGES_REQUESTED') FOR UPDATE`,
+        [clientId, actor.tenantId, revision],
+      );
+      if (!locked.rows.length) return 'REVISION_CONFLICT';
+      const view = await loadOnboardingView(clientId, false, tx);
+      if (!view || consentVersion !== view.consent.version || !Object.values(view.requirements).every(Boolean)) {
+        return 'ONBOARDING_INCOMPLETE';
+      }
+      await tx.query(
+        `UPDATE taxguard_onboarding_dossiers SET status = 'SUBMITTED', consent_version = $2,
+         consent_signer = $3, consent_at = NOW(), revision = revision + 1, updated_at = NOW() WHERE client_id = $1`,
+        [clientId, consentVersion, sanitizeText(signerName, 160)],
+      );
+      await tx.query(`UPDATE taxguard_clients SET onboarding_status = 'SUBMITTED', updated_at = NOW() WHERE client_id = $1`, [clientId]);
+      await appendAuditLog(tx, {
+        tenantId: actor.tenantId, category: 'ONBOARDING', action: 'CLIENT_ONBOARDING_SUBMITTED',
+        actorUid: actor.identityId, actorRole: actor.role, clientId, details: { consentVersion },
+      });
+      return null;
     });
+    if (outcome) return res.status(outcome === 'REVISION_CONFLICT' ? 409 : 422).json({ code: outcome });
     return res.json(await loadOnboardingView(clientId));
-  });
+  }));
 
-  router.get('/onboarding/queue', authGuard, staffGuard, async (req, res) => {
+  router.get(['/onboarding/queue', '/stage-one/queue'], authGuard, staffGuard, handle(async (req, res) => {
     const q = await db.query<{
       client_id: string;
+      revision: number;
+      has_identity: boolean;
       legal_name: string;
       updated_at: string;
       duplicate_flags: unknown[];
       status: string;
     }>(
-      `SELECT d.client_id, c.legal_name, d.updated_at::text, d.duplicate_flags, d.status
+      `SELECT d.client_id, d.revision, EXISTS (SELECT 1 FROM taxguard_documents doc
+         WHERE doc.client_id = d.client_id AND doc.tenant_id = d.tenant_id AND doc.category = 'identity'
+         AND doc.status = 'VERIFIED' AND doc.quarantine_status = 'CLEAN') AS has_identity,
+         c.legal_name, d.updated_at::text, d.duplicate_flags, d.status
        FROM taxguard_onboarding_dossiers d
        JOIN taxguard_clients c ON c.client_id = d.client_id
        WHERE d.tenant_id = $1 AND d.status IN ('SUBMITTED','DRAFT','CHANGES_REQUESTED')
@@ -200,26 +225,41 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         legalName: r.legal_name,
         status: r.status,
         submittedAt: r.updated_at,
-        identityDocument: true,
+        revision: r.revision,
+        identityDocument: r.has_identity,
         possibleDuplicates: Array.isArray(r.duplicate_flags) ? r.duplicate_flags.length : 0,
       })),
     });
-  });
+  }));
 
-  router.get('/onboarding/clients/:clientId', authGuard, async (req, res) => {
+  router.get(['/onboarding/clients/:clientId', '/stage-one/clients/:clientId'], authGuard, staffGuard, handle(async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const view = await loadOnboardingView(req.params.clientId);
+    const view = await loadOnboardingView(req.params.clientId, true);
     if (!view) return res.status(404).json({ error: 'Onboarding dossier not found.' });
     res.json(view);
-  });
+  }));
 
-  router.post('/onboarding/clients/:clientId/decide', authGuard, staffGuard, async (req, res) => {
+  router.post(['/onboarding/clients/:clientId/decide', '/stage-one/clients/:clientId/decision'], authGuard, staffGuard, handle(async (req, res) => {
     const { clientId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const { decision, clientReason, internalNote } = req.body || {};
+    const { decision, clientReason, internalNote, revision } = req.body || {};
     const nextStatus = decision === 'approve' ? 'APPROVED' : 'CHANGES_REQUESTED';
 
-    await db.withTransaction(async (tx) => {
+    if (!['approve', 'request_changes'].includes(decision) || !Number.isInteger(revision)) {
+      return res.status(400).json({ code: 'INVALID_DECISION' });
+    }
+    const issue = await db.withTransaction(async (tx) => {
+      const locked = await tx.query(
+        `SELECT revision FROM taxguard_onboarding_dossiers WHERE tenant_id = $1 AND client_id = $2
+         AND status = 'SUBMITTED' AND revision = $3 FOR UPDATE`,
+        [req.postgresAuth!.tenantId, clientId, revision],
+      );
+      if (!locked.rows.length) return 'REVISION_CONFLICT';
+      const view = await loadOnboardingView(clientId, true, tx);
+      if (decision === 'approve' && (!view || !view.consentAt || !view.consentSigner ||
+          view.possibleDuplicates?.length || !Object.values(view.requirements).every(Boolean))) {
+        return 'ONBOARDING_INCOMPLETE';
+      }
       await tx.query(
         `UPDATE taxguard_onboarding_dossiers
          SET status = $2, client_reason = $3, review_note = $4, revision = revision + 1, updated_at = NOW()
@@ -230,10 +270,10 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       if (decision === 'approve') {
         await tx.query(
           `UPDATE taxguard_workflow_cases
-           SET active_stage = GREATEST(active_stage, 2),
-               stage_statuses = jsonb_set(COALESCE(stage_statuses, '{}'::jsonb), '{1}', '"COMPLETED"', true),
+           SET active_stage = 2, row_version = row_version + 1,
+               stage_statuses = stage_statuses || '{"1":"COMPLETED","2":"IN_PROGRESS"}'::jsonb,
                updated_at = NOW()
-           WHERE tenant_id = $1 AND client_id = $2`,
+           WHERE tenant_id = $1 AND client_id = $2 AND active_stage = 1 AND case_status = 'ACTIVE'`,
           [req.postgresAuth!.tenantId, clientId],
         );
       }
@@ -246,14 +286,15 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         clientId,
       });
     });
+    if (issue) return res.status(issue === 'REVISION_CONFLICT' ? 409 : 422).json({ code: issue });
 
     res.json(await loadOnboardingView(clientId));
-  });
+  }));
 
   // ---------------------------------------------------------------------------
   // 2. Live Workflow & Client Portal Contracts
   // ---------------------------------------------------------------------------
-  router.get('/live-workflow/state', authGuard, async (req, res) => {
+  router.get('/live-workflow/state', authGuard, handle(async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
@@ -270,9 +311,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         stages: snap.stages,
       },
     });
-  });
+  }));
 
-  router.get('/live-workflow/bundle', authGuard, async (req, res) => {
+  router.get('/live-workflow/bundle', authGuard, handle(async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
@@ -286,9 +327,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       stages: snap.stages,
       environment: 'live',
     });
-  });
+  }));
 
-  router.post('/live-workflow/stage-one/complete', authGuard, async (req, res) => {
+  router.post('/live-workflow/stage-one/complete', authGuard, handle(async (req, res) => {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.body?.taxYear || 2025);
@@ -303,7 +344,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       actorRole: req.postgresAuth!.role,
     });
     res.json({ completed: true, activeStage: updated.activeStage, caseId: updated.caseId });
-  });
+  }));
 
   router.post('/live-workflow/transition', authGuard, staffGuard, async (req, res) => {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
