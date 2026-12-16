@@ -1,5 +1,5 @@
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -213,5 +213,28 @@ it('binds A10 completion to a recoverable submission and precise creation instan
   }
   for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'idempotency_key', 'job_id']) {
     strictEqual(matchesA10Completion(job, { ...done, [field]: 'other' }, false), false);
+  }
+});
+
+it('isolates A10 draft text and retry identities across review snapshots', () => {
+  const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 };
+  const pins = ['a', 'b'].map(source_id => ({ source_id, document_record_id: source_id,
+    document_version: 1, source_hash: 'a'.repeat(64) }));
+  const review = { advisory_id: 'adv', job_id: 'job', evidence_fingerprint: 'f'.repeat(64),
+    requested_by: 'requester', permitted_decisions: [], required_reviewer_role: 'reviewer', scope, evidence_pins: pins };
+  let sequence = 0;
+  const requests = createA10DecisionRequests(() => String(++sequence));
+  const key = a10DraftKey(review);
+  const retry = (snapshot: string) => requests.requestId('adv', snapshot, 'ESCALATE', 'Check documents');
+  const first = retry(key);
+  strictEqual(retry(a10DraftKey({ ...review, evidence_pins: [...pins].reverse() })), first);
+  for (const change of [
+    ...Object.keys(scope).map(field => ({ scope: { ...scope, [field]: field === 'tax_year' ? 2026 : 'other' } })),
+    { required_reviewer_role: 'other' },
+    { evidence_pins: pins.map(pin => ({ ...pin, document_version: 2 })) },
+  ]) {
+    const changed = a10DraftKey({ ...review, ...change });
+    strictEqual(changed === key, false);
+    strictEqual(retry(changed) === first, false);
   }
 });
