@@ -1,0 +1,46 @@
+name: TaxGuard Recovery 22 isolated browser acceptance
+
+on:
+  push:
+    branches:
+      - recovery/taxguard-master-22-browser-acceptance
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taxguard-recovery22-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registration-browser:
+    name: Synthetic authentication and client isolation browser acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      E2E_PROFILES: default
+      E2E_BROWSER_CHANNEL: chromium
+    steps:
+      - name: Check out immutable source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --include=dev --include=optional
+      - name: Install isolated Chromium and OS dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Run real browser against loopback application and disposable PostgreSQL
+        run: npm run test:e2e -- src/tests-e2e/01-auth.e2e.test.ts src/tests-e2e/04-dashboards-isolation.e2e.test.ts
+      - name: Report acceptance scope
+        if: always()
+        run: |
+          echo 'This workflow tests the synthetic real browser authentication, client portal and tenant isolation journeys with a disposable local PostgreSQL server.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'It does not prove hosted SMTP delivery, the production GitHub Pages release, or production user login.' >> "$GITHUB_STEP_SUMMARY"
