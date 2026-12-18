@@ -411,7 +411,7 @@ export function assertDecisionAuthority(params: {
 
 export const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): boolean {
+export function hasValidA10Pins(pins: unknown): boolean {
   if (!Array.isArray(pins) || pins.length < 1 || pins.length > 10) return false;
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceVersionPin>();
@@ -433,6 +433,11 @@ export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): 
         prior.source_hash !== pin.source_hash)) return false;
     documents.set(document, pin);
   }
+  return true;
+}
+
+export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): boolean {
+  if (!hasValidA10Pins(pins)) return false;
   // Keep the exact stored representation for fingerprint verification.
   return sha256Json(pins) === fingerprint;
 }
