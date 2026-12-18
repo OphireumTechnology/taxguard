@@ -1,4 +1,4 @@
-import { validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
+import { A10_REVIEW_ACTIONS, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
 import { a10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 export { validA10DecisionTime };
 import { isDeepStrictEqual } from 'node:util';
@@ -44,12 +44,7 @@ const A10_ALLOWED_ROLES: readonly WorkforceStaffRole[] = [
   'ea',
 ];
 
-const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
-  'ACKNOWLEDGE',
-  'ESCALATE',
-  'DISMISS',
-  'RETURN_FOR_CORRECTION',
-];
+const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = A10_REVIEW_ACTIONS;
 
 export function a10Presentation(
   pins: WorkforceAdvisoryOutput['evidence_pins'],
@@ -242,8 +237,7 @@ function consistentA10JobState(job: WorkforceJobRecord): boolean {
 }
 
 export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
-  return Array.isArray(options) && options.length > 0 &&
-    options.every(action => A10_PERMITTED_DECISIONS.includes(action));
+  return validA10Actions(options);
 }
 
 export interface A10SubmitJobInput {
