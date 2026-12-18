@@ -1,4 +1,4 @@
-import { A10_REVIEW_ACTIONS, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
+import { validA10ActiveError, A10_REVIEW_ACTIONS, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
 import { a10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 export { validA10DecisionTime };
 import { isDeepStrictEqual } from 'node:util';
@@ -231,9 +231,11 @@ function consistentA10JobState(job: WorkforceJobRecord): boolean {
     return typeof job.advisory_id === 'string' && WORKFORCE_UUID_PATTERN.test(job.advisory_id) &&
       job.error_code === null;
   }
-  // A requeued job can retain a transient failure code until the next claim.
+  if (job.status === 'QUEUED' || job.status === 'PROCESSING') {
+    return job.advisory_id === null && validA10ActiveError(job.error_code);
+  }
   return job.advisory_id === null &&
-    ['QUEUED', 'PROCESSING', 'FAILED', 'DENIED', 'STALE'].includes(job.status);
+    ['FAILED', 'DENIED', 'STALE'].includes(job.status);
 }
 
 export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
@@ -728,7 +730,7 @@ export class A10DuplicateWorkflowService {
       claimId = randomUUID();
       try {
         const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING', { claim_id: claimId });
-        if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
+        if (claimed?.status !== 'PROCESSING' || !consistentA10JobState(claimed) || claimed.job_id !== job.job_id ||
             claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
             claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
             claimed.idempotency_key !== job.idempotency_key || claimed.advisory_id != null ||
