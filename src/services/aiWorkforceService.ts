@@ -395,6 +395,17 @@ export function createA10DecisionRequests(uuid: () => string = () => crypto.rand
 }
 
 // Inspection rows have already passed scope and evidence validation in loadAdvisories.
+export function verifiedA10ReviewSnapshot(
+  items: readonly ClientA10InspectionItem[] | undefined,
+  expected: ClientWorkforceAdvisory,
+  receipt?: ClientWorkforceDecision,
+): ClientWorkforceDecision | undefined {
+  if (!confirmedA10Advisory(items, expected)) return undefined;
+  const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
+  if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
+  return confirmedA10Review(items, expected.advisory_id, receipt);
+}
+
 export function confirmedA10Review(
   items: readonly ClientA10InspectionItem[] | undefined,
   advisoryId: string,
