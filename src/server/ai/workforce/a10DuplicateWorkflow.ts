@@ -1,4 +1,4 @@
-import { uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
+import { validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
 import { a10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 export { validA10DecisionTime };
 import { isDeepStrictEqual } from 'node:util';
@@ -97,7 +97,7 @@ export function hasA10ReviewBoundary(advisory: WorkforceAdvisoryOutput): boolean
     advisory.batch_id === 'BATCH_1_FOUNDATION_COLLECTION' && advisory.status === 'ADVISORY' &&
     advisory.output_audience === 'STAFF_REVIEWER' && advisory.human_review_required === true &&
     advisory.authoritative_mutation === false && advisory.external_submission_allowed === false &&
-    typeof advisory.requested_by === 'string' && advisory.requested_by.trim().length > 0;
+    validA10Principal(advisory.requested_by);
 }
 
 export function a10CoverageCounts(pins: WorkforceAdvisoryOutput['evidence_pins']) {
@@ -481,7 +481,7 @@ export class A10DuplicateWorkflowService {
 
     const freshActor = await this.env.verifyActor(token);
     assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+    if (!validA10Principal(freshActor.uid) || freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
     const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
@@ -593,7 +593,7 @@ export class A10DuplicateWorkflowService {
     const recheckProcessorAuthority = async () => {
       const freshActor = await this.env.verifyActor(token);
       assertActiveActor(freshActor);
-      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+      if (!validA10Principal(freshActor.uid) || freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
         throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
       }
       const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
@@ -863,7 +863,7 @@ export class A10DuplicateWorkflowService {
         decision.agent_id === 'A10' &&
         permitsSyntheticReviewer(decision.reviewer_role, staging) &&
         !sameWorkforcePrincipal(decision.reviewer_uid, advisory.requested_by) &&
-        typeof decision.reviewer_uid === 'string' && decision.reviewer_uid.trim().length > 0 &&
+        validA10Principal(decision.reviewer_uid) &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
         reviewOptions.includes(decision.decision) &&
@@ -923,7 +923,7 @@ export class A10DuplicateWorkflowService {
 
     const freshActor = await this.env.verifyActor(token);
     assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+    if (!validA10Principal(freshActor.uid) || freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
     const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
@@ -1020,7 +1020,7 @@ export class A10DuplicateWorkflowService {
     const verifyReviewer = async () => {
       const freshActor = await this.env.verifyActor(token);
       assertActiveActor(freshActor);
-      if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
+      if (!validA10Principal(freshActor.uid) || freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
         throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
       }
       const freshCase = await this.env.loadCase(freshActor.tenant_id, scope);
