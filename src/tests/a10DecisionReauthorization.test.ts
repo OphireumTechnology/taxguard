@@ -474,6 +474,24 @@ it('rejects invalid A10 review selections before loading tenant evidence', async
   }
 });
 
+it('refuses malformed or contradictory document pins before tenant lookup', async () => {
+  const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
+  const pin = { source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+    document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+    document_version: 1, source_hash: 'a'.repeat(64) };
+  const alias = { ...pin, source_id: 'cccccccc-0000-4000-8000-000000000003',
+    document_record_id: pin.document_record_id.toUpperCase() };
+  let reads = 0;
+  for (const pins of [[{ ...pin, document_version: 0 }], [{ ...pin, source_hash: 'bad' }],
+    [{ ...pin, document_record_id: 'bad' }], [pin, { ...alias, document_version: 2 }],
+    [pin, { ...alias, source_hash: 'b'.repeat(64) }]]) {
+    await rejects(verifyA10DecisionEvidence({
+      async loadEvidence() { reads++; return []; },
+    }, scope, pins), { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    strictEqual(reads, 0);
+  }
+});
+
 for (const change of ['none', 'version', 'tenant', 'adapter', 'removed', 'extra', 'foreign-extra', 'rewrite', 'expand']) {
   it('checks A10 evidence against the original selection during lookup - ' + change, async () => {
     const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
