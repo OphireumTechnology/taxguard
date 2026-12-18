@@ -176,11 +176,15 @@ it('checks reviewer coverage against pinned documents before displaying duplicat
   const data = { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
     authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
     duplicate_group_count: 1, duplicate_groups: [{ source_hash: hash, document_record_ids: [id(1), id(2)] }] };
-  const report = { agent_id: 'A10', status: 'ADVISORY', workflow_stage: 3, human_review_required: true,
+  const report = { requested_by: 'staff', agent_id: 'A10', status: 'ADVISORY', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER', workflow_stage: 3, human_review_required: true,
     authoritative_mutation: false, external_submission_allowed: false, structured_data: data,
     evidence_pins: [1, 1, 2].map((n, i) => ({ source_id: id(i + 4), document_record_id: id(n),
       document_version: 1, source_hash: hash })) } as unknown as ClientWorkforceAdvisory;
   strictEqual(verifiedA10Groups(report)?.[0].length, 2);
+  for (const change of [{ batch_id: 'OTHER' }, { output_audience: 'CLIENT' },
+    { output_audience: '' }, { requested_by: ' staff' }]) {
+    strictEqual(verifiedA10Groups({ ...report, ...change }), null);
+  }
   const counts = a10CoverageCounts(report.evidence_pins);
   const check = (fields: Record<string, unknown>) => verifiedA10Groups({ ...report, structured_data: { ...data, ...fields } });
   strictEqual(check(counts)?.length, 1);
@@ -242,7 +246,7 @@ it('isolates A10 draft text and retry identities across review snapshots', () =>
 
 it('requires the original A10 advisory on both confirmed and recovered reviews', () => {
   const advisory = {
-    agent_id: 'A10', workflow_stage: 3, status: 'ADVISORY', job_id: 'job', advisory_id: 'adv',
+    agent_id: 'A10', workflow_stage: 3, status: 'ADVISORY', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER', job_id: 'job', advisory_id: 'adv',
     scope: { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 },
     requested_by: 'staff', created_at: '2026-12-18T00:00:00Z', required_reviewer_role: 'PENDING_OWNER_APPROVAL',
     human_review_required: true, authoritative_mutation: false, external_submission_allowed: false,
