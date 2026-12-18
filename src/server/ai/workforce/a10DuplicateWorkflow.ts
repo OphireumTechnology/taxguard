@@ -300,15 +300,23 @@ export async function verifyA10DecisionEvidence(
   })) {
     throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'EVIDENCE_SOURCE_INVALID' });
   }
+  // Keep the comparison baseline private while the adapter awaits storage.
+  const originalScope = { ...scope };
+  const originalPins = pins.map(pin => ({ ...pin }));
+  const lookupScope = { ...originalScope };
   const liveEvidence = await env.loadEvidence(
-    scope.tenant_id,
-    scope,
-    pins.map(p => p.source_id),
+    originalScope.tenant_id,
+    lookupScope,
+    originalPins.map(pin => pin.source_id),
   ).catch(error => {
     if (error instanceof WorkforceError) throw error;
     throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
   });
-  const staleness = detectStaleEvidence(pins, liveEvidence, scope);
+  if (!isDeepStrictEqual(originalScope, scope) || !isDeepStrictEqual(originalScope, lookupScope) ||
+      !isDeepStrictEqual(originalPins, pins)) {
+    throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'EVIDENCE_SELECTION_CHANGED' });
+  }
+  const staleness = detectStaleEvidence(originalPins, liveEvidence, originalScope);
   if (staleness.stale) {
     throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, {
       reason: staleness.reason,
