@@ -5,7 +5,7 @@ import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
-const record = { bound_evidence_versions: [] as never[], tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
+const record = { recorded_at: '2026-01-01T00:00:00Z', bound_evidence_versions: [] as never[], tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
   decision_id: 'id', decision: 'ESCALATE', rationale: 'Review these records',
   bound_evidence_fingerprint: 'a'.repeat(64) } as WorkforceHumanDecisionRecord;
 
@@ -334,5 +334,26 @@ for (const change of [
       async recordDecisionAtomic() { writes++; return request; },
     }, request), { code: 'CONCURRENT_DECISION_CONFLICT' });
     strictEqual(writes, 0);
+  });
+}
+
+for (const mode of ['existing', 'acknowledged', 'lost']) {
+  it('refuses an invalid durable decision timestamp after ' + mode, async () => {
+    const invalid = { ...record, recorded_at: '2026-02-29T12:00:00Z' };
+    let reads = 0;
+    let writes = 0;
+    await rejects(persistA10Decision({
+      async listAdvisoryDecisions() {
+        reads++;
+        return mode === 'existing' || reads > 1 ? [invalid] : [];
+      },
+      async recordDecisionAtomic() {
+        writes++;
+        if (mode === 'lost') throw new Error('lost acknowledgement');
+        return invalid;
+      },
+    }, record), { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
+    strictEqual(writes, mode === 'existing' ? 0 : 1);
+    strictEqual(reads, mode === 'existing' ? 1 : 2);
   });
 }
