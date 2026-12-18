@@ -284,6 +284,17 @@ export function a10DecisionId(tenant: string, advisory: string, reviewer: string
     variant + hex.slice(17, 20), hex.slice(20, 32)].join('-');
 }
 
+// Normalize synchronous adapter failures and rejected promises so each caller
+// can apply its own retry, redaction or claim-release policy.
+async function readA10Evidence(
+  env: Pick<WorkforceEnvironment, 'loadEvidence'>,
+  ...args: Parameters<WorkforceEnvironment['loadEvidence']>
+): ReturnType<WorkforceEnvironment['loadEvidence']> {
+  const rows = await env.loadEvidence(...args);
+  if (!Array.isArray(rows)) throw new Error('Invalid A10 evidence response');
+  return rows;
+}
+
 export async function verifyA10DecisionEvidence(
   env: Pick<WorkforceEnvironment, 'loadEvidence'>,
   scope: Parameters<typeof detectStaleEvidence>[2],
@@ -304,7 +315,7 @@ export async function verifyA10DecisionEvidence(
   const originalScope = { ...scope };
   const originalPins = pins.map(pin => ({ ...pin }));
   const lookupScope = { ...originalScope };
-  const liveEvidence = await env.loadEvidence(
+  const liveEvidence = await readA10Evidence(env,
     originalScope.tenant_id,
     lookupScope,
     originalPins.map(pin => pin.source_id),
@@ -481,7 +492,11 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
     }
 
-    const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, selectedSourceIds);
+    const loadedEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, selectedSourceIds)
+      .catch(error => {
+        if (error instanceof WorkforceError) throw error;
+        throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
+      });
     const verifiedEvidence = verifyAuthorizedEvidence(selectedSourceIds, loadedEvidence, scope, 10);
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
@@ -651,7 +666,7 @@ export class A10DuplicateWorkflowService {
           submissionFingerprint !== completed.metadata_payload.submission_request_fingerprint) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
-      const liveEvidence = await this.env.loadEvidence(actor.tenant_id, scope, completed.evidence_source_ids)
+      const liveEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, completed.evidence_source_ids)
         .catch(error => {
           if (error instanceof WorkforceError) throw error;
           throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
@@ -738,7 +753,7 @@ export class A10DuplicateWorkflowService {
     try {
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       validateEvidenceSelection(job.evidence_source_ids, 10);
-      const loadedEvidence = await this.env.loadEvidence(actor.tenant_id, scope, job.evidence_source_ids)
+      const loadedEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, job.evidence_source_ids)
         .catch(async error => {
           if (error instanceof WorkforceError) throw error;
           await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'QUEUED', {
@@ -857,7 +872,7 @@ export class A10DuplicateWorkflowService {
       if (!matchesA10Results(advisory)) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
-      const currentEvidence = await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
+      const currentEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
             .catch(error => {
               if (error instanceof WorkforceError) throw error;
               return null;
