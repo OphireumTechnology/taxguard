@@ -51,14 +51,14 @@ for (const mode of ['insert', 'replay', 'conflict']) {
       },
     };
     const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 } as Parameters<typeof verifyA10DecisionEvidence>[1];
-    const pins = [{ source_id: 'doc' }] as Parameters<typeof verifyA10DecisionEvidence>[2];
+    const pins = [{ source_id: 'aaaaaaaa-0000-4000-8000-000000000001' }] as Parameters<typeof verifyA10DecisionEvidence>[2];
     await rejects(persistA10Decision(store, record, async () => {
       if (mode === 'conflict' && reads === 1) return;
       await verifyA10DecisionEvidence({
         async loadEvidence(tenant, selectedScope, ids) {
           strictEqual(tenant, 'tenant');
           strictEqual(selectedScope, scope);
-          strictEqual(ids[0], 'doc');
+          strictEqual(ids[0], 'aaaaaaaa-0000-4000-8000-000000000001');
           return [];
         },
       }, scope, pins);
@@ -449,4 +449,19 @@ it('evicts the least recently used A10 attempt without displacing an active retr
   retry(8);
   strictEqual(retry(0), ids[0]);
   strictEqual(retry(1) === ids[1], false);
+});
+
+it('rejects invalid A10 review selections before loading tenant evidence', async () => {
+  const source = 'aaaaaaaa-0000-4000-8000-000000000001';
+  const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
+  let reads = 0;
+  for (const ids of [[], ['invalid'], [source, source.toUpperCase()],
+    Array.from({ length: 11 }, (_, i) => source.slice(0, -2) + String(i).padStart(2, '0'))]) {
+    const pins = ids.map(source_id => ({ source_id, document_record_id: source,
+      document_version: 1, source_hash: 'a'.repeat(64) }));
+    await rejects(verifyA10DecisionEvidence({
+      async loadEvidence() { reads++; return []; },
+    }, scope, pins), { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    strictEqual(reads, 0);
+  }
 });
