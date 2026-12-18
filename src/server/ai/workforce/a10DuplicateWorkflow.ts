@@ -349,7 +349,7 @@ export async function persistA10Decision(
           const normalize = (row: WorkforceHumanDecisionRecord) => ({
             ...a10DecisionReceipt(row), recorded_at: a10Instant(row.recorded_at),
           });
-          if (!isDeepStrictEqual(normalize(receipt), normalize(history[0]))) {
+          if (!a10Instant(receipt.recorded_at) || !isDeepStrictEqual(normalize(receipt), normalize(history[0]))) {
             throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
           }
         }
@@ -364,6 +364,10 @@ export async function persistA10Decision(
     });
     if (!isDeepStrictEqual(intent(prior), intent(record))) {
       throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
+    }
+    // A lost acknowledgement can only be reconciled against a dated durable decision.
+    if (!a10Instant(prior.recorded_at)) {
+      throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     }
     return { recorded: prior, replay: !acknowledged };
   } catch (error) {
