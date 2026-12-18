@@ -5,7 +5,7 @@ import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
-const record = { tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
+const record = { bound_evidence_versions: [] as never[], tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
   decision_id: 'id', decision: 'ESCALATE', rationale: 'Review these records',
   bound_evidence_fingerprint: 'a'.repeat(64) } as WorkforceHumanDecisionRecord;
 
@@ -314,3 +314,25 @@ it('rejects ambiguous A10 history before displaying drafts or confirming retries
   strictEqual(uniqueA10ReviewHistory([row('adv-b', ' ')]), false);
   strictEqual(uniqueA10ReviewHistory(undefined), false);
 });
+
+for (const change of [
+  { client_id: 'different' }, { tax_case_id: 'different' }, { tax_year: 2024 },
+  { reviewer_role: 'different' }, { authoritative_mutation: true },
+  { synthetic_staging_gate_used: true }, { bound_evidence_versions: [] },
+]) {
+  it('rejects A10 replay with changed ' + Object.keys(change)[0], async () => {
+    const request = { ...record, client_id: 'client', tax_case_id: 'case', tax_year: 2025,
+      authoritative_mutation: false, synthetic_staging_gate_used: false,
+      bound_evidence_versions: [{ source_id: 'source', document_record_id: 'doc',
+        document_version: 1, source_hash: 'b'.repeat(64) }],
+    } as unknown as WorkforceHumanDecisionRecord;
+    let writes = 0;
+    await rejects(persistA10Decision({
+      async listAdvisoryDecisions() {
+        return [{ ...request, ...change } as unknown as WorkforceHumanDecisionRecord];
+      },
+      async recordDecisionAtomic() { writes++; return request; },
+    }, request), { code: 'CONCURRENT_DECISION_CONFLICT' });
+    strictEqual(writes, 0);
+  });
+}
