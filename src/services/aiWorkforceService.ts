@@ -422,7 +422,16 @@ export function verifiedA10ReviewSnapshot(
   if (!uniqueA10ReviewHistory(items) || !confirmedA10Advisory(items, expected)) return undefined;
   const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
   if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
-  return confirmedA10Review(items, expected.advisory_id, receipt);
+  const decision = confirmedA10Review(items, expected.advisory_id, receipt);
+  if (!decision) return undefined;
+  const intent = {
+    ...expected.scope, advisory_id: expected.advisory_id, evidence_fingerprint: expected.evidence_fingerprint,
+    decision: decision.decision, rationale: decision.rationale,
+  };
+  if (!matchesA10DecisionReceipt(decision, { ...intent, advisory: saved.advisory }) ||
+      !matchesA10DecisionReceipt(decision, { ...intent, advisory: expected }) ||
+      (receipt && !matchesA10DecisionReceipt(receipt, { ...intent, advisory: expected }))) return undefined;
+  return decision;
 }
 
 export function confirmedA10Review(
