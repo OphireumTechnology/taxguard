@@ -1,3 +1,4 @@
+import { validA10Principal } from '../shared/a10ReviewHistory';
 import { sameA10Instant } from '../shared/a10ReviewTime';
 import { uniqueA10ReviewHistory, shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
@@ -357,3 +358,11 @@ for (const mode of ['existing', 'acknowledged', 'lost']) {
     strictEqual(reads, mode === 'existing' ? 1 : 2);
   });
 }
+
+it('preserves exact A10 principal identifiers and rejects invisible identity changes', () => {
+  strictEqual(validA10Principal('staff-42'), true);
+  strictEqual(validA10Principal('user@example.org'), true);
+  for (const value of [undefined, null, 42, '', ' staff', 'staff ', 'sta\u0000ff', 'sta\u200bff', '\u202estaff']) {
+    strictEqual(validA10Principal(value), false);
+  }
+});
