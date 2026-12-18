@@ -64,6 +64,7 @@ export interface ClientWorkforceAdvisory {
 }
 
 export interface ClientWorkforceDecision {
+  tenant_id?: string;
   decision_id: string;
   advisory_id: string;
   agent_id: AgentId;
@@ -539,15 +540,21 @@ export function selectedA10Disposition<T extends string>(options: readonly T[], 
 export async function matchesA10RequestId(
   tenant: string, advisory: string, requestId: string, receipt?: ClientWorkforceDecision,
 ): Promise<boolean> {
-  if (!receipt || receipt.advisory_id !== advisory || !requestId || !receipt.reviewer_uid) return false;
+  if (!receipt || !validA10Principal(tenant) || !validA10Principal(advisory) ||
+      receipt.tenant_id !== tenant || receipt.agent_id !== 'A10' || receipt.advisory_id !== advisory ||
+      typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128 ||
+      !validA10Principal(receipt.reviewer_uid)) return false;
+  const { reviewer_uid, decision_id } = receipt;
   try {
-    const payload = JSON.stringify(['A10:decision:v1', tenant, advisory, receipt.reviewer_uid, requestId]);
+    const payload = JSON.stringify(['A10:decision:v1', tenant, advisory, reviewer_uid, requestId]);
     const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload)));
     const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     const variant = ((parseInt(hex.charAt(16), 16) & 3) | 8).toString(16);
     const id = [hex.slice(0, 8), hex.slice(8, 12), '8' + hex.slice(13, 16),
       variant + hex.slice(17, 20), hex.slice(20, 32)].join('-');
-    return receipt.decision_id === id;
+    return decision_id === id && receipt.decision_id === decision_id &&
+      receipt.reviewer_uid === reviewer_uid && receipt.advisory_id === advisory &&
+      receipt.tenant_id === tenant && receipt.agent_id === 'A10';
   } catch {
     return false;
   }
