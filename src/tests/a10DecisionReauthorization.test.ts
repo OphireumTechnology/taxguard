@@ -422,3 +422,31 @@ it('binds A10 retry IDs to stable tenant, agent and reviewer identities', async 
   valid.receipt.reviewer_uid = 'other';
   strictEqual(await pending, false);
 });
+
+it('recovers an unacknowledged A10 request after editing and restoring the decision', () => {
+  let sequence = 0;
+  const requests = createA10DecisionRequests(() => String(++sequence));
+  const retry = (text: string, action = 'ESCALATE', snapshot = 'current') =>
+    requests.requestId('adv', snapshot, action, text);
+  const first = retry('Check documents');
+  strictEqual(retry('Check other documents') === first, false);
+  strictEqual(retry('Check documents', 'DISMISS') === first, false);
+  strictEqual(retry('  Check documents  '), first);
+  strictEqual(sequence, 3);
+  retry('Check documents', 'ESCALATE', 'changed');
+  const restored = retry('Check documents');
+  strictEqual(restored === first, false);
+  requests.clear('adv');
+  strictEqual(retry('Check documents') === restored, false);
+});
+
+it('evicts the least recently used A10 attempt without displacing an active retry', () => {
+  let sequence = 0;
+  const requests = createA10DecisionRequests(() => String(++sequence));
+  const retry = (index: number) => requests.requestId('adv', 'snapshot', 'ESCALATE', 'Review item ' + index);
+  const ids = Array.from({ length: 8 }, (_, index) => retry(index));
+  strictEqual(retry(0), ids[0]);
+  retry(8);
+  strictEqual(retry(0), ids[0]);
+  strictEqual(retry(1) === ids[1], false);
+});
