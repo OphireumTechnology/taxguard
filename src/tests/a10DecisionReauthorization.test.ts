@@ -276,6 +276,11 @@ it('rejects a matching receipt paired with a foreign advisory or unsupported dis
   const pins = [{ source_id: '00000000-0000-4000-8000-000000000001',
     document_record_id: '00000000-0000-4000-8000-000000000002', document_version: 1, source_hash: 'b'.repeat(64) }];
   const advisory = { scope, agent_id: 'A10', workflow_stage: 3, advisory_id: 'adv', requested_by: 'staff',
+    status: 'ADVISORY', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER',
+    human_review_required: true, authoritative_mutation: false, external_submission_allowed: false,
+    structured_data: { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
+      authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
+      duplicate_groups: [], duplicate_group_count: 0 },
     created_at: '2026-12-18T00:00:00Z', required_reviewer_role: 'PENDING_OWNER_APPROVAL',
     evidence_fingerprint: 'a'.repeat(64), evidence_pins: pins, permitted_decisions: ['ESCALATE'] } as unknown as ClientWorkforceAdvisory;
   const expected = { ...scope, advisory, advisory_id: 'adv', decision: 'ESCALATE', evidence_fingerprint: advisory.evidence_fingerprint };
@@ -284,6 +289,13 @@ it('rejects a matching receipt paired with a foreign advisory or unsupported dis
     rationale: 'Check documents', synthetic_staging_gate_used: true, authoritative_mutation: false,
     agent_id: 'A10', bound_evidence_versions: pins, bound_evidence_fingerprint: advisory.evidence_fingerprint };
   strictEqual(matchesA10DecisionReceipt(receipt, expected), true);
+  for (const change of [{ output_audience: 'CLIENT' }, { human_review_required: false },
+    { external_submission_allowed: true }, { authoritative_mutation: true },
+    { structured_data: { ...advisory.structured_data, duplicate_group_count: 1 } }]) {
+    strictEqual(matchesA10DecisionReceipt(receipt, { ...expected, advisory: { ...advisory, ...change } }), false);
+  }
+  strictEqual(matchesA10DecisionReceipt({ ...receipt, rationale: 'a'.repeat(2000) }, expected), true);
+  strictEqual(matchesA10DecisionReceipt({ ...receipt, rationale: 'a'.repeat(2001) }, expected), false);
   for (const key of Object.keys(scope)) {
     const changed = { ...advisory, scope: { ...scope, [key]: key === 'tax_year' ? 2026 : 'other' } };
     strictEqual(matchesA10DecisionReceipt(receipt, { ...expected, advisory: changed }), false);
