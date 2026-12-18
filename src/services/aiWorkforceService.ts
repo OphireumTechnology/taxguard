@@ -1,4 +1,4 @@
-import { uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
+import { validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
@@ -363,14 +363,14 @@ export function matchesA10DecisionReceipt(
         advisory.evidence_fingerprint !== expected.evidence_fingerprint ||
         typeof advisory.created_at !== 'string' || typeof row.recorded_at !== 'string' ||
         !validA10DecisionTime(advisory.created_at, row.recorded_at) ||
-        typeof advisory.requested_by !== 'string' || !advisory.requested_by.trim() ||
+        !validA10Principal(advisory.requested_by) ||
         typeof row.reviewer_uid !== 'string' ||
         row.reviewer_uid.trim().toLowerCase() === advisory.requested_by.trim().toLowerCase() ||
         !Array.isArray(advisory.permitted_decisions) ||
         !advisory.permitted_decisions.includes(expected.decision)) return false;
   }
   return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
-    typeof row.reviewer_uid === 'string' && row.reviewer_uid.trim().length > 0 &&
+    validA10Principal(row.reviewer_uid) &&
     typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
     typeof row.recorded_at === 'string' && a10Instant(row.recorded_at) !== null &&
     typeof row.rationale === 'string' && row.rationale.trim().length >= 10 &&
