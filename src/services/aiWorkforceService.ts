@@ -261,7 +261,9 @@ export function verifiedA10GroupCount(advisory: ClientWorkforceAdvisory): number
 export function verifiedA10Groups(advisory: ClientWorkforceAdvisory) {
   const pins = advisory.evidence_pins;
   const data = advisory.structured_data;
-  if (!matchesA10ReceiptPins(pins, pins) || advisory.agent_id !== 'A10' ||
+  if (advisory.batch_id !== 'BATCH_1_FOUNDATION_COLLECTION' ||
+      advisory.output_audience !== 'STAFF_REVIEWER' || !validA10Principal(advisory.requested_by) ||
+      !matchesA10ReceiptPins(pins, pins) || advisory.agent_id !== 'A10' ||
       advisory.status !== 'ADVISORY' || advisory.workflow_stage !== 3 ||
       advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
       advisory.external_submission_allowed !== false ||
