@@ -258,9 +258,20 @@ it('requires the original A10 advisory on both confirmed and recovered reviews',
       authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
       duplicate_group_count: 0, duplicate_groups: [] },
   } as unknown as ClientWorkforceAdvisory;
+  advisory.permitted_decisions = ['ESCALATE', 'DISMISS'];
   const item = { advisory, stale_evidence: false, live_decision_available: false,
-    decisions: [{ advisory_id: 'adv', decision_id: 'decision', reviewer_uid: 'reviewer', reviewer_role: 'reviewer',
+    decisions: [{ ...advisory.scope, agent_id: 'A10', decision: 'ESCALATE', rationale: 'Check documents',
+      authoritative_mutation: false, bound_evidence_fingerprint: advisory.evidence_fingerprint,
+      bound_evidence_versions: advisory.evidence_pins,
+      advisory_id: 'adv', decision_id: 'decision', reviewer_uid: 'reviewer', reviewer_role: 'reviewer',
       synthetic_staging_gate_used: true, recorded_at: '2026-12-18T00:01:00Z' }] } as unknown as ClientA10InspectionItem;
+  const original = item.decisions[0]!;
+  for (const change of [{ decision: 'DISMISS' }, { rationale: 'Different explanation' },
+    { tenant_id: 'other' }, { bound_evidence_versions: [] }, { reviewer_uid: 'staff' }]) {
+    const altered = { ...original, ...change };
+    strictEqual(verifiedA10ReviewSnapshot([item], advisory, altered), undefined);
+    strictEqual(verifiedA10ReviewSnapshot([{ ...item, decisions: [altered] }], advisory, original), undefined);
+  }
   for (const receipt of [undefined, item.decisions[0]]) {
     strictEqual(verifiedA10ReviewSnapshot([item], advisory, receipt), item.decisions[0]);
     for (const change of [{ job_id: 'other' }, { requested_by: 'other' }, { required_reviewer_role: 'other' },
