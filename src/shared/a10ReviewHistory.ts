@@ -40,3 +40,8 @@ export function validA10Actions(value: unknown): value is readonly (typeof A10_R
   const actions = new Set(value);
   return actions.size === value.length && [...actions].every(action => A10_REVIEW_ACTIONS.includes(action));
 }
+
+// A reclaimed job may still carry the last evidence outage until completion.
+export function validA10ActiveError(code: unknown): boolean {
+  return code === null || code === 'WORKFORCE_EVIDENCE_UNAVAILABLE';
+}
