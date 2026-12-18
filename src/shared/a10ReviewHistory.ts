@@ -24,3 +24,9 @@ export function uniqueA10ReviewHistory(items: readonly {
   }
   return true;
 }
+
+// Reject ambiguous identifiers instead of rewriting the identity used for audit and retry keys.
+export function validA10Principal(uid: unknown): uid is string {
+  return typeof uid === 'string' && uid.length > 0 && uid === uid.trim() &&
+    !/[\p{Cc}\p{Cf}]/u.test(uid);
+}
