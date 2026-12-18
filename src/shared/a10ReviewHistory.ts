@@ -30,3 +30,13 @@ export function validA10Principal(uid: unknown): uid is string {
   return typeof uid === 'string' && uid.length > 0 && uid === uid.trim() &&
     !/[\p{Cc}\p{Cf}]/u.test(uid);
 }
+
+export const A10_REVIEW_ACTIONS = Object.freeze([
+  'ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION',
+] as const);
+
+export function validA10Actions(value: unknown): value is readonly (typeof A10_REVIEW_ACTIONS)[number][] {
+  if (!Array.isArray(value) || !value.length || value.length > A10_REVIEW_ACTIONS.length) return false;
+  const actions = new Set(value);
+  return actions.size === value.length && [...actions].every(action => A10_REVIEW_ACTIONS.includes(action));
+}
