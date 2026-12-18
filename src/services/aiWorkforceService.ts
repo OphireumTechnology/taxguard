@@ -409,12 +409,36 @@ export function createA10DecisionRequests(uuid: () => string = () => crypto.rand
 }
 
 // Inspection rows have already passed scope and evidence validation in loadAdvisories.
+export function uniqueA10ReviewHistory(items: readonly ClientA10InspectionItem[] | undefined): boolean {
+  if (!Array.isArray(items)) return false;
+  const advisories = new Set<string>();
+  const jobs = new Set<string>();
+  const decisions = new Set<string>();
+  function claim(ids: Set<string>, value: unknown): boolean {
+    if (typeof value !== 'string' || !value.trim() || value !== value.trim()) return false;
+    const key = value.toLowerCase();
+    if (ids.has(key)) return false;
+    ids.add(key);
+    return true;
+  }
+  for (const item of items) {
+    if (!claim(advisories, item?.advisory?.advisory_id)) return false;
+    const job = item.advisory.job_id;
+    if (job !== null && !claim(jobs, job)) return false;
+    if (!Array.isArray(item.decisions) || item.decisions.length > 1) return false;
+    for (const decision of item.decisions) {
+      if (!claim(decisions, decision?.decision_id)) return false;
+    }
+  }
+  return true;
+}
+
 export function verifiedA10ReviewSnapshot(
   items: readonly ClientA10InspectionItem[] | undefined,
   expected: ClientWorkforceAdvisory,
   receipt?: ClientWorkforceDecision,
 ): ClientWorkforceDecision | undefined {
-  if (!confirmedA10Advisory(items, expected)) return undefined;
+  if (!uniqueA10ReviewHistory(items) || !confirmedA10Advisory(items, expected)) return undefined;
   const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
   if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
   return confirmedA10Review(items, expected.advisory_id, receipt);
