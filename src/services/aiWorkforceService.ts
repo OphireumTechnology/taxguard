@@ -1,4 +1,4 @@
-import { validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
+import { validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
@@ -358,7 +358,6 @@ export function matchesA10DecisionReceipt(
         !advisory.scope || advisory.scope.tenant_id !== expected.tenant_id ||
         advisory.scope.client_id !== expected.client_id || advisory.scope.tax_case_id !== expected.tax_case_id ||
         advisory.scope.tax_year !== expected.tax_year ||
-        !['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'].includes(expected.decision) ||
         advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
         row.synthetic_staging_gate_used !== true || !matchesA10ReceiptPins(advisory.evidence_pins, row.bound_evidence_versions) ||
         advisory.advisory_id !== expected.advisory_id ||
@@ -368,8 +367,8 @@ export function matchesA10DecisionReceipt(
         !validA10Principal(advisory.requested_by) ||
         typeof row.reviewer_uid !== 'string' ||
         row.reviewer_uid.trim().toLowerCase() === advisory.requested_by.trim().toLowerCase() ||
-        !Array.isArray(advisory.permitted_decisions) ||
-        !advisory.permitted_decisions.includes(expected.decision)) return false;
+        !validA10Actions(advisory.permitted_decisions) ||
+        !advisory.permitted_decisions.some(action => action === expected.decision)) return false;
   }
   return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
     validA10Principal(row.reviewer_uid) &&
@@ -422,6 +421,10 @@ export function verifiedA10ReviewSnapshot(
   if (!uniqueA10ReviewHistory(items) || !confirmedA10Advisory(items, expected)) return undefined;
   const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
   if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
+  const before = expected.permitted_decisions;
+  const after = saved.advisory.permitted_decisions;
+  if (!validA10Actions(before) || !validA10Actions(after) || before.length !== after.length ||
+      !before.every(action => after.some(candidate => candidate === action))) return undefined;
   const decision = confirmedA10Review(items, expected.advisory_id, receipt);
   if (!decision) return undefined;
   const intent = {
