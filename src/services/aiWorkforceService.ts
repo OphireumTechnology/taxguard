@@ -395,14 +395,26 @@ export function shouldRecheckA10Decision(error: unknown, requestId: string): boo
 }
 
 export function createA10DecisionRequests(uuid: () => string = () => crypto.randomUUID()) {
-  const pending = new Map<string, { intent: string; id: string }>();
+  // Keep recent attempts only within the current evidence snapshot. An edited
+  // draft must not displace a request whose acknowledgement may have been lost.
+  const pending = new Map<string, { fingerprint: string; attempts: Map<string, string> }>();
+  const limit = 8;
   return {
     requestId(advisoryId: string, fingerprint: string, decision: string, rationale: string) {
-      const intent = JSON.stringify([fingerprint, decision, rationale.trim()]);
-      const prior = pending.get(advisoryId);
-      if (prior?.intent === intent) return prior.id;
-      const id = 'a10-dec-' + uuid();
-      pending.set(advisoryId, { intent, id });
+      let entry = pending.get(advisoryId);
+      if (!entry || entry.fingerprint !== fingerprint) {
+        entry = { fingerprint, attempts: new Map<string, string>() };
+        pending.set(advisoryId, entry);
+      }
+      const intent = JSON.stringify([decision, rationale.trim()]);
+      const attempts = entry.attempts;
+      const id = attempts.get(intent) ?? 'a10-dec-' + uuid();
+      attempts.delete(intent);
+      attempts.set(intent, id);
+      if (attempts.size > limit) {
+        const oldest = attempts.keys().next();
+        if (!oldest.done) attempts.delete(oldest.value);
+      }
       return id;
     },
     clear(advisoryId: string) {
