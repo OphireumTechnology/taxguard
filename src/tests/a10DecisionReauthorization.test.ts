@@ -1,5 +1,5 @@
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -264,4 +264,25 @@ it('requires the original A10 advisory on both confirmed and recovered reviews',
     }
     strictEqual(verifiedA10ReviewSnapshot([item, item], advisory, receipt), undefined);
   }
+});
+
+it('rejects a matching receipt paired with a foreign advisory or unsupported disposition', () => {
+  const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
+  const pins = [{ source_id: '00000000-0000-4000-8000-000000000001',
+    document_record_id: '00000000-0000-4000-8000-000000000002', document_version: 1, source_hash: 'b'.repeat(64) }];
+  const advisory = { scope, agent_id: 'A10', workflow_stage: 3, advisory_id: 'adv', requested_by: 'staff',
+    created_at: '2026-12-18T00:00:00Z', required_reviewer_role: 'PENDING_OWNER_APPROVAL',
+    evidence_fingerprint: 'a'.repeat(64), evidence_pins: pins, permitted_decisions: ['ESCALATE'] } as unknown as ClientWorkforceAdvisory;
+  const expected = { ...scope, advisory, advisory_id: 'adv', decision: 'ESCALATE', evidence_fingerprint: advisory.evidence_fingerprint };
+  const receipt = { ...scope, advisory_id: 'adv', decision: 'ESCALATE', reviewer_uid: 'reviewer',
+    reviewer_role: 'reviewer', decision_id: 'decision', recorded_at: '2026-12-18T00:01:00Z',
+    rationale: 'Check documents', synthetic_staging_gate_used: true, authoritative_mutation: false,
+    agent_id: 'A10', bound_evidence_versions: pins, bound_evidence_fingerprint: advisory.evidence_fingerprint };
+  strictEqual(matchesA10DecisionReceipt(receipt, expected), true);
+  for (const key of Object.keys(scope)) {
+    const changed = { ...advisory, scope: { ...scope, [key]: key === 'tax_year' ? 2026 : 'other' } };
+    strictEqual(matchesA10DecisionReceipt(receipt, { ...expected, advisory: changed }), false);
+  }
+  strictEqual(matchesA10DecisionReceipt({ ...receipt, decision: 'DELETE' }, { ...expected, decision: 'DELETE',
+    advisory: { ...advisory, permitted_decisions: ['DELETE'] } }), false);
 });
