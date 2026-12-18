@@ -359,9 +359,10 @@ export async function persistA10Decision(
     if (history.length > 1) throw new WorkforceError('WORKFORCE_DECISION_HISTORY_CONFLICT', 409);
     const prior = history[0];
     // Compare only the original intent. A retry has a new server timestamp.
-    if (prior.tenant_id !== record.tenant_id || prior.advisory_id !== record.advisory_id ||
-        prior.reviewer_uid !== record.reviewer_uid || prior.decision_id !== record.decision_id || prior.decision !== record.decision ||
-        prior.rationale !== record.rationale || prior.bound_evidence_fingerprint !== record.bound_evidence_fingerprint) {
+    const intent = (row: WorkforceHumanDecisionRecord) => ({
+      ...a10DecisionReceipt(row), recorded_at: undefined,
+    });
+    if (!isDeepStrictEqual(intent(prior), intent(record))) {
       throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
     }
     return { recorded: prior, replay: !acknowledged };
