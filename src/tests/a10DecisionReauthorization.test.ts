@@ -1,9 +1,9 @@
 import { validA10Principal } from '../shared/a10ReviewHistory';
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { uniqueA10ReviewHistory, shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { matchesA10RequestId, type ClientWorkforceDecision, uniqueA10ReviewHistory, shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
-import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { a10DecisionId, a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const record = { recorded_at: '2026-01-01T00:00:00Z', bound_evidence_versions: [] as never[], tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
@@ -401,4 +401,24 @@ it('preserves exact A10 principal identifiers and rejects invisible identity cha
   for (const value of [undefined, null, 42, '', ' staff', 'staff ', 'sta\u0000ff', 'sta\u200bff', '\u202estaff']) {
     strictEqual(validA10Principal(value), false);
   }
+});
+
+it('binds A10 retry IDs to stable tenant, agent and reviewer identities', async () => {
+  const advisory = '00000000-0000-4000-8000-000000000001';
+  const check = (request: string) => {
+    const receipt = { tenant_id: 'tenant', advisory_id: advisory, agent_id: 'A10', reviewer_uid: 'staff',
+      decision_id: a10DecisionId('tenant', advisory, 'staff', request) } as ClientWorkforceDecision;
+    return { receipt, verify: () => matchesA10RequestId('tenant', advisory, request, receipt) };
+  };
+  const valid = check('a10-dec-test');
+  strictEqual(await valid.verify(), true);
+  for (const patch of [{ tenant_id: 'other' }, { agent_id: 'A11' }, { reviewer_uid: 'other' }]) {
+    const attempt = check('a10-dec-test');
+    Object.assign(attempt.receipt, patch);
+    strictEqual(await attempt.verify(), false);
+  }
+  for (const request of [' ', 'x'.repeat(129)]) strictEqual(await check(request).verify(), false);
+  const pending = valid.verify();
+  valid.receipt.reviewer_uid = 'other';
+  strictEqual(await pending, false);
 });
