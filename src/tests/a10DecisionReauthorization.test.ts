@@ -1,5 +1,5 @@
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -285,4 +285,18 @@ it('rejects a matching receipt paired with a foreign advisory or unsupported dis
   }
   strictEqual(matchesA10DecisionReceipt({ ...receipt, decision: 'DELETE' }, { ...expected, decision: 'DELETE',
     advisory: { ...advisory, permitted_decisions: ['DELETE'] } }), false);
+});
+
+it('permits read-only A10 recovery after uncertain writes and stops on denial', () => {
+  const check = (status: number, code: string) =>
+    shouldRecheckA10Decision(new AiWorkforceRequestError(status, code), 'a10-dec-test');
+  strictEqual(check(503, 'WORKFORCE_EVIDENCE_UNAVAILABLE'), true);
+  strictEqual(check(408, 'TIMEOUT'), true);
+  strictEqual(check(409, 'CONCURRENT_DECISION_CONFLICT'), true);
+  strictEqual(check(409, 'STALE_EVIDENCE_CONFLICT'), false);
+  strictEqual(check(403, 'WORKFORCE_DECISION_UNCONFIRMED'), false);
+  strictEqual(check(401, 'UNAUTHORIZED'), false);
+  strictEqual(check(400, 'INVALID_INPUT'), false);
+  strictEqual(shouldRecheckA10Decision(new Error('lost response'), ''), false);
+  strictEqual(shouldRecheckA10Decision(new Error('lost response'), 'a10-dec-test'), true);
 });
