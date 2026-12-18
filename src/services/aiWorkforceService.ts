@@ -354,7 +354,7 @@ export function matchesA10DecisionReceipt(
   const row = receipt as Record<string, unknown>;
   const advisory = expected.advisory;
   if (advisory !== undefined) {
-    if (!advisory || advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+    if (!advisory || verifiedA10GroupCount(advisory) === null ||
         !advisory.scope || advisory.scope.tenant_id !== expected.tenant_id ||
         advisory.scope.client_id !== expected.client_id || advisory.scope.tax_case_id !== expected.tax_case_id ||
         advisory.scope.tax_year !== expected.tax_year ||
@@ -375,7 +375,7 @@ export function matchesA10DecisionReceipt(
     validA10Principal(row.reviewer_uid) &&
     typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
     typeof row.recorded_at === 'string' && a10Instant(row.recorded_at) !== null &&
-    typeof row.rationale === 'string' && row.rationale.trim().length >= 10 &&
+    typeof row.rationale === 'string' && row.rationale.trim().length >= 10 && row.rationale.length <= 2000 &&
     typeof row.synthetic_staging_gate_used === 'boolean' && row.authoritative_mutation === false &&
     row.agent_id === 'A10' && row.advisory_id === expected.advisory_id &&
     row.decision === expected.decision &&
