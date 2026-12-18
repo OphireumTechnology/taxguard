@@ -294,6 +294,11 @@ async function readA10Evidence(
 ): ReturnType<WorkforceEnvironment['loadEvidence']> {
   const rows = await env.loadEvidence(...args);
   if (!Array.isArray(rows)) throw new Error('Invalid A10 evidence response');
+  for (const row of rows) {
+    if (typeof row?.source_id !== 'string' || !row.source_id.trim()) {
+      throw new Error('Invalid A10 evidence response');
+    }
+  }
   return rows;
 }
 
