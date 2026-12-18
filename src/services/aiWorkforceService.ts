@@ -1,4 +1,4 @@
-import { validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
+import { validA10ActiveError, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
@@ -522,7 +522,7 @@ export function a10SubmissionError(job: ClientA10JobRecord, created: boolean): s
   if (job.advisory_id !== null) return invalid;
   switch (job.status) {
     case 'QUEUED':
-    case 'PROCESSING': return null;
+    case 'PROCESSING': return validA10ActiveError(job.error_code) ? null : invalid;
     case 'STALE': return 'STALE_EVIDENCE_CONFLICT';
     case 'FAILED':
     case 'DENIED': return 'A10_JOB_TERMINAL';
