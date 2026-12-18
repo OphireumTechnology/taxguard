@@ -1,5 +1,5 @@
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -236,5 +236,32 @@ it('isolates A10 draft text and retry identities across review snapshots', () =>
     const changed = a10DraftKey({ ...review, ...change });
     strictEqual(changed === key, false);
     strictEqual(retry(changed) === first, false);
+  }
+});
+
+it('requires the original A10 advisory on both confirmed and recovered reviews', () => {
+  const advisory = {
+    agent_id: 'A10', workflow_stage: 3, status: 'ADVISORY', job_id: 'job', advisory_id: 'adv',
+    scope: { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 },
+    requested_by: 'staff', created_at: '2026-12-18T00:00:00Z', required_reviewer_role: 'PENDING_OWNER_APPROVAL',
+    human_review_required: true, authoritative_mutation: false, external_submission_allowed: false,
+    evidence_fingerprint: 'a'.repeat(64), evidence_pins: [{
+      source_id: '00000000-0000-4000-8000-000000000001', document_record_id: '00000000-0000-4000-8000-000000000002',
+      source_hash: 'b'.repeat(64), document_version: 1,
+    }],
+    structured_data: { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
+      authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
+      duplicate_group_count: 0, duplicate_groups: [] },
+  } as unknown as ClientWorkforceAdvisory;
+  const item = { advisory, stale_evidence: false, live_decision_available: false,
+    decisions: [{ advisory_id: 'adv', decision_id: 'decision', reviewer_uid: 'reviewer', reviewer_role: 'reviewer',
+      synthetic_staging_gate_used: true, recorded_at: '2026-12-18T00:01:00Z' }] } as unknown as ClientA10InspectionItem;
+  for (const receipt of [undefined, item.decisions[0]]) {
+    strictEqual(verifiedA10ReviewSnapshot([item], advisory, receipt), item.decisions[0]);
+    for (const change of [{ job_id: 'other' }, { requested_by: 'other' }, { required_reviewer_role: 'other' },
+      { scope: { ...advisory.scope, tenant_id: 'other' } }, { evidence_fingerprint: 'c'.repeat(64) }]) {
+      strictEqual(verifiedA10ReviewSnapshot([item], { ...advisory, ...change }, receipt), undefined);
+    }
+    strictEqual(verifiedA10ReviewSnapshot([item, item], advisory, receipt), undefined);
   }
 });
