@@ -382,6 +382,15 @@ export function matchesA10DecisionReceipt(
 }
 
 // One pending review per advisory, held only for the lifetime of the scoped panel.
+export function shouldRecheckA10Decision(error: unknown, requestId: string): boolean {
+  if (!requestId) return false;
+  if (!(error instanceof AiWorkforceRequestError)) return true;
+  if (error.status === 401 || error.status === 403 || error.code === 'STALE_EVIDENCE_CONFLICT') return false;
+  // Evidence may become unavailable during the post-commit read. Never repeat the write.
+  return error.status >= 500 || error.status === 408 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
+    error.code === 'CONCURRENT_DECISION_CONFLICT';
+}
+
 export function createA10DecisionRequests(uuid: () => string = () => crypto.randomUUID()) {
   const pending = new Map<string, { intent: string; id: string }>();
   return {
