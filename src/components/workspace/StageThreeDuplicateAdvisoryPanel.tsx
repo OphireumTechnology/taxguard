@@ -5,6 +5,7 @@ import {
   shouldRecheckA10Decision,
   a10DraftKey,
   selectedA10Disposition,
+  uniqueA10ReviewHistory,
   verifiedA10ReviewSnapshot,
   matchesA10RequestId,
   confirmedA10Advisory,
@@ -86,7 +87,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       const res = await aiWorkforceService.listA10CaseAdvisories({
         tenant_id: tenantId, client_id: clientId, tax_case_id: caseId, tax_year: taxYear,
       });
-      if (!Array.isArray(res?.items) || res.items.some(item => {
+      if (!Array.isArray(res?.items) || !uniqueA10ReviewHistory(res.items) || res.items.some(item => {
         const advisory = item?.advisory;
         return advisory?.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
           advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
