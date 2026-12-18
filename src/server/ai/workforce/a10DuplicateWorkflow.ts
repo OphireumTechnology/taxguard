@@ -1,3 +1,4 @@
+import { uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
 import { a10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 export { validA10DecisionTime };
 import { isDeepStrictEqual } from 'node:util';
@@ -931,6 +932,9 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
     assertKillSwitchClear(await this.env.getKillSwitches(freshActor.tenant_id), 'A10', 3, ['document.read']);
+    if (!uniqueA10ReviewHistory(results)) {
+      throw new WorkforceError('WORKFORCE_DECISION_HISTORY_CONFLICT', 409);
+    }
     return results;
   }
 
