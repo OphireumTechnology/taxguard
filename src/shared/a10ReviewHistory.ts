@@ -1,0 +1,26 @@
+export function uniqueA10ReviewHistory(items: readonly {
+  advisory: { advisory_id: string; job_id: string | null };
+  decisions: readonly { decision_id: string }[];
+}[] | undefined): boolean {
+  if (!Array.isArray(items)) return false;
+  const advisories = new Set<string>();
+  const jobs = new Set<string>();
+  const decisions = new Set<string>();
+  function claim(ids: Set<string>, value: unknown): boolean {
+    if (typeof value !== 'string' || !value.trim() || value !== value.trim()) return false;
+    const key = value.toLowerCase();
+    if (ids.has(key)) return false;
+    ids.add(key);
+    return true;
+  }
+  for (const item of items) {
+    if (!claim(advisories, item?.advisory?.advisory_id)) return false;
+    const job = item.advisory.job_id;
+    if (job !== null && !claim(jobs, job)) return false;
+    if (!Array.isArray(item.decisions) || item.decisions.length > 1) return false;
+    for (const decision of item.decisions) {
+      if (!claim(decisions, decision?.decision_id)) return false;
+    }
+  }
+  return true;
+}
