@@ -274,6 +274,15 @@ it('requires the original A10 advisory on both confirmed and recovered reviews',
   }
   for (const receipt of [undefined, item.decisions[0]]) {
     strictEqual(verifiedA10ReviewSnapshot([item], advisory, receipt), item.decisions[0]);
+    const reordered = { ...advisory, permitted_decisions: ['DISMISS', 'ESCALATE'] };
+    strictEqual(verifiedA10ReviewSnapshot([item], reordered, receipt), original);
+    for (const permitted_decisions of [['ESCALATE'], ['ESCALATE', 'DISMISS', 'ACKNOWLEDGE'],
+      ['ESCALATE', 'ESCALATE'], ['ESCALATE', 'DELETE']]) {
+      const changed = { ...advisory, permitted_decisions };
+      strictEqual(verifiedA10ReviewSnapshot([{ ...item, advisory: changed }], advisory, receipt), undefined);
+      if (permitted_decisions[1] !== 'DISMISS' && permitted_decisions.length > 1)
+        strictEqual(verifiedA10ReviewSnapshot([{ ...item, advisory: changed }], changed, receipt), undefined);
+    }
     for (const change of [{ job_id: 'other' }, { requested_by: 'other' }, { required_reviewer_role: 'other' },
       { scope: { ...advisory.scope, tenant_id: 'other' } }, { evidence_fingerprint: 'c'.repeat(64) }]) {
       strictEqual(verifiedA10ReviewSnapshot([item], { ...advisory, ...change }, receipt), undefined);
