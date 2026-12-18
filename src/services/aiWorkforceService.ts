@@ -351,7 +351,12 @@ export function matchesA10DecisionReceipt(
   const row = receipt as Record<string, unknown>;
   const advisory = expected.advisory;
   if (advisory !== undefined) {
-    if (!advisory || advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+    if (!advisory || advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+        !advisory.scope || advisory.scope.tenant_id !== expected.tenant_id ||
+        advisory.scope.client_id !== expected.client_id || advisory.scope.tax_case_id !== expected.tax_case_id ||
+        advisory.scope.tax_year !== expected.tax_year ||
+        !['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'].includes(expected.decision) ||
+        advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
         row.synthetic_staging_gate_used !== true || !matchesA10ReceiptPins(advisory.evidence_pins, row.bound_evidence_versions) ||
         advisory.advisory_id !== expected.advisory_id ||
         advisory.evidence_fingerprint !== expected.evidence_fingerprint ||
