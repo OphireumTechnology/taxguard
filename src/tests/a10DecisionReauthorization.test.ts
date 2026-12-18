@@ -1,5 +1,5 @@
 import { sameA10Instant } from '../shared/a10ReviewTime';
-import { shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { uniqueA10ReviewHistory, shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
@@ -299,4 +299,18 @@ it('permits read-only A10 recovery after uncertain writes and stops on denial', 
   strictEqual(check(400, 'INVALID_INPUT'), false);
   strictEqual(shouldRecheckA10Decision(new Error('lost response'), ''), false);
   strictEqual(shouldRecheckA10Decision(new Error('lost response'), 'a10-dec-test'), true);
+});
+
+it('rejects ambiguous A10 history before displaying drafts or confirming retries', () => {
+  const row = (advisory_id: string, job_id: string | null, decision_id?: string) => ({
+    advisory: { advisory_id, job_id }, decisions: decision_id ? [{ decision_id }] : [],
+  }) as unknown as ClientA10InspectionItem;
+  const first = row('adv-a', 'job-a', 'dec-a');
+  strictEqual(uniqueA10ReviewHistory([]), true);
+  strictEqual(uniqueA10ReviewHistory([first, row('adv-b', null), row('adv-c', null)]), true);
+  strictEqual(uniqueA10ReviewHistory([first, row('ADV-A', 'job-b')]), false);
+  strictEqual(uniqueA10ReviewHistory([first, row('adv-b', 'JOB-A')]), false);
+  strictEqual(uniqueA10ReviewHistory([first, row('adv-b', 'job-b', 'DEC-A')]), false);
+  strictEqual(uniqueA10ReviewHistory([row('adv-b', ' ')]), false);
+  strictEqual(uniqueA10ReviewHistory(undefined), false);
 });
