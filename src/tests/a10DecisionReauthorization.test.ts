@@ -208,6 +208,14 @@ it('binds A10 completion to a recoverable submission and precise creation instan
   };
   const done = { ...job, status: 'COMPLETED', advisory_id: 'result', created_at: '2026-12-16T14:00:00.123456+08:00' };
   strictEqual(matchesA10Completion(job, done, false), true);
+  const outage = { ...job, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' };
+  strictEqual(a10SubmissionError(outage, true), 'A10_PROCESSING_UNCONFIRMED');
+  for (const status of ['QUEUED', 'PROCESSING']) {
+    strictEqual(matchesA10Completion({ ...outage, status }, done, true), true);
+    for (const error_code of ['WORKFORCE_AUTHORITY_CHANGED', 'STALE_EVIDENCE_CONFLICT', '', 'UNKNOWN']) {
+      strictEqual(matchesA10Completion({ ...job, status, error_code }, done, true), false);
+    }
+  }
   strictEqual(matchesA10Completion({ ...job, status: 'PROCESSING' }, done, true), true);
   strictEqual(matchesA10Completion(done, done, true), true);
   strictEqual(matchesA10Completion(done, done, false), false);
