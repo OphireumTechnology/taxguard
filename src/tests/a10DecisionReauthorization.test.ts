@@ -474,7 +474,7 @@ it('rejects invalid A10 review selections before loading tenant evidence', async
   }
 });
 
-for (const change of ['none', 'version', 'tenant', 'adapter', 'removed']) {
+for (const change of ['none', 'version', 'tenant', 'adapter', 'removed', 'extra', 'foreign-extra', 'rewrite', 'expand']) {
   it('checks A10 evidence against the original selection during lookup - ' + change, async () => {
     const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
     const pin = { source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -482,13 +482,20 @@ for (const change of ['none', 'version', 'tenant', 'adapter', 'removed']) {
       document_version: 1, source_hash: 'a'.repeat(64) };
     const pins = [pin];
     const check = verifyA10DecisionEvidence({
-      async loadEvidence(_tenant, lookup) {
+      async loadEvidence(_tenant, lookup, ids) {
         await Promise.resolve();
         if (change === 'version') pin.document_version++;
         if (change === 'tenant') scope.tenant_id = 'other';
         if (change === 'adapter') Object.assign(lookup, { client_id: 'other' });
+        if (change === 'rewrite') Object.assign(ids, { 0: pin.document_record_id });
+        if (change === 'expand') Object.assign(ids, { 1: pin.document_record_id });
         if (change === 'removed') pins.pop();
-        return pins.map(row => ({ ...lookup, ...row, quarantine_status: 'CLEAN',
+        const rows = pins.map(row => ({ ...lookup, ...row }));
+        if (change === 'extra' || change === 'foreign-extra') {
+          rows.push({ ...scope, ...pin, source_id: 'cccccccc-0000-4000-8000-000000000003',
+            tenant_id: change === 'extra' ? scope.tenant_id : 'other' });
+        }
+        return rows.map(row => ({ ...row, quarantine_status: 'CLEAN',
           document_status: 'VERIFIED' })) as unknown as Awaited<ReturnType<Parameters<typeof verifyA10DecisionEvidence>[0]['loadEvidence']>>;
       },
     }, scope, pins);
