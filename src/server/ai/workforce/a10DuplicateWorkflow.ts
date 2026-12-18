@@ -289,6 +289,17 @@ export async function verifyA10DecisionEvidence(
   scope: Parameters<typeof detectStaleEvidence>[2],
   pins: WorkforceAdvisoryOutput['evidence_pins'],
 ) {
+  // Never send an empty or ambiguous selection to the evidence adapter.
+  const sources = new Set<string>();
+  if (!Array.isArray(pins) || pins.length < 1 || pins.length > 10 || Array.from(pins).some(pin => {
+    if (typeof pin?.source_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(pin.source_id)) return true;
+    const key = pin.source_id.toLowerCase();
+    if (sources.has(key)) return true;
+    sources.add(key);
+    return false;
+  })) {
+    throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'EVIDENCE_SOURCE_INVALID' });
+  }
   const liveEvidence = await env.loadEvidence(
     scope.tenant_id,
     scope,
