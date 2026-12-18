@@ -4,7 +4,7 @@ import {
   createA10DecisionRequests,
   a10DraftKey,
   selectedA10Disposition,
-  confirmedA10Review,
+  verifiedA10ReviewSnapshot,
   matchesA10RequestId,
   confirmedA10Advisory,
   matchesA10Completion,
@@ -234,7 +234,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
-      const reread = confirmedA10Review(await loadAdvisories(), advisoryId, confirmation.decision);
+      const reread = verifiedA10ReviewSnapshot(await loadAdvisories(), item.advisory, confirmation.decision);
       if (!matchesA10DecisionReceipt(reread, {
         ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
@@ -253,7 +253,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
           error.code === 'CONCURRENT_DECISION_CONFLICT') {
         const refreshed = await loadAdvisories();
-        const saved = confirmedA10Review(refreshed, advisoryId);
+        const saved = verifiedA10ReviewSnapshot(refreshed, item.advisory);
         if (await matchesA10RequestId(tenantId, advisoryId, requestId, saved) &&
             matchesA10DecisionReceipt(saved, {
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
