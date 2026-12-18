@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   createA10DecisionRequests,
+  shouldRecheckA10Decision,
   a10DraftKey,
   selectedA10Disposition,
   verifiedA10ReviewSnapshot,
@@ -245,13 +246,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [draftKey]: '' }));
     } catch (error) {
-      if (error instanceof AiWorkforceRequestError && error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE') {
-        setNotice({ error: true, text: workforceErrorMessage(error) });
-        return;
-      }
-      if (!(error instanceof AiWorkforceRequestError) ||
-          error.status >= 500 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
-          error.code === 'CONCURRENT_DECISION_CONFLICT') {
+      if (shouldRecheckA10Decision(error, requestId)) {
         const refreshed = await loadAdvisories();
         const saved = verifiedA10ReviewSnapshot(refreshed, item.advisory);
         if (await matchesA10RequestId(tenantId, advisoryId, requestId, saved) &&
@@ -263,7 +258,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           setRationales(prev => ({ ...prev, [draftKey]: '' }));
           return;
         }
-        if (error instanceof AiWorkforceRequestError && error.code === 'CONCURRENT_DECISION_CONFLICT') {
+        if (error instanceof AiWorkforceRequestError &&
+            (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE')) {
           setNotice({ error: true, text: workforceErrorMessage(error) });
           return;
         }
@@ -273,7 +269,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         });
         return;
       }
-      if (error.code === 'STALE_EVIDENCE_CONFLICT') {
+      if (error instanceof AiWorkforceRequestError && error.code === 'STALE_EVIDENCE_CONFLICT') {
         decisionRequests.clear(advisoryId);
         await loadAdvisories();
       }
