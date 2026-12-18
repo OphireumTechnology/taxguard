@@ -1,3 +1,4 @@
+import { uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
@@ -409,29 +410,7 @@ export function createA10DecisionRequests(uuid: () => string = () => crypto.rand
 }
 
 // Inspection rows have already passed scope and evidence validation in loadAdvisories.
-export function uniqueA10ReviewHistory(items: readonly ClientA10InspectionItem[] | undefined): boolean {
-  if (!Array.isArray(items)) return false;
-  const advisories = new Set<string>();
-  const jobs = new Set<string>();
-  const decisions = new Set<string>();
-  function claim(ids: Set<string>, value: unknown): boolean {
-    if (typeof value !== 'string' || !value.trim() || value !== value.trim()) return false;
-    const key = value.toLowerCase();
-    if (ids.has(key)) return false;
-    ids.add(key);
-    return true;
-  }
-  for (const item of items) {
-    if (!claim(advisories, item?.advisory?.advisory_id)) return false;
-    const job = item.advisory.job_id;
-    if (job !== null && !claim(jobs, job)) return false;
-    if (!Array.isArray(item.decisions) || item.decisions.length > 1) return false;
-    for (const decision of item.decisions) {
-      if (!claim(decisions, decision?.decision_id)) return false;
-    }
-  }
-  return true;
-}
+export { uniqueA10ReviewHistory };
 
 export function verifiedA10ReviewSnapshot(
   items: readonly ClientA10InspectionItem[] | undefined,
