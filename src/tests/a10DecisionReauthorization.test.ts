@@ -2,7 +2,7 @@ import { validA10Principal } from '../shared/a10ReviewHistory';
 import { sameA10Instant } from '../shared/a10ReviewTime';
 import { matchesA10RequestId, type ClientWorkforceDecision, uniqueA10ReviewHistory, shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
-import { strictEqual, rejects } from 'node:assert';
+import { deepStrictEqual, strictEqual, rejects } from 'node:assert';
 import { a10DecisionId, a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
@@ -57,7 +57,7 @@ for (const mode of ['insert', 'replay', 'conflict']) {
       await verifyA10DecisionEvidence({
         async loadEvidence(tenant, selectedScope, ids) {
           strictEqual(tenant, 'tenant');
-          strictEqual(selectedScope, scope);
+          deepStrictEqual(selectedScope, scope);
           strictEqual(ids[0], 'aaaaaaaa-0000-4000-8000-000000000001');
           return [];
         },
@@ -465,3 +465,27 @@ it('rejects invalid A10 review selections before loading tenant evidence', async
     strictEqual(reads, 0);
   }
 });
+
+for (const change of ['none', 'version', 'tenant', 'adapter', 'removed']) {
+  it('checks A10 evidence against the original selection during lookup - ' + change, async () => {
+    const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
+    const pin = { source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+      document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+      document_version: 1, source_hash: 'a'.repeat(64) };
+    const pins = [pin];
+    const check = verifyA10DecisionEvidence({
+      async loadEvidence(_tenant, lookup) {
+        await Promise.resolve();
+        if (change === 'version') pin.document_version++;
+        if (change === 'tenant') scope.tenant_id = 'other';
+        if (change === 'adapter') Object.assign(lookup, { client_id: 'other' });
+        if (change === 'removed') pins.pop();
+        return pins.map(row => ({ ...lookup, ...row, quarantine_status: 'CLEAN',
+          document_status: 'VERIFIED' })) as unknown as Awaited<ReturnType<Parameters<typeof verifyA10DecisionEvidence>[0]['loadEvidence']>>;
+      },
+    }, scope, pins);
+    if (change === 'none') await check;
+    else await rejects(check, { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    strictEqual(scope.client_id, 'client');
+  });
+}
