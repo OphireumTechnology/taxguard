@@ -295,6 +295,26 @@ async function readA10Evidence(
   return rows;
 }
 
+export async function handleA10EvidenceReadFailure(
+  error: unknown, store: Pick<WorkforceStore, 'updateJobStatus'>,
+  tenantId: string, jobId: string, claimId: string,
+): Promise<never> {
+  // Only the explicit transient evidence failure may override a typed error.
+  if (error instanceof WorkforceError &&
+      (error.code !== 'WORKFORCE_EVIDENCE_UNAVAILABLE' || error.status !== 503)) throw error;
+  try {
+    await store.updateJobStatus(tenantId, jobId, 'QUEUED', {
+      claim_id: claimId, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
+    });
+  } catch (releaseError) {
+    // An uncertain release must not trigger a second, terminal status write.
+    if (releaseError instanceof WorkforceError && releaseError.code === 'WORKFORCE_JOB_CLAIM_CONFLICT') {
+      throw releaseError;
+    }
+  }
+  throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+}
+
 export async function verifyA10DecisionEvidence(
   env: Pick<WorkforceEnvironment, 'loadEvidence'>,
   scope: Parameters<typeof detectStaleEvidence>[2],
@@ -754,14 +774,7 @@ export class A10DuplicateWorkflowService {
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       validateEvidenceSelection(job.evidence_source_ids, 10);
       const loadedEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, job.evidence_source_ids)
-        .catch(async error => {
-          if (error instanceof WorkforceError) throw error;
-          await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'QUEUED', {
-            claim_id: claimId,
-            error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
-          }).catch(() => undefined);
-          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
-        });
+        .catch(error => handleA10EvidenceReadFailure(error, this.store, actor.tenant_id, job.job_id, claimId));
       const verifiedEvidence = verifyAuthorizedEvidence(job.evidence_source_ids, loadedEvidence, scope, 10);
       const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
 
