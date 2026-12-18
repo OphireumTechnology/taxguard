@@ -3,7 +3,7 @@ import { sameA10Instant } from '../shared/a10ReviewTime';
 import { matchesA10RequestId, type ClientWorkforceDecision, uniqueA10ReviewHistory, shouldRecheckA10Decision, AiWorkforceRequestError, matchesA10DecisionReceipt, verifiedA10ReviewSnapshot, type ClientA10InspectionItem, a10DraftKey, createA10DecisionRequests, matchesA10Completion, a10SubmissionError, type ClientA10JobRecord, verifiedA10Groups, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 import { it } from 'vitest';
 import { deepStrictEqual, strictEqual, rejects } from 'node:assert';
-import { a10DecisionId, a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { handleA10EvidenceReadFailure, a10DecisionId, a10CoverageCounts, validA10CoverageCounts, a10Presentation, validA10DecisionTime, persistA10Decision, verifyA10DecisionEvidence } from '../server/ai/workforce/a10DuplicateWorkflow';
 import { WorkforceError, type WorkforceHumanDecisionRecord } from '../server/ai/workforce/contracts';
 
 const record = { recorded_at: '2026-01-01T00:00:00Z', bound_evidence_versions: [] as never[], tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer',
@@ -510,5 +510,29 @@ for (const mode of ['throw', 'reject', 'invalid', 'denied', 'missing']) {
       : mode === 'missing' ? { code: 'STALE_EVIDENCE_CONFLICT', status: 409 }
       : { code: 'WORKFORCE_EVIDENCE_UNAVAILABLE', status: 503 });
     strictEqual(reads, 1);
+  });
+}
+
+for (const mode of ['typed', 'transport', 'denied', 'wrong-status', 'release-failed', 'claim-lost']) {
+  it('handles A10 claimed evidence failure for ' + mode, async () => {
+    const error = mode === 'denied' ? new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403)
+      : mode === 'wrong-status' ? new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 403)
+      : mode === 'transport' ? new Error('offline')
+      : new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
+    const updates: unknown[] = [];
+    const result = handleA10EvidenceReadFailure(error, {
+      updateJobStatus(...args) {
+        updates.push(args);
+        if (mode === 'claim-lost') throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+        if (mode === 'release-failed') throw new Error('offline');
+        return Promise.resolve({} as never);
+      },
+    }, 'tenant', 'job', 'claim');
+    const denied = mode === 'denied' || mode === 'wrong-status';
+    await rejects(result, denied ? (caught: unknown) => caught === error
+      : mode === 'claim-lost' ? { code: 'WORKFORCE_JOB_CLAIM_CONFLICT', status: 409 }
+      : { code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    deepStrictEqual(updates, denied ? [] : [['tenant', 'job', 'QUEUED',
+      { claim_id: 'claim', error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' }]]);
   });
 }
