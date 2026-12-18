@@ -489,3 +489,26 @@ for (const change of ['none', 'version', 'tenant', 'adapter', 'removed']) {
     strictEqual(scope.client_id, 'client');
   });
 }
+
+for (const mode of ['throw', 'reject', 'invalid', 'denied', 'missing']) {
+  it('distinguishes A10 evidence failure from refusal and removal for ' + mode, async () => {
+    const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
+    const pins = [{ source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+      document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+      document_version: 1, source_hash: 'a'.repeat(64) }];
+    let reads = 0;
+    await rejects(verifyA10DecisionEvidence({
+      loadEvidence() {
+        reads++;
+        if (mode === 'throw') throw new Error('adapter offline');
+        if (mode === 'reject') return Promise.reject(new Error('adapter offline'));
+        if (mode === 'denied') throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+        if (mode === 'invalid') return Promise.resolve(null as never);
+        return Promise.resolve([]);
+      },
+    }, scope, pins), mode === 'denied' ? { code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 }
+      : mode === 'missing' ? { code: 'STALE_EVIDENCE_CONFLICT', status: 409 }
+      : { code: 'WORKFORCE_EVIDENCE_UNAVAILABLE', status: 503 });
+    strictEqual(reads, 1);
+  });
+}
