@@ -342,15 +342,17 @@ export async function verifyA10DecisionEvidence(
   const originalScope = { ...scope };
   const originalPins = pins.map(pin => ({ ...pin }));
   const lookupScope = { ...originalScope };
+  const lookupIds = originalPins.map(pin => pin.source_id);
   const liveEvidence = await readA10Evidence(env,
     originalScope.tenant_id,
     lookupScope,
-    originalPins.map(pin => pin.source_id),
+    lookupIds,
   ).catch(error => {
     if (error instanceof WorkforceError) throw error;
     throw new WorkforceError('WORKFORCE_EVIDENCE_UNAVAILABLE', 503);
   });
   if (!isDeepStrictEqual(originalScope, scope) || !isDeepStrictEqual(originalScope, lookupScope) ||
+      !isDeepStrictEqual(lookupIds, originalPins.map(pin => pin.source_id)) ||
       !isDeepStrictEqual(originalPins, pins)) {
     throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'EVIDENCE_SELECTION_CHANGED' });
   }
