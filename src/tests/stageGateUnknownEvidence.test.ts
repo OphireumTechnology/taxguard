@@ -46,3 +46,27 @@ describe('stage 03 requires an explicit review policy flag', () => {
     expect(evaluateStageThreeServerGate({ ...valid, aiOnlyDecision: value } as any).passed).toBe(false);
   });
 });
+
+describe('stage 04 blocking reason evidence', () => {
+  const valid = {
+    stageThreeComplete: true, validatedEvidenceRecorded: true,
+    provenanceComplete: true, unresolvedBlockingExceptions: 0,
+    unresolvedDuplicateConflicts: 0, professionalReviewComplete: true,
+    hardExitGatePassed: true,
+  };
+  it.each([null, false, 0, 1, '', 'blocked', {}, [1], [null], Array(1)])(
+    'refuses malformed blocking reasons without throwing: %j',
+    value => {
+      const decision = evaluateStageFourServerGate({ ...valid, blockingReasons: value } as any);
+      expect(decision.passed).toBe(false);
+      expect(decision.evidence.blockingReasons).toContain('Stage 04 requirement failed: malformed blocking reasons');
+    },
+  );
+  it('preserves optional empty evidence and explicit blocking reasons', () => {
+    expect(evaluateStageFourServerGate(valid).passed).toBe(true);
+    expect(evaluateStageFourServerGate({ ...valid, blockingReasons: [] }).passed).toBe(true);
+    const decision = evaluateStageFourServerGate({ ...valid, blockingReasons: ['review pending'] });
+    expect(decision.passed).toBe(false);
+    expect(decision.evidence.blockingReasons).toContain('review pending');
+  });
+});
