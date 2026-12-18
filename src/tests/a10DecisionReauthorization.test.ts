@@ -498,7 +498,7 @@ for (const change of ['none', 'version', 'tenant', 'adapter', 'removed']) {
   });
 }
 
-for (const mode of ['throw', 'reject', 'invalid', 'denied', 'missing']) {
+for (const mode of ['throw', 'reject', 'invalid', 'sparse', 'null-row', 'blank-id', 'denied', 'missing']) {
   it('distinguishes A10 evidence failure from refusal and removal for ' + mode, async () => {
     const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
     const pins = [{ source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -508,6 +508,9 @@ for (const mode of ['throw', 'reject', 'invalid', 'denied', 'missing']) {
     await rejects(verifyA10DecisionEvidence({
       loadEvidence() {
         reads++;
+        if (mode === 'sparse') return Promise.resolve(new Array(1) as never);
+        if (mode === 'null-row') return Promise.resolve([null] as never);
+        if (mode === 'blank-id') return Promise.resolve([{ source_id: ' ' }] as never);
         if (mode === 'throw') throw new Error('adapter offline');
         if (mode === 'reject') return Promise.reject(new Error('adapter offline'));
         if (mode === 'denied') throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
