@@ -11,7 +11,7 @@ it('rejects a decision one microsecond before advisory creation through SQL proj
       deepStrictEqual(params, ['tenant', 'advisory']);
       const precise = statement.includes("AT TIME ZONE 'UTC'") && statement.includes('SS.US');
       if (statement.includes('FROM ai_workforce_advisories')) {
-        return { rows: [{ created_at: date, precise_created_at: precise ? '2026-01-01T00:00:00.123002Z' : undefined }] };
+        return { rows: [{ tenant_id: "tenant", advisory_id: "advisory", created_at: date, precise_created_at: precise ? '2026-01-01T00:00:00.123002Z' : undefined }] };
       }
       return { rows: [{ recorded_at: precise ? '2026-01-01T00:00:00.123001Z' : date }] };
     },
@@ -187,3 +187,14 @@ for (const field of ['tenant_id', 'advisory_id'] as const) {
       { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
   });
 }
+
+it('withholds foreign A10 advisories before exposing evidence to a reviewer', async () => {
+  const advisory = { ...scopedDecision, created_at: scopedDecision.recorded_at };
+  for (const field of ['tenant_id', 'advisory_id'] as const) {
+    const sql = { async query() { return { rows: [{ ...advisory, [field]: 'foreign' }] }; } };
+    const store = new SqlWorkforceStore({
+      transaction: (run: (connection: typeof sql) => Promise<unknown>) => run(sql),
+    } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+    strictEqual(await store.getAdvisory('tenant', 'advisory'), null);
+  }
+});
