@@ -1,0 +1,26 @@
+import { it } from 'vitest';
+import { strictEqual } from 'node:assert';
+import { validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
+
+function history(id: string) {
+  return [{ advisory: { advisory_id: id, job_id: null }, decisions: [] }];
+}
+
+for (const separator of ['\u2028', '\u2029', '\ud800', '\udfff', '\u200b', '\0']) {
+  it('rejects ambiguous review identifiers U+' + separator.charCodeAt(0).toString(16), () => {
+    const id = 'review' + separator + 'er';
+    strictEqual(validA10Principal(id), false);
+    strictEqual(uniqueA10ReviewHistory(history(id)), false);
+    strictEqual(uniqueA10ReviewHistory([{
+      advisory: { advisory_id: 'a', job_id: id }, decisions: [],
+    }]), false);
+    strictEqual(uniqueA10ReviewHistory([{
+      advisory: { advisory_id: 'a', job_id: null }, decisions: [{ decision_id: id }],
+    }]), false);
+  });
+}
+
+it('preserves well-formed Unicode including supplementary characters', () => {
+  strictEqual(validA10Principal('José-𐐀'), true);
+  strictEqual(uniqueA10ReviewHistory(history('a-𐐀')), true);
+});
