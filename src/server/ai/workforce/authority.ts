@@ -350,6 +350,10 @@ const staffRoles: readonly WorkforceStaffRole[] = [
   'operations', 'practice_manager', 'compliance', 'admin', 'super_admin',
 ];
 
+export function isWorkforceStaffRole(role: unknown): role is WorkforceStaffRole {
+  return staffRoles.some(value => value === role);
+}
+
 // Historical receipts can be inspected while new decisions are disabled.
 export function permitsSyntheticReviewer(
   role: WorkforceStaffRole,
@@ -358,8 +362,8 @@ export function permitsSyntheticReviewer(
   const roles = policy.synthetic_reviewer_roles === undefined
     ? ['reviewer', 'senior_reviewer', 'cpa', 'ea']
     : policy.synthetic_reviewer_roles;
-  return Array.isArray(roles) && roles.every(value => staffRoles.includes(value)) &&
-    staffRoles.includes(role) && roles.includes(role);
+  return Array.isArray(roles) && roles.every(isWorkforceStaffRole) &&
+    isWorkforceStaffRole(role) && roles.includes(role);
 }
 
 export function assertDecisionAuthority(params: {
