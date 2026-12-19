@@ -254,7 +254,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     return this.db.transaction(async sql => {
       const rows = (
         await sql.query<any>(
-          `SELECT * FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 LIMIT 1`,
+          `SELECT *, ${reviewTimestamp('created_at')} AS precise_created_at FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 LIMIT 1`,
           [tenantId, advisoryId],
         )
       ).rows;
@@ -272,7 +272,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       const filter = agentId ? (params.push(agentId), ` AND agent_id = $3`) : '';
       const rows = (
         await sql.query<any>(
-          `SELECT * FROM ai_workforce_advisories
+          `SELECT *, ${reviewTimestamp('created_at')} AS precise_created_at FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND tax_case_id = $2${filter}
            ORDER BY created_at DESC LIMIT 100`,
           params,
@@ -350,7 +350,7 @@ export class SqlWorkforceStore implements WorkforceStore {
          RETURNING decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                    agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                    reviewer_uid, reviewer_role, decision, rationale,
-                   synthetic_staging_gate_used, authoritative_mutation, recorded_at`,
+                   synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at`,
         [
           decision.decision_id,
           decision.advisory_id,
@@ -392,10 +392,10 @@ export class SqlWorkforceStore implements WorkforceStore {
           `SELECT decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                   reviewer_uid, reviewer_role, decision, rationale,
-                  synthetic_staging_gate_used, authoritative_mutation, recorded_at
+                  synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at
            FROM ai_workforce_decisions
            WHERE tenant_id = $1 AND advisory_id = $2
-           ORDER BY recorded_at DESC`,
+           ORDER BY ai_workforce_decisions.recorded_at DESC`,
           [tenantId, advisoryId],
         )
       ).rows;
@@ -405,6 +405,43 @@ export class SqlWorkforceStore implements WorkforceStore {
       }));
     });
   }
+}
+
+// Project timestamptz as UTC text before the driver converts it to a millisecond Date.
+// Retain the existing three-digit form for exact milliseconds.
+function reviewTimestamp(column: 'recorded_at' | 'created_at'): string {
+  return `regexp_replace(to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '000Z(row: any): WorkforceAdvisoryOutput {
+  return {
+    advisory_id: row.advisory_id,
+    job_id: row.job_id ?? null,
+    agent_id: row.agent_id,
+    agent_name: row.agent_name,
+    batch_id: row.batch_id,
+    workflow_stage: Number(row.workflow_stage),
+    scope: {
+      tenant_id: row.tenant_id,
+      client_id: row.client_id,
+      tax_case_id: row.tax_case_id,
+      tax_year: Number(row.tax_year),
+    },
+    status: row.status,
+    summary: row.summary,
+    findings: row.findings ?? [],
+    structured_data: row.structured_data ?? {},
+    evidence_pins: row.evidence_pins ?? [],
+    evidence_fingerprint: row.evidence_fingerprint,
+    authority_citations: row.authority_citations ?? [],
+    required_reviewer_role: row.required_reviewer_role,
+    permitted_decisions: row.permitted_decisions ?? [],
+    output_audience: row.output_audience,
+    human_review_required: true,
+    authoritative_mutation: false,
+    external_submission_allowed: false,
+    created_at: typeof row.created_at === 'string' ? row.created_at : new Date(row.created_at).toISOString(),
+    requested_by: row.requested_by,
+  };
+}
+, 'Z')`;
 }
 
 function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {
@@ -434,7 +471,7 @@ function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {
     human_review_required: true,
     authoritative_mutation: false,
     external_submission_allowed: false,
-    created_at: typeof row.created_at === 'string' ? row.created_at : new Date(row.created_at).toISOString(),
+    created_at: row.precise_created_at ?? (typeof row.created_at === 'string' ? row.created_at : new Date(row.created_at).toISOString()),
     requested_by: row.requested_by,
   };
 }
