@@ -392,6 +392,13 @@ export function assertDecisionAuthority(params: {
     if (syntheticStaging.allow_a10_synthetic_staging_decisions !== true) {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
+    if (agentId === 'A10') {
+      assertActiveActor(actor);
+      if (typeof actor.tenant_id !== 'string' || !ID_PATTERN.test(actor.tenant_id)) {
+        throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
+      }
+      if (caseRecord) assertTenantScope(actor, caseRecord);
+    }
     if (agentId === 'A10' && (!caseRecord || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
         (caseRecord.preparer_uid != null && !validA10Principal(caseRecord.preparer_uid)) ||
