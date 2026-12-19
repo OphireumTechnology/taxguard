@@ -3,6 +3,8 @@ import { sha256Hex } from '../security/authSecurity';
 
 // Minimum persisted prerequisites for manual movement. No browser claims, provider calls or signatures.
 const scoped = 'tenant_id = $1 AND client_id = $2 AND tax_year = $3';
+const noNewerFact = `NOT EXISTS (SELECT 1 FROM taxguard_reviewed_facts f WHERE f.tenant_id = c.tenant_id
+  AND f.client_id = c.client_id AND f.tax_year = c.tax_year AND f.certified_at > c.calculated_at)`;
 const clean = "status = 'VERIFIED' AND quarantine_status = 'CLEAN'";
 const predicates: Record<number, string> = {
   2: `EXISTS (SELECT 1 FROM taxguard_documents WHERE ${scoped} AND ${clean})
@@ -22,7 +24,7 @@ const predicates: Record<number, string> = {
       AND NOT EXISTS (SELECT 1 FROM taxguard_journal_entries WHERE ${scoped} AND status = 'DRAFT')`,
   8: `EXISTS (SELECT 1 FROM taxguard_planning_scenarios WHERE ${scoped})
       AND NOT EXISTS (SELECT 1 FROM taxguard_planning_scenarios WHERE ${scoped} AND status NOT IN ('REVIEWED','WAIVED'))`,
-  9: `EXISTS (SELECT 1 FROM taxguard_tax_calculations WHERE ${scoped} AND calculation_status <> 'PROVISIONAL')`,
+  9: `EXISTS (SELECT 1 FROM taxguard_tax_calculations c WHERE ${scoped} AND calculation_status <> 'PROVISIONAL' AND ${noNewerFact})`,
   11: `EXISTS (SELECT 1 FROM taxguard_signature_packages WHERE ${scoped})
        AND NOT EXISTS (SELECT 1 FROM taxguard_signature_packages WHERE ${scoped}
          AND (provider_status <> 'CONFIGURED' OR status <> 'SIGNED' OR signed_at IS NULL))`,
@@ -42,6 +44,15 @@ const predicates: Record<number, string> = {
          AND target_tax_year = $3 + 1 AND status = 'COMMISSIONED' AND approved_by <> client_consented_by)`,
 };
 
+/** Locks the case and refuses changes to the figures of a return that has moved past approval. */
+export async function requireReturnOpen(tx: DbTransaction, tenant: string, client: string, year: number) {
+  const { rows } = await tx.query<{ active_stage: number }>(
+    `SELECT active_stage FROM taxguard_workflow_cases WHERE ${scoped} FOR UPDATE`, [tenant, client, year]);
+  if (rows[0] && rows[0].active_stage > 10) {
+    throw Object.assign(new Error('The return is approved. Return the case to an earlier stage before changing its figures.'), { code: 'RETURN_LOCKED', status: 409 });
+  }
+}
+
 export async function requireStageEvidence(tx: DbTransaction, stage: number, tenant: string, client: string, year: number) {
   const args = [tenant, client, year];
   if (stage === 10) {
@@ -56,13 +67,16 @@ export async function requireStageEvidence(tx: DbTransaction, stage: number, ten
          AND a.preparer_uid = w.preparer_uid AND a.reviewer_uid = w.reviewer_uid
          AND r.reviewer_uid = a.reviewer_uid AND r.preparer_uid = a.preparer_uid AND r.signed_off_by = r.reviewer_uid
          AND r.review_status = 'APPROVED' AND r.signed_off_at BETWEEN c.calculated_at AND a.approved_at
-         AND c.form_type = '1040' AND c.calculation_status = 'APPROVED'
+         AND c.form_type = '1040' AND c.calculation_status = 'APPROVED' AND ${noNewerFact}
        ORDER BY a.approved_at DESC LIMIT 1 FOR SHARE OF c, a`, args);
     const seal = result.rows[0];
     if (seal && seal.hash_seal === sha256Hex(`${seal.approval_id}:${client}:${year}:${JSON.stringify(seal.payload_json)}`)) return;
     throw Object.assign(new Error('A current, independently reviewed return seal is required.'), { code: 'APPROVAL_GATE_REQUIRED', status: 409 });
   }
   const sql = predicates[stage];
-  if (sql && (await tx.query(`SELECT (${sql}) AS ready`, args)).rows[0]?.ready === true) return;
+  const ready = Boolean(sql) && (await tx.query(`SELECT (${sql}) AS ready`, args)).rows[0]?.ready === true;
+  // A signature or a filing result counts only for the return that is still approved.
+  if (ready && (stage === 11 || stage === 12)) return requireStageEvidence(tx, 10, tenant, client, year);
+  if (ready) return;
   throw Object.assign(new Error('Required stage evidence is unavailable.'), { code: 'STAGE_EVIDENCE_REQUIRED', status: 409 });
 }

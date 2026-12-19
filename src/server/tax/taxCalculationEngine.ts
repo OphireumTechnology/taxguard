@@ -1,6 +1,7 @@
 import type { DbClient } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
 import { newId } from '../security/authSecurity';
+import { requireReturnOpen } from '../taxguard/postgresStageEvidence';
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from './federalStandardDeduction';
 
 export type FilingStatus =
@@ -292,41 +293,50 @@ export class TaxCalculationEngine {
     };
 
     const calculationId = newId('calc');
-    await this.db.query(
-      `INSERT INTO taxguard_tax_calculations (
-         calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
-         payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
-       )
-       VALUES ($1, $2, $3, $4, $5, '1040', $6, $7::jsonb, $8::jsonb, $9::jsonb, $11, $10)
-       ON CONFLICT (tenant_id, client_id, tax_year, form_type)
-       DO UPDATE SET
-         filing_status = $6, payload_json = $7::jsonb, schedule_outputs = $8::jsonb,
-         source_lineage = $9::jsonb, calculation_status = $11,
-         calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
-      [
-        calculationId,
-        input.tenantId,
-        input.clientId,
-        input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        filingStatus,
-        JSON.stringify(calculation),
-        JSON.stringify(schedules),
-        JSON.stringify(lineage),
-        input.actorUid,
-        calculationStatus,
-      ],
-    );
+    await this.db.withTransaction(async (tx) => {
+      await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
+      // New figures need a new approval.
+      await tx.query(
+        `UPDATE taxguard_approvals SET status = 'RETURNED', row_version = row_version + 1
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'`,
+        [input.tenantId, input.clientId, input.taxYear],
+      );
+      await tx.query(
+        `INSERT INTO taxguard_tax_calculations (
+           calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
+           payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
+         )
+         VALUES ($1, $2, $3, $4, $5, '1040', $6, $7::jsonb, $8::jsonb, $9::jsonb, $11, $10)
+         ON CONFLICT (tenant_id, client_id, tax_year, form_type)
+         DO UPDATE SET
+           filing_status = $6, payload_json = $7::jsonb, schedule_outputs = $8::jsonb,
+           source_lineage = $9::jsonb, calculation_status = $11,
+           calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
+        [
+          calculationId,
+          input.tenantId,
+          input.clientId,
+          input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
+          input.taxYear,
+          filingStatus,
+          JSON.stringify(calculation),
+          JSON.stringify(schedules),
+          JSON.stringify(lineage),
+          input.actorUid,
+          calculationStatus,
+        ],
+      );
 
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'TAX_CALCULATION',
-      action: 'FORM_1040_CALCULATED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: calculationId,
-      details: { taxYear: input.taxYear, filingStatus, agi: adjustedGrossIncome, totalTax: totalFederalTax },
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'TAX_CALCULATION',
+        action: 'FORM_1040_CALCULATED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId: input.clientId,
+        targetId: calculationId,
+        details: { taxYear: input.taxYear, filingStatus, agi: adjustedGrossIncome, totalTax: totalFederalTax },
+      });
     });
 
     return { calculationId, formType: '1040', calculation, schedules, sourceLineage: lineage };

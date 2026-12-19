@@ -1,4 +1,4 @@
-import { requireStageEvidence } from './postgresStageEvidence';
+import { requireReturnOpen, requireStageEvidence } from './postgresStageEvidence';
 import type { DbClient } from '../db/postgres';
 import { CANONICAL_STAGE_LABELS, type StageNumber } from './persistence.types';
 import { appendAuditLog } from '../audit/auditService';
@@ -386,37 +386,40 @@ export class LiveWorkflowRepository {
     actorRole: string;
   }) {
     const recordId = newId('fact');
-    await this.db.query(
-      `INSERT INTO taxguard_reviewed_facts (
-         record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
-         description, source_document_id, source_document_name, normalized_value, status,
-         certified_by, certified_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
-      [
-        recordId,
-        input.tenantId,
-        input.clientId,
-        `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        input.category,
-        input.subcategory,
-        input.description.trim(),
-        input.sourceDocumentId ?? null,
-        input.sourceDocumentName ?? null,
-        Number(input.amount).toFixed(2),
-        input.actorUid,
-      ],
-    );
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'EVIDENCE',
-      action: 'TAX_FACT_CERTIFIED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: recordId,
-      details: { category: input.category, amount: Number(input.amount).toFixed(2) },
+    await this.db.withTransaction(async (tx) => {
+      await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
+      await tx.query(
+        `INSERT INTO taxguard_reviewed_facts (
+           record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
+           description, source_document_id, source_document_name, normalized_value, status,
+           certified_by, certified_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
+        [
+          recordId,
+          input.tenantId,
+          input.clientId,
+          `eng_${input.taxYear}_${input.clientId}`,
+          input.taxYear,
+          input.category,
+          input.subcategory,
+          input.description.trim(),
+          input.sourceDocumentId ?? null,
+          input.sourceDocumentName ?? null,
+          Number(input.amount).toFixed(2),
+          input.actorUid,
+        ],
+      );
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'EVIDENCE',
+        action: 'TAX_FACT_CERTIFIED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId: input.clientId,
+        targetId: recordId,
+        details: { category: input.category, amount: Number(input.amount).toFixed(2) },
+      });
     });
     return {
       recordId,
@@ -555,7 +558,9 @@ export class LiveWorkflowRepository {
            ON c.tenant_id = r.tenant_id AND c.client_id = r.client_id AND c.tax_year = r.tax_year
          WHERE c.form_type = '1040' AND c.calculation_status <> 'PROVISIONAL'
            AND r.review_status = 'APPROVED' AND r.signed_off_by = r.reviewer_uid
-           AND r.preparer_uid = $5 AND r.reviewer_uid = $6 AND r.signed_off_at >= c.calculated_at`,
+           AND r.preparer_uid = $5 AND r.reviewer_uid = $6 AND r.signed_off_at >= c.calculated_at
+           AND NOT EXISTS (SELECT 1 FROM taxguard_reviewed_facts f WHERE f.tenant_id = c.tenant_id AND f.client_id = c.client_id
+             AND f.tax_year = c.tax_year AND f.certified_at > c.calculated_at)`,
         [input.tenantId, input.clientId, input.taxYear, current.case_id, preparerUid, current.reviewer_uid],
       );
       if (!review.rows.length) {
@@ -594,14 +599,17 @@ export class LiveWorkflowRepository {
       await tx.query(
         `INSERT INTO taxguard_signature_packages (package_id, tenant_id, client_id, engagement_id, tax_year, form_code, provider_status, status)
          VALUES ($1, $2, $3, $4, $5, 'FORM_8879', 'NOT_CONFIGURED', 'PROVIDER_BLOCKED')
-         ON CONFLICT DO NOTHING`,
+         ON CONFLICT (package_id) DO UPDATE SET status = 'PROVIDER_BLOCKED', signed_at = NULL, released_at = NOW(),
+           row_version = taxguard_signature_packages.row_version + 1`,
         [`sig_${input.taxYear}_${input.clientId}`, input.tenantId, input.clientId, current.engagement_id, input.taxYear],
       );
 
       await tx.query(
         `INSERT INTO taxguard_filing_packages (package_id, tenant_id, client_id, engagement_id, tax_year, form_type, submission_mode, efile_status, provider_configured, manifest_json)
          VALUES ($1, $2, $3, $4, $5, '1040', 'FAIL_CLOSED_STAGED', 'PROVIDER_BLOCKED', FALSE, $6::jsonb)
-         ON CONFLICT DO NOTHING`,
+         ON CONFLICT (package_id) DO UPDATE SET manifest_json = EXCLUDED.manifest_json,
+           row_version = taxguard_filing_packages.row_version + 1
+         WHERE taxguard_filing_packages.transmitted_at IS NULL`,
         [
           `fil_${input.taxYear}_${input.clientId}`,
           input.tenantId,
