@@ -198,3 +198,29 @@ it('withholds foreign A10 advisories before exposing evidence to a reviewer', as
     strictEqual(await store.getAdvisory('tenant', 'advisory'), null);
   }
 });
+
+const caseRow = {
+  tenant_id: 'tenant', tax_case_id: 'case', agent_id: 'A10',
+  advisory_id: 'one', created_at: '2026-01-01T00:00:00.123001Z',
+};
+
+function caseStore(rows: typeof caseRow[]) {
+  const sql = { async query() { return { rows }; } };
+  return new SqlWorkforceStore({
+    transaction: (run: (connection: typeof sql) => Promise<unknown>) => run(sql),
+  } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+}
+
+for (const field of ['tenant_id', 'tax_case_id', 'agent_id'] as const) {
+  it(`withholds the complete A10 case list on a mismatched ${field}`, async () => {
+    const store = caseStore([caseRow, { ...caseRow, advisory_id: 'two', [field]: 'A11' }]);
+    await rejects(store.listCaseAdvisories('tenant', 'case', 'A10'),
+      { code: 'WORKFORCE_ADVISORY_SCOPE_MISMATCH', status: 503 });
+  });
+}
+
+it('allows different agents within the same case when no agent filter is requested', async () => {
+  const store = caseStore([caseRow, { ...caseRow, advisory_id: 'two', agent_id: 'A11' }]);
+  const rows = await store.listCaseAdvisories('tenant', 'case');
+  deepStrictEqual(rows.map(row => row.agent_id), ['A10', 'A11']);
+});
