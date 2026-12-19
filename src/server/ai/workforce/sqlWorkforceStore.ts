@@ -293,10 +293,12 @@ export class SqlWorkforceStore implements WorkforceStore {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
+    // Bind every retry to the validated reviewer intent, including nested evidence.
+    const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision) : decision;
     // A concurrent decision can invalidate the transaction snapshot at insert or commit.
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.insertDecision(decision);
+        return await this.insertDecision(submitted);
       } catch (error) {
         if (!(error instanceof Error && 'code' in error && error.code === '40001')) throw error;
         if (attempt === 3) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
