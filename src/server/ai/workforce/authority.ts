@@ -293,8 +293,16 @@ export function detectStaleEvidence(
   liveEvidence: readonly AuthorizedDocumentEvidence[],
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
-  if (!Array.isArray(liveEvidence) || liveEvidence.some(row => typeof row?.source_id !== 'string')) {
+  if (!Array.isArray(pinned) || !Array.isArray(liveEvidence)) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' };
+  }
+  // Array.some skips holes. Inspect every slot before constructing the lookup.
+  for (const rows of [pinned, liveEvidence]) {
+    for (const row of rows) {
+      if (typeof row?.source_id !== 'string' || !row.source_id.trim()) {
+        return { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' };
+      }
+    }
   }
   const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
   if (byId.size !== liveEvidence.length) {
