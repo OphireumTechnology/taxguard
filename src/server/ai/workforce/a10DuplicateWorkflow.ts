@@ -626,12 +626,15 @@ export class A10DuplicateWorkflowService {
       !WORKFORCE_UUID_PATTERN.test(rawRequest.advisory_id) ||
       typeof rawRequest.expected_evidence_fingerprint !== 'string' ||
       !/^[0-9a-f]{64}$/.test(rawRequest.expected_evidence_fingerprint) ||
-      !A10_PERMITTED_DECISIONS.includes(rawRequest.decision) ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||
       rawRequest.rationale.length > 2000
     ) {
       throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
+    }
+    // Same refusal as the dispatcher gives for every other agent.
+    if (!A10_PERMITTED_DECISIONS.includes(rawRequest.decision)) {
+      throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
     }
 
     const actor = await this.env.verifyActor(token);
