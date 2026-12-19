@@ -366,9 +366,14 @@ export async function persistA10Decision(
   try {
     const read = async () => {
       const rows = await store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+      // Reject changes to adapter-owned history while reviewer access is refreshed.
+      const snapshot = structuredClone(rows);
       // Assignment or staging policy can change during either history lookup.
       if (reauthorize) await reauthorize();
-      return rows;
+      if (!isDeepStrictEqual(snapshot, rows)) {
+        throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+      }
+      return snapshot;
     };
     let history = await read();
     let acknowledged = false;
