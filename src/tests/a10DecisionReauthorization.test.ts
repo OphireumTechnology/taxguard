@@ -102,6 +102,41 @@ for (const mode of ['insert', 'replay', 'conflict']) {
   });
 }
 
+for (const mode of ['ack', 'lost', 'offline', 'denied', 'revoked']) {
+  it('bounds A10 confirmation retries after ' + mode, async () => {
+    let reads = 0;
+    let writes = 0;
+    let checks = 0;
+    const result = persistA10Decision({
+      async listAdvisoryDecisions() {
+        if (++reads === 1) return [];
+        if (mode === 'denied') throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+        if (reads === 2 || mode === 'offline') {
+          throw Object.assign(new Error('history unavailable'), {
+            code: mode === 'lost' ? 'ETIMEDOUT' : 'ECONNRESET',
+          });
+        }
+        return [record];
+      },
+      async recordDecisionAtomic() {
+        writes++;
+        if (mode === 'lost') throw new Error('lost acknowledgement');
+        return record;
+      },
+    }, record, async () => {
+      if (++checks === 2 && mode === 'revoked') throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    });
+    if (mode === 'ack' || mode === 'lost') {
+      strictEqual((await result).replay, mode === 'lost');
+      strictEqual(checks, 3);
+    } else {
+      await rejects(result, mode === 'offline' ? { status: 503 } : { status: 403 });
+    }
+    strictEqual(reads, mode === 'denied' || mode === 'revoked' ? 2 : 3);
+    strictEqual(writes, 1);
+  });
+}
+
 for (const outcome of ['committed', 'missing', 'different', 'revoked']) {
   it('reconciles a lost A10 write acknowledgement when ' + outcome, async () => {
     let reads = 0;
@@ -121,7 +156,8 @@ for (const outcome of ['committed', 'missing', 'different', 'revoked']) {
     });
     if (outcome === 'committed') {
       const receipt = await result;
-      strictEqual(receipt.recorded, record);
+      deepStrictEqual(receipt.recorded, record);
+      strictEqual(receipt.recorded === record, false);
       strictEqual(receipt.replay, true);
     } else {
       await rejects(result, { code: outcome === 'missing' ? 'WORKFORCE_DECISION_UNCONFIRMED'
