@@ -26,10 +26,10 @@ it('preserves well-formed Unicode including supplementary characters', () => {
   strictEqual(uniqueA10ReviewHistory(history('a-𐐀')), true);
 });
 
-function authorize(reviewer: string, maker: string, preparer: string, overrides: Partial<Parameters<typeof assertDecisionAuthority>[0]['actor']> = {}) {
+function authorize(reviewer: string, maker: string, preparer: string, overrides: Partial<Parameters<typeof assertDecisionAuthority>[0]['actor']> = {}, clientUid = 'client') {
   return assertDecisionAuthority({
     agentId: 'A10', actor: { uid: reviewer, role: 'reviewer', tenant_id: 'firm', status: 'active', ...overrides }, requestedBy: maker,
-    caseRecord: { tenant_id: 'firm', reviewer_uid: reviewer, preparer_uid: preparer },
+    caseRecord: { tenant_id: 'firm', client_uid: clientUid, reviewer_uid: reviewer, preparer_uid: preparer },
     requiredReviewerRole: 'PENDING_OWNER_APPROVAL',
     syntheticStaging: { allow_a10_synthetic_staging_decisions: true },
   } as Parameters<typeof assertDecisionAuthority>[0]);
@@ -56,5 +56,13 @@ for (const [actor, code, status] of [
 ] as const) {
   it(`blocks A10 approval for ${JSON.stringify(actor)} despite matching reviewer ID`, () => {
     throws(() => authorize('reviewer', 'maker', 'preparer', actor), { code, status });
+  });
+}
+
+const assignedReviewer = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+for (const client of [assignedReviewer, assignedReviewer.toUpperCase(), '', 'client\u200b']) {
+  it(`denies A10 approval when client independence cannot be verified for ${JSON.stringify(client)}`, () => {
+    throws(() => authorize(assignedReviewer, 'maker', 'preparer', {}, client),
+      { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
   });
 }
