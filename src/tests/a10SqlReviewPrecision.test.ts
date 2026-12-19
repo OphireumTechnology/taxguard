@@ -88,7 +88,7 @@ for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewe
   });
 }
 
-for (const mode of ['equivalent', 'client-role', 'unknown-role', 'short', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
+for (const mode of ['equivalent', 'retry-revoked', 'invalid-flag', 'invalid-match', 'missing-action', 'client-role', 'unknown-role', 'short', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
   it('verifies A10 RETURNING inside the transaction - ' + mode, async () => {
     const pins = [{ source_id: makerId, document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
       document_version: 1, source_hash: 'a'.repeat(64) }];
@@ -105,20 +105,25 @@ for (const mode of ['equivalent', 'client-role', 'unknown-role', 'short', 'long'
     if (mode === 'long') Object.assign(decision, { rationale: 'x'.repeat(2001) });
     const expected = structuredClone(decision);
     const retry = mode.startsWith('retry-');
+    const denied = ['retry-revoked', 'invalid-flag', 'missing-action'].includes(mode);
+    let inserts = 0;
     let attempts = 0;
     let committed = false;
     const sql = {
       async query(statement: string, params: unknown[]) {
         if (statement.includes('FOR UPDATE') && ++attempts === 1 && retry) {
           if (mode === 'retry-reviewer') Object.assign(decision, { reviewer_uid: 'other' });
-          else pins[0].document_version++;
+          else if (mode === 'retry-version') pins[0].document_version++;
           throw Object.assign(new Error('serialization failure'), { code: '40001' });
         }
         if (statement.includes('FOR UPDATE')) return { rows: [{
           advisory_created_at: '2026-01-01T00:00:00Z', evidence_fingerprint: decision.bound_evidence_fingerprint,
-          pins_match: true, requested_by: 'maker', decision_permitted: true,
-          required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ESCALATE'],
+          pins_match: mode === 'invalid-match' ? 'false' : true, requested_by: 'maker',
+          decision_permitted: mode === 'invalid-flag' ? 'false' : mode !== 'retry-revoked',
+          required_reviewer_role: 'PENDING_OWNER_APPROVAL',
+          permitted_decisions: mode === 'missing-action' || mode === 'retry-revoked' ? ['DISMISS'] : ['ESCALATE'],
         }] };
+        inserts++;
         if (retry) {
           strictEqual(params[9], expected.reviewer_uid);
           deepStrictEqual(JSON.parse(String(params[8])), expected.bound_evidence_versions);
@@ -139,11 +144,14 @@ for (const mode of ['equivalent', 'client-role', 'unknown-role', 'short', 'long'
       },
     } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
     const result = store.recordDecisionAtomic(decision);
-    if (retry || mode === 'equivalent') strictEqual((await result).decision_id, 'id');
+    if (denied) await rejects(result, { code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+    else if (mode === 'invalid-match') await rejects(result, { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
+    else if (retry || mode === 'equivalent') strictEqual((await result).decision_id, 'id');
     else if (mode.endsWith('-role')) await rejects(result, { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
     else if (mode === 'short' || mode === 'long') await rejects(result, { code: 'WORKFORCE_INVALID_DECISION_REQUEST', status: 400 });
     else await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
-    strictEqual(committed, retry || mode === 'equivalent');
+    if (denied || mode === 'invalid-match') strictEqual(inserts, 0);
+    strictEqual(committed, !denied && (retry || mode === 'equivalent'));
     strictEqual(attempts, retry ? 2 : 1);
   });
 }
