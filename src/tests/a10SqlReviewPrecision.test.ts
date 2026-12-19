@@ -224,3 +224,23 @@ it('allows different agents within the same case when no agent filter is request
   const rows = await store.listCaseAdvisories('tenant', 'case');
   deepStrictEqual(rows.map(row => row.agent_id), ['A10', 'A11']);
 });
+
+for (const kind of ['case', 'history'] as const) {
+  it(`breaks equal timestamp ties by ID in A10 ${kind} SQL`, async () => {
+    const queries: string[] = [];
+    const sql = { async query(statement: string) {
+      queries.push(statement.replace(/\s+/g, ' '));
+      return { rows: [] };
+    } };
+    const store = new SqlWorkforceStore({
+      transaction: (run: (connection: typeof sql) => Promise<unknown>) => run(sql),
+    } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+    if (kind === 'case') {
+      await store.listCaseAdvisories('tenant', 'case', 'A10');
+      strictEqual(queries[0].includes('ORDER BY created_at DESC, advisory_id DESC LIMIT 100'), true);
+    } else {
+      await store.listAdvisoryDecisions('tenant', 'advisory');
+      strictEqual(queries[0].includes('ORDER BY ai_workforce_decisions.recorded_at DESC, decision_id DESC'), true);
+    }
+  });
+}
