@@ -137,6 +137,35 @@ for (const mode of ['ack', 'lost', 'offline', 'denied', 'revoked']) {
   });
 }
 
+for (const code of ['40001', '40P01', '42501', '23505']) {
+  it('limits A10 SQL transaction recovery to transient confirmation failures - ' + code, async () => {
+    let reads = 0;
+    let writes = 0;
+    let checks = 0;
+    const result = persistA10Decision({
+      async listAdvisoryDecisions() {
+        if (++reads === 1) return [];
+        if (reads === 2) throw Object.assign(new Error('transaction failed'), { code });
+        return [record];
+      },
+      async recordDecisionAtomic() {
+        writes++;
+        if (code === '40P01') throw new Error('lost acknowledgement');
+        return record;
+      },
+    }, record, async () => { checks++; });
+    if (code === '40001' || code === '40P01') {
+      strictEqual((await result).replay, code === '40P01');
+      strictEqual(reads, 3);
+      strictEqual(checks, 3);
+    } else {
+      await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+      strictEqual(reads, 2);
+    }
+    strictEqual(writes, 1);
+  });
+}
+
 for (const outcome of ['committed', 'missing', 'different', 'revoked']) {
   it('reconciles a lost A10 write acknowledgement when ' + outcome, async () => {
     let reads = 0;
