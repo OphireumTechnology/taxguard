@@ -87,3 +87,44 @@ for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewe
     strictEqual(statements[0].includes('FOR UPDATE'), true);
   });
 }
+
+for (const mode of ['equivalent', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
+  it('verifies A10 RETURNING inside the transaction - ' + mode, async () => {
+    const pins = [{ source_id: makerId, document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+      document_version: 1, source_hash: 'a'.repeat(64) }];
+    const decision = {
+      decision_id: 'id', tenant_id: 'tenant', advisory_id: 'advisory', client_id: 'client',
+      tax_case_id: 'case', tax_year: 2026, reviewer_uid: 'reviewer', reviewer_role: 'reviewer',
+      agent_id: 'A10', decision: 'ESCALATE', rationale: 'Review duplicate records',
+      bound_evidence_versions: pins, bound_evidence_fingerprint: sha256Json(pins),
+      recorded_at: '2026-01-01T00:00:00.123001Z', synthetic_staging_gate_used: true,
+      authoritative_mutation: false,
+    } as Parameters<SqlWorkforceStore['recordDecisionAtomic']>[0];
+    let committed = false;
+    const sql = {
+      async query(statement: string) {
+        if (statement.includes('FOR UPDATE')) return { rows: [{
+          advisory_created_at: '2026-01-01T00:00:00Z', evidence_fingerprint: decision.bound_evidence_fingerprint,
+          pins_match: true, requested_by: 'maker', decision_permitted: true,
+          required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ESCALATE'],
+        }] };
+        const row = { ...decision, tenant_id: mode === 'tenant' ? 'other' : 'tenant',
+          reviewer_uid: mode === 'reviewer' ? 'other' : 'reviewer',
+          recorded_at: mode === 'time' ? '2026-01-01T00:00:00.123002Z' : '2026-01-01T01:00:00.123001+01:00',
+          bound_evidence_versions: mode === 'pins' ? [] : pins };
+        return { rows: mode === 'multiple' ? [row, row] : [row] };
+      },
+    };
+    const store = new SqlWorkforceStore({
+      async transaction(run: (connection: typeof sql) => Promise<unknown>) {
+        const value = await run(sql);
+        committed = true;
+        return value;
+      },
+    } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+    const result = store.recordDecisionAtomic(decision);
+    if (mode === 'equivalent') strictEqual((await result).decision_id, 'id');
+    else await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    strictEqual(committed, mode === 'equivalent');
+  });
+}
