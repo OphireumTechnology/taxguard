@@ -22,7 +22,16 @@ export function evaluateStageFourServerGate(snapshot: StageFourGateSnapshot): St
     existingHardExitGatePassed: snapshot.hardExitGatePassed === true,
   };
 
-  const blockingReasons = [...(snapshot.blockingReasons || [])];
+  const suppliedReasons: unknown = snapshot.blockingReasons;
+  const blockingReasons: string[] = [];
+  if (suppliedReasons !== undefined) {
+    if (Array.isArray(suppliedReasons) &&
+        Array.from(suppliedReasons).every(reason => typeof reason === 'string')) {
+      blockingReasons.push(...suppliedReasons);
+    } else {
+      blockingReasons.push('Stage 04 requirement failed: malformed blocking reasons');
+    }
+  }
 
   for (const [name, passed] of Object.entries(checks)) {
     if (!passed) {
