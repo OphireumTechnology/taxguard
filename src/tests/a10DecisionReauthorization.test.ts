@@ -10,6 +10,22 @@ const record = { recorded_at: '2026-01-01T00:00:00Z', bound_evidence_versions: [
   decision_id: 'id', decision: 'ESCALATE', rationale: 'Review these records',
   bound_evidence_fingerprint: 'a'.repeat(64) } as WorkforceHumanDecisionRecord;
 
+for (const change of ['removed', 'replaced', 'added']) {
+  it('refuses history changed during A10 reauthorization - ' + change, async () => {
+    const rows = change === 'added' ? [] : [{ ...record }];
+    let writes = 0;
+    await rejects(persistA10Decision({
+      async listAdvisoryDecisions() { return rows; },
+      async recordDecisionAtomic() { writes++; return record; },
+    }, record, async () => {
+      if (change === 'removed') rows.pop();
+      if (change === 'added') rows.push({ ...record });
+      if (change === 'replaced') Object.assign(rows[0], { reviewer_uid: 'other' });
+    }), { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    strictEqual(writes, 0);
+  });
+}
+
 for (const mode of ['insert', 'replay', 'conflict']) {
   it('rechecks reviewer access after the history read for ' + mode, async () => {
     let writes = 0;
