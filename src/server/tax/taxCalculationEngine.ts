@@ -155,7 +155,10 @@ export class TaxCalculationEngine {
         if (r.account_type === 'REVENUE') grossReceipts = round2(Number(r.net_val || 0));
         if (r.account_type === 'EXPENSE') totalExpenses = round2(-Number(r.net_val || 0));
       }
-      const ordinaryBusinessIncome = round2((businessIncome || grossReceipts - totalExpenses));
+      // The owner's own Schedule C facts are not the entity's income: only the ledger, or an explicit amount, is.
+      const typedIncome = input.businessIncome ?? null;
+      const ordinaryBusinessIncome = round2(typedIncome ?? grossReceipts - totalExpenses);
+      const entityStatus: 'PROVISIONAL' | 'CALCULATED' = typedIncome === null ? 'CALCULATED' : 'PROVISIONAL';
       const payload = {
         taxYear: input.taxYear,
         formType,
@@ -164,7 +167,7 @@ export class TaxCalculationEngine {
         ordinaryBusinessIncome,
         qbiEligibleIncome: Math.max(0, ordinaryBusinessIncome),
         scheduleK1OrdinaryIncome: ordinaryBusinessIncome,
-        calculationStatus: 'CALCULATED' as const,
+        calculationStatus: entityStatus,
         calculatedAt: new Date().toISOString(),
       };
       const calculationId = newId('calc');
@@ -173,11 +176,11 @@ export class TaxCalculationEngine {
            calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
            payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
          )
-         VALUES ($1, $2, $3, $4, $5, $6, 'ENTITY_PASS_THROUGH', $7::jsonb, $8::jsonb, $9::jsonb, 'CALCULATED', $10)
+         VALUES ($1, $2, $3, $4, $5, $6, 'ENTITY_PASS_THROUGH', $7::jsonb, $8::jsonb, $9::jsonb, $11, $10)
          ON CONFLICT (tenant_id, client_id, tax_year, form_type)
          DO UPDATE SET
            payload_json = $7::jsonb, schedule_outputs = $8::jsonb, source_lineage = $9::jsonb,
-           calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
+           calculation_status = $11, calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
         [
           calculationId,
           input.tenantId,
@@ -189,6 +192,7 @@ export class TaxCalculationEngine {
           JSON.stringify({ scheduleK: { ordinaryBusinessIncome }, scheduleM1: { bookIncome: ordinaryBusinessIncome, taxIncome: ordinaryBusinessIncome } }),
           JSON.stringify(lineage),
           input.actorUid,
+          entityStatus,
         ],
       );
       return { calculationId, formType, calculation: payload, sourceLineage: lineage };
