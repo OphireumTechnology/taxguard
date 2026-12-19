@@ -88,7 +88,7 @@ for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewe
   });
 }
 
-for (const mode of ['equivalent', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
+for (const mode of ['equivalent', 'client-role', 'unknown-role', 'short', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
   it('verifies A10 RETURNING inside the transaction - ' + mode, async () => {
     const pins = [{ source_id: makerId, document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
       document_version: 1, source_hash: 'a'.repeat(64) }];
@@ -100,6 +100,9 @@ for (const mode of ['equivalent', 'retry-reviewer', 'retry-version', 'tenant', '
       recorded_at: '2026-01-01T00:00:00.123001Z', synthetic_staging_gate_used: true,
       authoritative_mutation: false,
     } as Parameters<SqlWorkforceStore['recordDecisionAtomic']>[0];
+    if (mode.endsWith('-role')) Object.assign(decision, { reviewer_role: mode.split('-')[0] });
+    if (mode === 'short') Object.assign(decision, { rationale: '   short   ' });
+    if (mode === 'long') Object.assign(decision, { rationale: 'x'.repeat(2001) });
     const expected = structuredClone(decision);
     const retry = mode.startsWith('retry-');
     let attempts = 0;
@@ -137,6 +140,8 @@ for (const mode of ['equivalent', 'retry-reviewer', 'retry-version', 'tenant', '
     } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
     const result = store.recordDecisionAtomic(decision);
     if (retry || mode === 'equivalent') strictEqual((await result).decision_id, 'id');
+    else if (mode.endsWith('-role')) await rejects(result, { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
+    else if (mode === 'short' || mode === 'long') await rejects(result, { code: 'WORKFORCE_INVALID_DECISION_REQUEST', status: 400 });
     else await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
     strictEqual(committed, retry || mode === 'equivalent');
     strictEqual(attempts, retry ? 2 : 1);
