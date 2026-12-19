@@ -88,7 +88,7 @@ for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewe
   });
 }
 
-for (const mode of ['equivalent', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
+for (const mode of ['equivalent', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
   it('verifies A10 RETURNING inside the transaction - ' + mode, async () => {
     const pins = [{ source_id: makerId, document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
       document_version: 1, source_hash: 'a'.repeat(64) }];
@@ -100,14 +100,27 @@ for (const mode of ['equivalent', 'tenant', 'reviewer', 'time', 'pins', 'multipl
       recorded_at: '2026-01-01T00:00:00.123001Z', synthetic_staging_gate_used: true,
       authoritative_mutation: false,
     } as Parameters<SqlWorkforceStore['recordDecisionAtomic']>[0];
+    const expected = structuredClone(decision);
+    const retry = mode.startsWith('retry-');
+    let attempts = 0;
     let committed = false;
     const sql = {
-      async query(statement: string) {
+      async query(statement: string, params: unknown[]) {
+        if (statement.includes('FOR UPDATE') && ++attempts === 1 && retry) {
+          if (mode === 'retry-reviewer') Object.assign(decision, { reviewer_uid: 'other' });
+          else pins[0].document_version++;
+          throw Object.assign(new Error('serialization failure'), { code: '40001' });
+        }
         if (statement.includes('FOR UPDATE')) return { rows: [{
           advisory_created_at: '2026-01-01T00:00:00Z', evidence_fingerprint: decision.bound_evidence_fingerprint,
           pins_match: true, requested_by: 'maker', decision_permitted: true,
           required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ESCALATE'],
         }] };
+        if (retry) {
+          strictEqual(params[9], expected.reviewer_uid);
+          deepStrictEqual(JSON.parse(String(params[8])), expected.bound_evidence_versions);
+          return { rows: [expected] };
+        }
         const row = { ...decision, tenant_id: mode === 'tenant' ? 'other' : 'tenant',
           reviewer_uid: mode === 'reviewer' ? 'other' : 'reviewer',
           recorded_at: mode === 'time' ? '2026-01-01T00:00:00.123002Z' : '2026-01-01T01:00:00.123001+01:00',
@@ -123,8 +136,9 @@ for (const mode of ['equivalent', 'tenant', 'reviewer', 'time', 'pins', 'multipl
       },
     } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
     const result = store.recordDecisionAtomic(decision);
-    if (mode === 'equivalent') strictEqual((await result).decision_id, 'id');
+    if (retry || mode === 'equivalent') strictEqual((await result).decision_id, 'id');
     else await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
-    strictEqual(committed, mode === 'equivalent');
+    strictEqual(committed, retry || mode === 'equivalent');
+    strictEqual(attempts, retry ? 2 : 1);
   });
 }
