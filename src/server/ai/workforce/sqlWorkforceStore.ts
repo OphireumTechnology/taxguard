@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { validA10Principal } from '../../../shared/a10ReviewHistory';
 import { sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 import { a10DecisionReceipt, validA10ReviewOptions } from './a10DuplicateWorkflow';
-import { hasValidA10EvidenceBinding, sameWorkforcePrincipal } from './authority';
+import { hasValidA10EvidenceBinding, isWorkforceStaffRole, sameWorkforcePrincipal } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -345,6 +345,17 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (decision.agent_id === 'A10' &&
           !validA10DecisionTime(advisoryRows[0].advisory_created_at, decision.recorded_at)) {
         throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+      }
+      // The workflow checks assignment and the configured staging subset.
+      // The store must never persist an unknown role or an unusable review rationale.
+      if (decision.agent_id === 'A10') {
+        if (!isWorkforceStaffRole(decision.reviewer_role)) {
+          throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+        }
+        if (typeof decision.rationale !== 'string' || decision.rationale.trim().length < 10 ||
+            decision.rationale.length > 2000) {
+          throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
+        }
       }
       if (!advisoryRows[0].decision_permitted ||
           (decision.agent_id === 'A10' && (
