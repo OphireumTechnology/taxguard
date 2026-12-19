@@ -72,6 +72,7 @@ export const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           {effectiveActionLabel && effectiveOnAction && (
             <BrandedButton
+              type="button"
               size="sm"
               variant="primary"
               onClick={effectiveOnAction}
@@ -82,8 +83,9 @@ export const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
 
           {secondaryActionLabel && onSecondaryAction && (
             <BrandedButton
+              type="button"
               size="sm"
-              variant={isLight ? 'outline' : 'secondary'}
+              variant="secondary"
               onClick={onSecondaryAction}
             >
               {secondaryActionLabel}
