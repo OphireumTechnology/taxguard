@@ -25,9 +25,32 @@ export function consultationErrorText(code?: string) {
     case 'CONSULTATION_INPUT_INVALID': return 'Please check your details: a valid e-mail, a phone number if you prefer a call, and dates within the next four months.';
     case 'CONSULTATION_TOO_LARGE': return 'Your message is too long.';
     case 'CONSULTATION_PHONE_FORMAT': return 'Please enter the telephone number without an extension (digits, spaces, +, -, parentheses); add any extension to your message.';
-    case 'CONSULTATION_UNAVAILABLE': case 'CONSULTATION_STORE_UNAVAILABLE': return 'Online consultation requests are not available right now. Please call the office.';
-    default: return 'Your request was not received. Please try again or call the office.';
+    case 'CONSULTATION_UNAVAILABLE': case 'CONSULTATION_STORE_UNAVAILABLE': case 'API_NOT_RELEASED':
+      return `Online consultation requests are not available right now. Please call the office at ${COMPANY_CONTACT.phoneDisplay} or e-mail ${COMPANY_CONTACT.email}.`;
+    default: return `Your request was not received. Please try again or call the office at ${COMPANY_CONTACT.phoneDisplay}.`;
   }
+}
+
+/** Answers that mean online intake is closed (the production API stays closed until the owner approves the cutover). */
+export function isIntakeUnavailable(httpStatus: number, code?: string) {
+  return httpStatus === 503 || code === 'API_NOT_RELEASED' || code === 'CONSULTATION_UNAVAILABLE' || code === 'CONSULTATION_STORE_UNAVAILABLE';
+}
+
+/**
+ * The existing fallback when online intake is unavailable: the office telephone and e-mail. Nothing is sent or stored
+ * by the page; the visitor contacts the practice directly.
+ */
+export function ConsultationFallback() {
+  return <section role="status" aria-label="Online consultation requests unavailable"
+    className="space-y-3 rounded-2xl border border-[rgba(212,168,67,0.4)] bg-[#0D2745] p-6 text-sm text-[#F8FAFC]">
+    <h2 className="font-serif text-xl font-bold">Request a consultation by phone or e-mail</h2>
+    <p className="text-[#A9B7C8]">Online consultation requests are temporarily unavailable. You can still request a consultation directly: our team will arrange a time with you.</p>
+    <ul className="space-y-2">
+      <li><a href={COMPANY_CONTACT.phoneHref} className="font-semibold text-[#E5B552] hover:underline">Call {COMPANY_CONTACT.phoneDisplay}</a></li>
+      <li><a href={`mailto:${COMPANY_CONTACT.email}?subject=${encodeURIComponent('Consultation request')}`} className="font-semibold text-[#E5B552] hover:underline">E-mail {COMPANY_CONTACT.email}</a></li>
+    </ul>
+    <p className="text-xs text-[#A9B7C8]">Please do not send tax documents or identification numbers by e-mail.</p>
+  </section>;
 }
 
 /**
@@ -79,13 +102,14 @@ export function ConsultationRequestForm() {
           topic: f.topic, modePreference: f.modePreference, preferredWindows: f.windows.filter(w => w.date), timezone: zone, ...(f.message.trim() ? { message: f.message.trim() } : {}),
           consent: true, consentVersion: consent.version, website: f.website }) });
       const data = await r.json().catch(() => null);
+      if (isIntakeUnavailable(r.status, data?.code)) { setUnavailable(true); setState({ status: 'idle' }); return; }
       if (!r.ok || !data?.received) { setState({ status: 'error', text: consultationErrorText(data?.code) }); return; }
       clearPricingConsultationDraft();
       setPricingDraft(null);
       setState({ status: 'sent', reference: data.reference });
     } catch { setState({ status: 'error', text: consultationErrorText() }); }
   };
-  if (unavailable) return <p role="status" className="rounded-2xl border border-[rgba(148,163,184,0.18)] bg-[#0D2745] p-6 text-sm text-[#A9B7C8]">{consultationErrorText('CONSULTATION_UNAVAILABLE')}</p>;
+  if (unavailable) return <ConsultationFallback />;
   if (state.status === 'sent') return <section role="status" aria-label="Consultation request received" className="space-y-2 rounded-2xl border border-[rgba(212,168,67,0.4)] bg-[#0D2745] p-6 text-sm text-[#F8FAFC]">
     <h2 className="font-serif text-xl font-bold">Request received</h2>
     <p>Thank you. Our team reviews every request and will contact you to confirm a time. No appointment is booked until we do.</p>

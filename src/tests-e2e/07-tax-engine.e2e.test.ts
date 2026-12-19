@@ -916,6 +916,8 @@ describe('draft return preparation on the real server', () => {
     const clientView = await sessionWithToken(signerToken, '/portal/dashboard#nav=stage_11');
     const clientRegion = clientView.page.getByRole('region', { name: 'Your return and signature' });
     await clientRegion.getByText('Electronic signing is not available yet.', { exact: false }).first().waitFor();
+    // Wait until the status read has finished (the panel clears aria-busy), then assert what it shows.
+    await clientView.page.locator('section[aria-labelledby="client-signature-heading"][aria-busy="false"]').waitFor();
     await expect.poll(() => clientRegion.innerText()).toMatch(/2025 return: awaiting your signature|No (?!2025)\d{4} return has been released to you for signature/);
     expect(realErrors(clientView)).toEqual([]);
     await clientView.context.close();
