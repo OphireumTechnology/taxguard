@@ -401,6 +401,8 @@ export function assertDecisionAuthority(params: {
     }
     if (agentId === 'A10' && (!caseRecord || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
+        !validA10Principal(caseRecord.client_uid) ||
+        sameWorkforcePrincipal(actor.uid, caseRecord.client_uid) ||
         (caseRecord.preparer_uid != null && !validA10Principal(caseRecord.preparer_uid)) ||
         actor.uid !== caseRecord.reviewer_uid)) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
