@@ -380,7 +380,8 @@ export function assertDecisionAuthority(params: {
   if (sameWorkforcePrincipal(actor.uid, requestedBy)) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
   }
-  if (caseRecord && sameWorkforcePrincipal(actor.uid, caseRecord.preparer_uid) && requiredReviewerRole !== 'PREPARER') {
+  if (caseRecord && sameWorkforcePrincipal(actor.uid, caseRecord.preparer_uid) &&
+      (agentId === 'A10' || requiredReviewerRole !== 'PREPARER')) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_PREPARER_REVIEW_DENIED', 403);
   }
 
