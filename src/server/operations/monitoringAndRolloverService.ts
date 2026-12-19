@@ -1,6 +1,6 @@
 import type { DbClient } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
-import { newId, sha256Hex } from '../security/authSecurity';
+import { isReviewerRole, isStaffRole, newId, sha256Hex } from '../security/authSecurity';
 
 export class MonitoringAndRolloverService {
   constructor(private readonly db: DbClient) {}
@@ -182,16 +182,27 @@ export class MonitoringAndRolloverService {
     actorUid: string;
     actorRole: string;
   }) {
+    if (!Number.isInteger(input.priorTaxYear) || input.targetTaxYear !== input.priorTaxYear + 1 ||
+        !['offer', 'consent', 'approve'].includes(input.action)) {
+      throw Object.assign(new Error('Invalid renewal.'), { code: 'INVALID_RENEWAL', status: 400 });
+    }
+    if ((input.action === 'consent' && input.actorRole !== 'client') ||
+        (input.action === 'offer' && !isStaffRole(input.actorRole)) ||
+        (input.action === 'approve' && !isReviewerRole(input.actorRole))) {
+      throw Object.assign(new Error('Renewal role required.'), { code: 'RENEWAL_FORBIDDEN', status: 403 });
+    }
     return this.db.withTransaction(async (tx) => {
       if (input.action === 'offer') {
         const renewalId = newId('ren');
-        await tx.query(
+        const offer = await tx.query<{ renewal_id: string }>(
           `INSERT INTO taxguard_renewals (
              renewal_id, tenant_id, client_id, prior_tax_year, target_tax_year, prior_engagement_id, status, fee_quote
            )
            VALUES ($1, $2, $3, $4, $5, $6, 'OFFERED', $7)
            ON CONFLICT (tenant_id, client_id, target_tax_year)
-           DO UPDATE SET fee_quote = $7, row_version = taxguard_renewals.row_version + 1`,
+           DO UPDATE SET fee_quote = $7, row_version = taxguard_renewals.row_version + 1
+           WHERE taxguard_renewals.status = 'OFFERED' AND taxguard_renewals.prior_tax_year = $4
+           RETURNING renewal_id`,
           [
             renewalId,
             input.tenantId,
@@ -199,19 +210,20 @@ export class MonitoringAndRolloverService {
             input.priorTaxYear,
             input.targetTaxYear,
             `eng_${input.priorTaxYear}_${input.clientId}`,
-            Number(input.feeQuote || 650).toFixed(2),
+            Number(input.feeQuote ?? 650).toFixed(2),
           ],
         );
-        return { renewalId, status: 'OFFERED', targetTaxYear: input.targetTaxYear };
+        if (!offer.rows.length) throw Object.assign(new Error('Renewal terms locked.'), { code: 'RENEWAL_LOCKED', status: 409 });
+        return { renewalId: offer.rows[0].renewal_id, status: 'OFFERED', targetTaxYear: input.targetTaxYear };
       }
 
       if (input.action === 'consent') {
         const res = await tx.query<{ renewal_id: string; status: string }>(
           `UPDATE taxguard_renewals
            SET status = 'CLIENT_CONSENTED', client_consented_by = $4, client_consented_at = NOW(), row_version = row_version + 1
-           WHERE tenant_id = $1 AND client_id = $2 AND target_tax_year = $3
+           WHERE tenant_id = $1 AND client_id = $2 AND target_tax_year = $3 AND prior_tax_year = $5 AND status = 'OFFERED'
            RETURNING renewal_id, status`,
-          [input.tenantId, input.clientId, input.targetTaxYear, input.actorUid],
+          [input.tenantId, input.clientId, input.targetTaxYear, input.actorUid, input.priorTaxYear],
         );
         if (res.rows.length === 0) {
           throw Object.assign(new Error('Renewal offer not found for target tax year.'), { code: 'RENEWAL_NOT_FOUND', status: 404 });
@@ -232,8 +244,8 @@ export class MonitoringAndRolloverService {
       // Approve & commission renewal
       const check = await tx.query<{ renewal_id: string; status: string }>(
         `SELECT renewal_id, status FROM taxguard_renewals
-         WHERE tenant_id = $1 AND client_id = $2 AND target_tax_year = $3 LIMIT 1`,
-        [input.tenantId, input.clientId, input.targetTaxYear],
+         WHERE tenant_id = $1 AND client_id = $2 AND target_tax_year = $3 AND prior_tax_year = $4 AND client_consented_by <> $5 FOR UPDATE`,
+        [input.tenantId, input.clientId, input.targetTaxYear, input.priorTaxYear, input.actorUid],
       );
       if (check.rows.length === 0 || check.rows[0].status !== 'CLIENT_CONSENTED') {
         throw Object.assign(
@@ -284,6 +296,18 @@ export class MonitoringAndRolloverService {
     }
 
     return this.db.withTransaction(async (tx) => {
+      if (!isReviewerRole(input.actorRole)) {
+        throw Object.assign(new Error('Rollover approval required.'), { code: 'ROLLOVER_FORBIDDEN', status: 403 });
+      }
+      const renewal = await tx.query(
+        `SELECT renewal_id FROM taxguard_renewals WHERE tenant_id = $1 AND client_id = $2
+         AND prior_tax_year = $3 AND target_tax_year = $4 AND status = 'COMMISSIONED'
+         AND client_consented_at IS NOT NULL AND approved_at IS NOT NULL AND approved_by <> client_consented_by FOR UPDATE`,
+        [input.tenantId, input.clientId, input.fromTaxYear, input.toTaxYear],
+      );
+      if (!renewal.rows.length) {
+        throw Object.assign(new Error('Commissioned renewal required.'), { code: 'RENEWAL_REQUIRED', status: 409 });
+      }
       // Check uniqueness
       const dupCheck = await tx.query<{ rollover_id: string }>(
         `SELECT rollover_id FROM taxguard_annual_rollovers
@@ -331,7 +355,7 @@ export class MonitoringAndRolloverService {
            case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, case_status,
            stage_statuses, preparer_uid, reviewer_uid
          )
-         VALUES ($1, $2, $3, $4, $5, 2, 'ACTIVE', '{"1":"COMPLETED","2":"IN_PROGRESS"}'::jsonb, 'usr-staff-01', 'usr-reviewer-01')`,
+         VALUES ($1, $2, $3, $4, $5, 1, 'ACTIVE', '{"1":"IN_PROGRESS"}'::jsonb, NULL, NULL)`,
         [caseId, input.tenantId, input.clientId, engId, input.toTaxYear],
       );
 
@@ -367,23 +391,8 @@ export class MonitoringAndRolloverService {
         throw Object.assign(new Error('Injected transactional failure to verify atomic rollback.'), { code: 'ROLLOVER_SIMULATED_FAILURE', status: 500 });
       }
 
-      // Compute carryovers summary
-      const calcRes = await tx.query<{ payload_json: Record<string, any> }>(
-        `SELECT payload_json FROM taxguard_tax_calculations
-         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 LIMIT 1`,
-        [input.tenantId, input.clientId, input.fromTaxYear],
-      );
-      const priorTax = Number(calcRes.rows[0]?.payload_json?.taxCalculated || 0);
-      const carryovers = [
-        {
-          type: 'IRC § 6654 Safe-Harbor Estimated Tax Basis',
-          form: 'Form 1040-ES',
-          priorYearAmount: `$${priorTax.toFixed(2)}`,
-          appliedThisYear: '$0.00',
-          remainingCarryforward: `$${(priorTax * 1.1).toFixed(2)}`,
-          status: 'CARRIED_FORWARD',
-        },
-      ];
+      // No amounts become current-year authority without separate professional review.
+      const carryovers: unknown[] = [];
 
       const rolloverId = newId('roll');
       const checksum = sha256Hex(`${rolloverId}:${input.clientId}:${input.fromTaxYear}:${input.toTaxYear}`);

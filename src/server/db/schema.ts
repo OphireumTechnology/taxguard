@@ -932,7 +932,7 @@ BEGIN
   v_identity_id := 'usr-' || v_seq::TEXT || '-' || substr(md5(v_norm_email || clock_timestamp()::TEXT), 1, 8);
 
   INSERT INTO taxguard_identities(id, tenant_id, email, password_hash, name, role, status, phone, mfa_enabled, email_verified)
-  VALUES (v_identity_id, p_tenant_id, v_norm_email, p_password_hash, p_legal_name, 'client', 'active', p_phone, FALSE, TRUE);
+  VALUES (v_identity_id, p_tenant_id, v_norm_email, p_password_hash, p_legal_name, 'client', 'active', p_phone, FALSE, FALSE);
 
   INSERT INTO taxguard_clients(client_id, tenant_id, identity_id, legal_name, email, phone, taxpayer_type, onboarding_status)
   VALUES (v_client_id, p_tenant_id, v_identity_id, p_legal_name, v_norm_email, p_phone, COALESCE(NULLIF(TRIM(p_taxpayer_type), ''), 'INDIVIDUAL'), 'DRAFT');
@@ -987,8 +987,8 @@ BEGIN
     1,
     'ACTIVE',
     '{"1":"IN_PROGRESS"}'::jsonb,
-    'usr-staff-01',
-    'usr-reviewer-01'
+    NULL,
+    NULL
   );
 
   UPDATE taxguard_onboarding_dossiers
@@ -1090,29 +1090,35 @@ BEGIN
     );
 
   SELECT COUNT(*)::INTEGER INTO v_rpcs
-  FROM pg_proc p
-  JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'public'
-    AND p.proname IN (
-      'taxguard_provision_client_identity',
-      'taxguard_register_client_with_onboarding',
-      'taxguard_create_session',
-      'taxguard_revoke_session'
-    );
+  FROM (VALUES
+    ('public.taxguard_provision_client_identity(text,text,text,text,text,text)'),
+    ('public.taxguard_register_client_with_onboarding(text,text,text,text,text,text,integer,text)'),
+    ('public.taxguard_create_session(text,text,text,integer,integer,text,text)'),
+    ('public.taxguard_revoke_session(text,text)')
+  ) AS expected(signature)
+  JOIN pg_catalog.pg_proc p ON p.oid = pg_catalog.to_regprocedure(expected.signature)
+  WHERE p.prokind = 'f' AND pg_catalog.has_function_privilege(p.oid, 'EXECUTE');
 
   RETURN QUERY SELECT v_tables, v_rpcs, (v_tables = 22 AND v_rpcs = 4);
 END;
 $fn$;
 `;
 
-let schemaApplied = false;
+let schemaApplications = new WeakMap<DbClient, Promise<void>>();
 
 export async function ensureSchema(db: DbClient, force = false): Promise<void> {
-  if (schemaApplied && !force) return;
-  await db.exec(SCHEMA_SQL);
-  schemaApplied = true;
+  const pending = schemaApplications.get(db);
+  if (pending && !force) return pending;
+  const apply = (pending ?? Promise.resolve()).then(() => db.exec(SCHEMA_SQL));
+  schemaApplications.set(db, apply);
+  try {
+    await apply;
+  } catch (error) {
+    if (schemaApplications.get(db) === apply) schemaApplications.delete(db);
+    throw error;
+  }
 }
 
 export function resetSchemaAppliedFlag(): void {
-  schemaApplied = false;
+  schemaApplications = new WeakMap();
 }

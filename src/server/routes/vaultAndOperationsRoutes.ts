@@ -311,20 +311,27 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       file_name: string;
       mime_type: string;
       content_base64: string | null;
+      sha256_hash: string;
+      status: string;
       quarantine_status: string;
     }>(
-      `SELECT client_id, file_name, mime_type, content_base64, quarantine_status
+      `SELECT client_id, file_name, mime_type, content_base64, quarantine_status, sha256_hash, status
        FROM taxguard_documents WHERE tenant_id = $1 AND document_id = $2
+         AND ($3::integer IS NULL OR version = $3) AND ($4::text IS NULL OR client_id = $4)
        ORDER BY version DESC LIMIT 1`,
-      [req.postgresAuth!.tenantId, documentId],
+      [req.postgresAuth!.tenantId, documentId, req.query.version ?? null, req.query.clientId ?? null],
     );
     if (docRes.rows.length === 0) return res.status(404).json({ error: 'Document not found.' });
     const d = docRes.rows[0];
     if (!(await assertClientAccess(db, req, res, d.client_id))) return;
-    if (d.quarantine_status !== 'CLEAN') return res.status(403).json({ error: 'File quarantined.' });
+    if (d.quarantine_status !== 'CLEAN' || d.status === 'REJECTED_MALWARE') return res.status(403).json({ error: 'File quarantined.' });
+    if (!d.content_base64) return res.status(404).json({ code: 'DOCUMENT_CONTENT_UNAVAILABLE' });
+    const bytes = Buffer.from(d.content_base64, 'base64');
+    if (sha256Hex(bytes) !== d.sha256_hash) return res.status(409).json({ code: 'DOCUMENT_INTEGRITY_FAILED' });
+    res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Type', d.mime_type);
-    res.setHeader('Content-Disposition', `inline; filename="${d.file_name}"`);
-    res.send(d.content_base64 ? Buffer.from(d.content_base64, 'base64') : Buffer.from('TaxGuard Document'));
+    res.attachment(d.file_name);
+    res.send(bytes);
   });
 
   router.post('/vault/clients/:clientId/extractions/:fieldId/verify', authGuard, staffGuard, async (req, res) => {

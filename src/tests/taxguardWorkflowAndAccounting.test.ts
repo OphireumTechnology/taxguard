@@ -1,3 +1,4 @@
+import { requireStageEvidence } from '../server/taxguard/postgresStageEvidence';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbClient } from '../server/db/postgres';
 import { createPgAdapter } from '../server/db/postgres';
@@ -200,6 +201,31 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     expect(partnerCalc.scheduleK1OrdinaryIncome).toBe(200000);
   });
 
+  it('rejects malformed commands, non-adjacent advances and invalid resumes without changing the case', async () => {
+    const scope = { tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025 };
+    const read = () => workflow.getFullStageSnapshot(scope.tenantId, scope.clientId, scope.taxYear);
+    const before = await read();
+    const command = { ...scope, actorUid: 'usr-staff-01', actorRole: 'accountant',
+      targetStage: before.activeStage, action: 'advance' as const };
+    for (const targetStage of [1, before.activeStage, before.activeStage + 2, 2.5, NaN]) {
+      await expect(workflow.transitionStage({ ...command, targetStage })).rejects.toMatchObject({
+        code: Number.isInteger(targetStage) ? 'STAGE_TRANSITION_FORBIDDEN' : 'INVALID_STAGE',
+      });
+    }
+    await expect(workflow.transitionStage({ ...command, action: 'other' as never })).rejects.toMatchObject({ code: 'INVALID_ACTION' });
+    await expect(workflow.transitionStage({ ...command, action: 'resume' })).rejects.toMatchObject({ code: 'INVALID_CASE_STATE' });
+    expect((await read()).rowVersion).toBe(before.rowVersion);
+  });
+
+  it('checks persisted evidence for each stage, including unavailable provider and archive evidence', async () => {
+    await db.withTransaction(async tx => {
+      for (const stage of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+        await expect(requireStageEvidence(tx, stage, DEFAULT_TENANT_ID, 'synthetic-empty', 2025))
+          .rejects.toMatchObject({ code: stage === 10 ? 'APPROVAL_GATE_REQUIRED' : 'STAGE_EVIDENCE_REQUIRED' });
+      }
+    });
+  });
+
   it('enforces 18-stage progression, optimistic locking, Maker-Checker separation, Stage 10 approval seal, and Atomic Rollover', async () => {
     const snap0 = await workflow.getFullStageSnapshot(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025);
     expect(snap0.stages.length).toBe(18);
@@ -256,6 +282,10 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       }),
     ).rejects.toMatchObject({ code: 'MAKER_CHECKER_SELF_REVIEW_FORBIDDEN', status: 403 });
 
+    const taxpayer = { tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025,
+      attestationText: 'Synthetic taxpayer approval', actorUid: 'usr-client-01', actorRole: 'client' };
+    await expect(workflow.approveTaxReturn(taxpayer)).rejects.toMatchObject({ code: 'CURRENT_REVIEW_REQUIRED' });
+
     // Independent Reviewer sign-off succeeds
     const rev = await workflow.submitProfessionalReview({
       tenantId: DEFAULT_TENANT_ID,
@@ -291,8 +321,12 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     });
     expect(sealed.hashSeal.length).toBe(64);
     expect(sealed.status).toBe('APPROVED');
+    await db.withTransaction(tx => requireStageEvidence(tx, 10, DEFAULT_TENANT_ID, 'CLIENT-1001', 2025));
+    const saved = await db.query('SELECT reviewer_uid, taxpayer_uid FROM taxguard_approvals WHERE approval_id = $1', [sealed.approvalId]);
+    expect(saved.rows[0]).toEqual({ reviewer_uid: 'usr-reviewer-01', taxpayer_uid: 'usr-client-01' });
+    await expect(workflow.approveTaxReturn({ ...taxpayer, attestationText: ' ' })).rejects.toMatchObject({ code: 'ATTESTATION_REQUIRED' });
 
-    // Seed clean document & test Stage 16 immutable retention archive + Stage 17 renewal
+    // Seed clean document & test Stage 16 verified inventory + Stage 17 renewal
     await db.query(
       `INSERT INTO taxguard_documents (document_id, version, tenant_id, client_id, tax_year, category, file_name, mime_type, size_bytes, sha256_hash, storage_key, status, quarantine_status, uploaded_by, uploader_role)
        VALUES ('doc_arch_1', 1, $1, 'CLIENT-1001', 2025, 'return', 'filed_2025_1040.pdf', 'application/pdf', 4096, 'archive_sha256_test', 'vault/arch_1', 'VERIFIED', 'CLEAN', 'usr-staff-01', 'accountant')
@@ -300,7 +334,12 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       [DEFAULT_TENANT_ID],
     );
     const archive = await workflow.createArchiveManifest(DEFAULT_TENANT_ID, 'CLIENT-1001', 2025, 'usr-admin-01');
-    expect(archive?.status).toBe('LOCKED_IMMUTABLE');
+    expect(archive?.status).toBe('INVENTORY_ONLY');
+    expect(archive?.filingDate).toBeNull();
+    expect(archive?.documents).toContainEqual(expect.objectContaining({ documentId: 'doc_arch_1', version: 1 }));
+    await expect(monitor.executeAnnualRollover({ tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001',
+      fromTaxYear: 2025, toTaxYear: 2026, actorUid: 'usr-manager-01', actorRole: 'practice_manager' }))
+      .rejects.toMatchObject({ code: 'RENEWAL_REQUIRED' });
 
     await monitor.offerOrConsentRenewal({
       tenantId: DEFAULT_TENANT_ID,
@@ -321,6 +360,9 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       actorUid: 'usr-client-01',
       actorRole: 'client',
     });
+    await expect(monitor.offerOrConsentRenewal({ tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001',
+      priorTaxYear: 2025, targetTaxYear: 2026, actorUid: 'usr-client-01', actorRole: 'client', action: 'approve' }))
+      .rejects.toMatchObject({ code: 'RENEWAL_FORBIDDEN' });
     const renewal = await monitor.offerOrConsentRenewal({
       tenantId: DEFAULT_TENANT_ID,
       clientId: 'CLIENT-1001',
@@ -362,6 +404,9 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       actorRole: 'practice_manager',
     });
     expect(rollover.status).toBe('COMPLETED');
+    expect(await workflow.getOrCreateCase(DEFAULT_TENANT_ID, 'CLIENT-1001', 2026)).toMatchObject({
+      activeStage: 1, preparerUid: null, reviewerUid: null, stageStatuses: { '1': 'IN_PROGRESS' },
+    });
     expect(rollover.carryoverChecklistCount).toBeGreaterThanOrEqual(0);
 
     // Duplicate rollover fails atomically without corrupting 2026

@@ -62,6 +62,14 @@ describe('WP 23.1 & 23.2: Live PostgreSQL 22 Authorities, 4 RPCs & Restart Persi
       expect(created.engagement_id).toBe(`eng_2025_${created.client_id}`);
       expect(created.case_id).toBe(`case_2025_${created.client_id}`);
 
+      const identity = await db1.query(
+        `SELECT i.email_verified, w.preparer_uid, w.reviewer_uid FROM taxguard_identities i
+         JOIN taxguard_clients c ON c.identity_id = i.id AND c.tenant_id = i.tenant_id
+         JOIN taxguard_workflow_cases w USING (client_id)
+         WHERE i.id = $1 AND w.case_id = $2`, [created.identity_id, created.case_id],
+      );
+      expect(identity.rows[0]).toEqual({ email_verified: false, preparer_uid: null, reviewer_uid: null });
+
       // Exercise RPC 3 & 4: taxguard_create_session + taxguard_revoke_session
       const sessRes = await db1.query<{ session_id: string; client_id: string; role: string }>(
         `SELECT * FROM taxguard_create_session('sess_rpc_test', 'hash_rpc_test', $1, 30, 480, '127.0.0.1', 'vitest')`,
@@ -92,6 +100,10 @@ describe('WP 23.1 & 23.2: Live PostgreSQL 22 Authorities, 4 RPCs & Restart Persi
       );
       expect(revokedSession.rows[0].revoked_reason).toBe('TEST_REVOKE');
 
+      await db2.exec(`DROP FUNCTION taxguard_revoke_session(text,text);
+        CREATE FUNCTION taxguard_revoke_session(integer) RETURNS integer LANGUAGE sql AS 'SELECT $1'`);
+      const stale = await db2.query('SELECT * FROM taxguard_schema_readiness()');
+      expect(stale.rows[0]).toMatchObject({ rpc_count: 3, ready: false });
       await db2.close();
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

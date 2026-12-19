@@ -43,7 +43,7 @@ export function markStepUsed(id: string, step: number) {
 
 let browser: Browser | null = null;
 export async function launch() {
-  browser ??= await chromium.launch({ channel: 'msedge', headless: process.env.E2E_HEADED !== '1' });
+  browser ??= await chromium.launch({ ...(process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : { channel: 'msedge' }), headless: process.env.E2E_HEADED !== '1' });
   return browser;
 }
 export async function closeBrowser() { await browser?.close(); browser = null; }
