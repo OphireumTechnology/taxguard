@@ -26,11 +26,12 @@ it('preserves well-formed Unicode including supplementary characters', () => {
   strictEqual(uniqueA10ReviewHistory(history('a-𐐀')), true);
 });
 
-function authorize(reviewer: string, maker: string, preparer: string, overrides: Partial<Parameters<typeof assertDecisionAuthority>[0]['actor']> = {}, clientUid = 'client') {
+function authorize(reviewer: string, maker: string, preparer: string, overrides: Partial<Parameters<typeof assertDecisionAuthority>[0]['actor']> = {}, clientUid = 'client',
+  requiredReviewerRole: Parameters<typeof assertDecisionAuthority>[0]['requiredReviewerRole'] = 'PENDING_OWNER_APPROVAL') {
   return assertDecisionAuthority({
     agentId: 'A10', actor: { uid: reviewer, role: 'reviewer', tenant_id: 'firm', status: 'active', ...overrides }, requestedBy: maker,
     caseRecord: { tenant_id: 'firm', client_uid: clientUid, reviewer_uid: reviewer, preparer_uid: preparer },
-    requiredReviewerRole: 'PENDING_OWNER_APPROVAL',
+    requiredReviewerRole,
     syntheticStaging: { allow_a10_synthetic_staging_decisions: true },
   } as Parameters<typeof assertDecisionAuthority>[0]);
 }
@@ -65,4 +66,13 @@ for (const client of [assignedReviewer, assignedReviewer.toUpperCase(), '', 'cli
     throws(() => authorize(assignedReviewer, 'maker', 'preparer', {}, client),
       { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
   });
+}
+
+for (const role of ['PREPARER', 'REVIEWER', 'CPA_EA', 'PENDING_OWNER_APPROVAL'] as const) {
+  for (const preparer of [assignedReviewer, assignedReviewer.toUpperCase()]) {
+    it(`keeps the A10 preparer independent under ${role} with preparer ${preparer}`, () => {
+      throws(() => authorize(assignedReviewer, 'maker', preparer, {}, 'client', role),
+        { code: 'WORKFORCE_MAKER_CHECKER_PREPARER_REVIEW_DENIED', status: 403 });
+    });
+  }
 }
