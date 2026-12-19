@@ -283,6 +283,10 @@ export class SqlWorkforceStore implements WorkforceStore {
           params,
         )
       ).rows;
+      if (rows.some(row => row.tenant_id !== tenantId || row.tax_case_id !== taxCaseId ||
+          (agentId && row.agent_id !== agentId))) {
+        throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 503);
+      }
       return rows.map(mapAdvisoryRow);
     });
   }
