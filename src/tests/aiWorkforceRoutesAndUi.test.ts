@@ -15,7 +15,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
-import { aiWorkforceService } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, aiWorkforceService, matchesA10AdvisoryEvidence, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
 import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
@@ -64,6 +64,14 @@ class RouteTestStore implements WorkforceStore {
     this.jobs.set(jobId, updated);
     return updated;
   }
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
+    const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
+      advisory_id: advisory.advisory_id, error_code: null,
+    });
+    await this.saveAdvisory(advisory);
+    return updated;
+  }
+
   async saveAdvisory(advisory: WorkforceAdvisoryOutput) {
     this.advisories.set(advisory.advisory_id, advisory);
     return advisory;
@@ -265,6 +273,14 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     const subBody = (await subRes.json()) as any;
     expect(subBody.created).toBe(true);
 
+    const invalidProcessScope = await fetch(`${baseUrl}/a10/jobs/${subBody.job.job_id}/process`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: [SCOPE.tenant_id] }),
+    });
+    expect(invalidProcessScope.status).toBe(400);
+    expect(await invalidProcessScope.json()).toMatchObject({ code: 'WORKFORCE_INVALID_PROCESS_TENANT' });
+
     const procRes = await fetch(`${baseUrl}/a10/jobs/${subBody.job.job_id}/process`, {
       method: 'POST',
       headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
@@ -272,6 +288,17 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
     expect(procRes.status).toBe(200);
     const procBody = (await procRes.json()) as any;
+    expect(procBody.replayed).toBe(false);
+    const replay = await fetch(`${baseUrl}/a10/jobs/${subBody.job.job_id}/process`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer prep_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: SCOPE.tenant_id }),
+    });
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({
+      replayed: true,
+      advisory: { advisory_id: procBody.advisory.advisory_id },
+    });
     expect(procBody.advisory.structured_data.duplicate_group_count).toBe(1);
 
     const listRes = await fetch(
@@ -279,9 +306,50 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       { headers: { Authorization: 'Bearer rev_tok' } },
     );
     expect(listRes.status).toBe(200);
+    expect(listRes.headers.get('cache-control')).toBe('no-store');
+    const deniedList = await fetch(listRes.url);
+    expect(deniedList.status).toBe(401);
+    expect(deniedList.headers.get('cache-control')).toBe('no-store');
     const listBody = (await listRes.json()) as any;
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0].live_decision_available).toBe(false);
+    expect(listBody.items[0].advisory.structured_data.submission_request_fingerprint)
+      .toMatch(/^[0-9a-f]{64}$/);
+    expect(listBody.items[0].advisory.structured_data.submission_request_fingerprint)
+      .toBe(subBody.job.metadata_payload.submission_request_fingerprint);
+
+    const genericList = new URL(listRes.url);
+    genericList.searchParams.delete('agent_id');
+    const listHeaders = { Authorization: 'Bearer rev_tok' };
+    const sameYear = await fetch(genericList, { headers: listHeaders });
+    expect(await sameYear.json()).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ advisory_id: procBody.advisory.advisory_id })]) });
+    genericList.searchParams.set('tax_year', String(SCOPE.tax_year + 1));
+    const differentYear = await fetch(genericList, { headers: listHeaders });
+    expect(differentYear.status).toBe(403);
+    expect(await differentYear.json()).toMatchObject({ code: 'WORKFORCE_CASE_SCOPE_MISMATCH' });
+
+    genericList.searchParams.set('tax_year', String(SCOPE.tax_year));
+    genericList.searchParams.set('agent_id', 'A61');
+    const invalidFilter = await fetch(genericList, { headers: listHeaders });
+    expect(invalidFilter.status).toBe(400);
+    expect(await invalidFilter.json()).toMatchObject({ code: 'WORKFORCE_INVALID_AGENT_FILTER' });
+
+    genericList.searchParams.delete('agent_id');
+    genericList.searchParams.set('tax_year', '2.025e3');
+    const invalidYear = await fetch(genericList, { headers: listHeaders });
+    expect(invalidYear.status).toBe(400);
+    expect(await invalidYear.json()).toMatchObject({ code: 'WORKFORCE_INVALID_CASE_SCOPE_QUERY' });
+
+    const invalidDecision = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        request_id: 'decision-invalid-type', scope: SCOPE,
+        expected_evidence_fingerprint: procBody.advisory.evidence_fingerprint,
+        decision: 'ACKNOWLEDGE', rationale: ['This rationale must be a string.'],
+      }),
+    });
+    expect(invalidDecision.status).toBe(400);
 
     // Live blocked with 503
     const liveDecRes = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
@@ -314,12 +382,31 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     });
     expect(synthDecRes.status).toBe(201);
 
+    expect(matchesA10AdvisoryEvidence(procBody.advisory, [SRC_B, SRC_A])).toBe(true);
+    expect(matchesA10AdvisoryEvidence(procBody.advisory, [SRC_A])).toBe(false);
+    expect(matchesA10AdvisoryEvidence({ ...procBody.advisory, human_review_required: false }, [SRC_A, SRC_B])).toBe(false);
+
+    const receipt = (await synthDecRes.json()).decision;
+    expect(matchesA10DecisionReceipt(receipt, {
+      ...SCOPE,
+      advisory_id: procBody.advisory.advisory_id,
+      decision: 'ACKNOWLEDGE',
+      evidence_fingerprint: procBody.advisory.evidence_fingerprint,
+    })).toBe(true);
+    expect(synthDecRes.headers.get('cache-control')).toBe('no-store');
+
+    const reread = await fetch(
+      `${baseUrl}/cases/${SCOPE.tax_case_id}/advisories?tenant_id=${SCOPE.tenant_id}&client_id=${SCOPE.client_id}&tax_year=${SCOPE.tax_year}&agent_id=A10`,
+      { headers: { Authorization: 'Bearer rev_tok' } },
+    );
+    expect(reread.status).toBe(200);
+    expect((await reread.json()).items[0].decisions).toEqual([receipt]);
+
     const conflictRes = await fetch(`${baseUrl}/advisories/${procBody.advisory.advisory_id}/decisions`, {
       method: 'POST',
       headers: { Authorization: 'Bearer rev_tok', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         request_id: 'http-dec-conflict',
-        agent_id: 'A10',
         scope: SCOPE,
         expected_evidence_fingerprint: procBody.advisory.evidence_fingerprint,
         decision: 'ESCALATE',
@@ -327,6 +414,21 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
       }),
     });
     expect(conflictRes.status).toBe(409);
+  });
+
+  it('explains that an unavailable evidence check prevented the decision write', () => {
+    const error = new AiWorkforceRequestError(503, 'WORKFORCE_EVIDENCE_UNAVAILABLE');
+    expect(workforceErrorMessage(error)).toContain('Your decision was not recorded.');
+  });
+
+  it('tells reviewers to check the advisory before retrying an unconfirmed decision', () => {
+    const error = new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
+    expect(workforceErrorMessage(error)).toContain('Check the current advisory before trying again.');
+  });
+
+  it('directs staff to select current released evidence after a version is superseded', () => {
+    const error = new AiWorkforceRequestError(409, 'WORKFORCE_EVIDENCE_SUPERSEDED');
+    expect(workforceErrorMessage(error)).toContain('Select the current released evidence');
   });
 
   it('exports frontend service and website UI panels cleanly', () => {
@@ -340,4 +442,35 @@ describe('AI Workforce HTTP Routes & Website UI Integration', () => {
     expect(typeof StageThreeDuplicateAdvisoryPanel).toBe('function');
     expect(typeof CaseAiWorkforcePanel).toBe('function');
   });
+});
+
+it('normalizes A10 panel UUIDs and rejects malformed or repeated selections', () => {
+  const first = 'abcdef00-0000-4000-8000-000000000001';
+  const second = 'abcdef00-0000-4000-8000-000000000002';
+  expect(parseA10EvidenceSelection(first.toUpperCase() + ',\n' + second)).toEqual([first, second]);
+  expect(parseA10EvidenceSelection(first + ' ' + first.toUpperCase())).toBeNull();
+  expect(parseA10EvidenceSelection('invalid')).toBeNull();
+});
+
+it('requires an A10 decision receipt to match the case and pinned evidence', () => {
+  const expected = {
+    tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2025,
+    advisory_id: 'advisory', decision: 'ACKNOWLEDGE', evidence_fingerprint: 'digest',
+  };
+  const receipt = {
+    ...expected, agent_id: 'A10', decision_id: 'saved', bound_evidence_fingerprint: 'digest',
+    reviewer_uid: 'reviewer', reviewer_role: 'REVIEWER', recorded_at: '2026-12-10T12:00:00Z',
+    rationale: 'Existing independent review.', authoritative_mutation: false, synthetic_staging_gate_used: true,
+  };
+  expect(matchesA10DecisionReceipt({ ...receipt, reviewer_uid: '' }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, recorded_at: 'invalid' }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, authoritative_mutation: true }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt(receipt, expected)).toBe(true);
+  expect(matchesA10DecisionReceipt(null, expected)).toBe(false);
+  const submitted = { ...expected, rationale: 'Reviewed the selected evidence.' };
+  expect(matchesA10DecisionReceipt(receipt, submitted)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, rationale: 'Different rationale.' }, submitted)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, rationale: submitted.rationale }, submitted)).toBe(true);
+  expect(matchesA10DecisionReceipt({ ...receipt, tenant_id: 'other' }, expected)).toBe(false);
+  expect(matchesA10DecisionReceipt({ ...receipt, bound_evidence_fingerprint: 'old' }, expected)).toBe(false);
 });

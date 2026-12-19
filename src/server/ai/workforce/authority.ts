@@ -191,17 +191,7 @@ export function assertCaseScopeMatch(
   }
 }
 
-/**
- * Validates that every requested evidence source belongs to the exact tenant, client, case,
- * and tax year, is CLEAN of quarantine, has status RELEASED or VERIFIED, has valid SHA-256
- * hash, and has a valid integer document_version >= 1.
- */
-export function verifyAuthorizedEvidence(
-  requestedSourceIds: readonly string[],
-  loadedEvidence: readonly AuthorizedDocumentEvidence[],
-  scope: AICaseScope,
-  maxItems = 50,
-): readonly AuthorizedDocumentEvidence[] {
+export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems = 50): asserts requestedSourceIds is readonly string[] {
   if (!Array.isArray(requestedSourceIds) || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems) {
     throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
   }
@@ -213,7 +203,24 @@ export function verifyAuthorizedEvidence(
       throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_ID', 400);
     }
   }
+}
+
+/**
+ * Validates that every requested evidence source belongs to the exact tenant, client, case,
+ * and tax year, is CLEAN of quarantine, has status RELEASED or VERIFIED, has valid SHA-256
+ * hash, and has a valid integer document_version >= 1.
+ */
+export function verifyAuthorizedEvidence(
+  requestedSourceIds: readonly string[],
+  loadedEvidence: readonly AuthorizedDocumentEvidence[],
+  scope: AICaseScope,
+  maxItems = 50,
+): readonly AuthorizedDocumentEvidence[] {
+  validateEvidenceSelection(requestedSourceIds, maxItems);
   const byId = new Map(loadedEvidence.map(item => [item.source_id, item]));
+  if (byId.size !== loadedEvidence.length) {
+    throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+  }
   const verified: AuthorizedDocumentEvidence[] = [];
 
   for (const sourceId of requestedSourceIds) {
@@ -238,7 +245,9 @@ export function verifyAuthorizedEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(item.document_status)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_RELEASED', 403);
     }
-    if (!Number.isInteger(item.document_version) || item.document_version < 1 || !SHA256_PATTERN.test(item.source_hash)) {
+    if (typeof item.document_record_id !== 'string' || !item.document_record_id.trim() ||
+        !Number.isInteger(item.document_version) || item.document_version < 1 ||
+        typeof item.source_hash !== 'string' || !SHA256_PATTERN.test(item.source_hash)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
     verified.push(item);
@@ -275,6 +284,9 @@ export function detectStaleEvidence(
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
   const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
+  if (byId.size !== liveEvidence.length) {
+    return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
+  }
   for (const pin of pinned) {
     const live = byId.get(pin.source_id);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
@@ -291,6 +303,9 @@ export function detectStaleEvidence(
     }
     if (!['RELEASED', 'VERIFIED'].includes(live.document_status)) {
       return { stale: true, reason: `EVIDENCE_STATUS_CHANGED:${pin.source_id}:${live.document_status}` };
+    }
+    if (live.document_record_id !== pin.document_record_id) {
+      return { stale: true, reason: `EVIDENCE_DOCUMENT_CHANGED:${pin.source_id}` };
     }
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };
@@ -347,4 +362,18 @@ export function assertDecisionAuthority(params: {
     throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
   }
   return { syntheticUsed: false };
+}
+
+export const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): boolean {
+  return Array.isArray(pins) && pins.length > 0 && pins.length <= 10 &&
+    pins.every(pin =>
+      typeof pin?.source_id === 'string' && WORKFORCE_UUID_PATTERN.test(pin.source_id) &&
+      typeof pin.document_record_id === 'string' && pin.document_record_id.trim().length > 0 &&
+      Number.isInteger(pin.document_version) && pin.document_version > 0 &&
+      typeof pin.source_hash === 'string' && /^[0-9a-f]{64}$/.test(pin.source_hash)
+    ) &&
+    new Set(pins.map(pin => pin.source_id)).size === pins.length &&
+    sha256Json(pins) === fingerprint;
 }
