@@ -1,5 +1,6 @@
+import { assertDecisionAuthority } from '../server/ai/workforce/authority';
 import { it } from 'vitest';
-import { strictEqual } from 'node:assert';
+import { strictEqual, throws } from 'node:assert';
 import { validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 
 function history(id: string) {
@@ -24,3 +25,24 @@ it('preserves well-formed Unicode including supplementary characters', () => {
   strictEqual(validA10Principal('José-𐐀'), true);
   strictEqual(uniqueA10ReviewHistory(history('a-𐐀')), true);
 });
+
+function authorize(reviewer: string, maker: string, preparer: string) {
+  return assertDecisionAuthority({
+    agentId: 'A10', actor: { uid: reviewer, role: 'reviewer' }, requestedBy: maker,
+    caseRecord: { reviewer_uid: reviewer, preparer_uid: preparer },
+    requiredReviewerRole: 'PENDING_OWNER_APPROVAL',
+    syntheticStaging: { allow_a10_synthetic_staging_decisions: true },
+  } as Parameters<typeof assertDecisionAuthority>[0]);
+}
+
+it('permits a distinct assigned synthetic reviewer', () => {
+  strictEqual(authorize('reviewer', 'maker', 'preparer').syntheticUsed, true);
+});
+
+for (const index of [0, 1, 2]) {
+  it(`denies ambiguous A10 approval identity at position ${index}`, () => {
+    const ids: [string, string, string] = ['reviewer', 'maker', 'preparer'];
+    ids[index] = 'reviewer\u200b';
+    throws(() => authorize(...ids), { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
+  });
+}
