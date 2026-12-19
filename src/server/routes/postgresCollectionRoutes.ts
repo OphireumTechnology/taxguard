@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { createSafeRouter } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import { assertClientAccess, requireAuth } from '../middleware/authMiddleware';
 import { appendAuditLog } from '../audit/auditService';
@@ -26,7 +27,7 @@ function validAnswers(value: unknown) {
 }
 
 export function collectionRouter(db: DbClient) {
-  const router = Router();
+  const router = createSafeRouter();
   router.use(requireAuth(db));
   const scoped: RequestHandler = async (req, res, next) => {
     try {

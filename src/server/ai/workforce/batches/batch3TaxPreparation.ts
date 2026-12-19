@@ -1,3 +1,4 @@
+import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../../../tax/federalStandardDeduction';
 import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
@@ -17,11 +18,11 @@ function strArray(v: unknown): string[] {
 }
 
 /** Deterministic standard deduction lookup (2024/2025/2026 IRS Rev. Proc. reference constants, integer cents). */
-const STANDARD_DEDUCTION_CENTS: Record<number, Record<string, number>> = {
-  2024: { SINGLE: 1_460_000, MFJ: 2_920_000, MFS: 1_460_000, HOH: 2_190_000 },
-  2025: { SINGLE: 1_500_000, MFJ: 3_000_000, MFS: 1_500_000, HOH: 2_250_000 },
-  2026: { SINGLE: 1_540_000, MFJ: 3_080_000, MFS: 1_540_000, HOH: 2_310_000 },
-};
+const STANDARD_DEDUCTION_CENTS: Record<number, Record<string, number>> = Object.fromEntries(
+  Object.entries(STANDARD_DEDUCTION_CENTS_BY_YEAR).map(([year, t]) => [year, {
+    SINGLE: t.SINGLE, MFJ: t.MARRIED_FILING_JOINTLY, MFS: t.MARRIED_FILING_SEPARATELY, HOH: t.HEAD_OF_HOUSEHOLD,
+  }]),
+);
 
 /** A17: Tax Research Agent — verifies versioned authority citations & routes missing/ambiguous authority to CPA/EA. */
 export function runA17TaxResearch(

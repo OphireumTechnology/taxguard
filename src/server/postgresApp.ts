@@ -4,6 +4,7 @@
  */
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { DbClient } from './db/postgres';
+import { sendRouteError } from './middleware/routeSafety';
 import { createAuthRouter } from './routes/authRoutes';
 import { createPortalAndWorkflowRouter } from './routes/portalAndWorkflowRoutes';
 import { createAccountingAndBillingRouter } from './routes/accountingAndBillingRoutes';
@@ -110,10 +111,10 @@ export function createTaxGuardApp(db: DbClient): Express {
         timestamp: new Date().toISOString(),
         environment: process.env.NODE_ENV === 'production' ? 'production' : 'development',
       });
-    } catch (err: any) {
+    } catch {
       res.status(503).json({
         status: 'degraded',
-        error: err?.message || 'Database health check failed.',
+        error: 'Database health check failed.',
       });
     }
   }));
@@ -133,8 +134,8 @@ export function createTaxGuardApp(db: DbClient): Express {
         authorityTableCount: row.authority_table_count,
         rpcCount: row.rpc_count,
       });
-    } catch (err: any) {
-      return res.status(503).json({ ready: false, error: err?.message || 'Database not ready.' });
+    } catch {
+      return res.status(503).json({ ready: false, error: 'Database not ready.' });
     }
   }));
 
@@ -238,13 +239,7 @@ export function createTaxGuardApp(db: DbClient): Express {
   });
 
   // Global Express Error Handler
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = typeof err?.status === 'number' ? err.status : 500;
-    res.status(status).json({
-      error: err?.message || 'Unexpected internal server error.',
-      code: err?.code || 'INTERNAL_SERVER_ERROR',
-    });
-  });
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => sendRouteError(res, err));
 
   return app;
 }

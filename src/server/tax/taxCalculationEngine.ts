@@ -1,6 +1,7 @@
 import type { DbClient } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
 import { newId } from '../security/authSecurity';
+import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from './federalStandardDeduction';
 
 export type FilingStatus =
   | 'SINGLE'
@@ -27,27 +28,6 @@ export interface TaxCalculationInput {
   actorUid: string;
   actorRole: string;
 }
-
-const STANDARD_DEDUCTION_TABLE: Record<number, Record<FilingStatus, number>> = {
-  2024: {
-    SINGLE: 14600,
-    MARRIED_FILING_SEPARATELY: 14600,
-    HEAD_OF_HOUSEHOLD: 21900,
-    MARRIED_FILING_JOINTLY: 29200,
-  },
-  2025: {
-    SINGLE: 15000,
-    MARRIED_FILING_SEPARATELY: 15000,
-    HEAD_OF_HOUSEHOLD: 22500,
-    MARRIED_FILING_JOINTLY: 30000,
-  },
-  2026: {
-    SINGLE: 15750,
-    MARRIED_FILING_SEPARATELY: 15750,
-    HEAD_OF_HOUSEHOLD: 23625,
-    MARRIED_FILING_JOINTLY: 31500,
-  },
-};
 
 type Bracket = readonly [limit: number, rate: number];
 
@@ -153,8 +133,6 @@ export class TaxCalculationEngine {
     const estimatedPayments = round2(input.estimatedPayments ?? 0);
     const recordedDeductions = round2(input.itemizedDeductions ?? byCat.deductions ?? 0);
 
-    const stdTable = STANDARD_DEDUCTION_TABLE[input.taxYear] || STANDARD_DEDUCTION_TABLE[2025];
-    const standardDeduction = stdTable[filingStatus] ?? stdTable.SINGLE;
 
     if (formType === '1120-S' || formType === '1065') {
       // Pass-through entity return: compute from double-entry accounting P&L if businessIncome not given
@@ -216,7 +194,14 @@ export class TaxCalculationEngine {
       return { calculationId, formType, calculation: payload, sourceLineage: lineage };
     }
 
-    // Federal Form 1040 Calculation
+    // Federal Form 1040 Calculation. Brackets, the wage base and thresholds below are those of 2025 only.
+    if (input.taxYear !== 2025) {
+      throw Object.assign(new Error(`No verified Form 1040 rules for tax year ${input.taxYear}.`), { code: 'TAX_YEAR_UNSUPPORTED', status: 422 });
+    }
+    if (!Object.hasOwn(FEDERAL_BRACKETS_2025, filingStatus)) {
+      throw Object.assign(new Error('Unknown filing status.'), { code: 'INVALID_FILING_STATUS', status: 400 });
+    }
+    const standardDeduction = STANDARD_DEDUCTION_CENTS_BY_YEAR[2025][filingStatus] / 100;
     const totalIncome = round2(wagesSalariesTips + taxableInterest + ordinaryDividends + businessIncome);
 
     // Self-Employment tax on Schedule C net profit (> $400)
@@ -257,6 +242,15 @@ export class TaxCalculationEngine {
     const stateTaxLiability = round2(Math.max(0, taxableIncome * 0.055));
     const stateTaxDueOrRefund = round2(-stateTaxLiability);
 
+    // A provisional result cannot satisfy Stage 9 or be approved.
+    const provisionalReasons: string[] = [];
+    const typedIn = ['wagesSalariesTips', 'taxableInterest', 'ordinaryDividends', 'qualifiedDividends', 'businessIncome',
+      'itemizedDeductions', 'totalCredits', 'totalWithholding', 'estimatedPayments'] as const;
+    if (typedIn.some((key) => input[key] !== undefined && input[key] !== null)) provisionalReasons.push('AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE');
+    if (qualifiedDividends > 0) provisionalReasons.push('QUALIFIED_DIVIDEND_RATES_NOT_VERIFIED');
+    if (qbiDeduction > 0 && preQbiTaxable > (filingStatus === 'MARRIED_FILING_JOINTLY' ? 394600 : 197300)) provisionalReasons.push('QBI_WAGE_LIMIT_NOT_COMPUTED');
+    const calculationStatus: 'PROVISIONAL' | 'CALCULATED' = provisionalReasons.length ? 'PROVISIONAL' : 'CALCULATED';
+
     const calculation = {
       taxYear: input.taxYear,
       filingStatus,
@@ -279,7 +273,9 @@ export class TaxCalculationEngine {
       estimatedPayments,
       netRefundOrAmountOwed,
       stateTaxDueOrRefund,
-      calculationStatus: 'CALCULATED' as const,
+      stateTaxIsEstimateOnly: true,
+      provisionalReasons,
+      calculationStatus,
       calculatedAt: new Date().toISOString(),
     };
 
@@ -297,11 +293,11 @@ export class TaxCalculationEngine {
          calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
          payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
        )
-       VALUES ($1, $2, $3, $4, $5, '1040', $6, $7::jsonb, $8::jsonb, $9::jsonb, 'CALCULATED', $10)
+       VALUES ($1, $2, $3, $4, $5, '1040', $6, $7::jsonb, $8::jsonb, $9::jsonb, $11, $10)
        ON CONFLICT (tenant_id, client_id, tax_year, form_type)
        DO UPDATE SET
          filing_status = $6, payload_json = $7::jsonb, schedule_outputs = $8::jsonb,
-         source_lineage = $9::jsonb, calculation_status = 'CALCULATED',
+         source_lineage = $9::jsonb, calculation_status = $11,
          calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
       [
         calculationId,
@@ -314,6 +310,7 @@ export class TaxCalculationEngine {
         JSON.stringify(schedules),
         JSON.stringify(lineage),
         input.actorUid,
+        calculationStatus,
       ],
     );
 

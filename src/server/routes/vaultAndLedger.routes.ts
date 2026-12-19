@@ -4,6 +4,7 @@
  * and Deterministic Tax Engine (Module 12)
  */
 
+import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../tax/federalStandardDeduction';
 import crypto from 'crypto';
 import { Router, type Request, type Response } from 'express';
 import type { TaxGuardDatabase } from '../db/database';
@@ -15,12 +16,7 @@ import {
   STAFF_WORKFORCE_ROLES,
 } from '../middleware/auth';
 
-const STANDARD_DEDUCTION_2025_CENTS: Record<string, number> = {
-  SINGLE: 1_500_000,
-  MARRIED_FILING_JOINTLY: 3_000_000,
-  MARRIED_FILING_SEPARATELY: 1_500_000,
-  HEAD_OF_HOUSEHOLD: 2_250_000,
-};
+const STANDARD_DEDUCTION_2025_CENTS: Record<string, number> = STANDARD_DEDUCTION_CENTS_BY_YEAR[2025];
 
 function computeFederalIndividualTaxCents(taxableCents: number, filingStatus: string): number {
   if (taxableCents <= 0) return 0;

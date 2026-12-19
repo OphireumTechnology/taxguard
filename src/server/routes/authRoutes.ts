@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import type { Router } from 'express';
+import { createSafeRouter } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import {
   checkRateLimit,
@@ -13,8 +14,15 @@ import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
 import { authenticateRequest, requireAuth } from '../middleware/authMiddleware';
 import { DEFAULT_TENANT_ID } from '../db/seed';
 
+/** Compared against when the e-mail is unknown, so that the answer takes as long as for a known one. */
+const UNKNOWN_ACCOUNT_HASH = hashPassword('unknown-account');
+
+/** This password sign-in has no second factor and no e-mail verification. The reviewed production server uses Supabase. */
+const unavailableInProduction = () => process.env.NODE_ENV === 'production';
+const PRODUCTION_REFUSAL = { error: 'Password sign-in is not available in production.', code: 'SUPABASE_AUTH_REQUIRED' };
+
 export function createAuthRouter(db: DbClient): Router {
-  const router = Router();
+  const router = createSafeRouter();
 
   router.get('/local-login-status', async (_req, res) => {
     try {
@@ -30,6 +38,7 @@ export function createAuthRouter(db: DbClient): Router {
   });
 
   router.post('/login', async (req, res) => {
+    if (unavailableInProduction()) return res.status(410).json(PRODUCTION_REFUSAL);
     const email = sanitizeText(req.body?.email, 254).toLowerCase();
     const password = String(req.body?.password || '');
     const clientIp = req.ip || 'unknown';
@@ -67,11 +76,12 @@ export function createAuthRouter(db: DbClient): Router {
     );
 
     if (userRes.rows.length === 0) {
+      verifyPassword(password, UNKNOWN_ACCOUNT_HASH);
       await recordSecurityEvent(db, {
         tenantId: DEFAULT_TENANT_ID,
         eventType: 'LOGIN_FAILED_UNKNOWN_EMAIL',
         severity: 'LOW',
-        details: { email, ip: sha256Hex(clientIp).slice(0, 12) },
+        details: { emailHash: sha256Hex(email).slice(0, 12), ip: sha256Hex(clientIp).slice(0, 12) },
       });
       return res.status(401).json({ error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' });
     }
@@ -82,12 +92,13 @@ export function createAuthRouter(db: DbClient): Router {
     }
 
     if (!verifyPassword(password, ident.password_hash)) {
-      const nextCount = (ident.failed_login_count || 0) + 1;
-      const lockClause = nextCount >= 5 ? `NOW() + interval '15 minutes'` : 'NULL';
-      await db.query(
-        `UPDATE taxguard_identities SET failed_login_count = $2, locked_until = ${lockClause} WHERE id = $1`,
-        [ident.id, nextCount],
+      const counted = await db.query<{ failed_login_count: number }>(
+        `UPDATE taxguard_identities SET failed_login_count = failed_login_count + 1,
+           locked_until = CASE WHEN failed_login_count + 1 >= 5 THEN NOW() + interval '15 minutes' ELSE NULL END
+         WHERE id = $1 RETURNING failed_login_count`,
+        [ident.id],
       );
+      const nextCount = counted.rows[0].failed_login_count;
       await recordSecurityEvent(db, {
         tenantId: ident.tenant_id,
         eventType: 'LOGIN_FAILED_BAD_PASSWORD',
@@ -162,6 +173,7 @@ export function createAuthRouter(db: DbClient): Router {
   });
 
   router.post('/register', async (req, res) => {
+    if (unavailableInProduction()) return res.status(410).json(PRODUCTION_REFUSAL);
     const email = sanitizeText(req.body?.email, 254).toLowerCase();
     const name =
       sanitizeText(req.body?.name, 160) ||
@@ -262,7 +274,7 @@ export function createAuthRouter(db: DbClient): Router {
       if (String(err?.message || '').includes('EMAIL_IN_USE')) {
         return res.status(409).json({ error: 'An account with this email already exists.', code: 'EMAIL_IN_USE' });
       }
-      return res.status(err?.status || 500).json({ error: err?.message || 'Registration failed.', code: err?.code || 'REGISTER_ERROR' });
+      throw err;
     }
   });
 

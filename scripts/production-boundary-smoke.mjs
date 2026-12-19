@@ -107,7 +107,7 @@ const cases = [
   // [method, canonical path, casing variants, expected production answer for the canonical path (or null = compare only)]
   ['GET', '/api/practice/clients', ['/API/practice/clients', '/Api/Practice/Clients', '/api/PRACTICE/clients'], { http: 503, code: 'API_NOT_RELEASED' }],
   ['GET', '/api/cases', ['/API/CASES', '/api/Cases'], { http: 503, code: 'API_NOT_RELEASED' }],
-  ['GET', '/api/live-workflow/state', ['/API/live-workflow/state', '/api/LIVE-WORKFLOW/state'], { http: 503, code: 'API_NOT_RELEASED' }],
+  ['GET', '/api/live-workflow/state', ['/API/live-workflow/state', '/api/LIVE-WORKFLOW/state'], { http: 401 }], // released read route: sign-in required
   ['GET', '/api/staging/status', ['/API/STAGING/status'], { http: 503, code: 'API_NOT_RELEASED' }],
   ['GET', '/api/super-admin/status', ['/Api/Super-Admin/status'], { http: 503, code: 'API_NOT_RELEASED' }],
   ['GET', '/api/does-not-exist', ['/API/DOES-NOT-EXIST'], { http: 503, code: 'API_NOT_RELEASED' }],

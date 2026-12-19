@@ -1,5 +1,6 @@
+import { createSafeRouter, sendRouteError } from '../middleware/routeSafety';
 import { collectionRouter } from './postgresCollectionRoutes';
-import { Router, type RequestHandler } from 'express';
+import { type Router, type RequestHandler } from 'express';
 import type { DbClient } from '../db/postgres';
 import {
   assertClientAccess,
@@ -15,7 +16,7 @@ import { appendAuditLog } from '../audit/auditService';
 import { newId, sanitizeText, sha256Hex } from '../security/authSecurity';
 
 export function createPortalAndWorkflowRouter(db: DbClient): Router {
-  const router = Router();
+  const router = createSafeRouter();
   const handle = (handler: RequestHandler): RequestHandler => (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch(next);
   };
@@ -430,7 +431,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       });
       return res.json(result);
     } catch (err: any) {
-      return res.status(err.status || 400).json({ error: err.message, code: err.code });
+      return sendRouteError(res, err);
     }
   });
 
@@ -798,7 +799,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       });
       res.status(201).json({ reconciliation: rec });
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 
@@ -833,7 +834,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       });
       res.status(201).json({ review });
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 
@@ -1006,7 +1007,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       });
       res.status(201).json({ approval });
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 
@@ -1065,7 +1066,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       });
       res.status(201).json(result);
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 
@@ -1115,7 +1116,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       });
       res.status(201).json(result);
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 

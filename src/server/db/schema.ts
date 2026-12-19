@@ -1107,6 +1107,10 @@ $fn$;
 let schemaApplications = new WeakMap<DbClient, Promise<void>>();
 
 export async function ensureSchema(db: DbClient, force = false): Promise<void> {
+  // Production schema changes only arrive through reviewed migrations; 30 of these table names also exist there.
+  if (process.env.NODE_ENV === 'production' && db.engine === 'pg') {
+    throw Object.assign(new Error('Automatic schema changes are refused in production.'), { code: 'PRODUCTION_SCHEMA_CHANGE_REFUSED' });
+  }
   const pending = schemaApplications.get(db);
   if (pending && !force) return pending;
   const apply = (pending ?? Promise.resolve()).then(() => db.exec(SCHEMA_SQL));

@@ -144,7 +144,7 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
     ).rejects.toMatchObject({ code: 'ACCOUNTING_PERIOD_CLOSED', status: 409 });
   });
 
-  it('computes deterministic Form 1040 (2024-2026), Form 1120-S, and Form 1065 calculations with source lineage', async () => {
+  it('computes deterministic Form 1040 (2025), Form 1120-S, and Form 1065 calculations with source lineage', async () => {
     await workflow.addCertifiedTaxFact({
       tenantId: DEFAULT_TENANT_ID,
       clientId: 'CLIENT-1001',
@@ -157,14 +157,17 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       actorRole: 'accountant',
     });
 
+    for (const [category, amount] of [['business_income', 40000], ['withholding', 24000]] as const) {
+      await workflow.addCertifiedTaxFact({ tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', taxYear: 2025, category,
+        subcategory: 'Synthetic', description: `Synthetic ${category}`, amount, actorUid: 'usr-staff-01', actorRole: 'accountant' });
+    }
+
     const out1040 = await taxEngine.calculateFromCertifiedRecords({
       tenantId: DEFAULT_TENANT_ID,
       clientId: 'CLIENT-1001',
       taxYear: 2025,
       formType: '1040',
       filingStatus: 'SINGLE',
-      businessIncome: 40000,
-      totalWithholding: 24000,
       actorUid: 'usr-staff-01',
       actorRole: 'accountant',
     });

@@ -1,4 +1,4 @@
-import type { DbClient } from '../db/postgres';
+import type { DbClient, DbTransaction } from '../db/postgres';
 import { CANONICAL_AGENTS } from '../../ai/registry';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
@@ -155,8 +155,8 @@ export class AiWorkforceEngine {
     }
 
     // 5. Idempotency check by requestId
-    if (input.requestId) {
-      const existing = await this.db.query<{ matches: boolean; execution_id: string; advisory_json: Record<string, unknown> }>(
+    const replay = async (reader: DbClient | DbTransaction) => {
+      const existing = await reader.query<{ matches: boolean; execution_id: string; advisory_json: Record<string, unknown> }>(
         `SELECT execution_id, advisory_json,
            (client_id = $4 AND tax_case_id = $5 AND tax_year = $6 AND workflow_stage = $7
             AND input_sanitized_hash = $8) AS matches
@@ -171,7 +171,10 @@ export class AiWorkforceEngine {
         }
         return { executionId: existing.rows[0].execution_id, advisory: existing.rows[0].advisory_json, replayed: true };
       }
-    }
+      return null;
+    };
+    const prior = input.requestId ? await replay(this.db) : null;
+    if (prior) return prior;
 
     const clientId = input.scope.client_id;
     const taxYear = Number(input.scope.tax_year || 2025);
@@ -263,14 +266,20 @@ export class AiWorkforceEngine {
       generated_at: new Date().toISOString(),
     };
 
-    await this.db.withTransaction(async tx => {
+    const raced = await this.db.withTransaction(async tx => {
+      if (input.requestId) {
+        await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`,
+          [JSON.stringify(['taxguard-ai', input.tenantId, agentId, input.requestId])]);
+        const winner = await replay(tx);
+        if (winner) return winner;
+      }
       await tx.query(
         `INSERT INTO taxguard_ai_executions (
            execution_id, tenant_id, client_id, tax_case_id, tax_year, workflow_stage,
            agent_id, idempotency_key, status, prompt_version, model_id, token_usage,
            estimated_cost, input_sanitized_hash, advisory_json, requires_human_review
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'REVIEW_REQUIRED', '2026.1', 'taxguard-deterministic-advisory', 180, 0.0000, $9, $10::jsonb, TRUE)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'REVIEW_REQUIRED', '2026.1', 'taxguard-deterministic-advisory', 0, 0.0000, $9, $10::jsonb, TRUE)`,
         [
           executionId,
           input.tenantId,
@@ -296,7 +305,9 @@ export class AiWorkforceEngine {
         targetId: executionId,
         details: { agentId, workflowStage: input.workflowStage, riskLevel },
       });
+      return null;
     });
+    if (raced) return raced;
 
     return { executionId, advisory, replayed: false };
   }

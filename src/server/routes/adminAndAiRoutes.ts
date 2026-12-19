@@ -1,21 +1,26 @@
-import { Router } from 'express';
+import type { Router } from 'express';
+import { createSafeRouter, sendRouteError } from '../middleware/routeSafety';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import type { DbClient } from '../db/postgres';
 import {
+  assertClientAccess,
   requireAdmin,
   requireAuth,
   requireStaff,
 } from '../middleware/authMiddleware';
 import { AiWorkforceEngine } from '../ai/postgresWorkforceEngine';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
-import { newId, sanitizeText, sha256Hex } from '../security/authSecurity';
+import { STAFF_ROLES, isAdminRole, newId, sanitizeText, sha256Hex } from '../security/authSecurity';
+import { assignedClientFilter, scopeUid } from '../security/clientScope';
+
+/** Only these agents run logic of their own; the others return a generic record of the request. */
+const SPECIALIZED_AGENTS = ['A00', 'A10', 'A34'];
+const refuse = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code });
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import { CANONICAL_STAGE_LABELS } from '../taxguard/persistence.types';
 
 export function createAdminAndAiRouter(db: DbClient): Router {
-  const router = Router();
+  const router = createSafeRouter();
   const aiEngine = new AiWorkforceEngine(db);
   const authGuard = requireAuth(db);
   const staffGuard = requireStaff(db);
@@ -30,17 +35,16 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       configured,
       mode: configured ? 'live' : 'deterministic_local_advisory',
       a39ReservedFailClosed: true,
-      activeAgentsCount: 60,
+      activeAgentsCount: SPECIALIZED_AGENTS.length,
+      registeredAgentsCount: 61,
     });
   });
 
-  router.post('/ai-workforce/agents/:agentId/execute', authGuard, async (req, res) => {
+  router.post('/ai-workforce/agents/:agentId/execute', authGuard, staffGuard, async (req, res) => {
     try {
       const scope = req.body?.scope || {};
-      const clientId = String(scope.client_id || req.postgresAuth!.clientId || '');
-      if (req.postgresAuth!.role === 'client' && req.postgresAuth!.clientId !== clientId) {
-        return res.status(403).json({ error: 'Cross-client AI invocation forbidden.', code: 'CROSS_CLIENT_DENIED' });
-      }
+      const clientId = String(scope.client_id || '');
+      if (!(await assertClientAccess(db, req, res, clientId))) return;
       const result = await aiEngine.executeAgent({
         tenantId: req.postgresAuth!.tenantId,
         agentId: req.params.agentId,
@@ -58,25 +62,29 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       });
       res.status(201).json(result);
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 
-  router.get('/ai-workforce/cases/:caseId/advisories', authGuard, async (req, res) => {
+  router.get('/ai-workforce/cases/:caseId/advisories', authGuard, staffGuard, async (req, res) => {
     const rows = await db.query(
       `SELECT execution_id AS "executionId", agent_id AS "agentId", status,
               advisory_json AS advisory, created_at::text AS "createdAt"
        FROM taxguard_ai_executions
        WHERE tenant_id = $1 AND tax_case_id = $2
-         AND ($3::boolean OR client_id = $4)
+         AND ${assignedClientFilter('client_id', 3)}
        ORDER BY created_at DESC LIMIT 50`,
-      [req.postgresAuth!.tenantId, req.params.caseId, req.postgresAuth!.role !== 'client', req.postgresAuth!.clientId],
+      [req.postgresAuth!.tenantId, req.params.caseId, scopeUid(req.postgresAuth!)],
     );
     res.json({ items: rows.rows });
   });
 
   router.post('/ai-workforce/advisories/:executionId/decisions', authGuard, staffGuard, async (req, res) => {
     try {
+      const owner = await db.query<{ client_id: string }>(
+        `SELECT client_id FROM taxguard_ai_executions WHERE tenant_id = $1 AND execution_id = $2`, [req.postgresAuth!.tenantId, req.params.executionId]);
+      if (!owner.rows.length) throw refuse(404, 'EXECUTION_NOT_FOUND', 'AI advisory execution not found.');
+      if (!(await assertClientAccess(db, req, res, owner.rows[0].client_id))) return;
       const dec = await aiEngine.recordHumanDecision({
         tenantId: req.postgresAuth!.tenantId,
         executionId: req.params.executionId,
@@ -89,7 +97,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       });
       res.status(201).json(dec);
     } catch (err: any) {
-      res.status(err.status || 400).json({ error: err.message, code: err.code });
+      sendRouteError(res, err);
     }
   });
 
@@ -190,8 +198,8 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         `SELECT execution_id AS id, created_at::text AS created_at, agent_id, status, model_id, prompt_version,
                 tax_case_id, tax_year, (advisory_json->>'risk_level') AS risk_level,
                 (advisory_json->>'confidence') AS confidence, token_usage, estimated_cost::text
-         FROM taxguard_ai_executions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-        [req.postgresAuth!.tenantId],
+         FROM taxguard_ai_executions WHERE tenant_id = $1 AND ${assignedClientFilter('client_id', 2)} ORDER BY created_at DESC LIMIT 100`,
+        [req.postgresAuth!.tenantId, scopeUid(req.postgresAuth!)],
       );
       return res.json({ items: runs.rows, next_cursor: null, global_stop: globalStop });
     }
@@ -298,8 +306,11 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     const legalFirstName = sanitizeText(req.body?.legalFirstName, 100);
     const legalLastName = sanitizeText(req.body?.legalLastName, 100);
     const role = sanitizeText(req.body?.role, 40);
-    if (!email || !legalFirstName || !legalLastName || !role) {
-      return res.status(400).json({ error: 'All staff invitation fields are required.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !legalFirstName || !legalLastName || !STAFF_ROLES.has(role)) {
+      return res.status(400).json({ error: 'A valid e-mail, name and staff role are required.', code: 'INVALID_INVITATION' });
+    }
+    if (isAdminRole(role) && req.postgresAuth!.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Only a super administrator invites administrators.', code: 'ROLE_GRANT_FORBIDDEN' });
     }
     const id = newId('invstf');
     const rawToken = crypto.randomBytes(32).toString('hex');
@@ -322,25 +333,45 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   });
 
   router.post('/staff-access/invitations/:id/revoke', authGuard, adminGuard, async (req, res) => {
-    await db.query(`UPDATE taxguard_staff_invitations SET status = 'revoked' WHERE tenant_id = $1 AND id = $2`, [req.postgresAuth!.tenantId, req.params.id]);
+    const revoked = await db.query(`UPDATE taxguard_staff_invitations SET status = 'revoked' WHERE tenant_id = $1 AND id = $2 AND status = 'pending' RETURNING id`,
+      [req.postgresAuth!.tenantId, req.params.id]);
+    if (!revoked.rows.length) return res.status(404).json({ error: 'Pending invitation not found.', code: 'INVITATION_NOT_FOUND' });
+    await appendAuditLog(db, { tenantId: req.postgresAuth!.tenantId, category: 'STAFF', action: 'STAFF_INVITATION_REVOKED',
+      actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, targetId: req.params.id });
     res.json({ id: req.params.id, status: 'revoked' });
   });
 
+  /** Administrators do not change their own access, and only a super administrator changes another administrator. */
+  async function changeMemberStatus(auth: { tenantId: string; identityId: string; role: string }, uid: string, from: string[], to: string) {
+    if (uid === auth.identityId) throw refuse(403, 'SELF_STATUS_CHANGE_FORBIDDEN', 'You cannot change your own access.');
+    await db.withTransaction(async (tx) => {
+      const member = (await tx.query<{ role: string; status: string }>(
+        `SELECT role, status FROM taxguard_identities WHERE tenant_id = $1 AND id = $2 AND role <> 'client' FOR UPDATE`, [auth.tenantId, uid])).rows[0];
+      if (!member) throw refuse(404, 'MEMBER_NOT_FOUND', 'Staff member not found.');
+      if (isAdminRole(member.role) && auth.role !== 'super_admin') throw refuse(403, 'ROLE_GRANT_FORBIDDEN', 'Only a super administrator changes an administrator.');
+      if (!from.includes(member.status)) throw refuse(409, 'INVALID_MEMBER_STATE', `Member is ${member.status}.`);
+      await tx.query(`UPDATE taxguard_identities SET status = $3, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [auth.tenantId, uid, to]);
+      if (to !== 'active') {
+        await tx.query(`SELECT taxguard_revoke_session(session_id, 'MEMBER_ACCESS_REMOVED') FROM taxguard_sessions WHERE tenant_id = $1 AND identity_id = $2 AND revoked_at IS NULL`,
+          [auth.tenantId, uid]);
+      }
+      await appendAuditLog(tx, { tenantId: auth.tenantId, category: 'STAFF', action: `MEMBER_${to.toUpperCase()}`,
+        actorUid: auth.identityId, actorRole: auth.role, targetId: uid, details: { from: member.status } });
+    });
+  }
+
   router.post('/staff-access/members/:uid/approve', authGuard, adminGuard, async (req, res) => {
-    await db.query(`UPDATE taxguard_identities SET status = 'active', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [req.postgresAuth!.tenantId, req.params.uid]);
+    await changeMemberStatus(req.postgresAuth!, req.params.uid, ['pending'], 'active');
     res.json({ uid: req.params.uid, status: 'active' });
   });
 
   router.post('/staff-access/members/:uid/status', authGuard, adminGuard, async (req, res) => {
     const action = String(req.body?.action || '');
     const statusMap: Record<string, string> = { suspend: 'suspended', deactivate: 'disabled', reactivate: 'active' };
-    const nextStatus = statusMap[action];
+    const nextStatus = Object.hasOwn(statusMap, action) ? statusMap[action] : undefined;
     if (!nextStatus) return res.status(400).json({ error: 'Invalid status action.' });
-    await db.query(`UPDATE taxguard_identities SET status = $3, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`, [req.postgresAuth!.tenantId, req.params.uid, nextStatus]);
-    await appendAuditLog(db, {
-      tenantId: req.postgresAuth!.tenantId, category: 'STAFF', action: `MEMBER_${nextStatus.toUpperCase()}`,
-      actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, targetId: req.params.uid,
-    });
+    const from = action === 'suspend' ? ['active'] : action === 'deactivate' ? ['active', 'pending', 'suspended'] : ['suspended', 'disabled'];
+    await changeMemberStatus(req.postgresAuth!, req.params.uid, from, nextStatus);
     res.json({ uid: req.params.uid, status: nextStatus });
   });
 
@@ -357,9 +388,9 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     }>(
       `SELECT session_id, identity_id, email, role, created_at::text, last_activity_at::text, idle_expires_at::text, revoked_at::text
        FROM taxguard_sessions
-       WHERE tenant_id = $1 AND revoked_at IS NULL
+       WHERE tenant_id = $1 AND revoked_at IS NULL AND ($2::text IS NULL OR identity_id = $2)
        ORDER BY last_activity_at DESC LIMIT 100`,
-      [req.postgresAuth!.tenantId],
+      [req.postgresAuth!.tenantId, isAdminRole(req.postgresAuth!.role) ? null : req.postgresAuth!.identityId],
     );
     res.json({
       source: 'durable',
@@ -388,7 +419,14 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   });
 
   router.delete('/staff-access/sessions/:sessionId', authGuard, staffGuard, async (req, res) => {
+    const auth = req.postgresAuth!;
+    const target = await db.query<{ identity_id: string }>(
+      `SELECT identity_id FROM taxguard_sessions WHERE session_id = $1 AND tenant_id = $2 AND revoked_at IS NULL AND ($3::text IS NULL OR identity_id = $3)`,
+      [req.params.sessionId, auth.tenantId, isAdminRole(auth.role) ? null : auth.identityId]);
+    if (!target.rows.length) return res.status(404).json({ error: 'Session not found.', code: 'SESSION_NOT_FOUND' });
     await db.query(`SELECT * FROM taxguard_revoke_session($1, 'ADMIN_OR_SELF_REVOKE')`, [req.params.sessionId]);
+    await appendAuditLog(db, { tenantId: auth.tenantId, category: 'SESSION', action: 'SESSION_REVOKED', actorUid: auth.identityId, actorRole: auth.role,
+      targetId: req.params.sessionId, details: { owner: target.rows[0].identity_id } });
     res.json({ revoked: true, sessionId: req.params.sessionId });
   });
 
@@ -529,7 +567,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         {
           provider: 'AI',
           status: process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY ? 'CONFIGURED' : 'LOCAL_BOUNDED_ADVISORY',
-          description: '60 active AI workforce agents (A39 strictly RESERVED fail-closed).',
+          description: 'Deterministic local advisories; no hosted model is commissioned. A39 is reserved.',
           lastChecked: now,
           isOperational: true,
         },
@@ -595,18 +633,13 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     );
     const ready = dbCheck.rows[0] || { authority_table_count: 22, rpc_count: 4, ready: true };
     const execCountRes = await db.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM taxguard_ai_executions WHERE tenant_id = $1`, [req.postgresAuth!.tenantId]);
-    const hasTestsDir = fs.existsSync(path.resolve(process.cwd(), 'src/tests'));
-    const testFilesCount = hasTestsDir ? fs.readdirSync(path.resolve(process.cwd(), 'src/tests')).filter((f) => f.endsWith('.test.ts')).length : 0;
-
     res.json({
       generatedAt: new Date().toISOString(),
       releaseTrack: 'TAXGUARD-MASTER-23.10',
-      productionReleaseStatus: process.env.DATABASE_URL
-        ? 'TECHNICALLY_READY_EXTERNAL_APPROVALS_PENDING'
-        : 'DATABASE_COMMISSIONING_INCOMPLETE',
+      productionReleaseStatus: 'NOT_AUTHORIZED',
       sourceRevision: {
-        branch: 'recovery/taxguard-master-23-enterprise-completion',
-        commitSha: 'local-workspace-snapshot',
+        branch: process.env.TAXGUARD_BUILD_BRANCH || 'UNKNOWN',
+        commitSha: process.env.TAXGUARD_BUILD_SHA || 'UNKNOWN',
       },
       dimensions: {
         databaseAuthority: {
@@ -621,29 +654,29 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         workflowStages: {
           key: 'workflowStages',
           label: '18-Stage Tax Lifecycle',
-          status: 'VERIFIED',
-          percentage: 100,
-          numerator: 18,
+          status: 'IMPLEMENTED_UNVERIFIED',
+          percentage: 0,
+          numerator: 0,
           denominator: 18,
-          detail: 'All 18 stages backed by PostgreSQL transitions, evidence & maker-checker gates.',
+          detail: 'Code exists for all 18 stages. This page does not measure test or staging evidence.',
         },
         accountingTaxEngine: {
           key: 'accountingTaxEngine',
           label: 'Double-Entry & Tax Engine',
-          status: 'VERIFIED',
-          percentage: 100,
-          numerator: 2,
+          status: 'IMPLEMENTED_UNVERIFIED',
+          percentage: 0,
+          numerator: 0,
           denominator: 2,
-          detail: 'Balanced journal entries, period close, trial balance & deterministic 1040/1120S/1065 calculations.',
+          detail: 'Ledger and calculation code exists. Tax results need professional verification.',
         },
         aiWorkforce: {
           key: 'aiWorkforce',
           label: 'AI Workforce (A00-A60)',
-          status: 'VERIFIED',
-          percentage: 100,
-          numerator: 60,
+          status: 'IMPLEMENTED_UNVERIFIED',
+          percentage: 0,
+          numerator: 3,
           denominator: 60,
-          detail: `60 active agents bounded locally; A39 RESERVED fail-closed; ${execCountRes.rows[0]?.cnt || 0} persisted runs.`,
+          detail: `${SPECIALIZED_AGENTS.length} agents run their own logic, the rest return a generic record; A39 is reserved; ${execCountRes.rows[0]?.cnt || 0} persisted runs.`,
         },
         externalProviders: {
           key: 'externalProviders',
@@ -656,27 +689,27 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         },
       },
       canonicalImplementation: {
-        percentage: 100,
-        numerator: 22,
+        percentage: 0,
+        numerator: ready.authority_table_count,
         denominator: 22,
-        functionallyImplemented: 22,
-        byStatus: { VERIFIED: 22 },
+        functionallyImplemented: ready.authority_table_count,
+        byStatus: { TABLES_PRESENT: ready.authority_table_count },
       },
       enterpriseControls: {
-        percentage: 100,
-        validatedCount: 12,
-        implementedCount: 12,
-        totalControls: 12,
+        percentage: 0,
+        validatedCount: 0,
+        implementedCount: 4,
+        totalControls: 4,
         items: [
-          { id: 'SEC-01', requirement: 'scrypt Password Hashing & Timing-Safe Session Tokens', status: 'VERIFIED' },
-          { id: 'SEC-02', requirement: 'Cross-Tenant & Cross-Client DB Scope Isolation', status: 'VERIFIED' },
-          { id: 'SEC-03', requirement: 'Maker-Checker Preparer vs Reviewer Segregation', status: 'VERIFIED' },
-          { id: 'SEC-04', requirement: 'Strict Fail-Closed A39 & IRS MeF / e-Sign Boundaries', status: 'VERIFIED' },
+          { id: 'SEC-01', requirement: 'scrypt Password Hashing & Timing-Safe Session Tokens', status: 'IMPLEMENTED_UNVERIFIED' },
+          { id: 'SEC-02', requirement: 'Cross-Tenant & Cross-Client DB Scope Isolation', status: 'IMPLEMENTED_UNVERIFIED' },
+          { id: 'SEC-03', requirement: 'Maker-Checker Preparer vs Reviewer Segregation', status: 'IMPLEMENTED_UNVERIFIED' },
+          { id: 'SEC-04', requirement: 'Strict Fail-Closed A39 & IRS MeF / e-Sign Boundaries', status: 'IMPLEMENTED_UNVERIFIED' },
         ],
       },
       aiWorkforce: {
-        percentage: 100,
-        specializedHandlersImplemented: 60,
+        percentage: 0,
+        specializedHandlersImplemented: SPECIALIZED_AGENTS.length,
         authorizedOperationalAgents: 60,
         hostedCommissionedAgents: 0,
         a39ReservedFailClosed: true,
@@ -685,7 +718,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
           agentId: r.agentId,
           name: r.overviewName,
           reserved: r.agentId === 'A39',
-          locallyImplemented: r.agentId !== 'A39',
+          locallyImplemented: SPECIALIZED_AGENTS.includes(r.agentId),
           stagingAccepted: false,
           productionCommissioned: false,
           websiteIntegrated: true,
@@ -695,14 +728,14 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         schemaState: ready.ready ? `${db.engine.toUpperCase()}_22_AUTHORITIES_READY` : 'INCOMPLETE',
       },
       testExecution: {
-        testsPassed: testFilesCount,
-        totalTests: testFilesCount,
+        testsPassed: 0,
+        totalTests: 0,
         commitBound: false,
       },
       openDefects: {
-        total: 0,
-        p0Blockers: 0,
-        items: [],
+        total: 1,
+        p0Blockers: 1,
+        items: [{ id: 'RELEASE-EVIDENCE', severity: 'P0', title: 'No commit-bound test or staging evidence is connected to this page.', status: 'OPEN' }],
       },
       master13DefectResolutions: [],
       releaseGates: [
@@ -714,14 +747,14 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         stages: Object.entries(CANONICAL_STAGE_LABELS).map(([num, name]) => ({
           stage: Number(num),
           name,
-          gateStatus: 'VERIFIED',
+          gateStatus: 'IMPLEMENTED_UNVERIFIED',
           productStatus: Number(num) === 11 || Number(num) === 12 ? 'FAIL_CLOSED_UNCOMMISSIONED' : 'IMPLEMENTED',
         })),
       },
       coreRoles: {
         roles: ['client', 'accountant', 'reviewer', 'bookkeeper', 'practice_manager', 'operations', 'admin'].map((role) => ({
           role,
-          readStatus: 'VERIFIED',
+          readStatus: 'IMPLEMENTED_UNVERIFIED',
           fullStatus: 'IMPLEMENTED',
         })),
       },

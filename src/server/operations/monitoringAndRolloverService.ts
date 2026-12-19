@@ -1,13 +1,14 @@
 import type { DbClient } from '../db/postgres';
+import { assignedClientFilter } from '../security/clientScope';
 import { appendAuditLog } from '../audit/auditService';
 import { isReviewerRole, isStaffRole, newId, sha256Hex } from '../security/authSecurity';
 
 export class MonitoringAndRolloverService {
   constructor(private readonly db: DbClient) {}
 
-  async listMonitoringItems(tenantId: string, clientId?: string, taxYear?: number) {
-    const conds: string[] = ['tenant_id = $1'];
-    const params: unknown[] = [tenantId];
+  async listMonitoringItems(tenantId: string, clientId?: string, taxYear?: number, professionalUid: string | null = null) {
+    const conds: string[] = ['tenant_id = $1', assignedClientFilter('client_id', 2)];
+    const params: unknown[] = [tenantId, professionalUid];
     if (clientId) {
       params.push(clientId);
       conds.push(`client_id = $${params.length}`);
@@ -54,7 +55,8 @@ export class MonitoringAndRolloverService {
            item_id, tenant_id, client_id, tax_year, item_type, jurisdiction, notice_code,
            title, due_date, statutory_days, amount_due, status, escalation_level, assigned_uid
          )
-         VALUES ($1, $2, $3, $4, 'NOTICE', $5, $6, $7, $8, $9, $10, $11, $12, 'usr-staff-01')`,
+         VALUES ($1, $2, $3, $4, 'NOTICE', $5, $6, $7, $8, $9, $10, $11, $12,
+           (SELECT assigned_accountant_uid FROM taxguard_clients WHERE tenant_id = $2 AND client_id = $3))`,
         [
           itemId,
           input.tenantId,
@@ -109,6 +111,7 @@ export class MonitoringAndRolloverService {
   async resolveMonitoringItem(input: {
     tenantId: string;
     itemId: string;
+    professionalUid: string | null;
     resolutionNotes: string;
     actorUid: string;
     actorRole: string;
@@ -119,9 +122,9 @@ export class MonitoringAndRolloverService {
     const res = await this.db.query(
       `UPDATE taxguard_monitoring_items
        SET status = 'RESOLVED', resolution_notes = $3, row_version = row_version + 1, updated_at = NOW()
-       WHERE tenant_id = $1 AND item_id = $2
+       WHERE tenant_id = $1 AND item_id = $2 AND status <> 'RESOLVED' AND ${assignedClientFilter('client_id', 4)}
        RETURNING item_id AS "itemId", status, resolution_notes AS "resolutionNotes"`,
-      [input.tenantId, input.itemId, input.resolutionNotes.trim()],
+      [input.tenantId, input.itemId, input.resolutionNotes.trim(), input.professionalUid],
     );
     if (res.rows.length === 0) {
       throw Object.assign(new Error('Monitoring item not found.'), { code: 'ITEM_NOT_FOUND', status: 404 });

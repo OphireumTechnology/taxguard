@@ -4,6 +4,9 @@ import { hashPassword, sha256Hex } from '../security/authSecurity';
 export const DEFAULT_TENANT_ID = 'tenant_destria_default';
 
 export async function seedDatabase(db: DbClient): Promise<void> {
+  if (process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('Demonstration accounts are never created in production.'), { code: 'PRODUCTION_SEED_REFUSED' });
+  }
   await db.withTransaction(async (tx) => {
     await tx.query(
       `INSERT INTO taxguard_tenants (tenant_id, legal_name, dba_name, domain, status)

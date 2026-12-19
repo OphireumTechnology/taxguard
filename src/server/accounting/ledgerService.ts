@@ -116,7 +116,7 @@ export class LedgerService {
       // Check period status
       const periodRes = await tx.query<{ status: string }>(
         `SELECT status FROM taxguard_accounting_periods
-         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4`,
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4 FOR SHARE`,
         [input.tenantId, input.clientId, input.taxYear, periodKey],
       );
       if (periodRes.rows[0] && ['CLOSED', 'LOCKED'].includes(periodRes.rows[0].status)) {
@@ -236,7 +236,7 @@ export class LedgerService {
         `SELECT entry_id, tax_year, period_key, entry_date, memo, status, total_debits
          FROM taxguard_journal_entries
          WHERE tenant_id = $1 AND client_id = $2 AND entry_id = $3
-         LIMIT 1`,
+         FOR UPDATE`,
         [input.tenantId, input.clientId, input.entryId],
       );
       if (origRes.rows.length === 0) {
@@ -245,6 +245,15 @@ export class LedgerService {
       const orig = origRes.rows[0];
       if (orig.status === 'REVERSED') {
         throw Object.assign(new Error('Journal entry has already been reversed.'), { code: 'ALREADY_REVERSED', status: 409 });
+      }
+      const period = await tx.query<{ status: string }>(
+        `SELECT status FROM taxguard_accounting_periods
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4 FOR SHARE`,
+        [input.tenantId, input.clientId, orig.tax_year, orig.period_key],
+      );
+      if (period.rows[0] && period.rows[0].status !== 'OPEN') {
+        throw Object.assign(new Error(`Accounting period ${orig.period_key} is ${period.rows[0].status}. Reopen the period before reversing.`),
+          { code: 'ACCOUNTING_PERIOD_CLOSED', status: 409 });
       }
 
       const linesRes = await tx.query<{
@@ -438,6 +447,9 @@ export class LedgerService {
   }) {
     if (input.action === 'reopen' && (!input.reason || input.reason.trim().length < 5)) {
       throw Object.assign(new Error('Reopening a closed period requires a reason of at least 5 characters.'), { code: 'REASON_REQUIRED', status: 400 });
+    }
+    if (!['close', 'lock', 'reopen'].includes(input.action) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.periodKey)) {
+      throw Object.assign(new Error('Unknown period action.'), { code: 'INVALID_PERIOD_ACTION', status: 400 });
     }
     const nextStatus = input.action === 'close' ? 'CLOSED' : input.action === 'lock' ? 'LOCKED' : 'OPEN';
     return this.db.withTransaction(async (tx) => {

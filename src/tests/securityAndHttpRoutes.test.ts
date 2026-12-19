@@ -243,7 +243,7 @@ describe('WP 23.6 & 23.9: Full HTTP Integration, All 7 Role Auth, Security Isola
     expect(dccRes.status).toBe(200);
     const dcc = await dccRes.json();
     expect(dcc.canonicalImplementation.numerator).toBe(22);
-    expect(dcc.aiWorkforce.specializedHandlersImplemented).toBe(60);
+    expect(dcc.aiWorkforce.specializedHandlersImplemented).toBe(3); // A00, A10 and A34 are the only agents with logic of their own
     expect(dcc.aiWorkforce.a39ReservedFailClosed).toBe(true);
   });
 
