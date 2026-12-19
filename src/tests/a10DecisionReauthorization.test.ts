@@ -10,6 +10,24 @@ const record = { recorded_at: '2026-01-01T00:00:00Z', bound_evidence_versions: [
   decision_id: 'id', decision: 'ESCALATE', rationale: 'Review these records',
   bound_evidence_fingerprint: 'a'.repeat(64) } as WorkforceHumanDecisionRecord;
 
+for (const field of ['reviewer_uid', 'recorded_at', 'rationale'] as const) {
+  it('retains the initial A10 receipt when history reuses its buffer - ' + field, async () => {
+    const buffer = { ...record, [field]: field === 'recorded_at' ? '2026-01-01T00:00:01Z' : 'other' };
+    let writes = 0;
+    let reads = 0;
+    await rejects(persistA10Decision({
+      async listAdvisoryDecisions() {
+        if (++reads === 1) return [];
+        Object.assign(buffer, record);
+        return [buffer];
+      },
+      async recordDecisionAtomic() { writes++; return buffer; },
+    }, record), { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    strictEqual(writes, 1);
+    strictEqual(reads, 2);
+  });
+}
+
 for (const change of ['removed', 'replaced', 'added']) {
   it('refuses history changed during A10 reauthorization - ' + change, async () => {
     const rows = change === 'added' ? [] : [{ ...record }];
