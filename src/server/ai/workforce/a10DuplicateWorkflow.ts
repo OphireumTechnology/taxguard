@@ -364,8 +364,18 @@ export async function persistA10Decision(
   reauthorize?: () => Promise<void>,
 ): Promise<{ recorded: WorkforceHumanDecisionRecord; replay: boolean }> {
   try {
-    const read = async () => {
-      const rows = await store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+    const loadHistory = () => store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
+    const read = async (afterWrite = false) => {
+      let rows: Awaited<ReturnType<typeof loadHistory>>;
+      try {
+        rows = await loadHistory();
+      } catch (error) {
+        // Retry only a transient confirmation read, never the decision write.
+        if (!afterWrite || !(error instanceof Error) || error instanceof WorkforceError ||
+            !('code' in error) || (error.code !== 'ECONNRESET' && error.code !== 'ETIMEDOUT')) throw error;
+        if (reauthorize) await reauthorize();
+        rows = await loadHistory();
+      }
       // Reject changes to adapter-owned history while reviewer access is refreshed.
       const snapshot = structuredClone(rows);
       // Assignment or staging policy can change during either history lookup.
@@ -388,14 +398,14 @@ export async function persistA10Decision(
         // Preserve explicit policy failures and reconcile ambiguous writes by read only.
         if (error instanceof WorkforceError && error.code !== 'CONCURRENT_DECISION_CONFLICT' &&
             error.code !== 'WORKFORCE_DECISION_UNCONFIRMED') throw error;
-        history = await read();
+        history = await read(true);
         if (!Array.isArray(history) || !history.length) throw error;
       }
       // Confirm the write independently, outside the write recovery handler.
       if (acknowledged) {
         // Preserve the original acknowledgement before the adapter can reuse its row buffer.
         const originalReceipt = receipt && a10DecisionReceipt(receipt);
-        history = await read();
+        history = await read(true);
         if (!originalReceipt || !Array.isArray(history) || !history.length) {
           throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
         }
