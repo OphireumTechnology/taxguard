@@ -26,10 +26,10 @@ it('preserves well-formed Unicode including supplementary characters', () => {
   strictEqual(uniqueA10ReviewHistory(history('a-𐐀')), true);
 });
 
-function authorize(reviewer: string, maker: string, preparer: string) {
+function authorize(reviewer: string, maker: string, preparer: string, overrides: Partial<Parameters<typeof assertDecisionAuthority>[0]['actor']> = {}) {
   return assertDecisionAuthority({
-    agentId: 'A10', actor: { uid: reviewer, role: 'reviewer' }, requestedBy: maker,
-    caseRecord: { reviewer_uid: reviewer, preparer_uid: preparer },
+    agentId: 'A10', actor: { uid: reviewer, role: 'reviewer', tenant_id: 'firm', status: 'active', ...overrides }, requestedBy: maker,
+    caseRecord: { tenant_id: 'firm', reviewer_uid: reviewer, preparer_uid: preparer },
     requiredReviewerRole: 'PENDING_OWNER_APPROVAL',
     syntheticStaging: { allow_a10_synthetic_staging_decisions: true },
   } as Parameters<typeof assertDecisionAuthority>[0]);
@@ -44,5 +44,17 @@ for (const index of [0, 1, 2]) {
     const ids: [string, string, string] = ['reviewer', 'maker', 'preparer'];
     ids[index] = 'reviewer\u200b';
     throws(() => authorize(...ids), { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
+  });
+}
+
+for (const [actor, code, status] of [
+  [{ tenant_id: 'other' }, 'WORKFORCE_CROSS_TENANT_DENIED', 403],
+  [{ tenant_id: '' }, 'WORKFORCE_CROSS_TENANT_DENIED', 403],
+  [{ session_revoked: true }, 'WORKFORCE_SESSION_REVOKED', 401],
+  [{ status: 'suspended' }, 'WORKFORCE_ACTOR_INACTIVE', 403],
+  [{ status: 'inactive' }, 'WORKFORCE_ACTOR_INACTIVE', 403],
+] as const) {
+  it(`blocks A10 approval for ${JSON.stringify(actor)} despite matching reviewer ID`, () => {
+    throws(() => authorize('reviewer', 'maker', 'preparer', actor), { code, status });
   });
 }
