@@ -326,7 +326,8 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (!advisoryRows[0]) {
         throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
       }
-      if (advisoryRows[0].evidence_fingerprint !== decision.bound_evidence_fingerprint || !advisoryRows[0].pins_match) {
+      if (advisoryRows[0].evidence_fingerprint !== decision.bound_evidence_fingerprint ||
+          (decision.agent_id === 'A10' ? advisoryRows[0].pins_match !== true : !advisoryRows[0].pins_match)) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
 
@@ -360,7 +361,9 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (!advisoryRows[0].decision_permitted ||
           (decision.agent_id === 'A10' && (
             advisoryRows[0].required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
-            !validA10ReviewOptions(advisoryRows[0].permitted_decisions)
+            advisoryRows[0].decision_permitted !== true ||
+            !validA10ReviewOptions(advisoryRows[0].permitted_decisions) ||
+            !advisoryRows[0].permitted_decisions.includes(decision.decision)
           ))) {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
