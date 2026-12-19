@@ -7,7 +7,7 @@ export function uniqueA10ReviewHistory(items: readonly {
   const jobs = new Set<string>();
   const decisions = new Set<string>();
   function claim(ids: Set<string>, value: unknown): boolean {
-    if (typeof value !== 'string' || !value.trim() || value !== value.trim()) return false;
+    if (!validA10Identifier(value)) return false;
     const key = value.toLowerCase();
     if (ids.has(key)) return false;
     ids.add(key);
@@ -27,8 +27,12 @@ export function uniqueA10ReviewHistory(items: readonly {
 
 // Reject ambiguous identifiers instead of rewriting the identity used for audit and retry keys.
 export function validA10Principal(uid: unknown): uid is string {
+  return validA10Identifier(uid);
+}
+
+function validA10Identifier(uid: unknown): uid is string {
   return typeof uid === 'string' && uid.length > 0 && uid === uid.trim() &&
-    !/[\p{Cc}\p{Cf}]/u.test(uid);
+    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(uid);
 }
 
 export const A10_REVIEW_ACTIONS = Object.freeze([
