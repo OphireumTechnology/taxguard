@@ -1,6 +1,7 @@
+import { validA10Principal } from '../../../shared/a10ReviewHistory';
 import { validA10DecisionTime } from '../../../shared/a10ReviewTime';
 import { validA10ReviewOptions } from './a10DuplicateWorkflow';
-import { hasValidA10EvidenceBinding } from './authority';
+import { hasValidA10EvidenceBinding, sameWorkforcePrincipal } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -326,7 +327,11 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
 
-      if (advisoryRows[0].requested_by === decision.reviewer_uid) {
+      const maker = advisoryRows[0].requested_by;
+      if (decision.agent_id === 'A10'
+        ? !validA10Principal(maker) || !validA10Principal(decision.reviewer_uid) ||
+          sameWorkforcePrincipal(maker, decision.reviewer_uid)
+        : maker === decision.reviewer_uid) {
         throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
       }
 
