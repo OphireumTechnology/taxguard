@@ -1,6 +1,7 @@
+import { isDeepStrictEqual } from 'node:util';
 import { validA10Principal } from '../../../shared/a10ReviewHistory';
-import { validA10DecisionTime } from '../../../shared/a10ReviewTime';
-import { validA10ReviewOptions } from './a10DuplicateWorkflow';
+import { sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
+import { a10DecisionReceipt, validA10ReviewOptions } from './a10DuplicateWorkflow';
 import { hasValidA10EvidenceBinding, sameWorkforcePrincipal } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
@@ -387,6 +388,14 @@ export class SqlWorkforceStore implements WorkforceStore {
       }
 
       const row = inserted.rows[0];
+      // Reject an inconsistent RETURNING row while the transaction can still roll back.
+      if (decision.agent_id === 'A10') {
+        const timestamp = row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at;
+        if (inserted.rows.length !== 1 || !sameA10Instant(timestamp, decision.recorded_at) ||
+            !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at }, a10DecisionReceipt(decision))) {
+          throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+        }
+      }
       return {
         ...row,
         recorded_at: row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at,
