@@ -371,8 +371,11 @@ export async function persistA10Decision(
         rows = await loadHistory();
       } catch (error) {
         // Retry only a transient confirmation read, never the decision write.
+        // Each history lookup starts a fresh SQL transaction. PostgreSQL may abort
+        // the previous one for serialization failure (40001) or deadlock (40P01).
         if (!afterWrite || !(error instanceof Error) || error instanceof WorkforceError ||
-            !('code' in error) || (error.code !== 'ECONNRESET' && error.code !== 'ETIMEDOUT')) throw error;
+            !('code' in error) || typeof error.code !== 'string' ||
+            !['ECONNRESET', 'ETIMEDOUT', '40001', '40P01'].includes(error.code)) throw error;
         if (reauthorize) await reauthorize();
         rows = await loadHistory();
       }
