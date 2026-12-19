@@ -1,3 +1,4 @@
+import { validA10DecisionTime } from '../../../shared/a10ReviewTime';
 import { validA10ReviewOptions } from './a10DuplicateWorkflow';
 import { hasValidA10EvidenceBinding } from './authority';
 import type { AgentId } from '../../../ai/types';
@@ -304,9 +305,10 @@ export class SqlWorkforceStore implements WorkforceStore {
   private insertDecision(decision: WorkforceHumanDecisionRecord) {
     return this.db.transaction(async sql => {
       const advisoryRows = (
-        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean; permitted_decisions: unknown; required_reviewer_role: string }>(
+        await sql.query<{ advisory_created_at: string; evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean; permitted_decisions: unknown; required_reviewer_role: string }>(
           `SELECT evidence_fingerprint, requested_by, permitted_decisions, required_reviewer_role, evidence_pins = $7::jsonb AS pins_match,
-                  permitted_decisions @> jsonb_build_array($8::text) AS decision_permitted
+                  permitted_decisions @> jsonb_build_array($8::text) AS decision_permitted,
+                  ${reviewTimestamp('created_at')} AS advisory_created_at
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
@@ -330,6 +332,11 @@ export class SqlWorkforceStore implements WorkforceStore {
 
       if (decision.agent_id === 'A10' && decision.synthetic_staging_gate_used !== true) {
         throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
+      }
+      // Recheck the locked row on every transaction attempt, including serialization retries.
+      if (decision.agent_id === 'A10' &&
+          !validA10DecisionTime(advisoryRows[0].advisory_created_at, decision.recorded_at)) {
+        throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
       if (!advisoryRows[0].decision_permitted ||
           (decision.agent_id === 'A10' && (
