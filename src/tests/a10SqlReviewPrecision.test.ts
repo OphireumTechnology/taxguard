@@ -88,7 +88,7 @@ for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewe
   });
 }
 
-for (const mode of ['equivalent', 'retry-revoked', 'invalid-flag', 'invalid-match', 'missing-action', 'client-role', 'unknown-role', 'short', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
+for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent', 'retry-revoked', 'invalid-flag', 'invalid-match', 'missing-action', 'client-role', 'unknown-role', 'short', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
   it('verifies A10 RETURNING inside the transaction - ' + mode, async () => {
     const pins = [{ source_id: makerId, document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
       document_version: 1, source_hash: 'a'.repeat(64) }];
@@ -111,7 +111,12 @@ for (const mode of ['equivalent', 'retry-revoked', 'invalid-flag', 'invalid-matc
     let committed = false;
     const sql = {
       async query(statement: string, params: unknown[]) {
-        if (statement.includes('FOR UPDATE') && ++attempts === 1 && retry) {
+        if (statement.includes('FOR UPDATE')) attempts++;
+        if (mode === 'transport') throw Object.assign(new Error('connection lost'), { code: 'ECONNRESET' });
+        if (mode === 'deadlock-limit' || (mode === 'retry-deadlock' && attempts === 1)) {
+          throw Object.assign(new Error('deadlock detected'), { code: '40P01' });
+        }
+        if (statement.includes('FOR UPDATE') && attempts === 1 && retry) {
           if (mode === 'retry-reviewer') Object.assign(decision, { reviewer_uid: 'other' });
           else if (mode === 'retry-version') pins[0].document_version++;
           throw Object.assign(new Error('serialization failure'), { code: '40001' });
@@ -144,7 +149,8 @@ for (const mode of ['equivalent', 'retry-revoked', 'invalid-flag', 'invalid-matc
       },
     } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
     const result = store.recordDecisionAtomic(decision);
-    if (denied) await rejects(result, { code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+    if (mode === 'transport') await rejects(result, { code: 'ECONNRESET' });
+    else if (denied) await rejects(result, { code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
     else if (mode === 'invalid-match') await rejects(result, { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
     else if (retry || mode === 'equivalent') strictEqual((await result).decision_id, 'id');
     else if (mode.endsWith('-role')) await rejects(result, { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
@@ -152,6 +158,8 @@ for (const mode of ['equivalent', 'retry-revoked', 'invalid-flag', 'invalid-matc
     else await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
     if (denied || mode === 'invalid-match') strictEqual(inserts, 0);
     strictEqual(committed, !denied && (retry || mode === 'equivalent'));
-    strictEqual(attempts, retry ? 2 : 1);
+    if (mode === 'deadlock-limit' || mode === 'transport') strictEqual(inserts, 0);
+    if (mode === 'retry-deadlock') strictEqual(inserts, 1);
+    strictEqual(attempts, mode === 'deadlock-limit' ? 3 : retry ? 2 : 1);
   });
 }
