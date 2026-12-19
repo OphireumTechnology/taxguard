@@ -83,6 +83,9 @@ jobs:
 
       - name: Production-only dependency startup (no hosted credentials)
         run: node scripts/production-dependency-smoke.mjs
+      # The built server must serve the reviewed production application only.
+      - name: Production routing boundary
+        run: node scripts/production-boundary-smoke.mjs
 
       - name: Automated tests
         run: npm run test -- --run
@@ -100,3 +103,35 @@ jobs:
           node scripts/staging/scan-secrets.mjs
       - name: Disposable loopback PostgreSQL integration
         run: npm run test:db
+
+  # Real browser sessions against the durable development stack, one job per identity profile.
+  browser:
+    name: Browser acceptance (${{ matrix.profile }}, synthetic users)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [default, provider]
+    env:
+      CI: 'true'
+      E2E_PROFILES: ${{ matrix.profile }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --include=dev --include=optional
+      - name: Install the test browser
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Browser tests
+        run: |
+          E2E_CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
+          export E2E_CHROMIUM_PATH
+          npm run test:e2e
