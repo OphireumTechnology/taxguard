@@ -393,15 +393,17 @@ export async function persistA10Decision(
       }
       // Confirm the write independently, outside the write recovery handler.
       if (acknowledged) {
+        // Preserve the original acknowledgement before the adapter can reuse its row buffer.
+        const originalReceipt = receipt && a10DecisionReceipt(receipt);
         history = await read();
-        if (!receipt || !Array.isArray(history) || !history.length) {
+        if (!originalReceipt || !Array.isArray(history) || !history.length) {
           throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
         }
         if (history.length === 1) {
           const normalize = (row: WorkforceHumanDecisionRecord) => ({
             ...a10DecisionReceipt(row), recorded_at: a10Instant(row.recorded_at),
           });
-          if (!a10Instant(receipt.recorded_at) || !isDeepStrictEqual(normalize(receipt), normalize(history[0]))) {
+          if (!a10Instant(originalReceipt.recorded_at) || !isDeepStrictEqual(normalize(originalReceipt), normalize(history[0]))) {
             throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
           }
         }
