@@ -438,6 +438,10 @@ export class SqlWorkforceStore implements WorkforceStore {
           [tenantId, advisoryId],
         )
       ).rows;
+      if (rows.some(row => row.agent_id === 'A10' &&
+          (row.tenant_id !== tenantId || row.advisory_id !== advisoryId))) {
+        throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+      }
       return rows.map(row => ({
         ...row,
         recorded_at: row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at,
