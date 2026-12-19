@@ -279,7 +279,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         await sql.query<any>(
           `SELECT *, ${reviewTimestamp('created_at')} AS precise_created_at FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND tax_case_id = $2${filter}
-           ORDER BY created_at DESC LIMIT 100`,
+           ORDER BY created_at DESC, advisory_id DESC LIMIT 100`,
           params,
         )
       ).rows;
@@ -440,7 +440,7 @@ export class SqlWorkforceStore implements WorkforceStore {
                   synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at
            FROM ai_workforce_decisions
            WHERE tenant_id = $1 AND advisory_id = $2
-           ORDER BY ai_workforce_decisions.recorded_at DESC`,
+           ORDER BY ai_workforce_decisions.recorded_at DESC, decision_id DESC`,
           [tenantId, advisoryId],
         )
       ).rows;
