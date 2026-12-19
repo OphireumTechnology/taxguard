@@ -1,5 +1,6 @@
+import { sha256Json } from '../server/ai/workforce/authority';
 import { it } from 'vitest';
-import { strictEqual, deepStrictEqual } from 'node:assert';
+import { strictEqual, deepStrictEqual, rejects } from 'node:assert';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 import { validA10DecisionTime } from '../shared/a10ReviewTime';
 
@@ -24,3 +25,33 @@ it('rejects a decision one microsecond before advisory creation through SQL proj
   strictEqual(decision.recorded_at, '2026-01-01T00:00:00.123001Z');
   strictEqual(validA10DecisionTime(advisory?.created_at, decision.recorded_at), false);
 });
+
+for (const created of ['2026-01-01T00:00:00.123002Z', 'invalid', null]) {
+  it('blocks an unverifiable locked advisory time before A10 insert: ' + created, async () => {
+    const pins = [{ source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+      document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+      document_version: 1, source_hash: 'a'.repeat(64) }];
+    const fingerprint = sha256Json(pins);
+    const statements: string[] = [];
+    const sql = {
+      async query(statement: string) {
+        statements.push(statement);
+        return { rows: [{ advisory_created_at: created, evidence_fingerprint: fingerprint,
+          pins_match: true, requested_by: 'maker', decision_permitted: true,
+          required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ESCALATE'] }] };
+      },
+    };
+    const store = new SqlWorkforceStore({
+      transaction: (run: (connection: typeof sql) => Promise<unknown>) => run(sql),
+    } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+    await rejects(store.recordDecisionAtomic({
+      tenant_id: 'tenant', advisory_id: 'advisory', reviewer_uid: 'reviewer', agent_id: 'A10', decision: 'ESCALATE',
+      bound_evidence_versions: pins, bound_evidence_fingerprint: fingerprint,
+      recorded_at: '2026-01-01T00:00:00.123001Z', synthetic_staging_gate_used: true,
+    } as Parameters<SqlWorkforceStore['recordDecisionAtomic']>[0]),
+    { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    strictEqual(statements.length, 1);
+    strictEqual(statements[0].includes('AS advisory_created_at'), true);
+    strictEqual(statements[0].includes('FOR UPDATE'), true);
+  });
+}
