@@ -1,3 +1,4 @@
+import { validA10Principal } from '../../../shared/a10ReviewHistory';
 import { createHash } from 'node:crypto';
 import type { AgentId, AICaseScope, Json } from '../../../ai/types';
 import {
@@ -391,8 +392,10 @@ export function assertDecisionAuthority(params: {
     if (syntheticStaging.allow_a10_synthetic_staging_decisions !== true) {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
-    if (agentId === 'A10' && (!caseRecord || typeof actor.uid !== 'string' ||
-        !actor.uid.trim() || actor.uid !== caseRecord.reviewer_uid)) {
+    if (agentId === 'A10' && (!caseRecord || !validA10Principal(actor.uid) ||
+        !validA10Principal(requestedBy) ||
+        (caseRecord.preparer_uid != null && !validA10Principal(caseRecord.preparer_uid)) ||
+        actor.uid !== caseRecord.reviewer_uid)) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
     }
     if (!permitsSyntheticReviewer(actor.role, syntheticStaging)) {
