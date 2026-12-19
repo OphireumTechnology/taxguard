@@ -261,7 +261,9 @@ export class SqlWorkforceStore implements WorkforceStore {
           [tenantId, advisoryId],
         )
       ).rows;
-      return rows[0] ? mapAdvisoryRow(rows[0]) : null;
+      const row = rows[0];
+      if (!row || row.tenant_id !== tenantId || row.advisory_id !== advisoryId) return null;
+      return mapAdvisoryRow(row);
     });
   }
 
