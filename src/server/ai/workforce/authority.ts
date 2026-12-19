@@ -184,9 +184,7 @@ export function assertCaseScopeMatch(
   if (sameWorkforcePrincipal(caseRecord.preparer_uid, caseRecord.reviewer_uid)) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_VIOLATION', 403);
   }
-  if (!['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status)) {
-    throw new WorkforceError('WORKFORCE_CASE_NOT_OPEN', 403);
-  }
+  assertOpenWorkforceCase(caseRecord);
   if (allowedStages && allowedStages.length > 0 && !allowedStages.includes(caseRecord.active_stage)) {
     throw new WorkforceError('WORKFORCE_STAGE_MISMATCH', 403);
   }
@@ -367,6 +365,12 @@ export function permitsSyntheticReviewer(
     isWorkforceStaffRole(role) && roles.includes(role);
 }
 
+function assertOpenWorkforceCase(caseRecord: WorkforceCaseRecord): void {
+  if (!['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status)) {
+    throw new WorkforceError('WORKFORCE_CASE_NOT_OPEN', 403);
+  }
+}
+
 export function assertDecisionAuthority(params: {
   agentId: AgentId;
   actor: WorkforceActor;
@@ -398,7 +402,10 @@ export function assertDecisionAuthority(params: {
       if (typeof actor.tenant_id !== 'string' || !ID_PATTERN.test(actor.tenant_id)) {
         throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
       }
-      if (caseRecord) assertTenantScope(actor, caseRecord);
+      if (caseRecord) {
+        assertTenantScope(actor, caseRecord);
+        assertOpenWorkforceCase(caseRecord);
+      }
     }
     if (agentId === 'A10' && (!caseRecord || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
