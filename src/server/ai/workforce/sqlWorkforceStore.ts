@@ -300,7 +300,9 @@ export class SqlWorkforceStore implements WorkforceStore {
       try {
         return await this.insertDecision(submitted);
       } catch (error) {
-        if (!(error instanceof Error && 'code' in error && error.code === '40001')) throw error;
+        // PostgreSQL aborts the deadlock victim. Never replay an ambiguous transport failure.
+        if (!(error instanceof Error) || error instanceof WorkforceError || !('code' in error) ||
+            (error.code !== '40001' && !(submitted.agent_id === 'A10' && error.code === '40P01'))) throw error;
         if (attempt === 3) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
     }
