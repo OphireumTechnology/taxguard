@@ -76,3 +76,11 @@ for (const role of ['PREPARER', 'REVIEWER', 'CPA_EA', 'PENDING_OWNER_APPROVAL'] 
     });
   }
 }
+
+for (const missing of [null, undefined]) {
+  it(`denies A10 review when the case adapter returns ${missing} for the preparer`, () => {
+    // Simulate a runtime violation of WorkforceCaseRecord by the persistence adapter.
+    throws(() => authorize('reviewer', 'maker', missing as unknown as string),
+      { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
+  });
+}
