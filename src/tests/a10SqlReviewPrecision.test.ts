@@ -163,3 +163,27 @@ for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent
     strictEqual(attempts, mode === 'deadlock-limit' ? 3 : retry ? 2 : 1);
   });
 }
+
+const scopedDecision = {
+  agent_id: 'A10', tenant_id: 'tenant', advisory_id: 'advisory',
+  recorded_at: '2026-01-01T00:00:00.123001Z',
+};
+
+function readHistory(rows: typeof scopedDecision[]) {
+  const sql = { async query() { return { rows }; } };
+  const store = new SqlWorkforceStore({
+    transaction: (run: (connection: typeof sql) => Promise<unknown>) => run(sql),
+  } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+  return store.listAdvisoryDecisions('tenant', 'advisory');
+}
+
+it('preserves scoped A10 review history with microsecond precision', async () => {
+  deepStrictEqual(await readHistory([scopedDecision]), [scopedDecision]);
+});
+
+for (const field of ['tenant_id', 'advisory_id'] as const) {
+  it(`rejects the full A10 review history on a mismatched ${field}`, async () => {
+    await rejects(readHistory([scopedDecision, { ...scopedDecision, [field]: 'foreign' }]),
+      { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
+  });
+}
