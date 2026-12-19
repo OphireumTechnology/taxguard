@@ -361,7 +361,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   }));
 
   router.get('/live-workflow/state', authGuard, handle(async (req, res) => {
-    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
     const snap = await workflowRepo.getFullStageSnapshot(req.postgresAuth!.tenantId, clientId, taxYear);
@@ -380,7 +380,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   }));
 
   router.get('/live-workflow/bundle', authGuard, handle(async (req, res) => {
-    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
     const snap = await workflowRepo.getFullStageSnapshot(req.postgresAuth!.tenantId, clientId, taxYear);
@@ -396,7 +396,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   }));
 
   router.post('/live-workflow/stage-one/complete', authGuard, handle(async (req, res) => {
-    const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.body?.taxYear || 2025);
     await workflowRepo.getOrCreateCase(req.postgresAuth!.tenantId, clientId, taxYear);
@@ -537,7 +537,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   // 3. Client Dashboard Summary, Questionnaire & Profile
   // ---------------------------------------------------------------------------
   router.get('/client-dashboard/summary', authGuard, async (req, res) => {
-    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
     const [docs, engs, msgs, appts, invs, reqs, wf] = await Promise.all([
@@ -563,7 +563,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
 
   router.get('/client-dashboard/read', authGuard, async (req, res) => {
     const resource = String(req.query.resource || '');
-    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = Number(req.query.taxYear || 2025);
 
@@ -659,7 +659,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get('/client/profile', authGuard, async (req, res) => {
-    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const r = await db.query<{
       legal_name: string;

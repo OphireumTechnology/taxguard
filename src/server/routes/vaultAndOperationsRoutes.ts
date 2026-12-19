@@ -113,7 +113,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   });
 
   router.get('/documents', authGuard, async (req, res) => {
-    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || 'CLIENT-1001');
+    const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const taxYear = req.query.taxYear ? Number(req.query.taxYear) : null;
     const rows = await db.query(
@@ -747,27 +747,18 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   // ===========================================================================
   // 4. Calendar, Scheduling, Legal Matters, Reassignment, Monitoring, Jobs, Search
   // ===========================================================================
+  // No staff calendar is connected, so no free time is claimed and nothing can be held.
   router.get('/calendar/available-slots', (req, res) => {
     const date = sanitizeText(req.query.date || new Date().toISOString().slice(0, 10), 10);
-    res.json({
-      date,
-      timezone: 'America/New_York',
-      slots: ['09:30', '11:00', '13:30', '15:00', '16:30'].map((t) => ({
-        startsAt: `${date}T${t}:00-05:00`,
-        endsAt: `${date}T${t}:00-05:00`,
-        label: `${t} EST`,
-        available: true,
-      })),
-    });
+    res.json({ date, timezone: 'America/New_York', slots: [], availableSlots: [], availability: 'NOT_CONFIGURED' });
   });
 
-  router.get('/calendar/next-available', (req, res) => {
-    const date = sanitizeText(req.query.date || new Date().toISOString().slice(0, 10), 10);
-    res.json({ date, nextSlot: `${date}T11:00:00-05:00` });
+  router.get('/calendar/next-available', (_req, res) => {
+    res.json({ found: false, date: null, availability: 'NOT_CONFIGURED' });
   });
 
-  router.post('/calendar/hold-slot', authGuard, async (req, res) => {
-    res.json({ held: true, holdId: newId('hold'), expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() });
+  router.post('/calendar/hold-slot', authGuard, (_req, res) => {
+    res.status(503).json({ error: 'Online time selection is not available. The practice will confirm a time with you.', code: 'CALENDAR_NOT_CONFIGURED' });
   });
 
   router.post('/calendar/book', authGuard, async (req, res) => {

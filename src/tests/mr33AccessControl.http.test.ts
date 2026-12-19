@@ -236,6 +236,12 @@ describe('integrity', () => {
     await db.query(`UPDATE taxguard_accounting_periods SET status='CLOSED' WHERE client_id='CA' AND period_key='2025-04'`);
     expect((await call('acct-a', 'POST', `/accounting/clients/CA/journal-entries/${two}/reverse`, { reason: 'synthetic reversal' })).status).toBe(409);
   });
+  it('never falls back to a demo client, and never invents free calendar time', async () => {
+    expect((await call('mgr', 'GET', '/client-dashboard/summary?taxYear=2025')).status).toBe(404);
+    expect((await call('mgr', 'GET', '/live-workflow/state?taxYear=2025')).status).toBe(404);
+    expect((await call('cli-a', 'GET', '/calendar/available-slots?date=2027-01-05')).json).toMatchObject({ availableSlots: [], availability: 'NOT_CONFIGURED' });
+    expect((await call('cli-a', 'POST', '/calendar/hold-slot', {}))).toMatchObject({ status: 503, json: { code: 'CALENDAR_NOT_CONFIGURED' } });
+  });
   it('unexpected errors never expose internal details', async () => {
     const r = await call('mgr', 'GET', '/client-dashboard/summary?clientId=CA&taxYear=abc');
     expect(r.status).toBeGreaterThanOrEqual(400);
