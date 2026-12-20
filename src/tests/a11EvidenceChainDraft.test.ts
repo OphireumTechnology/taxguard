@@ -138,3 +138,26 @@ it('binds reassigned workpapers to a new draft fingerprint', () => {
   notStrictEqual(run([link]).structuredResult?.chainHash,
     run([{ ...link, workpaperId: 'WP-2' }]).structuredResult?.chainHash);
 });
+
+const digest = 'a'.repeat(64);
+const bound = { ...pinned, ...reference, sourceHash: digest };
+it('withdraws a proposed link when content changes at the same version', () => {
+  const draft = run([bound], ['12'], 'firm', [{ ...cleared, source_hash: 'b'.repeat(64) }]);
+  deepStrictEqual(draft.structuredResult?.staleFactKeys, ['income']);
+  deepStrictEqual(draft.structuredResult?.proposedLinks, []);
+  strictEqual(draft.riskLevel, 'HIGH');
+});
+
+it('requires a matching inventory digest for a hash-bound fact', () => {
+  deepStrictEqual(run([bound], ['12'], 'firm', [cleared]).structuredResult?.unlinkedFactKeys, ['income']);
+  const matched = run([bound], ['12'], 'firm', [{ ...cleared, source_hash: digest }]);
+  strictEqual(matched.structuredResult?.linkedCount, 1);
+  strictEqual(JSON.stringify(matched).includes(digest), false);
+});
+
+it('binds supplied hashes to retry fingerprints and rejects malformed digests', () => {
+  const draft = (source_hash: unknown) => run([pinned], ['12'], 'firm', [{ ...cleared, source_hash }]);
+  notStrictEqual(draft(digest).structuredResult?.chainHash, draft('b'.repeat(64)).structuredResult?.chainHash);
+  strictEqual(draft([digest]).status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+  strictEqual(run([{ ...bound, sourceHash: 'bad' }]).status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+});
