@@ -323,28 +323,59 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
     if (!validId(id) || sources.has(id)) return invalid();
     sources.add(id);
   }
+  // Supplied metadata can flag a stale draft, but cannot authorize a source.
+  const inventory: unknown = ctx.payload.evidence_versions;
+  const versions = new Map<string, number>();
+  const staleFactKeys: string[] = [];
+  const validVersion = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+  if (inventory !== undefined) {
+    if (!Array.isArray(inventory)) return invalid();
+    for (const row of inventory) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          !sources.has(row.source_id) || versions.has(row.source_id) ||
+          !validVersion(row.document_version)) return invalid();
+      versions.set(row.source_id, row.document_version);
+    }
+  }
   for (const fact of facts) {
     if (!fact || typeof fact !== 'object' || Array.isArray(fact) ||
         !validId(fact.factKey) || keys.has(fact.factKey) || fact.value == null) return invalid();
     keys.add(fact.factKey);
-    if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) unlinkedFactKeys.push(fact.factKey);
+    if (fact.sourceVersion !== undefined && !validVersion(fact.sourceVersion)) return invalid();
+    if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) {
+      unlinkedFactKeys.push(fact.factKey);
+    } else if (inventory !== undefined || fact.sourceVersion !== undefined) {
+      const current = versions.get(fact.sourceId);
+      if (current === undefined || fact.sourceVersion === undefined) unlinkedFactKeys.push(fact.factKey);
+      else if (current !== fact.sourceVersion) staleFactKeys.push(fact.factKey);
+    }
   }
   const chainHash = crypto.createHash('sha256').update(JSON.stringify({
     tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId,
     taxYear: ctx.taxYear, sourceIds, facts,
+    versions: inventory === undefined ? undefined : [...versions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
   })).digest('hex');
-  const missing = unlinkedFactKeys.length;
+  const missing = unlinkedFactKeys.length + staleFactKeys.length;
+  const findings: SpecializedAgentFinding[] = [];
+  if (staleFactKeys.length) findings.push({
+    code: 'A11_STALE_SOURCE_VERSION', severity: 'HIGH',
+    message: `${staleFactKeys.length} fact(s) reference a different document version.`,
+  });
+  if (unlinkedFactKeys.length) findings.push({
+    code: 'A11_UNLINKED_CASE_FACTS', severity: 'HIGH',
+    message: `${unlinkedFactKeys.length} fact(s) lack a matching source or version.`,
+  });
+  if (!missing) findings.push({
+    code: 'A11_EVIDENCE_CHAIN_DRAFT', severity: 'LOW',
+    message: 'References match the supplied list. Confirm source authorization and current versions.',
+  });
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: missing ? 'HIGH' : 'LOW',
     summary: `Draft evidence chain links ${facts.length - missing} of ${facts.length} facts. Preparer review required.`,
-    findings: [{
-      code: missing ? 'A11_UNLINKED_CASE_FACTS' : 'A11_EVIDENCE_CHAIN_DRAFT',
-      severity: missing ? 'HIGH' : 'LOW',
-      message: missing ? `${missing} fact(s) lack a matching source reference.`
-        : 'References match the supplied list. Confirm source authorization and current versions.',
-    }],
+    findings,
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
-    structuredResult: { chainHash, linkedCount: facts.length - missing, unlinkedFactKeys },
+    structuredResult: { chainHash, linkedCount: facts.length - missing, unlinkedFactKeys, staleFactKeys },
   };
 }
