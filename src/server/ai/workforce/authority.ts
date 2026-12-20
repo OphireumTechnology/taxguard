@@ -228,6 +228,7 @@ export function verifyAuthorizedEvidence(
   if (byId.size !== loadedEvidence.length) {
     throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   }
+  const documents = new Map<string, EvidenceVersionPin>();
   const verified: AuthorizedDocumentEvidence[] = [];
 
   for (const sourceId of requestedSourceIds) {
@@ -252,7 +253,7 @@ export function verifyAuthorizedEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(item.document_status)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_RELEASED', 403);
     }
-    if (!validEvidenceMetadata(item)) {
+    if (!validEvidenceMetadata(item) || !consistentDocumentVersion(documents, item)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
     verified.push(item);
