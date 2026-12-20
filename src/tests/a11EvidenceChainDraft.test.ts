@@ -95,3 +95,20 @@ it('accepts matching case scope for advisory review', () => {
   const source = { ...cleared, tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
   strictEqual(run([{ ...pinned, taxCaseId: 'case' }], ['12'], 'firm', [source]).structuredResult?.linkedCount, 1);
 });
+
+it('reproduces a draft fingerprint after reordering sources, facts and JSON keys', () => {
+  const other = { factKey: 'credit', sourceId: '34', value: { amount: 42, units: 'USD' } };
+  const ids = Object.freeze(['34', '12']);
+  const facts = Object.freeze([fact, other]);
+  const first = run(facts, ids).structuredResult;
+  const retry = run([{ value: { units: 'USD', amount: 42 }, sourceId: '34', factKey: 'credit' },
+    fact], ['12', '34']).structuredResult;
+  strictEqual(first?.chainHash, retry?.chainHash);
+  strictEqual(first?.chainHashVersion, 2);
+});
+
+it('keeps value array order and changed fact amounts significant', () => {
+  const hash = (value: unknown) => run([{ ...fact, value }]).structuredResult?.chainHash;
+  notStrictEqual(hash([1, 2]), hash([2, 1]));
+  notStrictEqual(hash(0), hash(1));
+});
