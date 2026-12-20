@@ -423,33 +423,38 @@ export function assertDecisionAuthority(params: {
     throw new WorkforceError('AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION', 503);
   }
 
-  if (agentId === 'A10' || requiredReviewerRole === 'PENDING_OWNER_APPROVAL') {
-    if (syntheticStaging.allow_a10_synthetic_staging_decisions !== true) {
+  if (agentId === 'A10') {
+    if (!syntheticStaging || typeof syntheticStaging !== 'object' || Array.isArray(syntheticStaging) ||
+        !Object.prototype.hasOwnProperty.call(syntheticStaging, 'allow_a10_synthetic_staging_decisions') ||
+        syntheticStaging.allow_a10_synthetic_staging_decisions !== true) {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
-    if (agentId === 'A10') {
-      assertActiveActor(actor);
-      if (typeof actor.tenant_id !== 'string' || !ID_PATTERN.test(actor.tenant_id)) {
-        throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
-      }
-      if (caseRecord) {
-        assertTenantScope(actor, caseRecord);
-        validateScope(caseRecord);
-        assertOpenWorkforceCase(caseRecord);
-      }
+    assertActiveActor(actor);
+    if (typeof actor.tenant_id !== 'string' || !ID_PATTERN.test(actor.tenant_id)) {
+      throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
     }
-    if (agentId === 'A10' && (!caseRecord || !validA10Principal(actor.uid) ||
+    if (caseRecord) {
+      assertTenantScope(actor, caseRecord);
+      validateScope(caseRecord);
+      assertOpenWorkforceCase(caseRecord);
+    }
+    if (!caseRecord || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
         !validA10Principal(caseRecord.client_uid) ||
         sameWorkforcePrincipal(actor.uid, caseRecord.client_uid) ||
         !validA10Principal(caseRecord.preparer_uid) ||
-        actor.uid !== caseRecord.reviewer_uid)) {
+        actor.uid !== caseRecord.reviewer_uid) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
     }
     if (!permitsSyntheticReviewer(actor.role, syntheticStaging)) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
     }
     return { syntheticUsed: true };
+  }
+
+  // A10 staging permission cannot resolve another agent's pending reviewer policy.
+  if (requiredReviewerRole === 'PENDING_OWNER_APPROVAL') {
+    throw new WorkforceError('AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION', 503);
   }
 
   const roleMap: Record<'PREPARER' | 'REVIEWER' | 'CPA_EA', readonly WorkforceStaffRole[]> = {
