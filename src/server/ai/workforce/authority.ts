@@ -303,13 +303,13 @@ export function detectStaleEvidence(
       }
     }
   }
-  const byId = new Map(liveEvidence.map(e => [evidenceSourceKey(e.source_id), e]));
+  const byId = new Map(liveEvidence.map(e => [evidenceIdentifierKey(e.source_id), e]));
   if (byId.size !== liveEvidence.length) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
   }
   const documents = new Map<string, EvidenceVersionPin>();
   for (const pin of pinned) {
-    const sourceKey = evidenceSourceKey(pin.source_id);
+    const sourceKey = evidenceIdentifierKey(pin.source_id);
     const live = byId.get(sourceKey);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
     // Consume each selected source exactly once, regardless of database order.
@@ -328,7 +328,10 @@ export function detectStaleEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(live.document_status)) {
       return { stale: true, reason: `EVIDENCE_STATUS_CHANGED:${pin.source_id}:${live.document_status}` };
     }
-    if (live.document_record_id !== pin.document_record_id) {
+    if (typeof live.document_record_id !== 'string' || typeof pin.document_record_id !== 'string') {
+      return { stale: true, reason: 'EVIDENCE_METADATA_INVALID' };
+    }
+    if (evidenceIdentifierKey(live.document_record_id) !== evidenceIdentifierKey(pin.document_record_id)) {
       return { stale: true, reason: `EVIDENCE_DOCUMENT_CHANGED:${pin.source_id}` };
     }
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
@@ -482,7 +485,7 @@ function validEvidenceMetadata(item: Pick<EvidenceVersionPin, 'document_record_i
 
 function consistentDocumentVersion(documents: Map<string, EvidenceVersionPin>, pin: EvidenceVersionPin): boolean {
   const id = pin.document_record_id;
-  const key = WORKFORCE_UUID_PATTERN.test(id) ? id.toLowerCase() : id;
+  const key = evidenceIdentifierKey(id);
   const prior = documents.get(key);
   if (prior) return prior.document_version === pin.document_version && prior.source_hash === pin.source_hash;
   documents.set(key, pin);
@@ -490,6 +493,6 @@ function consistentDocumentVersion(documents: Map<string, EvidenceVersionPin>, p
 }
 
 // Compare UUIDs by value without rewriting stored pins or opaque source IDs.
-function evidenceSourceKey(id: string): string {
+function evidenceIdentifierKey(id: string): string {
   return WORKFORCE_UUID_PATTERN.test(id) ? id.toLowerCase() : id;
 }
