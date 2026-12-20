@@ -383,8 +383,16 @@ export function permitsSyntheticReviewer(
   const roles = policy.synthetic_reviewer_roles === undefined
     ? ['reviewer', 'senior_reviewer', 'cpa', 'ea']
     : policy.synthetic_reviewer_roles;
-  return Array.isArray(roles) && roles.every(isWorkforceStaffRole) &&
-    isWorkforceStaffRole(role) && roles.includes(role);
+  if (!Array.isArray(roles) || !isWorkforceStaffRole(role)) return false;
+  // Validate every configured slot, including holes skipped by Array.every.
+  let assigned = false;
+  for (let index = 0; index < roles.length; index++) {
+    if (!Object.prototype.hasOwnProperty.call(roles, index)) return false;
+    const candidate = roles[index];
+    if (!isWorkforceStaffRole(candidate)) return false;
+    if (candidate === role) assigned = true;
+  }
+  return assigned;
 }
 
 function assertOpenWorkforceCase(caseRecord: WorkforceCaseRecord): void {
