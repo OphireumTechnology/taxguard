@@ -1,6 +1,6 @@
 import { it } from 'vitest';
-import { deepStrictEqual } from 'node:assert';
-import { detectStaleEvidence } from '../server/ai/workforce/authority';
+import { deepStrictEqual, throws } from 'node:assert';
+import { detectStaleEvidence, verifyAuthorizedEvidence } from '../server/ai/workforce/authority';
 
 type Inputs = Parameters<typeof detectStaleEvidence>;
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
@@ -9,7 +9,7 @@ const pin = {
   document_record_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   document_version: 1, source_hash: 'a'.repeat(64),
 };
-const live = { ...pin, ...scope, quarantine_status: 'CLEAN', document_status: 'VERIFIED' };
+const live = { ...pin, ...scope, quarantine_status: 'CLEAN', document_status: 'VERIFIED' } as const;
 
 function check(pins: unknown, rows: unknown) {
   return detectStaleEvidence(pins as Inputs[0], rows as Inputs[1], scope as Inputs[2]);
@@ -62,5 +62,23 @@ for (const conflict of [{ document_version: 2 }, { source_hash: 'b'.repeat(64) }
 it('accepts consistent aliases and identical hashes on distinct documents', () => {
   for (const second of [alias, { ...alias, document_record_id: alias.source_id }]) {
     deepStrictEqual(check([pin, second], [{ ...live, ...second }, live]), { stale: false, reason: null });
+  }
+});
+
+function intake(second: typeof alias) {
+  return verifyAuthorizedEvidence([pin.source_id, second.source_id],
+    [{ ...live, ...second }, live], scope as Inputs[2], 10);
+}
+
+for (const conflict of [{ document_version: 2 }, { source_hash: 'b'.repeat(64) }]) {
+  it(`rejects inconsistent ${Object.keys(conflict)[0]} before evidence pinning`, () => {
+    throws(() => intake({ ...alias, ...conflict }),
+      { code: 'WORKFORCE_EVIDENCE_METADATA_INVALID', status: 400 });
+  });
+}
+
+it('preserves selection order for matching aliases and distinct duplicate documents', () => {
+  for (const second of [alias, { ...alias, document_record_id: alias.source_id }]) {
+    deepStrictEqual(intake(second), [live, { ...live, ...second }]);
   }
 });
