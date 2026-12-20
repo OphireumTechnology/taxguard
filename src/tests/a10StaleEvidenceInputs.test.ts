@@ -145,3 +145,13 @@ for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year'] as con
       { stale: true, reason: 'EVIDENCE_SCOPE_INVALID' });
   });
 }
+
+for (const document_record_id of [` ${pin.document_record_id}`, `${pin.document_record_id}\t`, 'Doc ']) {
+  it(`rejects padded document identity ${JSON.stringify(document_record_id)} before duplicate grouping`, () => {
+    const padded = { ...live, document_record_id };
+    throws(() => verifyAuthorizedEvidence([pin.source_id], [padded], scope as Inputs[2], 10),
+      { code: 'WORKFORCE_EVIDENCE_METADATA_INVALID' });
+    deepStrictEqual(check([{ ...pin, document_record_id }], [padded]),
+      { stale: true, reason: 'EVIDENCE_METADATA_INVALID' });
+  });
+}
