@@ -100,3 +100,22 @@ it('keeps opaque source keys case sensitive', () => {
   deepStrictEqual(check([{ ...pin, source_id: 'Ref' }], [{ ...live, source_id: 'ref' }]),
     { stale: true, reason: 'EVIDENCE_MISSING:Ref' });
 });
+
+it('accepts document UUID case changes without changing the pinned value', () => {
+  const stored = Object.freeze({ ...pin, document_record_id: pin.document_record_id.toUpperCase() });
+  deepStrictEqual(check([stored], [live]), { stale: false, reason: null });
+  deepStrictEqual(check([stored], [{ ...live, document_version: 2 }]),
+    { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` });
+});
+
+it('detects document replacement for different UUIDs and case-sensitive opaque IDs', () => {
+  for (const [before, after] of [[pin.document_record_id, alias.source_id], ['Doc', 'doc']]) {
+    deepStrictEqual(check([{ ...pin, document_record_id: before }], [{ ...live, document_record_id: after }]),
+      { stale: true, reason: `EVIDENCE_DOCUMENT_CHANGED:${pin.source_id}` });
+  }
+});
+
+it('rejects non-string document IDs before UUID comparison', () => {
+  deepStrictEqual(check([pin], [{ ...live, document_record_id: [pin.document_record_id] }]),
+    { stale: true, reason: 'EVIDENCE_METADATA_INVALID' });
+});
