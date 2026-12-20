@@ -1,6 +1,6 @@
 import { WorkforceError, type WorkforceEnvironment } from './contracts';
 import { assertActiveActor, assertCaseScopeMatch, assertKillSwitchClear, assertRoleAllowed,
-  assertTenantScope, buildEvidencePins, validateEvidenceSelection, validateScope,
+  assertTenantScope, buildEvidencePins, sha256Json, validateEvidenceSelection, validateScope,
   verifyAuthorizedEvidence } from './authority';
 import { dispatchSpecializedAgent } from './dispatcher';
 
@@ -10,7 +10,8 @@ type EvidenceReader = Pick<WorkforceEnvironment, 'verifyActor' | 'loadCase' |
 // Read-only draft. Caller metadata cannot establish clearance or case assignment.
 export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: string,
   request: { scope: unknown; evidence_source_ids: unknown; case_facts: unknown;
-    expectedEvidenceFingerprint?: string }) {
+    expectedEvidenceFingerprint?: string; expectedReviewFingerprint?: string }) {
+  const expectedReview = request.expectedReviewFingerprint;
   const expected = request.expectedEvidenceFingerprint;
   const scope = Object.freeze(validateScope(request.scope));
   const selection = request.evidence_source_ids;
@@ -39,6 +40,7 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
     const fresh = await authorize();
     if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
         fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
+        fresh.record.preparer_uid !== record.preparer_uid ||
         fresh.record.engagement_id !== record.engagement_id) {
       throw new WorkforceError(conflictCode, 409);
     }
@@ -68,5 +70,15 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
     workflowStage: record.active_stage,
     payload: { evidence_source_ids: ids, case_facts: facts, evidence_versions: evidence.map((row, i) => ({ ...row, source_id: ids[i] })) },
   });
-  return { draft, snapshot };
+  // A document pin alone cannot detect changed facts or a reassigned preparer.
+  const chain = draft.structuredResult?.chainHash;
+  const reviewFingerprint = draft.status === 'REVIEW_REQUIRED' &&
+    typeof chain === 'string' && /^[a-f0-9]{64}$/.test(chain)
+    ? sha256Json(['A11', record.case_record_id, record.engagement_id, record.active_stage,
+      record.preparer_uid, snapshot.fingerprint, chain])
+    : null;
+  if (expectedReview !== undefined && (!reviewFingerprint || expectedReview !== reviewFingerprint)) {
+    throw new WorkforceError('WORKFORCE_REVIEW_CHANGED', 409);
+  }
+  return { draft, snapshot, reviewFingerprint };
 }
