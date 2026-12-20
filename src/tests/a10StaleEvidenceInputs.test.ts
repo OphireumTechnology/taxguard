@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { deepStrictEqual, throws } from 'node:assert';
-import { detectStaleEvidence, verifyAuthorizedEvidence } from '../server/ai/workforce/authority';
+import { buildEvidencePins, detectStaleEvidence, verifyAuthorizedEvidence } from '../server/ai/workforce/authority';
 
 type Inputs = Parameters<typeof detectStaleEvidence>;
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
@@ -118,4 +118,19 @@ it('detects document replacement for different UUIDs and case-sensitive opaque I
 it('rejects non-string document IDs before UUID comparison', () => {
   deepStrictEqual(check([pin], [{ ...live, document_record_id: [pin.document_record_id] }]),
     { stale: true, reason: 'EVIDENCE_METADATA_INVALID' });
+});
+
+it('keeps the fingerprint and pinned versions immutable without freezing caller data', () => {
+  const row = { ...live };
+  const snapshot = buildEvidencePins([row] as Parameters<typeof buildEvidencePins>[0]);
+  deepStrictEqual(Reflect.set(snapshot.pins[0]!, 'document_version', 2), false);
+  deepStrictEqual(Reflect.set(snapshot, 'fingerprint', 'forged'), false);
+  deepStrictEqual(Reflect.set(row, 'document_version', 2), true);
+  deepStrictEqual(snapshot.pins, [pin]);
+});
+
+it('reproduces the snapshot when retry input arrives in reverse order', () => {
+  const rows = [live, { ...live, source_id: alias.source_id, document_record_id: alias.source_id }];
+  const input = rows as Parameters<typeof buildEvidencePins>[0];
+  deepStrictEqual(buildEvidencePins(input), buildEvidencePins([...input].reverse()));
 });
