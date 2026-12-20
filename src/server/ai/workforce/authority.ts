@@ -306,6 +306,7 @@ export function detectStaleEvidence(
   if (byId.size !== liveEvidence.length) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
   }
+  const documents = new Map<string, EvidenceVersionPin>();
   for (const pin of pinned) {
     const live = byId.get(pin.source_id);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
@@ -331,7 +332,7 @@ export function detectStaleEvidence(
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };
     }
-    if (!validEvidenceMetadata(pin)) {
+    if (!validEvidenceMetadata(pin) || !consistentDocumentVersion(documents, pin)) {
       return { stale: true, reason: 'EVIDENCE_METADATA_INVALID' };
     }
   }
@@ -460,11 +461,7 @@ export function hasValidA10Pins(pins: unknown): boolean {
     const source = pin.source_id.toLowerCase();
     if (sources.has(source)) return false;
     sources.add(source);
-    const document = pin.document_record_id.toLowerCase();
-    const prior = documents.get(document);
-    if (prior && (prior.document_version !== pin.document_version ||
-        prior.source_hash !== pin.source_hash)) return false;
-    documents.set(document, pin);
+    if (!consistentDocumentVersion(documents, pin)) return false;
   }
   return true;
 }
@@ -479,4 +476,13 @@ function validEvidenceMetadata(item: Pick<EvidenceVersionPin, 'document_record_i
   return typeof item.document_record_id === 'string' && item.document_record_id.trim().length > 0 &&
     Number.isSafeInteger(item.document_version) && item.document_version >= 1 &&
     typeof item.source_hash === 'string' && SHA256_PATTERN.test(item.source_hash);
+}
+
+function consistentDocumentVersion(documents: Map<string, EvidenceVersionPin>, pin: EvidenceVersionPin): boolean {
+  const id = pin.document_record_id;
+  const key = WORKFORCE_UUID_PATTERN.test(id) ? id.toLowerCase() : id;
+  const prior = documents.get(key);
+  if (prior) return prior.document_version === pin.document_version && prior.source_hash === pin.source_hash;
+  documents.set(key, pin);
+  return true;
 }
