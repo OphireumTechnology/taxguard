@@ -121,3 +121,17 @@ it('rejects a different authorized identity after evidence retrieval', async () 
     loadEvidence: async () => { changed = true; return [row]; },
   }, 'test', request), { code: 'WORKFORCE_DRAFT_CONTEXT_CHANGED' });
 });
+
+it('binds review to fact values and the assigned preparer even with unchanged documents', async () => {
+  const first = await dispatchA11EvidenceDraft(reader, 'test', request);
+  if (!first.reviewFingerprint) throw new Error('Missing review fingerprint');
+  const pinned = { ...request, expectedReviewFingerprint: first.reviewFingerprint };
+  strictEqual((await dispatchA11EvidenceDraft(reader, 'test', pinned)).reviewFingerprint,
+    first.reviewFingerprint);
+  await rejects(dispatchA11EvidenceDraft(reader, 'test', {
+    ...pinned, case_facts: request.case_facts.map(fact => ({ ...fact, value: 1 })),
+  }), { code: 'WORKFORCE_REVIEW_CHANGED' });
+  await rejects(dispatchA11EvidenceDraft({ ...reader,
+    loadCase: async (...args) => ({ ...await reader.loadCase(...args), preparer_uid: 'new' }),
+  }, 'test', pinned), { code: 'WORKFORCE_REVIEW_CHANGED' });
+});
