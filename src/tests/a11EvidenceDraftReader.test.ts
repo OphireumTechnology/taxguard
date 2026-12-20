@@ -70,3 +70,29 @@ it('bounds transient retries and propagates permanent errors immediately', async
     strictEqual(reads, expected);
   }
 });
+
+it('refreshes a pinned draft only against the same evidence', async () => {
+  const { snapshot } = await dispatchA11EvidenceDraft(reader, 'test', request);
+  const pinned = { ...request, expectedEvidenceFingerprint: snapshot.fingerprint };
+  const refreshed = await dispatchA11EvidenceDraft(reader, 'test', pinned);
+  strictEqual(refreshed.snapshot.fingerprint, snapshot.fingerprint);
+  for (const patch of [{ document_version: 3 }, { source_hash: 'b'.repeat(64) },
+    { document_record_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }]) {
+    await rejects(dispatchA11EvidenceDraft({ ...reader,
+      loadEvidence: async () => [{ ...row, ...patch }],
+    }, 'test', pinned), { code: 'WORKFORCE_EVIDENCE_CHANGED' });
+  }
+});
+
+it('checks the original fingerprint after a transient read failure', async () => {
+  const { snapshot } = await dispatchA11EvidenceDraft(reader, 'test', request);
+  let reads = 0;
+  await rejects(dispatchA11EvidenceDraft({ ...reader,
+    loadEvidence: async () => {
+      if (++reads === 1) throw timeout();
+      return [{ ...row, source_hash: 'b'.repeat(64) }];
+    },
+  }, 'test', { ...request, expectedEvidenceFingerprint: snapshot.fingerprint }),
+  { code: 'WORKFORCE_EVIDENCE_CHANGED' });
+  strictEqual(reads, 2);
+});
