@@ -82,3 +82,21 @@ it('preserves selection order for matching aliases and distinct duplicate docume
     deepStrictEqual(intake(second), [live, { ...live, ...second }]);
   }
 });
+
+it('matches uppercase UUID selections to lowercase storage rows without rewriting evidence', () => {
+  deepStrictEqual(verifyAuthorizedEvidence([pin.source_id.toUpperCase()], [live], scope as Inputs[2], 10), [live]);
+  deepStrictEqual(check([{ ...pin, source_id: pin.source_id.toUpperCase() }], [live]),
+    { stale: false, reason: null });
+});
+
+it('rejects duplicate UUID rows even when casing differs', () => {
+  const repeated = { ...live, source_id: live.source_id.toUpperCase() };
+  deepStrictEqual(check([pin], [live, repeated]), { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' });
+  throws(() => verifyAuthorizedEvidence([pin.source_id], [live, repeated], scope as Inputs[2], 10),
+    { code: 'WORKFORCE_EVIDENCE_METADATA_INVALID', status: 400 });
+});
+
+it('keeps opaque source keys case sensitive', () => {
+  deepStrictEqual(check([{ ...pin, source_id: 'Ref' }], [{ ...live, source_id: 'ref' }]),
+    { stale: true, reason: 'EVIDENCE_MISSING:Ref' });
+});
