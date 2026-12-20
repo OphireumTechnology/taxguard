@@ -53,3 +53,24 @@ it('requires current metadata for pinned facts and binds the version to the draf
   notStrictEqual(current.structuredResult?.chainHash,
     run([pinned], ['12'], 'firm', [{ ...row, document_version: 3 }]).structuredResult?.chainHash);
 });
+
+const cleared = { ...row, document_status: 'VERIFIED', quarantine_status: 'CLEAN' };
+it('excludes blocked sources even when versions match', () => {
+  for (const source of [{ ...cleared, quarantine_status: 'QUARANTINED' },
+    { ...cleared, document_status: 'SUPERSEDED' }, { ...row, document_status: 'VERIFIED' },
+    { ...row, quarantine_status: 'CLEAN' }]) {
+    const draft = run([pinned], ['12'], 'firm', [source]);
+    strictEqual(draft.structuredResult?.linkedCount, 0);
+    strictEqual(draft.findings[0]?.code, 'A11_SOURCE_NOT_CLEARED');
+    strictEqual(draft.riskLevel, 'HIGH');
+  }
+});
+
+it('binds changes to clearance to the draft without dropping valid links', () => {
+  const released = { ...cleared, document_status: 'RELEASED' };
+  const draft = run([pinned], ['12'], 'firm', [released]);
+  strictEqual(draft.structuredResult?.linkedCount, 1);
+  strictEqual(draft.status, 'REVIEW_REQUIRED');
+  notStrictEqual(draft.structuredResult?.chainHash,
+    run([pinned], ['12'], 'firm', [cleared]).structuredResult?.chainHash);
+});
