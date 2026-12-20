@@ -271,16 +271,16 @@ export function buildEvidencePins(evidence: readonly AuthorizedDocumentEvidence[
 } {
   const pins: EvidenceVersionPin[] = [...evidence]
     .sort((a, b) => a.source_id.localeCompare(b.source_id))
-    .map(item => ({
+    .map(item => Object.freeze({
       source_id: item.source_id,
       document_record_id: item.document_record_id,
       document_version: item.document_version,
       source_hash: item.source_hash,
     }));
-  return {
+  return Object.freeze({
     pins: Object.freeze(pins),
     fingerprint: sha256Json(pins),
-  };
+  });
 }
 
 /**
