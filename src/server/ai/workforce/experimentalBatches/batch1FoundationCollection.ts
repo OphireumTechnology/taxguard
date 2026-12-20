@@ -336,6 +336,9 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
   }
   // Supplied metadata can flag a stale draft, but cannot authorize a source.
   const inventory: unknown = ctx.payload.evidence_versions;
+  const hashes = new Map<string, string>();
+  const validHash = (value: unknown): value is string =>
+    typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
   const versions = new Map<string, number>();
   const dispositions = new Map<string, string>();
   const blockedFactKeys: string[] = [];
@@ -356,6 +359,10 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
             ? row.document_status : 'UNRELEASED';
         dispositions.set(row.source_id, disposition);
       }
+      if (row.source_hash !== undefined) {
+        if (!validHash(row.source_hash)) return invalid();
+        hashes.set(row.source_id, row.source_hash);
+      }
       versions.set(row.source_id, row.document_version);
     }
   }
@@ -367,16 +374,22 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
         typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
       if (!validReference(fact.workpaperId) || !validReference(fact.requirementId)) return invalid();
     }
+    if (fact.sourceHash !== undefined && !validHash(fact.sourceHash)) return invalid();
     keys.add(fact.factKey);
     if (fact.sourceVersion !== undefined && !validVersion(fact.sourceVersion)) return invalid();
     if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) {
       unlinkedFactKeys.push(fact.factKey);
-    } else if (inventory !== undefined || fact.sourceVersion !== undefined) {
+    } else if (inventory !== undefined || fact.sourceVersion !== undefined || fact.sourceHash !== undefined) {
       const current = versions.get(fact.sourceId);
       const disposition = dispositions.get(fact.sourceId);
       if (disposition === 'BLOCKED' || disposition === 'UNRELEASED') blockedFactKeys.push(fact.factKey);
       else if (current === undefined || fact.sourceVersion === undefined) unlinkedFactKeys.push(fact.factKey);
       else if (current !== fact.sourceVersion) staleFactKeys.push(fact.factKey);
+      else if (fact.sourceHash !== undefined) {
+        const hash = hashes.get(fact.sourceId);
+        if (!hash) unlinkedFactKeys.push(fact.factKey);
+        else if (hash !== fact.sourceHash) staleFactKeys.push(fact.factKey);
+      }
     }
   }
   // Selection and fact order are incidental. Preserve ordered arrays inside fact values.
@@ -398,6 +411,7 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
     tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId,
     taxYear: ctx.taxYear, sourceIds: [...sources].sort(), facts: orderedFacts,
     dispositions: dispositions.size ? [...dispositions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) : undefined,
+    hashes: hashes.size ? [...hashes].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) : undefined,
     versions: inventory === undefined ? undefined : [...versions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
   }, stableKeys)).digest('hex');
   const missing = unlinkedFactKeys.length + staleFactKeys.length + blockedFactKeys.length;
@@ -408,11 +422,11 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
   });
   if (staleFactKeys.length) findings.push({
     code: 'A11_STALE_SOURCE_VERSION', severity: 'HIGH',
-    message: `${staleFactKeys.length} fact(s) reference a different document version.`,
+    message: `${staleFactKeys.length} fact(s) reference a different document version or content hash.`,
   });
   if (unlinkedFactKeys.length) findings.push({
     code: 'A11_UNLINKED_CASE_FACTS', severity: 'HIGH',
-    message: `${unlinkedFactKeys.length} fact(s) lack a matching source or version.`,
+    message: `${unlinkedFactKeys.length} fact(s) lack a matching source, version or content hash.`,
   });
   if (!missing) findings.push({
     code: 'A11_EVIDENCE_CHAIN_DRAFT', severity: 'LOW',
