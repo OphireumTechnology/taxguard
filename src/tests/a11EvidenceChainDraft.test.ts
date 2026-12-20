@@ -74,3 +74,24 @@ it('binds changes to clearance to the draft without dropping valid links', () =>
   notStrictEqual(draft.structuredResult?.chainHash,
     run([pinned], ['12'], 'firm', [cleared]).structuredResult?.chainHash);
 });
+
+it('refuses mismatched evidence scope without returning foreign fact keys or a fingerprint', () => {
+  for (const patch of [{ tenant_id: 'foreign' }, { client_id: 'other' },
+    { tax_case_id: 'other' }, { tax_year: 2025 }, { tax_year: '2026' }]) {
+    const result = run([pinned], ['12'], 'firm', [{ ...cleared, ...patch }]);
+    strictEqual(result.status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+    strictEqual(result.structuredResult?.linkedCount, 0);
+    strictEqual(result.structuredResult?.chainHash, undefined);
+  }
+});
+
+it('rejects a conflicting fact even if another alias matches', () => {
+  const mixed = { ...fact, tenant_id: 'firm', tenantId: 'other' };
+  strictEqual(run([mixed]).status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+  strictEqual(run([fact], ['12'], ' ').status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+});
+
+it('accepts matching case scope for advisory review', () => {
+  const source = { ...cleared, tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
+  strictEqual(run([{ ...pinned, taxCaseId: 'case' }], ['12'], 'firm', [source]).structuredResult?.linkedCount, 1);
+});
