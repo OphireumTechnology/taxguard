@@ -401,6 +401,18 @@ function assertOpenWorkforceCase(caseRecord: WorkforceCaseRecord): void {
   }
 }
 
+function assertDecisionContext(actor: WorkforceActor, caseRecord: WorkforceCaseRecord | null): void {
+  assertActiveActor(actor);
+  if (typeof actor.tenant_id !== 'string' || !ID_PATTERN.test(actor.tenant_id)) {
+    throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
+  }
+  if (caseRecord) {
+    assertTenantScope(actor, caseRecord);
+    validateScope(caseRecord);
+    assertOpenWorkforceCase(caseRecord);
+  }
+}
+
 export function assertDecisionAuthority(params: {
   agentId: AgentId;
   actor: WorkforceActor;
@@ -429,15 +441,7 @@ export function assertDecisionAuthority(params: {
         syntheticStaging.allow_a10_synthetic_staging_decisions !== true) {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
-    assertActiveActor(actor);
-    if (typeof actor.tenant_id !== 'string' || !ID_PATTERN.test(actor.tenant_id)) {
-      throw new WorkforceError('WORKFORCE_CROSS_TENANT_DENIED', 403);
-    }
-    if (caseRecord) {
-      assertTenantScope(actor, caseRecord);
-      validateScope(caseRecord);
-      assertOpenWorkforceCase(caseRecord);
-    }
+    assertDecisionContext(actor, caseRecord);
     if (!caseRecord || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
         !validA10Principal(caseRecord.client_uid) ||
@@ -455,6 +459,15 @@ export function assertDecisionAuthority(params: {
   // A10 staging permission cannot resolve another agent's pending reviewer policy.
   if (requiredReviewerRole === 'PENDING_OWNER_APPROVAL') {
     throw new WorkforceError('AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION', 503);
+  }
+
+  assertDecisionContext(actor, caseRecord);
+  if (agentId === 'A11' && (!caseRecord || requiredReviewerRole !== 'PREPARER' ||
+      !validA10Principal(actor.uid) || !validA10Principal(requestedBy) ||
+      !sameWorkforcePrincipal(actor.uid, caseRecord.preparer_uid) ||
+      sameWorkforcePrincipal(actor.uid, caseRecord.client_uid) ||
+      sameWorkforcePrincipal(actor.uid, caseRecord.reviewer_uid))) {
+    throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
   }
 
   const roleMap: Record<'PREPARER' | 'REVIEWER' | 'CPA_EA', readonly WorkforceStaffRole[]> = {
