@@ -29,3 +29,19 @@ for (const [label, invalid] of [
     deepStrictEqual(check([pin], invalid), expected);
   });
 }
+
+for (const invalid of [
+  { document_record_id: ' ' }, { document_version: 0 }, { document_version: 1.5 },
+  { document_version: Number.MAX_SAFE_INTEGER + 1 }, { source_hash: undefined },
+  { source_hash: 'z'.repeat(64) },
+]) {
+  it(`rejects matching invalid metadata for ${Object.keys(invalid)[0]} = ${Object.values(invalid)[0]}`, () => {
+    deepStrictEqual(check([{ ...pin, ...invalid }], [{ ...live, ...invalid }]),
+      { stale: true, reason: 'EVIDENCE_METADATA_INVALID' });
+  });
+}
+
+it('preserves the reason for a changed live version', () => {
+  deepStrictEqual(check([pin], [{ ...live, document_version: 2 }]),
+    { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` });
+});
