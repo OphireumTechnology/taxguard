@@ -35,6 +35,15 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
   const originalUid = actor.uid;
   const originalCase = record.case_record_id;
   const originalStage = record.active_stage;
+  async function reauthorize(conflictCode: string) {
+    const fresh = await authorize();
+    if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
+        fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
+        fresh.record.engagement_id !== record.engagement_id) {
+      throw new WorkforceError(conflictCode, 409);
+    }
+  }
+
   let rows: Awaited<ReturnType<EvidenceReader['loadEvidence']>>;
   try {
     rows = await env.loadEvidence(scope.tenant_id, scope, ids);
@@ -43,14 +52,11 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
     if (error instanceof WorkforceError || !(error instanceof Error) ||
         !('code' in error) || (error.code !== 'ETIMEDOUT' && error.code !== 'ECONNRESET')) throw error;
     await new Promise(resolve => setTimeout(resolve, 100));
-    const fresh = await authorize();
-    if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
-        fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
-        fresh.record.engagement_id !== record.engagement_id) {
-      throw new WorkforceError('WORKFORCE_RETRY_CONTEXT_CHANGED', 409);
-    }
+    await reauthorize('WORKFORCE_RETRY_CONTEXT_CHANGED');
     rows = await env.loadEvidence(scope.tenant_id, scope, ids);
   }
+  // Assignment, kill switches and case state can change during either read.
+  await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
   const evidence = verifyAuthorizedEvidence(ids, rows, scope);
   const snapshot = buildEvidencePins(evidence);
   if (expected !== undefined && expected !== snapshot.fingerprint) {
