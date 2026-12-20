@@ -48,7 +48,7 @@ it('rechecks assignment and recovers one transient evidence read', async () => {
     loadEvidence: async () => { if (++reads === 1) throw timeout(); return [row]; },
   }, 'test', request);
   strictEqual(reads, 2);
-  strictEqual(checks, 2);
+  strictEqual(checks, 3);
   strictEqual(result.draft.structuredResult?.linkedCount, 1);
 });
 
@@ -95,4 +95,29 @@ it('checks the original fingerprint after a transient read failure', async () =>
   }, 'test', { ...request, expectedEvidenceFingerprint: snapshot.fingerprint }),
   { code: 'WORKFORCE_EVIDENCE_CHANGED' });
   strictEqual(reads, 2);
+});
+
+it('withholds drafts when assignment is revoked during either successful read', async () => {
+  for (const retry of [false, true]) {
+    let assigned = true;
+    let reads = 0;
+    await rejects(dispatchA11EvidenceDraft({ ...reader,
+      isStaffAssigned: async () => assigned,
+      loadEvidence: async () => {
+        reads++;
+        if (retry && reads === 1) throw timeout();
+        assigned = false;
+        return [row];
+      },
+    }, 'test', request), { code: 'WORKFORCE_CASE_NOT_ASSIGNED' });
+    strictEqual(reads, retry ? 2 : 1);
+  }
+});
+
+it('rejects a different authorized identity after evidence retrieval', async () => {
+  let changed = false;
+  await rejects(dispatchA11EvidenceDraft({ ...reader,
+    verifyActor: async token => ({ ...await reader.verifyActor(token), uid: changed ? 'other' : 'staff' }),
+    loadEvidence: async () => { changed = true; return [row]; },
+  }, 'test', request), { code: 'WORKFORCE_DRAFT_CONTEXT_CHANGED' });
 });
