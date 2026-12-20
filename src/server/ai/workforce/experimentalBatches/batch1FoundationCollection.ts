@@ -374,12 +374,19 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
       else if (current !== fact.sourceVersion) staleFactKeys.push(fact.factKey);
     }
   }
+  // Selection and fact order are incidental. Preserve ordered arrays inside fact values.
+  const orderedFacts = [...facts].sort((a, b) =>
+    a.factKey < b.factKey ? -1 : a.factKey > b.factKey ? 1 : 0);
+  const stableKeys = (_key: string, value: unknown): unknown => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  };
   const chainHash = crypto.createHash('sha256').update(JSON.stringify({
     tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId,
-    taxYear: ctx.taxYear, sourceIds, facts,
+    taxYear: ctx.taxYear, sourceIds: [...sources].sort(), facts: orderedFacts,
     dispositions: dispositions.size ? [...dispositions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) : undefined,
     versions: inventory === undefined ? undefined : [...versions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-  })).digest('hex');
+  }, stableKeys)).digest('hex');
   const missing = unlinkedFactKeys.length + staleFactKeys.length + blockedFactKeys.length;
   const findings: SpecializedAgentFinding[] = [];
   if (blockedFactKeys.length) findings.push({
@@ -404,6 +411,6 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
     summary: `Draft evidence chain links ${facts.length - missing} of ${facts.length} facts. Preparer review required.`,
     findings,
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
-    structuredResult: { chainHash, linkedCount: facts.length - missing, unlinkedFactKeys, staleFactKeys, blockedFactKeys },
+    structuredResult: { chainHashVersion: 2, chainHash, linkedCount: facts.length - missing, unlinkedFactKeys, staleFactKeys, blockedFactKeys },
   };
 }
