@@ -362,6 +362,11 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
   for (const fact of facts) {
     if (!fact || typeof fact !== 'object' || Array.isArray(fact) ||
         !matchesScope(fact) || !validId(fact.factKey) || keys.has(fact.factKey) || fact.value == null) return invalid();
+    if ('workpaperId' in fact || 'requirementId' in fact) {
+      const validReference = (id: unknown) =>
+        typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
+      if (!validReference(fact.workpaperId) || !validReference(fact.requirementId)) return invalid();
+    }
     keys.add(fact.factKey);
     if (fact.sourceVersion !== undefined && !validVersion(fact.sourceVersion)) return invalid();
     if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) {
@@ -377,6 +382,14 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
   // Selection and fact order are incidental. Preserve ordered arrays inside fact values.
   const orderedFacts = [...facts].sort((a, b) =>
     a.factKey < b.factKey ? -1 : a.factKey > b.factKey ? 1 : 0);
+  // Only propose links for eligible evidence. Never copy the fact value into the draft.
+  const excluded = new Set([...unlinkedFactKeys, ...staleFactKeys, ...blockedFactKeys]);
+  const proposedLinks = orderedFacts
+    .filter(fact => fact.workpaperId !== undefined && !excluded.has(fact.factKey))
+    .map(fact => ({
+      factKey: fact.factKey, requirementId: fact.requirementId, workpaperId: fact.workpaperId,
+      sourceId: fact.sourceId, sourceVersion: fact.sourceVersion ?? null,
+    }));
   const stableKeys = (_key: string, value: unknown): unknown => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
     return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
@@ -411,6 +424,6 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
     summary: `Draft evidence chain links ${facts.length - missing} of ${facts.length} facts. Preparer review required.`,
     findings,
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
-    structuredResult: { chainHashVersion: 2, chainHash, linkedCount: facts.length - missing, unlinkedFactKeys, staleFactKeys, blockedFactKeys },
+    structuredResult: { chainHashVersion: 2, chainHash, proposedLinks, linkedCount: facts.length - missing, unlinkedFactKeys, staleFactKeys, blockedFactKeys },
   };
 }
