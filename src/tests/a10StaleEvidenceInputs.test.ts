@@ -45,3 +45,22 @@ it('preserves the reason for a changed live version', () => {
   deepStrictEqual(check([pin], [{ ...live, document_version: 2 }]),
     { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` });
 });
+
+const alias = {
+  ...pin, source_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  document_record_id: pin.document_record_id.toUpperCase(),
+};
+
+for (const conflict of [{ document_version: 2 }, { source_hash: 'b'.repeat(64) }]) {
+  it(`rejects conflicting ${Object.keys(conflict)[0]} across sources for one document`, () => {
+    const second = { ...alias, ...conflict };
+    deepStrictEqual(check([pin, second], [{ ...live, ...second }, live]),
+      { stale: true, reason: 'EVIDENCE_METADATA_INVALID' });
+  });
+}
+
+it('accepts consistent aliases and identical hashes on distinct documents', () => {
+  for (const second of [alias, { ...alias, document_record_id: alias.source_id }]) {
+    deepStrictEqual(check([pin, second], [{ ...live, ...second }, live]), { stale: false, reason: null });
+  }
+});
