@@ -76,3 +76,36 @@ it('requires explicit A10 staging permission on the policy itself', () => {
       { code: 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL' });
   }
 });
+
+const evidenceDecision = {
+  ...decision, agentId: 'A11', requiredReviewerRole: 'PREPARER',
+  actor: { ...decision.actor, uid: 'maker', role: 'accountant' },
+  requestedBy: 'originator',
+} as const;
+
+it('allows the assigned A11 preparer without synthetic authority', () => {
+  strictEqual(assertDecisionAuthority(evidenceDecision).syntheticUsed, false);
+});
+
+it('requires the designated preparer and a case for A11', () => {
+  for (const caseRecord of [null, { ...decision.caseRecord, preparer_uid: 'other' }]) {
+    throws(() => assertDecisionAuthority({ ...evidenceDecision, caseRecord }),
+      { code: 'WORKFORCE_REVIEWER_ROLE_DENIED' });
+  }
+});
+
+it('rejects revoked A11 sessions', () => {
+  throws(() => assertDecisionAuthority({ ...evidenceDecision,
+    actor: { ...evidenceDecision.actor, session_revoked: true } }),
+    { code: 'WORKFORCE_SESSION_REVOKED' });
+});
+
+it('rejects cross-tenant and closed A11 cases', () => {
+  for (const [patch, code] of [
+    [{ tenant_id: 'other' }, 'WORKFORCE_CROSS_TENANT_DENIED'],
+    [{ status: 'CLOSED' }, 'WORKFORCE_CASE_NOT_OPEN'],
+  ] as const) {
+    throws(() => assertDecisionAuthority({ ...evidenceDecision,
+      caseRecord: { ...decision.caseRecord, ...patch } }), { code });
+  }
+});
