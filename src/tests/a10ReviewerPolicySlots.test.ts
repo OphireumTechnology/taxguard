@@ -59,3 +59,20 @@ for (const field of ['client_id', 'tax_case_id', 'tax_year'] as const) {
       { code: 'WORKFORCE_INVALID_SCOPE' });
   });
 }
+
+it('never extends the A10 override to another agent with a pending role', () => {
+  throws(() => assertDecisionAuthority({ ...decision, agentId: 'A11' }),
+    { code: 'AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION' });
+});
+
+it('keeps A39 reserved even with staging permission', () => {
+  throws(() => assertDecisionAuthority({ ...decision, agentId: 'A39' }),
+    { code: 'AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION' });
+});
+
+it('requires explicit A10 staging permission on the policy itself', () => {
+  for (const syntheticStaging of [Object.create(decision.syntheticStaging), null, undefined]) {
+    throws(() => assertDecisionAuthority({ ...decision, syntheticStaging }),
+      { code: 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL' });
+  }
+});
