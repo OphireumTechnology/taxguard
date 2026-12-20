@@ -223,7 +223,7 @@ export function verifyAuthorizedEvidence(
     if (typeof row?.source_id !== 'string' || !UUID_PATTERN.test(row.source_id)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
-    byId.set(row.source_id, Object.freeze({ ...row }));
+    byId.set(row.source_id.toLowerCase(), Object.freeze({ ...row }));
   }
   if (byId.size !== loadedEvidence.length) {
     throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
@@ -232,7 +232,7 @@ export function verifyAuthorizedEvidence(
   const verified: AuthorizedDocumentEvidence[] = [];
 
   for (const sourceId of requestedSourceIds) {
-    const item = byId.get(sourceId);
+    const item = byId.get(sourceId.toLowerCase());
     if (!item) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_AUTHORIZED', 403);
     }
@@ -303,16 +303,17 @@ export function detectStaleEvidence(
       }
     }
   }
-  const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
+  const byId = new Map(liveEvidence.map(e => [evidenceSourceKey(e.source_id), e]));
   if (byId.size !== liveEvidence.length) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
   }
   const documents = new Map<string, EvidenceVersionPin>();
   for (const pin of pinned) {
-    const live = byId.get(pin.source_id);
+    const sourceKey = evidenceSourceKey(pin.source_id);
+    const live = byId.get(sourceKey);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
     // Consume each selected source exactly once, regardless of database order.
-    byId.delete(pin.source_id);
+    byId.delete(sourceKey);
     if (
       live.tenant_id !== scope.tenant_id ||
       live.client_id !== scope.client_id ||
@@ -486,4 +487,9 @@ function consistentDocumentVersion(documents: Map<string, EvidenceVersionPin>, p
   if (prior) return prior.document_version === pin.document_version && prior.source_hash === pin.source_hash;
   documents.set(key, pin);
   return true;
+}
+
+// Compare UUIDs by value without rewriting stored pins or opaque source IDs.
+function evidenceSourceKey(id: string): string {
+  return WORKFORCE_UUID_PATTERN.test(id) ? id.toLowerCase() : id;
 }
