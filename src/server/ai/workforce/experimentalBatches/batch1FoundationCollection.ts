@@ -318,6 +318,17 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
     structuredResult: { linkedCount: 0, unlinkedFactKeys: [] },
   });
+  // Legacy drafts omit scope. Explicit claims must agree with the dispatch context.
+  const scope = {
+    tenant_id: ctx.tenantId, client_id: ctx.clientId, tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear,
+    tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId, taxYear: ctx.taxYear,
+  };
+  const expected = Object.entries(scope);
+  const matchesScope = (record: Record<string, unknown>) =>
+    expected.every(([key, value]) => !(key in record) || record[key] === value);
+  if (!validId(ctx.tenantId) || !validId(ctx.clientId) || !validId(ctx.taxCaseId) ||
+      !Number.isInteger(ctx.taxYear) || ctx.taxYear < 2000 || ctx.taxYear > 2200 ||
+      !matchesScope(ctx.payload)) return invalid();
   if (!Array.isArray(sourceIds) || !Array.isArray(facts) || !facts.length) return invalid();
   for (const id of sourceIds) {
     if (!validId(id) || sources.has(id)) return invalid();
@@ -336,7 +347,7 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
     for (const row of inventory) {
       if (!row || typeof row !== 'object' || Array.isArray(row) ||
           !sources.has(row.source_id) || versions.has(row.source_id) ||
-          !validVersion(row.document_version)) return invalid();
+          !matchesScope(row) || !validVersion(row.document_version)) return invalid();
       // Legacy version-only drafts remain advisory. If either status is supplied,
       // require both checks before counting a link.
       if ('document_status' in row || 'quarantine_status' in row) {
@@ -350,7 +361,7 @@ export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAg
   }
   for (const fact of facts) {
     if (!fact || typeof fact !== 'object' || Array.isArray(fact) ||
-        !validId(fact.factKey) || keys.has(fact.factKey) || fact.value == null) return invalid();
+        !matchesScope(fact) || !validId(fact.factKey) || keys.has(fact.factKey) || fact.value == null) return invalid();
     keys.add(fact.factKey);
     if (fact.sourceVersion !== undefined && !validVersion(fact.sourceVersion)) return invalid();
     if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) {
