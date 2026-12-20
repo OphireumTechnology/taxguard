@@ -302,24 +302,49 @@ export function runA10DuplicateDetection(ctx: SpecializedAgentContext): Speciali
 }
 
 export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const sourceIds: string[] = Array.isArray(ctx.payload.evidence_source_ids) ? ctx.payload.evidence_source_ids.map(String) : [];
-  const facts: Array<{ factKey: string; value: unknown; sourceId?: string }> = Array.isArray(ctx.payload.case_facts) ? ctx.payload.case_facts : [];
-  const sourceSet = new Set(sourceIds);
-  const unlinked = facts.filter((f) => !f.sourceId || !sourceSet.has(String(f.sourceId)));
-  const chainHash = crypto.createHash('sha256').update(JSON.stringify({ sourceIds, facts })).digest('hex');
-
+  const sourceIds: unknown = ctx.payload.evidence_source_ids;
+  const facts: unknown = ctx.payload.case_facts;
+  const validId = (id: unknown): id is string =>
+    typeof id === 'string' && id.length > 0 && id.trim() === id;
+  const sources = new Set<string>();
+  const keys = new Set<string>();
+  const unlinkedFactKeys: string[] = [];
+  const invalid = (): SpecializedAgentOutput => ({
+    status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED',
+    riskLevel: 'HIGH',
+    summary: 'Evidence chain requires complete, unambiguous source and fact records.',
+    findings: [{ code: 'A11_INVALID_CHAIN_INPUT', severity: 'HIGH',
+      message: 'Check source IDs, fact keys and missing values before retrying.' }],
+    authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
+    structuredResult: { linkedCount: 0, unlinkedFactKeys: [] },
+  });
+  if (!Array.isArray(sourceIds) || !Array.isArray(facts) || !facts.length) return invalid();
+  for (const id of sourceIds) {
+    if (!validId(id) || sources.has(id)) return invalid();
+    sources.add(id);
+  }
+  for (const fact of facts) {
+    if (!fact || typeof fact !== 'object' || Array.isArray(fact) ||
+        !validId(fact.factKey) || keys.has(fact.factKey) || fact.value == null) return invalid();
+    keys.add(fact.factKey);
+    if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) unlinkedFactKeys.push(fact.factKey);
+  }
+  const chainHash = crypto.createHash('sha256').update(JSON.stringify({
+    tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId,
+    taxYear: ctx.taxYear, sourceIds, facts,
+  })).digest('hex');
+  const missing = unlinkedFactKeys.length;
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: unlinked.length > 0 ? 'HIGH' : 'LOW',
-    summary: `Built hash-linked evidence chain across ${facts.length} case fact(s) and ${sourceIds.length} source document(s); ${unlinked.length} unlinked fact(s).`,
-    findings: [
-      {
-        code: unlinked.length > 0 ? 'A11_UNLINKED_CASE_FACTS' : 'A11_EVIDENCE_CHAIN_VERIFIED',
-        severity: unlinked.length > 0 ? 'HIGH' : 'LOW',
-        message: unlinked.length > 0 ? `${unlinked.length} case fact(s) lack a verified source document reference.` : `All case facts linked to authorized evidence (chain hash ${chainHash.slice(0, 12)}).`,
-      },
-    ],
+    riskLevel: missing ? 'HIGH' : 'LOW',
+    summary: `Draft evidence chain links ${facts.length - missing} of ${facts.length} facts. Preparer review required.`,
+    findings: [{
+      code: missing ? 'A11_UNLINKED_CASE_FACTS' : 'A11_EVIDENCE_CHAIN_DRAFT',
+      severity: missing ? 'HIGH' : 'LOW',
+      message: missing ? `${missing} fact(s) lack a matching source reference.`
+        : 'References match the supplied list. Confirm source authorization and current versions.',
+    }],
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
-    structuredResult: { chainHash, linkedCount: facts.length - unlinked.length, unlinkedFactKeys: unlinked.map((u) => u.factKey) },
+    structuredResult: { chainHash, linkedCount: facts.length - missing, unlinkedFactKeys },
   };
 }
