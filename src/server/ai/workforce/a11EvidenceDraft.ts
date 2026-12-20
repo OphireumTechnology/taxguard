@@ -9,7 +9,9 @@ type EvidenceReader = Pick<WorkforceEnvironment, 'verifyActor' | 'loadCase' |
 
 // Read-only draft. Caller metadata cannot establish clearance or case assignment.
 export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: string,
-  request: { scope: unknown; evidence_source_ids: unknown; case_facts: unknown }) {
+  request: { scope: unknown; evidence_source_ids: unknown; case_facts: unknown;
+    expectedEvidenceFingerprint?: string }) {
+  const expected = request.expectedEvidenceFingerprint;
   const scope = Object.freeze(validateScope(request.scope));
   const selection = request.evidence_source_ids;
   validateEvidenceSelection(selection);
@@ -50,11 +52,15 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
     rows = await env.loadEvidence(scope.tenant_id, scope, ids);
   }
   const evidence = verifyAuthorizedEvidence(ids, rows, scope);
+  const snapshot = buildEvidencePins(evidence);
+  if (expected !== undefined && expected !== snapshot.fingerprint) {
+    throw new WorkforceError('WORKFORCE_EVIDENCE_CHANGED', 409);
+  }
   const draft = dispatchSpecializedAgent({
     agentId: 'A11', tenantId: actor.tenant_id, actorUid: actor.uid, actorRole: actor.role,
     clientId: scope.client_id, taxCaseId: scope.tax_case_id, taxYear: scope.tax_year,
     workflowStage: record.active_stage,
     payload: { evidence_source_ids: ids, case_facts: facts, evidence_versions: evidence.map((row, i) => ({ ...row, source_id: ids[i] })) },
   });
-  return { draft, snapshot: buildEvidencePins(evidence) };
+  return { draft, snapshot };
 }
