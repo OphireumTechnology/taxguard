@@ -485,7 +485,8 @@ export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): 
 }
 
 function validEvidenceMetadata(item: Pick<EvidenceVersionPin, 'document_record_id' | 'document_version' | 'source_hash'>): boolean {
-  return typeof item.document_record_id === 'string' && item.document_record_id.trim().length > 0 &&
+  return typeof item.document_record_id === 'string' && item.document_record_id.length > 0 &&
+    item.document_record_id === item.document_record_id.trim() &&
     Number.isSafeInteger(item.document_version) && item.document_version >= 1 &&
     typeof item.source_hash === 'string' && SHA256_PATTERN.test(item.source_hash);
 }
