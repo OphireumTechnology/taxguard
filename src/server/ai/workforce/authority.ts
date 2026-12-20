@@ -217,6 +217,7 @@ export function verifyAuthorizedEvidence(
   maxItems = 50,
 ): readonly AuthorizedDocumentEvidence[] {
   validateEvidenceSelection(requestedSourceIds, maxItems);
+  scope = validateScope(scope);
   const byId = new Map<string, AuthorizedDocumentEvidence>();
   if (!Array.isArray(loadedEvidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   for (const row of loadedEvidence) {
@@ -292,6 +293,12 @@ export function detectStaleEvidence(
   liveEvidence: readonly AuthorizedDocumentEvidence[],
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
+  try {
+    scope = validateScope(scope);
+  } catch (error) {
+    if (!(error instanceof WorkforceError)) throw error;
+    return { stale: true, reason: 'EVIDENCE_SCOPE_INVALID' };
+  }
   if (!Array.isArray(pinned) || !Array.isArray(liveEvidence)) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' };
   }
