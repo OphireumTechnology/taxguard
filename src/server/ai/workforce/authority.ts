@@ -434,6 +434,7 @@ export function assertDecisionAuthority(params: {
       }
       if (caseRecord) {
         assertTenantScope(actor, caseRecord);
+        validateScope(caseRecord);
         assertOpenWorkforceCase(caseRecord);
       }
     }
