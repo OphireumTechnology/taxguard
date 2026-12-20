@@ -3,10 +3,10 @@ import { strictEqual, notStrictEqual } from 'node:assert';
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
 const fact = { factKey: 'income', value: 0, sourceId: '12' };
-function run(facts: unknown, ids: unknown = ['12'], tenantId = 'firm') {
+function run(facts: unknown, ids: unknown = ['12'], tenantId = 'firm', evidence_versions?: unknown) {
   return dispatchSpecializedAgent({ agentId: 'A11', tenantId, clientId: 'client',
     taxCaseId: 'case', taxYear: 2026, workflowStage: 3, actorUid: 'staff', actorRole: 'accountant',
-    payload: { case_facts: facts, evidence_source_ids: ids } });
+    payload: { evidence_versions, case_facts: facts, evidence_source_ids: ids } });
 }
 
 it('rejects empty, ambiguous and malformed evidence', () => {
@@ -28,4 +28,28 @@ it('keeps zero-valued matching facts advisory and tenant-bound', () => {
   strictEqual(draft.structuredResult?.linkedCount, 1);
   strictEqual(draft.structuredResult?.chainHash, run([fact]).structuredResult?.chainHash);
   notStrictEqual(draft.structuredResult?.chainHash, run([fact], ['12'], 'other').structuredResult?.chainHash);
+});
+
+const row = { source_id: '12', document_version: 2 };
+const pinned = { ...fact, sourceVersion: 2 };
+it('excludes stale and missing versions from the linked count', () => {
+  const draft = run([pinned, { ...fact, factKey: 'old', sourceVersion: 1 },
+    { ...fact, factKey: 'unknown' }], ['12'], 'firm', [row]);
+  strictEqual(draft.structuredResult?.linkedCount, 1);
+  strictEqual(draft.findings[0]?.code, 'A11_STALE_SOURCE_VERSION');
+  strictEqual(draft.findings[1]?.code, 'A11_UNLINKED_CASE_FACTS');
+});
+
+it('rejects conflicting, unselected and malformed version rows', () => {
+  for (const rows of [[row, row], [{ ...row, source_id: 'other' }], [{ ...row, document_version: 0 }]]) {
+    strictEqual(run([pinned], ['12'], 'firm', rows).status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+  }
+});
+
+it('requires current metadata for pinned facts and binds the version to the draft', () => {
+  strictEqual(run([pinned]).riskLevel, 'HIGH');
+  const current = run([pinned], ['12'], 'firm', [row]);
+  strictEqual(current.riskLevel, 'LOW');
+  notStrictEqual(current.structuredResult?.chainHash,
+    run([pinned], ['12'], 'firm', [{ ...row, document_version: 3 }]).structuredResult?.chainHash);
 });
