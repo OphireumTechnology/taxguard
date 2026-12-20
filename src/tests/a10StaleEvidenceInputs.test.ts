@@ -134,3 +134,14 @@ it('reproduces the snapshot when retry input arrives in reverse order', () => {
   const input = rows as Parameters<typeof buildEvidencePins>[0];
   deepStrictEqual(buildEvidencePins(input), buildEvidencePins([...input].reverse()));
 });
+
+for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year'] as const) {
+  it(`rejects matching missing ${field} on both case and evidence`, () => {
+    const incomplete = { ...scope, [field]: undefined } as Inputs[2];
+    const rows = [{ ...live, ...incomplete }];
+    throws(() => verifyAuthorizedEvidence([pin.source_id], rows, incomplete, 10),
+      { code: 'WORKFORCE_INVALID_SCOPE' });
+    deepStrictEqual(detectStaleEvidence([pin], rows, incomplete),
+      { stale: true, reason: 'EVIDENCE_SCOPE_INVALID' });
+  });
+}
