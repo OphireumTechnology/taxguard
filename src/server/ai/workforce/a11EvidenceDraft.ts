@@ -10,22 +10,45 @@ type EvidenceReader = Pick<WorkforceEnvironment, 'verifyActor' | 'loadCase' |
 // Read-only draft. Caller metadata cannot establish clearance or case assignment.
 export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: string,
   request: { scope: unknown; evidence_source_ids: unknown; case_facts: unknown }) {
-  const actor = await env.verifyActor(token);
-  assertActiveActor(actor);
-  const scope = validateScope(request.scope);
-  assertTenantScope(actor, scope);
-  assertRoleAllowed(actor, ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea']);
-  const record = await env.loadCase(actor.tenant_id, scope);
-  assertCaseScopeMatch(record, scope, [2, 3, 4, 5, 6]);
-  if (await env.isStaffAssigned(actor, record) !== true) {
-    throw new WorkforceError('WORKFORCE_CASE_NOT_ASSIGNED', 403);
-  }
-  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['loadEvidence']);
+  const scope = Object.freeze(validateScope(request.scope));
   const selection = request.evidence_source_ids;
   validateEvidenceSelection(selection);
   const ids = Object.freeze([...selection]);
   const facts = structuredClone(request.case_facts);
-  const rows = await env.loadEvidence(actor.tenant_id, scope, ids);
+  async function authorize() {
+    const actor = await env.verifyActor(token);
+    assertActiveActor(actor);
+    assertTenantScope(actor, scope);
+    assertRoleAllowed(actor, ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea']);
+    const record = await env.loadCase(actor.tenant_id, scope);
+    assertCaseScopeMatch(record, scope, [2, 3, 4, 5, 6]);
+    if (await env.isStaffAssigned(actor, record) !== true) {
+      throw new WorkforceError('WORKFORCE_CASE_NOT_ASSIGNED', 403);
+    }
+    assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['loadEvidence']);
+    return { actor: { ...actor }, record: { ...record } };
+  }
+
+  const { actor, record } = await authorize();
+  const originalUid = actor.uid;
+  const originalCase = record.case_record_id;
+  const originalStage = record.active_stage;
+  let rows: Awaited<ReturnType<EvidenceReader['loadEvidence']>>;
+  try {
+    rows = await env.loadEvidence(scope.tenant_id, scope, ids);
+  } catch (error) {
+    // One retry for transient read failures only. Never retry policy denials.
+    if (error instanceof WorkforceError || !(error instanceof Error) ||
+        !('code' in error) || (error.code !== 'ETIMEDOUT' && error.code !== 'ECONNRESET')) throw error;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const fresh = await authorize();
+    if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
+        fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
+        fresh.record.engagement_id !== record.engagement_id) {
+      throw new WorkforceError('WORKFORCE_RETRY_CONTEXT_CHANGED', 409);
+    }
+    rows = await env.loadEvidence(scope.tenant_id, scope, ids);
+  }
   const evidence = verifyAuthorizedEvidence(ids, rows, scope);
   const draft = dispatchSpecializedAgent({
     agentId: 'A11', tenantId: actor.tenant_id, actorUid: actor.uid, actorRole: actor.role,
