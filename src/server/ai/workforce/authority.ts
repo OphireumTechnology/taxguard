@@ -252,9 +252,7 @@ export function verifyAuthorizedEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(item.document_status)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_RELEASED', 403);
     }
-    if (typeof item.document_record_id !== 'string' || !item.document_record_id.trim() ||
-        !Number.isSafeInteger(item.document_version) || item.document_version < 1 ||
-        typeof item.source_hash !== 'string' || !SHA256_PATTERN.test(item.source_hash)) {
+    if (!validEvidenceMetadata(item)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
     verified.push(item);
@@ -332,6 +330,9 @@ export function detectStaleEvidence(
     }
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };
+    }
+    if (!validEvidenceMetadata(pin)) {
+      return { stale: true, reason: 'EVIDENCE_METADATA_INVALID' };
     }
   }
   if (byId.size > 0) {
@@ -472,4 +473,10 @@ export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): 
   if (!hasValidA10Pins(pins)) return false;
   // Keep the exact stored representation for fingerprint verification.
   return sha256Json(pins) === fingerprint;
+}
+
+function validEvidenceMetadata(item: Pick<EvidenceVersionPin, 'document_record_id' | 'document_version' | 'source_hash'>): boolean {
+  return typeof item.document_record_id === 'string' && item.document_record_id.trim().length > 0 &&
+    Number.isSafeInteger(item.document_version) && item.document_version >= 1 &&
+    typeof item.source_hash === 'string' && SHA256_PATTERN.test(item.source_hash);
 }
