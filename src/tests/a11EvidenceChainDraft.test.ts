@@ -1,5 +1,5 @@
 import { it } from 'vitest';
-import { strictEqual, notStrictEqual } from 'node:assert';
+import { deepStrictEqual, strictEqual, notStrictEqual } from 'node:assert';
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
 const fact = { factKey: 'income', value: 0, sourceId: '12' };
@@ -111,4 +111,30 @@ it('keeps value array order and changed fact amounts significant', () => {
   const hash = (value: unknown) => run([{ ...fact, value }]).structuredResult?.chainHash;
   notStrictEqual(hash([1, 2]), hash([2, 1]));
   notStrictEqual(hash(0), hash(1));
+});
+
+const reference = { workpaperId: 'WP-1', requirementId: 'REQ-2' };
+
+it('proposes only eligible workpaper links without returning financial values', () => {
+  const input = { ...pinned, ...reference, value: 7654321 };
+  const draft = run([input, { ...input, factKey: 'stale', sourceVersion: 1 },
+    { ...input, factKey: 'missing', sourceId: 'unknown' }], ['12'], 'firm', [cleared]);
+  deepStrictEqual(draft.structuredResult?.proposedLinks,
+    [{ ...reference, factKey: 'income', sourceId: '12', sourceVersion: 2 }]);
+  strictEqual(JSON.stringify(draft).includes('7654321'), false);
+  const blocked = run([input], ['12'], 'firm', [{ ...cleared, quarantine_status: 'BLOCKED' }]);
+  deepStrictEqual(blocked.structuredResult?.proposedLinks, []);
+});
+
+it('rejects partial and malformed workpaper references', () => {
+  for (const fields of [{ workpaperId: 'WP' }, { requirementId: 'REQ' },
+    { ...reference, workpaperId: '../file' }, { ...reference, requirementId: 1 }]) {
+    strictEqual(run([{ ...fact, ...fields }]).status, 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED');
+  }
+});
+
+it('binds reassigned workpapers to a new draft fingerprint', () => {
+  const link = { ...fact, ...reference };
+  notStrictEqual(run([link]).structuredResult?.chainHash,
+    run([{ ...link, workpaperId: 'WP-2' }]).structuredResult?.chainHash);
 });
