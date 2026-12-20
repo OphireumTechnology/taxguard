@@ -37,3 +37,36 @@ it('denies unassigned staff before reading documents', async () => {
   { code: 'WORKFORCE_CASE_NOT_ASSIGNED' });
   strictEqual(reads, 0);
 });
+
+const timeout = () => Object.assign(new Error('read timed out'), { code: 'ETIMEDOUT' });
+
+it('rechecks assignment and recovers one transient evidence read', async () => {
+  let reads = 0;
+  let checks = 0;
+  const result = await dispatchA11EvidenceDraft({ ...reader,
+    isStaffAssigned: async () => { checks++; return true; },
+    loadEvidence: async () => { if (++reads === 1) throw timeout(); return [row]; },
+  }, 'test', request);
+  strictEqual(reads, 2);
+  strictEqual(checks, 2);
+  strictEqual(result.draft.structuredResult?.linkedCount, 1);
+});
+
+it('stops before retry when assignment is withdrawn', async () => {
+  let reads = 0;
+  await rejects(dispatchA11EvidenceDraft({ ...reader,
+    isStaffAssigned: async () => reads === 0,
+    loadEvidence: async () => { reads++; throw timeout(); },
+  }, 'test', request), { code: 'WORKFORCE_CASE_NOT_ASSIGNED' });
+  strictEqual(reads, 1);
+});
+
+it('bounds transient retries and propagates permanent errors immediately', async () => {
+  for (const [error, expected] of [[timeout(), 2], [new Error('denied'), 1]] as const) {
+    let reads = 0;
+    await rejects(dispatchA11EvidenceDraft({ ...reader,
+      loadEvidence: async () => { reads++; throw error; },
+    }, 'test', request), (caught: unknown) => caught === error);
+    strictEqual(reads, expected);
+  }
+});
