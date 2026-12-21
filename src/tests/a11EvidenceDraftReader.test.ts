@@ -206,3 +206,39 @@ it('rejects missing, cross-case and altered snapshots despite a successful write
     { code: mode === 'response' ? 'WORKFORCE_SNAPSHOT_MISMATCH' : 'WORKFORCE_SNAPSHOT_READBACK_FAILED' });
   }
 });
+
+it('reconciles a lost acknowledgement once without replaying the insert', async () => {
+  const linked = { ...request, case_facts: request.case_facts.map(fact => ({
+    ...fact, requirementId: 'req', workpaperId: 'wp',
+  })) };
+  const { reviewFingerprint } = await dispatchA11EvidenceDraft(reader, 'test', linked);
+  if (!reviewFingerprint) throw new Error('Missing fingerprint');
+  type Store = Parameters<typeof saveA11ReviewSnapshot>[1];
+  for (const mode of ['committed', 'missing', 'revoked', 'denied']) {
+    let writes = 0;
+    let reads = 0;
+    let saved: Parameters<Store['saveAdvisory']>[0];
+    const result = saveA11ReviewSnapshot({ ...reader,
+      isStaffAssigned: async () => mode !== 'revoked' || writes === 0,
+    }, {
+      saveAdvisory: async row => {
+        writes++;
+        saved = row;
+        if (mode === 'denied') throw new Error('denied');
+        throw timeout();
+      },
+      getAdvisory: async (tenant, key) => {
+        reads++;
+        strictEqual(tenant, scope.tenant_id);
+        strictEqual(key, saved.advisory_id);
+        return mode === 'missing' ? null : saved;
+      },
+    }, 'test', { ...linked, expectedReviewFingerprint: reviewFingerprint });
+    if (mode === 'committed') strictEqual((await result).reviewFingerprint, reviewFingerprint);
+    else if (mode === 'denied') await rejects(result, /denied/);
+    else await rejects(result, { code: mode === 'revoked'
+      ? 'WORKFORCE_CASE_NOT_ASSIGNED' : 'WORKFORCE_SNAPSHOT_READBACK_FAILED' });
+    strictEqual(writes, 1);
+    strictEqual(reads, mode === 'committed' || mode === 'missing' ? 1 : 0);
+  }
+});
