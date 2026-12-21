@@ -286,17 +286,39 @@ export function runA15FinancialStatement(
 
   const balanceSheetDiff = assets - (liabilities + equity);
   const netIncome = revenue - expenses;
+  if (![liabilities + equity, balanceSheetDiff, netIncome].every(Number.isSafeInteger)) {
+    throw new WorkforceError('FINANCIAL_STATEMENT_UNSAFE_ARITHMETIC', 400);
+  }
+  const comparisons: Json[] = [];
+  const discrepancies: WorkforceDomainHandlerResult['findings'][number][] = [];
+  for (const field of ['reported_net_income_cents', 'indirect_cash_flow_starting_net_income_cents']) {
+    const reported = payload[field];
+    if (reported === undefined) continue;
+    if (!isInt(reported)) throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    const difference = reported - netIncome;
+    if (!isInt(difference)) throw new WorkforceError('FINANCIAL_STATEMENT_UNSAFE_ARITHMETIC', 400);
+    comparisons.push({ field, reported_cents: reported, expected_cents: netIncome, difference_cents: difference });
+    if (difference !== 0) {
+      discrepancies.push({
+        code: field === 'reported_net_income_cents' ? 'REPORTED_NET_INCOME_MISMATCH' : 'INDIRECT_CASH_FLOW_INCOME_MISMATCH',
+        severity: 'HIGH',
+        summary: `${field} is ${reported} cents. Revenue less expenses is ${netIncome} cents, a signed difference of ${difference} cents (reported minus calculated).`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Verify the period and reconcile the referenced statement line against revenue and expenses.',
+      });
+    }
+  }
   const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : 0;
 
   return {
-    status: balanceSheetDiff !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary:
+    status: balanceSheetDiff !== 0 || discrepancies.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary: discrepancies.length ? `Accountant review required for ${discrepancies.length} net income discrepancies. Balance sheet difference is ${balanceSheetDiff} cents.` :
       balanceSheetDiff !== 0
         ? `Balance sheet out of balance by ${balanceSheetDiff} cents (A=${assets}, L+E=${liabilities + equity}). Net income: ${netIncome} cents.`
         : `Balance sheet ties exactly (A=L+E=${assets} cents); net income ${netIncome} cents (${marginPct}% margin).`,
     findings: [
       {
-        code: balanceSheetDiff !== 0 ? 'BALANCE_SHEET_OUT_OF_BALANCE' : 'FINANCIAL_STATEMENTS_TIED_ADVISORY',
+        code: balanceSheetDiff !== 0 ? 'BALANCE_SHEET_OUT_OF_BALANCE' : discrepancies.length ? 'BALANCE_SHEET_TIED' : 'FINANCIAL_STATEMENTS_TIED_ADVISORY',
         severity: balanceSheetDiff !== 0 ? 'CRITICAL' : 'INFO',
         summary:
           balanceSheetDiff !== 0
@@ -305,8 +327,12 @@ export function runA15FinancialStatement(
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must review trial balance tie-out and footnote disclosures.',
       },
+      ...discrepancies,
     ],
     structured_data: {
+      income_comparisons: comparisons,
+      total_revenue_cents: revenue,
+      total_expenses_cents: expenses,
       total_assets_cents: assets,
       total_liabilities_cents: liabilities,
       total_equity_cents: equity,
@@ -397,7 +423,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Financial Statement Agent', workflow_stages: [6, 7],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents'],
+    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents', 'reported_net_income_cents', 'indirect_cash_flow_starting_net_income_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA15FinancialStatement',
