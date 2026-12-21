@@ -4,6 +4,11 @@ import { assertActiveActor, assertCaseScopeMatch, assertKillSwitchClear, assertR
   verifyAuthorizedEvidence } from './authority';
 import { dispatchSpecializedAgent } from './dispatcher';
 
+function transientTransportFailure(error: unknown): boolean {
+  return error instanceof Error && !(error instanceof WorkforceError) &&
+    'code' in error && (error.code === 'ETIMEDOUT' || error.code === 'ECONNRESET');
+}
+
 type EvidenceReader = Pick<WorkforceEnvironment, 'verifyActor' | 'loadCase' |
   'isStaffAssigned' | 'getKillSwitches' | 'loadEvidence'>;
 
@@ -51,8 +56,7 @@ async function buildDraft(env: EvidenceReader, token: string,
     rows = await env.loadEvidence(scope.tenant_id, scope, ids);
   } catch (error) {
     // One retry for transient read failures only. Never retry policy denials.
-    if (error instanceof WorkforceError || !(error instanceof Error) ||
-        !('code' in error) || (error.code !== 'ETIMEDOUT' && error.code !== 'ECONNRESET')) throw error;
+    if (!transientTransportFailure(error)) throw error;
     await new Promise(resolve => setTimeout(resolve, 100));
     await reauthorize('WORKFORCE_RETRY_CONTEXT_CHANGED');
     rows = await env.loadEvidence(scope.tenant_id, scope, ids);
@@ -89,7 +93,7 @@ async function buildDraft(env: EvidenceReader, token: string,
     : !Array.isArray(facts) || !facts.length || !Array.isArray(links) ||
       links.length !== facts.length || draft.structuredResult?.linkedCount !== facts.length
       ? 'WORKPAPER_LINKS_REQUIRED' : null;
-  return { draft, snapshot, reviewFingerprint, reviewBlocker, actor, record, scope };
+  return { draft, snapshot, reviewFingerprint, reviewBlocker, actor, record, scope, reauthorize };
 }
 
 type DraftRequest = Parameters<typeof buildDraft>[2];
@@ -106,7 +110,7 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
   if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected)) {
     throw new WorkforceError('WORKFORCE_REVIEW_PIN_REQUIRED', 400);
   }
-  const { actor, scope, record, snapshot, draft, reviewFingerprint, reviewBlocker } =
+  const { reauthorize, actor, scope, record, snapshot, draft, reviewFingerprint, reviewBlocker } =
     await buildDraft(env, token, { ...request, expectedReviewFingerprint: expected });
   if (!reviewFingerprint || reviewBlocker) {
     throw new WorkforceError('WORKFORCE_INCOMPLETE_EVIDENCE', 409);
@@ -129,10 +133,17 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
     sha256Json({ ...row, created_at: Date.parse(row.created_at) });
   const expectedDigest = digest(advisory);
   const advisoryId = advisory.advisory_id;
-  const saved = await store.saveAdvisory(advisory);
-  if (!saved || digest(saved) !== expectedDigest) {
-    throw new WorkforceError('WORKFORCE_SNAPSHOT_MISMATCH', 500);
+  try {
+    const saved = await store.saveAdvisory(advisory);
+    if (!saved || digest(saved) !== expectedDigest) {
+      throw new WorkforceError('WORKFORCE_SNAPSHOT_MISMATCH', 500);
+    }
+  } catch (error) {
+    // A lost acknowledgement can follow a committed insert. Never replay the write.
+    if (!transientTransportFailure(error)) throw error;
   }
+  await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
+  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['getAdvisory']);
   const stored = await store.getAdvisory(scope.tenant_id, advisoryId);
   if (!stored || digest(stored) !== expectedDigest) {
     throw new WorkforceError('WORKFORCE_SNAPSHOT_READBACK_FAILED', 500);
