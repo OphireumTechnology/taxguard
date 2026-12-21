@@ -165,11 +165,13 @@ for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent
 }
 
 const scopedDecision = {
+  decision_id: 'one', authoritative_mutation: false,
   agent_id: 'A10', tenant_id: 'tenant', advisory_id: 'advisory',
   recorded_at: '2026-01-01T00:00:00.123001Z',
 };
 
-function readHistory(rows: typeof scopedDecision[]) {
+function readHistory(input: typeof scopedDecision[]) {
+  const rows = input.map(row => ({ ...row, matches_advisory: true }));
   const sql = { async query() { return { rows }; } };
   const store = new SqlWorkforceStore({
     transaction: (run: (connection: typeof sql) => Promise<unknown>) => run(sql),
@@ -183,7 +185,7 @@ it('preserves scoped A10 review history with microsecond precision', async () =>
 
 for (const field of ['tenant_id', 'advisory_id'] as const) {
   it(`rejects the full A10 review history on a mismatched ${field}`, async () => {
-    await rejects(readHistory([scopedDecision, { ...scopedDecision, [field]: 'foreign' }]),
+    await rejects(readHistory([scopedDecision, { ...scopedDecision, decision_id: 'two', [field]: 'foreign' }]),
       { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
   });
 }
@@ -200,6 +202,7 @@ it('withholds foreign A10 advisories before exposing evidence to a reviewer', as
 });
 
 const caseRow = {
+  human_review_required: true, authoritative_mutation: false, external_submission_allowed: false, permitted_decisions: [],
   tenant_id: 'tenant', tax_case_id: 'case', agent_id: 'A10',
   advisory_id: 'one', created_at: '2026-01-01T00:00:00.123001Z',
 };
@@ -240,6 +243,8 @@ for (const kind of ['case', 'history'] as const) {
       strictEqual(queries[0].includes('ORDER BY created_at DESC, advisory_id DESC LIMIT 100'), true);
     } else {
       await store.listAdvisoryDecisions('tenant', 'advisory');
+      strictEqual(queries[0].includes('a.evidence_pins = ai_workforce_decisions.bound_evidence_versions'), true);
+      strictEqual(queries[0].includes('a.evidence_fingerprint = ai_workforce_decisions.bound_evidence_fingerprint'), true);
       strictEqual(queries[0].includes('ORDER BY ai_workforce_decisions.recorded_at DESC, decision_id DESC'), true);
     }
   });
