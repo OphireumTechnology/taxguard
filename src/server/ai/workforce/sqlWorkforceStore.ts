@@ -439,11 +439,22 @@ export class SqlWorkforceStore implements WorkforceStore {
   ): Promise<readonly WorkforceHumanDecisionRecord[]> {
     return this.db.transaction(async sql => {
       const rows = (
-        await sql.query<Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: string | Date }>(
+        await sql.query<Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: string | Date; matches_advisory: boolean }>(
           `SELECT decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                   reviewer_uid, reviewer_role, decision, rationale,
-                  synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at
+                  synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at,
+                  EXISTS (
+                    SELECT 1 FROM ai_workforce_advisories a
+                    WHERE a.tenant_id = ai_workforce_decisions.tenant_id
+                      AND a.advisory_id = ai_workforce_decisions.advisory_id
+                      AND a.client_id = ai_workforce_decisions.client_id
+                      AND a.tax_case_id = ai_workforce_decisions.tax_case_id
+                      AND a.tax_year = ai_workforce_decisions.tax_year
+                      AND a.agent_id = ai_workforce_decisions.agent_id
+                      AND a.evidence_fingerprint = ai_workforce_decisions.bound_evidence_fingerprint
+                      AND a.evidence_pins = ai_workforce_decisions.bound_evidence_versions
+                  ) AS matches_advisory
            FROM ai_workforce_decisions
            WHERE tenant_id = $1 AND advisory_id = $2
            ORDER BY ai_workforce_decisions.recorded_at DESC, decision_id DESC`,
@@ -455,7 +466,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       const first = rows[0];
       const seen = new Set<string>();
       for (const row of rows) {
-        if (!first || !row || row.tenant_id !== tenantId || row.advisory_id !== advisoryId ||
+        if (!first || !row || row.matches_advisory !== true || row.tenant_id !== tenantId || row.advisory_id !== advisoryId ||
             row.agent_id !== first.agent_id || row.client_id !== first.client_id ||
             row.tax_case_id !== first.tax_case_id || row.tax_year !== first.tax_year ||
             row.authoritative_mutation !== false || typeof row.decision_id !== 'string' ||
@@ -464,7 +475,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         }
         seen.add(row.decision_id);
       }
-      return rows.map(row => ({
+      return rows.map(({ matches_advisory: _match, ...row }) => ({
         ...row,
         recorded_at: row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at,
       }));
