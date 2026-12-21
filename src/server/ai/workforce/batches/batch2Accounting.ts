@@ -212,6 +212,8 @@ export function runA14JournalEntry(
   let totalDebits = 0;
   let totalCredits = 0;
   const normalizedLines: Json[] = [];
+  const evidenceIds = new Set(ctx.evidence.map(e => e.source_id));
+  let unsupportedLines = 0;
 
   for (const line of rawLines) {
     if (!line || typeof line !== 'object') throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
@@ -224,7 +226,15 @@ export function runA14JournalEntry(
     }
     totalDebits += debit;
     totalCredits += credit;
-    normalizedLines.push({ account_code: accountCode, debit_cents: debit, credit_cents: credit, memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '' });
+    if (!isInt(totalDebits) || !isInt(totalCredits)) {
+      throw new WorkforceError('JOURNAL_ENTRY_TOTAL_OVERFLOW', 400);
+    }
+    const refs = l.evidence_source_ids === undefined ? [] : l.evidence_source_ids;
+    if (!Array.isArray(refs) || refs.some(id => typeof id !== 'string' || !evidenceIds.has(id))) {
+      throw new WorkforceError('JOURNAL_ENTRY_INVALID_EVIDENCE', 400);
+    }
+    if (!refs.length) unsupportedLines++;
+    normalizedLines.push({ evidence_source_ids: [...new Set<string>(refs)], account_code: accountCode, debit_cents: debit, credit_cents: credit, memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '' });
   }
 
   if (totalDebits !== totalCredits) {
@@ -237,11 +247,11 @@ export function runA14JournalEntry(
 
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Awaiting accountant posting approval.`,
+    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. ${unsupportedLines} lines lack evidence references. Accountant review required.`,
     findings: [
       {
-        code: 'BALANCED_JOURNAL_PROPOSAL_READY',
-        severity: 'INFO',
+        code: unsupportedLines ? 'JOURNAL_LINE_EVIDENCE_REQUIRED' : 'BALANCED_JOURNAL_PROPOSAL_READY',
+        severity: unsupportedLines ? 'WARNING' : 'INFO',
         summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
@@ -252,6 +262,8 @@ export function runA14JournalEntry(
       total_debits_cents: totalDebits,
       total_credits_cents: totalCredits,
       lines: normalizedLines,
+      lines_without_evidence: unsupportedLines,
+      posting_authorized: false,
       posted_to_ledger: false,
     },
   };
