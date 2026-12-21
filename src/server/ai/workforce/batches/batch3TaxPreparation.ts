@@ -226,14 +226,40 @@ export function runA20EntityTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.toUpperCase() : 'UNKNOWN';
+  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.trim().toUpperCase() : 'UNKNOWN';
   const shareholderCount = intOr(payload.owner_count, 0);
+  if (payload.owner_count !== undefined && shareholderCount < 1) {
+    throw new WorkforceError('ENTITY_INVALID_OWNER_COUNT', 400);
+  }
+  for (const amount of [payload.officer_compensation_cents, payload.distributions_cents]) {
+    if (amount !== undefined && intOr(amount, -1) < 0) throw new WorkforceError('ENTITY_INVALID_AMOUNT', 400);
+  }
+  const proposed = payload.llc_tax_classification;
+  if (proposed !== undefined && (entityType !== 'LLC' || typeof proposed !== 'string' ||
+      !['DISREGARDED', 'PARTNERSHIP', 'S_CORP', 'C_CORP'].includes(proposed))) {
+    throw new WorkforceError('ENTITY_INVALID_CLASSIFICATION', 400);
+  }
+  const classification = typeof proposed === 'string' ? proposed : entityType;
+  const source = payload.election_source_id;
+  if (source !== undefined && (typeof source !== 'string' || !ctx.evidence.some(e => e.source_id === source))) {
+    throw new WorkforceError('ENTITY_INVALID_ELECTION_SOURCE', 400);
+  }
   const issues: string[] = [];
-  if (entityType === 'S_CORP' && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
-  if (entityType === 'S_CORP' && payload.officer_compensation_cents === 0 && intOr(payload.distributions_cents, 0) > 0) {
+  if (!shareholderCount) issues.push('OWNER_COUNT_REQUIRED');
+  if (entityType === 'LLC') issues.push(proposed ? 'VERIFY_LLC_CLASSIFICATION' : 'LLC_CLASSIFICATION_REQUIRED');
+  if (classification === 'S_CORP' || (entityType === 'LLC' && classification === 'C_CORP')) {
+    issues.push(source ? 'VERIFY_ELECTION_EFFECTIVE_DATE' : 'ELECTION_EVIDENCE_REQUIRED');
+  }
+  if (classification === 'DISREGARDED' && shareholderCount > 1) issues.push('VERIFY_DISREGARDED_OWNER_COUNT');
+  const family = classification === 'S_CORP' ? '1120-S' : classification === 'C_CORP' ? '1120' :
+    classification === 'PARTNERSHIP' ? '1065' : proposed === 'DISREGARDED' ? 'OWNER_RETURN' : null;
+  if (classification === 'S_CORP' && payload.officer_compensation_cents === undefined &&
+      intOr(payload.distributions_cents) > 0) issues.push('OFFICER_COMPENSATION_REQUIRED');
+  if (classification === 'S_CORP' && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
+  if (classification === 'S_CORP' && payload.officer_compensation_cents === 0 && intOr(payload.distributions_cents, 0) > 0) {
     issues.push('REASONABLE_COMPENSATION_REVIEW_REQUIRED');
   }
-  if (entityType === 'PARTNERSHIP' && shareholderCount < 2) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
+  if (classification === 'PARTNERSHIP' && shareholderCount === 1) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
   if (!['LLC', 'PARTNERSHIP', 'S_CORP', 'C_CORP'].includes(entityType)) issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
 
   return {
@@ -249,7 +275,9 @@ export function runA20EntityTax(
         recommended_human_action: 'CPA/EA must review entity elections, K-1 allocations, and basis schedules.',
       },
     ],
-    structured_data: { entity_type: entityType, owner_count: shareholderCount, issues },
+    structured_data: { entity_type: entityType, owner_count: shareholderCount || null, issues,
+      tax_year: ctx.scope.tax_year, proposed_return_family: family, election_source_id: source ?? null,
+      election_verified: false, filing_authorized: false },
     authority_citations: ['IRC §1361', 'IRC §701', 'Treas. Reg. §301.7701-3'],
   };
 }
@@ -668,7 +696,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Entity Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents'],
+    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents', 'llc_tax_classification', 'election_source_id'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA20EntityTax',
