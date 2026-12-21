@@ -36,5 +36,9 @@ Base: `2a63192b` (main). Repairs: branch `claude/mr33-integration`. All evidence
 | D30 | Medium | An 1120-S or 1065 used the owner's Schedule C facts as entity income | `taxguardWorkflowAndAccounting` | Repaired |
 | D31 | Low | A10 refused a forbidden decision with a different code than the other agents (PR 118) | `aiWorkforcePerAgentValidation` | Repaired |
 | D32 | Medium | In the PostgreSQL application one person can post a journal entry and finalize a reconciliation; the reviewed practice stack requires a second person | `mr33LedgerSecondPerson` (5 of 5 failed before) | Repaired: entries start as drafts, a reviewer other than the preparer posts them, drafts are discarded with an audit record, reconciliations are finalized by a second person |
+| D33 | Medium | Rate limits were counted per process, so several servers multiplied every limit | `sharedRateLimit`, `sharedRateLimit.db` | Repaired in code (MR34); shared store waits for migration approval |
+| D34 | Medium | Nothing tied a signature to the approval it was for; a transmission had no maker-checker; provider callbacks had no authentication contract | `mr34SignatureAndFiling` | Contract added (MR34); providers not commissioned, production stays `PROVIDER_BLOCKED` |
+| D35 | Low | Resuming a case that was not on hold answered differently on the two merged branches | `taxguardWorkflowAndAccounting` | Unified on `CASE_NOT_ON_HOLD` (MR34 merge) |
+| D36 | Medium | Firm checklists were loaded twice; a slow first answer arriving last hid a checklist just saved | E2E `05-document-requests` (4 of 4 failed once) | Repaired (MR34, `b1cd098b`) |
 
 D25 and findings about hosted systems are not listed here because this repository is public. They are in the owner's private report.

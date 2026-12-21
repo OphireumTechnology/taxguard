@@ -44,3 +44,7 @@ new client from first sign-in through Stage 9 readiness; other tenants refused a
 | Database suite | 428 of 428 passed, 74 files |
 | Build, boundary smoke (91), traceability, integration guard, whitespace, secret scan, branding | pass |
 | Browser suites | not rerun: the changes touch only the local PostgreSQL application, which the browser suites do not use |
+
+## MR34 round
+
+Results for the AI workforce merge, shared rate limits and signature/e-file contracts are in `docs/release/mr34/final-engineering-report.md`.

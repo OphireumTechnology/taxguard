@@ -1,6 +1,6 @@
 # Open pull request reconciliation (MR34 Phase 7)
 
-Checked on 2026-12-21 against `claude/mr33-integration` with the AI workforce branch merged (`claude/mr34-workforce-integration`). 58 pull requests were open. **None was closed, commented on or changed; closing needs the owner.**
+Checked on 2026-12-21 against `claude/mr33-integration` with the AI workforce branch merged (`claude/mr34-workforce-integration`). 56 pull requests were open: 55 classified below, and #125, this integration. **None was closed, commented on or changed; closing needs the owner.**
 
 Method, per pull request: commits not yet in the integration result (`git rev-list`), commits with no equivalent patch (`git cherry`), a trial merge (`git merge-tree`), and whether each file the pull request adds already exists, possibly under a new name.
 
