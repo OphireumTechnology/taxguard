@@ -1,4 +1,4 @@
-import { WorkforceError, type WorkforceEnvironment } from './contracts';
+import { WorkforceError, type WorkforceEnvironment, type WorkforceStore, type WorkforceAdvisoryOutput } from './contracts';
 import { assertActiveActor, assertCaseScopeMatch, assertKillSwitchClear, assertRoleAllowed,
   assertTenantScope, buildEvidencePins, sha256Json, validateEvidenceSelection, validateScope,
   verifyAuthorizedEvidence } from './authority';
@@ -8,7 +8,7 @@ type EvidenceReader = Pick<WorkforceEnvironment, 'verifyActor' | 'loadCase' |
   'isStaffAssigned' | 'getKillSwitches' | 'loadEvidence'>;
 
 // Read-only draft. Caller metadata cannot establish clearance or case assignment.
-export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: string,
+async function buildDraft(env: EvidenceReader, token: string,
   request: { scope: unknown; evidence_source_ids: unknown; case_facts: unknown;
     expectedEvidenceFingerprint?: string; expectedReviewFingerprint?: string }) {
   const expectedReview = request.expectedReviewFingerprint;
@@ -89,5 +89,45 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
     : !Array.isArray(facts) || !facts.length || !Array.isArray(links) ||
       links.length !== facts.length || draft.structuredResult?.linkedCount !== facts.length
       ? 'WORKPAPER_LINKS_REQUIRED' : null;
+  return { draft, snapshot, reviewFingerprint, reviewBlocker, actor, record, scope };
+}
+
+type DraftRequest = Parameters<typeof buildDraft>[2];
+
+export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: string, request: DraftRequest) {
+  const { draft, snapshot, reviewFingerprint, reviewBlocker } = await buildDraft(env, token, request);
   return { draft, snapshot, reviewFingerprint, reviewBlocker };
+}
+
+// Persist only a review snapshot. No fact values, approval or workflow mutation.
+export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<WorkforceStore, 'saveAdvisory'>,
+  token: string, request: DraftRequest & { expectedReviewFingerprint: string }) {
+  const expected = request.expectedReviewFingerprint;
+  if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected)) {
+    throw new WorkforceError('WORKFORCE_REVIEW_PIN_REQUIRED', 400);
+  }
+  const { actor, scope, record, snapshot, draft, reviewFingerprint, reviewBlocker } =
+    await buildDraft(env, token, { ...request, expectedReviewFingerprint: expected });
+  if (!reviewFingerprint || reviewBlocker) {
+    throw new WorkforceError('WORKFORCE_INCOMPLETE_EVIDENCE', 409);
+  }
+  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['saveAdvisory']);
+  const advisory: WorkforceAdvisoryOutput = {
+    advisory_id: globalThis.crypto.randomUUID(), job_id: null, agent_id: 'A11', agent_name: 'Evidence Agent',
+    batch_id: 'BATCH_1_FOUNDATION_COLLECTION', workflow_stage: record.active_stage, scope,
+    status: 'REVIEW_REQUIRED', summary: draft.summary, findings: [],
+    structured_data: { review_fingerprint: reviewFingerprint, evidence_count: snapshot.pins.length },
+    evidence_pins: snapshot.pins, evidence_fingerprint: snapshot.fingerprint,
+    authority_citations: draft.authorityCitations, required_reviewer_role: 'PREPARER',
+    permitted_decisions: [], output_audience: 'STAFF_PREPARER', human_review_required: true,
+    authoritative_mutation: false, external_submission_allowed: false,
+    created_at: new Date().toISOString(), requested_by: actor.uid,
+  };
+  const saved = await store.saveAdvisory(advisory);
+  if (saved.advisory_id !== advisory.advisory_id || saved.scope.tenant_id !== scope.tenant_id ||
+      saved.structured_data.review_fingerprint !== reviewFingerprint ||
+      saved.evidence_fingerprint !== snapshot.fingerprint) {
+    throw new WorkforceError('WORKFORCE_SNAPSHOT_MISMATCH', 500);
+  }
+  return { advisoryId: advisory.advisory_id, reviewFingerprint };
 }
