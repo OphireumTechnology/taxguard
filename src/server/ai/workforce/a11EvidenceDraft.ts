@@ -151,8 +151,7 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
   return { advisoryId, reviewFingerprint };
 }
 
-export async function previewA11Evidence(env: EvidenceReader, token: string,
-  sessionTenant: unknown, body: unknown) {
+function parseA11Request(sessionTenant: unknown, body: unknown) {
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some(key => !['scope', 'evidence_source_ids', 'case_facts', 'expectedReviewFingerprint'].includes(key))) {
     throw new WorkforceError('WORKFORCE_INVALID_PREVIEW', 400);
@@ -164,10 +163,25 @@ export async function previewA11Evidence(env: EvidenceReader, token: string,
   if (pin !== undefined && (typeof pin !== 'string' || !/^[a-f0-9]{64}$/.test(pin))) {
     throw new WorkforceError('WORKFORCE_INVALID_PREVIEW', 400);
   }
-  const { draft, reviewFingerprint, reviewBlocker } = await dispatchA11EvidenceDraft(env, token, {
+  return {
     scope, case_facts: input.case_facts, evidence_source_ids: input.evidence_source_ids,
     expectedReviewFingerprint: pin,
-  });
+  };
+}
+
+export async function submitA11Snapshot(env: EvidenceReader, store: Parameters<typeof saveA11ReviewSnapshot>[1],
+  token: string, sessionTenant: unknown, body: unknown) {
+  const input = parseA11Request(sessionTenant, body);
+  const pin = input.expectedReviewFingerprint;
+  if (!pin) throw new WorkforceError('WORKFORCE_REVIEW_PIN_REQUIRED', 400);
+  const receipt = await saveA11ReviewSnapshot(env, store, token, { ...input, expectedReviewFingerprint: pin });
+  return { ...receipt, human_review_required: true, authoritative_mutation: false, external_submission_allowed: false };
+}
+
+export async function previewA11Evidence(env: EvidenceReader, token: string,
+  sessionTenant: unknown, body: unknown) {
+  const { draft, reviewFingerprint, reviewBlocker } = await dispatchA11EvidenceDraft(env, token,
+    parseA11Request(sessionTenant, body));
   if (!reviewFingerprint) throw new WorkforceError('WORKFORCE_INVALID_CASE_FACTS', 400);
   return {
     reviewFingerprint, reviewBlocker, summary: draft.summary, findings: draft.findings,
