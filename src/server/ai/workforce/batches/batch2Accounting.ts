@@ -116,22 +116,67 @@ export function runA13Reconciliation(
   if (!isInt(bankEnding) || !isInt(ledgerEnding)) {
     throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
   }
-  const depositsInTransit = isInt(payload.deposits_in_transit_cents) ? payload.deposits_in_transit_cents : 0;
-  const outstandingChecks = isInt(payload.outstanding_checks_cents) ? payload.outstanding_checks_cents : 0;
-  const adjustedBank = bankEnding + depositsInTransit - outstandingChecks;
+  const { deposits_in_transit_cents: depositsInTransit = 0, outstanding_checks_cents: outstandingChecks = 0 } = payload;
+  if (!isInt(depositsInTransit) || !isInt(outstandingChecks) || depositsInTransit < 0 || outstandingChecks < 0) {
+    throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+  }
+  const subtotal = bankEnding + depositsInTransit;
+  const adjustedBank = subtotal - outstandingChecks;
   const varianceCents = adjustedBank - ledgerEnding;
+  if (![subtotal, adjustedBank, varianceCents].every(Number.isSafeInteger)) {
+    throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+  }
+
+  type Line = { id: string; cents: number };
+  function indexRows(rows: unknown) {
+    if (!Array.isArray(rows)) throw new WorkforceError('RECONCILIATION_INVALID_ROWS', 400);
+    const index = new Map<string, Line[]>();
+    const ids = new Set<string>();
+    for (const row of rows) {
+      const id = typeof row?.transaction_id === 'string' ? row.transaction_id.trim() : '';
+      const key = typeof row?.match_key === 'string' ? row.match_key.trim() : '';
+      if (!id || !key || ids.has(id) || !isInt(row.amount_cents)) {
+        throw new WorkforceError('RECONCILIATION_INVALID_ROW', 400);
+      }
+      ids.add(id);
+      const group = index.get(key) ?? [];
+      group.push({ id, cents: row.amount_cents });
+      index.set(key, group);
+    }
+    return index;
+  }
+
+  const rowsProvided = payload.bank_rows !== undefined || payload.ledger_rows !== undefined;
+  const bank = indexRows(rowsProvided ? payload.bank_rows : []);
+  const ledger = indexRows(rowsProvided ? payload.ledger_rows : []);
+  const candidates: Json[] = [];
+  const exceptions: Json[] = [];
+  for (const key of new Set([...bank.keys(), ...ledger.keys()])) {
+    const left = bank.get(key) ?? [];
+    const right = ledger.get(key) ?? [];
+    if (left.length === 1 && right.length === 1 && left[0].cents === right[0].cents) {
+      candidates.push({ bank_id: left[0].id, ledger_id: right[0].id, amount_cents: left[0].cents });
+    } else {
+      exceptions.push({
+        bank_ids: left.map(line => line.id),
+        ledger_ids: right.map(line => line.id),
+        reason: !left.length || !right.length ? 'UNMATCHED' :
+          left.length > 1 || right.length > 1 ? 'AMBIGUOUS' : 'AMOUNT_MISMATCH',
+      });
+    }
+  }
 
   return {
-    status: varianceCents !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary:
+    status: varianceCents !== 0 || exceptions.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary: exceptions.length ? `Accountant review required for ${exceptions.length} match groups. Balance variance: ${varianceCents} cents.` :
       varianceCents === 0
         ? `Reconciliation balanced to the cent (adjusted balance ${adjustedBank} cents). Accountant sign-off required.`
         : `Reconciliation out of balance by ${varianceCents} cents (adjusted bank ${adjustedBank} vs. ledger ${ledgerEnding}).`,
     findings: [
       {
-        code: varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' : 'RECONCILIATION_BALANCED_ADVISORY',
-        severity: varianceCents !== 0 ? 'HIGH' : 'INFO',
-        summary:
+        code: exceptions.length ? 'RECONCILIATION_ROW_EXCEPTIONS' : varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' : 'RECONCILIATION_BALANCED_ADVISORY',
+        severity: varianceCents !== 0 || exceptions.length ? 'HIGH' : 'INFO',
+        summary: exceptions.length ? `Investigate ${exceptions.length} unresolved groups and ${varianceCents} cents variance before closing.` :
           varianceCents !== 0
             ? `Unreconciled variance of ${varianceCents} cents requires accountant investigation.`
             : 'Adjusted bank balance equals ledger balance with zero cent variance.',
@@ -146,6 +191,9 @@ export function runA13Reconciliation(
       outstanding_checks_cents: outstandingChecks,
       adjusted_bank_cents: adjustedBank,
       variance_cents: varianceCents,
+      rows_provided: rowsProvided,
+      candidate_matches: candidates,
+      row_exceptions: exceptions,
       period_closed: false,
     },
   };
