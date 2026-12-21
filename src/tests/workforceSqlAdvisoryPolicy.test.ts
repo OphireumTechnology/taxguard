@@ -45,3 +45,29 @@ it('checks advisory policy in the locked decision query before any insert', asyn
     strictEqual(sql.includes(clause), true, clause);
   }
 });
+
+it('rejects the entire history on scope drift, duplicate decisions or mutation flags', async () => {
+  const first = { tenant_id: 'firm', advisory_id: 'advisory', agent_id: 'A10',
+    client_id: 'client', tax_case_id: 'case', tax_year: 2026, decision_id: 'one',
+    authoritative_mutation: false, recorded_at: '2026-12-21T00:00:00Z' };
+  const second = { ...first, decision_id: 'two' };
+  let rows: Record<string, unknown>[] = [];
+  const store = new SqlWorkforceStore({
+    transaction: async (run: (sql: unknown) => Promise<unknown>) => run({
+      query: async () => ({ rows }),
+    }),
+  } as unknown as ConstructorParameters<typeof SqlWorkforceStore>[0]);
+  const history = () => store.listAdvisoryDecisions('firm', 'advisory');
+  strictEqual((await history()).length, 0);
+  rows = [first, second];
+  strictEqual((await history()).length, 2);
+  for (const patch of [{ agent_id: 'A11' }, { client_id: 'foreign' }, { tax_case_id: 'other' },
+    { tax_year: 2025 }, { decision_id: 'one' }, { decision_id: ' ' }, { authoritative_mutation: true }]) {
+    rows = [first, { ...second, ...patch }];
+    await rejects(history(), { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
+  }
+  for (const patch of [{ tenant_id: 'foreign' }, { advisory_id: 'other' }]) {
+    rows = [{ ...first, agent_id: 'A11', ...patch }];
+    await rejects(history(), { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
+  }
+});
