@@ -29,7 +29,7 @@ Base: `2a63192b` (main). Repairs: branch `claude/mr33-integration`. All evidence
 | D22 | High | `npm run dev` with a hosted `DATABASE_URL` would create tables and demo accounts there | `mr33ProductionRefusals` | Repaired |
 | D23 | Medium | Raw PostgreSQL files with demo password hashes were tracked in git | `git ls-files` | Untracked here; still in the history |
 | D24 | High (development) | vite before 6.4.6, GHSA-p4f5-76q4-ffq7 | `npm audit`: 0 after the update | Repaired |
-| D26 | Medium | Default client and year in some routes, invented calendar slots, no revision check on some questionnaire writes | code review | Partly repaired, see remaining work |
+| D26 | Medium | Default client in some routes, invented calendar slots, questionnaire and request answers without version, audit or closing rule | `mr33AccessControl` | Repaired in the PostgreSQL application. Some read routes still default the year to 2025 |
 | D27 | High | 2025 standard deduction wrong in three calculators; 2025 brackets used for every year; typed-in figures counted as final | `mr33TaxYearRules` | Repaired: 2025 only, others refused, typed-in figures are provisional. A CPA must confirm the tables |
 | D28 | High | Malformed input left a request hanging for ever | `mr33AccessControl` | Repaired |
 | D29 | High | An approved return could be recalculated and then signed or filed without a new approval; facts newer than the calculation were ignored | `mr33ApprovedReturnLock` (5 of 5 failed before) | Repaired |

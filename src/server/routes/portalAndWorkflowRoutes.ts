@@ -589,73 +589,109 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     return res.json({ items: [] });
   });
 
+  const refuse = (res: any, status: number, code: string, error: string) => res.status(status).json({ error, code });
+  const expectedVersion = (body: any) => (Number.isInteger(body?.expectedVersion) && body.expectedVersion > 0 ? body.expectedVersion as number : null);
+
+  // Answers feed the reviewed facts, so they change only with the version the writer saw, and only before Stage 04.
   router.post('/client-dashboard/questionnaire', authGuard, async (req, res) => {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!clientId) return res.status(400).json({ error: 'clientId is required.' });
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = Number(req.body?.taxYear || 2025);
-    const answers = req.body?.answers || {};
+    const taxYear = Number(req.body?.taxYear);
+    if (!Number.isInteger(taxYear) || taxYear < 2000 || taxYear > 2100) return refuse(res, 400, 'INVALID_TAX_YEAR', 'A valid tax year is required.');
+    const answers = req.body?.answers;
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers) || JSON.stringify(answers).length > 65_536) {
+      return refuse(res, 400, 'INVALID_ANSWERS', 'Answers must be an object of at most 64 KB.');
+    }
+    const version = expectedVersion(req.body);
+    if (!version) return refuse(res, 400, 'VERSION_REQUIRED', 'Send the questionnaire version you last read.');
     const wf = await workflowRepo.getOrCreateCase(req.postgresAuth!.tenantId, clientId, taxYear);
-
-    const upd = await db.query<{ questionnaire_version: number }>(
-      `UPDATE taxguard_workflow_cases
-       SET questionnaire_answers = $2::jsonb, questionnaire_version = questionnaire_version + 1, updated_at = NOW()
-       WHERE case_id = $1
-       RETURNING questionnaire_version`,
-      [wf.caseId, JSON.stringify(answers)],
-    );
-    await appendAuditLog(db, {
-      tenantId: req.postgresAuth!.tenantId,
-      category: 'INTAKE',
-      action: 'TAX_QUESTIONNAIRE_SAVED',
-      actorUid: req.postgresAuth!.identityId,
-      actorRole: req.postgresAuth!.role,
-      clientId,
-      caseId: wf.caseId,
-    });
-    res.json({ saved: true, version: upd.rows[0].questionnaire_version });
+    try {
+      const saved = await db.withTransaction(async (tx) => {
+        const cur = await tx.query<{ questionnaire_version: number; active_stage: number }>(
+          'SELECT questionnaire_version, active_stage FROM taxguard_workflow_cases WHERE case_id = $1 FOR UPDATE', [wf.caseId]);
+        if (cur.rows[0].active_stage > 3) throw Object.assign(new Error('The questionnaire is closed after Stage 03.'), { status: 409, code: 'QUESTIONNAIRE_LOCKED' });
+        if (cur.rows[0].questionnaire_version !== version) throw Object.assign(new Error('The questionnaire changed. Reload it.'), { status: 409, code: 'VERSION_CONFLICT' });
+        const upd = await tx.query<{ questionnaire_version: number }>(
+          `UPDATE taxguard_workflow_cases SET questionnaire_answers = $2::jsonb, questionnaire_version = questionnaire_version + 1, updated_at = NOW()
+           WHERE case_id = $1 RETURNING questionnaire_version`, [wf.caseId, JSON.stringify(answers)]);
+        await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'INTAKE', action: 'TAX_QUESTIONNAIRE_SAVED',
+          actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, caseId: wf.caseId,
+          details: { taxYear, version: upd.rows[0].questionnaire_version, keys: Object.keys(answers).slice(0, 50) } });
+        return upd.rows[0].questionnaire_version;
+      });
+      res.json({ saved: true, version: saved });
+    } catch (err) { sendRouteError(res, err); }
   });
 
+  const CLOSED_REQUEST = ['FULFILLED', 'RESOLVED', 'WAIVED', 'CANCELLED'];
   router.post('/client-dashboard/requests/respond', authGuard, async (req, res) => {
     const { requestId, content } = req.body || {};
     if (!requestId || !content) return res.status(400).json({ error: 'requestId and content are required.' });
+    if (req.postgresAuth!.role !== 'client') return refuse(res, 403, 'CLIENT_RESPONSE_ONLY', 'Only the client answers a document request.');
+    const version = expectedVersion(req.body);
+    if (!version) return refuse(res, 400, 'VERSION_REQUIRED', 'Send the request version you last read.');
     const reqRow = await db.query<{ client_id: string }>(
       `SELECT client_id FROM taxguard_document_requests WHERE tenant_id = $1 AND request_id = $2 LIMIT 1`,
-      [req.postgresAuth!.tenantId, requestId],
+      [req.postgresAuth!.tenantId, String(requestId)],
     );
     if (reqRow.rows.length === 0) return res.status(404).json({ error: 'Request not found.' });
-    if (!(await assertClientAccess(db, req, res, reqRow.rows[0].client_id))) return;
-
-    await db.query(
-      `UPDATE taxguard_document_requests SET client_response = $2, status = 'SUBMITTED', row_version = row_version + 1, updated_at = NOW()
-       WHERE request_id = $1`,
-      [requestId, sanitizeText(content, 2000)],
-    );
-    res.json({ saved: true, status: 'SUBMITTED' });
+    const clientId = reqRow.rows[0].client_id;
+    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    try {
+      const next = await db.withTransaction(async (tx) => {
+        const cur = await tx.query<{ status: string; row_version: number }>(
+          'SELECT status, row_version FROM taxguard_document_requests WHERE request_id = $1 FOR UPDATE', [String(requestId)]);
+        if (CLOSED_REQUEST.includes(cur.rows[0].status)) throw Object.assign(new Error('The request is closed.'), { status: 409, code: 'REQUEST_CLOSED' });
+        if (cur.rows[0].row_version !== version) throw Object.assign(new Error('The request changed. Reload it.'), { status: 409, code: 'VERSION_CONFLICT' });
+        const upd = await tx.query<{ row_version: number }>(
+          `UPDATE taxguard_document_requests SET client_response = $2, status = 'SUBMITTED', row_version = row_version + 1, updated_at = NOW()
+           WHERE request_id = $1 RETURNING row_version`, [String(requestId), sanitizeText(content, 2000)]);
+        await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'INTAKE', action: 'DOCUMENT_REQUEST_ANSWERED',
+          actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, targetId: String(requestId) });
+        return upd.rows[0].row_version;
+      });
+      res.json({ saved: true, status: 'SUBMITTED', version: next });
+    } catch (err) { sendRouteError(res, err); }
   });
 
   router.post('/client-dashboard/collection-requests', authGuard, staffGuard, async (req, res) => {
     const { clientId, taxYear, engagementId, title, category, instructions, dueDate } = req.body || {};
     if (!clientId || !title) return res.status(400).json({ error: 'clientId and title are required.' });
+    const year = Number(taxYear);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) return refuse(res, 400, 'INVALID_TAX_YEAR', 'A valid tax year is required.');
+    if (dueDate !== undefined && dueDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(dueDate))) return refuse(res, 400, 'INVALID_DUE_DATE', 'Use YYYY-MM-DD.');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const requestId = newId('creq');
-    await db.query(
-      `INSERT INTO taxguard_document_requests (request_id, tenant_id, client_id, engagement_id, tax_year, title, category, instructions, due_date, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN')`,
-      [requestId, req.postgresAuth!.tenantId, clientId, engagementId || `eng_${taxYear || 2025}_${clientId}`, Number(taxYear || 2025), sanitizeText(title, 200), sanitizeText(category || 'income', 50), sanitizeText(instructions, 1000), dueDate || null],
-    );
-    res.status(201).json({ requestId, status: 'OPEN' });
+    await db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_document_requests (request_id, tenant_id, client_id, engagement_id, tax_year, title, category, instructions, due_date, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN')`,
+        [requestId, req.postgresAuth!.tenantId, clientId, engagementId || `eng_${year}_${clientId}`, year, sanitizeText(title, 200), sanitizeText(category || 'income', 50), sanitizeText(instructions, 1000), dueDate || null],
+      );
+      await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'INTAKE', action: 'DOCUMENT_REQUEST_CREATED',
+        actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, targetId: requestId, details: { taxYear: year } });
+    });
+    res.status(201).json({ requestId, status: 'OPEN', version: 1 });
   });
 
   router.post('/client-dashboard/collection-requests/resolve', authGuard, staffGuard, async (req, res) => {
     const { clientId, requestId } = req.body || {};
     if (!clientId || !requestId) return res.status(400).json({ error: 'clientId and requestId are required.' });
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    await db.query(
-      `UPDATE taxguard_document_requests SET status = 'RESOLVED', row_version = row_version + 1, updated_at = NOW() WHERE request_id = $1 AND client_id = $2`,
-      [requestId, clientId],
-    );
-    res.json({ resolved: true });
+    try {
+      await db.withTransaction(async (tx) => {
+        const cur = await tx.query<{ status: string }>(
+          'SELECT status FROM taxguard_document_requests WHERE tenant_id = $1 AND request_id = $2 AND client_id = $3 FOR UPDATE',
+          [req.postgresAuth!.tenantId, String(requestId), clientId]);
+        if (!cur.rows[0]) throw Object.assign(new Error('Request not found.'), { status: 404, code: 'REQUEST_NOT_FOUND' });
+        if (CLOSED_REQUEST.includes(cur.rows[0].status)) throw Object.assign(new Error('The request is already closed.'), { status: 409, code: 'REQUEST_CLOSED' });
+        await tx.query(`UPDATE taxguard_document_requests SET status = 'RESOLVED', row_version = row_version + 1, updated_at = NOW() WHERE request_id = $1`, [String(requestId)]);
+        await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'INTAKE', action: 'DOCUMENT_REQUEST_RESOLVED',
+          actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, targetId: String(requestId), details: { from: cur.rows[0].status } });
+      });
+      res.json({ resolved: true });
+    } catch (err) { sendRouteError(res, err); }
   });
 
   router.get('/client/profile', authGuard, async (req, res) => {
@@ -690,21 +726,28 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.patch('/client/profile/ordinary', authGuard, async (req, res) => {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!clientId) return res.status(400).json({ error: 'clientId required.' });
+    const isPlainObject = (v: unknown) => v === undefined || (Boolean(v) && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v).length <= 4096);
+    const { phone, mailingAddress, communicationPreferences } = req.body || {};
+    if ((phone !== undefined && (typeof phone !== 'string' || !/^[0-9+().\-\s]{0,32}$/.test(phone))) || !isPlainObject(mailingAddress) || !isPlainObject(communicationPreferences)) {
+      return refuse(res, 400, 'INVALID_PROFILE_CHANGE', 'Phone, address or preferences are not valid.');
+    }
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    await db.query(
-      `UPDATE taxguard_clients
-       SET phone = COALESCE($2, phone),
-           mailing_address = COALESCE($3::jsonb, mailing_address),
-           comm_prefs = COALESCE($4::jsonb, comm_prefs),
-           updated_at = NOW()
-       WHERE client_id = $1`,
-      [
-        clientId,
-        req.body?.phone !== undefined ? sanitizeText(req.body.phone, 32) : null,
-        req.body?.mailingAddress ? JSON.stringify(req.body.mailingAddress) : null,
-        req.body?.communicationPreferences ? JSON.stringify(req.body.communicationPreferences) : null,
-      ],
-    );
+    const fields = Object.entries({ phone, mailingAddress, communicationPreferences }).filter(([, v]) => v !== undefined).map(([k]) => k);
+    await db.withTransaction(async (tx) => {
+      await tx.query(
+        `UPDATE taxguard_clients
+         SET phone = COALESCE($2, phone),
+             mailing_address = COALESCE($3::jsonb, mailing_address),
+             comm_prefs = COALESCE($4::jsonb, comm_prefs),
+             updated_at = NOW()
+         WHERE client_id = $1`,
+        [clientId, phone !== undefined ? sanitizeText(phone, 32) : null,
+          mailingAddress ? JSON.stringify(mailingAddress) : null, communicationPreferences ? JSON.stringify(communicationPreferences) : null],
+      );
+      // Only the names of the changed fields are logged, not their values.
+      await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'CLIENT_PROFILE', action: 'PROFILE_ORDINARY_UPDATED',
+        actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, details: { fields } });
+    });
     res.json({ updated: true });
   });
 

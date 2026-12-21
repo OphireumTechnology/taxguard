@@ -247,6 +247,35 @@ describe('integrity', () => {
     expect((await call('cli-a', 'GET', '/calendar/available-slots?date=2027-01-05')).json).toMatchObject({ availableSlots: [], availability: 'NOT_CONFIGURED' });
     expect((await call('cli-a', 'POST', '/calendar/hold-slot', {}))).toMatchObject({ status: 503, json: { code: 'CALENDAR_NOT_CONFIGURED' } });
   });
+  it('questionnaire and request answers carry a version and an audit entry, and stop once the case has moved on', async () => {
+    const q = (body: object) => call('cli-a', 'POST', '/client-dashboard/questionnaire', { taxYear: 2025, ...body });
+    expect((await q({ answers: { dependents: 1 } })).json).toMatchObject({ code: 'VERSION_REQUIRED' });
+    const saved = await q({ answers: { dependents: 1 }, expectedVersion: 1 });
+    expect(saved.json).toMatchObject({ saved: true, version: 2 });
+    expect((await q({ answers: { dependents: 2 }, expectedVersion: 1 })).json).toMatchObject({ code: 'VERSION_CONFLICT' });
+    expect((await q({ answers: 'not an object', expectedVersion: 2 })).status).toBe(400);
+    await db.query("UPDATE taxguard_workflow_cases SET active_stage = 4 WHERE client_id = 'CA' AND tax_year = 2025");
+    expect((await q({ answers: { dependents: 3 }, expectedVersion: 2 })).json).toMatchObject({ code: 'QUESTIONNAIRE_LOCKED' });
+    await db.query("UPDATE taxguard_workflow_cases SET active_stage = 2 WHERE client_id = 'CA' AND tax_year = 2025");
+
+    const created = await call('acct-a', 'POST', '/client-dashboard/collection-requests', { clientId: 'CA', taxYear: 2025, title: 'Synthetic W-2' });
+    const id = created.json.requestId;
+    const respond = (who: string, body: object) => call(who, 'POST', '/client-dashboard/requests/respond', { requestId: id, content: 'Uploaded', ...body });
+    expect((await respond('acct-a', { expectedVersion: 1 })).json).toMatchObject({ code: 'CLIENT_RESPONSE_ONLY' });
+    expect((await respond('cli-a', { expectedVersion: 7 })).json).toMatchObject({ code: 'VERSION_CONFLICT' });
+    expect((await respond('cli-a', { expectedVersion: 1 })).json).toMatchObject({ status: 'SUBMITTED', version: 2 });
+    expect((await call('acct-a', 'POST', '/client-dashboard/collection-requests/resolve', { clientId: 'CA', requestId: id })).json).toMatchObject({ resolved: true });
+    expect((await call('acct-a', 'POST', '/client-dashboard/collection-requests/resolve', { clientId: 'CA', requestId: id })).json).toMatchObject({ code: 'REQUEST_CLOSED' });
+    expect((await respond('cli-a', { expectedVersion: 3 })).json).toMatchObject({ code: 'REQUEST_CLOSED' });
+    const audit = await db.query("SELECT action FROM taxguard_audit_log WHERE target_id = $1 ORDER BY created_at", [id]);
+    expect(audit.rows.map(r => r.action)).toEqual(['DOCUMENT_REQUEST_CREATED', 'DOCUMENT_REQUEST_ANSWERED', 'DOCUMENT_REQUEST_RESOLVED']);
+  });
+  it('ordinary profile changes are validated and audited', async () => {
+    expect((await call('cli-a', 'PATCH', '/client/profile/ordinary', { communicationPreferences: 'yes' })).status).toBe(400);
+    expect((await call('cli-a', 'PATCH', '/client/profile/ordinary', { phone: '+1 803 555 0100' })).json).toMatchObject({ updated: true });
+    const audit = await db.query("SELECT details FROM taxguard_audit_log WHERE action = 'PROFILE_ORDINARY_UPDATED' AND client_id = 'CA'");
+    expect(audit.rows[0].details).toEqual({ fields: ['phone'] });
+  });
   it('unexpected errors never expose internal details', async () => {
     const r = await call('mgr', 'GET', '/client-dashboard/summary?clientId=CA&taxYear=abc');
     expect(r.status).toBeGreaterThanOrEqual(400);
