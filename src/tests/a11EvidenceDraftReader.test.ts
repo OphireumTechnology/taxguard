@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { rejects, strictEqual } from 'node:assert';
-import { previewA11Evidence, dispatchA11EvidenceDraft, saveA11ReviewSnapshot } from '../server/ai/workforce/a11EvidenceDraft';
+import { submitA11Snapshot, previewA11Evidence, dispatchA11EvidenceDraft, saveA11ReviewSnapshot } from '../server/ai/workforce/a11EvidenceDraft';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -254,4 +254,31 @@ it('limits A11 previews to session scope and omits raw evidence and facts', asyn
   await rejects(previewA11Evidence(reader, 'test', 'firm', request), { code: 'WORKFORCE_INVALID_PREVIEW' });
   await rejects(previewA11Evidence(reader, 'test', 'firm', { ...body, case_facts: [] }),
     { code: 'WORKFORCE_INVALID_CASE_FACTS' });
+});
+
+it('accepts a pinned preparer preview and rejects unauthorized or changed submissions before writing', async () => {
+  const body = { scope, evidence_source_ids: [id], case_facts: request.case_facts.map(fact => ({
+    ...fact, requirementId: 'req', workpaperId: 'wp',
+  })) };
+  const preview = await previewA11Evidence(reader, 'test', 'firm', body);
+  const pinned = { ...body, expectedReviewFingerprint: preview.reviewFingerprint };
+  type Store = Parameters<typeof submitA11Snapshot>[1];
+  let writes = 0;
+  let saved: Awaited<ReturnType<Store['getAdvisory']>> = null;
+  const store: Store = {
+    saveAdvisory: async row => { writes++; saved = row; return row; },
+    getAdvisory: async () => saved,
+  };
+  await rejects(submitA11Snapshot(reader, store, 'test', 'firm', body), { code: 'WORKFORCE_REVIEW_PIN_REQUIRED' });
+  await rejects(submitA11Snapshot(reader, store, 'test', 'other', pinned), { code: 'WORKFORCE_TENANT_MISMATCH' });
+  await rejects(submitA11Snapshot(reader, store, 'test', 'firm', { ...pinned, decision: 'APPROVE_PROPOSAL' }),
+    { code: 'WORKFORCE_INVALID_PREVIEW' });
+  await rejects(submitA11Snapshot(reader, store, 'test', 'firm', {
+    ...pinned, case_facts: body.case_facts.map(fact => ({ ...fact, value: 123 })),
+  }), { code: 'WORKFORCE_REVIEW_CHANGED' });
+  strictEqual(writes, 0);
+  const receipt = await submitA11Snapshot(reader, store, 'test', 'firm', pinned);
+  strictEqual(receipt.human_review_required, true);
+  strictEqual(receipt.reviewFingerprint, preview.reviewFingerprint);
+  strictEqual(writes, 1);
 });
