@@ -1,4 +1,4 @@
-import { createSafeRouter, sendRouteError } from '../middleware/routeSafety';
+import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import { collectionRouter } from './postgresCollectionRoutes';
 import { type Router, type RequestHandler } from 'express';
 import type { DbClient } from '../db/postgres';
@@ -363,7 +363,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.get('/live-workflow/state', authGuard, handle(async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const snap = await workflowRepo.getFullStageSnapshot(req.postgresAuth!.tenantId, clientId, taxYear);
     res.json({
       workflow: {
@@ -382,7 +382,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.get('/live-workflow/bundle', authGuard, handle(async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const snap = await workflowRepo.getFullStageSnapshot(req.postgresAuth!.tenantId, clientId, taxYear);
     res.json({
       clientId,
@@ -398,7 +398,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.post('/live-workflow/stage-one/complete', authGuard, handle(async (req, res) => {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = Number(req.body?.taxYear || 2025);
+    const taxYear = taxYearFrom(req.body?.taxYear);
     await workflowRepo.getOrCreateCase(req.postgresAuth!.tenantId, clientId, taxYear);
     const updated = await workflowRepo.transitionStage({
       tenantId: req.postgresAuth!.tenantId,
@@ -420,7 +420,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       const result = await workflowRepo.transitionStage({
         tenantId: req.postgresAuth!.tenantId,
         clientId,
-        taxYear: Number(req.body?.taxYear || 2025),
+        taxYear: taxYearFrom(req.body?.taxYear),
         targetStage: Number(req.body?.targetStage),
         action: req.body?.action,
         expectedRowVersion: req.body?.rowVersion !== undefined ? Number(req.body.rowVersion) : undefined,
@@ -539,7 +539,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.get('/client-dashboard/summary', authGuard, async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const [docs, engs, msgs, appts, invs, reqs, wf] = await Promise.all([
       db.query(`SELECT document_id AS "documentId", file_name AS "fileName", status, category, tax_year AS "taxYear" FROM taxguard_documents WHERE tenant_id = $1 AND client_id = $2`, [req.postgresAuth!.tenantId, clientId]),
       db.query(`SELECT engagement_id AS "engagementId", tax_year AS "taxYear", title, engagement_status AS status FROM taxguard_engagements WHERE tenant_id = $1 AND client_id = $2`, [req.postgresAuth!.tenantId, clientId]),
@@ -565,7 +565,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     const resource = String(req.query.resource || '');
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
 
     if (resource === 'questionnaire') {
       const wf = await workflowRepo.getOrCreateCase(req.postgresAuth!.tenantId, clientId, taxYear);

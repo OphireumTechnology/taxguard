@@ -17,7 +17,7 @@
 | Raw PostgreSQL files no longer tracked | `git ls-files` |
 
 Behaviour that users may notice: professionals no longer see unassigned clients; calendar screens show no times until a calendar is connected;
-routes without a client id answer "not found"; returns for years other than 2025 are refused.
+routes without a client id answer "not found" and routes without a tax year answer "invalid tax year"; returns for years other than 2025 are refused.
 
 ## Remaining work
 
@@ -33,8 +33,7 @@ routes without a client id answer "not found"; returns for years other than 2025
 | 8 | CPA confirmation of the 2025 tables; rules for other years, qualified dividends, QBI wage limit and state returns | CPA, engineering | Production |
 | 9 | Retention, legal hold, custody and consent policy (Stage 16) | Owner, counsel | Production |
 | 10 | Commission malware scan, OCR, e-mail, payment, signature and filing providers in their sandboxes | Owner, engineering | Production |
-| 11 | Read routes that still default the tax year to 2025 (D26) | Engineering | No |
-| 12 | Portal views for stages 9 to 18 and cut-over of legacy writes | Engineering | Production |
-| 13 | Shared rate limits | Engineering | More than one server |
-| 14 | Review `review/workforce-a26-20261214` as small pull requests; update or close the other open ones | Engineering | No |
-| 15 | Provider approval and specialist policy before any AI agent is commissioned | Owner | AI use |
+| 11 | Portal views for stages 9 to 18 and cut-over of legacy writes | Engineering | Production |
+| 12 | Shared rate limits | Engineering | More than one server |
+| 13 | Review `review/workforce-a26-20261214` as small pull requests; update or close the other open ones | Engineering | No |
+| 14 | Provider approval and specialist policy before any AI agent is commissioned | Owner | AI use |

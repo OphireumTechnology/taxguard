@@ -276,6 +276,12 @@ describe('integrity', () => {
     const audit = await db.query("SELECT details FROM taxguard_audit_log WHERE action = 'PROFILE_ORDINARY_UPDATED' AND client_id = 'CA'");
     expect(audit.rows[0].details).toEqual({ fields: ['phone'] });
   });
+  it('refuses a missing or invalid tax year instead of assuming 2025', async () => {
+    for (const path of ['/accounting/clients/CA/journal-entries', '/accounting/clients/CA/journal-entries?taxYear=20x5', '/live-workflow/state?clientId=CA']) {
+      expect((await call('acct-a', 'GET', path)).json).toMatchObject({ code: 'INVALID_TAX_YEAR' });
+    }
+    expect((await call('acct-a', 'GET', '/accounting/clients/CA/journal-entries?taxYear=2025')).status).toBe(200);
+  });
   it('unexpected errors never expose internal details', async () => {
     const r = await call('mgr', 'GET', '/client-dashboard/summary?clientId=CA&taxYear=abc');
     expect(r.status).toBeGreaterThanOrEqual(400);

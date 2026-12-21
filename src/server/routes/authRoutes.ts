@@ -1,5 +1,5 @@
 import type { Router } from 'express';
-import { createSafeRouter } from '../middleware/routeSafety';
+import { createSafeRouter, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import {
   checkRateLimit,
@@ -182,7 +182,8 @@ export function createAuthRouter(db: DbClient): Router {
     const password = String(req.body?.password || '');
     const phone = sanitizeText(req.body?.phone, 32) || null;
     const taxpayerType = sanitizeText(req.body?.taxpayerType || req.body?.category || 'INDIVIDUAL', 40).toUpperCase();
-    const taxYear = Number(req.body?.taxYear || 2025);
+    // A new client starts with the year now being filed unless they name another.
+    const taxYear = req.body?.taxYear === undefined ? new Date().getUTCFullYear() - 1 : taxYearFrom(req.body.taxYear);
 
     const rl = checkRateLimit(`register:${req.ip || 'unknown'}`, 8, 60_000);
     if (!rl.allowed) {

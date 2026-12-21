@@ -1,5 +1,5 @@
 import type { Router } from 'express';
-import { createSafeRouter, sendRouteError } from '../middleware/routeSafety';
+import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import crypto from 'node:crypto';
 import type { DbClient } from '../db/postgres';
 import {
@@ -52,8 +52,8 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         scope: {
           tenant_id: req.postgresAuth!.tenantId,
           client_id: clientId,
-          tax_case_id: sanitizeText(scope.tax_case_id || `case_${scope.tax_year || 2025}_${clientId}`, 100),
-          tax_year: Number(scope.tax_year || 2025),
+          tax_case_id: sanitizeText(scope.tax_case_id || `case_${taxYearFrom(scope.tax_year)}_${clientId}`, 100),
+          tax_year: taxYearFrom(scope.tax_year),
         },
         workflowStage: Number(req.body?.workflow_stage || 1),
         payload: (req.body?.payload && typeof req.body.payload === 'object') ? req.body.payload : {},

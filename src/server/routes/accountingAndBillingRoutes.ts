@@ -1,5 +1,5 @@
 import type { Request, Router } from 'express';
-import { createSafeRouter, sendRouteError } from '../middleware/routeSafety';
+import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import {
   assertClientAccess,
@@ -51,7 +51,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
 
   router.get('/accounting/clients/:clientId/journal-entries', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const items = await ledger.listJournalEntries(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
     res.json({ items });
   });
@@ -62,7 +62,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       const entry = await ledger.postJournalEntry({
         tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
-        taxYear: Number(req.body?.taxYear || 2025),
+        taxYear: taxYearFrom(req.body?.taxYear),
         entryDate: sanitizeText(req.body?.entryDate || new Date().toISOString().slice(0, 10), 10),
         memo: sanitizeText(req.body?.memo, 500),
         sourceRef: req.body?.sourceRef ? sanitizeText(req.body.sourceRef, 120) : undefined,
@@ -108,14 +108,14 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
 
   router.get('/accounting/clients/:clientId/statements', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const statements = await ledger.getTrialBalanceAndStatements(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
     res.json(statements);
   });
 
   router.get('/accounting/clients/:clientId/periods', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const items = await ledger.listPeriods(req.postgresAuth!.tenantId, req.params.clientId, taxYear);
     res.json({ items });
   });
@@ -126,7 +126,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       const updated = await ledger.setPeriodStatus({
         tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,
-        taxYear: Number(req.body?.taxYear || 2025),
+        taxYear: taxYearFrom(req.body?.taxYear),
         periodKey: req.params.periodKey,
         action: req.body?.action,
         reason: req.body?.reason,
@@ -141,7 +141,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
 
   router.get('/accounting/clients/:clientId/reconciliations', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const taxYear = Number(req.query.taxYear || 2025);
+    const taxYear = taxYearFrom(req.query.taxYear);
     const rows = await db.query(
       `SELECT reconciliation_id AS "reconciliationId", category, account_id AS "accountId",
               statement_balance::float8 AS "statementBalance", book_balance::float8 AS "bookBalance",
@@ -157,7 +157,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
   router.post('/accounting/clients/:clientId/reconciliations', authGuard, staffGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     try {
-      const taxYear = Number(req.body?.taxYear || 2025);
+      const taxYear = taxYearFrom(req.body?.taxYear);
       const rec = await ledger.createOrFinalizeReconciliation({
         tenantId: req.postgresAuth!.tenantId,
         clientId: req.params.clientId,

@@ -39,3 +39,12 @@ export function createSafeRouter(): Router {
   }
   return router;
 }
+
+/** A tax year from a request; there is no default year, so a missing or invalid one is refused. */
+export function taxYearFrom(value: unknown): number {
+  const year = typeof value === 'number' ? value : typeof value === 'string' && /^\d{4}$/.test(value.trim()) ? Number(value) : NaN;
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+    throw Object.assign(new Error('A valid tax year is required.'), { code: 'INVALID_TAX_YEAR', status: 400 });
+  }
+  return year;
+}

@@ -1,5 +1,5 @@
 import express, { type Router } from 'express';
-import { createSafeRouter, sendRouteError } from '../middleware/routeSafety';
+import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import { assertClientAccess, requireAuth, requireStaff } from '../middleware/authMiddleware';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
@@ -151,7 +151,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       let fileName = sanitizeText(req.body?.fileName || 'tax_document.pdf', 180);
       let mimeType = sanitizeText(req.body?.mimeType || 'application/pdf', 120).toLowerCase();
       let category = sanitizeText(req.body?.category || 'income', 50);
-      let taxYear = Number(req.body?.taxYear || 2025);
+      // Checked below: a multipart upload carries its year in the form fields.
+      let taxYear = Number(Buffer.isBuffer(req.body) ? NaN : req.body?.taxYear);
       let engagementId = sanitizeText(req.body?.engagementId || `eng_${taxYear}_${clientId}`, 80);
       let documentId = sanitizeText(req.body?.documentId || '', 80);
       let fileBuffer: Buffer;
@@ -165,7 +166,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         mimeType = parsed.file.mimeType;
         fileBuffer = parsed.file.buffer;
         category = sanitizeText(parsed.fields.category || category, 50);
-        taxYear = Number(parsed.fields.taxYear || taxYear);
+        taxYear = Number(parsed.fields.taxYear);
         engagementId = sanitizeText(parsed.fields.engagementId || `eng_${taxYear}_${clientId}`, 80);
         documentId = sanitizeText(parsed.fields.documentId || '', 80);
       } else {
@@ -497,8 +498,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         requestId,
         req.postgresAuth!.tenantId,
         clientId,
-        req.body?.engagementId || `eng_${req.body?.taxYear || 2025}_${clientId}`,
-        Number(req.body?.taxYear || 2025),
+        req.body?.engagementId || `eng_${taxYearFrom(req.body?.taxYear)}_${clientId}`,
+        taxYearFrom(req.body?.taxYear),
         sanitizeText(req.body?.title || 'Tax Document Request', 200),
         sanitizeText(req.body?.category || 'income', 50),
         req.body?.required !== false,
@@ -572,7 +573,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       await db.query(
         `INSERT INTO taxguard_document_requests (request_id, tenant_id, client_id, engagement_id, tax_year, title, category, required, due_date, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN')`,
-        [newId('req'), req.postgresAuth!.tenantId, clientId, req.body?.engagementId || `eng_${req.body?.taxYear || 2025}_${clientId}`, Number(req.body?.taxYear || 2025), item.title, item.category, item.required, req.body?.dueDate || null],
+        [newId('req'), req.postgresAuth!.tenantId, clientId, req.body?.engagementId || `eng_${taxYearFrom(req.body?.taxYear)}_${clientId}`, taxYearFrom(req.body?.taxYear), item.title, item.category, item.required, req.body?.dueDate || null],
       );
     }
     res.status(201).json({ applied: items.length });
@@ -893,7 +894,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const created = await monitorService.recordTaxNotice({
       tenantId: req.postgresAuth!.tenantId,
       clientId,
-      taxYear: Number(req.body?.taxYear || 2025),
+      taxYear: taxYearFrom(req.body?.taxYear),
       jurisdiction: sanitizeText(req.body?.jurisdiction || 'IRS', 40),
       noticeCode: sanitizeText(req.body?.noticeCode || 'CP2000', 40),
       title: sanitizeText(req.body?.title || 'Notice Review Required', 200),
