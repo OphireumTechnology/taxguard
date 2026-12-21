@@ -118,6 +118,10 @@ describe('check-staging-config CLI (offline)', () => {
     expect(JSON.parse(r.stdout)).toEqual({ error: 'ENV_FILE_UNREADABLE' });
   }, 120000);
 
+  it.each(['TAXGUARD_ALLOW_LOCAL_AUTH', 'TAXGUARD_LOCAL_AUTH_DIAGNOSTICS', 'TAXGUARD_BOOTSTRAP_ADMIN_PASS', 'TAXGUARD_BOOTSTRAP_CLIENT_PASS'])('refuses the development setting %s', field => {
+    expect(codes({ ...valid(), [field]: 'true' })).toEqual([`${field}:DEVELOPMENT_SHORTCUT_DENIED`]);
+  });
+
   it('checks the MR34 rate limit and signature / e-file settings', () => {
     const key = 'synthetic-rate-limit-key-0123456789abcdef', sig = 'synthetic-signature-callback-0123456789ab';
     expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'database', TAXGUARD_RATE_LIMIT_KEY_SECRET: key, TAXGUARD_SIGNATURE_CALLBACK_SECRET: sig })).toEqual([]);
