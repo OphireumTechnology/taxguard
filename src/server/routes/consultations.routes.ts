@@ -14,8 +14,10 @@ import { getSupabaseAdmin } from '../supabase';
 import { practiceStoreConfigured } from '../taxguard/practice/practiceStoreConfig';
 import { CONSULTATION_CONSENT_TEXT, CONSULTATION_CONSENT_VERSION, ConsultationError, ConsultationStore } from '../taxguard/consultations/consultationStore';
 import { StaffAccessRateLimit } from '../staffAccessRateLimit';
+import { defaultSharedRateLimiter, sharedAllows } from '../security/sharedRateLimitDefault';
+import type { SharedRateLimiter } from '../security/sharedRateLimit';
 
-export interface ConsultationRouterDeps { store?: () => ConsultationStore; authenticate?: RequestHandler; tenantId?: () => string; limiter?: StaffAccessRateLimit }
+export interface ConsultationRouterDeps { store?: () => ConsultationStore; authenticate?: RequestHandler; tenantId?: () => string; limiter?: StaffAccessRateLimit; sharedLimiter?: SharedRateLimiter | null }
 
 const fail = (res: Response, error: unknown, fallback: string) => error instanceof ConsultationError ? res.status(error.status).json({ code: error.code }) : res.status(503).json({ code: fallback });
 
@@ -35,6 +37,7 @@ export function createPublicConsultationRouter(deps: ConsultationRouterDeps = {}
   const store = () => deps.store?.() ?? (cached ??= new ConsultationStore(getSupabaseAdmin() as any));
   // 5 submissions per 10 minutes per client address in this process; the database applies its own limits.
   const limiter = deps.limiter ?? new StaffAccessRateLimit(5, 10 * 60_000);
+  const shared = deps.sharedLimiter !== undefined ? deps.sharedLimiter : defaultSharedRateLimiter();
   const tenant = () => (deps.tenantId?.() ?? process.env.TAXGUARD_TENANT_ID ?? '').trim();
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -46,6 +49,8 @@ export function createPublicConsultationRouter(deps: ConsultationRouterDeps = {}
   router.post('/', withinBodyLimit, express.json({ limit: '8kb', strict: true }), async (req: Request, res: Response) => {
     const address = req.ip || 'unknown';
     if (!limiter.allow(address)) { res.setHeader('Retry-After', '600'); return res.status(429).json({ code: 'CONSULTATION_RATE_LIMITED' }); }
+    try { if (!(await sharedAllows(shared, 'public.consultation.ip', address, res, 'CONSULTATION_RATE_LIMITED'))) return; }
+    catch { return res.status(503).json({ code: 'RATE_LIMIT_UNAVAILABLE' }); }
     const body = req.body as Record<string, unknown> | undefined;
     // Honeypot: real visitors never see or fill this field. Answer like a success, store nothing.
     if (body && typeof body.website === 'string' && body.website !== '') return res.status(202).json({ received: true });

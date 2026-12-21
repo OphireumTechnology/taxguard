@@ -41,6 +41,7 @@ import { createSchedulingRouter } from './routes/appointments-durable.routes';
 import { createJobsRouter } from './routes/jobs-durable.routes';
 import { createLegalMattersRouter } from './routes/legal-durable.routes';
 import { createAuditCenterRouter } from './routes/audit-center.routes';
+import { assertSharedRateLimitConfig } from './security/sharedRateLimitDefault';
 import { createConsultationReviewRouter, createPublicConsultationRouter } from './routes/consultations.routes';
 import { createClientPortalRouter, createClientSignaturesRouter } from './routes/client-portal.routes';
 import { createReassignmentRouter } from './routes/reassignment.routes';
@@ -65,6 +66,7 @@ export const CUTOVER_ROUTER_FACTORIES: Readonly<Record<string, () => RequestHand
 
 /** Shared Node/Cloud Functions boundary. Only durable APIs are released; clean frontend routes serve the SPA. */
 export function createProductionApp(options?: { distPath?: string; publicPath?: string; accountantDashboard?: AccountantDashboardDeps }) {
+  assertSharedRateLimitConfig();
   const app = express();
   app.disable('x-powered-by');
   const operationalMetrics=createOperationalMetrics();app.use('/api',operationalMetrics.middleware);

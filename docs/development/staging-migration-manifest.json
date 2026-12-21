@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "89eaf7c4c2ddf1ebed8000669ffc5b3a8c2b4622a9edd00f91d520ede361083b",
+  "executionPlanSha256": "1499af7987d41cf015c81cf70c3a480ea07cce9822d7e963025ce02eb3381326",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7100,6 +7100,50 @@
         "--   3. BEFORE UPDATE transition & immutability guard trigger enforcing",
         "--      canonical 11-state transitions, terminal-state lock, immutable",
         "--      correlation_id/tenant_id/created_at, and monotonic updated_at —"
+      ]
+    },
+    {
+      "order": 130,
+      "file": "docs/proposed-migrations/20261221090000_taxguard_shared_rate_limits.sql",
+      "kind": "proposal",
+      "version": "20261221090000",
+      "sha256": "1aeb2c86c64b56791e01abeab28bacf5dc7ade16362c370ce13cac12f4e5d8ea",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "referencedDependencies": [],
+      "declaredObjects": [
+        "taxguard_rate_limit_counters",
+        "taxguard_rate_limit_hit",
+        "taxguard_rate_limit_purge"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261221090000_taxguard_shared_rate_limits.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON TABLE public.taxguard_rate_limit_counters FROM PUBLIC, anon, authenticated, service_role;",
+        "EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', f.sig);",
+        "EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.sig);"
+      ],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard Master Recovery 34.0 (Phase 4)",
+        "-- Shared rate limits for every server instance",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. Additive and idempotent.",
+        "--   1. One counter row per (policy, key hash, fixed window). The server sends an",
+        "--      HMAC of the IP, account, tenant or user, never the raw value.",
+        "--   2. taxguard_rate_limit_hit counts and decides in one statement. Concurrent",
+        "--      callers on any number of servers serialize on the counter row, so exactly",
+        "--      `limit` requests are admitted per window.",
+        "--   3. A refused request does not grow the counter past limit + 1.",
+        "--   4. taxguard_rate_limit_purge deletes expired windows in bounded batches."
       ]
     }
   ]

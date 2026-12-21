@@ -6006,7 +6006,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "acef168cf37f05a2bcde7d39d38b6d4588deb5b8829c93d752825a9693c8f498",
+      "sha256": "8d21a5ba8dec401cf02dd2ba3687c0bfc3f6b730d7ba4e6659c85f31d2d8c929",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9111,7 +9111,7 @@
     "src/server/config/stagingEnvironmentValidator.ts": "b03134e32a87f2b055032d875ac3b689a44e5bed1ecb614d50140fc97d8b5900",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "18e85b494fd3a53e2d6ee1a2c5570eff0e846cb8f4aef98d9b69e0d2d4f164fc",
-    "src/server/productionApp.ts": "cd301aad53c9bac191f1d68d0ace8df40605c34b0e731dc0c6534164a17c5ef0",
+    "src/server/productionApp.ts": "cc6d2b0f3ca52f8197c514b23afe4a99fb13e58a5683ff81ebc944c5aee765c1",
     "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "f1da48ca83b2b73cd646e54371702333b3b37d2c10f9e8b55be8dba6f964a343",
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",

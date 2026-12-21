@@ -906,6 +906,12 @@
       "dependsOn": [
         "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261221090000_taxguard_shared_rate_limits.sql",
+      "dependsOn": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ]
     }
   ]
 }

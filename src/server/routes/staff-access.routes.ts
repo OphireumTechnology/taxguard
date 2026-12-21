@@ -14,6 +14,8 @@ import { approveStaffActivation } from '../staffActivation';
 import { cancelMfaRecovery, completeMfaRecovery, recoveryHistory, recoveryStep, requirePrivilegedSession, retryMfaResetJob, submitRecoveryEnrollment } from '../mfaRecoveryCompletion';
 import { configuredMfaResetProvider, type MfaFactorProvider } from '../mfaResetProvider';
 import { StaffAccessRateLimit } from '../staffAccessRateLimit';
+import { defaultSharedRateLimiter, sharedAllows } from '../security/sharedRateLimitDefault';
+import type { SharedRateLimiter } from '../security/sharedRateLimit';
 import { staffOnboardingStatus } from '../staffOnboardingStatus';
 import { isDevelopmentSafeDestination } from '../../supabase/protectedDestination';
 
@@ -23,6 +25,8 @@ export interface StaffAccessDependencies {
   verifyIdentity?: (token: string) => Promise<VerifiedSupabaseUser>;
   tenantId?: () => string;
   limiter?: StaffAccessRateLimit;
+  /** null turns the shared limit off; omitted uses the process default. */
+  sharedLimiter?: SharedRateLimiter | null;
   /** Provider factor adapter for MFA reset / re-enrolment; null means unavailable. */
   mfaProvider?: () => MfaFactorProvider | null;
 }
@@ -40,10 +44,13 @@ export function staffAccessDevelopmentConfigured(): boolean {
 export function createStaffAccessRouter(deps: StaffAccessDependencies = {}) {
   const router = Router();
   const limiter = deps.limiter || new StaffAccessRateLimit();
-  router.use((req, res, next) => {
+  const shared = deps.sharedLimiter !== undefined ? deps.sharedLimiter : defaultSharedRateLimiter();
+  router.use(async (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!deps.client && !staffAccessDevelopmentConfigured()) return res.status(503).json({ code: 'STAFF_ACCESS_DEVELOPMENT_UNAVAILABLE' });
     if (!limiter.allow(req.ip || 'unknown')) { res.setHeader('Retry-After', '60'); return res.status(429).json({ code: 'STAFF_ACCESS_RATE_LIMITED' }); }
+    try { if (!(await sharedAllows(shared, 'staff.access.ip', req.ip || 'unknown', res, 'STAFF_ACCESS_RATE_LIMITED'))) return; }
+    catch { return res.status(503).json({ code: 'RATE_LIMIT_UNAVAILABLE' }); }
     next();
   });
   const client = () => deps.client?.() || getSupabaseAdmin();
