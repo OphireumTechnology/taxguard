@@ -287,27 +287,55 @@ export function runA21IndividualTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const wages = intOr(payload.w2_wages_cents, 0);
-  const selfEmp = intOr(payload.schedule_c_net_cents, 0);
-  const investment = intOr(payload.investment_income_cents, 0);
-  const totalIncome = wages + selfEmp + investment;
-  const seTaxReview = selfEmp >= 40_000; // $400 statutory SE tax threshold in cents
+  const missing: string[] = [];
+  function cents(field: string, signed = false): number {
+    const value = payload[field];
+    if (value === undefined) {
+      missing.push(field);
+      return 0;
+    }
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (!signed && value < 0)) {
+      throw new WorkforceError('INDIVIDUAL_INVALID_CENTS', 400);
+    }
+    return value;
+  }
+  const wages = cents('w2_wages_cents');
+  const selfEmp = cents('schedule_c_net_cents', true);
+  const investment = cents('investment_income_cents', true);
+  const subtotal = wages + selfEmp;
+  const totalIncome = subtotal + investment;
+  if (!Number.isSafeInteger(subtotal) || !Number.isSafeInteger(totalIncome)) {
+    throw new WorkforceError('INDIVIDUAL_INCOME_OVERFLOW', 400);
+  }
+  const incomeComplete = missing.length === 0;
+  // Threshold inputs are checks only. Adding them to wages or business income would double count.
+  const line4c = cents('schedule_se_line_4c_cents', true);
+  const church = cents('church_employee_income_cents');
+  const supported = ctx.scope.tax_year === 2026;
+  const triggers: string[] = [];
+  if (supported && line4c >= 40000) triggers.push('SE_LINE_4C');
+  if (supported && church >= 10828) triggers.push('CHURCH_EMPLOYEE_INCOME');
+  const required = triggers.length ? true :
+    !supported || payload.schedule_se_line_4c_cents === undefined ||
+    payload.church_employee_income_cents === undefined ? null : false;
+  const review = required !== false || !incomeComplete;
+  const citations = supported ? ['https://www.irs.gov/instructions/i1040sse', 'Form 1040 Instructions'] : ['Form 1040 Instructions'];
 
   return {
-    status: seTaxReview ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Individual return analysis: total income ${totalIncome} cents; Schedule SE ${seTaxReview ? 'required (>= $400 net SE)' : 'not triggered'}.`,
-    findings: [
-      {
-        code: seTaxReview ? 'SCHEDULE_SE_TRIGGERED' : 'INDIVIDUAL_INCOME_SUMMARIZED',
-        severity: seTaxReview ? 'WARNING' : 'INFO',
-        summary: `W-2 ${wages}, Schedule C ${selfEmp}, Investment ${investment} cents.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §1401 (Self-Employment Tax)', 'Form 1040 Instructions'],
-        recommended_human_action: 'Preparer must reconcile all income forms against IRS transcripts and client organizer.',
-      },
-    ],
-    structured_data: { total_income_cents: totalIncome, schedule_se_required: seTaxReview },
-    authority_citations: ['IRC §1401', 'Form 1040 Instructions'],
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary: `Reported income subtotal is ${totalIncome} cents. Schedule SE threshold check is ${required === null ? 'unresolved' : required ? 'triggered' : 'below both thresholds'}.`,
+    findings: [{
+      code: required ? 'SCHEDULE_SE_TRIGGERED' : review ? 'INDIVIDUAL_INPUT_REVIEW' : 'INDIVIDUAL_INCOME_SUMMARIZED',
+      severity: review ? 'WARNING' : 'INFO',
+      summary: `Missing inputs: ${missing.join(', ') || 'none'}. ${supported ? 'Check applicable exceptions.' : 'Verify Schedule SE rules for this year.'}`,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      authority_citations: citations,
+      recommended_human_action: 'Reconcile income documents and verify Schedule SE inputs and exceptions before filing.',
+    }],
+    structured_data: { tax_year: ctx.scope.tax_year, total_income_cents: totalIncome,
+      income_inputs_complete: incomeComplete, missing_inputs: missing, schedule_se_required: required,
+      threshold_reasons: triggers, schedule_se_year_supported: supported, filing_authorized: false },
+    authority_citations: citations,
   };
 }
 
@@ -707,7 +735,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Individual Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents'],
+    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents', 'schedule_se_line_4c_cents', 'church_employee_income_cents'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA21IndividualTax',
