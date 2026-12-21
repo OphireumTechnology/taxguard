@@ -2,6 +2,7 @@
  * DESTRIA TAX SERVICES LLC — Canonical Express Application Factory
  * Connects all 22 PostgreSQL business authorities and 5 modular API routers.
  */
+import { createIntegrationsRouter } from './routes/integrationsRoutes';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { DbClient } from './db/postgres';
 import { sendRouteError } from './middleware/routeSafety';
@@ -88,7 +89,8 @@ export function createTaxGuardApp(db: DbClient): Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(applySecurityHeaders);
-  app.use(express.json({ limit: '4mb' }));
+  // Provider callbacks are authenticated by an HMAC over the exact bytes received, so keep them for those paths only.
+  app.use(express.json({ limit: '4mb', verify: (req, _res, buf) => { if (req.url?.startsWith('/api/integrations/')) (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf); } }));
   app.use(express.urlencoded({ extended: true, limit: '4mb' }));
 
   // Health, readiness & release metadata endpoints
@@ -232,6 +234,7 @@ export function createTaxGuardApp(db: DbClient): Express {
   app.use('/api', createAccountingAndBillingRouter(db));
   app.use('/api', createVaultAndOperationsRouter(db));
   app.use('/api', createAdminAndAiRouter(db));
+  app.use('/api', createIntegrationsRouter(db));
 
   // API JSON 404 Boundary
   app.use('/api/*', (_req, res) => {

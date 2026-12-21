@@ -117,6 +117,10 @@ const cases = [
   ['GET', '/api', ['/API'], { http: 503, code: 'API_NOT_RELEASED' }],
   ['GET', '/healthz', ['/HEALTHZ', '/HealthZ'], null],
   ['POST', '/webhooks/stripe', ['/WEBHOOKS/stripe', '/Webhooks/Stripe'], { http: 404, code: 'WEBHOOK_NOT_FOUND' }],
+  // MR34 signature and e-file contracts exist only in the local application; production must not serve them.
+  ['POST', '/api/integrations/signature/callback', ['/API/INTEGRATIONS/signature/callback'], { http: 503, code: 'API_NOT_RELEASED' }],
+  ['POST', '/api/integrations/filing/acknowledgement', ['/Api/Integrations/Filing/Acknowledgement'], { http: 503, code: 'API_NOT_RELEASED' }],
+  ['POST', '/api/filing/clients/CLIENT-1001/transmit', ['/API/FILING/clients/CLIENT-1001/transmit'], { http: 503, code: 'API_NOT_RELEASED' }],
 ];
 for (const [method, canonical, variants, expected] of cases) {
   const base = await answer(s.port, method, canonical);

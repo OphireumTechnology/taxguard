@@ -541,6 +541,13 @@ CREATE TABLE IF NOT EXISTS taxguard_signature_packages (
   row_version INTEGER NOT NULL DEFAULT 1
 );
 
+-- Signature provider binding (MR34): which request, envelope and approval a signature belongs to.
+ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS signature_request_id TEXT;
+ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS envelope_id TEXT;
+ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS provider_name TEXT;
+ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS approval_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_signature_packages_envelope ON taxguard_signature_packages (envelope_id) WHERE envelope_id IS NOT NULL;
+
 -- 16. Monitoring Authority
 CREATE TABLE IF NOT EXISTS taxguard_monitoring_items (
   item_id TEXT PRIMARY KEY,

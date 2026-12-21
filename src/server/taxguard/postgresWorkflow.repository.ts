@@ -613,6 +613,7 @@ export class LiveWorkflowRepository {
         `INSERT INTO taxguard_signature_packages (package_id, tenant_id, client_id, engagement_id, tax_year, form_code, provider_status, status)
          VALUES ($1, $2, $3, $4, $5, 'FORM_8879', 'NOT_CONFIGURED', 'PROVIDER_BLOCKED')
          ON CONFLICT (package_id) DO UPDATE SET status = 'PROVIDER_BLOCKED', signed_at = NULL, released_at = NOW(),
+           envelope_id = NULL, signature_request_id = NULL, approval_id = NULL,
            row_version = taxguard_signature_packages.row_version + 1`,
         [`sig_${input.taxYear}_${input.clientId}`, input.tenantId, input.clientId, current.engagement_id, input.taxYear],
       );
