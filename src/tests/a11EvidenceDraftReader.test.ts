@@ -117,7 +117,7 @@ it('withholds drafts when assignment is revoked during either successful read', 
 it('rejects a different authorized identity after evidence retrieval', async () => {
   let changed = false;
   await rejects(dispatchA11EvidenceDraft({ ...reader,
-    verifyActor: async token => ({ ...await reader.verifyActor(token), uid: changed ? 'other' : 'staff' }),
+    verifyActor: async token => ({ ...(await reader.verifyActor(token))!, uid: changed ? 'other' : 'staff' }),
     loadEvidence: async () => { changed = true; return [row]; },
   }, 'test', request), { code: 'WORKFORCE_DRAFT_CONTEXT_CHANGED' });
 });
@@ -132,6 +132,21 @@ it('binds review to fact values and the assigned preparer even with unchanged do
     ...pinned, case_facts: request.case_facts.map(fact => ({ ...fact, value: 1 })),
   }), { code: 'WORKFORCE_REVIEW_CHANGED' });
   await rejects(dispatchA11EvidenceDraft({ ...reader,
-    loadCase: async (...args) => ({ ...await reader.loadCase(...args), preparer_uid: 'new' }),
+    loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!, preparer_uid: 'new' }),
   }, 'test', pinned), { code: 'WORKFORCE_REVIEW_CHANGED' });
+});
+
+it('limits confirmation eligibility to the preparer with complete, current workpaper links', async () => {
+  const linked = { ...request, case_facts: request.case_facts.map(fact => ({
+    ...fact, workpaperId: 'wp1', requirementId: 'req1',
+  })) };
+  strictEqual((await dispatchA11EvidenceDraft(reader, 'test', linked)).reviewBlocker, null);
+  strictEqual((await dispatchA11EvidenceDraft(reader, 'test', request)).reviewBlocker,
+    'WORKPAPER_LINKS_REQUIRED');
+  strictEqual((await dispatchA11EvidenceDraft({ ...reader,
+    loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!, preparer_uid: 'alternate' }),
+  }, 'test', linked)).reviewBlocker, 'PREPARER_REQUIRED');
+  strictEqual((await dispatchA11EvidenceDraft({ ...reader,
+    loadEvidence: async () => [{ ...row, document_version: 3 }],
+  }, 'test', linked)).reviewBlocker, 'EVIDENCE_REQUIRES_CORRECTION');
 });
