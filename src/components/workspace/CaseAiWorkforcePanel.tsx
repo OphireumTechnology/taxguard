@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
 import {
-  aiWorkforceService,
+  aiWorkforceService, reviewA11Link,
   workforceErrorMessage,
   type ClientWorkforceAdvisory,
   type ClientWorkforceScope,
@@ -171,6 +171,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </button>
       </header>
 
+      {activeStage >= 2 && activeStage <= 6 && <EvidenceLinkForm scope={scope} />}
+
       {notice && (
         <p
           role={notice.error ? 'alert' : 'status'}
@@ -280,3 +282,43 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
     </section>
   );
 };
+
+function EvidenceLinkForm({ scope }: { scope: ClientWorkforceScope }) {
+  const [result, setResult] = useState<{ message: string; pin: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pending = React.useRef(false);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    pending.current = true;
+    setBusy(true);
+    try {
+      setResult(await reviewA11Link(scope, fields, result?.pin ?? undefined));
+    } catch {
+      setResult({ message: result?.pin ? 'Save unconfirmed. Check case advisories before retrying.'
+        : 'Preview unavailable. Check case access and evidence details.', pin: null });
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  return <details className="rounded-lg border p-3">
+    <summary>A11 · Link a fact to a workpaper</summary>
+    <form autoComplete="off" onSubmit={submit} onChange={() => setResult(null)}>
+      <fieldset disabled={busy} className="grid gap-2 py-3 sm:grid-cols-2">
+        {Object.entries({ sourceId: 'Evidence source ID', sourceVersion: 'Document version',
+          requirementId: 'Requirement ID', workpaperId: 'Workpaper ID',
+          factKey: 'Fact key', value: 'Fact value (text)' }).map(([name, label]) =>
+          <label key={name}>{label}
+            <input className="block w-full rounded bg-white p-2 text-slate-900" required name={name}
+              type={name === 'sourceVersion' ? 'number' : 'text'} min={1} maxLength={256} pattern=".*\\S.*" />
+          </label>)}
+      </fieldset>
+      <p role="status">{result?.message}</p>
+      <button type="submit" className="rounded bg-blue-700 px-3 py-2 text-white" disabled={busy}>
+        {busy ? 'Working…' : result?.pin ? 'Save review snapshot' : 'Preview evidence link'}
+      </button>
+    </form>
+  </details>;
+}
