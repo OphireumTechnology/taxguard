@@ -344,29 +344,73 @@ export function runA22Deduction(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const saltPaid = intOr(payload.state_local_tax_paid_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
-  const saltCap = filingStatus === 'MFS' ? 500_000 : 1_000_000; // $5,000 MFS / $10,000 standard IRC §164(b)(6) cap
-  const allowableSalt = Math.min(saltPaid, saltCap);
-  const mortgageInterest = intOr(payload.mortgage_interest_cents, 0);
-  const charitable = intOr(payload.charitable_contributions_cents, 0);
-  const totalItemized = allowableSalt + mortgageInterest + charitable;
-
+  const year = ctx.scope.tax_year;
+  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  const divisor = status === 'MFS' ? 2 : 1;
+  const magi = payload.modified_agi_cents;
+  if (magi !== undefined && (typeof magi !== 'number' || !Number.isSafeInteger(magi))) {
+    throw new WorkforceError('DEDUCTION_INVALID_MAGI', 400);
+  }
+  const gaps: string[] = [];
+  const candidates: Json[] = [];
+  let total = 0;
+  let cap: number | null = null;
+  let saltPaid = 0;
+  let allowable: number | null = 0;
+  const fields = ['state_local_tax_paid_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'];
+  const links = payload.deduction_evidence === undefined ? {} : payload.deduction_evidence;
+  if (!links || typeof links !== 'object' || Array.isArray(links) ||
+      Object.keys(links).some(key => !fields.includes(key) || payload[key] === undefined)) {
+    throw new WorkforceError('DEDUCTION_INVALID_EVIDENCE', 400);
+  }
+  for (const field of fields) {
+    if (payload[field] === undefined) continue;
+    const paid = intOr(payload[field], -1);
+    if (paid < 0) throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+    const source = (links as Record<string, unknown>)[field];
+    if (source !== undefined && (typeof source !== 'string' || !ctx.evidence.some(e => e.source_id === source))) {
+      throw new WorkforceError('DEDUCTION_INVALID_EVIDENCE', 400);
+    }
+    if (paid && !source) gaps.push('MISSING_EVIDENCE_' + field);
+    let amount: number | null = paid;
+    if (field === 'state_local_tax_paid_cents' && paid > 0) {
+      saltPaid = paid;
+      if (!['SINGLE', 'MFJ', 'MFS', 'HOH', 'QSS'].includes(status)) gaps.push('VERIFY_FILING_STATUS');
+      else if (year === 2024) cap = 1000000 / divisor;
+      else if (year === 2025 || year === 2026) {
+        if (typeof magi !== 'number') gaps.push('MISSING_MODIFIED_AGI');
+        else {
+          const base = year === 2025 ? 4000000 : 4040000;
+          const threshold = (year === 2025 ? 50000000 : 50500000) / divisor;
+          // Bound excess after the floor is reached. Round only the final cap to cents.
+          const excess = Math.min(11000000, Math.max(0, magi - threshold));
+          cap = Math.round(Math.max(10000000, base * 10 - excess * 3) / (10 * divisor));
+        }
+      } else gaps.push('UNSUPPORTED_SALT_YEAR');
+      allowable = amount = cap === null ? null : Math.min(cap, paid);
+    }
+    total += amount ?? 0;
+    if (!Number.isSafeInteger(total)) throw new WorkforceError('DEDUCTION_OVERFLOW', 400);
+    candidates.push({ field, paid_cents: paid, candidate_cents: amount, source_id: source ?? null,
+      excluded_by_cap_cents: amount === null ? null : paid - amount });
+  }
+  if (!candidates.length) gaps.push('MISSING_EXPENSES');
+  const citations = ['IRC §164(b)(6)-(7)', 'IRC §163(h)', 'IRC §170'];
   return {
-    status: 'ADVISORY',
-    summary: `Deduction analysis: SALT capped at ${allowableSalt} of ${saltPaid} cents; total advisory itemized deductions ${totalItemized} cents.`,
-    findings: [
-      {
-        code: saltPaid > saltCap ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
-        severity: 'INFO',
-        summary: `Allowable SALT ${allowableSalt} cents, mortgage interest ${mortgageInterest} cents, charitable ${charitable} cents.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §164(b)(6) (SALT Cap)', 'IRC §163(h)', 'IRC §170'],
-        recommended_human_action: 'Preparer must confirm written acknowledgments for charitable gifts >= $250 and Form 1098 substantiation.',
-      },
-    ],
-    structured_data: { salt_paid_cents: saltPaid, allowable_salt_cents: allowableSalt, total_itemized_cents: totalItemized },
-    authority_citations: ['IRC §164(b)(6)', 'IRC §163(h)', 'IRC §170'],
+    status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary: `Tax year ${year} deduction worksheet has ${candidates.length} candidates and ${gaps.length} unresolved inputs.`,
+    findings: [{
+      code: gaps.length ? 'DEDUCTION_INPUTS_REQUIRED' : saltPaid > (cap ?? 0) ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
+      severity: gaps.length ? 'WARNING' : 'INFO',
+      summary: gaps.join(', ') || 'Expense eligibility requires preparer verification.',
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      authority_citations: citations,
+      recommended_human_action: 'Verify expense eligibility, documentation and applicable limits before itemizing.',
+    }],
+    structured_data: { tax_year: year, salt_paid_cents: saltPaid, salt_cap_cents: cap,
+      allowable_salt_cents: allowable, total_itemized_cents: allowable === null || !candidates.length ? null : total,
+      candidates, gaps, eligibility_verified: false },
+    authority_citations: citations,
   };
 }
 
@@ -746,7 +790,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Deduction Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'],
+    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'mortgage_interest_cents', 'charitable_contributions_cents', 'modified_agi_cents', 'deduction_evidence'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA22Deduction',
