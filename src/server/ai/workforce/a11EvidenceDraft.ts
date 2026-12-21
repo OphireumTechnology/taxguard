@@ -80,5 +80,14 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
   if (expectedReview !== undefined && (!reviewFingerprint || expectedReview !== reviewFingerprint)) {
     throw new WorkforceError('WORKFORCE_REVIEW_CHANGED', 409);
   }
-  return { draft, snapshot, reviewFingerprint };
+  // Only the assigned preparer may confirm a fully traceable chain.
+  // This is a review affordance, never a persisted approval.
+  const links = draft.structuredResult?.proposedLinks;
+  const reviewBlocker = !reviewFingerprint ? 'INVALID_DRAFT'
+    : actor.uid !== record.preparer_uid ? 'PREPARER_REQUIRED'
+    : draft.riskLevel !== 'LOW' ? 'EVIDENCE_REQUIRES_CORRECTION'
+    : !Array.isArray(facts) || !facts.length || !Array.isArray(links) ||
+      links.length !== facts.length || draft.structuredResult?.linkedCount !== facts.length
+      ? 'WORKPAPER_LINKS_REQUIRED' : null;
+  return { draft, snapshot, reviewFingerprint, reviewBlocker };
 }
