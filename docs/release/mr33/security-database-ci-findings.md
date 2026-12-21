@@ -51,3 +51,17 @@ Findings about hosted systems are in the owner's private report, because this re
 No test or gate was weakened. The value 60 in `securityAndHttpRoutes` became 3 because 60 was not true, and
 the live-workflow smoke check now expects "sign-in required" because that read route is released.
 The new CI steps have not run on GitHub: nothing was pushed.
+
+## Other open pull requests
+
+| Pull request | Finding | Recommendation |
+| --- | --- | --- |
+| 95, 108 | Every commit is already in this branch | Close as merged |
+| 109 | The durable live-workflow reads it adds are already mounted | Close as superseded |
+| 49, 72 | Deployment rules that main has since replaced with the manual exact-commit workflow | Close as superseded |
+| 99, 100, 121 | Formatting or documentation of an older state | Close, or rebase if still wanted |
+| 67 | Adds a one-command production verification script | Rebase and review separately |
+| 106, 113 | Conflict with this branch | Rebase or close |
+| 110, 111, 114, 117 and older drafts | Out of date; fail on type errors fixed since | Close or rebase |
+
+Nothing was closed or commented on GitHub; that needs the owner.

@@ -1,6 +1,6 @@
 # MR33 verification results
 
-Code under test: commit `797dd154` on `claude/mr33-integration`. Local Windows machine, synthetic data, loopback only.
+Code under test: commit `797dd154` on `claude/mr33-integration`; the second round below covers `e4f7f0bc`. Local Windows machine, synthetic data, loopback only.
 The browser suites used Microsoft Edge through Playwright against a throw-away PostgreSQL database.
 
 | Check | Main `2a63192b` | Repaired branch |
@@ -35,3 +35,12 @@ A first attempt at the local-sign-in browser suite and the unit rerun was cut of
 
 Cross-role journeys verified: client to manager to accountant appointment; preparer to reviewer to manager approvals; manager reassignment;
 new client from first sign-in through Stage 9 readiness; other tenants refused at every step.
+
+## Second round (`e4f7f0bc`: second-person ledger, versioned answers, required tax year)
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 4,048 of 4,048 passed, 209 files |
+| Database suite | 428 of 428 passed, 74 files |
+| Build, boundary smoke (91), traceability, integration guard, whitespace, secret scan, branding | pass |
+| Browser suites | not rerun: the changes touch only the local PostgreSQL application, which the browser suites do not use |
