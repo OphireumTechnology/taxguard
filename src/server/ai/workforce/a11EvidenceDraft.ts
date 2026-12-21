@@ -150,3 +150,28 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
   }
   return { advisoryId, reviewFingerprint };
 }
+
+export async function previewA11Evidence(env: EvidenceReader, token: string,
+  sessionTenant: unknown, body: unknown) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some(key => !['scope', 'evidence_source_ids', 'case_facts', 'expectedReviewFingerprint'].includes(key))) {
+    throw new WorkforceError('WORKFORCE_INVALID_PREVIEW', 400);
+  }
+  const input = body as DraftRequest;
+  const scope = validateScope(input.scope);
+  if (scope.tenant_id !== sessionTenant) throw new WorkforceError('WORKFORCE_TENANT_MISMATCH', 403);
+  const pin = input.expectedReviewFingerprint;
+  if (pin !== undefined && (typeof pin !== 'string' || !/^[a-f0-9]{64}$/.test(pin))) {
+    throw new WorkforceError('WORKFORCE_INVALID_PREVIEW', 400);
+  }
+  const { draft, reviewFingerprint, reviewBlocker } = await dispatchA11EvidenceDraft(env, token, {
+    scope, case_facts: input.case_facts, evidence_source_ids: input.evidence_source_ids,
+    expectedReviewFingerprint: pin,
+  });
+  if (!reviewFingerprint) throw new WorkforceError('WORKFORCE_INVALID_CASE_FACTS', 400);
+  return {
+    reviewFingerprint, reviewBlocker, summary: draft.summary, findings: draft.findings,
+    linkedCount: draft.structuredResult?.linkedCount,
+    human_review_required: true, authoritative_mutation: false, external_submission_allowed: false,
+  };
+}
