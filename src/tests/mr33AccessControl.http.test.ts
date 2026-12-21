@@ -229,12 +229,17 @@ describe('integrity', () => {
     const [a, b] = [await acct('9001'), await acct('9002')];
     const post = async (date: string) => (await call('acct-a', 'POST', '/accounting/clients/CA/journal-entries', { taxYear: 2025, entryDate: date, memo: 'Synthetic entry',
       lines: [{ accountId: a, debitAmount: 5, creditAmount: 0 }, { accountId: b, debitAmount: 0, creditAmount: 5 }] })).json.entryId;
-    const one = await post('2025-03-01');
-    const both = await Promise.all([1, 2].map(() => call('acct-a', 'POST', `/accounting/clients/CA/journal-entries/${one}/reverse`, { reason: 'synthetic reversal' })));
+    const approve = async (id: string) => {
+      expect((await call('acct-a', 'POST', `/accounting/clients/CA/journal-entries/${id}/approve`)).status).toBe(403);
+      expect((await call('rev-a', 'POST', `/accounting/clients/CA/journal-entries/${id}/approve`)).json).toMatchObject({ status: 'POSTED' });
+      return id;
+    };
+    const one = await approve(await post('2025-03-01'));
+    const both = await Promise.all([1, 2].map(() => call('rev-a', 'POST', `/accounting/clients/CA/journal-entries/${one}/reverse`, { reason: 'synthetic reversal' })));
     expect(both.map(r => r.status).sort()).toEqual([201, 409]);
-    const two = await post('2025-04-01');
+    const two = await approve(await post('2025-04-01'));
     await db.query(`UPDATE taxguard_accounting_periods SET status='CLOSED' WHERE client_id='CA' AND period_key='2025-04'`);
-    expect((await call('acct-a', 'POST', `/accounting/clients/CA/journal-entries/${two}/reverse`, { reason: 'synthetic reversal' })).status).toBe(409);
+    expect((await call('rev-a', 'POST', `/accounting/clients/CA/journal-entries/${two}/reverse`, { reason: 'synthetic reversal' })).status).toBe(409);
   });
   it('never falls back to a demo client, and never invents free calendar time', async () => {
     expect((await call('mgr', 'GET', '/client-dashboard/summary?taxYear=2025')).status).toBe(404);

@@ -76,6 +76,19 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     }
   });
 
+  // A second person posts or discards a draft; reconciliations are finalized the same way.
+  const secondPerson = (path: string, run: (req: any) => Promise<unknown>) =>
+    router.post(path, authGuard, staffGuard, async (req, res) => {
+      if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
+      try { res.json(await run(req)); } catch (err: any) { sendRouteError(res, err); }
+    });
+  const actor = (req: any) => ({ tenantId: req.postgresAuth!.tenantId, clientId: req.params.clientId, actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role });
+  secondPerson('/accounting/clients/:clientId/journal-entries/:entryId/approve', (req) => ledger.approveJournalEntry({ ...actor(req), entryId: req.params.entryId }));
+  secondPerson('/accounting/clients/:clientId/journal-entries/:entryId/discard', (req) =>
+    ledger.discardDraftEntry({ ...actor(req), entryId: req.params.entryId, reason: sanitizeText(req.body?.reason, 500) }));
+  secondPerson('/accounting/clients/:clientId/reconciliations/:reconciliationId/finalize', (req) =>
+    ledger.finalizeReconciliation({ ...actor(req), reconciliationId: req.params.reconciliationId }));
+
   router.post('/accounting/clients/:clientId/journal-entries/:entryId/reverse', authGuard, staffGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
     try {

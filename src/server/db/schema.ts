@@ -315,6 +315,8 @@ CREATE TABLE IF NOT EXISTS taxguard_journal_entries (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CHECK (total_debits = total_credits)
 );
+-- The person who entered a journal entry; posted_by is the second person who approved it.
+ALTER TABLE taxguard_journal_entries ADD COLUMN IF NOT EXISTS prepared_by TEXT;
 
 CREATE TABLE IF NOT EXISTS taxguard_journal_lines (
   line_id TEXT PRIMARY KEY,

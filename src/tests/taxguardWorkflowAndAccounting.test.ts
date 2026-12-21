@@ -67,7 +67,9 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
         { accountId: rev.accountId, debitAmount: 0, creditAmount: 10000 },
       ],
     });
-    expect(je1.status).toBe('POSTED');
+    expect(je1.status).toBe('DRAFT');
+    const reviewer = { tenantId: DEFAULT_TENANT_ID, clientId: 'CLIENT-1001', actorUid: 'usr-reviewer-01', actorRole: 'reviewer' };
+    expect((await ledger.approveJournalEntry({ ...reviewer, entryId: je1.entryId })).status).toBe('POSTED');
 
     const je2 = await ledger.postJournalEntry({
       tenantId: DEFAULT_TENANT_ID,
@@ -83,14 +85,16 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       ],
     });
 
+    await ledger.approveJournalEntry({ ...reviewer, entryId: je2.entryId });
+
     // 3. Reversal entry works cleanly
     const revJe = await ledger.reverseJournalEntry({
       tenantId: DEFAULT_TENANT_ID,
       clientId: 'CLIENT-1001',
       entryId: je2.entryId,
       reason: 'Duplicate expense entry corrected',
-      actorUid: 'usr-bookkeeper-01',
-      actorRole: 'bookkeeper',
+      actorUid: 'usr-reviewer-01',
+      actorRole: 'reviewer',
     });
     expect(revJe.status).toBe('REVERSED');
 
@@ -109,11 +113,11 @@ describe('WP 23.4, 23.5 & 23.7: 18-Stage Workflow, Maker-Checker, Double-Entry L
       category: 'Operating Checking',
       statementBalance: 10000,
       bookBalance: 10000,
-      finalize: true,
       actorUid: 'usr-bookkeeper-01',
       actorRole: 'bookkeeper',
     });
-    expect(recon.status).toBe('FINALIZED');
+    expect(recon.status).toBe('BALANCED');
+    expect((await ledger.finalizeReconciliation({ ...reviewer, reconciliationId: recon.reconciliationId })).status).toBe('FINALIZED');
     expect(recon.variance).toBe(0);
 
     // 6. Closed period blocks additional postings until reopened

@@ -15,9 +15,9 @@ returning a case locks later stages and withdraws approvals (Verified in `taxgua
 | 2 Collect | A clean, verified document and no open required request | Uploader cannot verify own file | Verified | Malware scanner and private storage not commissioned |
 | 3 Validate | Every document clean and verified | Explicit accept or reject | Verified | OCR provider; duplicate check is advice only |
 | 4 Record | Facts certified and tied to a source document | Certifying staff member recorded | Verified | Adapter from reviewed extraction to facts |
-| 5 Reconcile | All reconciliations finalized | Finalizer recorded, no second person | Verified | Independent finalization (D32); bank feed provider |
+| 5 Reconcile | All reconciliations finalized | Second person finalizes | Verified | Bank feed provider |
 | 6 Review | Latest review approved by the assigned reviewer | Reviewer is not the preparer | Verified | Reviewer journey in the hosted interface |
-| 7 Report | Posted entries, no drafts | Poster recorded, no second person | Verified | Independent posting (D32); report history |
+| 7 Report | Posted entries, no drafts | A reviewer other than the preparer posts | Verified | Report history |
 | 8 Plan | Every scenario reviewed or waived | Reviewer role | Verified | Approved advisory policy |
 | 9 Prepare | Final calculation, newer than every fact | Typed-in figures stay provisional | Verified for 2025 Form 1040 | Other years, dividend and QBI limits, state return |
 | 10 Approve | Seal over the current figures, current independent review | Assigned reviewer, attestation, taxpayer | Verified | CPA attestation policy |

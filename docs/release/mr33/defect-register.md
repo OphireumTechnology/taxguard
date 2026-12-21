@@ -35,6 +35,6 @@ Base: `2a63192b` (main). Repairs: branch `claude/mr33-integration`. All evidence
 | D29 | High | An approved return could be recalculated and then signed or filed without a new approval; facts newer than the calculation were ignored | `mr33ApprovedReturnLock` (5 of 5 failed before) | Repaired |
 | D30 | Medium | An 1120-S or 1065 used the owner's Schedule C facts as entity income | `taxguardWorkflowAndAccounting` | Repaired |
 | D31 | Low | A10 refused a forbidden decision with a different code than the other agents (PR 118) | `aiWorkforcePerAgentValidation` | Repaired |
-| D32 | Medium | In the PostgreSQL application one person can post a journal entry and finalize a reconciliation; the reviewed practice stack requires a second person | code review of `ledgerService.ts` | Open: depends on D13 |
+| D32 | Medium | In the PostgreSQL application one person can post a journal entry and finalize a reconciliation; the reviewed practice stack requires a second person | `mr33LedgerSecondPerson` (5 of 5 failed before) | Repaired: entries start as drafts, a reviewer other than the preparer posts them, drafts are discarded with an audit record, reconciliations are finalized by a second person |
 
 D25 and findings about hosted systems are not listed here because this repository is public. They are in the owner's private report.
