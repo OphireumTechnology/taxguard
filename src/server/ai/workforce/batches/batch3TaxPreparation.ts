@@ -414,34 +414,57 @@ export function runA22Deduction(
   };
 }
 
-/** A23: Credit Agent — screens qualifying dependent/child & education credit eligibility against AGI phaseouts. */
+/** A23: Schedule 8812 child-only screening before tax liability and refundability tests. */
 export function runA23Credit(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const qualifyingChildren = intOr(payload.qualifying_children_under_17, 0);
-  const agi = intOr(payload.agi_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
-  const phaseoutStart = filingStatus === 'MFJ' ? 40_000_000 : 20_000_000;
-  const maxCtc = qualifyingChildren * 200_000; // $2,000 per child baseline IRC §24
-  const excessUnits = agi > phaseoutStart ? Math.ceil((agi - phaseoutStart) / 100_000) : 0;
-  const advisoryCtc = Math.max(0, maxCtc - excessUnits * 5_000);
-
+  const year = ctx.scope.tax_year;
+  const children = payload.qualifying_children_under_17;
+  const income = payload.modified_agi_cents;
+  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  if (children !== undefined && (typeof children !== 'number' || !Number.isSafeInteger(children) || children < 0)) {
+    throw new WorkforceError('CREDIT_INVALID_CHILD_COUNT', 400);
+  }
+  for (const value of [income, payload.agi_cents]) {
+    if (value !== undefined && !Number.isSafeInteger(value)) throw new WorkforceError('CREDIT_INVALID_INCOME', 400);
+  }
+  const gaps: string[] = [];
+  const perChild = year === 2024 ? 200000 : year === 2025 || year === 2026 ? 220000 : null;
+  if (!perChild) gaps.push('UNSUPPORTED_CREDIT_YEAR');
+  if (children === undefined) gaps.push('CHILD_COUNT_REQUIRED');
+  if (income === undefined) gaps.push('MODIFIED_AGI_REQUIRED');
+  if (!['SINGLE', 'MFS', 'MFJ', 'HOH', 'QSS'].includes(status)) gaps.push('FILING_STATUS_REQUIRED');
+  const threshold = status === 'MFJ' ? 40000000 : 20000000;
+  let maximum: number | null = null;
+  let reduction: number | null = null;
+  let candidate: number | null = null;
+  if (!gaps.length && perChild && typeof children === 'number' && typeof income === 'number') {
+    maximum = children * perChild;
+    if (!Number.isSafeInteger(maximum)) throw new WorkforceError('CREDIT_AMOUNT_OVERFLOW', 400);
+    const units = income > threshold ? Math.ceil((income - threshold) / 100000) : 0;
+    reduction = Math.min(maximum, units * 5000);
+    candidate = maximum - reduction;
+  }
+  const references = ['IRC §24', 'IRC §6695(g)'];
+  if (perChild) references.push('Schedule 8812 (' + year + '), Part I');
   return {
-    status: 'ADVISORY',
-    summary: `Credit screening: ${qualifyingChildren} qualifying child(ren) → advisory Child Tax Credit ${advisoryCtc} cents (phaseout reduction ${maxCtc - advisoryCtc} cents).`,
-    findings: [
-      {
-        code: 'TAX_CREDITS_SCREENED',
-        severity: 'INFO',
-        summary: `Baseline IRC §24 computation: max ${maxCtc} cents, phaseout-adjusted ${advisoryCtc} cents. Due diligence Form 8867 required if applicable.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §24 (Child Tax Credit)', 'IRC §6695(g) (Paid Preparer Due Diligence)'],
-        recommended_human_action: 'Preparer must complete statutory due-diligence checklist and verify SSNs.',
-      },
-    ],
-    structured_data: { qualifying_children: qualifyingChildren, advisory_ctc_cents: advisoryCtc, form_8867_due_diligence_required: qualifyingChildren > 0 },
-    authority_citations: ['IRC §24', 'IRC §6695(g)'],
+    status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary: gaps.length ? 'Child credit screening requires ' + gaps.join(', ') :
+      `Child-only estimate before liability limits is ${candidate} cents after a ${reduction} cent reduction.`,
+    findings: [{
+      code: gaps.length ? 'CREDIT_INPUTS_REQUIRED' : reduction ? 'CTC_PHASEOUT_APPLIED' : 'TAX_CREDITS_SCREENED',
+      severity: gaps.length || reduction ? 'WARNING' : 'INFO',
+      summary: 'Verify qualifying children, modified AGI, other dependents and liability limits before claiming a credit.',
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      authority_citations: references,
+      recommended_human_action: 'Preparer must verify eligibility and complete applicable due diligence.',
+    }],
+    structured_data: { tax_year: year, qualifying_children: typeof children === 'number' ? children : null,
+      maximum_ctc_cents: maximum, phaseout_reduction_cents: reduction, advisory_ctc_cents: candidate,
+      form_8867_due_diligence_required: typeof children === 'number' ? children > 0 : null,
+      gaps, eligibility_verified: false },
+    authority_citations: references,
   };
 }
 
@@ -801,7 +824,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Credit Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'qualifying_children_under_17', 'agi_cents', 'filing_status'],
+    authorized_inputs: ['scope', 'qualifying_children_under_17', 'agi_cents', 'modified_agi_cents', 'filing_status'],
     authorized_tools: ['tax_authority.search', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA23Credit',
