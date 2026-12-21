@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { rejects, strictEqual } from 'node:assert';
-import { dispatchA11EvidenceDraft } from '../server/ai/workforce/a11EvidenceDraft';
+import { dispatchA11EvidenceDraft, saveA11ReviewSnapshot } from '../server/ai/workforce/a11EvidenceDraft';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -149,4 +149,27 @@ it('limits confirmation eligibility to the preparer with complete, current workp
   strictEqual((await dispatchA11EvidenceDraft({ ...reader,
     loadEvidence: async () => [{ ...row, document_version: 3 }],
   }, 'test', linked)).reviewBlocker, 'EVIDENCE_REQUIRES_CORRECTION');
+});
+
+it('saves only a current preparer snapshot without raw facts or approval', async () => {
+  const linked = { ...request, case_facts: request.case_facts.map(fact => ({
+    ...fact, value: 'private-value', requirementId: 'req', workpaperId: 'wp',
+  })) };
+  const { reviewFingerprint } = await dispatchA11EvidenceDraft(reader, 'test', linked);
+  if (!reviewFingerprint) throw new Error('Missing fingerprint');
+  const pinned = { ...linked, expectedReviewFingerprint: reviewFingerprint };
+  let writes = 0;
+  const store: Parameters<typeof saveA11ReviewSnapshot>[1] = {
+    saveAdvisory: async advisory => {
+      writes++;
+      strictEqual(JSON.stringify(advisory).includes('private-value'), false);
+      strictEqual(advisory.permitted_decisions.length, 0);
+      strictEqual(advisory.evidence_pins[0]?.document_version, 2);
+      return advisory;
+    },
+  };
+  await saveA11ReviewSnapshot(reader, store, 'test', pinned);
+  await rejects(saveA11ReviewSnapshot(reader, store, 'test', { ...pinned,
+    expectedReviewFingerprint: '0'.repeat(64) }), { code: 'WORKFORCE_REVIEW_CHANGED' });
+  strictEqual(writes, 1);
 });
