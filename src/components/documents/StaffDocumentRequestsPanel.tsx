@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_CATEGORIES, vaultService } from '../../services/vaultService';
 import { documentRequestService, requestMessage, requestStatusText, type ChecklistTemplate, type DocumentRequestItem } from '../../services/documentRequestService';
 
@@ -30,7 +30,14 @@ export function StaffDocumentRequestsPanel() {
     vaultService.uploadTargets(id).then(r => setTargets(r.items)).catch(() => setTargets([]));
   }, []);
   useEffect(() => { loadMissing(); }, [loadMissing]);
-  useEffect(() => { documentRequestService.templates().then(r => setTemplates(r.items)).catch(() => setTemplates([])); }, []);
+  // Only the newest checklist answer is shown: a slow first load must not overwrite the list fetched after a save.
+  const templatesSeq = useRef(0);
+  const loadTemplates = useCallback(() => {
+    const seq = ++templatesSeq.current;
+    documentRequestService.templates().then(r => { if (seq === templatesSeq.current) setTemplates(r.items); })
+      .catch(() => undefined); // a failed load keeps what is shown; the initial state is an empty list
+  }, []);
+  useEffect(() => { loadTemplates(); }, [loadTemplates]);
   const run = async (op: () => Promise<unknown>, text: string) => {
     if (busy) return; setBusy(true); setNotice(null);
     try { await op(); setNotice({ error: false, text }); loadMissing(); loadClient(clientId); return true; }
@@ -102,7 +109,7 @@ export function StaffDocumentRequestsPanel() {
     <form onSubmit={e => { e.preventDefault();
         const items = tpl.lines.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0]).map(([title, category, required]) => ({ title, category: category || 'other', required: !/^(no|optional)$/i.test(required || '') }));
         void run(() => documentRequestService.saveTemplate({ templateId: tpl.templateId, name: tpl.name, items }), 'Checklist saved.')
-          .then(ok => { if (ok) documentRequestService.templates().then(r => setTemplates(r.items)).catch(() => undefined); }); }}>
+          .then(ok => { if (ok) loadTemplates(); }); }}>
       <h4>Save a checklist (managers)</h4>
       <label>Checklist identifier<input required pattern="[A-Za-z0-9_\-]{3,64}" value={tpl.templateId} onChange={e => setTpl({ ...tpl, templateId: e.target.value })} /></label>
       <label>Name<input required minLength={3} maxLength={200} value={tpl.name} onChange={e => setTpl({ ...tpl, name: e.target.value })} /></label>

@@ -702,9 +702,9 @@ describe('draft return preparation on the real server', () => {
     type S = Awaited<ReturnType<typeof staffLogin>>;
     const openCase = async (s: S) => {
       await s.page.getByRole('button', { name: caseId.slice(0, 16) }).first().click();
-      await s.page.getByRole('heading', { name: 'Draft return' }).waitFor();
+      await s.page.getByRole('heading', { name: 'Draft return', exact: true }).waitFor();
     };
-    const panel = (s: S) => s.page.getByRole('region', { name: 'Draft return' });
+    const panel = (s: S) => s.page.getByRole('region', { name: 'Draft return', exact: true });
     const article = (s: S, version: number) => panel(s).getByRole('article', { name: `Draft return SYN-1040-RETURN version ${version}` });
     const badge = (s: S, version: number) => article(s, version).locator('strong[data-return-status]').innerText();
     const result = (s: S) => panel(s).getByRole('status', { name: 'Draft return result' });
@@ -979,7 +979,7 @@ describe('draft return preparation on the real server', () => {
     expect((await api(rev, 'GET', `/api/tax-engine/returns/${v2.returnVersionId}/comparison`)).body).toMatchObject({ version: 2,
       previousVersion: { version: 1, status: 'SUPERSEDED' }, priorYear: { status: 'NOT_AVAILABLE', taxYear: 2024 }, varianceCheck: 'NOT_CONFIGURED', returnUse: 'BLOCKED' });
     await prep.page.setViewportSize({ width: 375, height: 812 });
-    await prep.page.getByRole('heading', { name: 'Draft return' }).waitFor();
+    await prep.page.getByRole('heading', { name: 'Draft return', exact: true }).waitFor();
     expect(await prep.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     for (const s of [prep, reviewer]) expect(realErrors(s)).toEqual([]);
     await prep.context.close(); await reviewer.context.close();
