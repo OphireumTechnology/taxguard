@@ -494,6 +494,12 @@ function reviewTimestamp(column: 'recorded_at' | 'created_at'): string {
 }
 
 function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {
+  // Check persisted policy before projecting the literal advisory contract.
+  if ((row.agent_id === 'A10' || row.agent_id === 'A11') &&
+      (row.human_review_required !== true || row.authoritative_mutation !== false ||
+       row.external_submission_allowed !== false || !Array.isArray(row.permitted_decisions))) {
+    throw new WorkforceError('WORKFORCE_ADVISORY_POLICY_MISMATCH', 503);
+  }
   return {
     advisory_id: row.advisory_id,
     job_id: row.job_id ?? null,
