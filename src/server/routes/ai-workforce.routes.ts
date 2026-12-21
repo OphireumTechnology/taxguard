@@ -1,4 +1,4 @@
-import { previewA11Evidence } from '../ai/workforce/a11EvidenceDraft';
+import { previewA11Evidence, submitA11Snapshot } from '../ai/workforce/a11EvidenceDraft';
 import { Router, type NextFunction, type Response } from 'express';
 import type { AuthenticatedRequest } from '../auth';
 import type { AgentId } from '../../ai/types';
@@ -126,6 +126,17 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
         payload: req.body?.payload ?? {},
       });
       res.status(201).json({ advisory });
+    } catch (error) {
+      sendError(res, error);
+    }
+  });
+
+  router.post('/a11/snapshots', auth, async (req: AuthenticatedRequest, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { env, store } = resolveRuntime();
+      const receipt = await submitA11Snapshot(env, store, bearerToken(req), req.user?.tenantId, req.body);
+      res.status(201).json(receipt);
     } catch (error) {
       sendError(res, error);
     }
