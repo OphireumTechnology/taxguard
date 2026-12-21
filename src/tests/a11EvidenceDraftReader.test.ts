@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { rejects, strictEqual } from 'node:assert';
-import { dispatchA11EvidenceDraft, saveA11ReviewSnapshot } from '../server/ai/workforce/a11EvidenceDraft';
+import { previewA11Evidence, dispatchA11EvidenceDraft, saveA11ReviewSnapshot } from '../server/ai/workforce/a11EvidenceDraft';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -241,4 +241,17 @@ it('reconciles a lost acknowledgement once without replaying the insert', async 
     strictEqual(writes, 1);
     strictEqual(reads, mode === 'committed' || mode === 'missing' ? 1 : 0);
   }
+});
+
+it('limits A11 previews to session scope and omits raw evidence and facts', async () => {
+  const body = { scope, evidence_source_ids: [id], case_facts: request.case_facts };
+  const preview = await previewA11Evidence(reader, 'test', 'firm', body);
+  strictEqual(preview.linkedCount, 1);
+  strictEqual(preview.human_review_required, true);
+  strictEqual(JSON.stringify(preview).includes(id), false);
+  strictEqual(JSON.stringify(preview).includes('income'), false);
+  await rejects(previewA11Evidence(reader, 'test', 'foreign', body), { code: 'WORKFORCE_TENANT_MISMATCH' });
+  await rejects(previewA11Evidence(reader, 'test', 'firm', request), { code: 'WORKFORCE_INVALID_PREVIEW' });
+  await rejects(previewA11Evidence(reader, 'test', 'firm', { ...body, case_facts: [] }),
+    { code: 'WORKFORCE_INVALID_CASE_FACTS' });
 });
