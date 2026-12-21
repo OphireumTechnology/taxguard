@@ -450,9 +450,19 @@ export class SqlWorkforceStore implements WorkforceStore {
           [tenantId, advisoryId],
         )
       ).rows;
-      if (rows.some(row => row.agent_id === 'A10' &&
-          (row.tenant_id !== tenantId || row.advisory_id !== advisoryId))) {
-        throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+      // Never let a returned agent label decide whether scope is checked.
+      // A history must describe one advisory in one case, with distinct decisions.
+      const first = rows[0];
+      const seen = new Set<string>();
+      for (const row of rows) {
+        if (!first || !row || row.tenant_id !== tenantId || row.advisory_id !== advisoryId ||
+            row.agent_id !== first.agent_id || row.client_id !== first.client_id ||
+            row.tax_case_id !== first.tax_case_id || row.tax_year !== first.tax_year ||
+            row.authoritative_mutation !== false || typeof row.decision_id !== 'string' ||
+            !row.decision_id.trim() || seen.has(row.decision_id)) {
+          throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+        }
+        seen.add(row.decision_id);
       }
       return rows.map(row => ({
         ...row,
