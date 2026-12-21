@@ -571,3 +571,34 @@ export async function matchesA10RequestId(
     return false;
   }
 }
+
+export function a11ReviewResult(data: unknown, expected?: string) {
+  const row = data as Record<string, unknown>;
+  if (!row || row.human_review_required !== true || row.authoritative_mutation !== false ||
+      row.external_submission_allowed !== false || typeof row.reviewFingerprint !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(row.reviewFingerprint)) throw new Error('Invalid review response');
+  if (expected !== undefined) {
+    if (expected !== row.reviewFingerprint || typeof row.advisoryId !== 'string' ||
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(row.advisoryId)) {
+      throw new Error('Invalid snapshot receipt');
+    }
+    return { message: 'Snapshot saved for human review. No approval recorded.', pin: null };
+  }
+  if (row.reviewBlocker === null && row.linkedCount === 1) {
+    return { message: 'One fact linked. Check the workpaper and source before saving.', pin: row.reviewFingerprint };
+  }
+  if (row.reviewBlocker === 'PREPARER_REQUIRED') return { message: 'Only the assigned preparer can save.', pin: null };
+  return { message: 'Check the source version, requirement and workpaper before saving.', pin: null };
+}
+
+export async function reviewA11Link(scope: ClientWorkforceScope, fields: Record<string, string>, pin?: string) {
+  const sourceVersion = Number(fields.sourceVersion);
+  if (!Number.isSafeInteger(sourceVersion) || sourceVersion < 1) throw new Error('Invalid version');
+  const { sourceId, factKey, value, requirementId, workpaperId } = fields;
+  const data = await request<unknown>('POST', pin ? '/a11/snapshots' : '/a11/preview', {
+    scope, evidence_source_ids: [sourceId],
+    case_facts: [{ sourceId, sourceVersion, factKey, value, requirementId, workpaperId }],
+    expectedReviewFingerprint: pin,
+  });
+  return a11ReviewResult(data, pin);
+}
