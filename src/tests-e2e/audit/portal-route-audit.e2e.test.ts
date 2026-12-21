@@ -9,7 +9,7 @@ import { apiLogin, closeBrowser, ORIGIN, realErrors, sessionWithToken, staffLogi
  * Run with E2E_PROFILES=audit npm run test:e2e. Writes the full matrix to PORTAL_AUDIT_OUT (or the kept E2E
  * directory). Synthetic users and data only.
  */
-type Row = { role: string; route: string; width: number; finalPath: string; outcome: string; pageErrors: string[]; a11y: A11yFinding[]; overflowPx: number };
+type Row = { role: string; route: string; width: number; finalPath: string; outcome: string; text: string; pageErrors: string[]; a11y: A11yFinding[]; overflowPx: number };
 const rows: Row[] = [];
 const routes = Object.values(CANONICAL_ROUTES);
 const isProtected = (r: string) => /^\/(portal\/(dashboard|documents|collection|requests|appointments|profile)|staff\/(workspace|super-admin|forms|account-security)|admin\/(?!login)|staff$)/.test(r);
@@ -25,13 +25,18 @@ async function visit(role: string, s: Session, route: string, width: number) {
   await page.waitForFunction(() => (document.body.innerText || '').trim().length > 40 && !/^\s*Loading/i.test(document.body.innerText), undefined, { timeout: 20000 }).catch(() => undefined);
   const body = await page.locator('body').innerText().catch(() => '');
   const hasPassword = await page.locator('input[type=password]').count().then(n => n > 0).catch(() => false);
-  const outcome = /Resource Not Located/.test(body) ? 'NOT_FOUND'
-    : /403 · Access Denied|Access Denied/.test(body) ? 'DENIED'
+  const finalPath = new URL(page.url()).pathname;
+  // A protected route answers by refusing in place (the admin portal says "Access Restricted" or "403 · Access Denied",
+  // the super administrator console "Super administrator access is required") or by sending the visitor back to their own area. Both count as refusals.
+  const redirected = finalPath !== route && !(route === '/' && finalPath === '/');
+  const outcome = /Resource Not Located/i.test(body) ? 'NOT_FOUND'
+    : /403 · Access Denied|Access Denied|Access Restricted|Super administrator access is required/i.test(body) ? 'DENIED'
     : hasPassword ? 'SIGN_IN'
+    : redirected ? `REDIRECTED ${finalPath}`
     : 'RENDERED';
   const overflowPx = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
   const a11y = outcome === 'NOT_FOUND' ? [] : await auditAccessibility(page);
-  rows.push({ role, route, width, finalPath: new URL(page.url()).pathname, outcome, pageErrors: realErrors(s).slice(0, 5), a11y, overflowPx });
+  rows.push({ role, route, width, finalPath, outcome, text: body.replace(/\s+/g, ' ').slice(0, 160), pageErrors: realErrors(s).slice(0, 5), a11y, overflowPx });
 }
 
 beforeAll(async () => {
@@ -60,11 +65,15 @@ describe('portal route audit', () => {
   });
 
   it('never renders a protected page to someone who is not signed in', () => {
-    expect(rows.filter(r => r.role === 'anonymous' && isProtected(r.route) && r.outcome === 'RENDERED').map(r => `${r.route} -> ${r.finalPath}`)).toEqual([]);
+    expect(rows.filter(r => r.role === 'anonymous' && isProtected(r.route)
+      && (r.outcome === 'RENDERED' || (r.outcome.startsWith('REDIRECTED') && isProtected(r.finalPath)))).map(r => `${r.route} -> ${r.finalPath}`)).toEqual([]);
   });
 
   it('never renders a staff or admin page to a client', () => {
-    expect(rows.filter(r => r.role === 'client' && /^\/(staff|admin)\//.test(r.route) && !/login$/.test(r.route) && r.outcome === 'RENDERED').map(r => `${r.route} -> ${r.finalPath}`)).toEqual([]);
+    const staffArea = /^\/(staff|admin)(\/|$)/;
+    expect(rows.filter(r => r.role === 'client' && staffArea.test(r.route) && !/login$/.test(r.route)
+      && !(r.outcome === 'DENIED' || r.outcome === 'SIGN_IN' || (r.outcome.startsWith('REDIRECTED') && !staffArea.test(r.finalPath))))
+      .map(r => `${r.route} -> ${r.finalPath} ${r.outcome}`)).toEqual([]);
   });
 
   it('has no automatically detectable accessibility defect on any rendered page', () => {
