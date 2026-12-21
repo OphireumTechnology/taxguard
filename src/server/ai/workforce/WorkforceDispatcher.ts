@@ -1,3 +1,5 @@
+import { validEstimate } from '../../../ai/estimatedTax';
+import { depreciationComparison } from '../../../ai/depreciationReview';
 import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
@@ -85,8 +87,15 @@ export class WorkforceDispatcher {
     if (!rawInput || typeof rawInput !== 'object') {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
     }
-    if (!rawInput.request_id || typeof rawInput.request_id !== 'string' || rawInput.request_id.length > 128) {
+    if (typeof rawInput.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
+    }
+
+    if (!Number.isInteger(rawInput.workflow_stage) || rawInput.workflow_stage < 1 || rawInput.workflow_stage > 18) {
+      throw new WorkforceError('WORKFORCE_INVALID_STAGE', 400);
+    }
+    if (!Array.isArray(rawInput.evidence_source_ids)) {
+      throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
     }
 
     let spec: WorkforceAgentSpec;
@@ -128,7 +137,7 @@ export class WorkforceDispatcher {
       }
     }
 
-    const sourceIds = Array.isArray(rawInput.evidence_source_ids) ? rawInput.evidence_source_ids : [];
+    const sourceIds = rawInput.evidence_source_ids;
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
       const maxItems = spec.agent_id === 'A10' ? 10 : 50;
@@ -145,7 +154,7 @@ export class WorkforceDispatcher {
 
     const effectiveStage = caseRecord?.active_stage ?? rawInput.workflow_stage;
     const claim = await this.claimIdempotentExecution(rawInput.idempotency_key, {
-      spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload,
+      spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload, effectiveFingerprint,
     });
     if (claim !== null && typeof claim === 'object') return claim.replay;
     const jobId: string | null = typeof claim === 'string' ? claim : null;
@@ -176,6 +185,7 @@ export class WorkforceDispatcher {
       effectiveStage: number;
       sourceIds: readonly string[];
       safePayload: unknown;
+      effectiveFingerprint: string;
     },
   ): Promise<string | { replay: WorkforceAdvisoryOutput } | null> {
     if (idempotencyKey === undefined) return null;
@@ -212,7 +222,18 @@ export class WorkforceDispatcher {
     }
     if (job.status === 'COMPLETED' && job.advisory_id) {
       const stored = await this.store.getAdvisory(actor.tenant_id, job.advisory_id);
-      if (stored) return { replay: stored };
+      if (!stored || stored.advisory_id !== job.advisory_id || stored.job_id !== job.job_id ||
+          stored.agent_id !== spec.agent_id || stored.requested_by !== actor.uid ||
+          stored.workflow_stage !== effectiveStage || stored.scope?.tenant_id !== scope.tenant_id ||
+          stored.scope.client_id !== scope.client_id || stored.scope.tax_case_id !== scope.tax_case_id ||
+          stored.scope.tax_year !== scope.tax_year) {
+        throw new WorkforceError('WORKFORCE_REPLAY_MISMATCH', 409);
+      }
+      // A stable source ID can point to a newer document version on retry.
+      if (stored.evidence_fingerprint !== ctx.effectiveFingerprint) {
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      }
+      return { replay: stored };
     }
     throw new WorkforceError(job.status === 'FAILED' ? 'WORKFORCE_PREVIOUS_ATTEMPT_FAILED' : 'WORKFORCE_EXECUTION_IN_PROGRESS', 409);
   }
@@ -259,7 +280,10 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: spec.permitted_decisions,
+      permitted_decisions: (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins.length)) ||
+        spec.agent_id === 'A24' && !depreciationComparison(domainResult.structured_data, scope.tax_year, pins.length)
+        ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
+        : spec.permitted_decisions,
       output_audience: spec.output_audience,
       human_review_required: true,
       authoritative_mutation: false,
@@ -313,7 +337,11 @@ export class WorkforceDispatcher {
       throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
     }
 
-    if (!advisory.permitted_decisions.includes(rawRequest.decision)) {
+    if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A26' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !validEstimate(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length)) ||
+        (advisory.agent_id === 'A24' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !depreciationComparison(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length))) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 

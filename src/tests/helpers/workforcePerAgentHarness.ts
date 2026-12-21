@@ -193,6 +193,7 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
   });
 
   return {
+    env,
     dispatcher: new WorkforceDispatcher(env, store),
     store,
     stage,

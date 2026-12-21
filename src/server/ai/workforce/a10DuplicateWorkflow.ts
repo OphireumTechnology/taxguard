@@ -45,6 +45,39 @@ const A10_PERMITTED_DECISIONS: readonly HumanDecisionAction[] = [
   'RETURN_FOR_CORRECTION',
 ];
 
+// Recompute the historical comparison from pinned records. Current access and
+// evidence freshness are checked separately before allowing a decision.
+function matchesDuplicateReport(advisory: WorkforceAdvisoryOutput): boolean {
+  if (!hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)) return false;
+  const data = advisory.structured_data;
+  if (data?.coverage !== 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY' || data.fraud_assessed !== false ||
+      data.authoritative_mutation !== false || (data.document_deletion_performed !== undefined && data.document_deletion_performed !== false) ||
+      (data.tax_record_altered !== undefined && data.tax_record_altered !== false) || !Array.isArray(data.duplicate_groups)) return false;
+
+  const byHash = new Map<string, Set<string>>();
+  for (const pin of advisory.evidence_pins) {
+    const ids = byHash.get(pin.source_hash) ?? new Set<string>();
+    ids.add(pin.document_record_id);
+    byHash.set(pin.source_hash, ids);
+  }
+  const expected = [...byHash].filter(([, ids]) => ids.size > 1)
+    .sort(([a], [b]) => a.localeCompare(b));
+  // Dispatcher reports historically contain groups without a separate count.
+  if (data.submission_request_fingerprint !== undefined || data.duplicate_group_count !== undefined) {
+    if (data.duplicate_group_count !== expected.length) return false;
+  }
+  return data.duplicate_groups.length === expected.length &&
+    data.duplicate_groups.every((group, index) => {
+      const [hash, ids] = expected[index];
+      const sorted = [...ids].sort();
+      if (!group || typeof group !== "object" || Array.isArray(group)) return false;
+      const records = group.document_record_ids;
+      return group.source_hash === hash && Array.isArray(records) &&
+        records.length === sorted.length &&
+        sorted.every((id, position) => records[position] === id);
+    });
+}
+
 export function validA10ReviewOptions(options: unknown): options is readonly HumanDecisionAction[] {
   return Array.isArray(options) && options.length > 0 &&
     options.every(action => A10_PERMITTED_DECISIONS.includes(action));
@@ -186,7 +219,14 @@ export class A10DuplicateWorkflowService {
       job.tenant_id !== scope.tenant_id || job.client_id !== scope.client_id ||
       job.tax_case_id !== scope.tax_case_id || job.tax_year !== scope.tax_year ||
       job.case_record_id !== caseRecord.case_record_id ||
+      job.requested_by !== actor.uid ||
       job.metadata_payload?.evidence_fingerprint !== fingerprint ||
+      job.metadata_payload.purpose !== 'DOCUMENT_DUPLICATE_CHECK' ||
+      job.metadata_payload.evidence_count !== pins.length ||
+      typeof job.metadata_payload.submission_request_fingerprint !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(job.metadata_payload.submission_request_fingerprint) ||
+      (submitted.created && job.metadata_payload.submission_request_fingerprint !==
+        sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() })) ||
       !Array.isArray(job.evidence_source_ids) ||
       job.evidence_source_ids.length !== pins.length ||
       pins.some((pin, index) => pin.source_id !== job.evidence_source_ids[index])) {
@@ -275,7 +315,7 @@ export class A10DuplicateWorkflowService {
           advisory.scope.tax_year !== scope.tax_year ||
           advisory.evidence_fingerprint !== completed.metadata_payload?.evidence_fingerprint ||
           !Array.isArray(completed.evidence_source_ids) ||
-          !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint) ||
+          !matchesDuplicateReport(advisory) ||
           advisory.evidence_pins.length !== completed.evidence_source_ids.length ||
           advisory.evidence_pins.some((pin, index) => pin.source_id !== completed.evidence_source_ids[index])) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
@@ -312,39 +352,60 @@ export class A10DuplicateWorkflowService {
           current.tax_case_id === scope.tax_case_id && current.tax_year === scope.tax_year &&
           current.case_record_id === job.case_record_id && current.agent_id === 'A10' &&
           current.workflow_stage === 3 && current.requested_by === job.requested_by &&
-          current.metadata_payload?.evidence_fingerprint === expectedFingerprint) {
+          current.idempotency_key === job.idempotency_key &&
+          current.metadata_payload?.evidence_fingerprint === expectedFingerprint &&
+          Array.isArray(current.evidence_source_ids) && Array.isArray(job.evidence_source_ids) &&
+          current.evidence_source_ids.length === job.evidence_source_ids.length &&
+          job.evidence_source_ids.every((id, index) => current.evidence_source_ids[index] === id)) {
         return current;
       }
       return null;
     };
 
-    try {
-      const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING');
-      if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
-          claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
-          claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
-          claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
-          claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
-          claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
-          !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
-          claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
-          job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
+    let claimId: string;
+    for (let attempt = 0; ; attempt++) {
+      claimId = randomUUID();
+      try {
+        const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING', { claim_id: claimId });
+        if (claimed?.status !== 'PROCESSING' || claimed.job_id !== job.job_id ||
+            claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
+            claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
+            claimed.idempotency_key !== job.idempotency_key || claimed.advisory_id != null ||
+            claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
+            claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
+            claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
+            !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
+            claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
+            job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
+          throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+        }
+        break;
+      } catch (error) {
+        const claimConflict = error instanceof Error && 'code' in error &&
+          (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT');
+        if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
+          throw error;
+        }
+        const completed = await readMatchingJob();
+        if (completed?.status === 'COMPLETED') return replayCompleted(completed);
+        if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+        if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
+          throw new WorkforceError('A10_JOB_TERMINAL', 409);
+        }
+        // A lost response can hide a committed claim. Never adopt a competing worker's job.
+        if (!claimConflict && !(error instanceof WorkforceError) && completed?.status === 'PROCESSING' &&
+            completed.advisory_id === null && completed.metadata_payload.processing_claim === claimId &&
+            completed.metadata_payload.submission_request_fingerprint === job.metadata_payload.submission_request_fingerprint) {
+          await recheckProcessorAuthority();
+          break;
+        }
+        if (attempt === 0 && !claimConflict && !(error instanceof WorkforceError) && completed?.status === 'QUEUED') {
+          await recheckProcessorAuthority();
+          continue;
+        }
+        if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
         throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
-    } catch (error) {
-      const claimConflict = error instanceof Error && 'code' in error &&
-        (error.code === '40001' || error.code === 'WORKFORCE_JOB_CLAIM_CONFLICT');
-      if (error instanceof WorkforceError && !claimConflict && error.code !== 'A10_PROCESSING_UNCONFIRMED') {
-        throw error;
-      }
-      const completed = await readMatchingJob();
-      if (completed?.status === 'COMPLETED') return replayCompleted(completed);
-      if (completed?.status === 'STALE') throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
-      if (completed?.status === 'FAILED' || completed?.status === 'DENIED') {
-        throw new WorkforceError('A10_JOB_TERMINAL', 409);
-      }
-      if (claimConflict) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
-      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
 
     let savingAdvisory = false;
@@ -355,6 +416,7 @@ export class A10DuplicateWorkflowService {
         .catch(async error => {
           if (error instanceof WorkforceError) throw error;
           await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'QUEUED', {
+            claim_id: claimId,
             error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
           }).catch(() => undefined);
           throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
@@ -364,6 +426,7 @@ export class A10DuplicateWorkflowService {
 
       if (expectedFingerprint !== fingerprint) {
         await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'STALE', {
+          claim_id: claimId,
           error_code: 'STALE_EVIDENCE_CONFLICT',
         });
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
@@ -447,7 +510,7 @@ export class A10DuplicateWorkflowService {
       await recheckProcessorAuthority();
 
       savingAdvisory = true;
-      const completedJob = await this.store.completeJobWithAdvisory(advisory);
+      const completedJob = await this.store.completeJobWithAdvisory(advisory, claimId);
 
       if (completedJob?.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
           completedJob.advisory_id !== advisory.advisory_id || completedJob.agent_id !== 'A10' ||
@@ -472,6 +535,7 @@ export class A10DuplicateWorkflowService {
           : error instanceof WorkforceError && error.status === 403 ? 'DENIED' : 'FAILED';
         await this.store
           .updateJobStatus(actor.tenant_id, job.job_id, failureStatus, {
+            claim_id: claimId,
             error_code: code,
           })
           .catch(() => undefined);
@@ -517,7 +581,7 @@ export class A10DuplicateWorkflowService {
       const reviewOptionsValid = advisory.required_reviewer_role === 'PENDING_OWNER_APPROVAL' &&
         validA10ReviewOptions(advisory.permitted_decisions);
       const reviewOptions = reviewOptionsValid ? advisory.permitted_decisions : [];
-      const bindingValid = hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint);
+      const bindingValid = matchesDuplicateReport(advisory);
       const currentEvidence = bindingValid
         ? await this.env.loadEvidence(actor.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id))
             .catch(error => {
@@ -665,7 +729,7 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
-    if (advisory.workflow_stage !== 3 || !hasValidA10EvidenceBinding(advisory.evidence_pins, advisory.evidence_fingerprint)) {
+    if (advisory.workflow_stage !== 3 || !matchesDuplicateReport(advisory)) {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
 

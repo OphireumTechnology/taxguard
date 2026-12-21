@@ -93,11 +93,12 @@ export interface ClientA10JobRecord extends ClientWorkforceScope {
   created_at: string;
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, retrySubmission = false): Promise<T> {
   const token = getStoredToken();
   if (!token) throw new AiWorkforceRequestError(401, 'WORKFORCE_AUTH_REQUIRED');
 
-  const response = await fetch(apiEndpoint('/api/ai-workforce' + path), {
+  const url = apiEndpoint('/api/ai-workforce' + path);
+  const options: RequestInit = {
     method,
     cache: 'no-store',
     credentials: 'omit',
@@ -106,6 +107,12 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
       'Content-Type': 'application/json',
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  };
+  // Reuse the serialized request after an uncertain transport outcome. Never retry decisions.
+  const response = await fetch(url, options).catch(error => {
+    if (!retrySubmission || !(error instanceof TypeError)) throw error;
+    if (getStoredToken() !== token) throw new AiWorkforceRequestError(409, 'SESSION_CHANGED');
+    return fetch(url, options);
   });
 
   const data = await response.json().catch(() => null);
@@ -130,6 +137,7 @@ export const aiWorkforceService = {
     agentId: AgentId,
     input: {
       request_id: string;
+      idempotency_key?: string;
       scope: ClientWorkforceScope;
       workflow_stage: number;
       evidence_source_ids?: string[];
@@ -139,15 +147,21 @@ export const aiWorkforceService = {
     request<{ advisory: ClientWorkforceAdvisory }>(
       'POST',
       '/agents/' + encodeURIComponent(agentId) + '/execute',
-      input,
-    ),
+      { ...input, idempotency_key: input.idempotency_key === undefined ? crypto.randomUUID() : input.idempotency_key },
+      true,
+    ).then(result => {
+      if (!matchesExecutionReceipt(result?.advisory, agentId, input.scope, input.evidence_source_ids ?? [])) {
+        throw new AiWorkforceRequestError(503, 'WORKFORCE_ADVISORY_UNCONFIRMED');
+      }
+      return result;
+    }),
 
   submitA10Job: (input: {
     request_id: string;
     idempotency_key?: string;
     scope: ClientWorkforceScope;
     evidence_source_ids: string[];
-  }) => request<{ job: ClientA10JobRecord; created: boolean }>('POST', '/a10/jobs', input),
+  }) => request<{ job: ClientA10JobRecord; created: boolean }>('POST', '/a10/jobs', input, true),
 
   processA10Job: (jobId: string, tenantId: string) =>
     request<{ job: ClientA10JobRecord; advisory: ClientWorkforceAdvisory; replayed: boolean }>(
@@ -250,13 +264,37 @@ export function parseA10EvidenceSelection(input: string): string[] | null {
   return ids;
 }
 
+export function matchesExecutionReceipt(
+  advisory: ClientWorkforceAdvisory | undefined,
+  agentId: AgentId,
+  scope: ClientWorkforceScope,
+  selectedIds: readonly string[],
+): boolean {
+  return advisory?.agent_id === agentId &&
+    typeof advisory.advisory_id === 'string' && !!advisory.advisory_id.trim() &&
+    typeof advisory.job_id === 'string' && !!advisory.job_id.trim() &&
+    advisory.scope?.tenant_id === scope.tenant_id && advisory.scope.client_id === scope.client_id &&
+    advisory.scope.tax_case_id === scope.tax_case_id && advisory.scope.tax_year === scope.tax_year &&
+    matchesEvidence(advisory, selectedIds);
+}
+
 export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
+  return advisory?.agent_id === 'A10' && selectedIds.length > 0 && selectedIds.length <= 10 &&
+    matchesEvidence(advisory, selectedIds);
+}
+
+function matchesEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
+  const pins = advisory.evidence_pins;
   return advisory.human_review_required === true &&
     advisory.authoritative_mutation === false &&
     advisory.external_submission_allowed === false &&
     typeof advisory.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) &&
-    Array.isArray(advisory.evidence_pins) && advisory.evidence_pins.length === selectedIds.length &&
-    selectedIds.every(id => advisory.evidence_pins.some(pin => pin?.source_id === id));
+    Array.isArray(pins) && pins.length === selectedIds.length &&
+    new Set(selectedIds).size === selectedIds.length &&
+    selectedIds.every(id => pins.some(pin => pin?.source_id === id)) &&
+    pins.every(pin => typeof pin.document_record_id === 'string' && !!pin.document_record_id.trim() &&
+      Number.isSafeInteger(pin.document_version) && pin.document_version > 0 &&
+      typeof pin.source_hash === 'string' && /^[a-f0-9]{64}$/i.test(pin.source_hash));
 }
 
 export function matchesA10DecisionReceipt(

@@ -249,17 +249,20 @@ export class LiveWorkflowRepository {
       }
 
       if (wf.case_status !== (input.action === 'resume' ? 'ON_HOLD' : 'ACTIVE')) {
-        const code = wf.case_status === 'ON_HOLD' ? 'CASE_ON_HOLD' : 'INVALID_CASE_STATE';
+        const code = wf.case_status === 'ON_HOLD' ? 'CASE_ON_HOLD' : input.action === 'resume' ? 'CASE_NOT_ON_HOLD' : 'INVALID_CASE_STATE';
         throw Object.assign(new Error('Action unavailable in current case state.'), { code, status: 409 });
       }
       if (input.action === 'hold') {
         if (!input.reason || input.reason.trim().length < 5) {
           throw Object.assign(new Error('Hold reason (min 5 chars) is required.'), { code: 'REASON_REQUIRED', status: 400 });
         }
-        await tx.query(
-          `UPDATE taxguard_workflow_cases SET case_status = 'ON_HOLD', hold_reason = $2, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1`,
-          [wf.case_id, input.reason.trim()],
+        const held = await tx.query(
+          `UPDATE taxguard_workflow_cases SET case_status = 'ON_HOLD', hold_reason = $2, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1 AND tenant_id = $3 AND client_id = $4 AND tax_year = $5 AND row_version = $6 AND case_status = $7`,
+          [wf.case_id, input.reason.trim(), input.tenantId, input.clientId, input.taxYear, wf.row_version, wf.case_status],
         );
+        if (held.rowCount !== 1) {
+          throw Object.assign(new Error('Workflow case could not be placed on hold. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
+        }
         await appendAuditLog(tx, {
           tenantId: input.tenantId, category: 'WORKFLOW', action: 'CASE_PLACED_ON_HOLD',
           actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, caseId: wf.case_id,
@@ -269,14 +272,20 @@ export class LiveWorkflowRepository {
       }
 
       if (input.action === 'resume') {
-        await tx.query(
-          `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1`,
-          [wf.case_id],
+        if (wf.case_status !== 'ON_HOLD') {
+          throw Object.assign(new Error('Only a held case can be resumed.'), { code: 'CASE_NOT_ON_HOLD', status: 409 });
+        }
+        const resumed = await tx.query(
+          `UPDATE taxguard_workflow_cases SET case_status = 'ACTIVE', hold_reason = NULL, row_version = row_version + 1, updated_at = NOW() WHERE case_id = $1 AND tenant_id = $2 AND client_id = $3 AND tax_year = $4 AND case_status = 'ON_HOLD' AND row_version = $5`,
+          [wf.case_id, input.tenantId, input.clientId, input.taxYear, wf.row_version],
         );
+        if (resumed.rowCount !== 1) {
+          throw Object.assign(new Error('Workflow case could not be resumed. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
+        }
         await appendAuditLog(tx, {
           tenantId: input.tenantId, category: 'WORKFLOW', action: 'CASE_RESUMED',
           actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, caseId: wf.case_id,
-          details: { stage: wf.active_stage },
+          details: { stage: wf.active_stage, fromStatus: 'ON_HOLD', toStatus: 'ACTIVE', reason: input.reason?.trim() || null },
         });
         return { caseId: wf.case_id, activeStage: wf.active_stage, caseStatus: 'ACTIVE', rowVersion: wf.row_version + 1 };
       }
@@ -324,12 +333,16 @@ export class LiveWorkflowRepository {
         nextStatuses[String(input.targetStage)] = 'IN_PROGRESS';
       }
 
-      await tx.query(
+      const transitioned = await tx.query(
         `UPDATE taxguard_workflow_cases
          SET active_stage = $2, stage_statuses = $3::jsonb, row_version = row_version + 1, updated_at = NOW()
-         WHERE case_id = $1`,
-        [wf.case_id, input.targetStage, JSON.stringify(nextStatuses)],
+         WHERE case_id = $1 AND tenant_id = $4 AND client_id = $5 AND tax_year = $6
+           AND row_version = $7 AND case_status = $8 AND active_stage = $9`,
+        [wf.case_id, input.targetStage, JSON.stringify(nextStatuses), input.tenantId, input.clientId, input.taxYear, wf.row_version, wf.case_status, wf.active_stage],
       );
+      if (transitioned.rowCount !== 1) {
+        throw Object.assign(new Error('Workflow stage could not be changed. Refresh and retry.'), { code: 'ROW_VERSION_CONFLICT', status: 409 });
+      }
 
       await tx.query(
         `INSERT INTO taxguard_workflow_stage_events (
@@ -643,7 +656,10 @@ export class LiveWorkflowRepository {
          AND status = 'VERIFIED' AND quarantine_status = 'CLEAN' ORDER BY document_id, version`,
       [tenantId, clientId, taxYear],
     );
-    if (docsRes.rows.length === 0) {
+    // A manifest cannot attest to documents without valid persisted SHA-256 evidence.
+    if (docsRes.rows.length === 0 || docsRes.rows.some((doc) =>
+      typeof doc.sha256_hash !== 'string' || !/^[a-fA-F0-9]{64}$/.test(doc.sha256_hash)
+    )) {
       return null;
     }
     const shaSum = sha256Hex(JSON.stringify([tenantId, clientId, taxYear, docsRes.rows]));

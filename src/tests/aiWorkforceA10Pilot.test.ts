@@ -69,7 +69,7 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     tenantId: string,
     jobId: string,
     status: WorkforceJobStatus,
-    patch?: { advisory_id?: string | null; error_code?: string | null },
+    patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord> {
     const candidate = this.jobs.get(jobId);
     const current = candidate?.tenant_id === tenantId ? candidate : null;
@@ -82,6 +82,7 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     }
     const updated: WorkforceJobRecord = {
       ...current,
+      metadata_payload: { ...current.metadata_payload, processing_claim: patch?.claim_id ?? null },
       status,
       advisory_id: patch?.advisory_id !== undefined ? patch.advisory_id : current.advisory_id,
       error_code: patch?.error_code !== undefined ? patch.error_code : current.error_code,
@@ -91,7 +92,10 @@ class InMemoryTransactionalWorkforceStore implements WorkforceStore {
     return updated;
   }
 
-  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string) {
+    if ((this.jobs.get(advisory.job_id!)?.metadata_payload.processing_claim ?? undefined) !== claimId) {
+      throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+    }
     const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
       advisory_id: advisory.advisory_id, error_code: null,
     });
@@ -874,9 +878,18 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await store.createOrGetJob(retryJob);
       const transition = (status: WorkforceJobStatus, patch?: { advisory_id?: string; error_code?: string }) =>
         store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, status, patch);
-      await transition('PROCESSING');
+      const claimId = randomUUID();
+      await expect(store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, 'PROCESSING', { claim_id: claimId }))
+        .resolves.toMatchObject({ metadata_payload: { processing_claim: claimId } });
+      expect((await store.getJob(retryJob.tenant_id, retryJob.job_id))?.metadata_payload.processing_claim).toBe(claimId);
       await expect(transition('QUEUED', { advisory_id: advisory.advisory_id })).rejects.toBeInstanceOf(WorkforceError);
-      await expect(transition('QUEUED', { error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' }))
+      for (const status of ['QUEUED', 'STALE', 'FAILED', 'DENIED'] as const) {
+        await expect(store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, status, { claim_id: randomUUID() }))
+          .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+      }
+      await expect(store.updateJobStatus(retryJob.tenant_id, retryJob.job_id, 'QUEUED', {
+        claim_id: claimId, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
+      }))
         .resolves.toMatchObject({ status: 'QUEUED', advisory_id: null, error_code: 'WORKFORCE_EVIDENCE_UNAVAILABLE' });
       await expect(transition('PROCESSING'))
         .resolves.toMatchObject({ job_id: retryJob.job_id, status: 'PROCESSING', error_code: null });
@@ -910,7 +923,15 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
         [JSON.stringify(job.evidence_source_ids), job.job_id]);
 
-      await expect(store.completeJobWithAdvisory(advisory)).resolves.toMatchObject({
+      const owner = randomUUID();
+      await pg.query(`UPDATE ai_workforce_jobs SET metadata_payload = metadata_payload ||
+        jsonb_build_object('processing_claim', $1::uuid) WHERE job_id = $2`, [owner, job.job_id]);
+      for (const stale of [undefined, randomUUID()]) {
+        await expect(store.completeJobWithAdvisory(advisory, stale))
+          .rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT' });
+        expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
+      }
+      await expect(store.completeJobWithAdvisory(advisory, owner)).resolves.toMatchObject({
         status: 'COMPLETED', advisory_id: advisory.advisory_id,
       });
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toMatchObject({
@@ -984,6 +1005,19 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
       await pg.query('UPDATE ai_workforce_advisories SET required_reviewer_role = $1 WHERE advisory_id = $2',
         [advisory.required_reviewer_role, advisory.advisory_id]);
+      // Simulate a policy change between inspection and acquiring the decision lock.
+      await expect(store.saveAdvisory({ ...advisory, requested_by: ' ' }))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED' });
+      await pg.query('UPDATE ai_workforce_advisories SET output_audience = $1 WHERE advisory_id = $2',
+        ['CLIENT', advisory.advisory_id]);
+      expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
+      expect(await store.listCaseAdvisories(job.tenant_id, BASE_SCOPE.tax_case_id))
+        .not.toContainEqual(expect.objectContaining({ advisory_id: advisory.advisory_id }));
+      await expect(store.recordDecisionAtomic(decision))
+        .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_NOT_FOUND', status: 404 });
+      expect(await store.listAdvisoryDecisions(job.tenant_id, advisory.advisory_id)).toEqual([]);
+      await pg.query('UPDATE ai_workforce_advisories SET output_audience = $1 WHERE advisory_id = $2',
+        [advisory.output_audience, advisory.advisory_id]);
       const committed = await store.recordDecisionAtomic(decision);
       expect(await store.listAdvisoryDecisions(decision.tenant_id, decision.advisory_id))
         .toEqual([committed]);
@@ -1088,6 +1122,17 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(verifyActor).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, 'explicit-retry'])('refuses a second assigned actor replaying the same A10 key: %s', async idempotency_key => {
+    const h = createPilotHarness();
+    const input = { request_id: 'maker-bound', scope: BASE_SCOPE, evidence_source_ids: [SRC_1], idempotency_key };
+    const first = await h.service.submitDuplicateCheckJob('tok_preparer', input);
+    await expect(h.service.submitDuplicateCheckJob('tok_reviewer', input))
+      .rejects.toMatchObject({ code: 'WORKFORCE_IDEMPOTENCY_SCOPE_CONFLICT', status: 409 });
+    expect(h.store.jobs.size).toBe(1);
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .resolves.toMatchObject({ created: false, job: first.job });
+  });
+
   it('withholds idempotent submissions whose durable evidence selection differs', async () => {
     const h = createPilotHarness();
     const input = { request_id: 'selection-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
@@ -1097,6 +1142,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       { evidence_source_ids: [SRC_2] },
       { evidence_source_ids: undefined! },
       { metadata_payload: undefined! },
+      { metadata_payload: { ...job.metadata_payload, submission_request_fingerprint: 'invalid' } },
+      { metadata_payload: { ...job.metadata_payload, evidence_count: 2 } },
+      { metadata_payload: { ...job.metadata_payload, purpose: 'OTHER' } },
       { idempotency_key: 'different-job-key' },
       { job_id: 'invalid-job-id' },
     ]) {
@@ -1113,8 +1161,8 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     });
     const update = vi.spyOn(h.store, 'updateJobStatus');
     const complete = h.store.completeJobWithAdvisory.bind(h.store);
-    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async advisory => {
-      const completed = await complete(advisory);
+    vi.spyOn(h.store, 'completeJobWithAdvisory').mockImplementationOnce(async (advisory, claimId) => {
+      const completed = await complete(advisory, claimId);
       if (outcome === 'lost response') throw new Error('Connection lost after commit');
       return { ...completed, advisory_id: SRC_2 };
     });
@@ -1156,6 +1204,33 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
     await expect(process()).resolves.toEqual({ ...saved, replayed: true });
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { duplicate_group_count: 0 },
+    { duplicate_groups: [{ source_hash: 'a'.repeat(64), document_record_ids: [] }] },
+    { fraud_assessed: true },
+  ])('rejects altered duplicate output despite unchanged evidence pins %j', async change => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'report-integrity', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const { advisory } = await h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    expect(advisory.structured_data.duplicate_group_count).toBe(1);
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory, structured_data: { ...advisory.structured_data, ...change },
+    });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_PROCESSING_FAILED' });
+    await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
+      .resolves.toMatchObject([{ live_decision_available: false, stale_evidence: true }]);
+    const save = vi.spyOn(h.store, 'recordDecisionAtomic');
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'invalid-report', scope: BASE_SCOPE, advisory_id: advisory.advisory_id,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Independent review of duplicate report.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('keeps valid A10 history readable alongside malformed advisory rows', async () => {
@@ -1296,14 +1371,14 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(await h.store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'QUEUED' });
   });
 
-  it('does not process or reclaim a job after losing the claim acknowledgement', async () => {
+  it('does not process or reclaim an unmarked legacy claim after losing acknowledgement', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
       request_id: 'lost-claim', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
     });
     const update = h.store.updateJobStatus.bind(h.store);
     vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (...args) => {
-      await update(...args);
+      await update(args[0], args[1], args[2]);
       throw new Error('Connection lost after processing claim');
     });
     const process = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
@@ -1311,6 +1386,74 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     await expect(process()).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
     await expect(process()).rejects.toMatchObject({ code: 'WORKFORCE_JOB_CLAIM_CONFLICT', status: 409 });
     expect(loadEvidence).not.toHaveBeenCalled();
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it.each([true, false])('recovers a lost processing receipt only for its own claim (owned=%s)', async owned => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'lost-processing-receipt', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const write = h.store.updateJobStatus.bind(h.store);
+    const update = vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (tenant, id, status, patch) => {
+      await write(tenant, id, status, owned ? patch : { claim_id: randomUUID() });
+      throw new Error('Response lost after commit');
+    });
+    const result = h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    if (owned) {
+      await expect(result).resolves.toMatchObject({ job: { status: 'COMPLETED' }, replayed: false });
+      expect(h.store.advisories.size).toBe(1);
+    } else {
+      await expect(result).rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+      expect(h.store.advisories.size).toBe(0);
+      expect(h.store.jobs.get(job.job_id)?.status).toBe('PROCESSING');
+    }
+    expect(update.mock.calls.filter(call => call[2] === 'PROCESSING')).toHaveLength(1);
+  });
+
+  it('rechecks assignment before loading evidence on recovered claims', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'lost-processing-revoked', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const load = vi.spyOn(h.env, 'loadEvidence');
+    const write = h.store.updateJobStatus.bind(h.store);
+    vi.spyOn(h.store, 'updateJobStatus').mockImplementationOnce(async (...args) => {
+      await write(...args);
+      vi.spyOn(h.env, 'isStaffAssigned').mockResolvedValue(false);
+      throw new Error('Lost receipt');
+    });
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 });
+    expect(load).not.toHaveBeenCalled();
+    expect(h.store.advisories.size).toBe(0);
+  });
+
+  it('retries the atomic A10 claim once when a transport error leaves the job queued', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'claim-transport-queued', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const update = vi.spyOn(h.store, 'updateJobStatus').mockRejectedValueOnce(new Error('Claim did not commit'));
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .resolves.toMatchObject({ replayed: false, job: { job_id: job.job_id, status: 'COMPLETED' } });
+    expect(update.mock.calls.map(([, , status]) => status)).toEqual(['PROCESSING', 'PROCESSING', 'COMPLETED']);
+    expect(h.store.advisories.size).toBe(1);
+  });
+
+  it('does not retry a queued A10 claim if the readback changed the evidence selection', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'claim-readback-evidence-changed', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    vi.spyOn(h.store, 'getJob').mockResolvedValueOnce(job)
+      .mockResolvedValueOnce({ ...job, evidence_source_ids: [SRC_2] });
+    const update = vi.spyOn(h.store, 'updateJobStatus').mockRejectedValueOnce(new Error('Claim response interrupted'));
+
+    await expect(h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    expect(update).toHaveBeenCalledTimes(1);
     expect(h.store.advisories.size).toBe(0);
   });
 

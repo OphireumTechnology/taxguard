@@ -24,6 +24,13 @@ import {
  * - Atomic row-locked concurrent-decision conflict prevention (`SELECT ... FOR UPDATE` +
  *   unique constraint on advisory_id).
  */
+// Check persisted policy before mapping literal flags and again under the decision lock.
+const a10ReadPolicy = `(agent_id <> 'A10' OR (
+  output_audience = 'STAFF_REVIEWER' AND human_review_required IS TRUE
+  AND authoritative_mutation IS FALSE AND external_submission_allowed IS FALSE
+  AND length(btrim(requested_by)) > 0
+))`;
+
 export class SqlWorkforceStore implements WorkforceStore {
   constructor(private readonly db: TransactionalSql) {}
 
@@ -121,7 +128,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     tenantId: string,
     jobId: string,
     status: WorkforceJobStatus,
-    patch?: { advisory_id?: string | null; error_code?: string | null },
+    patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord> {
     return this.db.transaction(async sql => {
       const rows = (
@@ -130,20 +137,29 @@ export class SqlWorkforceStore implements WorkforceStore {
            SET status = $3,
                advisory_id = COALESCE($4, advisory_id),
                error_code = $5,
+               metadata_payload = CASE
+                 WHEN agent_id <> 'A10' THEN metadata_payload
+                 WHEN $3 = 'PROCESSING' AND $6::uuid IS NOT NULL
+                   THEN metadata_payload || jsonb_build_object('processing_claim', $6::uuid)
+                 ELSE metadata_payload - 'processing_claim'
+               END,
                updated_at = now()
            WHERE tenant_id = $1 AND job_id = $2
              AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED', 'STALE'))
              AND (agent_id <> 'A10' OR status <> 'COMPLETED')
+             AND (agent_id <> 'A10' OR $3 = 'PROCESSING' OR
+                  ((metadata_payload->>'processing_claim') IS NOT DISTINCT FROM $6::uuid::text
+                   AND ($6::uuid IS NULL OR status = 'PROCESSING')))
              AND (agent_id <> 'A10' OR $3 <> 'PROCESSING' OR status = 'QUEUED')
              AND (agent_id <> 'A10' OR $3 <> 'QUEUED' OR (status = 'PROCESSING' AND advisory_id IS NULL AND $4::uuid IS NULL))
            RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
                      agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
                      status, advisory_id, error_code, created_at, updated_at`,
-          [tenantId, jobId, status, patch?.advisory_id ?? null, patch?.error_code ?? null],
+          [tenantId, jobId, status, patch?.advisory_id ?? null, patch?.error_code ?? null, patch?.claim_id ?? null],
         )
       ).rows;
       if (!rows[0]) {
-        if (status === 'PROCESSING') throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
+        if (status === 'PROCESSING' || patch?.claim_id) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
         throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
       }
       return rows[0];
@@ -157,20 +173,21 @@ export class SqlWorkforceStore implements WorkforceStore {
     });
   }
 
-  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceJobRecord> {
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string): Promise<WorkforceJobRecord> {
     return this.db.transaction(async sql => {
       await this.insertAdvisory(sql, advisory);
       const { rows } = await sql.query<WorkforceJobRecord>(
         `UPDATE ai_workforce_jobs
-         SET status = 'COMPLETED', advisory_id = $3, error_code = NULL, updated_at = now()
+         SET status = 'COMPLETED', advisory_id = $3, error_code = NULL, metadata_payload = metadata_payload - 'processing_claim', updated_at = now()
          WHERE tenant_id = $1 AND job_id = $2 AND status = 'PROCESSING'
            AND agent_id = $4 AND client_id = $5 AND tax_case_id = $6 AND tax_year = $7
            AND workflow_stage = $8 AND requested_by = $9
            AND metadata_payload->>'evidence_fingerprint' = $10
+           AND (agent_id <> 'A10' OR (metadata_payload->>'processing_claim') IS NOT DISTINCT FROM $11::uuid::text)
          RETURNING *`,
         [advisory.scope.tenant_id, advisory.job_id, advisory.advisory_id, advisory.agent_id,
           advisory.scope.client_id, advisory.scope.tax_case_id, advisory.scope.tax_year,
-          advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint],
+          advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint, claimId ?? null],
       );
       if (!rows[0]) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
       if (advisory.agent_id === 'A10') {
@@ -195,6 +212,10 @@ export class SqlWorkforceStore implements WorkforceStore {
       throw new WorkforceError('WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', 409);
     }
     if (advisory.agent_id === 'A10' && (
+      advisory.output_audience !== 'STAFF_REVIEWER' ||
+      advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false ||
+      typeof advisory.requested_by !== 'string' || !advisory.requested_by.trim() ||
       advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
       !validA10ReviewOptions(advisory.permitted_decisions)
     )) {
@@ -244,7 +265,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     return this.db.transaction(async sql => {
       const rows = (
         await sql.query<any>(
-          `SELECT * FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 LIMIT 1`,
+          `SELECT * FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 AND ${a10ReadPolicy} LIMIT 1`,
           [tenantId, advisoryId],
         )
       ).rows;
@@ -263,7 +284,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       const rows = (
         await sql.query<any>(
           `SELECT * FROM ai_workforce_advisories
-           WHERE tenant_id = $1 AND tax_case_id = $2${filter}
+           WHERE tenant_id = $1 AND tax_case_id = $2${filter} AND ${a10ReadPolicy}
            ORDER BY created_at DESC LIMIT 100`,
           params,
         )
@@ -300,7 +321,7 @@ export class SqlWorkforceStore implements WorkforceStore {
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
-             AND (agent_id <> 'A10' OR workflow_stage = 3)
+             AND ${a10ReadPolicy} AND (agent_id <> 'A10' OR workflow_stage = 3)
            FOR UPDATE`,
           [decision.tenant_id, decision.advisory_id, decision.client_id, decision.tax_case_id,
             decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions), decision.decision],
