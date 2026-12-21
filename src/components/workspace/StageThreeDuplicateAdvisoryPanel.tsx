@@ -1,3 +1,4 @@
+import { formatA10ReviewTime } from '../../shared/a10ReviewTime';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
@@ -435,7 +436,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                 <div className="rounded border border-emerald-500/40 bg-emerald-950/20 p-2 text-emerald-200">
                   <strong>Synthetic staging review</strong>
                   <div>Production approval remains pending.</div>
-                  <time dateTime={item.decisions[0].recorded_at}>{new Date(item.decisions[0].recorded_at).toISOString()}</time>
+                  <time dateTime={item.decisions[0].recorded_at}>{formatA10ReviewTime(item.decisions[0].recorded_at)}</time>
                   <div className="break-all">Decision ID <code>{item.decisions[0].decision_id}</code></div> {item.decisions[0].decision} by {item.decisions[0].reviewer_uid} ({item.decisions[0].reviewer_role}) — {item.decisions[0].rationale}
                 </div>
               ) : (
