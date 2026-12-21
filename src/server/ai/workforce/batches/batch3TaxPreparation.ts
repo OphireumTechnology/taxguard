@@ -19,8 +19,9 @@ function strArray(v: unknown): string[] {
 /** Deterministic standard deduction lookup (2024/2025/2026 IRS Rev. Proc. reference constants, integer cents). */
 const STANDARD_DEDUCTION_CENTS: Record<number, Record<string, number>> = {
   2024: { SINGLE: 1_460_000, MFJ: 2_920_000, MFS: 1_460_000, HOH: 2_190_000 },
-  2025: { SINGLE: 1_500_000, MFJ: 3_000_000, MFS: 1_500_000, HOH: 2_250_000 },
-  2026: { SINGLE: 1_540_000, MFJ: 3_080_000, MFS: 1_540_000, HOH: 2_310_000 },
+  // https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers
+  2025: { SINGLE: 1_575_000, MFJ: 3_150_000, MFS: 1_575_000, HOH: 2_362_500 },
+  2026: { SINGLE: 1_610_000, MFJ: 3_220_000, MFS: 1_610_000, HOH: 2_415_000 },
 };
 
 /** A17: Tax Research Agent — verifies versioned authority citations & routes missing/ambiguous authority to CPA/EA. */
@@ -75,11 +76,17 @@ export function runA18FederalTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
+  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : 'UNKNOWN';
   const grossIncome = intOr(payload.gross_income_cents, -1);
   if (grossIncome < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_INCOME', 400);
-  const adjustments = intOr(payload.above_the_line_adjustments_cents, 0);
-  const itemized = intOr(payload.itemized_deductions_cents, 0);
+  function optionalCents(field: string): number {
+    if (payload[field] === undefined) return 0;
+    const cents = intOr(payload[field], -1);
+    if (cents < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_DEDUCTION', 400);
+    return cents;
+  }
+  const adjustments = optionalCents('above_the_line_adjustments_cents');
+  const itemized = optionalCents('itemized_deductions_cents');
   const yearTable = STANDARD_DEDUCTION_CENTS[ctx.scope.tax_year];
   if (!yearTable || !yearTable[filingStatus]) {
     return {
@@ -98,10 +105,16 @@ export function runA18FederalTax(
     };
   }
   const stdDed = yearTable[filingStatus];
-  const agi = Math.max(0, grossIncome - adjustments);
+  const agi = grossIncome - adjustments;
   const chosenDeduction = Math.max(stdDed, itemized);
   const deductionMethod = itemized > stdDed ? 'ITEMIZED' : 'STANDARD';
-  const taxableIncome = Math.max(0, agi - chosenDeduction);
+  const standardResult = agi > stdDed ? agi - stdDed : 0;
+  const itemizedResult = agi > itemized ? agi - itemized : 0;
+  const taxableIncome = Math.min(standardResult, itemizedResult);
+  const citations = ['IRC §61', 'IRC §62', 'IRC §63'];
+  if (ctx.scope.tax_year >= 2025) {
+    citations.push('https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers');
+  }
 
   return {
     status: 'ADVISORY',
@@ -110,9 +123,9 @@ export function runA18FederalTax(
       {
         code: 'FEDERAL_TREATMENT_ANALYZED',
         severity: 'INFO',
-        summary: `Deterministic federal computation recommends ${deductionMethod} deduction (${chosenDeduction} cents) yielding ${taxableIncome} cents taxable income.`,
+        summary: `Base deduction comparison favors ${deductionMethod}. Confirm eligibility and special rules before using this estimate.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: [`IRC §63 (${ctx.scope.tax_year} Standard vs. Itemized Deduction)`],
+        authority_citations: citations,
         recommended_human_action: 'Preparer/CPA must confirm federal filing status and verify against deterministic tax engine run.',
       },
     ],
@@ -120,12 +133,16 @@ export function runA18FederalTax(
       filing_status: filingStatus,
       gross_income_cents: grossIncome,
       agi_cents: agi,
+      tax_year: ctx.scope.tax_year,
+      standard_taxable_income_cents: standardResult,
+      itemized_taxable_income_cents: itemizedResult,
+      eligibility_verified: false,
       standard_deduction_cents: stdDed,
       itemized_deductions_cents: itemized,
       recommended_method: deductionMethod,
       taxable_income_cents: taxableIncome,
     },
-    authority_citations: ['IRC §61', 'IRC §62', 'IRC §63'],
+    authority_citations: citations,
   };
 }
 
