@@ -100,7 +100,7 @@ export async function dispatchA11EvidenceDraft(env: EvidenceReader, token: strin
 }
 
 // Persist only a review snapshot. No fact values, approval or workflow mutation.
-export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<WorkforceStore, 'saveAdvisory'>,
+export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<WorkforceStore, 'saveAdvisory' | 'getAdvisory'>,
   token: string, request: DraftRequest & { expectedReviewFingerprint: string }) {
   const expected = request.expectedReviewFingerprint;
   if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected)) {
@@ -111,7 +111,7 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
   if (!reviewFingerprint || reviewBlocker) {
     throw new WorkforceError('WORKFORCE_INCOMPLETE_EVIDENCE', 409);
   }
-  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['saveAdvisory']);
+  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['saveAdvisory', 'getAdvisory']);
   const advisory: WorkforceAdvisoryOutput = {
     advisory_id: globalThis.crypto.randomUUID(), job_id: null, agent_id: 'A11', agent_name: 'Evidence Agent',
     batch_id: 'BATCH_1_FOUNDATION_COLLECTION', workflow_stage: record.active_stage, scope,
@@ -123,11 +123,19 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
     authoritative_mutation: false, external_submission_allowed: false,
     created_at: new Date().toISOString(), requested_by: actor.uid,
   };
+  // Capture the expected record before handing it to the adapter. PostgreSQL
+  // may normalize timestamp offsets and JSON key order during a round trip.
+  const digest = (row: WorkforceAdvisoryOutput) =>
+    sha256Json({ ...row, created_at: Date.parse(row.created_at) });
+  const expectedDigest = digest(advisory);
+  const advisoryId = advisory.advisory_id;
   const saved = await store.saveAdvisory(advisory);
-  if (saved.advisory_id !== advisory.advisory_id || saved.scope.tenant_id !== scope.tenant_id ||
-      saved.structured_data.review_fingerprint !== reviewFingerprint ||
-      saved.evidence_fingerprint !== snapshot.fingerprint) {
+  if (!saved || digest(saved) !== expectedDigest) {
     throw new WorkforceError('WORKFORCE_SNAPSHOT_MISMATCH', 500);
   }
-  return { advisoryId: advisory.advisory_id, reviewFingerprint };
+  const stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  if (!stored || digest(stored) !== expectedDigest) {
+    throw new WorkforceError('WORKFORCE_SNAPSHOT_READBACK_FAILED', 500);
+  }
+  return { advisoryId, reviewFingerprint };
 }
