@@ -19,3 +19,12 @@ export function sameA10Instant(left: unknown, right: unknown): boolean {
   const b = a10Instant(right);
   return !!a && !!b && a[0] === b[0] && a[1] === b[1];
 }
+
+// Keep the PostgreSQL precision visible when comparing a receipt with its audit row.
+export function formatA10ReviewTime(value: unknown): string {
+  const instant = a10Instant(value);
+  if (!instant) return 'Review time unavailable';
+  const [millis, micros] = instant;
+  const utc = new Date(millis).toISOString();
+  return micros === 0 ? utc : utc.slice(0, -1) + String(micros).padStart(3, '0') + 'Z';
+}
