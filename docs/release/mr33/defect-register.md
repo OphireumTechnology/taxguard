@@ -40,5 +40,6 @@ Base: `2a63192b` (main). Repairs: branch `claude/mr33-integration`. All evidence
 | D34 | Medium | Nothing tied a signature to the approval it was for; a transmission had no maker-checker; provider callbacks had no authentication contract | `mr34SignatureAndFiling` | Contract added (MR34); providers not commissioned, production stays `PROVIDER_BLOCKED` |
 | D35 | Low | Resuming a case that was not on hold answered differently on the two merged branches | `taxguardWorkflowAndAccounting` | Unified on `CASE_NOT_ON_HOLD` (MR34 merge) |
 | D36 | Medium | Firm checklists were loaded twice; a slow first answer arriving last hid a checklist just saved | E2E `05-document-requests` (4 of 4 failed once) | Repaired (MR34, `b1cd098b`) |
+| D37 | Medium | `isLocalAuthAuthorized()` allowed local password sign-in in production when `TAXGUARD_ALLOW_LOCAL_AUTH=true` (no production route used it; one setting stood between a misconfiguration and sign-in without AAL2) | `localAuthProductionRefusal`, `stagingEnvironmentValidator` | Repaired (MR35, `956a95dc`) |
 
 D25 and findings about hosted systems are not listed here because this repository is public. They are in the owner's private report.
