@@ -111,7 +111,7 @@ export async function requestReturnSignature(db: DbClient, provider: SignaturePr
     if (!approval) throw new IntegrationError('APPROVED_RETURN_REQUIRED', 409);
     await tx.query(
       `UPDATE taxguard_signature_packages SET status = 'REQUESTING', signature_request_id = $2, provider_name = $3, provider_status = $4,
-         approval_id = $5, signer_name = $6, signer_email = $7, envelope_id = NULL, signed_at = NULL, row_version = row_version + 1
+         approval_id = $5, signer_name = $6, signer_email = $7, envelope_id = NULL, signed_at = NULL, signature_requested_at = NOW(), row_version = row_version + 1
        WHERE package_id = $1`, [pkg.package_id, requestId, provider.name, provider.mode, approval.approval_id, name, email]);
     return { packageId: pkg.package_id, formCode: pkg.form_code, seal: approval.hash_seal };
   });
@@ -224,4 +224,17 @@ export async function recordFilingAcknowledgement(db: DbClient, event: Record<st
       actorUid: 'filing-provider', actorRole: 'system', clientId: f.client_id, targetId: f.package_id, details: { submissionId, ackCode } });
     return { packageId: f.package_id, status: result, duplicate: false };
   });
+}
+
+/**
+ * Work that needs a person: transmissions whose provider answer was lost (never re-sent automatically) and signature
+ * requests still reserved after the provider call should have finished. Counts only, for operational alerts.
+ */
+export async function integrationBacklog(db: Pick<DbClient, 'query'>, stuckAfterMinutes = 15) {
+  const r = await db.query<{ unconfirmed: number; stuck: number }>(
+    `SELECT (SELECT count(*)::int FROM taxguard_filing_packages
+               WHERE transmitted_at IS NULL AND manifest_json ? 'transmissionRequestId') AS unconfirmed,
+            (SELECT count(*)::int FROM taxguard_signature_packages
+               WHERE status = 'REQUESTING' AND signature_requested_at < NOW() - make_interval(mins => $1::int)) AS stuck`, [stuckAfterMinutes]);
+  return { unconfirmedTransmissions: r.rows[0]?.unconfirmed ?? 0, stuckSignatureRequests: r.rows[0]?.stuck ?? 0 };
 }

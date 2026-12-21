@@ -7,7 +7,7 @@ import { LiveWorkflowRepository } from '../server/taxguard/postgresWorkflow.repo
 import { TaxCalculationEngine } from '../server/tax/taxCalculationEngine';
 import {
   SandboxFilingTransmitter, SandboxSignatureProvider, assertProviderAllowed, recordFilingAcknowledgement, recordSignatureCallback,
-  requestReturnSignature, signCallback, transmitReturn, verifyCallback, type FilingTransmitter, type SignatureProvider,
+  requestReturnSignature, signCallback, transmitReturn, verifyCallback, integrationBacklog, type FilingTransmitter, type SignatureProvider,
 } from '../server/integrations/signatureAndFiling';
 
 // Synthetic client and sandbox providers only. Nothing here signs or files anything with a real service.
@@ -109,6 +109,11 @@ describe('electronic signature and e-file contracts (sandbox)', () => {
     await expect(transmitReturn(db2, again, { ...scope, ...reviewer })).rejects.toMatchObject({ code: 'FILING_TRANSMISSION_UNCONFIRMED', status: 409 });
     expect(again.transmissions).toHaveLength(0);
     expect((await db2.query("SELECT count(*)::int AS n FROM taxguard_audit_log WHERE action = 'RETURN_TRANSMISSION_UNCONFIRMED'")).rows[0].n).toBe(1);
+    // The lost answer reaches operations as a count; a request reserved longer than the threshold counts as stuck.
+    expect(await integrationBacklog(db2)).toEqual({ unconfirmedTransmissions: 1, stuckSignatureRequests: 0 });
+    await db2.query("UPDATE taxguard_signature_packages SET status = 'REQUESTING', signature_requested_at = NOW() - interval '20 minutes' WHERE client_id = $1", [scope.clientId]);
+    expect(await integrationBacklog(db2)).toEqual({ unconfirmedTransmissions: 1, stuckSignatureRequests: 1 });
+    expect(await integrationBacklog(db2, 30)).toEqual({ unconfirmedTransmissions: 1, stuckSignatureRequests: 0 });
 
     expect(() => assertProviderAllowed(efile, { NODE_ENV: 'production' })).toThrow('INTEGRATION_SANDBOX_IN_PRODUCTION');
     expect(() => assertProviderAllowed({ mode: 'COMMISSIONED' }, { NODE_ENV: 'production' })).not.toThrow();

@@ -546,6 +546,7 @@ ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS signature_reque
 ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS envelope_id TEXT;
 ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS provider_name TEXT;
 ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS approval_id TEXT;
+ALTER TABLE taxguard_signature_packages ADD COLUMN IF NOT EXISTS signature_requested_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_signature_packages_envelope ON taxguard_signature_packages (envelope_id) WHERE envelope_id IS NOT NULL;
 
 -- 16. Monitoring Authority

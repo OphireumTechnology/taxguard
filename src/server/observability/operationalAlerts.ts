@@ -16,7 +16,8 @@ import { requireOperationalAdministrator } from '../operationalDiagnostics';
 
 type Diagnostics = Awaited<ReturnType<typeof diagnose>>;
 export type AlertCondition = 'DATABASE_UNAVAILABLE' | 'MIGRATIONS_NOT_READY' | 'IDENTITY_NOT_CONFIGURED' | 'STORAGE_NOT_CONFIGURED'
-  | 'SCANNER_BACKLOG_UNAVAILABLE' | 'SCANS_FAILED' | 'SCANS_OVERDUE' | 'SECURITY_EVENTS_NOT_DURABLE' | 'SECURITY_EVENTS_LOST';
+  | 'SCANNER_BACKLOG_UNAVAILABLE' | 'SCANS_FAILED' | 'SCANS_OVERDUE' | 'SECURITY_EVENTS_NOT_DURABLE' | 'SECURITY_EVENTS_LOST'
+  | 'FILING_TRANSMISSION_UNCONFIRMED' | 'SIGNATURE_REQUEST_STUCK' | 'FILING_BACKLOG_UNAVAILABLE';
 export interface Alert { condition: AlertCondition; blocksReadiness: boolean; counts?: Record<string, number> }
 export interface ActiveAlert extends Alert { since: string }
 
@@ -38,6 +39,12 @@ export function evaluateAlerts(d: Diagnostics): Alert[] {
   if (production && events.mode !== 'DURABLE') out.push({ condition: 'SECURITY_EVENTS_NOT_DURABLE', blocksReadiness: false });
   const lost = { failed: count(events.failed), dropped: count(events.dropped) };
   if (lost.failed || lost.dropped) out.push({ condition: 'SECURITY_EVENTS_LOST', blocksReadiness: false, counts: lost });
+  // Signature / e-file contracts (MR35), present only where they are mounted. A lost transmission answer is never
+  // re-sent automatically, so it must reach a person.
+  const filing = (d as { filing?: { state?: string; unconfirmedTransmissions?: number; stuckSignatureRequests?: number } }).filing;
+  if (filing?.state === 'UNAVAILABLE') out.push({ condition: 'FILING_BACKLOG_UNAVAILABLE', blocksReadiness: false });
+  if (count(filing?.unconfirmedTransmissions)) out.push({ condition: 'FILING_TRANSMISSION_UNCONFIRMED', blocksReadiness: false, counts: { unconfirmed: count(filing?.unconfirmedTransmissions) } });
+  if (count(filing?.stuckSignatureRequests)) out.push({ condition: 'SIGNATURE_REQUEST_STUCK', blocksReadiness: false, counts: { stuck: count(filing?.stuckSignatureRequests) } });
   return out;
 }
 
