@@ -17,6 +17,9 @@ export function runA12Bookkeeping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  if (payload.transactions !== undefined && !Array.isArray(payload.transactions)) {
+    throw new WorkforceError('BOOKKEEPING_INVALID_BATCH', 400);
+  }
   const txns = Array.isArray(payload.transactions) ? payload.transactions : [];
   if (txns.length === 0) {
     return {
@@ -58,19 +61,31 @@ export function runA12Bookkeeping(
   const proposals: Json[] = [];
   let suspenseCount = 0;
 
+  const seen = new Set<string>();
   for (const t of txns) {
-    if (!t || typeof t !== 'object') continue;
+    if (!t || typeof t !== 'object' || Array.isArray(t)) {
+      throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
+    }
     const rec = t as Record<string, unknown>;
-    const id = typeof rec.transaction_id === 'string' ? rec.transaction_id : '';
-    const desc = typeof rec.description === 'string' ? rec.description : '';
-    const amountCents = isInt(rec.amount_cents) ? rec.amount_cents : 0;
-    if (!id) continue;
+    const id = typeof rec.transaction_id === 'string' ? rec.transaction_id.trim() : '';
+    const desc = typeof rec.description === 'string' ? rec.description.trim() : '';
+    const amountCents = rec.amount_cents;
+    if (!id || !desc || !isInt(amountCents)) {
+      throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
+    }
+    if (seen.has(id)) throw new WorkforceError('BOOKKEEPING_DUPLICATE_TRANSACTION', 400);
+    seen.add(id);
     const suggestion = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
       amount_cents: amountCents,
       ...suggestion,
+      rationale: suggestion.category === 'SUSPENSE'
+        ? 'No supported descriptor matched. Accountant classification required.'
+        : suggestion.category === 'INCOME'
+          ? 'Positive amount with a revenue-related descriptor. Confirm source before posting.'
+          : 'Descriptor matched ' + suggestion.account_name + '. Confirm business purpose before posting.',
       ledger_posted: false,
     });
   }
