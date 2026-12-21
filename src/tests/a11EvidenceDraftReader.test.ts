@@ -159,12 +159,20 @@ it('saves only a current preparer snapshot without raw facts or approval', async
   if (!reviewFingerprint) throw new Error('Missing fingerprint');
   const pinned = { ...linked, expectedReviewFingerprint: reviewFingerprint };
   let writes = 0;
-  const store: Parameters<typeof saveA11ReviewSnapshot>[1] = {
+  type Store = Parameters<typeof saveA11ReviewSnapshot>[1];
+  let persisted: Awaited<ReturnType<Store['getAdvisory']>> = null;
+  const store: Store = {
+    getAdvisory: async (tenant, key) => {
+      strictEqual(tenant, scope.tenant_id);
+      strictEqual(key, persisted?.advisory_id);
+      return persisted;
+    },
     saveAdvisory: async advisory => {
       writes++;
       strictEqual(JSON.stringify(advisory).includes('private-value'), false);
       strictEqual(advisory.permitted_decisions.length, 0);
       strictEqual(advisory.evidence_pins[0]?.document_version, 2);
+      persisted = structuredClone(advisory);
       return advisory;
     },
   };
@@ -172,4 +180,29 @@ it('saves only a current preparer snapshot without raw facts or approval', async
   await rejects(saveA11ReviewSnapshot(reader, store, 'test', { ...pinned,
     expectedReviewFingerprint: '0'.repeat(64) }), { code: 'WORKFORCE_REVIEW_CHANGED' });
   strictEqual(writes, 1);
+});
+
+it('rejects missing, cross-case and altered snapshots despite a successful write response', async () => {
+  const linked = { ...request, case_facts: request.case_facts.map(fact => ({
+    ...fact, requirementId: 'req', workpaperId: 'wp',
+  })) };
+  const { reviewFingerprint } = await dispatchA11EvidenceDraft(reader, 'test', linked);
+  if (!reviewFingerprint) throw new Error('Missing fingerprint');
+  type Store = Parameters<typeof saveA11ReviewSnapshot>[1];
+  for (const mode of ['missing', 'case', 'pins', 'policy', 'response']) {
+    let saved: Parameters<Store['saveAdvisory']>[0];
+    await rejects(saveA11ReviewSnapshot(reader, {
+      saveAdvisory: async row => {
+        saved = row;
+        return mode === 'response' ? { ...row, requested_by: 'different' } : row;
+      },
+      getAdvisory: async () => {
+        if (mode === 'missing') return null;
+        if (mode === 'case') return { ...saved, scope: { ...saved.scope, tax_case_id: 'other' } };
+        if (mode === 'pins') return { ...saved, evidence_pins: [] };
+        return { ...saved, permitted_decisions: ['ACKNOWLEDGE'] as const };
+      },
+    }, 'test', { ...linked, expectedReviewFingerprint: reviewFingerprint }),
+    { code: mode === 'response' ? 'WORKFORCE_SNAPSHOT_MISMATCH' : 'WORKFORCE_SNAPSHOT_READBACK_FAILED' });
+  }
 });
