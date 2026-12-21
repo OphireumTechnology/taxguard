@@ -352,14 +352,47 @@ export function runA16BookToTax(
   if (!isInt(bookNetIncome)) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_INCOME', 400);
   }
-  const mealsExpense = isInt(payload.business_meals_cents) ? payload.business_meals_cents : 0;
-  const nondeductiblePenalties = isInt(payload.penalties_cents) ? payload.penalties_cents : 0;
-  const bookDepreciation = isInt(payload.book_depreciation_cents) ? payload.book_depreciation_cents : 0;
-  const taxDepreciation = isInt(payload.tax_depreciation_cents) ? payload.tax_depreciation_cents : 0;
-
-  const mealsAddback = Math.round(mealsExpense * 0.5);
-  const depreciationTimingDiff = bookDepreciation - taxDepreciation;
-  const estimatedTaxableIncome = bookNetIncome + mealsAddback + nondeductiblePenalties + depreciationTimingDiff;
+  const fields = ['book_net_income_cents', 'business_meals_cents', 'penalties_cents',
+    'book_depreciation_cents', 'tax_depreciation_cents'];
+  const links = payload.adjustment_evidence === undefined ? {} : payload.adjustment_evidence;
+  if (!links || typeof links !== 'object' || Array.isArray(links)) {
+    throw new WorkforceError('BOOK_TO_TAX_INVALID_EVIDENCE', 400);
+  }
+  const authorized = new Set(ctx.evidence.map(e => e.source_id));
+  const sources = new Map<string, string[]>();
+  for (const [field, ids] of Object.entries(links)) {
+    if (!fields.includes(field) || payload[field] === undefined || !Array.isArray(ids) ||
+        ids.some(id => typeof id !== 'string' || !authorized.has(id))) {
+      throw new WorkforceError('BOOK_TO_TAX_INVALID_EVIDENCE', 400);
+    }
+    sources.set(field, [...new Set<string>(ids)]);
+  }
+  function amount(field: string): number {
+    const value = payload[field];
+    if (value === undefined) return 0;
+    if (!isInt(value) || value < 0) throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENT', 400);
+    return value;
+  }
+  const mealsAddback = Math.round(amount('business_meals_cents') * 0.5);
+  const nondeductiblePenalties = amount('penalties_cents');
+  const depreciationTimingDiff = amount('book_depreciation_cents') - amount('tax_depreciation_cents');
+  const missing = fields.filter(field => payload[field] !== undefined && !sources.get(field)?.length);
+  let estimatedTaxableIncome = bookNetIncome;
+  const bridge: Json[] = [];
+  function adjust(kind: string, effect: number, inputs: string[]) {
+    estimatedTaxableIncome += effect;
+    if (!isInt(estimatedTaxableIncome)) throw new WorkforceError('BOOK_TO_TAX_OVERFLOW', 400);
+    bridge.push({
+      kind, effect_cents: effect, running_income_cents: estimatedTaxableIncome,
+      inputs: inputs.map(field => ({
+        field, amount_cents: amount(field), supplied: payload[field] !== undefined,
+        evidence_source_ids: sources.get(field) ?? [],
+      })),
+    });
+  }
+  adjust('PERMANENT', mealsAddback, ['business_meals_cents']);
+  adjust('PERMANENT', nondeductiblePenalties, ['penalties_cents']);
+  adjust('TEMPORARY', depreciationTimingDiff, ['book_depreciation_cents', 'tax_depreciation_cents']);
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -367,15 +400,18 @@ export function runA16BookToTax(
     findings: [
       {
         code: 'BOOK_TO_TAX_BRIDGE_PROPOSED',
-        severity: 'INFO',
+        severity: missing.length ? 'WARNING' : 'INFO',
         summary: `Permanent add-backs: meals 50% (${mealsAddback} cents), penalties (${nondeductiblePenalties} cents); temporary depreciation diff: ${depreciationTimingDiff} cents.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: ['IRC §274(n) (50% Meals Limitation)', 'IRC §162(f) (Fines & Penalties)', 'IRC §168 (MACRS Depreciation)'],
-        recommended_human_action: 'Tax professional must verify M-1/M-3 permanent and timing adjustments before return mapping.',
+        recommended_human_action: 'Check evidence for all supplied inputs. Tax professional must verify M-1/M-3 permanent and timing adjustments before return mapping.',
       },
     ],
     structured_data: {
       book_net_income_cents: bookNetIncome,
+      book_income_evidence_source_ids: sources.get('book_net_income_cents') ?? [],
+      adjustment_bridge: bridge,
+      inputs_without_evidence: missing,
       permanent_meals_addback_cents: mealsAddback,
       permanent_penalties_addback_cents: nondeductiblePenalties,
       temporary_depreciation_diff_cents: depreciationTimingDiff,
@@ -434,7 +470,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Book-to-Tax Agent', workflow_stages: [6, 7, 8],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'CPA_EA', permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents'],
+    authorized_inputs: ['scope', 'book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents', 'adjustment_evidence'],
     authorized_tools: ['database.read', 'tax_authority.search'], data_classes: ['INTERNAL', 'FINANCIAL_DATA', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA16BookToTax',
