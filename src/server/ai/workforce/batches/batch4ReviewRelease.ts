@@ -1,3 +1,4 @@
+import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
@@ -154,13 +155,28 @@ export function runA35QualityControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const { actor, scope, caseRecord: record } = ctx;
+  if (!record || record.tenant_id !== scope.tenant_id || record.client_id !== scope.client_id ||
+      record.tax_case_id !== scope.tax_case_id || record.tax_year !== scope.tax_year ||
+      actor.tenant_id !== scope.tenant_id || actor.status !== 'active' || !actor.uid.trim() ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) || actor.uid === record.preparer_uid)
+    throw new WorkforceError('QC_INDEPENDENT_ACCESS_REQUIRED', 403);
+  let report: ReturnType<typeof qualityChecks>;
+  try { report = qualityChecks(payload); }
+  catch { throw new WorkforceError('QC_INVALID_INPUT', 400); }
+  const matches = ctx.evidence.filter(e => e.source_id === report.source && e.tenant_id === scope.tenant_id &&
+    e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
+    e.document_status === 'VERIFIED' && e.quarantine_status === 'CLEAN');
+  const doc = matches[0];
+  if (report.source && (!doc || matches.length !== 1)) throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
   const checks = {
-    second_level_review_signed: payload.second_level_review_signed === true,
-    zero_critical_diagnostics: intOr(payload.critical_diagnostics, 0) === 0,
-    reconciliations_tied: payload.reconciliations_tied === true,
-    citations_verified: payload.citations_verified === true,
+    ...report.checks,
+    reviewed_version_matches: !!doc && report.version !== null && doc.document_version === report.version,
+    independent_review_assignment: !!record.preparer_uid?.trim() && !!record.reviewer_uid?.trim() &&
+      record.preparer_uid !== record.reviewer_uid,
+    case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status),
   };
-  const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+  const failed = failedQualityChecks(checks);
 
   return {
     status: failed.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -172,11 +188,13 @@ export function runA35QualityControl(
         code: failed.length ? 'QC_CHECKLIST_GAPS' : 'QC_CHECKLIST_SATISFIED',
         severity: failed.length ? 'HIGH' : 'INFO',
         summary: failed.length ? `Unmet QC gates: ${failed.join(', ')}.` : 'All QC checklist items confirmed.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: doc ? [doc.source_id] : [],
         recommended_human_action: 'CPA/EA completes formal QC sign-off in Quality Control Queue.',
       },
     ],
-    structured_data: { checks, failed_checks: failed, qc_approved: false },
+    structured_data: { checks, failed_checks: failed, qc_approved: false,
+      reviewed_version: report.version, evidence_version: doc?.document_version ?? null,
+      open_exceptions: report.exceptions, critical_diagnostics: report.diagnostics, release_authorized: false },
   };
 }
 
@@ -421,7 +439,8 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Quality-Control Agent', workflow_stages: [14, 15],
     allowed_roles: ['reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'second_level_review_signed', 'critical_diagnostics', 'reconciliations_tied', 'citations_verified'],
+    authorized_inputs: ['scope', 'second_level_review_signed', 'critical_diagnostics', 'reconciliations_tied', 'citations_verified',
+      'open_exceptions', 'reviewed_version', 'return_source_id'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA35QualityControl',
