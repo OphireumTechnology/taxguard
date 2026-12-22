@@ -1,3 +1,4 @@
+import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
 import type { Json } from '../../../../ai/types';
@@ -98,11 +99,23 @@ export function runA45TaskProposal(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const title = typeof payload.task_title === 'string' ? payload.task_title.trim() : '';
-  const dueDate = typeof payload.due_date === 'string' ? payload.due_date : null;
-  const assigneeRole = typeof payload.assignee_role === 'string' ? payload.assignee_role : 'accountant';
-  if (title.length < 3) throw new WorkforceError('TASK_TITLE_REQUIRED', 400);
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('TASK_SCOPE_DENIED', 403);
+  let proposal: ReturnType<typeof taskProposal>;
+  try {
+    proposal = taskProposal(payload, {
+      tenantId: scope.tenant_id, clientId: scope.client_id, taxCaseId: scope.tax_case_id,
+      taxYear: scope.tax_year, workflowStage: ctx.workflow_stage,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'TASK_TITLE_REQUIRED')
+      throw new WorkforceError('TASK_TITLE_REQUIRED', 400);
+    throw new WorkforceError('TASK_INVALID_INPUT', 400);
+  }
+  const { title, dueDate, assigneeRole, key, provenance } = proposal;
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Proposed workflow task "${title}" for role ${assigneeRole}. Policy-controlled human confirmation required.`,
@@ -111,7 +124,7 @@ export function runA45TaskProposal(
         code: 'WORKFLOW_TASK_PROPOSED',
         severity: 'INFO',
         summary: `Draft task "${title}" (due ${dueDate ?? 'unscheduled'}) queued for staff confirmation.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: [],
         recommended_human_action: 'Staff/manager approves and creates task in Practice Operations.',
       },
     ],
@@ -119,7 +132,7 @@ export function runA45TaskProposal(
       task_title: title,
       assignee_role: assigneeRole,
       due_date: dueDate,
-      task_persisted_authoritatively: false,
+      deduplication_key: key, provenance, task_persisted_authoritatively: false,
     },
   };
 }
@@ -334,7 +347,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Task Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'task_title', 'due_date', 'assignee_role'], authorized_tools: ['workflow.propose'],
+    authorized_inputs: ['scope', 'task_title', 'due_date', 'assignee_role', 'workflow_event_id'], authorized_tools: ['workflow.propose'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA45TaskProposal',
     handler: runA45TaskProposal,
