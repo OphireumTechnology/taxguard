@@ -1,3 +1,4 @@
+import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
@@ -103,14 +104,27 @@ export function runA34ReviewerSupport(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const openQuestions = strArray(payload.review_questions);
-  const workpapersComplete = payload.workpapers_complete === true;
-  const unresolvedDiagnostics = intOr(payload.unresolved_diagnostics, 0);
-
-  const generatedQuestions: string[] = [...openQuestions];
-  if (!workpapersComplete) generatedQuestions.push('Confirm all supporting workpapers are linked to verified source documents.');
-  if (unresolvedDiagnostics > 0) generatedQuestions.push(`Resolve ${unresolvedDiagnostics} open return diagnostic(s) before final QC.`);
-  if (ctx.evidence.length === 0) generatedQuestions.push('Attach at least one clean verified evidence record to this review.');
+  const { actor, caseRecord: record, scope } = ctx;
+  if (!record || record.tenant_id !== scope.tenant_id || record.tax_case_id !== scope.tax_case_id ||
+      record.client_id !== scope.client_id || record.tax_year !== scope.tax_year ||
+      actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      !actor.uid.trim() || actor.uid !== record.reviewer_uid || !record.preparer_uid?.trim() ||
+      actor.uid === record.preparer_uid || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
+    throw new WorkforceError('INDEPENDENT_REVIEW_REQUIRED', 403);
+  let checklist: ReturnType<typeof reviewChecklist>;
+  try { checklist = reviewChecklist(payload); }
+  catch { throw new WorkforceError('INVALID_REVIEW_CHECKLIST', 400); }
+  const { questions, sources, actions, workpapersComplete, unresolvedDiagnostics } = checklist;
+  const docs = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
+    e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year && e.document_status === 'VERIFIED' &&
+    e.quarantine_status === 'CLEAN' && Number.isSafeInteger(e.document_version) && e.document_version > 0 &&
+    (!sources.length || sources.includes(e.source_id)));
+  const ids = new Set(docs.map(e => e.source_id));
+  if (ids.size !== docs.length || sources.some(id => !ids.has(id)))
+    throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+  const generatedQuestions = [...questions, ...actions.map(a => a.message)];
+  if (!docs.length) generatedQuestions.push('Attach a verified case document.');
 
   return {
     status: generatedQuestions.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -118,14 +132,16 @@ export function runA34ReviewerSupport(
     findings: [
       {
         code: generatedQuestions.length ? 'REVIEW_QUESTIONS_IDENTIFIED' : 'REVIEW_SUPPORT_COMPLETE',
-        severity: unresolvedDiagnostics > 0 ? 'HIGH' : 'INFO',
+        severity: actions.length || !docs.length ? 'HIGH' : 'INFO',
         summary: generatedQuestions.join(' ') || 'No additional review questions identified.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: [...ids],
         recommended_human_action: 'Independent reviewer (distinct from preparer) must complete Stage 13/14 attestation.',
       },
     ],
     structured_data: {
-      review_questions: generatedQuestions,
+      review_questions: generatedQuestions, verified_count: docs.length,
+      evidence_versions: docs.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
+      attestation_recorded: false,
       workpapers_complete: workpapersComplete,
       unresolved_diagnostics: unresolvedDiagnostics,
       workflow_advanced: false,
