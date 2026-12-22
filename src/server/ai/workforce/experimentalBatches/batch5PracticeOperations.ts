@@ -1,3 +1,4 @@
+import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
@@ -47,20 +48,16 @@ export function runA45TaskProposal(ctx: SpecializedAgentContext): SpecializedAge
 }
 
 export function runA46Deadline(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const entityType = String(ctx.payload.entity_type || '1040').toUpperCase();
-  const asOf = Date.parse(String(ctx.payload.as_of_date || new Date().toISOString().slice(0, 10))) || Date.now();
-  const filingYear = ctx.taxYear + 1;
-  const statutoryDate = entityType === '1065' || entityType === '1120S' ? `${filingYear}-03-15` : `${filingYear}-04-15`;
-  const daysRemaining = Math.ceil((Date.parse(statutoryDate) - asOf) / 86_400_000);
-  const urgency = daysRemaining <= 7 ? 'CRITICAL' : daysRemaining <= 21 ? 'HIGH' : 'LOW';
-
+  const { entityType, primary, details, first, urgency, extension } = deadlineDraft(ctx.payload, ctx.taxYear);
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: urgency,
-    summary: `Statutory deadline for ${entityType} (TY ${ctx.taxYear}): ${statutoryDate} (${daysRemaining} day(s) remaining).`,
-    findings: [{ code: 'A46_DEADLINE_TRACKED', severity: urgency, message: `${entityType} statutory filing/extension date ${statutoryDate} (${daysRemaining} days).`, metrics: { daysRemaining } }],
-    authorityCitations: ['IRC §6072 Statutory Filing Dates'],
-    structuredResult: { entityType, statutoryDate, daysRemaining, urgency },
+    summary: `Unverified ${entityType} draft. ${first.kind} ${first.due} is ${first.state} if outstanding.`,
+    findings: [{ code: 'A46_DEADLINE_TRACKED', severity: urgency, message: details.assumption,
+      metrics: { daysRemaining: first.days } }],
+    authorityCitations: [],
+    structuredResult: { ...details, entityType, statutoryDate: primary, extension,
+      daysRemaining: details.alerts.find(a => a.kind === 'FILING')!.days, urgency },
   };
 }
 
