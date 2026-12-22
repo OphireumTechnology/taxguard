@@ -5,7 +5,7 @@ import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
-import { sha256Json } from '../authority';
+import { filingHandoff } from '../filingHandoff';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -19,9 +19,6 @@ function intOr(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
 }
 
-function strArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
-}
 
 /** A32: Exception Agent — classifies open case exceptions and routes to responsible human reviewer role. */
 export function runA32Exception(
@@ -310,10 +307,25 @@ export function runA38FilingManifest(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const forms = strArray(payload.included_forms);
-  if (forms.length === 0) throw new WorkforceError('FILING_PACKAGE_FORMS_REQUIRED', 400);
-  const manifestHash = sha256Json({ scope: ctx.scope, forms: [...forms].sort() });
-
+  const { scope, actor, caseRecord } = ctx;
+  if (!caseRecord || actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
+      !['cpa', 'ea', 'senior_reviewer'].includes(actor.role) ||
+      caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
+    throw new WorkforceError('HANDOFF_SCOPE_DENIED', 403);
+  let draft: ReturnType<typeof filingHandoff>;
+  try { draft = filingHandoff(scope, payload); }
+  catch { throw new WorkforceError('INVALID_FILING_HANDOFF', 400); }
+  const { forms, checksum: manifestHash, blockers, source, version } = draft;
+  const matches = ctx.evidence.filter(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
+    e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+  const doc = matches[0];
+  if (source && (matches.length !== 1 || !doc || doc.document_status !== 'VERIFIED' ||
+      doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
+    throw new WorkforceError('HANDOFF_SOURCE_UNAVAILABLE', 403);
+  if (doc && doc.document_version !== version) blockers.push('STALE_PACKAGE');
+  if (caseRecord.status !== 'READY') blockers.push('CASE_NOT_READY');
+  blockers.push('EXPLICIT_FILER_AUTHORIZATION_REQUIRED');
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Prepared advisory filing manifest (${forms.length} form(s), checksum ${manifestHash.slice(0, 12)}...). Live IRS/state transmission is strictly disabled per OV-10.`,
@@ -322,14 +334,16 @@ export function runA38FilingManifest(
         code: 'FILING_MANIFEST_PREPARED_TRANSMISSION_BLOCKED',
         severity: 'INFO',
         summary: 'Package manifest assembled for authorized human filer inspection; no external transmission occurred.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: doc ? [doc.source_id] : [],
         authority_citations: ['TaxGuard OV-10 (Live Filing Disabled)'],
         recommended_human_action: 'Authorized human filer verifies manifest checksum; live e-file requires separate owner cutover.',
       },
     ],
     structured_data: {
       included_forms: forms,
-      manifest_sha256: manifestHash,
+      manifest_sha256: manifestHash, manifest_schema: 'A38-v2', blockers,
+      requested_package_version: version ?? null, evidence_version: doc?.document_version ?? null,
+      filing_authorized: false,
       live_transmission_performed: false,
       external_submission_allowed: false,
     },
@@ -521,7 +535,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Filing Agent', workflow_stages: [17],
     allowed_roles: ['cpa', 'ea', 'senior_reviewer'], required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'included_forms'], authorized_tools: ['filing.prepare'],
+    authorized_inputs: ['scope', 'included_forms', 'package_source_id', 'package_version', 'readiness_passed'], authorized_tools: ['filing.prepare'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'CRITICAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA38FilingManifest',
     handler: runA38FilingManifest,
