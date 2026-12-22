@@ -1,3 +1,4 @@
+import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
@@ -101,19 +102,17 @@ export function runA36SignatureReadiness(ctx: SpecializedAgentContext): Speciali
 }
 
 export function runA37FilingReadiness(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const blockers: string[] = [];
-  if (!ctx.payload.form_8879_signed) blockers.push('Signed Form 8879 not on file');
-  if (!ctx.payload.cpa_release_recorded) blockers.push('CPA/EA final release not recorded');
-  if (Number(ctx.payload.blocking_diagnostics ?? 0) > 0) blockers.push('Blocking diagnostics present');
-  if (!ctx.payload.filing_authorization_confirmed) blockers.push('Explicit human filing authorization missing');
-
+  const { checks } = filingChecklist(ctx.payload);
+  const blockers = Object.entries(checks).filter(([, ok]) => !ok).map(([key]) => key);
+  blockers.push('authorized_filer_evidence_review');
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: blockers.length > 0 ? 'CRITICAL' : 'MATERIAL',
-    summary: `Pre-filing gate verification: ${blockers.length === 0 ? 'All human prerequisites confirmed (live transmission remains disabled OV-10)' : `${blockers.length} blocker(s)`}.`,
-    findings: [{ code: blockers.length === 0 ? 'A37_FILING_GATES_SATISFIED' : 'A37_FILING_BLOCKED', severity: blockers.length === 0 ? 'MATERIAL' : 'CRITICAL', message: blockers.join('; ') || 'All pre-filing checks satisfied.' }],
-    authorityCitations: ['IRS Publication 1345 Authorized IRS e-file Providers', 'Policy OV-10'],
-    structuredResult: { readyForAuthorizedFiler: blockers.length === 0, blockers, liveTransmissionEnabled: false },
+    riskLevel: blockers.length > 1 ? 'CRITICAL' : 'MATERIAL',
+    summary: 'Filing remains blocked pending case evidence and authorized filer review.',
+    findings: [{ code: 'A37_FILING_BLOCKED', severity: blockers.length > 1 ? 'CRITICAL' : 'MATERIAL',
+      message: blockers.join(', ') }],
+    authorityCitations: ['Policy OV-10'],
+    structuredResult: { readyForAuthorizedFiler: false, checks, blockers, liveTransmissionEnabled: false },
   };
 }
 
