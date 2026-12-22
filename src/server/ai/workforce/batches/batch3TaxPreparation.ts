@@ -608,37 +608,67 @@ export function runA26EstimatedTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const priorYearTax = intOr(payload.prior_year_tax_cents, 0);
-  const priorYearAgi = intOr(payload.prior_year_agi_cents, 0);
-  const currentYearProjectedTax = intOr(payload.projected_current_tax_cents, 0);
-  const withholding = intOr(payload.expected_withholding_cents, 0);
-
-  const priorSafeHarborPct = priorYearAgi > 15_000_000 ? 1.1 : 1.0; // 110% over $150k AGI per IRC §6654(d)(1)(C)
-  const safeHarborPrior = Math.round(priorYearTax * priorSafeHarborPct);
-  const safeHarborCurrent = Math.round(currentYearProjectedTax * 0.9);
-  const targetAnnual = Math.min(safeHarborPrior || safeHarborCurrent, safeHarborCurrent || safeHarborPrior);
-  const remainingDue = Math.max(0, targetAnnual - withholding);
-  const quarterlyVoucher = Math.ceil(remainingDue / 4);
-
+  const gaps: string[] = [];
+  function cents(key: string) {
+    const value = payload[key];
+    if (value === undefined) {
+      gaps.push(key);
+      return 0;
+    }
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) ||
+        (value < 0 && key !== 'prior_year_agi_cents') || Math.abs(value) > Number.MAX_SAFE_INTEGER / 12)
+      throw new WorkforceError('ESTIMATED_TAX_INVALID_AMOUNT', 400);
+    return value;
+  }
+  for (const key of ['married_filing_separately', 'prior_return_full_year']) {
+    if (payload[key] === undefined) gaps.push(key);
+    else if (typeof payload[key] !== 'boolean') throw new WorkforceError('ESTIMATED_TAX_INVALID_FLAG', 400);
+  }
+  const projected = cents('projected_current_tax_cents');
+  const withholding = cents('expected_withholding_cents');
+  const paid = cents('estimated_payments_cents');
+  const priorEligible = payload.prior_return_full_year === true;
+  const prior = priorEligible ? cents('prior_year_tax_cents') : 0;
+  const agi = priorEligible ? cents('prior_year_agi_cents') : 0;
+  const factor = agi > (payload.married_filing_separately ? 7_500_000 : 15_000_000) ? 11 : 10;
+  const currentTarget = Math.ceil(projected * 9 / 10);
+  const target = priorEligible ? Math.min(currentTarget, Math.ceil(prior * factor / 10)) : currentTarget;
+  const annual = projected - withholding < 100_000 ? 0 : Math.max(0, target - withholding);
+  const balance = Math.max(0, annual - paid);
+  let allocated = 0;
+  const schedule = [1, 2, 3, 4].map(period => {
+    const cumulative = Math.max(0, Math.ceil(annual * period / 4) - paid);
+    const amount = cumulative - allocated;
+    allocated = cumulative;
+    return amount;
+  });
+  if (allocated !== balance || schedule.some(v => !Number.isSafeInteger(v) || v < 0))
+    throw new WorkforceError('ESTIMATED_TAX_INVALID_SCHEDULE', 500);
+  if (!ctx.evidence.length) gaps.push('case_evidence');
+  const summary = gaps.length ? 'Estimated tax worksheet incomplete. Verify missing inputs before proposing payments.'
+    : `Estimated tax remaining after withholding and payments is ${balance} cents. Professional review required.`;
+  const citations = ['IRC §6654(d), (e)'];
   return {
     status: 'ADVISORY',
-    summary: `Safe-harbor projection: annual target ${targetAnnual} cents, remaining after withholding ${remainingDue} cents (${quarterlyVoucher} cents/quarter).`,
-    findings: [
-      {
-        code: 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
-        severity: 'INFO',
-        summary: `Applied ${priorSafeHarborPct * 100}% prior-year / 90% current-year IRC §6654 safe harbor.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §6654(d) (Safe Harbor Estimated Payments)'],
-        recommended_human_action: 'Tax professional must review cash-flow timing before approving Form 1040-ES vouchers.',
-      },
-    ],
+    summary,
+    findings: [{
+      code: gaps.length ? 'ESTIMATED_TAX_DATA_REQUIRED' : 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
+      severity: gaps.length ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      authority_citations: citations,
+      recommended_human_action: 'Confirm approved totals, prior return eligibility, special rules and payment dates before preparing vouchers.',
+    }],
     structured_data: {
-      safe_harbor_target_cents: targetAnnual,
-      remaining_due_cents: remainingDue,
-      quarterly_installment_cents: quarterlyVoucher,
+      missing_inputs: gaps, payment_authorized: false,
+      assumptions: 'Regular individual method, projected tax net of credits, even withholding, payments applied earliest first. No penalty calculation.',
+      safe_harbor_target_cents: gaps.length ? null : target,
+      remaining_due_cents: gaps.length ? null : balance,
+      quarterly_installment_cents: gaps.length ? null : schedule[0] ?? 0,
+      installments_cents: gaps.length ? [] : schedule,
+      estimated_payments_cents: payload.estimated_payments_cents === undefined ? null : paid,
     },
-    authority_citations: ['IRC §6654(d)'],
+    authority_citations: citations,
   };
 }
 
@@ -934,7 +964,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Estimated Tax Agent', workflow_stages: [9, 10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents'],
+    authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents', 'estimated_payments_cents', 'prior_return_full_year', 'married_filing_separately'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA26EstimatedTax',
