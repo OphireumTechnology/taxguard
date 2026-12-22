@@ -1,3 +1,4 @@
+import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
 import { sha256Json } from '../authority';
@@ -58,18 +59,20 @@ export function runA33RiskMateriality(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const grossIncome = intOr(payload.gross_income_cents, 0);
-  const disputedAmount = intOr(payload.disputed_position_cents, 0);
-  const openExceptions = intOr(payload.open_exceptions, 0);
-  const hasForeignReporting = payload.has_foreign_reporting === true;
-
-  let score = 0;
-  if (grossIncome >= 50_000_000) score += 25; // >= $500k
-  if (disputedAmount >= 500_000) score += 35; // >= $5,000
-  if (openExceptions > 0) score += Math.min(30, openExceptions * 10);
-  if (hasForeignReporting) score += 25;
-  score = Math.min(100, score);
-  const tier = score >= 60 ? 'CRITICAL' : score >= 30 ? 'HIGH' : 'MATERIAL';
+  let assessment: ReturnType<typeof assessMateriality>;
+  try { assessment = assessMateriality(payload); }
+  catch { throw new WorkforceError('INVALID_RISK_INPUT', 400); }
+  const scope = ctx.scope;
+  const documents = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
+    e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year && e.document_status === 'VERIFIED' &&
+    e.quarantine_status === 'CLEAN' && Number.isSafeInteger(e.document_version) && e.document_version > 0);
+  if (!assessment.complete) return {
+    status: 'EVIDENCE_REQUIRED', summary: 'Incomplete risk signals require CPA/EA review.',
+    findings: [{ code: 'RISK_INPUTS_MISSING', severity: 'WARNING', summary: assessment.missing.join(', '),
+      evidence_source_ids: [], recommended_human_action: 'Confirm missing inputs before scoring.' }],
+    structured_data: { missing_inputs: assessment.missing, auto_approval_permitted: false, human_review_required: true },
+  };
+  const { absolute: score, absoluteTier: tier, rationale } = assessment;
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -79,13 +82,14 @@ export function runA33RiskMateriality(
         code: `RISK_TIER_${tier}`,
         severity: tier === 'CRITICAL' ? 'CRITICAL' : tier === 'HIGH' ? 'HIGH' : 'INFO',
         summary: `Computed risk score ${score}/100; automatic approval is strictly prohibited (OV-09).`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: documents.map(e => e.source_id),
         authority_citations: ['TaxGuard OV-09 (Always Human Review)'],
         recommended_human_action: 'CPA/EA must evaluate material tax positions and document risk sign-off.',
       },
     ],
     structured_data: {
-      risk_score: score,
+      risk_score: score, rationale, evidence_missing: !documents.length,
+      evidence_versions: documents.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
       risk_tier: tier,
       auto_approval_permitted: false,
       human_review_required: true,
@@ -379,7 +383,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Risk & Materiality Agent', workflow_stages: [12, 13, 14],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting'],
+    authorized_inputs: ['scope', 'gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA33RiskMateriality',
