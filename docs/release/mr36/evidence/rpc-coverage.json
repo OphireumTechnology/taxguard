@@ -1,0 +1,2040 @@
+{
+ "databases": 87,
+ "productionRpcs": 278,
+ "executed": 260,
+ "notExecuted": [
+  "taxguard_accounting_sync_cancel",
+  "taxguard_accounting_sync_finish_write",
+  "taxguard_accounting_sync_read_state",
+  "taxguard_accounting_sync_reconcile",
+  "taxguard_apt_update",
+  "taxguard_cancel_mfa_recovery",
+  "taxguard_contact_list",
+  "taxguard_contact_purge_expired",
+  "taxguard_contact_submit",
+  "taxguard_doc_scan_backlog",
+  "taxguard_ledger_reopen_period",
+  "taxguard_legal_link_document",
+  "taxguard_legal_update",
+  "taxguard_mfa_recovery_history",
+  "taxguard_mfa_recovery_step",
+  "taxguard_retry_mfa_reset_job",
+  "taxguard_revoke_session",
+  "taxguard_staff_onboarding_status"
+ ],
+ "rpcs": [
+  {
+   "name": "taxguard_accept_staff_invitation",
+   "calls": 2,
+   "callers": [
+    "src/server/staffInvitationAcceptance.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_approve",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_begin_write",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_cancel",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_client_authorize",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_confirm",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_finish_write",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_prepare",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_read_state",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_reconcile",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_admin_revoke_member_sessions",
+   "calls": 2,
+   "callers": [
+    "src/server/staffSessionManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_approve_mfa_recovery",
+   "calls": 1,
+   "callers": [
+    "src/server/mfaRecoveryRequests.ts"
+   ]
+  },
+  {
+   "name": "taxguard_approve_staff_activation_proven",
+   "calls": 2,
+   "callers": [
+    "src/server/staffActivation.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_create",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_get",
+   "calls": 7,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_list_client",
+   "calls": 201,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_reschedule",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_room",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_room_event",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_schedule",
+   "calls": 152,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_transition",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_apt_update",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_assign_staff",
+   "calls": 8,
+   "callers": [
+    "src/server/routes/practice-operations.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_audit_center_categories",
+   "calls": 35,
+   "callers": [
+    "src/server/taxguard/audit/auditCenterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_audit_center_event",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/audit/auditCenterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_audit_center_list",
+   "calls": 35,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/audit/auditCenterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_categories_list",
+   "calls": 18,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_generate_workpaper",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_open_set",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_overview",
+   "calls": 24,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_prepare_adjustment",
+   "calls": 24,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_review_adjustment",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_review_set",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_review_workpaper",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_set_mapping",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_upsert_category",
+   "calls": 8,
+   "callers": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_add_line_once",
+   "calls": 53,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_ar_aging",
+   "calls": 19,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_catalog",
+   "calls": 19,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_create_invoice",
+   "calls": 66,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_decide_credit",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_list",
+   "calls": 36,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_page",
+   "calls": 322,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_record_payment",
+   "calls": 29,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_refund_keyed",
+   "calls": 30,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_remove_line_once",
+   "calls": 11,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_request_credit_once",
+   "calls": 11,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_transition",
+   "calls": 82,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bill_upsert_service_serialized",
+   "calls": 29,
+   "callers": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_cancel_mfa_recovery",
+   "calls": 0,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_add_note",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_advance",
+   "calls": 16,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_create",
+   "calls": 43,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_detail",
+   "calls": 62,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_diagnostic_acknowledge",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_diagnostics_list",
+   "calls": 67,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_diagnostics_run",
+   "calls": 28,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_queue",
+   "calls": 223,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_restaff",
+   "calls": 3,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_return",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_risk_assess",
+   "calls": 13,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_risk_list",
+   "calls": 66,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_set_hold",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_status_report",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_change_staff_membership_status_proven",
+   "calls": 2,
+   "callers": [
+    "src/server/staffMembershipLifecycle.ts"
+   ]
+  },
+  {
+   "name": "taxguard_client_notification_mark_read",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_client_notifications_list",
+   "calls": 167,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_claim",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_get",
+   "calls": 188,
+   "callers": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_request_operation",
+   "calls": 144,
+   "callers": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_save",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_mark_read",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_messages",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_post",
+   "calls": 8,
+   "callers": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_set_status",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_staff_inbox",
+   "calls": 166,
+   "callers": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_thread_create",
+   "calls": 12,
+   "callers": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_threads",
+   "calls": 229,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_complete_mfa_recovery",
+   "calls": 1,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_consult_convert",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_consult_decide",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_consult_list",
+   "calls": 9,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_consult_submit",
+   "calls": 5,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_contact_list",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/contact/contactStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_contact_purge_expired",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/contact/contactStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_contact_submit",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/contact/contactStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_create_session",
+   "calls": 14,
+   "callers": [
+    "src/server/db/schema.ts",
+    "src/server/durableSessionTransactions.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_create_staff_invitation_proven",
+   "calls": 4,
+   "callers": [
+    "src/server/staffInvitationManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_dash_my_work",
+   "calls": 204,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_dash_practice_summary",
+   "calls": 116,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_dash_workload",
+   "calls": 215,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_authorize_download",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_begin_upload",
+   "calls": 17,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_complete_upload",
+   "calls": 17,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_detail",
+   "calls": 67,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_list",
+   "calls": 320,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_propose_extraction",
+   "calls": 8,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_review_queue",
+   "calls": 215,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_review_with_reason",
+   "calls": 15,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_scan_backlog",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/documents/malwareScanning.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_scan_complete",
+   "calls": 16,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts",
+    "src/server/taxguard/documents/malwareScanning.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_scan_request",
+   "calls": 16,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts",
+    "src/server/taxguard/documents/malwareScanning.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_upload_targets",
+   "calls": 83,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_verify_extraction",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_apply_template",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_create",
+   "calls": 7,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_link",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_list",
+   "calls": 110,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_missing",
+   "calls": 19,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_remind",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_resolve",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_review_queue",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_template_list",
+   "calls": 13,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_template_upsert",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_cancel",
+   "calls": 3,
+   "callers": [
+    "src/server/routes/jobs-durable.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_claim",
+   "calls": 18,
+   "callers": [
+    "src/server/taxguard/operations/durableJobWorker.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_complete",
+   "calls": 9,
+   "callers": [
+    "src/server/taxguard/operations/durableJobWorker.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_enqueue",
+   "calls": 20,
+   "callers": [
+    "src/server/routes/jobs-durable.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_fail",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/operations/durableJobWorker.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_list",
+   "calls": 17,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/routes/jobs-durable.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_job_retry",
+   "calls": 1,
+   "callers": [
+    "src/server/routes/jobs-durable.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_categorize_transaction",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_close_period",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_create_accounts",
+   "calls": 14,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_finalize_reconciliation",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_general_ledger_exact",
+   "calls": 29,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_history",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_ingest_transactions",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_open_period",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_post_entry_once",
+   "calls": 1165,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_read",
+   "calls": 91,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_reopen_period",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_reverse_entry_once",
+   "calls": 36,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_review_entry",
+   "calls": 35,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_set_account_active",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_set_cleared",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_start_reconciliation",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_trial_balance_exact",
+   "calls": 56,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_work_queue",
+   "calls": 14,
+   "callers": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_create",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_link_document",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_list",
+   "calls": 28,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_transition",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_update",
+   "calls": 0,
+   "callers": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_list_mfa_recoveries",
+   "calls": 2,
+   "callers": [
+    "src/server/staffRecoveryDirectory.ts"
+   ]
+  },
+  {
+   "name": "taxguard_list_own_security_events",
+   "calls": 2,
+   "callers": [
+    "src/server/staffSessionManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_list_own_sessions",
+   "calls": 1,
+   "callers": [
+    "src/server/staffSessionManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_list_staff_invitations",
+   "calls": 8,
+   "callers": [
+    "src/server/staffAccessDirectory.ts"
+   ]
+  },
+  {
+   "name": "taxguard_list_staff_members",
+   "calls": 1,
+   "callers": [
+    "src/server/staffAccessDirectory.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_job_claim",
+   "calls": 84,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_job_enrollment_proof",
+   "calls": 1,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_job_for_target",
+   "calls": 2,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_job_report",
+   "calls": 1,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_recovery_history",
+   "calls": 0,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_recovery_step",
+   "calls": 0,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_notification_pref_set",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_notification_prefs",
+   "calls": 39,
+   "callers": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_onb_client_ready",
+   "calls": 513,
+   "callers": [
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_onb_decide",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_onb_get",
+   "calls": 9,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_onb_queue",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_onb_save",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_onb_submit",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_portal_case_stages",
+   "calls": 27,
+   "callers": [
+    "src/server/routes/client-portal.routes.ts",
+    "src/server/taxguard/durableLiveWorkflow.repository.ts"
+   ]
+  },
+  {
+   "name": "taxguard_portal_consultations",
+   "calls": 13,
+   "callers": [
+    "src/server/routes/client-portal.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_portal_engagements",
+   "calls": 229,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/routes/client-portal.routes.ts",
+    "src/server/taxguard/durableLiveWorkflow.repository.ts"
+   ]
+  },
+  {
+   "name": "taxguard_portal_signature_packages",
+   "calls": 20,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/routes/client-portal.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_add_deadline",
+   "calls": 14,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_add_note",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_add_tax_year",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_assign",
+   "calls": 122,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_client_detail",
+   "calls": 51,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_create_engagement",
+   "calls": 74,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_create_task",
+   "calls": 18,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_deadline_escalations",
+   "calls": 207,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_list_clients",
+   "calls": 31,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_reassign_task",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_resolve_deadline",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_search",
+   "calls": 14,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_set_client_status",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_set_client_type",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_set_engagement_status",
+   "calls": 70,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_set_task_status",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_practice_unassign",
+   "calls": 7,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_privileged_session",
+   "calls": 79,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_provision_client_identity",
+   "calls": 65,
+   "callers": [
+    "src/server/atomicClientIdentity.ts",
+    "src/server/db/schema.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_rar_create",
+   "calls": 1,
+   "callers": [
+    "src/server/routes/reassignment.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_rar_list_client",
+   "calls": 5,
+   "callers": [
+    "src/server/routes/reassignment.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_rar_queue",
+   "calls": 5,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/routes/reassignment.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_rar_review",
+   "calls": 1,
+   "callers": [
+    "src/server/routes/reassignment.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_rate_limit_hit",
+   "calls": 69,
+   "callers": [
+    "src/server/security/sharedRateLimit.ts"
+   ]
+  },
+  {
+   "name": "taxguard_register_client_with_onboarding",
+   "calls": 16,
+   "callers": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/db/schema.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_request_mfa_recovery",
+   "calls": 1,
+   "callers": [
+    "src/server/mfaRecoveryRequests.ts"
+   ]
+  },
+  {
+   "name": "taxguard_retry_mfa_reset_job",
+   "calls": 0,
+   "callers": [
+    "src/server/mfaRecoveryCompletion.ts"
+   ]
+  },
+  {
+   "name": "taxguard_revoke_other_own_sessions",
+   "calls": 2,
+   "callers": [
+    "src/server/staffSessionManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_revoke_own_session",
+   "calls": 5,
+   "callers": [
+    "src/server/staffSessionManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_revoke_session",
+   "calls": 0,
+   "callers": [
+    "src/server/db/schema.ts",
+    "src/server/durableSessionTransactions.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_revoke_staff_invitation_proven",
+   "calls": 2,
+   "callers": [
+    "src/server/staffInvitationManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_schema_readiness",
+   "calls": 42,
+   "callers": [
+    "src/server/schemaReadiness.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_dispatch",
+   "calls": 2227,
+   "callers": [
+    "src/server/securityEventRecorder.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_enqueue",
+   "calls": 922,
+   "callers": [
+    "src/server/securityEventRecorder.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_event_record",
+   "calls": 41,
+   "callers": [
+    "src/server/taxguard/audit/securityEventSink.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_event_summary",
+   "calls": 14,
+   "callers": [
+    "src/server/taxguard/audit/auditCenterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_outbox_metrics",
+   "calls": 6,
+   "callers": [
+    "src/server/securityEventRecorder.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_record",
+   "calls": 1,
+   "callers": [
+    "src/server/securityEventRecorder.ts"
+   ]
+  },
+  {
+   "name": "taxguard_staff_notification_mark_read",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_staff_notifications_list",
+   "calls": 203,
+   "callers": [
+    "src/server/taxguard/practice/practiceStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_staff_onboarding_status",
+   "calls": 0,
+   "callers": [
+    "src/server/staffOnboardingStatus.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_list",
+   "calls": 76,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_propose",
+   "calls": 21,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_readiness",
+   "calls": 71,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_review",
+   "calls": 32,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_revise",
+   "calls": 15,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_submit",
+   "calls": 34,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_trace",
+   "calls": 16,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_evidence_trace",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_map",
+   "calls": 19,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_mapping_get",
+   "calls": 11,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_mapping_list",
+   "calls": 68,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_rule_draft",
+   "calls": 22,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_rule_get",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_rule_list",
+   "calls": 63,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_rule_transition",
+   "calls": 38,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_research_cite",
+   "calls": 13,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_research_list",
+   "calls": 73,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_research_open",
+   "calls": 15,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_research_review",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_research_submit",
+   "calls": 7,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_comparison",
+   "calls": 12,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_assign",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_authorize",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_context",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_list",
+   "calls": 5,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_queue",
+   "calls": 110,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_readiness",
+   "calls": 49,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_unassign",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_get",
+   "calls": 6,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_list",
+   "calls": 75,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_prepare",
+   "calls": 17,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_assign",
+   "calls": 7,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_context",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_list",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_queue",
+   "calls": 111,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_record",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_unassign",
+   "calls": 4,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_review_queue",
+   "calls": 123,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_risk_assess",
+   "calls": 26,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_risk_list",
+   "calls": 1,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_signature_context",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_signature_list",
+   "calls": 3,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_signature_release",
+   "calls": 3,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_signature_withdraw",
+   "calls": 2,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_stage_facts",
+   "calls": 5,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_template_draft",
+   "calls": 17,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_template_get",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_template_list",
+   "calls": 70,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_template_transition",
+   "calls": 29,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_transition",
+   "calls": 22,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_verification_inputs",
+   "calls": 36,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_verification_list",
+   "calls": 3,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_verify",
+   "calls": 17,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_coverage_get",
+   "calls": 10,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_set_draft",
+   "calls": 14,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_set_get",
+   "calls": 73,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_set_list",
+   "calls": 122,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_set_transition",
+   "calls": 28,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_test_add",
+   "calls": 29,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_test_list",
+   "calls": 25,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_test_remove",
+   "calls": 1,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_test_run_record",
+   "calls": 15,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_run_lineage",
+   "calls": 9,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_run_list",
+   "calls": 38,
+   "callers": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_run_record",
+   "calls": 25,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_run_review",
+   "calls": 23,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_source_list",
+   "calls": 179,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_source_register",
+   "calls": 13,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_source_verify",
+   "calls": 13,
+   "callers": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_update_client_profile",
+   "calls": 2,
+   "callers": [
+    "src/server/clientProfileUpdate.ts"
+   ]
+  }
+ ]
+}
