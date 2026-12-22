@@ -1,3 +1,4 @@
+import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
 /**
@@ -34,16 +35,14 @@ export function runA44Appointment(ctx: SpecializedAgentContext): SpecializedAgen
 }
 
 export function runA45TaskProposal(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const title = String(ctx.payload.task_title || 'Follow up on missing workpapers');
-  const dueDate = String(ctx.payload.due_date || `${ctx.taxYear + 1}-04-01`);
-  const assigneeRole = String(ctx.payload.assignee_role || 'preparer');
+  const { title, dueDate, assigneeRole, key, provenance } = taskProposal(ctx.payload, ctx);
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: 'LOW',
-    summary: `Workflow task proposal "${title}" (due ${dueDate}, role ${assigneeRole}) queued for staff approval.`,
+    summary: `Workflow task proposal "${title}" (due ${dueDate ?? "unscheduled"}, role ${assigneeRole}) queued for staff approval.`,
     findings: [{ code: 'A45_TASK_PROPOSED', severity: 'LOW', message: `Task "${title}" not yet committed until approved by reviewer.` }],
     authorityCitations: ['TaxGuard Practice Task Governance'],
-    structuredResult: { title, dueDate, assigneeRole, committed: false },
+    structuredResult: { title, dueDate, assigneeRole, deduplicationKey: key, provenance, committed: false },
   };
 }
 
