@@ -1,3 +1,4 @@
+import { clientDraft } from '../clientDraft';
 import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
@@ -21,20 +22,17 @@ export function runA43ClientCommunication(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const topic = typeof payload.topic === 'string' ? payload.topic.trim() : '';
-  const items = strArray(payload.requested_items);
-  if (!topic) throw new WorkforceError('COMMUNICATION_TOPIC_REQUIRED', 400);
-
-  const draftBody = [
-    `Subject: TaxGuard Case Update (${ctx.scope.tax_year}) — ${topic}`,
-    '',
-    'Hello,',
-    items.length
-      ? `To continue preparing your ${ctx.scope.tax_year} engagement, please upload the following item(s) through the secure Client Portal: ${items.join(', ')}.`
-      : `We are writing with an update regarding your ${ctx.scope.tax_year} engagement (${topic}).`,
-    'Please do not send sensitive tax documents by regular email.',
-  ].join('\n');
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('COMMUNICATION_SCOPE_DENIED', 403);
+  if (typeof payload.topic !== 'string' || !payload.topic.trim())
+    throw new WorkforceError('COMMUNICATION_TOPIC_REQUIRED', 400);
+  let draft: ReturnType<typeof clientDraft>;
+  try { draft = clientDraft(payload, scope.tax_year); }
+  catch { throw new WorkforceError('COMMUNICATION_INVALID_INPUT', 400); }
+  const { topic, draftBody, template, checklist } = draft;
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Drafted client communication for "${topic}". Outbound transmission is blocked pending staff authorization.`,
@@ -43,13 +41,13 @@ export function runA43ClientCommunication(
         code: 'CLIENT_MESSAGE_DRAFT_CREATED',
         severity: 'INFO',
         summary: 'Draft message ready for staff review; external messaging remains strictly human-authorized.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: [],
         recommended_human_action: 'Staff must review, edit if necessary, and send via the authorized Communications module.',
       },
     ],
     structured_data: {
       topic,
-      draft_message: draftBody,
+      draft_message: draftBody, template, recipient_role: 'client', recipient_checklist: checklist,
       outbound_sent: false,
       external_submission_allowed: false,
     },
@@ -308,7 +306,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Client Communication Agent', workflow_stages: [1, 2, 3, 4, 15, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'topic', 'requested_items'], authorized_tools: ['message.draft'],
+    authorized_inputs: ['scope', 'topic', 'requested_items', 'recipient_role'], authorized_tools: ['message.draft'],
     data_classes: ['INTERNAL'], output_audience: 'CLIENT_DRAFT_FOR_STAFF_APPROVAL', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA43ClientCommunication',
     handler: runA43ClientCommunication,
