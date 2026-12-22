@@ -11,7 +11,7 @@ import { draftExceptions } from '../exceptionDrafts';
  * Never signs, files, or auto-approves any tax return.
  */
 
-import crypto from 'crypto';
+import { filingHandoff } from '../filingHandoff';
 import type { SpecializedAgentContext, SpecializedAgentFinding, SpecializedAgentOutput } from '../types';
 
 export function runA32Exception(ctx: SpecializedAgentContext): SpecializedAgentOutput {
@@ -117,15 +117,16 @@ export function runA37FilingReadiness(ctx: SpecializedAgentContext): Specialized
 }
 
 export function runA38FilingManifest(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const forms: string[] = Array.isArray(ctx.payload.included_forms) ? ctx.payload.included_forms.map(String) : ['Form 1040'];
-  const checksum = crypto.createHash('sha256').update(JSON.stringify({ caseId: ctx.taxCaseId, taxYear: ctx.taxYear, forms })).digest('hex');
+  const { forms, checksum, blockers } = filingHandoff({ tenant_id: ctx.tenantId, client_id: ctx.clientId,
+    tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear }, ctx.payload);
+  blockers.push('VERIFY_CASE_PACKAGE', 'EXPLICIT_FILER_AUTHORIZATION_REQUIRED');
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: 'MATERIAL',
     summary: `Advisory filing manifest built for ${forms.length} form(s) (SHA-256 ${checksum.slice(0, 16)}...). Live e-file transmission permanently disabled (OV-10).`,
     findings: [{ code: 'A38_MANIFEST_CHECKSUM_BUILT', severity: 'MATERIAL', message: `Included forms: ${forms.join(', ')}. Live MeF transmission disabled.` }],
     authorityCitations: ['IRS MeF Submission Manifest Specification', 'Policy OV-10'],
-    structuredResult: { includedForms: forms, manifestSha256: checksum, transmitted: false },
+    structuredResult: { includedForms: forms, manifestSha256: checksum, manifestSchema: 'A38-v2', blockers, filingAuthorized: false, transmitted: false },
   };
 }
 
