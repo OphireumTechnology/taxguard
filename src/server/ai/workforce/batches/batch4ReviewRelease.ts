@@ -1,3 +1,4 @@
+import { compareAmendment } from '../amendmentComparison';
 import { assessNotice } from '../noticeAssessment';
 import { rejectionPlan } from '../rejectionPlan';
 import { filingChecklist } from '../filingChecklist';
@@ -17,9 +18,6 @@ import {
 
 const SRC = 'src/server/ai/workforce/batches/batch4ReviewRelease.ts';
 
-function intOr(v: unknown, fallback = 0): number {
-  return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
-}
 
 
 /** A32: Exception Agent — classifies open case exceptions and routes to responsible human reviewer role. */
@@ -449,14 +447,23 @@ export function runA42Amendment(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const originalTax = intOr(payload.original_tax_cents, -1);
-  const correctedTax = intOr(payload.corrected_tax_cents, -1);
-  const reason = typeof payload.amendment_reason === 'string' ? payload.amendment_reason.trim() : '';
-  if (originalTax < 0 || correctedTax < 0 || reason.length < 5) {
-    throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400);
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('AMENDMENT_SCOPE_DENIED', 403);
+  let comparison: ReturnType<typeof compareAmendment>;
+  try { comparison = compareAmendment(payload); }
+  catch { throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400); }
+  const { originalTax, correctedTax, varianceCents: netChange, changes, steps, filing, procedure } = comparison;
+  for (const change of changes) {
+    const matches = ctx.evidence.filter(e => e.source_id === change.source && e.document_version === change.version &&
+      e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
+      e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+    const doc = matches[0];
+    if (!doc || matches.length !== 1 || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN')
+      throw new WorkforceError('AMENDMENT_SOURCE_UNAVAILABLE', 403);
   }
-  const netChange = correctedTax - originalTax;
-
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Amendment analysis: tax delta ${netChange} cents (${originalTax} → ${correctedTax}). CPA/EA review required before preparing amended return.`,
@@ -464,13 +471,13 @@ export function runA42Amendment(
       {
         code: 'AMENDMENT_WORKFLOW_IDENTIFIED',
         severity: 'HIGH',
-        summary: `Net tax change of ${netChange} cents (${netChange > 0 ? 'additional tax due' : netChange < 0 ? 'refund claim' : 'no tax change'}). Reason: ${reason}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: `Tax change of ${netChange} cents. ${changes.length} changed items require verification.`,
+        evidence_source_ids: [...new Set(changes.map(item => item.source))],
         authority_citations: ['IRC §6511 (Refund Statute of Limitations)', 'Form 1040-X / 1120-X Instructions'],
         recommended_human_action: 'CPA/EA must verify statute of limitations and authorize formal amended return engagement.',
       },
     ],
-    structured_data: { original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, amendment_filed: false },
+    structured_data: { original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, changes, steps, filing, procedure, amendment_filed: false },
     authority_citations: ['IRC §6511'],
   };
 }
@@ -594,7 +601,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Amendment Agent', workflow_stages: [18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'ESCALATE'],
-    authorized_inputs: ['scope', 'original_tax_cents', 'corrected_tax_cents', 'amendment_reason'],
+    authorized_inputs: ['scope', 'original_tax_cents', 'corrected_tax_cents', 'amendment_reason', 'amendment_items', 'original_filing_version', 'procedure_id'],
     authorized_tools: ['workflow.read', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA42Amendment',
