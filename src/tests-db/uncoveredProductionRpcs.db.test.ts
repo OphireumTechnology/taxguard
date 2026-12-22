@@ -240,4 +240,17 @@ describe('own security history', () => {
     expect(typeof await own('un-prep', 'fresh'), 'another person\'s session').toBe('string');
     expect(typeof await own('un-prep', 'prep', 50, T2), 'another tenant').toBe('string');
   });
+
+  it('lets a super administrator sign out their own other sessions, keeping the current one', async () => {
+    await db.pool.query(`INSERT INTO taxguard_members(tenant_id, uid, role, status) VALUES ('${T}', 'un-super', 'super_admin', 'active');
+      INSERT INTO taxguard_identities(tenant_id, uid, user_data) VALUES ('${T}', 'un-super', '{"id":"un-super","tenantId":"${T}","role":"super_admin","status":"active","email":"un-super@example.test"}');`);
+    for (const token of ['super-1', 'super-2', 'super-3']) await db.pool.query(`INSERT INTO taxguard_sessions(tenant_id, uid, session_token_hash, auth_time, expires_at, aal)
+      VALUES ('${T}', 'un-super', $1, floor(extract(epoch FROM now()))::bigint - 5, floor(extract(epoch FROM now()) * 1000)::bigint + 3600000, 'aal2')`, [hash(token)]);
+    const args = (token: string) => ({ p_tenant: T, p_uid: 'un-super', p_hash: hash(token) });
+    expect(await call('taxguard_list_own_sessions', args('super-1'))).toHaveLength(3);
+    await call('taxguard_revoke_other_own_sessions', args('super-1'));
+    expect(await call('taxguard_list_own_sessions', args('super-1'))).toHaveLength(1);
+    expect(await call('taxguard_list_own_sessions', args('super-2'))).toBe('SESSION_AUTHORITY_DENIED');
+    expect((await db.pool.query(`SELECT count(*)::int AS n FROM taxguard_sessions WHERE uid = 'un-prep' AND NOT revoked`)).rows[0].n).toBe(1);
+  });
 });

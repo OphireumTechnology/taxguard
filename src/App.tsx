@@ -281,6 +281,7 @@ const AppContent: React.FC = () => {
         currentPage !== 'super_admin_console' &&
         currentPage !== 'ai_command_center' &&
         currentPage !== 'tax_forms_library' &&
+        currentPage !== 'staff_account_security' &&
         !isProtectedAdminPageRoute(currentPage)
       ) {
         setCurrentPage('super_admin_console');

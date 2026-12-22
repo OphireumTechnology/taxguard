@@ -107,6 +107,22 @@ describe('canonical routing', () => {
   });
 });
 
+describe('own account security', () => {
+  // The route guard used to send a super administrator away from the only page with their own sessions.
+  it('opens from the console, survives a reload, and stays closed for a local session like every other staff role', async () => {
+    await s.page.goto(ORIGIN + '/staff/super-admin', { waitUntil: 'domcontentloaded' });
+    await s.page.getByRole('button', { name: 'Account security' }).click();
+    const heading = s.page.getByRole('heading', { name: 'Account security', level: 1 });
+    await heading.waitFor();
+    await s.page.reload({ waitUntil: 'domcontentloaded' });
+    await heading.waitFor();
+    await s.page.getByText('Account security tools are not enabled in this environment.').waitFor();
+    expect(path()).toBe('/staff/account-security');
+    // The server refuses a local session here. With a durable session, on real PostgreSQL: uncoveredProductionRpcs.db.test.ts.
+    expect((await api(token, 'GET', '/api/staff-access/sessions')).status).toBe(401);
+  });
+});
+
 describe('dashboard inspection', () => {
   it('opens every dashboard from the console, records each view, and never changes the role', async () => {
     await s.page.goto(ORIGIN + '/staff/super-admin?dashboard=super_admin', { waitUntil: 'domcontentloaded' });
