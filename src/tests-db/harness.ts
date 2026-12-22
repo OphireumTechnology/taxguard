@@ -28,6 +28,21 @@ async function freePort() {
   });
 }
 
+// Opt-in evidence: with TAXGUARD_RPC_COVERAGE_DIR set, each database writes how often every public function
+// really ran (PostgreSQL's own counters, reset after the migrations). scripts/release/rpc-coverage.mjs merges them.
+const COVERAGE_DIR = process.env.TAXGUARD_RPC_COVERAGE_DIR;
+async function writeFunctionCoverage(config: pg.ClientConfig) {
+  const client = new pg.Client(config);
+  await client.connect();
+  try {
+    const calls = await client.query<{ name: string; calls: number }>(
+      `SELECT funcname AS name, sum(calls)::int AS calls FROM pg_stat_user_functions WHERE schemaname='public' GROUP BY 1 ORDER BY 1`);
+    fs.mkdirSync(COVERAGE_DIR!, { recursive: true });
+    fs.writeFileSync(path.join(COVERAGE_DIR!, `rpc-${process.pid}-${randomBytes(4).toString('hex')}.json`),
+      JSON.stringify(Object.fromEntries(calls.rows.map(row => [row.name, row.calls]))));
+  } finally { await client.end(); }
+}
+
 export type TestDatabase = {
   /** A new independent connection (a separate backend session). */
   connect(): Promise<pg.Client>;
@@ -52,7 +67,8 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
   // Own cleanup with bounded Windows lock retries. The package's nonpersistent stop performs
   // an immediate recursive removal and can fail EBUSY before our guarded cleanup is reached.
   const server = new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, onLog: () => {},
-    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'max_connections=60', '-c', `fsync=${options.durable ? 'on' : 'off'}`] });
+    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'max_connections=60', '-c', `fsync=${options.durable ? 'on' : 'off'}`,
+      ...(COVERAGE_DIR ? ['-c', 'track_functions=all'] : [])] });
   const stopOwnedServer = async () => {
     // embedded-postgres currently fire-and-forgets Windows taskkill. Its root process can exit
     // before taskkill has reaped PostgreSQL's forked workers, leaving postgres.exe locked. Use
@@ -137,6 +153,7 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     await server.start();
     await server.createDatabase('taxguard_test');
     await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []));
+    if (COVERAGE_DIR) await pool!.query('SELECT pg_stat_reset()');
   } catch (error) {
     await pool?.end().catch(() => undefined);
     try {
@@ -163,6 +180,7 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
       stopPromise = (async () => {
         let failure: unknown;
         try { await closeDatabaseClients(); } catch (error) { failure = error; }
+        if (COVERAGE_DIR && !failure) await writeFunctionCoverage(config).catch(error => { failure = error; });
         try {
           await stopOwnedServer();
           removeOwnedDirectory();

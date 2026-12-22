@@ -85,5 +85,11 @@ describe('local application schema against the composed Supabase schema (D13)', 
     // Every Supabase table has row-level security; the local application has none and relies on route code.
     expect(result.totals.supabase.rlsTables).toBe(result.totals.supabase.tables);
     expect(result.totals.local.rlsTables).toBe(0);
+    // MR36: every local-only table is mapped, and every canonical table named in the mapping exists.
+    const mapping = JSON.parse(fs.readFileSync('docs/release/mr36/evidence/d13-local-table-mapping.json', 'utf8')).tables as Record<string, { canonical: string[]; disposition: string }>;
+    expect(Object.keys(mapping).sort()).toEqual(result.localOnlyTables);
+    const canonical = new Set(supa.tables.map((t: any) => t.name));
+    expect(Object.values(mapping).flatMap(m => m.canonical).filter(t => !canonical.has(t))).toEqual([]);
+    expect(Object.entries(mapping).filter(([, m]) => (m.canonical.length === 0) !== (m.disposition === 'NO_CANONICAL_TABLE')).map(([t]) => t)).toEqual([]);
   });
 });
