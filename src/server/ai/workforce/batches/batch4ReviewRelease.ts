@@ -1,3 +1,4 @@
+import { rejectionPlan } from '../rejectionPlan';
 import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
@@ -367,32 +368,44 @@ export function runA40RejectionResolution(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const rejectionCode = typeof payload.rejection_code === 'string' ? payload.rejection_code.trim().toUpperCase() : '';
-  if (!rejectionCode) throw new WorkforceError('REJECTION_CODE_REQUIRED', 400);
-
-  const catalog: Record<string, { category: string; remediation: string }> = {
-    'IND-031-04': { category: 'PRIOR_YEAR_AGI_MISMATCH', remediation: 'Verify prior-year Form 1040 Line 11 AGI or IRS IP PIN with taxpayer.' },
-    'R0000-500-01': { category: 'PRIMARY_SSN_NAME_MISMATCH', remediation: 'Verify primary taxpayer last name against Social Security card.' },
-    'F8962-070': { category: 'MISSING_FORM_8962', remediation: 'Obtain Form 1095-A from taxpayer and complete Form 8962 reconciliation.' },
-  };
-  const match = catalog[rejectionCode] ?? {
-    category: 'UNMAPPED_MEF_RULE',
-    remediation: 'Inspect official IRS/state MeF business rule specification and verify affected return fields manually.',
-  };
-
+  const { scope, actor, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.client_id !== scope.client_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('REJECTION_SCOPE_DENIED', 403);
+  let plan: ReturnType<typeof rejectionPlan>;
+  try { plan = rejectionPlan(payload); }
+  catch { throw new WorkforceError('INVALID_REJECTION_INPUT', 400); }
+  function evidence(id: unknown) {
+    if (id === undefined) return null;
+    const matches = ctx.evidence.filter(e => e.source_id === id && e.tenant_id === scope.tenant_id &&
+      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+    const doc = matches[0];
+    if (matches.length !== 1 || !doc || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+        !Number.isSafeInteger(doc.document_version) || doc.document_version < 1)
+      throw new WorkforceError('REJECTION_SOURCE_UNAVAILABLE', 403);
+    return doc;
+  }
+  const notice = evidence(plan.notice);
+  const snapshot = evidence(plan.snapshot);
+  const gaps: string[] = [];
+  if (!notice) gaps.push('REJECTION_NOTICE_REQUIRED');
+  if (!snapshot) gaps.push('RETURN_SNAPSHOT_REQUIRED');
+  if (!plan.version) gaps.push('REJECTED_VERSION_REQUIRED');
+  else if (snapshot && snapshot.document_version !== plan.version) gaps.push('RETURN_VERSION_MISMATCH');
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Diagnosed rejection ${rejectionCode} (${match.category}). Proposed remediation ready for preparer; return not altered.`,
-    findings: [
-      {
-        code: `REJECTION_${match.category}`,
-        severity: 'HIGH',
-        summary: `${rejectionCode}: ${match.remediation}`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer must correct underlying workpaper and route corrected return through review & re-authorization.',
-      },
-    ],
-    structured_data: { rejection_code: rejectionCode, diagnosis_category: match.category, recommended_remediation: match.remediation, return_modified: false },
+    status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary: gaps.length ? 'Confirm the rejection notice and matching return version before correction.'
+      : 'Draft correction plan requires independent confirmation of the rejection and return.',
+    findings: [{
+      code: 'REJECTION_' + plan.category, severity: 'HIGH', summary: plan.remediation,
+      evidence_source_ids: [notice, snapshot].flatMap(doc => doc ? [doc.source_id] : []),
+      recommended_human_action: plan.known ? 'Preparer must verify the rejection and document changes.' : 'Escalate for CPA/EA review.',
+    }],
+    structured_data: { rejection_code: plan.code, diagnosis_category: plan.category, recommended_remediation: plan.remediation,
+      correction_steps: plan.steps, evidence_gaps: gaps, rejected_return_version: plan.version ?? null,
+      notice_version: notice?.document_version ?? null, snapshot_version: snapshot?.document_version ?? null,
+      return_modified: false, resubmission_authorized: false },
   };
 }
 
@@ -555,7 +568,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Rejection Resolution Agent', workflow_stages: [17, 18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'rejection_code'], authorized_tools: ['workflow.read'],
+    authorized_inputs: ['scope', 'rejection_code', 'rejection_source_id', 'return_source_id', 'rejected_return_version'], authorized_tools: ['workflow.read'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'STAFF_PREPARER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA40RejectionResolution',
     handler: runA40RejectionResolution,
