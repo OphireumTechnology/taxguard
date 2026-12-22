@@ -1,3 +1,4 @@
+import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
 import type { Json } from '../../../../ai/types';
 import {
@@ -59,10 +60,17 @@ export function runA44Appointment(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const preferredSlots = strArray(payload.preferred_slots_iso);
-  const purpose = typeof payload.meeting_purpose === 'string' ? payload.meeting_purpose.trim() : 'Tax Review Consultation';
-  if (preferredSlots.length === 0) throw new WorkforceError('APPOINTMENT_SLOTS_REQUIRED', 400);
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('APPOINTMENT_SCOPE_DENIED', 403);
+  if (!Array.isArray(payload.preferred_slots_iso) || !payload.preferred_slots_iso.length)
+    throw new WorkforceError('APPOINTMENT_SLOTS_REQUIRED', 400);
+  let options: ReturnType<typeof appointmentOptions>;
+  try { options = appointmentOptions(payload); }
+  catch { throw new WorkforceError('APPOINTMENT_INVALID_INPUT', 400); }
+  const { slots: preferredSlots, purpose, duration, excluded, next } = options;
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Proposed ${preferredSlots.length} appointment option(s) for "${purpose}". Per OV-05, staff confirmation is required.`,
@@ -70,8 +78,8 @@ export function runA44Appointment(
       {
         code: 'APPOINTMENT_PROPOSAL_CREATED',
         severity: 'INFO',
-        summary: `Candidate slots: ${preferredSlots.join(', ')}. Calendar booking requires staff authorization (OV-05).`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: `Candidate slots: ${preferredSlots.join(', ') || 'none, request new preferences'}. Calendar booking requires staff authorization (OV-05).`,
+        evidence_source_ids: [],
         authority_citations: ['TaxGuard OV-05 (Staff Review Required; Client Cannot Approve AI Work)'],
         recommended_human_action: 'Staff confirms calendar availability and books appointment via Scheduling.',
       },
@@ -79,7 +87,7 @@ export function runA44Appointment(
     structured_data: {
       meeting_purpose: purpose,
       candidate_slots: preferredSlots,
-      calendar_booked: false,
+      duration_minutes: duration, excluded, next, availability_verified: false, calendar_booked: false,
     },
     authority_citations: ['TaxGuard OV-05'],
   };
@@ -316,7 +324,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Appointment Agent', workflow_stages: [1, 2, 15, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'preferred_slots_iso', 'meeting_purpose'], authorized_tools: ['calendar.read'],
+    authorized_inputs: ['scope', 'preferred_slots_iso', 'meeting_purpose', 'duration_minutes', 'free_windows', 'busy_windows'], authorized_tools: ['calendar.read'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA44Appointment',
     handler: runA44Appointment,
