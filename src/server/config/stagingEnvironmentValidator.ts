@@ -6,6 +6,7 @@
  * reference to the protected production project, and any overlap between staging and production
  * are issues. Passing is NOT a release authorization (releaseAuthorized is always false).
  */
+import { DEVELOPMENT_ONLY_SETTINGS } from './environmentRegistry';
 import { assessStagingConfiguration } from './stagingConfiguration';
 import { PROTECTED_SUPABASE_PROJECT_REFS, mentionsProtectedProject } from '../../supabase/protectedDestination';
 
@@ -72,10 +73,7 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   // APP: an explicit staging identity on both server and client, and no development shortcuts.
   if (v('TAXGUARD_DEPLOYMENT_ENVIRONMENT') !== 'staging') add('APP', 'TAXGUARD_DEPLOYMENT_ENVIRONMENT', 'STAGING_IDENTITY_REQUIRED');
   if (v('VITE_APP_ENV') !== 'staging') add('APP', 'VITE_APP_ENV', 'STAGING_IDENTITY_REQUIRED');
-  for (const field of ['TAXGUARD_DEV_EXPOSE_RESET_TOKEN', 'TAXGUARD_STAFF_ACCESS_DEVELOPMENT_ENABLED', 'SEED_STAFF_PASSWORD', 'SEED_CLIENT_PASSWORD', 'TAXGUARD_ALLOW_FAKE_SCANNER',
-    'TAXGUARD_AI_GOVERNANCE_LOCAL_DATABASE_URL', 'TAXGUARD_ALLOW_LOCAL_AUTH', 'TAXGUARD_LOCAL_AUTH_DIAGNOSTICS', 'TAXGUARD_BOOTSTRAP_ADMIN_PASS',
-    'TAXGUARD_BOOTSTRAP_BOOKKEEPER_PASS', 'TAXGUARD_BOOTSTRAP_CLIENT_PASS', 'TAXGUARD_BOOTSTRAP_MANAGER_PASS', 'TAXGUARD_BOOTSTRAP_OPERATIONS_PASS',
-    'TAXGUARD_BOOTSTRAP_REVIEWER_PASS', 'TAXGUARD_BOOTSTRAP_STAFF_PASS'])
+  for (const field of DEVELOPMENT_ONLY_SETTINGS)
     if (v(field)) add('APP', field, 'DEVELOPMENT_SHORTCUT_DENIED');
 
   // API_HOST: a dedicated https staging origin used by the browser build.
