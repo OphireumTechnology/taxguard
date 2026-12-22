@@ -1,3 +1,4 @@
+import { assessNotice } from '../noticeAssessment';
 import { rejectionPlan } from '../rejectionPlan';
 import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
@@ -414,27 +415,32 @@ export function runA41TaxNotice(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const noticeCode = typeof payload.notice_code === 'string' ? payload.notice_code.trim().toUpperCase() : '';
-  const noticeDate = typeof payload.notice_date === 'string' ? payload.notice_date : '';
-  if (!noticeCode || !noticeDate || Number.isNaN(Date.parse(noticeDate))) {
-    throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400);
-  }
-  const responseDays = noticeCode.startsWith('CP2000') ? 30 : noticeCode.startsWith('CP3219') ? 90 : 30;
-  const dueDate = new Date(Date.parse(noticeDate) + responseDays * 86_400_000).toISOString().slice(0, 10);
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('NOTICE_SCOPE_DENIED', 403);
+  let notice: ReturnType<typeof assessNotice>;
+  try { notice = assessNotice(payload); }
+  catch { throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400); }
+  const matches = ctx.evidence.filter(e => e.source_id === notice.source && e.tenant_id === scope.tenant_id &&
+    e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+  const doc = matches[0];
+  if (notice.source && (!doc || matches.length !== 1 || !['RELEASED', 'VERIFIED'].includes(doc.document_status) ||
+      doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
+    throw new WorkforceError('NOTICE_SOURCE_UNAVAILABLE', 403);
+  const due = doc ? notice.proposed : null;
+  const summary = due ? `${notice.code} candidate date ${due} requires CPA/EA verification.`
+    : 'Immediately verify the notice and applicable deadline. No deadline inferred.';
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Classified government notice ${noticeCode} (dated ${noticeDate}): statutory response window ${responseDays} days (target ${dueDate}). Routed to CPA/EA.`,
-    findings: [
-      {
-        code: 'GOVERNMENT_NOTICE_CLASSIFIED',
-        severity: noticeCode.startsWith('CP3219') ? 'CRITICAL' : 'HIGH',
-        summary: `Notice ${noticeCode} requires CPA/EA review before response due date ${dueDate}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'CPA/EA must verify notice authenticity, Power of Attorney (Form 2848), and draft formal response.',
-      },
-    ],
-    structured_data: { notice_code: noticeCode, notice_date: noticeDate, response_window_days: responseDays, calculated_due_date: dueDate },
+    status: due ? 'REVIEW_REQUIRED' : 'EVIDENCE_REQUIRED',
+    summary,
+    findings: [{ code: 'GOVERNMENT_NOTICE_CLASSIFIED', severity: due ? notice.severity : 'CRITICAL',
+      summary, evidence_source_ids: doc ? [doc.source_id] : [], recommended_human_action: notice.action }],
+    structured_data: { notice_code: notice.code, notice_date: notice.date, deadline_kind: notice.kind,
+      proposed_due_date: due, calculated_due_date: null, response_window_days: null,
+      printed_interval_days: due ? notice.days : null, document_version: doc?.document_version ?? null,
+      deadline_confirmed: false, response_sent: false },
   };
 }
 
@@ -578,7 +584,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Notice Agent', workflow_stages: [18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'notice_code', 'notice_date'], authorized_tools: ['workflow.read', 'tax_authority.search'],
+    authorized_inputs: ['scope', 'notice_code', 'notice_date', 'notice_source_id', 'printed_due_date'], authorized_tools: ['workflow.read', 'tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA41TaxNotice',
     handler: runA41TaxNotice,
