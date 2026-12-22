@@ -540,23 +540,66 @@ export function runA25PayrollTax(
   const w3Wages = intOr(payload.form_w3_total_wages_cents, -1);
   if (form941Wages < 0 || w3Wages < 0) throw new WorkforceError('PAYROLL_INVALID_WAGE_TOTALS', 400);
   const variance = form941Wages - w3Wages;
+  const rows = payload.quarterly_payroll;
+  const w3Tax = payload.form_w3_federal_withholding_cents;
+  const periods: Json[] = [];
+  const seen = new Set<number>();
+  const affected: number[] = [];
+  const sources = new Set(ctx.evidence.map(e => e.source_id));
+  let wages = 0;
+  let withholding = 0;
+  function cents(value: unknown): number {
+    const n = intOr(value, -1);
+    if (n < 0) throw new WorkforceError('PAYROLL_INVALID_CENTS', 400);
+    return n;
+  }
+  if (w3Tax !== undefined) cents(w3Tax);
+  if (rows !== undefined) {
+    if (!Array.isArray(rows) || rows.length > 4) throw new WorkforceError('PAYROLL_INVALID_PERIODS', 400);
+    for (const row of rows) {
+      const q = intOr(row?.quarter);
+      if (q < 1 || q > 4 || seen.has(q) || row.tax_year !== ctx.scope.tax_year) {
+        throw new WorkforceError('PAYROLL_INVALID_PERIOD', 400);
+      }
+      seen.add(q);
+      if (!sources.has(row.form_941_source_id) || !sources.has(row.payroll_source_id)) {
+        throw new WorkforceError('PAYROLL_INVALID_EVIDENCE', 400);
+      }
+      const reported = cents(row.form_941_wages_cents);
+      const tax = cents(row.form_941_federal_withholding_cents);
+      wages = cents(wages + reported);
+      withholding = cents(withholding + tax);
+      const wageDiff = reported - cents(row.payroll_wages_cents);
+      const taxDiff = tax - cents(row.payroll_federal_withholding_cents);
+      if (wageDiff || taxDiff) affected.push(q);
+      periods.push({ quarter: q, wage_variance_cents: wageDiff, federal_withholding_variance_cents: taxDiff,
+        form_941_source_id: row.form_941_source_id, payroll_source_id: row.payroll_source_id });
+    }
+  }
+  const missing = [1, 2, 3, 4].filter(q => !seen.has(q));
+  const rollupDiff = missing.length ? null : wages - form941Wages;
+  const taxVariance = missing.length || w3Tax === undefined ? null : withholding - cents(w3Tax);
+  const mismatch = Boolean(variance || rollupDiff || taxVariance || affected.length);
+  const incomplete = taxVariance === null;
+  const summary = `Annual wage variance: ${variance} cents. Federal withholding variance: ${taxVariance === null ? 'unverified' : taxVariance + ' cents'}. Quarterly wage rollup difference: ${rollupDiff ?? 'unverified'}. Flagged quarters: ${affected.join(', ') || 'none'}. Missing quarters: ${missing.join(', ') || 'none'}.`;
+  const citations = ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'];
   return {
-    status: variance !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: variance !== 0
-      ? `Payroll reconciliation discrepancy: 941 total (${form941Wages}) differs from W-3 (${w3Wages}) by ${variance} cents.`
-      : `Form 941 total wages tie exactly to Form W-3 (${form941Wages} cents).`,
-    findings: [
-      {
-        code: variance !== 0 ? 'PAYROLL_941_W3_VARIANCE' : 'PAYROLL_RECONCILED_ADVISORY',
-        severity: variance !== 0 ? 'HIGH' : 'INFO',
-        summary: variance !== 0 ? `Variance of ${variance} cents between 941 and W-3.` : '941 and W-3 wages agree.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'],
-        recommended_human_action: 'Tax professional must resolve any 941-to-W-3 discrepancy before filing.',
-      },
-    ],
-    structured_data: { form_941_wages_cents: form941Wages, form_w3_wages_cents: w3Wages, variance_cents: variance },
-    authority_citations: ['Form 941 Instructions'],
+    status: mismatch ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: variance ? 'PAYROLL_941_W3_VARIANCE' : mismatch ? 'PAYROLL_PERIOD_VARIANCE' :
+        incomplete ? 'PAYROLL_EVIDENCE_REQUIRED' : 'PAYROLL_RECONCILED_ADVISORY',
+      severity: mismatch ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      authority_citations: citations,
+      recommended_human_action: 'Verify annual W-3 amounts and reconcile each quarter against payroll before filing.',
+    }],
+    structured_data: { form_941_wages_cents: form941Wages, form_w3_wages_cents: w3Wages, variance_cents: variance,
+      tax_year: ctx.scope.tax_year, periods, affected_quarters: affected, missing_quarters: missing,
+      quarterly_rollup_variance_cents: rollupDiff, federal_withholding_variance_cents: taxVariance,
+      filing_authorized: false },
+    authority_citations: citations,
   };
 }
 
@@ -880,7 +923,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Payroll Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents'],
+    authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents', 'quarterly_payroll', 'form_w3_federal_withholding_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA25PayrollTax',
