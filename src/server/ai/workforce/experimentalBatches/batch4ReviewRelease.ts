@@ -1,3 +1,4 @@
+import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
@@ -86,19 +87,16 @@ export function runA35QualityControl(ctx: SpecializedAgentContext): SpecializedA
 }
 
 export function runA36SignatureReadiness(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const blockers: string[] = [];
-  if (!ctx.payload.qc_approved) blockers.push('Independent QC not approved');
-  if (!ctx.payload.identity_verified) blockers.push('Taxpayer identity not verified');
-  if (Number(ctx.payload.open_exceptions ?? 0) > 0) blockers.push('Open exceptions remain');
-  if (!ctx.payload.final_return_locked) blockers.push('Final return version not locked');
-
+  const { checks } = signatureChecklist(ctx.payload);
+  const blockers = Object.entries(checks).filter(([, ok]) => !ok).map(([key]) => key);
+  blockers.push('case_evidence_confirmation_required');
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: blockers.length > 0 ? 'HIGH' : 'LOW',
-    summary: `Form 8879/8878 signature readiness: ${blockers.length === 0 ? 'READY for human signature request' : `${blockers.length} prerequisite(s) missing`}. AI never signs returns.`,
-    findings: [{ code: blockers.length === 0 ? 'A36_SIGNATURE_READY' : 'A36_SIGNATURE_BLOCKED', severity: blockers.length === 0 ? 'LOW' : 'HIGH', message: blockers.join('; ') || 'All Form 8879/8878 prerequisites met.' }],
+    riskLevel: 'HIGH',
+    summary: 'Confirm the approved version, package and consent in the case workspace before routing.',
+    findings: [{ code: 'A36_SIGNATURE_BLOCKED', severity: 'HIGH', message: blockers.join(', ') }],
     authorityCitations: ['IRS Form 8879 E-File Signature Authorization'],
-    structuredResult: { signatureReady: blockers.length === 0, blockers, signedByAi: false },
+    structuredResult: { signatureReady: false, checks, blockers, signedByAi: false },
   };
 }
 
