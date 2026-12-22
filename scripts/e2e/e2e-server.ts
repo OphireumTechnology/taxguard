@@ -43,7 +43,7 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
   INSERT INTO taxguard_identities(tenant_id,uid,user_data) SELECT m.tenant_id,m.uid,jsonb_build_object('id',m.uid,'tenantId',m.tenant_id,'role',m.role,'status',m.status,'email',n.email,'name',n.name)
     -- Seeded clients stand for clients whose Stage 01 onboarding was already completed (Stage 02 suites).
     || CASE WHEN m.role = 'client' THEN jsonb_build_object('onboardingStatus','COMPLETED','onboardingCompletedAt','2026-01-02T00:00:00.000000Z') ELSE '{}'::jsonb END
-    FROM taxguard_members m JOIN (VALUES ${identityNames}) AS n(uid,email,name) ON n.uid = m.uid WHERE m.uid LIKE 'e2e-%';
+    FROM taxguard_members m JOIN (VALUES ${identityNames}) AS n(uid,email,name) ON n.uid = m.uid WHERE m.uid LIKE 'e2e-%' OR m.uid LIKE 'user_sa_%';
   -- Synthetic stand-in for the owner-approved approval authority (proposal 20261019115000): no RPC can write these
   -- tables. Only e2e-rev holds a (synthetic) verified eligibility and a template-approval designation; the draft review
   -- policy needs the case reviewer assignment only. No other reviewer or administrator is authorized.
@@ -262,6 +262,8 @@ try {
   const { hashPassword } = await import('../../src/server/auth');
   const { registerTotpSecret } = await import('../../src/server/totp');
   for (const u of users) {
+    // Only the server's own bootstrapSuperAdministrator may create a super administrator (from the runner's environment).
+    if (u.role === 'super_admin') continue;
     db.users.set(u.id, { id: u.id, email: u.email, name: u.name, role: u.role, tenantId: u.tenantId, clientId: u.clientId, authorizedClientIds: u.authorizedClientIds,
       mfaEnabled: true, status: 'active', isVerified: true, onboardingStatus: 'approved', onboardingStep: 15, createdAt: new Date().toISOString() } as any);
     db.userPasswords.set(u.email.toLowerCase(), hashPassword(u.password));

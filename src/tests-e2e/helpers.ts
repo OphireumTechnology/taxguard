@@ -12,6 +12,8 @@ type E2EUser = { id: string; email: string; name: string; role: string; password
 const credentialsFile = process.env.E2E_CREDENTIALS_FILE!;
 const users: E2EUser[] = JSON.parse(fs.readFileSync(credentialsFile, 'utf8')).users;
 export const user = (id: string) => { const u = users.find(x => x.id === id); if (!u) throw new Error('unknown synthetic user ' + id); return u; };
+/** The synthetic super administrator (profiles 'superadmin' and 'audit' only). */
+export const superAdminUser = () => { const u = users.find(x => x.role === 'super_admin'); if (!u) throw new Error('this profile has no super administrator'); return u; };
 export const control = () => JSON.parse(fs.readFileSync(process.env.E2E_CONTROL_FILE!, 'utf8')) as { origin: string; key: string };
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

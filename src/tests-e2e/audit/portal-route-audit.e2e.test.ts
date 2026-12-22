@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CANONICAL_ROUTES } from '../../config/canonicalRouting';
 import { auditAccessibility, type A11yFinding } from '../a11yAudit';
-import { apiLogin, closeBrowser, ORIGIN, realErrors, sessionWithToken, staffLogin, newSession, type Session } from '../helpers';
+import { apiLogin, closeBrowser, ORIGIN, realErrors, sessionWithToken, staffLogin, newSession, superAdminUser, type Session } from '../helpers';
 
 /**
  * MR35 Phase 6 portal audit: every canonical route, opened by every kind of user, at desktop and phone width.
@@ -43,6 +43,7 @@ beforeAll(async () => {
   sessions.anonymous = await newSession();
   sessions.client = await sessionWithToken(await apiLogin('e2e-client'), '/portal/dashboard');
   for (const [role, id] of [['accountant', 'e2e-acct'], ['reviewer', 'e2e-rev'], ['manager', 'e2e-mgr'], ['admin', 'e2e-admin']] as const) sessions[role] = await staffLogin(id);
+  sessions.superadmin = await sessionWithToken(await apiLogin(superAdminUser().id), '/admin/dashboard');
 }, 600_000);
 afterAll(async () => {
   const out = process.env.PORTAL_AUDIT_OUT || (process.env.E2E_DUMP_DIR ? `${process.env.E2E_DUMP_DIR}/portal-route-audit.json` : '');
@@ -52,7 +53,10 @@ afterAll(async () => {
 
 describe('portal route audit', () => {
   it('opens every canonical route for every role at desktop and phone width', async () => {
-    for (const role of Object.keys(sessions)) for (const route of routes) for (const width of [1440, 375]) await visit(role, sessions[role], route, width);
+    // Each session has its own browser context, so three are audited at a time. Within a session the visits stay in order.
+    const queue = Object.keys(sessions);
+    const lane = async () => { for (let role = queue.shift(); role; role = queue.shift()) for (const route of routes) for (const width of [1440, 375]) await visit(role, sessions[role], route, width); };
+    await Promise.all([lane(), lane(), lane()]);
     expect(rows.length).toBe(Object.keys(sessions).length * routes.length * 2);
   }, 1_800_000);
 
@@ -69,11 +73,23 @@ describe('portal route audit', () => {
       && (r.outcome === 'RENDERED' || (r.outcome.startsWith('REDIRECTED') && isProtected(r.finalPath)))).map(r => `${r.route} -> ${r.finalPath}`)).toEqual([]);
   });
 
+  it('renders every admin page to the super administrator, and to no other signed-in role', () => {
+    const admin = rows.filter(r => /^\/admin\/(?!login|master)/.test(r.route) || r.route === '/staff/super-admin');
+    expect(admin.filter(r => r.role === 'superadmin' && !(r.outcome === 'RENDERED' && r.finalPath === r.route)).map(r => `${r.route} ${r.width} -> ${r.finalPath} ${r.outcome}`)).toEqual([]);
+    expect(admin.filter(r => !['superadmin', 'anonymous'].includes(r.role) && r.outcome === 'RENDERED').map(r => `${r.role} ${r.route}`)).toEqual([]);
+  });
+
   it('never renders a staff or admin page to a client', () => {
     const staffArea = /^\/(staff|admin)(\/|$)/;
     expect(rows.filter(r => r.role === 'client' && staffArea.test(r.route) && !/login$/.test(r.route)
       && !(r.outcome === 'DENIED' || r.outcome === 'SIGN_IN' || (r.outcome.startsWith('REDIRECTED') && !staffArea.test(r.finalPath))))
       .map(r => `${r.route} -> ${r.finalPath} ${r.outcome}`)).toEqual([]);
+  });
+
+  it('never leaves a signed-in user on the staff sign-in address', () => {
+    const signedIn = rows.filter(r => r.role !== 'anonymous' && r.route === '/staff/login');
+    expect(signedIn.length).toBe((Object.keys(sessions).length - 1) * 2);
+    expect(signedIn.filter(r => r.finalPath !== (r.role === 'client' ? '/portal' : r.role === 'superadmin' ? '/staff/super-admin' : '/staff')).map(r => `${r.role} ${r.width} -> ${r.finalPath}`)).toEqual([]);
   });
 
   it('has no automatically detectable accessibility defect on any rendered page', () => {

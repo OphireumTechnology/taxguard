@@ -13,10 +13,12 @@ class NameOrder extends BaseSequencer {
 const provider = process.env.E2E_PROFILE === 'provider';
 // Profile 'audit' (E2E_PROFILES=audit) runs the portal route audit in src/tests-e2e/audit; it is not part of the default or provider sets.
 const audit = process.env.E2E_PROFILE === 'audit';
+// Profile 'superadmin' (E2E_PROFILES=superadmin) runs src/tests-e2e/superadmin with a provisioned synthetic super administrator.
+const superadmin = process.env.E2E_PROFILE === 'superadmin';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: audit ? ['src/tests-e2e/audit/**/*.e2e.test.ts'] : provider ? ['src/tests-e2e/provider/**/*.e2e.test.ts'] : ['src/tests-e2e/*.e2e.test.ts'],
+    include: superadmin ? ['src/tests-e2e/superadmin/**/*.e2e.test.ts'] : audit ? ['src/tests-e2e/audit/**/*.e2e.test.ts'] : provider ? ['src/tests-e2e/provider/**/*.e2e.test.ts'] : ['src/tests-e2e/*.e2e.test.ts'],
     fileParallelism: false,
     maxWorkers: 1,
     sequence: { shuffle: false, sequencer: NameOrder },
