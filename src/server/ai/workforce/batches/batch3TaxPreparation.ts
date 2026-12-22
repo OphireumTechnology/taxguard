@@ -824,29 +824,83 @@ export function runA29ReturnPreparation(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  function confirmed(key: string) {
+    if (payload[key] !== undefined && typeof payload[key] !== 'boolean')
+      throw new WorkforceError('RETURN_INVALID_CONFIRMATION', 400);
+    return payload[key] === true;
+  }
+  const count = intOr(payload.open_blocking_exceptions, -1);
+  if (payload.open_blocking_exceptions !== undefined && count < 0)
+    throw new WorkforceError('RETURN_INVALID_EXCEPTION_COUNT', 400);
+  function formId(value: unknown) {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,47}$/.test(value))
+      throw new WorkforceError('RETURN_INVALID_FORM', 400);
+    return value.trim().replace(/ +/g, ' ').toUpperCase();
+  }
+  const rows = payload.selected_forms === undefined ? [] : payload.selected_forms;
+  if (!Array.isArray(rows) || rows.length > 100) throw new WorkforceError('RETURN_INVALID_FORM_SET', 400);
+  const sources = new Set(ctx.evidence.map(e => e.source_id));
+  const forms = new Map<string, { dependencies: string[]; source: string | null }>();
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row) ||
+        Object.keys(row).some(k => !['form_id', 'depends_on', 'mapping_source_id'].includes(k)))
+      throw new WorkforceError('RETURN_INVALID_FORM_ROW', 400);
+    const id = formId(row.form_id);
+    const deps = row.depends_on === undefined ? [] : row.depends_on;
+    if (forms.has(id) || !Array.isArray(deps) || deps.length > 20)
+      throw new WorkforceError('RETURN_INVALID_FORM_DEPENDENCIES', 400);
+    const source = row.mapping_source_id;
+    if (source !== undefined && (typeof source !== 'string' || !source.trim() || !sources.has(source)))
+      throw new WorkforceError('RETURN_MAPPING_OUT_OF_SCOPE', 403);
+    forms.set(id, { dependencies: [...new Set(deps.map(formId))], source: source ?? null });
+  }
+
+  const visiting = new Set<string>();
+  const resolved = new Map<string, boolean>();
+  const missing = new Set<string>();
+  const checklist: Json[] = [];
+  function visit(id: string): boolean {
+    if (visiting.has(id)) throw new WorkforceError('RETURN_CYCLIC_DEPENDENCY', 400);
+    if (resolved.has(id)) return resolved.get(id) === true;
+    const form = forms.get(id);
+    if (!form) {
+      missing.add(id);
+      return false;
+    }
+    visiting.add(id);
+    const blocked = form.dependencies.filter(dep => !visit(dep));
+    visiting.delete(id);
+    const mapped = form.source !== null && blocked.length === 0;
+    resolved.set(id, mapped);
+    checklist.push({ form_id: id, depends_on: form.dependencies, blocked_by: blocked,
+      mapping_source_id: form.source, mapping_chain_complete: mapped });
+    return mapped;
+  }
+  for (const id of forms.keys()) visit(id);
   const checks = {
-    verified_facts_complete: payload.verified_facts_complete === true,
-    approved_calculation_run: payload.approved_calculation_run === true,
-    form_mapping_complete: payload.form_mapping_complete === true,
-    open_blocking_exceptions: intOr(payload.open_blocking_exceptions, 0) === 0,
+    verified_facts_complete: confirmed('verified_facts_complete'),
+    approved_calculation_run: confirmed('approved_calculation_run'),
+    form_mapping_complete: confirmed('form_mapping_complete'),
+    open_blocking_exceptions: count === 0,
+    case_available: !!ctx.caseRecord && ['ACTIVE', 'IN_REVIEW', 'READY'].includes(ctx.caseRecord.status),
+    selected_forms: forms.size > 0,
+    mapping_dependencies: forms.size > 0 && [...resolved.values()].every(Boolean),
   };
   const unmet = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
-
+  const summary = unmet.length ? `Assembly blocked by ${unmet.join(', ')}.`
+    : 'Draft checklist ready for preparer review. Confirm case approvals and selected forms.';
   return {
     status: unmet.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: unmet.length
-      ? `Return assembly incomplete: ${unmet.length} unmet prerequisite(s) (${unmet.join(', ')}).`
-      : 'All return assembly prerequisites met; ready for human preparer assembly.',
-    findings: [
-      {
-        code: unmet.length ? 'RETURN_ASSEMBLY_PREREQUISITES_UNMET' : 'RETURN_ASSEMBLY_READY',
-        severity: unmet.length ? 'WARNING' : 'INFO',
-        summary: unmet.length ? `Unmet: ${unmet.join(', ')}.` : 'All assembly prerequisites verified.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer coordinates final return assembly in workspace; agent never writes return data.',
-      },
-    ],
-    structured_data: { checks, unmet_prerequisites: unmet, return_written: false },
+    summary,
+    findings: [{
+      code: unmet.length ? 'RETURN_ASSEMBLY_PREREQUISITES_UNMET' : 'RETURN_ASSEMBLY_READY',
+      severity: unmet.length ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: [...new Set([...forms.values()].flatMap(f => f.source ? [f.source] : []))],
+      recommended_human_action: 'Verify the approved calculation and facts against the case, then review dependencies in checklist order.',
+    }],
+    structured_data: { checks, unmet_prerequisites: unmet, checklist, missing_forms: [...missing],
+      return_written: false, filing_authorized: false },
   };
 }
 
@@ -1081,7 +1135,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Return Preparation Agent', workflow_stages: [10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'verified_facts_complete', 'approved_calculation_run', 'form_mapping_complete', 'open_blocking_exceptions'],
+    authorized_inputs: ['scope', 'verified_facts_complete', 'approved_calculation_run', 'form_mapping_complete', 'open_blocking_exceptions', 'selected_forms'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA29ReturnPreparation',
