@@ -1,3 +1,4 @@
+import { clientDraft } from '../clientDraft';
 /**
  * TaxGuard AI Workforce — Batch 5: Practice Operations (A43–A50)
  *
@@ -8,17 +9,14 @@
 import type { SpecializedAgentContext, SpecializedAgentOutput } from '../types';
 
 export function runA43ClientCommunication(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const topic = String(ctx.payload.topic || 'Outstanding Tax Documents');
-  const items: string[] = Array.isArray(ctx.payload.requested_items) ? ctx.payload.requested_items.map(String) : [];
-  const draftBody = `Hello,\n\nRegarding ${topic} for your ${ctx.taxYear} engagement, please upload the following items through your secure Destria Tax Services Client Portal:\n${items.map((i) => `- ${i}`).join('\n') || '- Supporting tax documentation'}\n\nThank you,\nDestria Tax Services LLC`;
-
+  const { topic, draftBody, items, template, checklist } = clientDraft(ctx.payload, ctx.taxYear);
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: 'LOW',
     summary: `Client communication draft prepared for "${topic}" (${items.length} requested item(s)). Held for staff approval; never auto-sent.`,
     findings: [{ code: 'A43_CLIENT_DRAFT_PREPARED', severity: 'LOW', message: 'Outbound client communication awaits staff review and manual dispatch.' }],
     authorityCitations: ['Destria Client Communications Governance Policy'],
-    structuredResult: { topic, draftBody, autoSent: false },
+    structuredResult: { topic, draftBody, template, recipientRole: 'client', recipientChecklist: checklist, autoSent: false },
   };
 }
 
