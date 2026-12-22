@@ -58,12 +58,15 @@ export const ClientLoginPage: React.FC = () => {
   const {
     login,
     setCurrentPage,
+    currentUser,
     resendVerificationEmail,
     setRegistrationState,
     setPendingVerificationEmail
   } = useApp();
 
   useEffect(() => {
+    // The route guard already moved this client to the portal; the address belongs to it (as on StaffLoginPage).
+    if (currentUser?.role === 'client' && currentUser.status === 'active' && currentUser.clientId?.trim()) return;
     if (
       typeof window !== 'undefined' &&
       (window.location.pathname !== '/portal/login' || window.location.hash)
@@ -477,6 +480,7 @@ export const ClientRegisterPage: React.FC = () => {
   const {
     register,
     setCurrentPage,
+    currentUser,
     registrationState,
     setRegistrationState,
     pendingVerificationEmail,
@@ -548,6 +552,8 @@ export const ClientRegisterPage: React.FC = () => {
   };
 
   useEffect(() => {
+    // The route guard already moved this client to the portal; the address belongs to it (as on StaffLoginPage).
+    if (currentUser?.role === 'client' && currentUser.status === 'active' && currentUser.clientId?.trim()) return;
     if (
       typeof window !== 'undefined' &&
       (window.location.pathname !== '/portal/register' || window.location.hash)

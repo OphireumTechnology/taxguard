@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * MR35 observation O1. The lazily loaded staff login page can finish mounting just after the route guard has moved a
  * signed-in user to /staff. Its mount effect must not then put /staff/login back in the address bar.
  */
-const state = vi.hoisted(() => ({ effects: [] as Array<() => unknown>, user: null as null | { role: string; status: string } }));
+const state = vi.hoisted(() => ({ effects: [] as Array<() => unknown>, user: null as null | { role: string; status: string; clientId?: string } }));
 
 // Server rendering ignores effects, so they are collected here and run by hand after the render.
 vi.mock('react', async importOriginal => {
@@ -20,9 +20,9 @@ vi.mock('../components/auth/staff-portal/StaffPortalLoginLayout', () => ({
   StaffPortalLoginLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
 }));
 
-import { StaffLoginPage } from '../components/auth/AuthPages';
+import { ClientLoginPage, ClientRegisterPage, StaffLoginPage } from '../components/auth/AuthPages';
 
-function urlAfterMount(pathname: string, user: typeof state.user) {
+function urlAfterMount(pathname: string, user: typeof state.user, Page: React.FC = StaffLoginPage) {
   const location = { pathname, hash: '', search: '' };
   vi.stubGlobal('window', {
     location, addEventListener: vi.fn(), removeEventListener: vi.fn(),
@@ -31,7 +31,7 @@ function urlAfterMount(pathname: string, user: typeof state.user) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })));
   state.user = user;
   state.effects = [];
-  renderToStaticMarkup(<StaffLoginPage />);
+  renderToStaticMarkup(<Page />);
   expect(state.effects.length).toBeGreaterThan(0);
   for (const effect of state.effects) effect();
   return location.pathname;
@@ -55,5 +55,16 @@ describe('staff login page and the address bar', () => {
 
   it('still shows /staff/login when an inactive account is given the sign-in form on a staff URL', () => {
     expect(urlAfterMount('/staff', { role: 'admin', status: 'inactive' })).toBe('/staff/login');
+  });
+});
+
+describe.each([['sign-in', ClientLoginPage, '/portal/login'], ['registration', ClientRegisterPage, '/portal/register']] as const)('client %s page and the address bar', (_name, Page, own) => {
+  it('leaves /portal alone when a signed-in client has already been moved there', () => {
+    expect(urlAfterMount('/portal', { role: 'client', status: 'active', clientId: 'C1' }, Page)).toBe('/portal');
+  });
+
+  it('still shows its own address to everyone the route guard keeps on this page', () => {
+    for (const user of [null, { role: 'client', status: 'inactive', clientId: 'C1' }, { role: 'client', status: 'active' }, { role: 'accountant', status: 'active' }])
+      expect(urlAfterMount('/portal', user, Page)).toBe(own);
   });
 });
