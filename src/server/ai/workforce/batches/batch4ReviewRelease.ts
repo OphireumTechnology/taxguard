@@ -1,3 +1,4 @@
+import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
@@ -203,11 +204,28 @@ export function runA36SignatureReadiness(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  let report: ReturnType<typeof signatureChecklist>;
+  try { report = signatureChecklist(payload); }
+  catch { throw new WorkforceError('INVALID_SIGNATURE_INPUT', 400); }
+  const { scope, actor, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      caseRecord.tenant_id !== scope.tenant_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_year !== scope.tax_year ||
+      !['accountant', 'operations', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role))
+    throw new WorkforceError('SIGNATURE_SCOPE_DENIED', 403);
+  const docs = report.ids.map(id => {
+    const matches = ctx.evidence.filter(e => e.source_id === id && e.tenant_id === scope.tenant_id &&
+      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
+      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
+      Number.isSafeInteger(e.document_version) && e.document_version > 0);
+    const doc = matches[0];
+    if (!doc || matches.length !== 1) throw new WorkforceError('SIGNATURE_SOURCE_UNAVAILABLE', 403);
+    return doc;
+  });
   const checks = {
-    qc_approved: payload.qc_approved === true,
-    taxpayer_identity_verified: payload.taxpayer_identity_verified === true,
-    zero_open_exceptions: intOr(payload.open_exceptions, 0) === 0,
-    final_return_locked: payload.final_return_locked === true,
+    ...report.checks,
+    case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status),
+    approved_version_matches: docs.some(d => d.source_id === report.returnId && d.document_version === report.approved),
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
 
@@ -215,18 +233,21 @@ export function runA36SignatureReadiness(
     status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
     summary: missing.length
       ? `Signature readiness blocked by ${missing.length} unmet prerequisite(s): ${missing.join(', ')}.`
-      : 'Signature prerequisites satisfied; staff may route Form 8879 to taxpayer for human signature.',
+      : 'Checklist matches supplied metadata. Staff must confirm approval and consent before routing.',
     findings: [
       {
         code: missing.length ? 'SIGNATURE_PREREQUISITES_UNMET' : 'SIGNATURE_PREREQUISITES_MET',
         severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'All Form 8879 prerequisites met.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'Metadata checks complete. Human confirmation required.',
+        evidence_source_ids: report.ids,
         authority_citations: ['IRS Form 8879 e-File Signature Authorization'],
         recommended_human_action: 'Authorized staff initiates taxpayer signature request; AI never signs.',
       },
     ],
-    structured_data: { checks, unmet_prerequisites: missing, signature_applied: false },
+    structured_data: { checks, unmet_prerequisites: missing, signature_applied: false, routing_authorized: false,
+      approved_return_version: report.approved, package_return_version: report.packaged, consent_return_version: report.consent,
+      package_issued_at_ms: report.issued, package_expires_at_ms: report.expires,
+      evidence_versions: docs.map(d => ({ source_id: d.source_id, document_version: d.document_version })) },
     authority_citations: ['IRS Form 8879'],
   };
 }
@@ -451,7 +472,9 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Signature Readiness Agent', workflow_stages: [15, 16],
     allowed_roles: ['accountant', 'operations', 'reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'qc_approved', 'taxpayer_identity_verified', 'open_exceptions', 'final_return_locked'],
+    authorized_inputs: ['scope', 'qc_approved', 'taxpayer_identity_verified', 'open_exceptions', 'final_return_locked',
+      'identity_verified', 'approved_return_version', 'package_return_version', 'consent_return_version', 'consent_active',
+      'package_issued_at_ms', 'package_expires_at_ms', 'return_source_id', 'package_source_id', 'consent_source_id'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA36SignatureReadiness',
