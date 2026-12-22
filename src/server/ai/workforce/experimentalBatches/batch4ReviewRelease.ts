@@ -1,3 +1,4 @@
+import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
 /**
  * TaxGuard AI Workforce — Batch 4: Review, QC, Release & Post-Filing (A32–A42)
@@ -28,13 +29,17 @@ export function runA32Exception(ctx: SpecializedAgentContext): SpecializedAgentO
 }
 
 export function runA33RiskMateriality(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const gross = Math.max(1, Math.trunc(Number(ctx.payload.gross_income_cents ?? 100_000)));
-  const disputed = Math.max(0, Math.trunc(Number(ctx.payload.disputed_position_cents ?? 0)));
-  const openExceptions = Math.max(0, Math.trunc(Number(ctx.payload.open_exceptions ?? 0)));
-  const foreignReporting = Boolean(ctx.payload.foreign_reporting);
-  const materialityBps = Math.round((disputed / gross) * 10_000);
-  const score = Math.min(100, (materialityBps >= 500 ? 45 : materialityBps >= 100 ? 25 : 5) + openExceptions * 15 + (foreignReporting ? 30 : 0));
-  const riskLevel = score >= 70 ? 'CRITICAL' : score >= 40 ? 'HIGH' : score >= 20 ? 'MATERIAL' : 'LOW';
+  const result = assessMateriality(ctx.payload);
+  if (!result.complete || result.relative === null || !result.relativeTier || result.bps === null) {
+    return {
+      status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED', riskLevel: 'HIGH',
+      summary: 'Relative materiality unavailable. CPA/EA review required.',
+      findings: [{ code: 'A33_RATIO_UNAVAILABLE', severity: 'HIGH', message: 'Confirm income and risk signals.' }],
+      authorityCitations: ['TaxGuard OV-09'],
+      structuredResult: { autoApproved: false, ...(result.complete ? { rationale: result.rationale } : { missing: result.missing }) },
+    };
+  }
+  const { relative: score, relativeTier: riskLevel, bps: materialityBps, count: openExceptions } = result;
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -42,7 +47,7 @@ export function runA33RiskMateriality(ctx: SpecializedAgentContext): Specialized
     summary: `Risk & materiality score ${score}/100 (${riskLevel}; disputed ratio ${(materialityBps / 100).toFixed(2)}%). Auto-approval is permanently disabled (OV-09).`,
     findings: [{ code: 'A33_RISK_MATERIALITY_SCORED', severity: riskLevel, message: `Score ${score}/100; human CPA/EA review mandatory regardless of score.`, metrics: { score, materialityBps, openExceptions } }],
     authorityCitations: ['TaxGuard Governance Policy OV-09 (Zero Auto-Approval)', 'IRC §6662 Accuracy-Related Penalties'],
-    structuredResult: { score, materialityBps, autoApproved: false },
+    structuredResult: { rationale: result.rationale, score, materialityBps, autoApproved: false },
   };
 }
 
