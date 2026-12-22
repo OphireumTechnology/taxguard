@@ -1,5 +1,5 @@
 {
- "databases": 88,
+ "databases": 86,
  "productionRpcs": 278,
  "executed": 260,
  "notExecuted": [
@@ -25,7 +25,7 @@
  "rpcs": [
   {
    "name": "taxguard_accept_staff_invitation",
-   "calls": 3,
+   "calls": 1,
    "callers": [
     "src/server/staffInvitationAcceptance.ts"
    ]
@@ -109,7 +109,7 @@
   },
   {
    "name": "taxguard_approve_staff_activation_proven",
-   "calls": 3,
+   "calls": 1,
    "callers": [
     "src/server/staffActivation.ts"
    ]
@@ -130,7 +130,7 @@
   },
   {
    "name": "taxguard_apt_list_client",
-   "calls": 201,
+   "calls": 202,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/appointments/appointmentStore.ts"
@@ -159,7 +159,7 @@
   },
   {
    "name": "taxguard_apt_schedule",
-   "calls": 152,
+   "calls": 147,
    "callers": [
     "src/server/taxguard/appointments/appointmentStore.ts"
    ]
@@ -180,7 +180,7 @@
   },
   {
    "name": "taxguard_assign_staff",
-   "calls": 12,
+   "calls": 4,
    "callers": [
     "src/server/routes/practice-operations.routes.ts"
    ]
@@ -323,7 +323,7 @@
   },
   {
    "name": "taxguard_bill_page",
-   "calls": 322,
+   "calls": 324,
    "callers": [
     "src/server/taxguard/billing/billingStore.ts"
    ]
@@ -393,7 +393,7 @@
   },
   {
    "name": "taxguard_case_create",
-   "calls": 44,
+   "calls": 42,
    "callers": [
     "src/server/taxguard/practice/caseStore.ts"
    ]
@@ -415,7 +415,7 @@
   },
   {
    "name": "taxguard_case_diagnostics_list",
-   "calls": 67,
+   "calls": 69,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -430,7 +430,7 @@
   },
   {
    "name": "taxguard_case_queue",
-   "calls": 223,
+   "calls": 225,
    "callers": [
     "src/server/taxguard/practice/caseStore.ts"
    ]
@@ -459,7 +459,7 @@
   },
   {
    "name": "taxguard_case_risk_list",
-   "calls": 66,
+   "calls": 68,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -467,7 +467,7 @@
   },
   {
    "name": "taxguard_case_set_hold",
-   "calls": 6,
+   "calls": 2,
    "callers": [
     "src/server/taxguard/practice/caseStore.ts"
    ]
@@ -502,14 +502,14 @@
   },
   {
    "name": "taxguard_collection_claim",
-   "calls": 6,
+   "calls": 2,
    "callers": [
     "src/server/taxguard/collectionStore.ts"
    ]
   },
   {
    "name": "taxguard_collection_get",
-   "calls": 189,
+   "calls": 187,
    "callers": [
     "src/server/taxguard/collectionStore.ts"
    ]
@@ -523,7 +523,7 @@
   },
   {
    "name": "taxguard_collection_save",
-   "calls": 4,
+   "calls": 2,
    "callers": [
     "src/server/taxguard/collectionStore.ts"
    ]
@@ -558,7 +558,7 @@
   },
   {
    "name": "taxguard_comm_staff_inbox",
-   "calls": 166,
+   "calls": 159,
    "callers": [
     "src/server/taxguard/communications/communicationStore.ts"
    ]
@@ -572,7 +572,7 @@
   },
   {
    "name": "taxguard_comm_threads",
-   "calls": 229,
+   "calls": 231,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/communications/communicationStore.ts"
@@ -647,7 +647,7 @@
   },
   {
    "name": "taxguard_create_staff_invitation_proven",
-   "calls": 6,
+   "calls": 2,
    "callers": [
     "src/server/staffInvitationManagement.ts"
    ]
@@ -671,7 +671,7 @@
   },
   {
    "name": "taxguard_dash_workload",
-   "calls": 215,
+   "calls": 218,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -707,7 +707,7 @@
   },
   {
    "name": "taxguard_doc_list",
-   "calls": 320,
+   "calls": 319,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/documents/documentVaultStore.ts"
@@ -722,7 +722,7 @@
   },
   {
    "name": "taxguard_doc_review_queue",
-   "calls": 215,
+   "calls": 217,
    "callers": [
     "src/server/taxguard/documents/documentVaultStore.ts"
    ]
@@ -907,7 +907,7 @@
   },
   {
    "name": "taxguard_ledger_create_accounts",
-   "calls": 15,
+   "calls": 13,
    "callers": [
     "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
    ]
@@ -984,7 +984,7 @@
   },
   {
    "name": "taxguard_ledger_set_account_active",
-   "calls": 3,
+   "calls": 1,
    "callers": [
     "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
    ]
@@ -1062,7 +1062,7 @@
   },
   {
    "name": "taxguard_list_own_security_events",
-   "calls": 4,
+   "calls": 2,
    "callers": [
     "src/server/staffSessionManagement.ts"
    ]
@@ -1076,7 +1076,7 @@
   },
   {
    "name": "taxguard_list_staff_invitations",
-   "calls": 12,
+   "calls": 4,
    "callers": [
     "src/server/staffAccessDirectory.ts"
    ]
@@ -1189,7 +1189,7 @@
   },
   {
    "name": "taxguard_portal_case_stages",
-   "calls": 27,
+   "calls": 26,
    "callers": [
     "src/server/routes/client-portal.routes.ts",
     "src/server/taxguard/durableLiveWorkflow.repository.ts"
@@ -1204,7 +1204,7 @@
   },
   {
    "name": "taxguard_portal_engagements",
-   "calls": 229,
+   "calls": 230,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/routes/client-portal.routes.ts",
@@ -1245,7 +1245,7 @@
   },
   {
    "name": "taxguard_practice_assign",
-   "calls": 124,
+   "calls": 120,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -1262,7 +1262,7 @@
   },
   {
    "name": "taxguard_practice_create_engagement",
-   "calls": 75,
+   "calls": 73,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -1278,7 +1278,7 @@
   },
   {
    "name": "taxguard_practice_deadline_escalations",
-   "calls": 207,
+   "calls": 208,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -1318,7 +1318,7 @@
   },
   {
    "name": "taxguard_practice_set_client_status",
-   "calls": 6,
+   "calls": 2,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -1326,7 +1326,7 @@
   },
   {
    "name": "taxguard_practice_set_client_type",
-   "calls": 3,
+   "calls": 1,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -1334,7 +1334,7 @@
   },
   {
    "name": "taxguard_practice_set_engagement_status",
-   "calls": 71,
+   "calls": 69,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts",
     "src/server/taxguard/practice/practiceStoreConfig.ts"
@@ -1358,7 +1358,7 @@
   },
   {
    "name": "taxguard_privileged_session",
-   "calls": 87,
+   "calls": 71,
    "callers": [
     "src/server/mfaRecoveryCompletion.ts"
    ]
@@ -1457,7 +1457,7 @@
   },
   {
    "name": "taxguard_revoke_staff_invitation_proven",
-   "calls": 3,
+   "calls": 1,
    "callers": [
     "src/server/staffInvitationManagement.ts"
    ]
@@ -1472,14 +1472,14 @@
   },
   {
    "name": "taxguard_security_dispatch",
-   "calls": 2228,
+   "calls": 2193,
    "callers": [
     "src/server/securityEventRecorder.ts"
    ]
   },
   {
    "name": "taxguard_security_enqueue",
-   "calls": 923,
+   "calls": 924,
    "callers": [
     "src/server/securityEventRecorder.ts"
    ]
@@ -1500,7 +1500,7 @@
   },
   {
    "name": "taxguard_security_outbox_metrics",
-   "calls": 9,
+   "calls": 3,
    "callers": [
     "src/server/securityEventRecorder.ts"
    ]
@@ -1521,7 +1521,7 @@
   },
   {
    "name": "taxguard_staff_notifications_list",
-   "calls": 203,
+   "calls": 204,
    "callers": [
     "src/server/taxguard/practice/practiceStore.ts"
    ]
@@ -1535,7 +1535,7 @@
   },
   {
    "name": "taxguard_tax_conclusion_list",
-   "calls": 76,
+   "calls": 78,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -1550,7 +1550,7 @@
   },
   {
    "name": "taxguard_tax_conclusion_readiness",
-   "calls": 71,
+   "calls": 73,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -1606,7 +1606,7 @@
   },
   {
    "name": "taxguard_tax_form_mapping_list",
-   "calls": 68,
+   "calls": 70,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -1628,7 +1628,7 @@
   },
   {
    "name": "taxguard_tax_form_rule_list",
-   "calls": 63,
+   "calls": 65,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -1649,7 +1649,7 @@
   },
   {
    "name": "taxguard_tax_research_list",
-   "calls": 73,
+   "calls": 75,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -1715,7 +1715,7 @@
   },
   {
    "name": "taxguard_tax_return_final_queue",
-   "calls": 110,
+   "calls": 111,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -1744,7 +1744,7 @@
   },
   {
    "name": "taxguard_tax_return_list",
-   "calls": 75,
+   "calls": 77,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -1780,7 +1780,7 @@
   },
   {
    "name": "taxguard_tax_return_qc_queue",
-   "calls": 111,
+   "calls": 112,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -1874,7 +1874,7 @@
   },
   {
    "name": "taxguard_tax_return_template_list",
-   "calls": 70,
+   "calls": 72,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -1938,7 +1938,7 @@
   },
   {
    "name": "taxguard_tax_rule_set_list",
-   "calls": 122,
+   "calls": 123,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -1988,7 +1988,7 @@
   },
   {
    "name": "taxguard_tax_run_list",
-   "calls": 38,
+   "calls": 39,
    "callers": [
     "src/server/routeCutover.ts",
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
@@ -2010,7 +2010,7 @@
   },
   {
    "name": "taxguard_tax_source_list",
-   "calls": 179,
+   "calls": 182,
    "callers": [
     "src/server/taxguard/taxEngine/taxEngineStore.ts"
    ]
@@ -2031,7 +2031,7 @@
   },
   {
    "name": "taxguard_update_client_profile",
-   "calls": 3,
+   "calls": 1,
    "callers": [
     "src/server/clientProfileUpdate.ts"
    ]

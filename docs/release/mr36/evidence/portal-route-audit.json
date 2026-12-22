@@ -11,17 +11,6 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/",
-    "width": 1440,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "client",
     "route": "/",
     "width": 1440,
@@ -35,6 +24,17 @@
   {
     "role": "anonymous",
     "route": "/",
+    "width": 1440,
+    "finalPath": "/",
+    "outcome": "RENDERED",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/",
     "width": 375,
     "finalPath": "/",
     "outcome": "RENDERED",
@@ -44,7 +44,7 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/",
     "width": 375,
     "finalPath": "/",
@@ -132,7 +132,7 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/services",
     "width": 1440,
     "finalPath": "/services",
@@ -143,7 +143,7 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/services",
     "width": 1440,
     "finalPath": "/services",
@@ -160,17 +160,6 @@
     "finalPath": "/services",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/services",
-    "width": 375,
-    "finalPath": "/services",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal BOUTIQUE ACCOUNTING & TAX SOLUTIONS · DESTRIA FINANCIAL TECHNOLOGY Our Compr",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -187,6 +176,17 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/services",
+    "width": 375,
+    "finalPath": "/services",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal BOUTIQUE ACCOUNTING & TAX SOLUTIONS · DESTRIA FINANCIAL TECHNOLOGY Our Compr",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "client",
     "route": "/services",
     "width": 375,
@@ -198,7 +198,7 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/industries",
     "width": 1440,
     "finalPath": "/industries",
@@ -209,7 +209,7 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/industries",
     "width": 1440,
     "finalPath": "/industries",
@@ -231,7 +231,7 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/industries",
     "width": 375,
     "finalPath": "/industries",
@@ -242,7 +242,7 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/industries",
     "width": 375,
     "finalPath": "/industries",
@@ -264,7 +264,7 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/tax-strategies",
     "width": 1440,
     "finalPath": "/tax-strategies",
@@ -275,7 +275,7 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/tax-strategies",
     "width": 1440,
     "finalPath": "/tax-strategies",
@@ -292,17 +292,6 @@
     "finalPath": "/tax-strategies",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/tax-strategies",
-    "width": 375,
-    "finalPath": "/tax-strategies",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal U.S. TAX PLANNING RESOURCE CENTER · DESTRIA TAX SERVICES LLC Comprehensive T",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -319,6 +308,17 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/tax-strategies",
+    "width": 375,
+    "finalPath": "/tax-strategies",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal U.S. TAX PLANNING RESOURCE CENTER · DESTRIA TAX SERVICES LLC Comprehensive T",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "client",
     "route": "/tax-strategies",
     "width": 375,
@@ -330,7 +330,7 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/book-consultation",
     "width": 1440,
     "finalPath": "/book-consultation",
@@ -341,7 +341,7 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/book-consultation",
     "width": 1440,
     "finalPath": "/book-consultation",
@@ -358,17 +358,6 @@
     "finalPath": "/book-consultation",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/book-consultation",
-    "width": 375,
-    "finalPath": "/book-consultation",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal PRIVATE TAX & ADVISORY SERVICES Request a Consultation Request a consultatio",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -396,17 +385,6 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/portal",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "accountant",
     "route": "/portal",
     "width": 1440,
@@ -419,11 +397,11 @@
   },
   {
     "role": "anonymous",
-    "route": "/portal",
+    "route": "/book-consultation",
     "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "finalPath": "/book-consultation",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal PRIVATE TAX & ADVISORY SERVICES Request a Consultation Request a consultatio",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -435,6 +413,17 @@
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/portal",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -451,7 +440,7 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/portal/login",
     "width": 1440,
     "finalPath": "/portal/login",
@@ -462,12 +451,12 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
-    "route": "/portal/login",
-    "width": 1440,
+    "role": "anonymous",
+    "route": "/portal",
+    "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -484,17 +473,6 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/portal/login",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "accountant",
     "route": "/portal/login",
     "width": 375,
@@ -507,9 +485,9 @@
   },
   {
     "role": "anonymous",
-    "route": "/portal/register",
+    "route": "/portal/login",
     "width": 1440,
-    "finalPath": "/portal/register",
+    "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -523,6 +501,17 @@
     "finalPath": "/portal/register",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/portal/login",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -534,17 +523,6 @@
     "finalPath": "/portal",
     "outcome": "REDIRECTED /portal",
     "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/portal/register",
-    "width": 375,
-    "finalPath": "/portal/register",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal STAGE 01: ONBOARD • UNIFIED 18-STAGE WORKFLOW Client Registration Minimal in",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -562,9 +540,9 @@
   },
   {
     "role": "anonymous",
-    "route": "/portal/dashboard",
+    "route": "/portal/register",
     "width": 1440,
-    "finalPath": "/portal/login",
+    "finalPath": "/portal/register",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -583,6 +561,17 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/portal/register",
+    "width": 375,
+    "finalPath": "/portal/register",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal STAGE 01: ONBOARD • UNIFIED 18-STAGE WORKFLOW Client Registration Minimal in",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "accountant",
     "route": "/portal/dashboard",
     "width": 1440,
@@ -596,10 +585,10 @@
   {
     "role": "anonymous",
     "route": "/portal/dashboard",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -611,17 +600,6 @@
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/portal/documents",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -638,6 +616,17 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/portal/dashboard",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "accountant",
     "route": "/portal/documents",
     "width": 1440,
@@ -651,10 +640,10 @@
   {
     "role": "anonymous",
     "route": "/portal/documents",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -683,29 +672,7 @@
   },
   {
     "role": "anonymous",
-    "route": "/portal/collection",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/portal/collection",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/portal/collection",
+    "route": "/portal/documents",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -717,10 +684,10 @@
   {
     "role": "accountant",
     "route": "/portal/collection",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -738,11 +705,33 @@
   },
   {
     "role": "anonymous",
-    "route": "/portal/requests",
+    "route": "/portal/collection",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/portal/collection",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/portal/collection",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -754,17 +743,6 @@
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/portal/requests",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -781,34 +759,23 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/portal/requests",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "accountant",
     "route": "/portal/requests",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/portal/appointments",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/portal/appointments",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -826,7 +793,7 @@
   },
   {
     "role": "anonymous",
-    "route": "/portal/appointments",
+    "route": "/portal/requests",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -838,21 +805,32 @@
   {
     "role": "accountant",
     "route": "/portal/appointments",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "anonymous",
-    "route": "/portal/profile",
+    "route": "/portal/appointments",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/portal/appointments",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -869,34 +847,23 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/portal/appointments",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "accountant",
     "route": "/portal/profile",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/portal/profile",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/portal/profile",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -914,9 +881,9 @@
   },
   {
     "role": "anonymous",
-    "route": "/staff",
+    "route": "/portal/profile",
     "width": 1440,
-    "finalPath": "/staff/login",
+    "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -925,11 +892,22 @@
   },
   {
     "role": "accountant",
-    "route": "/staff",
-    "width": 1440,
-    "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Accountant Dashboard Preparer / Accountant Search documents, messages, tax years... S Synthetic Accounta",
+    "route": "/portal/profile",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/portal/profile",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -946,23 +924,23 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
+    "role": "accountant",
     "route": "/staff",
-    "width": 375,
-    "finalPath": "/staff/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
+    "width": 1440,
+    "finalPath": "/staff",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Accountant Dashboard Preparer / Accountant Search documents, messages, tax years... S Synthetic Accounta",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "accountant",
+    "role": "anonymous",
     "route": "/staff",
-    "width": 375,
-    "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... S MY WORK Good afternoon, Synthetic Tuesday, December 22, 2026 ",
+    "width": 1440,
+    "finalPath": "/staff/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -979,30 +957,19 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/staff/login",
-    "width": 1440,
-    "finalPath": "/staff/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "accountant",
-    "route": "/staff/login",
-    "width": 1440,
+    "route": "/staff",
+    "width": 375,
     "finalPath": "/staff",
-    "outcome": "REDIRECTED /staff",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Accountant Dashboard Preparer / Accountant Search documents, messages, tax years... S Synthetic Accounta",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... S MY WORK Good afternoon, Synthetic Tuesday, December 22, 2026 ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "anonymous",
-    "route": "/staff/login",
+    "route": "/staff",
     "width": 375,
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
@@ -1025,17 +992,17 @@
   {
     "role": "accountant",
     "route": "/staff/login",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/staff",
     "outcome": "REDIRECTED /staff",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... S MY WORK Good afternoon, Synthetic Tuesday, December 22, 2026 ",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Accountant Dashboard Preparer / Accountant Search documents, messages, tax years... S Synthetic Accounta",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "anonymous",
-    "route": "/staff/workspace",
+    "route": "/staff/login",
     "width": 1440,
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
@@ -1057,7 +1024,7 @@
   },
   {
     "role": "anonymous",
-    "route": "/staff/workspace",
+    "route": "/staff/login",
     "width": 375,
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
@@ -1068,11 +1035,11 @@
   },
   {
     "role": "accountant",
-    "route": "/staff/workspace",
-    "width": 1440,
-    "finalPath": "/staff/workspace",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Accountant Dashboard Preparer / Accountant Search documents, messages, tax years... S Synthetic Accounta",
+    "route": "/staff/login",
+    "width": 375,
+    "finalPath": "/staff",
+    "outcome": "REDIRECTED /staff",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... S MY WORK Good afternoon, Synthetic Tuesday, December 22, 2026 ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1090,11 +1057,44 @@
   },
   {
     "role": "anonymous",
-    "route": "/staff/super-admin",
+    "route": "/staff/workspace",
     "width": 1440,
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/staff/workspace",
+    "width": 1440,
+    "finalPath": "/staff/workspace",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Accountant Dashboard Preparer / Accountant Search documents, messages, tax years... S Synthetic Accounta",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "client",
+    "route": "/portal/profile",
+    "width": 1440,
+    "finalPath": "/portal/profile",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/staff/workspace",
+    "width": 375,
+    "finalPath": "/staff/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1113,9 +1113,53 @@
   {
     "role": "client",
     "route": "/portal/profile",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/portal/profile",
     "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Your recorded profile could not be loaded. Retry to r",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/staff/super-admin",
+    "width": 1440,
+    "finalPath": "/staff/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/staff/super-admin",
+    "width": 1440,
+    "finalPath": "/staff/super-admin",
+    "outcome": "DENIED",
+    "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/staff/super-admin",
+    "width": 375,
+    "finalPath": "/staff/super-admin",
+    "outcome": "DENIED",
+    "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "client",
+    "route": "/staff",
+    "width": 1440,
+    "finalPath": "/portal",
+    "outcome": "REDIRECTED /portal",
     "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
     "pageErrors": [],
     "a11y": [],
@@ -1128,50 +1172,6 @@
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/staff/super-admin",
-    "width": 1440,
-    "finalPath": "/staff/super-admin",
-    "outcome": "DENIED",
-    "text": "Super administrator access is required. This console is not available to your role.",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "client",
-    "route": "/portal/profile",
-    "width": 375,
-    "finalPath": "/portal/profile",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Your recorded profile could not be loaded. Retry to r",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/staff/super-admin",
-    "width": 375,
-    "finalPath": "/staff/super-admin",
-    "outcome": "DENIED",
-    "text": "Super administrator access is required. This console is not available to your role.",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/admin/master/ai",
-    "width": 1440,
-    "finalPath": "/staff/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1188,23 +1188,23 @@
     "overflowPx": 0
   },
   {
-    "role": "client",
-    "route": "/staff",
+    "role": "anonymous",
+    "route": "/admin/master/ai",
     "width": 1440,
-    "finalPath": "/portal",
-    "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
+    "finalPath": "/staff/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/admin/master/ai",
+    "role": "client",
+    "route": "/staff",
     "width": 375,
-    "finalPath": "/staff/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
+    "finalPath": "/portal",
+    "outcome": "REDIRECTED /portal",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Welcome back, Synthetic Client! Your 2025 tax-return ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1221,23 +1221,23 @@
     "overflowPx": 0
   },
   {
-    "role": "client",
-    "route": "/staff",
+    "role": "anonymous",
+    "route": "/admin/master/ai",
     "width": 375,
-    "finalPath": "/portal",
-    "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Welcome back, Synthetic Client! Your 2025 tax-return ",
+    "finalPath": "/staff/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/admin/login",
+    "role": "client",
+    "route": "/staff/login",
     "width": 1440,
-    "finalPath": "/admin/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "finalPath": "/portal",
+    "outcome": "REDIRECTED /portal",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1256,10 +1256,10 @@
   {
     "role": "anonymous",
     "route": "/admin/login",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA SECURE ADMINISTRATION Intelligent Governance. Verified Access. Trans",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1278,39 +1278,6 @@
   {
     "role": "client",
     "route": "/staff/login",
-    "width": 1440,
-    "finalPath": "/portal",
-    "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/admin/dashboard",
-    "width": 1440,
-    "finalPath": "/admin/dashboard",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/admin/dashboard",
-    "width": 1440,
-    "finalPath": "/admin/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "client",
-    "route": "/staff/login",
     "width": 375,
     "finalPath": "/portal",
     "outcome": "REDIRECTED /portal",
@@ -1322,7 +1289,7 @@
   {
     "role": "accountant",
     "route": "/admin/dashboard",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/admin/dashboard",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -1332,7 +1299,7 @@
   },
   {
     "role": "anonymous",
-    "route": "/admin/dashboard",
+    "route": "/admin/login",
     "width": 375,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
@@ -1343,9 +1310,9 @@
   },
   {
     "role": "accountant",
-    "route": "/admin/users",
-    "width": 1440,
-    "finalPath": "/admin/users",
+    "route": "/admin/dashboard",
+    "width": 375,
+    "finalPath": "/admin/dashboard",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -1365,11 +1332,22 @@
   },
   {
     "role": "anonymous",
-    "route": "/admin/users",
+    "route": "/admin/dashboard",
     "width": 1440,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/admin/users",
+    "width": 1440,
+    "finalPath": "/admin/users",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1386,12 +1364,12 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
-    "route": "/admin/security",
-    "width": 1440,
-    "finalPath": "/admin/security",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "role": "anonymous",
+    "route": "/admin/dashboard",
+    "width": 375,
+    "finalPath": "/admin/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA SECURE ADMINISTRATION Intelligent Governance. Verified Access. Trans",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1408,20 +1386,9 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/admin/users",
-    "width": 375,
-    "finalPath": "/admin/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA SECURE ADMINISTRATION Intelligent Governance. Verified Access. Trans",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "accountant",
     "route": "/admin/security",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -1431,7 +1398,7 @@
   },
   {
     "role": "anonymous",
-    "route": "/admin/security",
+    "route": "/admin/users",
     "width": 1440,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
@@ -1453,9 +1420,9 @@
   },
   {
     "role": "accountant",
-    "route": "/admin/audit",
-    "width": 1440,
-    "finalPath": "/admin/audit",
+    "route": "/admin/security",
+    "width": 375,
+    "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -1464,7 +1431,7 @@
   },
   {
     "role": "anonymous",
-    "route": "/admin/security",
+    "route": "/admin/users",
     "width": 375,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
@@ -1476,7 +1443,7 @@
   {
     "role": "accountant",
     "route": "/admin/audit",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -1497,9 +1464,9 @@
   },
   {
     "role": "accountant",
-    "route": "/admin/ai-control",
-    "width": 1440,
-    "finalPath": "/admin/ai-control",
+    "route": "/admin/audit",
+    "width": 375,
+    "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -1508,11 +1475,22 @@
   },
   {
     "role": "anonymous",
-    "route": "/admin/audit",
+    "route": "/admin/security",
     "width": 1440,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/admin/ai-control",
+    "width": 1440,
+    "finalPath": "/admin/ai-control",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1529,19 +1507,8 @@
     "overflowPx": 0
   },
   {
-    "role": "accountant",
-    "route": "/admin/ai-control",
-    "width": 375,
-    "finalPath": "/admin/ai-control",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "anonymous",
-    "route": "/admin/audit",
+    "route": "/admin/security",
     "width": 375,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
@@ -1552,9 +1519,9 @@
   },
   {
     "role": "accountant",
-    "route": "/admin/settings",
-    "width": 1440,
-    "finalPath": "/admin/settings",
+    "route": "/admin/ai-control",
+    "width": 375,
+    "finalPath": "/admin/ai-control",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -1573,23 +1540,23 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/admin/ai-control",
+    "role": "accountant",
+    "route": "/admin/settings",
     "width": 1440,
-    "finalPath": "/admin/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "finalPath": "/admin/settings",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "accountant",
-    "route": "/admin/settings",
-    "width": 375,
-    "finalPath": "/admin/settings",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "role": "anonymous",
+    "route": "/admin/audit",
+    "width": 1440,
+    "finalPath": "/admin/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1606,12 +1573,34 @@
     "overflowPx": 0
   },
   {
+    "role": "accountant",
+    "route": "/admin/settings",
+    "width": 375,
+    "finalPath": "/admin/settings",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "anonymous",
-    "route": "/admin/ai-control",
+    "route": "/admin/audit",
     "width": 375,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA SECURE ADMINISTRATION Intelligent Governance. Verified Access. Trans",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "client",
+    "route": "/admin/login",
+    "width": 375,
+    "finalPath": "/admin/login",
+    "outcome": "DENIED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1628,19 +1617,8 @@
     "overflowPx": 0
   },
   {
-    "role": "client",
-    "route": "/admin/login",
-    "width": 375,
-    "finalPath": "/admin/login",
-    "outcome": "DENIED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "anonymous",
-    "route": "/admin/settings",
+    "route": "/admin/ai-control",
     "width": 1440,
     "finalPath": "/admin/login",
     "outcome": "SIGN_IN",
@@ -1683,12 +1661,78 @@
     "overflowPx": 0
   },
   {
+    "role": "anonymous",
+    "route": "/admin/ai-control",
+    "width": 375,
+    "finalPath": "/admin/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA SECURE ADMINISTRATION Intelligent Governance. Verified Access. Trans",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "accountant",
     "route": "/staff/account-security",
     "width": 1440,
     "finalPath": "/staff/account-security",
     "outcome": "RENDERED",
     "text": "DESTRIA TAX SERVICES, LLC Client Tax Center STAFF 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Accountant Staff · accountant Sign Out Acc",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "client",
+    "route": "/admin/users",
+    "width": 1440,
+    "finalPath": "/admin/users",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/admin/settings",
+    "width": 1440,
+    "finalPath": "/admin/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/staff/account-security",
+    "width": 375,
+    "finalPath": "/staff/account-security",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC Account security Synthetic Accountant · accountant. Staff accounts require an authenticator (MFA) for every session. Signed-in session",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "client",
+    "route": "/admin/users",
+    "width": 375,
+    "finalPath": "/admin/users",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "accountant",
+    "route": "/portals",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1706,72 +1750,6 @@
   },
   {
     "role": "client",
-    "route": "/admin/users",
-    "width": 1440,
-    "finalPath": "/admin/users",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/staff/account-security",
-    "width": 375,
-    "finalPath": "/staff/account-security",
-    "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC Account security Synthetic Accountant · accountant. Staff accounts require an authenticator (MFA) for every session. Signed-in session",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/staff/forms",
-    "width": 1440,
-    "finalPath": "/staff/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "client",
-    "route": "/admin/users",
-    "width": 375,
-    "finalPath": "/admin/users",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "accountant",
-    "route": "/portals",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "anonymous",
-    "route": "/staff/forms",
-    "width": 375,
-    "finalPath": "/staff/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "client",
     "route": "/admin/security",
     "width": 1440,
     "finalPath": "/admin/security",
@@ -1805,11 +1783,22 @@
   },
   {
     "role": "anonymous",
-    "route": "/staff/account-security",
+    "route": "/staff/forms",
     "width": 1440,
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "client",
+    "route": "/admin/audit",
+    "width": 1440,
+    "finalPath": "/admin/audit",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1826,19 +1815,8 @@
     "overflowPx": 0
   },
   {
-    "role": "client",
-    "route": "/admin/audit",
-    "width": 1440,
-    "finalPath": "/admin/audit",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "anonymous",
-    "route": "/staff/account-security",
+    "route": "/staff/forms",
     "width": 375,
     "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
@@ -1854,6 +1832,17 @@
     "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/staff/account-security",
+    "width": 1440,
+    "finalPath": "/staff/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1870,17 +1859,6 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/portals",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "client",
     "route": "/admin/ai-control",
     "width": 1440,
@@ -1892,12 +1870,23 @@
     "overflowPx": 0
   },
   {
-    "role": "anonymous",
-    "route": "/portals",
+    "role": "client",
+    "route": "/admin/ai-control",
     "width": 375,
-    "finalPath": "/portal/login",
+    "finalPath": "/admin/ai-control",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/staff/account-security",
+    "width": 375,
+    "finalPath": "/staff/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES LLC · TAXGUARD PRACTICE ARCHITECTURE SECURE INTELLIGENC",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1915,11 +1904,22 @@
   },
   {
     "role": "client",
-    "route": "/admin/ai-control",
-    "width": 375,
-    "finalPath": "/admin/ai-control",
+    "route": "/admin/settings",
+    "width": 1440,
+    "finalPath": "/admin/settings",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "anonymous",
+    "route": "/portals",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1938,7 +1938,7 @@
   {
     "role": "client",
     "route": "/admin/settings",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/admin/settings",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -1947,12 +1947,12 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/",
-    "width": 1440,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "role": "anonymous",
+    "route": "/portals",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -1969,23 +1969,23 @@
     "overflowPx": 0
   },
   {
-    "role": "client",
-    "route": "/admin/settings",
-    "width": 375,
-    "finalPath": "/admin/settings",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "role": "manager",
+    "route": "/",
+    "width": 1440,
+    "finalPath": "/",
+    "outcome": "RENDERED",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/",
-    "width": 375,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC Intelligent Tax. Advanced Finance. AI-Powered. Hum",
+    "role": "client",
+    "route": "/staff/forms",
+    "width": 1440,
+    "finalPath": "/portal",
+    "outcome": "REDIRECTED /portal",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2004,21 +2004,21 @@
   {
     "role": "client",
     "route": "/staff/forms",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/portal",
     "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Welcome back, Synthetic Client! Your 2025 tax-return ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "manager",
-    "route": "/about",
-    "width": 1440,
-    "finalPath": "/about",
+    "route": "/",
+    "width": 375,
+    "finalPath": "/",
     "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC Intelligent Tax. Advanced Finance. AI-Powered. Hum",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2030,28 +2030,6 @@
     "finalPath": "/industries",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/about",
-    "width": 375,
-    "finalPath": "/about",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal OUR HERITAGE & PURPOSE · COLUMBIA, SOUTH CAROLINA About Destria Tax Services",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "client",
-    "route": "/staff/forms",
-    "width": 375,
-    "finalPath": "/portal",
-    "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Welcome back, Synthetic Client! Your 2025 tax-return ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2069,20 +2047,9 @@
   },
   {
     "role": "manager",
-    "route": "/services",
+    "route": "/about",
     "width": 1440,
-    "finalPath": "/services",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/tax-strategies",
-    "width": 1440,
-    "finalPath": "/tax-strategies",
+    "finalPath": "/about",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -2101,23 +2068,23 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/services",
-    "width": 375,
-    "finalPath": "/services",
+    "role": "reviewer",
+    "route": "/tax-strategies",
+    "width": 1440,
+    "finalPath": "/tax-strategies",
     "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal BOUTIQUE ACCOUNTING & TAX SOLUTIONS · DESTRIA FINANCIAL TECHNOLOGY Our Compr",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/tax-strategies",
+    "role": "manager",
+    "route": "/about",
     "width": 375,
-    "finalPath": "/tax-strategies",
+    "finalPath": "/about",
     "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal U.S. TAX PLANNING RESOURCE CENTER · DESTRIA TAX SERVICES LLC Add Strategy (S",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal OUR HERITAGE & PURPOSE · COLUMBIA, SOUTH CAROLINA About Destria Tax Services",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2134,10 +2101,21 @@
     "overflowPx": 0
   },
   {
+    "role": "reviewer",
+    "route": "/tax-strategies",
+    "width": 375,
+    "finalPath": "/tax-strategies",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal U.S. TAX PLANNING RESOURCE CENTER · DESTRIA TAX SERVICES LLC Add Strategy (S",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "manager",
-    "route": "/industries",
+    "route": "/services",
     "width": 1440,
-    "finalPath": "/industries",
+    "finalPath": "/services",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -2156,12 +2134,23 @@
     "overflowPx": 0
   },
   {
+    "role": "client",
+    "route": "/portals",
+    "width": 1440,
+    "finalPath": "/portal",
+    "outcome": "REDIRECTED /portal",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "manager",
-    "route": "/industries",
+    "route": "/services",
     "width": 375,
-    "finalPath": "/industries",
+    "finalPath": "/services",
     "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal SPECIALIZED COMMERCIAL PRACTICE SECTORS · 8 DEDICATED VERTICALS Industry-Spe",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal BOUTIQUE ACCOUNTING & TAX SOLUTIONS · DESTRIA FINANCIAL TECHNOLOGY Our Compr",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2180,19 +2169,19 @@
   {
     "role": "client",
     "route": "/portals",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/portal",
     "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Client Tax Center Client / Taxpayer Search documents, messages, tax years... TY 2025 S Synthetic Client ",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Welcome back, Synthetic Client! Your 2025 tax-return ",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "manager",
-    "route": "/tax-strategies",
+    "route": "/industries",
     "width": 1440,
-    "finalPath": "/tax-strategies",
+    "finalPath": "/industries",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -2211,12 +2200,12 @@
     "overflowPx": 0
   },
   {
-    "role": "client",
-    "route": "/portals",
+    "role": "manager",
+    "route": "/industries",
     "width": 375,
-    "finalPath": "/portal",
-    "outcome": "REDIRECTED /portal",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... TY 2025 S Welcome back, Synthetic Client! Your 2025 tax-return ",
+    "finalPath": "/industries",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal SPECIALIZED COMMERCIAL PRACTICE SECTORS · 8 DEDICATED VERTICALS Industry-Spe",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2228,6 +2217,50 @@
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/",
+    "width": 1440,
+    "finalPath": "/",
+    "outcome": "RENDERED",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/tax-strategies",
+    "width": 1440,
+    "finalPath": "/tax-strategies",
+    "outcome": "RENDERED",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portal/login",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/",
+    "width": 375,
+    "finalPath": "/",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC Intelligent Tax. Advanced Finance. AI-Powered. Hum",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2246,98 +2279,10 @@
   {
     "role": "reviewer",
     "route": "/portal/login",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/",
-    "width": 1440,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/book-consultation",
-    "width": 1440,
-    "finalPath": "/book-consultation",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/portal/login",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/book-consultation",
-    "width": 375,
-    "finalPath": "/book-consultation",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal PRIVATE TAX & ADVISORY SERVICES Request a Consultation Request a consultatio",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/",
-    "width": 375,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC Intelligent Tax. Advanced Finance. AI-Powered. Hum",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/portal/register",
-    "width": 1440,
-    "finalPath": "/portal/register",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portal",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/portal/register",
-    "width": 375,
-    "finalPath": "/portal/register",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal STAGE 01: ONBOARD • UNIFIED 18-STAGE WORKFLOW Client Registration Minimal in",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2354,22 +2299,22 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/portal",
-    "width": 375,
-    "finalPath": "/portal/login",
+    "role": "reviewer",
+    "route": "/portal/register",
+    "width": 1440,
+    "finalPath": "/portal/register",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/portal/dashboard",
+    "role": "manager",
+    "route": "/book-consultation",
     "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
+    "finalPath": "/book-consultation",
+    "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
@@ -2387,8 +2332,52 @@
     "overflowPx": 0
   },
   {
+    "role": "reviewer",
+    "route": "/portal/register",
+    "width": 375,
+    "finalPath": "/portal/register",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal STAGE 01: ONBOARD • UNIFIED 18-STAGE WORKFLOW Client Registration Minimal in",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "manager",
-    "route": "/portal/login",
+    "route": "/book-consultation",
+    "width": 375,
+    "finalPath": "/book-consultation",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal PRIVATE TAX & ADVISORY SERVICES Request a Consultation Request a consultatio",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portal/dashboard",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/services",
+    "width": 1440,
+    "finalPath": "/services",
+    "outcome": "RENDERED",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2409,50 +2398,6 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/portal/login",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/services",
-    "width": 1440,
-    "finalPath": "/services",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/portal/documents",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portal/register",
-    "width": 1440,
-    "finalPath": "/portal/register",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "admin",
     "route": "/services",
     "width": 375,
@@ -2464,8 +2409,8 @@
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/portal/documents",
+    "role": "manager",
+    "route": "/portal",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2475,12 +2420,23 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/portal/register",
-    "width": 375,
-    "finalPath": "/portal/register",
+    "role": "reviewer",
+    "route": "/portal/documents",
+    "width": 1440,
+    "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal STAGE 01: ONBOARD • UNIFIED 18-STAGE WORKFLOW Client Registration Minimal in",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/login",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2498,29 +2454,18 @@
   },
   {
     "role": "reviewer",
-    "route": "/portal/collection",
-    "width": 1440,
+    "route": "/portal/documents",
+    "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "manager",
-    "route": "/portal/dashboard",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/portal/collection",
+    "route": "/portal/login",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2541,19 +2486,8 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/portal/dashboard",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "reviewer",
-    "route": "/portal/requests",
+    "route": "/portal/collection",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2564,9 +2498,9 @@
   },
   {
     "role": "manager",
-    "route": "/portal/documents",
+    "route": "/portal/register",
     "width": 1440,
-    "finalPath": "/portal/login",
+    "finalPath": "/portal/register",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
@@ -2586,7 +2520,7 @@
   },
   {
     "role": "reviewer",
-    "route": "/portal/requests",
+    "route": "/portal/collection",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2597,11 +2531,11 @@
   },
   {
     "role": "manager",
-    "route": "/portal/documents",
+    "route": "/portal/register",
     "width": 375,
-    "finalPath": "/portal/login",
+    "finalPath": "/portal/register",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal STAGE 01: ONBOARD • UNIFIED 18-STAGE WORKFLOW Client Registration Minimal in",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2619,7 +2553,7 @@
   },
   {
     "role": "reviewer",
-    "route": "/portal/appointments",
+    "route": "/portal/requests",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2630,11 +2564,22 @@
   },
   {
     "role": "manager",
-    "route": "/portal/collection",
+    "route": "/portal/dashboard",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portal/requests",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2651,8 +2596,8 @@
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/portal/appointments",
+    "role": "manager",
+    "route": "/portal/dashboard",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2662,12 +2607,12 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/portal/collection",
-    "width": 375,
+    "role": "reviewer",
+    "route": "/portal/appointments",
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2684,30 +2629,8 @@
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/portal/profile",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "manager",
-    "route": "/portal/requests",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal",
+    "route": "/portal/documents",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2718,40 +2641,117 @@
   },
   {
     "role": "reviewer",
-    "route": "/portal/profile",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portal/requests",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
     "route": "/portal/appointments",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/documents",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portal/profile",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/collection",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portal/profile",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/login",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/collection",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/login",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/requests",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2767,61 +2767,6 @@
     "finalPath": "/staff",
     "outcome": "RENDERED",
     "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Reviewer / Senior · Quality Control Reviewer / Senior Search documents, messages, tax years... ☰ S Synth",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal/login",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portal/appointments",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal/login",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/staff",
-    "width": 375,
-    "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... ☰ S Ready for Review — View authorized cases High Risk — Critic",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portal/profile",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2839,7 +2784,7 @@
   },
   {
     "role": "manager",
-    "route": "/portal/profile",
+    "route": "/portal/requests",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2850,11 +2795,11 @@
   },
   {
     "role": "reviewer",
-    "route": "/staff/login",
-    "width": 1440,
+    "route": "/staff",
+    "width": 375,
     "finalPath": "/staff",
-    "outcome": "REDIRECTED /staff",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Reviewer / Senior · Quality Control Reviewer / Senior Search documents, messages, tax years... ☰ S Synth",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search documents, messages, tax years... ☰ S Ready for Review — View authorized cases High Risk — Critic",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2872,11 +2817,22 @@
   },
   {
     "role": "manager",
-    "route": "/staff",
+    "route": "/portal/appointments",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/staff/login",
     "width": 1440,
     "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Practice Operations Command Center Practice Manager Search workspace navigation... Menu S Synthetic Prac",
+    "outcome": "REDIRECTED /staff",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Reviewer / Senior · Quality Control Reviewer / Senior Search documents, messages, tax years... ☰ S Synth",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2884,6 +2840,39 @@
   {
     "role": "admin",
     "route": "/portal/dashboard",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/appointments",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/dashboard",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/portal/profile",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -2905,22 +2894,22 @@
   },
   {
     "role": "admin",
-    "route": "/portal/dashboard",
-    "width": 375,
+    "route": "/portal/documents",
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "manager",
-    "route": "/staff",
+    "route": "/portal/profile",
     "width": 375,
-    "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search workspace navigation... Menu S AUTHORIZED PRACTICE OPERATIONS Practice Manager Dashboard Case pip",
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2939,20 +2928,20 @@
   {
     "role": "admin",
     "route": "/portal/documents",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
     "role": "manager",
-    "route": "/staff/login",
+    "route": "/staff",
     "width": 1440,
     "finalPath": "/staff",
-    "outcome": "REDIRECTED /staff",
+    "outcome": "RENDERED",
     "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Practice Operations Command Center Practice Manager Search workspace navigation... Menu S Synthetic Prac",
     "pageErrors": [],
     "a11y": [],
@@ -2971,11 +2960,22 @@
   },
   {
     "role": "admin",
-    "route": "/portal/documents",
-    "width": 375,
+    "route": "/portal/collection",
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/staff",
+    "width": 375,
+    "finalPath": "/staff",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search workspace navigation... Menu S AUTHORIZED PRACTICE OPERATIONS Practice Manager Dashboard Case pip",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -2987,6 +2987,72 @@
     "finalPath": "/staff/super-admin",
     "outcome": "DENIED",
     "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/collection",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/staff/super-admin",
+    "width": 375,
+    "finalPath": "/staff/super-admin",
+    "outcome": "DENIED",
+    "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/staff/login",
+    "width": 1440,
+    "finalPath": "/staff",
+    "outcome": "REDIRECTED /staff",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Practice Operations Command Center Practice Manager Search workspace navigation... Menu S Synthetic Prac",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/requests",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/admin/master/ai",
+    "width": 1440,
+    "finalPath": "/admin/master/ai",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center SENIOR CPA 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Reviewer Staff · senior reviewer Sign",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/requests",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3004,73 +3070,7 @@
   },
   {
     "role": "admin",
-    "route": "/portal/collection",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/staff/super-admin",
-    "width": 375,
-    "finalPath": "/staff/super-admin",
-    "outcome": "DENIED",
-    "text": "Super administrator access is required. This console is not available to your role.",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/staff/workspace",
-    "width": 1440,
-    "finalPath": "/staff/workspace",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Practice Operations Command Center Practice Manager Search workspace navigation... Menu S Synthetic Prac",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal/collection",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/admin/master/ai",
-    "width": 1440,
-    "finalPath": "/admin/master/ai",
-    "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center SENIOR CPA 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Reviewer Staff · senior reviewer Sign",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/staff/workspace",
-    "width": 375,
-    "finalPath": "/staff/workspace",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search workspace navigation... Menu S AUTHORIZED PRACTICE OPERATIONS Practice Manager Dashboard Case pip",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal/requests",
+    "route": "/portal/appointments",
     "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
@@ -3092,22 +3092,11 @@
   },
   {
     "role": "manager",
-    "route": "/staff/super-admin",
+    "route": "/staff/workspace",
     "width": 1440,
-    "finalPath": "/staff/super-admin",
-    "outcome": "DENIED",
-    "text": "Super administrator access is required. This console is not available to your role.",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/portal/requests",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "finalPath": "/staff/workspace",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Practice Operations Command Center Practice Manager Search workspace navigation... Menu S Synthetic Prac",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3124,23 +3113,23 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/staff/super-admin",
+    "role": "admin",
+    "route": "/portal/appointments",
     "width": 375,
-    "finalPath": "/staff/super-admin",
-    "outcome": "DENIED",
-    "text": "Super administrator access is required. This console is not available to your role.",
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "admin",
-    "route": "/portal/appointments",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "role": "manager",
+    "route": "/staff/workspace",
+    "width": 375,
+    "finalPath": "/staff/workspace",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search workspace navigation... Menu S AUTHORIZED PRACTICE OPERATIONS Practice Manager Dashboard Case pip",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3158,11 +3147,88 @@
   },
   {
     "role": "admin",
-    "route": "/portal/appointments",
+    "route": "/portal/profile",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/staff/super-admin",
+    "width": 1440,
+    "finalPath": "/staff/super-admin",
+    "outcome": "DENIED",
+    "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/admin/dashboard",
+    "width": 1440,
+    "finalPath": "/admin/dashboard",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/portal/profile",
     "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/staff/super-admin",
+    "width": 375,
+    "finalPath": "/staff/super-admin",
+    "outcome": "DENIED",
+    "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/admin/dashboard",
+    "width": 375,
+    "finalPath": "/admin/dashboard",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/staff",
+    "width": 1440,
+    "finalPath": "/staff",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Administrator Administrator Search workspace navigation... S Synthetic Administrator ADMINISTRATION Prov",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/admin/users",
+    "width": 1440,
+    "finalPath": "/admin/users",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3180,9 +3246,9 @@
   },
   {
     "role": "reviewer",
-    "route": "/admin/dashboard",
-    "width": 1440,
-    "finalPath": "/admin/dashboard",
+    "route": "/admin/users",
+    "width": 375,
+    "finalPath": "/admin/users",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3191,22 +3257,11 @@
   },
   {
     "role": "admin",
-    "route": "/portal/profile",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/admin/dashboard",
+    "route": "/staff",
     "width": 375,
-    "finalPath": "/admin/dashboard",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "finalPath": "/staff",
+    "outcome": "RENDERED",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search workspace navigation... S Reported Provider Configuration Refresh provider report Reported config",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3223,21 +3278,10 @@
     "overflowPx": 0
   },
   {
-    "role": "admin",
-    "route": "/portal/profile",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "reviewer",
-    "route": "/admin/users",
+    "route": "/admin/security",
     "width": 1440,
-    "finalPath": "/admin/users",
+    "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3256,10 +3300,21 @@
     "overflowPx": 0
   },
   {
+    "role": "admin",
+    "route": "/staff/login",
+    "width": 1440,
+    "finalPath": "/staff",
+    "outcome": "REDIRECTED /staff",
+    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Administrator Administrator Search workspace navigation... S Synthetic Administrator ADMINISTRATION Prov",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "reviewer",
-    "route": "/admin/users",
+    "route": "/admin/security",
     "width": 375,
-    "finalPath": "/admin/users",
+    "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3278,120 +3333,10 @@
     "overflowPx": 0
   },
   {
-    "role": "admin",
-    "route": "/staff",
-    "width": 1440,
-    "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Administrator Administrator Search workspace navigation... S Synthetic Administrator ADMINISTRATION Prov",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/admin/security",
-    "width": 1440,
-    "finalPath": "/admin/security",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/admin/dashboard",
-    "width": 1440,
-    "finalPath": "/admin/dashboard",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/staff",
-    "width": 375,
-    "finalPath": "/staff",
-    "outcome": "RENDERED",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Search workspace navigation... S Reported Provider Configuration Refresh provider report Reported config",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/admin/security",
-    "width": 375,
-    "finalPath": "/admin/security",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/admin/dashboard",
-    "width": 375,
-    "finalPath": "/admin/dashboard",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "reviewer",
     "route": "/admin/audit",
     "width": 1440,
     "finalPath": "/admin/audit",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/admin/users",
-    "width": 1440,
-    "finalPath": "/admin/users",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/staff/login",
-    "width": 1440,
-    "finalPath": "/staff",
-    "outcome": "REDIRECTED /staff",
-    "text": "Skip to workspace TAXGUARD AI DESTRIA TAX SERVICES, LLC Administrator Administrator Search workspace navigation... S Synthetic Administrator ADMINISTRATION Prov",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/admin/audit",
-    "width": 375,
-    "finalPath": "/admin/audit",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/admin/users",
-    "width": 375,
-    "finalPath": "/admin/users",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3410,21 +3355,10 @@
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/admin/ai-control",
-    "width": 1440,
-    "finalPath": "/admin/ai-control",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "manager",
-    "route": "/admin/security",
+    "route": "/admin/dashboard",
     "width": 1440,
-    "finalPath": "/admin/security",
+    "finalPath": "/admin/dashboard",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3433,9 +3367,9 @@
   },
   {
     "role": "reviewer",
-    "route": "/admin/ai-control",
+    "route": "/admin/audit",
     "width": 375,
-    "finalPath": "/admin/ai-control",
+    "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3444,9 +3378,9 @@
   },
   {
     "role": "manager",
-    "route": "/admin/security",
+    "route": "/admin/dashboard",
     "width": 375,
-    "finalPath": "/admin/security",
+    "finalPath": "/admin/dashboard",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3466,9 +3400,9 @@
   },
   {
     "role": "reviewer",
-    "route": "/admin/settings",
+    "route": "/admin/ai-control",
     "width": 1440,
-    "finalPath": "/admin/settings",
+    "finalPath": "/admin/ai-control",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3477,9 +3411,20 @@
   },
   {
     "role": "manager",
-    "route": "/admin/audit",
+    "route": "/admin/users",
     "width": 1440,
-    "finalPath": "/admin/audit",
+    "finalPath": "/admin/users",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/admin/ai-control",
+    "width": 375,
+    "finalPath": "/admin/ai-control",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3498,10 +3443,10 @@
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/admin/settings",
+    "role": "manager",
+    "route": "/admin/users",
     "width": 375,
-    "finalPath": "/admin/settings",
+    "finalPath": "/admin/users",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3509,10 +3454,10 @@
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/admin/audit",
-    "width": 375,
-    "finalPath": "/admin/audit",
+    "role": "reviewer",
+    "route": "/admin/settings",
+    "width": 1440,
+    "finalPath": "/admin/settings",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3532,9 +3477,42 @@
   },
   {
     "role": "manager",
-    "route": "/admin/ai-control",
+    "route": "/admin/security",
     "width": 1440,
-    "finalPath": "/admin/ai-control",
+    "finalPath": "/admin/security",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/admin/settings",
+    "width": 375,
+    "finalPath": "/admin/settings",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/staff/super-admin",
+    "width": 375,
+    "finalPath": "/staff/super-admin",
+    "outcome": "DENIED",
+    "text": "Super administrator access is required. This console is not available to your role.",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/admin/security",
+    "width": 375,
+    "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3553,43 +3531,10 @@
     "overflowPx": 0
   },
   {
-    "role": "admin",
-    "route": "/staff/super-admin",
-    "width": 375,
-    "finalPath": "/staff/super-admin",
-    "outcome": "DENIED",
-    "text": "Super administrator access is required. This console is not available to your role.",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
     "role": "manager",
-    "route": "/admin/ai-control",
-    "width": 375,
-    "finalPath": "/admin/ai-control",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "reviewer",
-    "route": "/staff/forms",
-    "width": 375,
-    "finalPath": "/staff/forms",
-    "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC REFERENCE Tax Forms Library Federal forms, the eight primary return categories, and state and local coverage for all 50 states and Was",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/admin/settings",
+    "route": "/admin/audit",
     "width": 1440,
-    "finalPath": "/admin/settings",
+    "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3608,23 +3553,23 @@
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/staff/account-security",
-    "width": 1440,
-    "finalPath": "/staff/account-security",
-    "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center SENIOR CPA 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Reviewer Staff · senior reviewer Sign",
+    "role": "manager",
+    "route": "/admin/audit",
+    "width": 375,
+    "finalPath": "/admin/audit",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "manager",
-    "route": "/admin/settings",
+    "role": "reviewer",
+    "route": "/staff/forms",
     "width": 375,
-    "finalPath": "/admin/settings",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "finalPath": "/staff/forms",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC REFERENCE Tax Forms Library Federal forms, the eight primary return categories, and state and local coverage for all 50 states and Was",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3641,12 +3586,133 @@
     "overflowPx": 0
   },
   {
+    "role": "manager",
+    "route": "/admin/ai-control",
+    "width": 1440,
+    "finalPath": "/admin/ai-control",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/staff/account-security",
+    "width": 1440,
+    "finalPath": "/staff/account-security",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center SENIOR CPA 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Reviewer Staff · senior reviewer Sign",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/admin/login",
+    "width": 1440,
+    "finalPath": "/admin/login",
+    "outcome": "DENIED",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/admin/ai-control",
+    "width": 375,
+    "finalPath": "/admin/ai-control",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "reviewer",
     "route": "/staff/account-security",
     "width": 375,
     "finalPath": "/staff/account-security",
     "outcome": "RENDERED",
     "text": "DESTRIA TAX SERVICES, LLC Account security Synthetic Reviewer · senior reviewer. Staff accounts require an authenticator (MFA) for every session. Signed-in sess",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/admin/login",
+    "width": 375,
+    "finalPath": "/admin/login",
+    "outcome": "DENIED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/admin/settings",
+    "width": 1440,
+    "finalPath": "/admin/settings",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portals",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/admin/dashboard",
+    "width": 1440,
+    "finalPath": "/admin/dashboard",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "manager",
+    "route": "/admin/settings",
+    "width": 375,
+    "finalPath": "/admin/settings",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "reviewer",
+    "route": "/portals",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/admin/dashboard",
+    "width": 375,
+    "finalPath": "/admin/dashboard",
+    "outcome": "DENIED",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3664,21 +3730,21 @@
   },
   {
     "role": "admin",
-    "route": "/admin/login",
+    "route": "/admin/users",
     "width": 1440,
-    "finalPath": "/admin/login",
+    "finalPath": "/admin/users",
     "outcome": "DENIED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/portals",
+    "role": "superadmin",
+    "route": "/",
     "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
+    "finalPath": "/",
+    "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
@@ -3697,22 +3763,22 @@
   },
   {
     "role": "admin",
-    "route": "/admin/login",
+    "route": "/admin/users",
     "width": 375,
-    "finalPath": "/admin/login",
+    "finalPath": "/admin/users",
     "outcome": "DENIED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorizat",
+    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
   },
   {
-    "role": "reviewer",
-    "route": "/portals",
+    "role": "superadmin",
+    "route": "/",
     "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "finalPath": "/",
+    "outcome": "RENDERED",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC Intelligent Tax. Advanced Finance. AI-Powered. Hum",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -3730,9 +3796,9 @@
   },
   {
     "role": "admin",
-    "route": "/admin/dashboard",
+    "route": "/admin/security",
     "width": 1440,
-    "finalPath": "/admin/dashboard",
+    "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3752,85 +3818,8 @@
   },
   {
     "role": "admin",
-    "route": "/admin/dashboard",
-    "width": 375,
-    "finalPath": "/admin/dashboard",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "superadmin",
-    "route": "/",
-    "width": 1440,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portals",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/admin/users",
-    "width": 1440,
-    "finalPath": "/admin/users",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "superadmin",
-    "route": "/",
-    "width": 375,
-    "finalPath": "/",
-    "outcome": "RENDERED",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA TAX SERVICES, LLC Intelligent Tax. Advanced Finance. AI-Powered. Hum",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "manager",
-    "route": "/portals",
-    "width": 375,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/admin/users",
-    "width": 375,
-    "finalPath": "/admin/users",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
     "route": "/admin/security",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/admin/security",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -3850,10 +3839,21 @@
     "overflowPx": 0
   },
   {
+    "role": "manager",
+    "route": "/portals",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "admin",
-    "route": "/admin/security",
-    "width": 375,
-    "finalPath": "/admin/security",
+    "route": "/admin/audit",
+    "width": 1440,
+    "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3872,9 +3872,20 @@
     "overflowPx": 0
   },
   {
+    "role": "manager",
+    "route": "/portals",
+    "width": 375,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
     "role": "admin",
     "route": "/admin/audit",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/admin/audit",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -3895,9 +3906,9 @@
   },
   {
     "role": "admin",
-    "route": "/admin/audit",
-    "width": 375,
-    "finalPath": "/admin/audit",
+    "route": "/admin/ai-control",
+    "width": 1440,
+    "finalPath": "/admin/ai-control",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3918,7 +3929,7 @@
   {
     "role": "admin",
     "route": "/admin/ai-control",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/admin/ai-control",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
@@ -3939,9 +3950,9 @@
   },
   {
     "role": "admin",
-    "route": "/admin/ai-control",
-    "width": 375,
-    "finalPath": "/admin/ai-control",
+    "route": "/admin/settings",
+    "width": 1440,
+    "finalPath": "/admin/settings",
     "outcome": "DENIED",
     "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
     "pageErrors": [],
@@ -3962,17 +3973,6 @@
   {
     "role": "admin",
     "route": "/admin/settings",
-    "width": 1440,
-    "finalPath": "/admin/settings",
-    "outcome": "DENIED",
-    "text": "DESTRIA TAX SERVICES, LLC 403 · ACCESS DENIED Super Administrator Authorization Required Your authenticated account does not hold Super Administrator authorizat",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/admin/settings",
     "width": 375,
     "finalPath": "/admin/settings",
     "outcome": "DENIED",
@@ -3988,6 +3988,17 @@
     "finalPath": "/tax-strategies",
     "outcome": "RENDERED",
     "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "admin",
+    "route": "/staff/forms",
+    "width": 1440,
+    "finalPath": "/staff/forms",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center ADMIN 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Administrator Staff · admin Sign Out REFER",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4006,10 +4017,10 @@
   {
     "role": "admin",
     "route": "/staff/forms",
-    "width": 1440,
+    "width": 375,
     "finalPath": "/staff/forms",
     "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center ADMIN 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Administrator Staff · admin Sign Out REFER",
+    "text": "DESTRIA TAX SERVICES, LLC REFERENCE Tax Forms Library Federal forms, the eight primary return categories, and state and local coverage for all 50 states and Was",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4027,11 +4038,11 @@
   },
   {
     "role": "admin",
-    "route": "/staff/forms",
-    "width": 375,
-    "finalPath": "/staff/forms",
+    "route": "/staff/account-security",
+    "width": 1440,
+    "finalPath": "/staff/account-security",
     "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC REFERENCE Tax Forms Library Federal forms, the eight primary return categories, and state and local coverage for all 50 states and Was",
+    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center ADMIN 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Administrator Staff · admin Sign Out Accou",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4050,28 +4061,6 @@
   {
     "role": "admin",
     "route": "/staff/account-security",
-    "width": 1440,
-    "finalPath": "/staff/account-security",
-    "outcome": "RENDERED",
-    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center ADMIN 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Administrator Staff · admin Sign Out Accou",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "superadmin",
-    "route": "/portal",
-    "width": 1440,
-    "finalPath": "/portal/login",
-    "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
-    "pageErrors": [],
-    "a11y": [],
-    "overflowPx": 0
-  },
-  {
-    "role": "admin",
-    "route": "/staff/account-security",
     "width": 375,
     "finalPath": "/staff/account-security",
     "outcome": "RENDERED",
@@ -4083,10 +4072,10 @@
   {
     "role": "superadmin",
     "route": "/portal",
-    "width": 375,
+    "width": 1440,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4104,11 +4093,11 @@
   },
   {
     "role": "superadmin",
-    "route": "/portal/login",
-    "width": 1440,
+    "route": "/portal",
+    "width": 375,
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
-    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
+    "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4120,6 +4109,17 @@
     "finalPath": "/portal/login",
     "outcome": "SIGN_IN",
     "text": "Skip to main content +1 803 200 1257 Client Portal DESTRIA TAX SERVICES, LLC Portal DESTRIA CLIENT FINANCIAL GATEWAY Protected Financial Access. Transparent Pro",
+    "pageErrors": [],
+    "a11y": [],
+    "overflowPx": 0
+  },
+  {
+    "role": "superadmin",
+    "route": "/portal/login",
+    "width": 1440,
+    "finalPath": "/portal/login",
+    "outcome": "SIGN_IN",
+    "text": "Skip to main content Columbia, SC | +1 803 200 1257 | Mon–Fri 9:00 AM – 6:00 PM EST Client Portal • Staff Portal DESTRIA TAX SERVICES, LLC HOME ABOUT SERVICES I",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4579,9 +4579,9 @@
     "role": "superadmin",
     "route": "/staff/account-security",
     "width": 1440,
-    "finalPath": "/staff/super-admin",
-    "outcome": "REDIRECTED /staff/super-admin",
-    "text": "TAXGUARD AI · SUPER ADMINISTRATOR Signed in as e2e-super-admin@example.test · role super_admin (unchanged by view selection) Dashboard Super Administrator 1. Cl",
+    "finalPath": "/staff/account-security",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC Client Tax Center ADMIN 256-Bit TLS • IRS Circular 230 Compliant Public Website S Synthetic Super Administrator Staff · super admin Si",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
@@ -4590,9 +4590,9 @@
     "role": "superadmin",
     "route": "/staff/account-security",
     "width": 375,
-    "finalPath": "/staff/super-admin",
-    "outcome": "REDIRECTED /staff/super-admin",
-    "text": "TAXGUARD AI · SUPER ADMINISTRATOR Signed in as e2e-super-admin@example.test · role super_admin (unchanged by view selection) Dashboard Super Administrator 1. Cl",
+    "finalPath": "/staff/account-security",
+    "outcome": "RENDERED",
+    "text": "DESTRIA TAX SERVICES, LLC Account security Synthetic Super Administrator · super admin. Staff accounts require an authenticator (MFA) for every session. Signed-",
     "pageErrors": [],
     "a11y": [],
     "overflowPx": 0
