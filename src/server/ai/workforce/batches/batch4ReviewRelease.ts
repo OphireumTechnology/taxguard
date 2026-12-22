@@ -1,3 +1,4 @@
+import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
@@ -257,11 +258,32 @@ export function runA37FilingReadiness(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
+    throw new WorkforceError('FILING_SCOPE_DENIED', 403);
+  let report: ReturnType<typeof filingChecklist>;
+  try { report = filingChecklist(payload); }
+  catch { throw new WorkforceError('INVALID_FILING_INPUT', 400); }
+  const ids: string[] = [];
+  const records = report.records.map(row => {
+    if (!row.source_id) return { ...row, document_version: null };
+    const matches = ctx.evidence.filter(e => e.source_id === row.source_id && e.tenant_id === scope.tenant_id &&
+      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+    const doc = matches[0];
+    if (!doc || matches.length !== 1 || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+        !Number.isSafeInteger(doc.document_version) || doc.document_version < 1)
+      throw new WorkforceError('FILING_SOURCE_UNAVAILABLE', 403);
+    ids.push(doc.source_id);
+    return { ...row, document_version: doc.document_version };
+  });
   const checks = {
-    form_8879_signed: payload.form_8879_signed === true,
-    cpa_release_recorded: payload.cpa_release_recorded === true,
-    zero_blocking_diagnostics: intOr(payload.blocking_diagnostics, 0) === 0,
-    filing_authorization_confirmed: payload.filing_authorization_confirmed === true,
+    ...report.checks,
+    case_ready: caseRecord.status === 'READY',
+    return_version_current: records.some(r => r.kind === 'return' && r.document_version !== null &&
+      r.document_version === r.return_version),
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
 
@@ -269,17 +291,17 @@ export function runA37FilingReadiness(
     status: missing.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: missing.length
       ? `Filing readiness NOT MET (${missing.join(', ')}). Live e-file remains disabled.`
-      : 'Filing readiness prerequisites verified; explicit human filer authorization required before any submission.',
+      : 'Supplied metadata matches. Authorized filer must verify signatures and release records.',
     findings: [
       {
         code: missing.length ? 'FILING_GATES_UNMET' : 'FILING_GATES_VERIFIED_ADVISORY',
         severity: missing.length ? 'HIGH' : 'INFO',
-        summary: missing.length ? `Unmet filing gates: ${missing.join(', ')}.` : 'All pre-filing checks met.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: missing.length ? `Unmet filing gates: ${missing.join(', ')}.` : 'Metadata checks complete. Human verification pending.',
+        evidence_source_ids: ids,
         recommended_human_action: 'Authorized human filer reviews final authorization queue.',
       },
     ],
-    structured_data: { checks, unmet_gates: missing, filing_transmitted: false },
+    structured_data: { checks, unmet_gates: missing, evidence_records: records, filing_authorized: false, filing_transmitted: false },
   };
 }
 
@@ -485,7 +507,10 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Filing Readiness Agent', workflow_stages: [16, 17],
     allowed_roles: ['reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'form_8879_signed', 'cpa_release_recorded', 'blocking_diagnostics', 'filing_authorization_confirmed'],
+    authorized_inputs: ['scope', 'form_8879_signed', 'cpa_release_recorded', 'blocking_diagnostics', 'filing_authorization_confirmed',
+      'package_validated', 'return_source_id', 'signature_source_id', 'release_source_id', 'authorization_source_id',
+      'validation_source_id', 'return_version', 'signature_return_version', 'release_return_version',
+      'authorization_return_version', 'validation_return_version'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'CRITICAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA37FilingReadiness',
