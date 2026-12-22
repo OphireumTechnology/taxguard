@@ -1,3 +1,4 @@
+import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
 /**
@@ -52,21 +53,18 @@ export function runA33RiskMateriality(ctx: SpecializedAgentContext): Specialized
 }
 
 export function runA34ReviewerSupport(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const questions: string[] = Array.isArray(ctx.payload.review_questions) ? ctx.payload.review_questions.map(String) : [];
-  const workpapersComplete = ctx.payload.workpapers_complete !== false;
-  const unresolvedDiagnostics = Math.max(0, Math.trunc(Number(ctx.payload.unresolved_diagnostics ?? 0)));
-  const findings: SpecializedAgentFinding[] = [];
-  if (!workpapersComplete) findings.push({ code: 'A34_WORKPAPERS_INCOMPLETE', severity: 'HIGH', message: 'Supporting workpapers are incomplete for second-level review.' });
-  if (unresolvedDiagnostics > 0) findings.push({ code: 'A34_UNRESOLVED_DIAGNOSTICS', severity: 'HIGH', message: `${unresolvedDiagnostics} unresolved diagnostic(s) remain.` });
-  if (findings.length === 0) findings.push({ code: 'A34_REVIEW_PACKAGE_READY', severity: 'LOW', message: `Compiled ${questions.length} reviewer checklist question(s).` });
+  const { questions, actions, workpapersComplete, unresolvedDiagnostics } = reviewChecklist(ctx.payload);
+  const findings: SpecializedAgentFinding[] = actions.map(a => ({ ...a, severity: 'HIGH' }));
+  findings.push({ code: 'A34_INDEPENDENT_REVIEW_PENDING', severity: 'MATERIAL',
+    message: 'Confirm reviewer assignment and evidence in the case workspace before attestation.' });
 
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: findings.some((f) => f.severity === 'HIGH') ? 'HIGH' : 'LOW',
-    summary: `Second-level review dossier evaluated (${questions.length} open question(s), ${unresolvedDiagnostics} unresolved diagnostic(s)).`,
+    riskLevel: findings.some((f) => f.severity === 'HIGH') ? 'HIGH' : 'MATERIAL',
+    summary: `Second-level review dossier evaluated (${questions.length} open question(s), ${unresolvedDiagnostics ?? "unknown"} unresolved diagnostic(s)).`,
     findings,
     authorityCitations: ['AICPA Statements on Standards for Tax Services (SSTS)'],
-    structuredResult: { questionCount: questions.length, workpapersComplete, unresolvedDiagnostics },
+    structuredResult: { evidenceVerified: false, workflowAdvanced: false, questionCount: questions.length, workpapersComplete, unresolvedDiagnostics },
   };
 }
 
