@@ -232,15 +232,15 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
                 />
               </label>
 
-              <div className="sm:col-span-2 flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasDependents')}>
+              <label className="sm:col-span-2 flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-xs text-slate-200">Did you support any dependents (children or relatives)?</span>
                 <input
                   type="checkbox"
                   checked={answers.hasDependents}
-                  onChange={() => {}}
+                  onChange={() => handleToggle('hasDependents')}
                   className="w-4 h-4 rounded-sm text-[#D4A843] bg-slate-900 border-slate-700"
                 />
-              </div>
+              </label>
 
               {answers.hasDependents && (
                 <div className="flex items-center gap-2">
@@ -265,38 +265,38 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
               <span>2. Employment & Business Activity</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#06182B] p-4 rounded-xl border border-slate-700/50 text-xs">
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasW2Employment')}>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200 font-medium">Earned wages reported on Form W-2</span>
-                <input type="checkbox" checked={answers.hasW2Employment} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasMultipleEmployers')}>
+                <input type="checkbox" checked={answers.hasW2Employment} onChange={() => handleToggle('hasW2Employment')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Had multiple employers during the tax year</span>
-                <input type="checkbox" checked={answers.hasMultipleEmployers} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasSelfEmployment')}>
+                <input type="checkbox" checked={answers.hasMultipleEmployers} onChange={() => handleToggle('hasMultipleEmployers')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200 font-medium">Independent contractor / 1099 gig income</span>
-                <input type="checkbox" checked={answers.hasSelfEmployment} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasScheduleCActivity')}>
+                <input type="checkbox" checked={answers.hasSelfEmployment} onChange={() => handleToggle('hasSelfEmployment')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Sole Proprietorship / Single-Member LLC business</span>
-                <input type="checkbox" checked={answers.hasScheduleCActivity} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasPartnershipInterests')}>
+                <input type="checkbox" checked={answers.hasScheduleCActivity} onChange={() => handleToggle('hasScheduleCActivity')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Partnership interests (Form 1065 / Schedule K-1)</span>
-                <input type="checkbox" checked={answers.hasPartnershipInterests} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasSCorporationInterests')}>
+                <input type="checkbox" checked={answers.hasPartnershipInterests} onChange={() => handleToggle('hasPartnershipInterests')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">S Corporation shareholder (Form 1120-S / Schedule K-1)</span>
-                <input type="checkbox" checked={answers.hasSCorporationInterests} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasBusinessAccountingRecords')}>
+                <input type="checkbox" checked={answers.hasSCorporationInterests} onChange={() => handleToggle('hasSCorporationInterests')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Maintained formal bookkeeping / trial balance</span>
-                <input type="checkbox" checked={answers.hasBusinessAccountingRecords} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasRentalProperties')}>
+                <input type="checkbox" checked={answers.hasBusinessAccountingRecords} onChange={() => handleToggle('hasBusinessAccountingRecords')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Owned and operated rental real estate properties</span>
-                <input type="checkbox" checked={answers.hasRentalProperties} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
+                <input type="checkbox" checked={answers.hasRentalProperties} onChange={() => handleToggle('hasRentalProperties')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
             </div>
           </div>
 
@@ -307,22 +307,22 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
               <span>3. Investments, Banking & Digital Assets</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#06182B] p-4 rounded-xl border border-slate-700/50 text-xs">
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasInterestIncome')}>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Earned interest from bank accounts or CDs (1099-INT)</span>
-                <input type="checkbox" checked={answers.hasInterestIncome} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasDividendIncome')}>
+                <input type="checkbox" checked={answers.hasInterestIncome} onChange={() => handleToggle('hasInterestIncome')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Received dividends or mutual fund distributions (1099-DIV)</span>
-                <input type="checkbox" checked={answers.hasDividendIncome} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasSecuritiesTrades')}>
+                <input type="checkbox" checked={answers.hasDividendIncome} onChange={() => handleToggle('hasDividendIncome')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Sold stocks, bonds, or securities (1099-B)</span>
-                <input type="checkbox" checked={answers.hasSecuritiesTrades} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasDigitalAssetsOrCrypto')}>
+                <input type="checkbox" checked={answers.hasSecuritiesTrades} onChange={() => handleToggle('hasSecuritiesTrades')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200 font-medium">Sold, converted, or earned cryptocurrency / digital assets</span>
-                <input type="checkbox" checked={answers.hasDigitalAssetsOrCrypto} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
+                <input type="checkbox" checked={answers.hasDigitalAssetsOrCrypto} onChange={() => handleToggle('hasDigitalAssetsOrCrypto')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
             </div>
           </div>
 
@@ -333,22 +333,22 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
               <span>4. Healthcare, Home & Deductions</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#06182B] p-4 rounded-xl border border-slate-700/50 text-xs">
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasMarketplaceInsurance')}>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Enrolled in Health Insurance Marketplace (Form 1095-A)</span>
-                <input type="checkbox" checked={answers.hasMarketplaceInsurance} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasHSA')}>
+                <input type="checkbox" checked={answers.hasMarketplaceInsurance} onChange={() => handleToggle('hasMarketplaceInsurance')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Made contributions or took distributions from an HSA</span>
-                <input type="checkbox" checked={answers.hasHSA} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasMortgageOrRealEstateTaxes')}>
+                <input type="checkbox" checked={answers.hasHSA} onChange={() => handleToggle('hasHSA')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Paid mortgage interest or real estate property taxes (1098)</span>
-                <input type="checkbox" checked={answers.hasMortgageOrRealEstateTaxes} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasEducationExpenses')}>
+                <input type="checkbox" checked={answers.hasMortgageOrRealEstateTaxes} onChange={() => handleToggle('hasMortgageOrRealEstateTaxes')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Paid college tuition or higher education fees (1098-T)</span>
-                <input type="checkbox" checked={answers.hasEducationExpenses} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
+                <input type="checkbox" checked={answers.hasEducationExpenses} onChange={() => handleToggle('hasEducationExpenses')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
             </div>
           </div>
 
@@ -359,22 +359,22 @@ export const TaxQuestionnaireModal: React.FC<TaxQuestionnaireModalProps> = ({
               <span>5. Prior-Year Returns, Estimated Taxes & Foreign Accounts</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#06182B] p-4 rounded-xl border border-slate-700/50 text-xs">
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasPriorYearFederalReturn')}>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Filed prior year federal income tax return</span>
-                <input type="checkbox" checked={answers.hasPriorYearFederalReturn} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasEstimatedTaxPayments')}>
+                <input type="checkbox" checked={answers.hasPriorYearFederalReturn} onChange={() => handleToggle('hasPriorYearFederalReturn')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200 font-medium">Made quarterly estimated tax payments (1040-ES)</span>
-                <input type="checkbox" checked={answers.hasEstimatedTaxPayments} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasForeignBankAccounts')}>
+                <input type="checkbox" checked={answers.hasEstimatedTaxPayments} onChange={() => handleToggle('hasEstimatedTaxPayments')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Held financial accounts in a foreign country (FBAR)</span>
-                <input type="checkbox" checked={answers.hasForeignBankAccounts} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer" onClick={() => handleToggle('hasMultiStateIncome')}>
+                <input type="checkbox" checked={answers.hasForeignBankAccounts} onChange={() => handleToggle('hasForeignBankAccounts')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
+              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#0D2745] transition cursor-pointer">
                 <span className="text-slate-200">Earned income or lived in more than one state</span>
-                <input type="checkbox" checked={answers.hasMultiStateIncome} onChange={() => {}} className="w-4 h-4 rounded-sm text-[#D4A843]" />
-              </div>
+                <input type="checkbox" checked={answers.hasMultiStateIncome} onChange={() => handleToggle('hasMultiStateIncome')} className="w-4 h-4 rounded-sm text-[#D4A843]" />
+              </label>
             </div>
           </div>
 
