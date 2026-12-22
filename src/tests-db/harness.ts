@@ -51,7 +51,10 @@ export type TestDatabase = {
   stop(): Promise<void>;
 };
 
-export async function startDatabase(options: { durable?: boolean;reviewBundle?:boolean;verifyReplayFiles?:string[] } = {}): Promise<TestDatabase> {
+/** Called once before the first migration (no entry) and again after each one, in execution order. */
+export type EntryHook = (pool: pg.Pool, entry?: { file: string; kind: string }) => Promise<void>;
+
+export async function startDatabase(options: { durable?: boolean;reviewBundle?:boolean;verifyReplayFiles?:string[];onEntry?:EntryHook } = {}): Promise<TestDatabase> {
   fs.mkdirSync(ROOT, { recursive: true });
   // Never sweep a shared temp root by age: another live test process may own an old database.
   // Each handle below owns and removes only the unique directory it created.
@@ -152,7 +155,7 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     await server.initialise();
     await server.start();
     await server.createDatabase('taxguard_test');
-    await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []));
+    await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []), options.onEntry);
     if (COVERAGE_DIR) await pool!.query('SELECT pg_stat_reset()');
   } catch (error) {
     await pool?.end().catch(() => undefined);
@@ -197,12 +200,13 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
 /** Supabase shims, then supabase/migrations, then every proposal in name order (as PGlite composition does). */
 export const MIGRATIONS = fs.readdirSync('supabase/migrations').filter(n => n.endsWith('.sql')).sort();
 export const PROPOSALS = fs.readdirSync('docs/proposed-migrations').filter(n => /^\d{14}_.+\.sql$/.test(n)).sort();
-async function compose(pool: pg.Pool,reviewBundle=false,verifyReplayFiles=new Set<string>()) {
+async function compose(pool: pg.Pool,reviewBundle=false,verifyReplayFiles=new Set<string>(),onEntry?:EntryHook) {
   const manifest = buildMigrationManifest();
   if (fs.readFileSync('docs/development/staging-migration-manifest.json', 'utf8').replace(/\r\n/g, '\n') !== JSON.stringify(manifest, null, 2) + '\n') throw new Error('STAGING_MIGRATION_MANIFEST_STALE');
   await pool.query(`CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT null::uuid $$;
     CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS 'SELECT current_user::text';
     CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;`);
+  await onEntry?.(pool);
   if(reviewBundle){for(const entry of buildReviewBundle().entries){const sql=entry.sql.replace(/CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+"[^"]+";/gi,'');try{await pool.query(sql);}catch(error:any){throw new Error(`${entry.file} (${entry.source}): ${error.message}`);}}}
   else for (const entry of manifest.entries) {
     const name = path.basename(entry.file);
@@ -220,9 +224,10 @@ async function compose(pool: pg.Pool,reviewBundle=false,verifyReplayFiles=new Se
         throw new Error(`MIGRATION_REPLAY_NOT_IDEMPOTENT:${name}:${groups.join(',')}`);
       }
     }
+    await onEntry?.(pool, entry);
   }
 }
-async function apply(pool: pg.Pool, dir: string, name: string) {
+export async function apply(pool: pg.Pool, dir: string, name: string) {
   const sql = fs.readFileSync(path.join(dir, name), 'utf8').replace(/CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+"[^"]+";/gi, '');
   try { await pool.query(sql); } catch (e: any) { throw new Error(`${dir}/${name}: ${e.message}`); }
 }

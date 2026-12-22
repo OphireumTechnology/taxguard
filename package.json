@@ -18,6 +18,7 @@
     "release:readiness": "node scripts/release/readiness-gate.mjs",
     "validate:lock": "node scripts/validation-lock.mjs",
     "staging:manifest": "node scripts/staging/migration-manifest.mjs",
+    "staging:rollbacks": "tsx scripts/staging/build-rollbacks.ts",
     "staging:migration:release-candidate": "tsx scripts/staging/migration-release-candidate.ts",
     "staging:ai-readiness": "tsx scripts/staging/ai-readiness.ts",
     "staging:backup:local": "tsx scripts/staging/backup-rehearsal.ts",
