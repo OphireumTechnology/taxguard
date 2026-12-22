@@ -163,6 +163,11 @@ const AppContent: React.FC = () => {
   const [isPublicV2Route, setIsPublicV2Route] = React.useState(() => isPublicV2RouteUrl());
   const [isTaxGuardRoute, setIsTaxGuardRoute] = React.useState(() => isTaxGuardRouteUrl());
 
+  // True while the administrator sign-in form is submitting. login() moves the lifecycle to INITIALIZING, and
+  // swapping the form for the loading screen there would unmount it and discard its authenticator-code step
+  // and its error message. Rendering only: it grants nothing, and the server still decides every request.
+  const [adminSignInActive, setAdminSignInActive] = React.useState(false);
+
   const isInitializingAuth =
     !isInitialized ||
     authLifecycleState === 'INITIALIZING' ||
@@ -467,10 +472,14 @@ const AppContent: React.FC = () => {
       return <SuperAdminConsole />;
     }
 
+    if (adminSignInActive && (currentPage === 'admin_login' || isProtectedAdminPageRoute(currentPage))) {
+      return <AdminLoginPage onSignInActiveChange={setAdminSignInActive} />;
+    }
+
     if (isProtectedAdminPageRoute(currentPage)) {
       if (isInitializingAuth) return renderAuthInitializingState();
       if (authLifecycleState !== 'AUTHENTICATED' || !currentUser || currentUser.status !== 'active') {
-        return <AdminLoginPage />;
+        return <AdminLoginPage onSignInActiveChange={setAdminSignInActive} />;
       }
       if (!canInspectDashboards(currentUser, authLifecycleState)) {
         return <AdminAccessDeniedView />;
@@ -486,7 +495,7 @@ const AppContent: React.FC = () => {
         }
         return <AdminAccessDeniedView />;
       }
-      return <AdminLoginPage />;
+      return <AdminLoginPage onSignInActiveChange={setAdminSignInActive} />;
     }
 
     if (currentPage === 'staff_onboarding') {
@@ -569,6 +578,7 @@ const AppContent: React.FC = () => {
   ]);
 
   const isAuthenticatedPortalSession = Boolean(
+    !adminSignInActive &&
     !isInitializingAuth &&
     authLifecycleState === 'AUTHENTICATED' &&
     currentUser &&

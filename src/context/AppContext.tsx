@@ -1119,6 +1119,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const sbResult = await supabaseLoginWithEmail(normalizedEmail, password);
       if (!sbResult.success || !sbResult.accessToken) {
+        // A refused attempt is a settled state: without this every guarded route stays on the loading screen.
+        setAuthLifecycleState('UNAUTHENTICATED');
+        setIsInitialized(true);
         if (sbResult.emailVerificationRequired || sbResult.code === 'EMAIL_VERIFICATION_REQUIRED') {
           setPendingVerificationEmail(normalizedEmail);
           setRegistrationState('EMAIL_VERIFICATION_REQUIRED');
@@ -1170,6 +1173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUser(null);
       setCurrentRoleState('guest');
       setAuthLifecycleState('UNAUTHENTICATED');
+      setIsInitialized(true);
       if (typeof window !== 'undefined') localStorage.removeItem('taxguard_environment');
       if (enrollment) return enrollment.result;
       if (err?.code === 'CLIENT_MFA_REQUIRED') {
@@ -1322,6 +1326,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUser(null);
       setCurrentRoleState('guest');
       setAuthLifecycleState('UNAUTHENTICATED');
+      setIsInitialized(true);
       setRegistrationState('FAILED');
       if (typeof window !== 'undefined') localStorage.removeItem('taxguard_environment');
       const fallbackCode: ControlledAuthErrorCode = err?.code || 'SESSION_ESTABLISHMENT_FAILED';
