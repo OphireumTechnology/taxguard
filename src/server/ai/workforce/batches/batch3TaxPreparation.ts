@@ -909,43 +909,64 @@ export function runA30FormMapping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const formId = typeof payload.form_id === 'string' ? payload.form_id.trim() : 'FORM_1040';
-  const entries = (payload.fact_values && typeof payload.fact_values === 'object'
-    ? payload.fact_values
-    : {}) as Record<string, unknown>;
-  const lineMap: Record<string, string> = {
-    w2_wages_cents: 'Line 1a (Wages, salaries, tips)',
-    taxable_interest_cents: 'Line 2b (Taxable interest)',
-    ordinary_dividends_cents: 'Line 3b (Ordinary dividends)',
-    agi_cents: 'Line 11 (Adjusted gross income)',
-    deduction_cents: 'Line 12 (Standard or itemized deduction)',
-    taxable_income_cents: 'Line 15 (Taxable income)',
-    total_tax_cents: 'Line 24 (Total tax)',
-  };
-
-  const mapped: Json[] = [];
-  const unmappedKeys: string[] = [];
-  for (const [k, v] of Object.entries(entries)) {
-    if (lineMap[k]) {
-      mapped.push({ fact_key: k, form_line: lineMap[k], value: typeof v === 'number' || typeof v === 'string' ? v : null });
-    } else {
-      unmappedKeys.push(k);
-    }
+  const formId = payload.form_id ?? 'FORM_1040';
+  if (payload.form_id === null || typeof formId !== 'string' || !/^[A-Z0-9_-]{1,40}$/.test(formId))
+    throw new WorkforceError('MAPPING_INVALID_FORM', 400);
+  function fields(input: unknown): Record<string, unknown> {
+    if (input === undefined) return {};
+    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > 100)
+      throw new WorkforceError('MAPPING_INVALID_FIELDS', 400);
+    return input as Record<string, unknown>;
   }
-
+  const facts = fields(payload.fact_values);
+  const prior = fields(payload.previous_values);
+  const refs = fields(payload.fact_source_ids);
+  const scope = ctx.scope;
+  const year = scope.tax_year;
+  const supported = formId === 'FORM_1040' && (year === 2024 || year === 2025);
+  const lines = new Map<string, string>([
+    ['w2_wages_cents', '1a'], ['taxable_interest_cents', '2b'], ['ordinary_dividends_cents', '3b'],
+    ['agi_cents', year === 2025 ? '11a' : '11'], ['deduction_cents', year === 2025 ? '12e' : '12'],
+    ['taxable_income_cents', '15'], ['total_tax_cents', '24'],
+  ]);
+  const mapped: Json[] = [];
+  const unresolved: string[] = [];
+  const used = new Set<string>();
+  for (const key of [...new Set([...Object.keys(facts), ...Object.keys(prior), ...Object.keys(refs)])].sort()) {
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(key)) throw new WorkforceError('MAPPING_INVALID_KEY', 400);
+    const line = lines.get(key);
+    const value = facts[key];
+    const previous = prior[key];
+    const source = refs[key];
+    const evidence = ctx.evidence.find(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
+      e.tax_case_id === scope.tax_case_id && e.client_id === scope.client_id && e.tax_year === year &&
+      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
+      Number.isSafeInteger(e.document_version) && e.document_version > 0);
+    if (source !== undefined && !evidence) throw new WorkforceError('MAPPING_SOURCE_UNAVAILABLE', 403);
+    if (!supported || !line || !evidence || typeof value !== 'number' || !Number.isSafeInteger(value) ||
+        (previous !== undefined && (typeof previous !== 'number' || !Number.isSafeInteger(previous)))) {
+      unresolved.push(key);
+      continue;
+    }
+    used.add(evidence.source_id);
+    mapped.push({ fact_key: key, form_line: 'Line ' + line, value, previous_value: previous ?? null,
+      change: previous === undefined ? 'ADD' : previous === value ? 'UNCHANGED' : 'UPDATE',
+      source_id: evidence.source_id, document_version: evidence.document_version });
+  }
+  const review = !mapped.length || unresolved.length > 0;
+  const summary = supported ? `Staged ${mapped.length} mapping(s), ${unresolved.length} unresolved. Preparer review required.`
+    : 'No supported schema for this form and case year. Manual mapping required.';
   return {
-    status: unmappedKeys.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Mapped ${mapped.length} field(s) to ${formId}; ${unmappedKeys.length} unmapped key(s) require preparer review.`,
-    findings: [
-      {
-        code: unmappedKeys.length ? 'UNMAPPED_FORM_FIELDS' : 'FORM_MAPPING_PROPOSED',
-        severity: unmappedKeys.length ? 'WARNING' : 'INFO',
-        summary: unmappedKeys.length ? `Unmapped keys: ${unmappedKeys.join(', ')}.` : `Proposed ${mapped.length} line mappings for ${formId}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer must inspect and apply line mappings via authoritative form mapping panel.',
-      },
-    ],
-    structured_data: { form_id: formId, mapped_lines: mapped, unmapped_keys: unmappedKeys, return_mutated: false },
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: review ? 'UNMAPPED_FORM_FIELDS' : 'FORM_MAPPING_PROPOSED',
+      severity: review ? 'WARNING' : 'INFO',
+      summary, evidence_source_ids: [...used],
+      recommended_human_action: 'Check amounts against the cited document versions and confirm the current return before applying changes.',
+    }],
+    structured_data: { form_id: formId, schema_version: supported ? `FORM_1040:${year}:v1` : null,
+      mapped_lines: mapped, unmapped_keys: unresolved, return_mutated: false },
   };
 }
 
@@ -1146,7 +1167,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Form Mapping Agent', workflow_stages: [10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'form_id', 'fact_values'],
+    authorized_inputs: ['scope', 'form_id', 'fact_values', 'previous_values', 'fact_source_ids'],
     authorized_tools: ['workflow.read', 'workflow.propose'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA30FormMapping',
