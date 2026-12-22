@@ -739,34 +739,82 @@ export function runA28CalculationVerification(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const computedTax = intOr(payload.computed_total_tax_cents, -1);
-  const paymentsAndCredits = intOr(payload.total_payments_and_credits_cents, -1);
-  const reportedBalanceDue = intOr(payload.reported_balance_due_cents, 0);
-  const reportedRefund = intOr(payload.reported_refund_cents, 0);
-  if (computedTax < 0 || paymentsAndCredits < 0) throw new WorkforceError('CALC_VERIFICATION_INVALID_INPUTS', 400);
+  const gaps: string[] = [];
+  const differences: string[] = [];
+  function amount(value: unknown) {
+    const result = intOr(value, -1);
+    if (result < 0) throw new WorkforceError('CALC_VERIFICATION_INVALID_INPUTS', 400);
+    return result;
+  }
+  function reported(key: string) {
+    if (payload[key] !== undefined) return amount(payload[key]);
+    gaps.push(key);
+    return null;
+  }
+  function reference(key: string) {
+    const value = payload[key];
+    if (value === undefined) {
+      gaps.push(key);
+      return null;
+    }
+    if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$/.test(value))
+      throw new WorkforceError('CALC_INVALID_REFERENCE', 400);
+    return value;
+  }
+  const sources = ctx.evidence.map(e => e.source_id);
+  const snapshot = reference('snapshot_source_id');
+  if (snapshot !== null && !sources.includes(snapshot))
+    throw new WorkforceError('CALC_SNAPSHOT_OUT_OF_SCOPE', 403);
+  const engine = reference('engine_version');
+  const rules = reference('rule_set_id');
+  const tax = amount(payload.computed_total_tax_cents);
+  const paid = amount(payload.total_payments_and_credits_cents);
+  const due = reported('reported_balance_due_cents');
+  const refund = reported('reported_refund_cents');
+  const expectedDue = Math.max(0, tax - paid);
+  const expectedRefund = Math.max(0, paid - tax);
+  if (due !== null && due !== expectedDue) differences.push('balance_due');
+  if (refund !== null && refund !== expectedRefund) differences.push('refund');
 
-  const expectedBalanceDue = Math.max(0, computedTax - paymentsAndCredits);
-  const expectedRefund = Math.max(0, paymentsAndCredits - computedTax);
-  const mismatch = expectedBalanceDue !== reportedBalanceDue || expectedRefund !== reportedRefund;
-
+  function reconcile(key: string, total: number) {
+    const lines = payload[key];
+    if (lines === undefined) {
+      gaps.push(key);
+      return null;
+    }
+    if (!Array.isArray(lines) || !lines.length || lines.length > 256)
+      throw new WorkforceError('CALC_INVALID_COMPONENTS', 400);
+    let sum = 0;
+    for (const line of lines) sum = amount(sum + amount(line));
+    if (sum !== total) differences.push(key);
+    return sum;
+  }
+  const taxSum = reconcile('tax_components_cents', tax);
+  const paidSum = reconcile('payment_components_cents', paid);
+  const mismatch = differences.length > 0;
+  const complete = !mismatch && gaps.length === 0;
+  const summary = mismatch ? `Calculation discrepancies in ${differences.join(', ')}.`
+    : complete ? 'Supplied component sums and reported balances agree to the cent. Reviewer confirmation required.'
+    : `Incomplete verification. Supply ${gaps.join(', ')}.`;
   return {
-    status: mismatch ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: mismatch
-      ? `Calculation verification MISMATCH: expected due=${expectedBalanceDue}/refund=${expectedRefund} vs. reported due=${reportedBalanceDue}/refund=${reportedRefund}.`
-      : `Deterministic calculation verification passed: total tax ${computedTax}, payments ${paymentsAndCredits}, due ${expectedBalanceDue}, refund ${expectedRefund}.`,
-    findings: [
-      {
-        code: mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : 'CALCULATION_VERIFIED_ADVISORY',
-        severity: mismatch ? 'CRITICAL' : 'INFO',
-        summary: mismatch ? 'Reported balance due/refund does not tie to deterministic calculation engine totals.' : 'Tax engine totals verified to the cent.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Reviewer must inspect calculation run inputs and approve or reject the run.',
-      },
-    ],
+    status: complete ? 'ADVISORY' : 'REVIEW_REQUIRED',
+    summary,
+    findings: [{
+      code: mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : complete ? 'CALCULATION_VERIFIED_ADVISORY' : 'CALCULATION_VERIFICATION_INCOMPLETE',
+      severity: mismatch ? 'CRITICAL' : complete ? 'INFO' : 'WARNING',
+      summary,
+      evidence_source_ids: snapshot ? [snapshot] : [],
+      recommended_human_action: 'Confirm snapshot approval and reproduce the calculation using the recorded engine and rules before accepting.',
+    }],
     structured_data: {
-      verified_tie_out: !mismatch,
-      expected_balance_due_cents: expectedBalanceDue,
-      expected_refund_cents: expectedRefund,
+      verified_tie_out: due === expectedDue && refund === expectedRefund,
+      components_and_balances_match: complete, engine_replayed: false, filing_authorized: false,
+      snapshot_source_id: snapshot, engine_version: engine, rule_set_id: rules,
+      missing_inputs: gaps, discrepancies: differences,
+      tax_component_sum_cents: taxSum, payment_component_sum_cents: paidSum,
+      computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
+      reported_balance_due_cents: due, reported_refund_cents: refund,
+      expected_balance_due_cents: expectedDue, expected_refund_cents: expectedRefund,
     },
   };
 }
@@ -1021,7 +1069,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Calculation Verification Agent', workflow_stages: [10, 11, 12],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents'],
+    authorized_inputs: ['scope', 'computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents',
+      'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA28CalculationVerification',
