@@ -49,14 +49,14 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
           # Full history: the integration guard compares the update with its base commit.
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -112,17 +112,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [default, provider]
+        # audit: every canonical route for every role. superadmin: the provisioned synthetic super administrator.
+        profile: [default, provider, audit, superadmin]
     env:
       CI: 'true'
       E2E_PROFILES: ${{ matrix.profile }}
+      E2E_KEEP_LOG: '1'
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -135,3 +137,77 @@ jobs:
           E2E_CHROMIUM_PATH="$(node -p "require('playwright-core').chromium.executablePath()")"
           export E2E_CHROMIUM_PATH
           npm run test:e2e
+      # Synthetic data only. The run's credentials and control files are never uploaded.
+      - name: Keep diagnostics of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-diagnostics-${{ matrix.profile }}
+          path: |
+            /tmp/taxguard-e2e-*/server.log
+            /tmp/taxguard-e2e-*/*.txt
+            /tmp/taxguard-e2e-*/portal-route-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The AI workforce panels in a real browser: every assigned agent through its panel and the loopback API.
+  workforce-browser:
+    name: AI workforce browser tests (synthetic data only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      NODE_ENV: test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --include=dev --include=optional
+      - name: Install the test browser
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Workforce browser tests
+        run: |
+          TAXGUARD_TEST_CHROMIUM="$(node -p "require('playwright-core').chromium.executablePath()")"
+          export TAXGUARD_TEST_CHROMIUM
+          npx --no-install vitest run workforceBrowser
+
+  # Focused gates, reported separately so that a failure names its area. The full suites in "validation" still run them all.
+  focused:
+    name: ${{ matrix.gate.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        gate:
+          - name: Production RPC and database coverage
+            run: npm run test:db && node scripts/release/rpc-coverage.mjs "$TAXGUARD_RPC_COVERAGE_DIR"
+          - name: Migration integrity
+            run: node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs && npm run staging:migration:release-candidate
+          - name: Security boundaries
+            run: npm run build && node scripts/production-boundary-smoke.mjs && npm run security:secrets && npm audit --audit-level=high
+    env:
+      CI: 'true'
+      NODE_ENV: test
+      TAXGUARD_RPC_COVERAGE_DIR: ${{ github.workspace }}/.rpc-coverage
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --include=dev --include=optional
+      - name: ${{ matrix.gate.name }}
+        run: ${{ matrix.gate.run }}
