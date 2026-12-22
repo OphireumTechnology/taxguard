@@ -1058,7 +1058,7 @@ export const ClientRegisterPage: React.FC = () => {
 
 export const StaffLoginPage: React.FC = () => {
   const fieldPrefix = React.useId();
-  const { login, setCurrentPage } = useApp();
+  const { login, setCurrentPage, currentUser } = useApp();
   const [loginMode, setLoginMode] = useState<'signin' | 'accept_invitation' | 'mfa_recovery'>('signin');
   // Recovery re-enrolment is provider-only; the tab exists only where provider identity is configured.
   const recoveryAvailable = isStaffIdentityDevelopmentConfigured();
@@ -1098,6 +1098,9 @@ export const StaffLoginPage: React.FC = () => {
 
 
   useEffect(() => {
+    // This page loads on demand and can finish mounting just after the route guard moved a signed-in user to
+    // their workspace. The address then belongs to the workspace: do not put /staff/login back.
+    if (currentUser?.status === 'active') return;
     if (
       typeof window !== 'undefined' &&
       (window.location.pathname !== '/staff/login' || window.location.hash)
