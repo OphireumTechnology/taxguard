@@ -1,3 +1,4 @@
+import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
@@ -142,40 +143,29 @@ export function runA46Deadline(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.toUpperCase() : 'INDIVIDUAL';
-  const filingYear = ctx.scope.tax_year + 1;
-  const isPassThrough = entityType === 'S_CORP' || entityType === 'PARTNERSHIP';
-  const primaryDeadline = isPassThrough ? `${filingYear}-03-15` : `${filingYear}-04-15`;
-  const extensionDeadline = isPassThrough ? `${filingYear}-09-15` : `${filingYear}-10-15`;
-  const referenceDate = typeof payload.as_of_date === 'string' && !Number.isNaN(Date.parse(payload.as_of_date))
-    ? Date.parse(payload.as_of_date)
-    : Date.now();
-  const daysRemaining = Math.ceil((Date.parse(primaryDeadline) - referenceDate) / 86_400_000);
-  const urgent = daysRemaining <= 14;
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('DEADLINE_SCOPE_DENIED', 403);
+  let draft: ReturnType<typeof deadlineDraft>;
+  try { draft = deadlineDraft(payload, scope.tax_year); }
+  catch { throw new WorkforceError('DEADLINE_INVALID_INPUT', 400); }
+  const { entityType, primary, extension, details, first } = draft;
+  const urgent = first.days <= 14;
   return {
-    status: urgent ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Statutory deadline (${entityType}, TY ${ctx.scope.tax_year}): primary ${primaryDeadline} (${daysRemaining}d remaining), extended ${extensionDeadline}.`,
-    findings: [
-      {
-        code: urgent ? 'DEADLINE_ESCALATION_WINDOW' : 'DEADLINE_TRACKED_ADVISORY',
-        severity: urgent ? 'HIGH' : 'INFO',
-        summary: urgent
-          ? `Within 14-day escalation window (${daysRemaining} days to ${primaryDeadline}); evaluate Form 4868/7004 extension.`
-          : `Primary filing deadline ${primaryDeadline}; extension deadline ${extensionDeadline}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §6072 (Time for Filing Income Tax Returns)'],
-        recommended_human_action: 'Staff confirms statutory weekend/holiday adjustments and extension filing authorizations.',
-      },
-    ],
-    structured_data: {
-      entity_type: entityType,
-      primary_deadline: primaryDeadline,
-      extension_deadline: extensionDeadline,
-      days_remaining: daysRemaining,
-      escalation_triggered: urgent,
-    },
-    authority_citations: ['IRC §6072'],
+    status: 'REVIEW_REQUIRED',
+    summary: `Unverified ${entityType} deadline draft as of ${details.as_of_date}. Check calendar and case status.`,
+    findings: details.alerts.map(item => ({
+      code: item.days <= 14 ? 'DEADLINE_ESCALATION_WINDOW' : 'DEADLINE_TRACKED_ADVISORY',
+      severity: item.days <= 14 ? 'HIGH' as const : 'INFO' as const,
+      summary: `${item.kind} ${item.due} — ${item.state} if outstanding.`,
+      evidence_source_ids: [],
+      recommended_human_action: details.assumption,
+    })),
+    structured_data: { ...details, entity_type: entityType, primary_deadline: primary,
+      extension_deadline: extension, days_remaining: details.alerts.find(a => a.kind === 'FILING')!.days,
+      escalation_triggered: urgent },
   };
 }
 
@@ -357,7 +347,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Deadline Agent', workflow_stages: [1, 2, 3, 10, 15, 16, 17],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'as_of_date'], authorized_tools: ['calendar.read', 'workflow.read'],
+    authorized_inputs: ['scope', 'entity_type', 'as_of_date', 'calendar'], authorized_tools: ['calendar.read', 'workflow.read'],
     data_classes: ['INTERNAL'], output_audience: 'PRACTICE_MANAGER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA46Deadline',
     handler: runA46Deadline,
