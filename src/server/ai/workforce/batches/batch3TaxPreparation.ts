@@ -976,19 +976,82 @@ export function runA31ReturnDiagnostics(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const issues: Array<{ code: string; severity: 'WARNING' | 'CRITICAL'; message: string }> = [];
-  if (payload.has_schedule_c_income && !payload.schedule_c_attached) {
+  const missing: string[] = [];
+  function flag(key: string) {
+    const value = payload[key];
+    if (value === undefined) missing.push(key);
+    else if (typeof value !== 'boolean') throw new WorkforceError('DIAG_INVALID_FLAG', 400);
+    return value;
+  }
+  function amount(key: string) {
+    if (payload[key] === undefined) {
+      missing.push(key);
+      return null;
+    }
+    const value = intOr(payload[key], -1);
+    if (value < 0) throw new WorkforceError('DIAG_INVALID_AMOUNT', 400);
+    return value;
+  }
+  const status = payload.filing_status;
+  if (status === undefined) missing.push('filing_status');
+  else if (typeof status !== 'string' || !['SINGLE', 'S', 'MFJ', 'MFS', 'HOH', 'QSS', 'QW'].includes(status))
+    throw new WorkforceError('DIAG_INVALID_FILING_STATUS', 400);
+  const income = amount('taxable_income_cents');
+  const tax = amount('total_tax_cents');
+  const withheld = flag('has_w2_withholding');
+  const count = amount('w2_count');
+  const cited = new Map<string, number>();
+  function cite(id: unknown) {
+    if (id === undefined) {
+      missing.push('snapshot_source_id');
+      return;
+    }
+    const doc = ctx.evidence.find(e => e.source_id === id && e.tenant_id === ctx.scope.tenant_id &&
+      e.client_id === ctx.scope.client_id && e.tax_case_id === ctx.scope.tax_case_id && e.tax_year === ctx.scope.tax_year &&
+      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
+      Number.isSafeInteger(e.document_version) && e.document_version > 0);
+    if (!doc || typeof id !== 'string' || !id.trim()) throw new WorkforceError('DIAG_SOURCE_UNAVAILABLE', 403);
+    if (cited.has(id)) throw new WorkforceError('DIAG_DUPLICATE_SOURCE', 400);
+    cited.set(id, doc.document_version);
+  }
+  cite(payload.snapshot_source_id);
+  const rows = payload.w2_workpapers;
+  let sum: number | null = null;
+  if (rows !== undefined || withheld === true || (count ?? 0) > 0 || payload.reported_w2_withholding_cents !== undefined) {
+    const reported = amount('reported_w2_withholding_cents');
+    if (rows === undefined) missing.push('w2_workpapers');
+    else {
+      if (!Array.isArray(rows) || rows.length > 100) throw new WorkforceError('DIAG_INVALID_WORKPAPERS', 400);
+      sum = 0;
+      for (const row of rows) {
+        if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.source_id !== 'string' ||
+            Object.keys(row).some(k => !['source_id', 'withholding_cents'].includes(k)))
+          throw new WorkforceError('DIAG_INVALID_WORKPAPER', 400);
+        cite(row.source_id);
+        const cents = intOr(row.withholding_cents, -1);
+        if (cents < 0 || !Number.isSafeInteger(sum + cents)) throw new WorkforceError('DIAG_INVALID_AMOUNT', 400);
+        sum += cents;
+      }
+      if ((count !== null && rows.length !== count) || (reported !== null && sum !== reported) ||
+          (withheld !== undefined && withheld !== (sum > 0)))
+        issues.push({ code: 'DIAG_W2_MISMATCH', severity: 'CRITICAL', message: 'Reconcile the W-2 count, withholding indicator and total against workpapers.' });
+    }
+  }
+  if (flag('has_schedule_c_income') && flag('schedule_c_attached') === false) {
     issues.push({ code: 'DIAG_MISSING_SCHEDULE_C', severity: 'CRITICAL', message: 'Business income reported without Schedule C attached.' });
   }
-  if (payload.has_w2_withholding && intOr(payload.w2_count, 0) === 0) {
+  if (withheld && count === 0) {
     issues.push({ code: 'DIAG_WITHHOLDING_WITHOUT_W2', severity: 'CRITICAL', message: 'Federal W-2 withholding present with zero W-2 source records.' });
   }
-  if (payload.filing_status === 'MFJ' && !payload.spouse_present) {
+  if (payload.filing_status === 'MFJ' && flag('spouse_present') === false) {
     issues.push({ code: 'DIAG_MFJ_MISSING_SPOUSE', severity: 'CRITICAL', message: 'Married Filing Jointly selected without spouse record.' });
   }
-  if (intOr(payload.taxable_income_cents, 0) > 0 && intOr(payload.total_tax_cents, 0) === 0) {
+  if (income !== null && income > 0 && tax === 0) {
     issues.push({ code: 'DIAG_ZERO_TAX_ON_POSITIVE_INCOME', severity: 'WARNING', message: 'Positive taxable income shows zero computed tax; verify credits/capital-gains worksheets.' });
   }
 
+  if (missing.length) issues.push({ code: 'DIAG_INCOMPLETE', severity: 'CRITICAL', message: 'Missing inputs: ' + missing.join(', ') });
+  const sources = [...cited.keys()];
   const criticalCount = issues.filter(i => i.severity === 'CRITICAL').length;
   return {
     status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -1000,7 +1063,7 @@ export function runA31ReturnDiagnostics(
           code: i.code,
           severity: i.severity,
           summary: i.message,
-          evidence_source_ids: ctx.evidence.map(e => e.source_id),
+          evidence_source_ids: sources,
           recommended_human_action: 'Resolve diagnostic finding before advancing to reviewer sign-off.',
         }))
       : [
@@ -1008,11 +1071,15 @@ export function runA31ReturnDiagnostics(
             code: 'DIAGNOSTICS_CLEAR_ADVISORY',
             severity: 'INFO',
             summary: 'No baseline return diagnostic errors detected.',
-            evidence_source_ids: ctx.evidence.map(e => e.source_id),
+            evidence_source_ids: sources,
             recommended_human_action: 'Proceed to human reviewer inspection.',
           },
         ],
-    structured_data: { diagnostic_count: issues.length, blocking_count: criticalCount, diagnostics: issues },
+    structured_data: { diagnostic_count: issues.length, blocking_count: criticalCount, diagnostics: issues,
+      blocking_codes: issues.filter(i => i.severity === 'CRITICAL').map(i => i.code),
+      warning_codes: issues.filter(i => i.severity === 'WARNING').map(i => i.code),
+      missing_inputs: missing, w2_withholding_sum_cents: sum, filing_authorized: false,
+      evidence_versions: [...cited].map(([source_id, document_version]) => ({ source_id, document_version })) },
   };
 }
 
@@ -1178,7 +1245,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Return Diagnostics Agent', workflow_stages: [11, 12],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents'],
+    authorized_inputs: ['scope', 'has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents',
+      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA31ReturnDiagnostics',
