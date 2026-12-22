@@ -1,3 +1,4 @@
+import { draftExceptions } from '../exceptionDrafts';
 /**
  * TaxGuard AI Workforce — Batch 4: Review, QC, Release & Post-Filing (A32–A42)
  *
@@ -9,9 +10,9 @@ import crypto from 'crypto';
 import type { SpecializedAgentContext, SpecializedAgentFinding, SpecializedAgentOutput } from '../types';
 
 export function runA32Exception(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const exceptions: Array<{ code?: string; severity?: string; description?: string }> = Array.isArray(ctx.payload.exceptions)
-    ? ctx.payload.exceptions
-    : [];
+  const exceptions = draftExceptions(ctx.payload.exceptions).map(({ source_id, ...draft }) => ({
+    ...draft, evidence_requested: !!source_id, evidence_verified: false,
+  }));
   const criticalCount = exceptions.filter((e) => String(e.severity || '').toUpperCase() === 'CRITICAL').length;
   const highCount = exceptions.filter((e) => String(e.severity || '').toUpperCase() === 'HIGH').length;
   const routeTo = criticalCount > 0 ? 'CPA_EA_SENIOR_REVIEWER' : highCount > 0 ? 'REVIEWER' : 'PREPARER';
@@ -19,10 +20,10 @@ export function runA32Exception(ctx: SpecializedAgentContext): SpecializedAgentO
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: criticalCount > 0 ? 'CRITICAL' : highCount > 0 ? 'HIGH' : 'LOW',
-    summary: `Classified ${exceptions.length} exception(s) (${criticalCount} critical, ${highCount} high) and routed to ${routeTo}.`,
-    findings: [{ code: 'A32_EXCEPTION_ROUTING', severity: criticalCount > 0 ? 'CRITICAL' : 'MATERIAL', message: `Routed ${exceptions.length} exception(s) to ${routeTo}.`, metrics: { total: exceptions.length, criticalCount, highCount } }],
+    summary: `Classified ${exceptions.length} exception(s) (${criticalCount} critical, ${highCount} high) with proposed escalation to ${routeTo}.`,
+    findings: [{ code: 'A32_EXCEPTION_ROUTING', severity: criticalCount > 0 ? 'CRITICAL' : 'MATERIAL', message: `Proposed batch review for ${exceptions.length} exception(s) by ${routeTo}.`, metrics: { total: exceptions.length, criticalCount, highCount } }],
     authorityCitations: ['TaxGuard Exception Management & Escalation Policy'],
-    structuredResult: { routeTo, criticalCount, highCount, total: exceptions.length },
+    structuredResult: { drafts: exceptions, assignmentWritten: false, routeTo, criticalCount, highCount, total: exceptions.length },
   };
 }
 
