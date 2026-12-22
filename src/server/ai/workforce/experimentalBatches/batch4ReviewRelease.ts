@@ -1,3 +1,4 @@
+import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
 import { assessMateriality } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
@@ -69,19 +70,18 @@ export function runA34ReviewerSupport(ctx: SpecializedAgentContext): Specialized
 }
 
 export function runA35QualityControl(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const blockers: string[] = [];
-  if (!ctx.payload.second_level_review_signed) blockers.push('Second-level review not signed');
-  if (Number(ctx.payload.critical_diagnostics ?? 0) > 0) blockers.push('Critical diagnostics open');
-  if (ctx.payload.reconciliations_tied === false) blockers.push('Reconciliations not tied');
-  if (ctx.payload.citations_verified === false) blockers.push('Authority citations unverified');
-
+  const report = qualityChecks(ctx.payload);
+  const blockers = failedQualityChecks(report.checks);
+  // Specialized context has no authorized document list or authoritative assignments.
+  const pending = 'Confirm the return version and independent reviewer in the case workspace.';
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: blockers.length > 0 ? 'CRITICAL' : 'LOW',
-    summary: `Final QC gate verification: ${blockers.length === 0 ? 'PASSED advisory check (CPA/EA sign-off required)' : `${blockers.length} blocker(s)`}.`,
-    findings: [{ code: blockers.length === 0 ? 'A35_QC_PASSED_ADVISORY' : 'A35_QC_BLOCKED', severity: blockers.length === 0 ? 'LOW' : 'CRITICAL', message: blockers.join('; ') || 'All final QC checks passed.' }],
-    authorityCitations: ['Circular 230 §10.36 Procedures to Ensure Compliance'],
-    structuredResult: { qcReady: blockers.length === 0, blockers },
+    riskLevel: blockers.length ? 'CRITICAL' : 'MATERIAL',
+    summary: `QC input checks found ${blockers.length} gaps. CPA/EA review remains required.`,
+    findings: [{ code: blockers.length ? 'A35_QC_BLOCKED' : 'A35_QC_EVIDENCE_PENDING',
+      severity: blockers.length ? 'CRITICAL' : 'MATERIAL', message: blockers.join(', ') || pending }],
+    authorityCitations: ['TaxGuard QC checklist'],
+    structuredResult: { qcReady: false, blockers, checks: report.checks, evidencePending: true, qcApproved: false },
   };
 }
 
