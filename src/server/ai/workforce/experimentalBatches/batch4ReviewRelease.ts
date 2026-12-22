@@ -1,3 +1,4 @@
+import { compareAmendment } from '../amendmentComparison';
 import { assessNotice } from '../noticeAssessment';
 import { rejectionPlan } from '../rejectionPlan';
 import { filingChecklist } from '../filingChecklist';
@@ -166,17 +167,13 @@ export function runA41TaxNotice(ctx: SpecializedAgentContext): SpecializedAgentO
 }
 
 export function runA42Amendment(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const originalTax = Math.trunc(Number(ctx.payload.original_tax_cents ?? 0));
-  const correctedTax = Math.trunc(Number(ctx.payload.corrected_tax_cents ?? 0));
-  const varianceCents = correctedTax - originalTax;
-  const reason = String(ctx.payload.amendment_reason || 'Corrected information return (W-2C / 1099-C)');
-
+  const { originalTax, correctedTax, varianceCents, reason, changes, filing, procedure, steps } = compareAmendment(ctx.payload);
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: Math.abs(varianceCents) > 0 ? 'HIGH' : 'LOW',
-    summary: `Amended return variance: ${varianceCents >= 0 ? `+${varianceCents}¢ additional tax` : `${Math.abs(varianceCents)}¢ refund claim`} (${reason}). Form 1040-X/1120-X requires CPA/EA approval.`,
+    riskLevel: 'HIGH',
+    summary: `Tax delta ${varianceCents} cents. Evidence verification and CPA/EA approval required.`,
     findings: [{ code: 'A42_AMENDMENT_VARIANCE', severity: 'HIGH', message: `Original ${originalTax}¢ → Corrected ${correctedTax}¢ (delta ${varianceCents}¢).`, metrics: { originalTax, correctedTax, varianceCents } }],
     authorityCitations: ['IRC §6511 Limitations on Credit or Refund', 'IRS Form 1040-X Instructions'],
-    structuredResult: { originalTaxCents: originalTax, correctedTaxCents: correctedTax, varianceCents, reason },
+    structuredResult: { originalTaxCents: originalTax, correctedTaxCents: correctedTax, varianceCents, reason, changes, filing, procedure, steps, evidenceVerified: false, amendmentFiled: false },
   };
 }
