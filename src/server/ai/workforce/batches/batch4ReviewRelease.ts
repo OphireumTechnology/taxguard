@@ -1,3 +1,4 @@
+import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
 import { sha256Json } from '../authority';
 import {
@@ -22,37 +23,33 @@ export function runA32Exception(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const items = Array.isArray(payload.exceptions) ? payload.exceptions : [];
-  const routed: Json[] = [];
-  let criticalCount = 0;
-
-  for (const item of items) {
-    if (!item || typeof item !== 'object') continue;
-    const rec = item as Record<string, unknown>;
-    const code = typeof rec.code === 'string' ? rec.code : 'UNSPECIFIED_EXCEPTION';
-    const sev = typeof rec.severity === 'string' ? rec.severity.toUpperCase() : 'WARNING';
-    if (sev === 'CRITICAL' || sev === 'HIGH') criticalCount++;
-    routed.push({
-      code,
-      severity: sev,
-      routed_to_role: sev === 'CRITICAL' ? 'CPA_EA' : 'REVIEWER',
-      auto_resolved: false,
-    });
-  }
-
+  let drafts: ReturnType<typeof draftExceptions>;
+  try { drafts = draftExceptions(payload.exceptions); }
+  catch { throw new WorkforceError('INVALID_EXCEPTION_INPUT', 400); }
+  const scope = ctx.scope;
+  const sources = new Set<string>();
+  const routed = drafts.map(draft => {
+    const doc = ctx.evidence.find(e => e.source_id === draft.source_id && e.tenant_id === scope.tenant_id &&
+      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
+      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
+      Number.isSafeInteger(e.document_version) && e.document_version > 0);
+    if (draft.source_id && !doc) throw new WorkforceError('EXCEPTION_SOURCE_UNAVAILABLE', 403);
+    if (doc) sources.add(doc.source_id);
+    return { ...draft, document_version: doc?.document_version ?? null };
+  });
+  const criticalCount = routed.filter(row => row.blocking).length;
+  const incomplete = routed.some(row => !row.task_id || !row.document_version);
+  const summary = `Proposed ${routed.length} exception routes, ${criticalCount} high or critical. Human confirmation required.`;
   return {
-    status: criticalCount > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Classified and routed ${routed.length} exception(s) (${criticalCount} high/critical). No exceptions auto-cleared.`,
-    findings: [
-      {
-        code: criticalCount > 0 ? 'CRITICAL_EXCEPTIONS_ROUTED' : 'EXCEPTIONS_ROUTED_ADVISORY',
-        severity: criticalCount > 0 ? 'HIGH' : 'INFO',
-        summary: `Routed ${routed.length} exception(s) for human resolution.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Reviewer/CPA must investigate and record documented resolution evidence.',
-      },
-    ],
-    structured_data: { routed_exceptions: routed, critical_count: criticalCount },
+    status: incomplete ? 'EVIDENCE_REQUIRED' : routed.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: criticalCount ? 'CRITICAL_EXCEPTIONS_ROUTED' : 'EXCEPTIONS_ROUTED_ADVISORY',
+      severity: criticalCount ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
+      summary, evidence_source_ids: [...sources],
+      recommended_human_action: 'Verify task ownership and supporting evidence before assigning or resolving exceptions.',
+    }],
+    structured_data: { routed_exceptions: routed, critical_count: criticalCount, assignment_written: false },
   };
 }
 
