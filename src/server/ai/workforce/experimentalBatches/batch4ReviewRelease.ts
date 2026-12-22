@@ -1,3 +1,4 @@
+import { rejectionPlan } from '../rejectionPlan';
 import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
@@ -138,20 +139,14 @@ export function runA39GovernmentResponseReserved(): never {
 }
 
 export function runA40RejectionResolution(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const code = String(ctx.payload.rejection_code || 'UNKNOWN').toUpperCase();
-  const remedies: Record<string, string> = {
-    'IND-031-04': 'Prior-year AGI or Self-Select PIN mismatch — verify prior-year Form 1040 Line 11 or request IRS transcript.',
-    'IND-517-01': 'Dependent SSN already claimed on another return — verify custody documentation or prepare paper filing.',
-    'R0000-500-01': 'Primary taxpayer SSN and Last Name do not match SSA records — verify Social Security card spelling.',
-  };
-  const diagnosis = remedies[code] || `Unmapped MeF rejection code ${code} — escalate to CPA/EA workpaper review.`;
+  const plan = rejectionPlan(ctx.payload);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: 'HIGH',
-    summary: `MeF rejection ${code} diagnosed: ${diagnosis}`,
-    findings: [{ code: 'A40_MEF_REJECTION_DIAGNOSIS', severity: 'HIGH', message: diagnosis }],
+    status: 'REVIEW_REQUIRED', riskLevel: 'HIGH',
+    summary: 'Draft rejection response pending verification against the case record.',
+    findings: [{ code: 'A40_MEF_REJECTION_DIAGNOSIS', severity: 'HIGH', message: plan.remediation }],
     authorityCitations: ['IRS MeF Business Rules Error Reject Code Directory'],
-    structuredResult: { rejectionCode: code, diagnosis, knownRule: Boolean(remedies[code]) },
+    structuredResult: { rejectionCode: plan.code, diagnosis: plan.remediation, knownRule: plan.known,
+      correctionSteps: plan.steps, evidenceVerified: false, returnModified: false, resubmissionAuthorized: false },
   };
 }
 
