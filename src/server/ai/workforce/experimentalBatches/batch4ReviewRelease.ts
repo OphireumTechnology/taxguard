@@ -1,3 +1,4 @@
+import { assessNotice } from '../noticeAssessment';
 import { rejectionPlan } from '../rejectionPlan';
 import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
@@ -151,19 +152,16 @@ export function runA40RejectionResolution(ctx: SpecializedAgentContext): Special
 }
 
 export function runA41TaxNotice(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const noticeCode = String(ctx.payload.notice_code || 'CP2000').toUpperCase();
-  const noticeDateStr = String(ctx.payload.notice_date || new Date().toISOString().slice(0, 10));
-  const noticeDateMs = Date.parse(noticeDateStr) || Date.now();
-  const windowDays = noticeCode === 'CP3219A' ? 90 : noticeCode === 'CP2000' ? 30 : 30;
-  const responseDeadlineIso = new Date(noticeDateMs + windowDays * 86_400_000).toISOString().slice(0, 10);
-
+  const notice = assessNotice(ctx.payload);
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: noticeCode === 'CP3219A' ? 'CRITICAL' : 'HIGH',
-    summary: `IRS notice ${noticeCode} dated ${noticeDateStr}: statutory ${windowDays}-day response deadline is ${responseDeadlineIso}. CPA/EA action required.`,
-    findings: [{ code: 'A41_NOTICE_DEADLINE_COMPUTED', severity: noticeCode === 'CP3219A' ? 'CRITICAL' : 'HIGH', message: `${noticeCode} requires human CPA/EA response by ${responseDeadlineIso}.`, metrics: { windowDays } }],
-    authorityCitations: ['IRC §6213 Statutory Notice of Deficiency Deadlines'],
-    structuredResult: { noticeCode, noticeDate: noticeDateStr, windowDays, responseDeadlineIso },
+    riskLevel: notice.severity,
+    summary: 'Notice metadata requires CPA/EA confirmation against the released document.',
+    findings: [{ code: 'A41_NOTICE_REVIEW', severity: notice.severity, message: notice.action }],
+    authorityCitations: [],
+    structuredResult: { noticeCode: notice.code, noticeDate: notice.date, deadlineKind: notice.kind,
+      windowDays: null, responseDeadlineIso: null, candidateDate: notice.proposed,
+      evidenceVerified: false, responseSent: false },
   };
 }
 
