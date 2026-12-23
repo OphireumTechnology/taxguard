@@ -1,3 +1,4 @@
+import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 import type { Json } from '../../../../ai/types';
 import {
@@ -47,25 +48,27 @@ export function runA52Compliance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const selfReviews = intOr(payload.maker_checker_violations, 0);
-  const skippedGates = intOr(payload.skipped_stage_gates, 0);
-  const unreviewedDisclosures = intOr(payload.unreviewed_disclosures, 0);
-  const violations = selfReviews + skippedGates + unreviewedDisclosures;
-
+  const { actor, scope, caseRecord } = ctx;
+  if (actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === actor.role) ||
+      (payload.control_decisions !== undefined && (!caseRecord || caseRecord.tenant_id !== scope.tenant_id ||
+        caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+        caseRecord.tax_year !== scope.tax_year))) throw new WorkforceError('COMPLIANCE_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof assessControls>;
+  try { result = assessControls(payload, scope); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'COMPLIANCE_SCOPE_DENIED')
+      throw new WorkforceError('COMPLIANCE_SCOPE_DENIED', 403);
+    throw new WorkforceError('COMPLIANCE_INVALID_INPUT', 400);
+  }
+  const flagged = result.violations > 0 || result.count_mismatch;
+  const summary = `Decisions inspected: ${result.decisions_inspected}. Deviations reported or detected: ${result.violations}. Verify against approved policy.`;
   return {
-    status: violations > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Compliance policy check: ${violations} policy deviation(s) detected across tenant workflow records.`,
-    findings: [
-      {
-        code: violations > 0 ? 'WORKFLOW_POLICY_DEVIATIONS' : 'WORKFLOW_POLICY_COMPLIANT_ADVISORY',
-        severity: violations > 0 ? 'CRITICAL' : 'INFO',
-        summary: `Maker-checker violations: ${selfReviews}, skipped stage gates: ${skippedGates}, unreviewed disclosures: ${unreviewedDisclosures}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['Circular 230 §10.36 (Procedures to Ensure Compliance)'],
-        recommended_human_action: 'Compliance officer investigates deviations and documents corrective governance actions.',
-      },
-    ],
-    structured_data: { violations, maker_checker_violations: selfReviews, skipped_stage_gates: skippedGates },
+    status: 'REVIEW_REQUIRED', summary, structured_data: result,
+    findings: [{ code: flagged ? 'WORKFLOW_POLICY_DEVIATIONS' : 'COMPLIANCE_REVIEW_REQUIRED',
+      severity: flagged ? 'CRITICAL' : 'WARNING', summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify source records and policy version before acting on remediation drafts.',
+    }],
     authority_citations: ['Circular 230 §10.36'],
   };
 }
@@ -352,7 +355,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Compliance Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['compliance', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'maker_checker_violations', 'skipped_stage_gates', 'unreviewed_disclosures'],
+    authorized_inputs: ['scope', 'maker_checker_violations', 'skipped_stage_gates', 'unreviewed_disclosures', 'policy_version', 'required_gates', 'control_decisions'],
     authorized_tools: ['database.read', 'workflow.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'HIGH',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA52Compliance',
