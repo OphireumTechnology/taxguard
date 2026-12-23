@@ -1,3 +1,4 @@
+import { practiceReport, practiceRoles } from '../practiceReport';
 import { providerAssessment } from '../providerAssessment';
 import { healthAssessment } from '../healthAssessment';
 import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
@@ -141,24 +142,16 @@ export function runA59ProviderIntegration(ctx: SpecializedAgentContext): Special
 }
 
 export function runA60PracticeIntelligence(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const byStage = (ctx.payload.cases_by_stage && typeof ctx.payload.cases_by_stage === 'object' ? ctx.payload.cases_by_stage : {}) as Record<string, number>;
-  let bottleneckStage = 'NONE';
-  let maxCount = 0;
-  let totalCases = 0;
-  for (const [stage, count] of Object.entries(byStage)) {
-    const n = Math.max(0, Math.trunc(Number(count || 0)));
-    totalCases += n;
-    if (n > maxCount) {
-      maxCount = n;
-      bottleneckStage = stage;
-    }
-  }
+  if (!ctx.tenantId?.trim() || !practiceRoles.some(role => role === ctx.actorRole)) throw new Error('PRACTICE_SCOPE_DENIED');
+  const report = practiceReport(ctx.payload);
+  if (!report) throw new Error('INVALID_PRACTICE_METRICS');
+  const { high, summary, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: maxCount >= 20 ? 'HIGH' : 'LOW',
-    summary: `Practice workload intelligence across ${totalCases} active case(s): primary bottleneck at ${bottleneckStage} (${maxCount} case(s)).`,
-    findings: [{ code: 'A60_BOTTLENECK_ANALYTICS', severity: maxCount >= 20 ? 'HIGH' : 'LOW', message: `Highest concentration at ${bottleneckStage} (${maxCount}/${totalCases}).`, metrics: { totalCases, maxCount } }],
+    riskLevel: high ? 'HIGH' : 'LOW',
+    summary,
+    findings: [{ code: 'A60_BOTTLENECK_ANALYTICS', severity: high ? 'HIGH' : 'LOW', message: summary, metrics: { totalCases, maxCount } }],
     authorityCitations: ['TaxGuard Practice Capacity & Workload Policy'],
-    structuredResult: { totalCases, bottleneckStage, bottleneckCount: maxCount },
+    structuredResult: { totalCases, bottleneckStage: bottleneckStage ?? 'NONE', bottleneckCount: maxCount, groups, period },
   };
 }
