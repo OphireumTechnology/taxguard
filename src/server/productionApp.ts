@@ -47,7 +47,7 @@ import { createClientPortalRouter, createClientSignaturesRouter } from './routes
 import { createReassignmentRouter } from './routes/reassignment.routes';
 import { runtimeProbes } from './observability/defaultProbes';
 import { createOperationalAlertsRouter } from './observability/operationalAlerts';
-import { apiErrorHandler } from './apiErrorHandler';
+import { productionErrorHandler } from './apiErrorHandler';
 import {
   protectServerBuildArtifacts,
   resolveProductionDistPath,
@@ -216,7 +216,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   );
 
   // Errors of the API and webhooks: logged without their message, answered with a correlation id.
-  app.use(['/api', '/webhooks'], apiErrorHandler);
+  app.use(['/api', '/webhooks'], productionErrorHandler);
 
   // 3. Production Static Assets
   const publicDir = resolvePublicAssetsPath(options?.publicPath);

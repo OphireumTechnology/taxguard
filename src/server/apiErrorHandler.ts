@@ -41,6 +41,15 @@ function applicationCode(err: unknown): string | undefined {
 }
 
 export function apiErrorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
+  answerError(err, req, res);
+}
+
+/** The production application answers every error without a code of ours as REQUEST_FAILED (scripts/production-boundary-smoke.mjs). */
+export function productionErrorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
+  answerError(err, req, res, 'REQUEST_FAILED');
+}
+
+function answerError(err: unknown, req: Request, res: Response, unnamed?: string): void {
   const correlationId = newCorrelationId();
   const status = statusOf(err);
   const code = applicationCode(err);
@@ -56,7 +65,7 @@ export function apiErrorHandler(err: unknown, req: Request, res: Response, _next
   if (res.headersSent) return;
   res.setHeader('Cache-Control', 'no-store');
   res.status(status).json({
-    code: code ?? (status < 500 ? 'REQUEST_REJECTED' : 'INTERNAL_SERVER_ERROR'),
+    code: code ?? unnamed ?? (status < 500 ? 'REQUEST_REJECTED' : 'INTERNAL_SERVER_ERROR'),
     message: status < 500
       ? (NEUTRAL_CLIENT_MESSAGE[status] ?? 'The request could not be processed.')
       : 'An unexpected error occurred. Please contact support with the correlation ID.',

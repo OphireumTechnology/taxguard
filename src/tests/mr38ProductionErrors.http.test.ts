@@ -28,7 +28,7 @@ describe('requests the production API cannot read', () => {
     const response = await fetch(`${origin}/api/anything`, { method: 'POST', body, headers: { 'content-type': type } });
     const text = await response.text(), answer = JSON.parse(text);
     expect(response.status).toBe(status);
-    expect(answer).toMatchObject({ code: 'REQUEST_REJECTED', correlationId: expect.stringMatching(/^ERR-[0-9a-f-]{36}$/) });
+    expect(answer).toMatchObject({ code: 'REQUEST_FAILED', correlationId: expect.stringMatching(/^ERR-[0-9a-f-]{36}$/) });
     expect(text).not.toMatch(/000-00|JSON at|charset|stack|node_modules/i);
     expect(log.mock.calls.flat()).toContainEqual(expect.objectContaining({ correlationId: answer.correlationId, status }));
     expect(JSON.stringify(log.mock.calls)).not.toContain('000-00');
