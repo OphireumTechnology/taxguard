@@ -1,3 +1,4 @@
+import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 import type { Json } from '../../../../ai/types';
@@ -78,26 +79,22 @@ export function runA53Privacy(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const flaggedFields = strArray(payload.unmasked_pii_field_names);
-  const nonEncryptedChannels = intOr(payload.unencrypted_export_attempts, 0);
-  const totalIssues = flaggedFields.length + nonEncryptedChannels;
-
+  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('PRIVACY_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof inspectPrivacy>;
+  try { result = inspectPrivacy(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'PRIVACY_SCOPE_DENIED')
+      throw new WorkforceError('PRIVACY_SCOPE_DENIED', 403);
+    throw new WorkforceError('PRIVACY_INVALID_INPUT', 400);
+  }
+  const summary = `Privacy review: ${result.flagged_samples} of ${result.inspected} samples flagged, ${result.flagged_field_count} field references, ${result.unencrypted_export_attempts} unencrypted exports.`;
   return {
-    status: totalIssues > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Privacy boundary inspection: ${totalIssues} sensitive-data handling finding(s) (no raw PII logged).`,
-    findings: [
-      {
-        code: totalIssues > 0 ? 'PRIVACY_BOUNDARY_ALERT' : 'PRIVACY_BOUNDARY_CLEAN_ADVISORY',
-        severity: totalIssues > 0 ? 'CRITICAL' : 'INFO',
-        summary: totalIssues > 0
-          ? `Flagged metadata field names: ${flaggedFields.join(', ') || 'none'}; unencrypted export attempts: ${nonEncryptedChannels}.`
-          : 'No unmasked PII metadata fields or unauthorized export attempts detected.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §7216', 'FTC Safeguards Rule (16 CFR Part 314)'],
-        recommended_human_action: 'Security/privacy administrator reviews DLP controls and revokes any non-compliant export path.',
-      },
-    ],
-    structured_data: { flagged_field_count: flaggedFields.length, unencrypted_export_attempts: nonEncryptedChannels, raw_pii_logged: false },
+    status: 'REVIEW_REQUIRED', summary, structured_data: result,
+    findings: [{ code: result.critical ? 'PRIVACY_BOUNDARY_ALERT' : 'PRIVACY_SAMPLE_REVIEW',
+      severity: result.critical ? 'CRITICAL' : 'WARNING', summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify policy and source events in the restricted privacy workspace.',
+    }],
     authority_citations: ['IRC §7216', '16 CFR Part 314'],
   };
 }
@@ -366,7 +363,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Privacy Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['compliance', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'unmasked_pii_field_names', 'unencrypted_export_attempts'],
+    authorized_inputs: ['scope', 'unmasked_pii_field_names', 'unencrypted_export_attempts', 'handling_policy', 'privacy_events'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'CRITICAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA53Privacy',
