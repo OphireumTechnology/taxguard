@@ -1,3 +1,4 @@
+import { RENEWAL_ROLES, renewalPlan } from '../renewalPlan';
 import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
@@ -113,14 +114,15 @@ export function runA49Archive(ctx: SpecializedAgentContext): SpecializedAgentOut
 }
 
 export function runA50Renewal(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const carryovers: string[] = Array.isArray(ctx.payload.carryover_items) ? ctx.payload.carryover_items.map(String) : [];
-  const priorDocs: string[] = Array.isArray(ctx.payload.prior_year_document_types) ? ctx.payload.prior_year_document_types.map(String) : [];
+  if (!RENEWAL_ROLES.some(role => role === ctx.actorRole)) throw new Error('RENEWAL_SCOPE_DENIED');
+  const { next, carryovers, docs, details } = renewalPlan(ctx.payload, {
+    tenant_id: ctx.tenantId, client_id: ctx.clientId, tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear,
+  });
+  const summary = 'Renewal needs review: ' + details.blockers.join(', ');
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: 'LOW',
-    summary: `Prepared TY ${ctx.taxYear + 1} rollover package with ${carryovers.length} carryover item(s) and ${priorDocs.length} prior-year document expectations.`,
-    findings: [{ code: 'A50_RENEWAL_ROLLOVER_PREPARED', severity: 'LOW', message: `Carryovers: ${carryovers.join(', ') || 'none'}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: 'LOW', summary,
+    findings: [{ code: 'A50_RENEWAL_PREREQUISITES', severity: 'LOW', message: summary }],
     authorityCitations: ['TaxGuard Stage 17–18 Renewal & Carry-Forward Standard'],
-    structuredResult: { nextTaxYear: ctx.taxYear + 1, carryovers, expectedPriorDocs: priorDocs },
+    structuredResult: { ...details, nextTaxYear: next, carryovers, expectedPriorDocs: docs, engagementCreated: false },
   };
 }
