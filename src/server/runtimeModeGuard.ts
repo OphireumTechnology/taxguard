@@ -10,6 +10,8 @@
  * The source entry point (`tsx server.ts`, `npm run dev`) keeps choosing its mode from NODE_ENV.
  * The error names the rule only; it never echoes the environment value.
  */
+import { productionStartupIssues } from './config/productionStartupConfig';
+
 export type RuntimeModeDecision =
   | { action: 'run'; mode: 'production' | 'development'; setProduction: boolean }
   | { action: 'refuse'; message: string };
@@ -37,3 +39,12 @@ if (decision.action === 'refuse') {
   process.exit(1);
 }
 if (decision.setProduction) process.env.NODE_ENV = 'production';
+
+// Reject accidental development or unsafe staging configuration before application dependencies initialize.
+if (decision.mode === 'production') {
+  const issues = productionStartupIssues(process.env);
+  if (issues.length) {
+    console.error('[startup] Refusing unsafe production configuration: ' + issues.join(', '));
+    process.exit(1);
+  }
+}

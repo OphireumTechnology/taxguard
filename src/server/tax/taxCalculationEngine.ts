@@ -172,30 +172,33 @@ export class TaxCalculationEngine {
         calculatedAt: new Date().toISOString(),
       };
       const calculationId = newId('calc');
-      await this.db.query(
-        `INSERT INTO taxguard_tax_calculations (
-           calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
-           payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, 'ENTITY_PASS_THROUGH', $7::jsonb, $8::jsonb, $9::jsonb, $11, $10)
-         ON CONFLICT (tenant_id, client_id, tax_year, form_type)
-         DO UPDATE SET
-           payload_json = $7::jsonb, schedule_outputs = $8::jsonb, source_lineage = $9::jsonb,
-           calculation_status = $11, calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
-        [
-          calculationId,
-          input.tenantId,
-          input.clientId,
-          input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
-          input.taxYear,
-          formType,
-          JSON.stringify(payload),
-          JSON.stringify({ scheduleK: { ordinaryBusinessIncome }, scheduleM1: { bookIncome: ordinaryBusinessIncome, taxIncome: ordinaryBusinessIncome } }),
-          JSON.stringify(lineage),
-          input.actorUid,
-          entityStatus,
-        ],
-      );
+      await this.db.withTransaction(async (tx) => {
+        await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
+        await tx.query(
+          `INSERT INTO taxguard_tax_calculations (
+             calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
+             payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
+           )
+           VALUES ($1, $2, $3, $4, $5, $6, 'ENTITY_PASS_THROUGH', $7::jsonb, $8::jsonb, $9::jsonb, $11, $10)
+           ON CONFLICT (tenant_id, client_id, tax_year, form_type)
+           DO UPDATE SET
+             payload_json = $7::jsonb, schedule_outputs = $8::jsonb, source_lineage = $9::jsonb,
+             calculation_status = $11, calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
+          [
+            calculationId,
+            input.tenantId,
+            input.clientId,
+            input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
+            input.taxYear,
+            formType,
+            JSON.stringify(payload),
+            JSON.stringify({ scheduleK: { ordinaryBusinessIncome }, scheduleM1: { bookIncome: ordinaryBusinessIncome, taxIncome: ordinaryBusinessIncome } }),
+            JSON.stringify(lineage),
+            input.actorUid,
+            entityStatus,
+          ],
+        );
+      });
       return { calculationId, formType, calculation: payload, sourceLineage: lineage };
     }
 

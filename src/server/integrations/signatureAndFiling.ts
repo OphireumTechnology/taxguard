@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import type { DbClient } from '../db/postgres';
+import type { DbClient, DbTransaction } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
 import { isReviewerRole, sha256Hex } from '../security/authSecurity';
 
@@ -94,6 +94,14 @@ async function currentApproval(db: DbClient | Parameters<Parameters<DbClient['wi
   return r.rows[0];
 }
 
+/** Serialize reservation with approval, recalculation and return-to-prior-stage operations. */
+async function lockCase(tx: DbTransaction, a: Actor) {
+  const result = await tx.query(
+    'SELECT case_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE',
+    [a.tenantId, a.clientId, a.taxYear]);
+  if (!result.rows.length) throw new IntegrationError('CASE_NOT_FOUND', 404);
+}
+
 /** Staff sends the approved return's Form 8879 for the taxpayer's signature. */
 export async function requestReturnSignature(db: DbClient, provider: SignatureProvider, a: Actor & { signerName: string; signerEmail: string }) {
   assertProviderAllowed(provider);
@@ -102,10 +110,12 @@ export async function requestReturnSignature(db: DbClient, provider: SignaturePr
   if (name.length < 2 || name.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new IntegrationError('INVALID_SIGNER', 400);
   const requestId = randomUUID();
   const reserved = await db.withTransaction(async (tx) => {
+    await lockCase(tx, a);
     const pkg = (await tx.query<{ package_id: string; status: string; form_code: string }>(
       `SELECT package_id, status, form_code FROM taxguard_signature_packages WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
       [a.tenantId, a.clientId, a.taxYear])).rows[0];
     if (!pkg) throw new IntegrationError('SIGNATURE_PACKAGE_NOT_FOUND', 404);
+    if (pkg.status === 'REQUESTING') throw new IntegrationError('SIGNATURE_REQUEST_UNCONFIRMED', 409);
     if (pkg.status !== 'PROVIDER_BLOCKED' && pkg.status !== 'DECLINED') throw new IntegrationError('SIGNATURE_ALREADY_REQUESTED', 409);
     const approval = await currentApproval(tx, a);
     if (!approval) throw new IntegrationError('APPROVED_RETURN_REQUIRED', 409);
@@ -120,8 +130,12 @@ export async function requestReturnSignature(db: DbClient, provider: SignaturePr
     ({ envelopeId } = await provider.requestSignature({ requestId, formCode: reserved.formCode, returnSeal: reserved.seal, signerName: name, signerEmail: email }));
     if (typeof envelopeId !== 'string' || !/^[A-Za-z0-9_.:-]{8,128}$/.test(envelopeId)) throw new Error('bad envelope');
   } catch {
-    await db.query(`UPDATE taxguard_signature_packages SET status = 'PROVIDER_BLOCKED', row_version = row_version + 1 WHERE package_id = $1 AND signature_request_id = $2`, [reserved.packageId, requestId]);
-    throw new IntegrationError('SIGNATURE_PROVIDER_UNAVAILABLE', 503);
+    // A timeout or malformed response does not prove that the provider failed to create an envelope.
+    // Keep the reservation; an authorized operator must reconcile it with the provider before another request.
+    await appendAuditLog(db, { tenantId: a.tenantId, category: 'SIGNATURE', action: 'SIGNATURE_REQUEST_UNCONFIRMED',
+      actorUid: a.actorUid, actorRole: a.actorRole, clientId: a.clientId, targetId: reserved.packageId,
+      details: { provider: provider.name, requestId } });
+    throw new IntegrationError('SIGNATURE_REQUEST_UNCONFIRMED', 503);
   }
   await db.withTransaction(async (tx) => {
     const u = await tx.query(`UPDATE taxguard_signature_packages SET status = 'SENT', envelope_id = $3, row_version = row_version + 1
@@ -163,6 +177,7 @@ export async function transmitReturn(db: DbClient, transmitter: FilingTransmitte
   if (!isReviewerRole(a.actorRole)) throw new IntegrationError('REVIEWER_REQUIRED', 403);
   const requestId = randomUUID();
   const reserved = await db.withTransaction(async (tx) => {
+    await lockCase(tx, a);
     const filing = (await tx.query<{ package_id: string; form_type: string; transmitted_at: string | null; efile_status: string; manifest_json: Record<string, unknown> }>(
       `SELECT package_id, form_type, transmitted_at, efile_status, manifest_json FROM taxguard_filing_packages WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
       [a.tenantId, a.clientId, a.taxYear])).rows[0];

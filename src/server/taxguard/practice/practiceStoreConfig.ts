@@ -47,8 +47,11 @@ export function productionPracticeStoreRequested(env: NodeJS.ProcessEnv = proces
 
 /** The production destination is confirmed only when SUPABASE_URL names exactly the owner-declared project. */
 export function productionDestinationConfirmed(env: NodeJS.ProcessEnv = process.env): boolean {
-  const declared = (env.TAXGUARD_PRODUCTION_PROJECT_REF || '').trim();
+  const staging = env.TAXGUARD_DEPLOYMENT_ENVIRONMENT === 'staging';
+  const declared = (staging ? env.TAXGUARD_STAGING_PROJECT_REF : env.TAXGUARD_PRODUCTION_PROJECT_REF) || '';
   if (!/^[a-z0-9]{20}$/.test(declared) || !isSupabaseServerConfigured()) return false;
+  if (staging && (!/^[a-z0-9]{20}$/.test(env.TAXGUARD_PRODUCTION_PROJECT_REF ?? '') ||
+    declared === env.TAXGUARD_PRODUCTION_PROJECT_REF || !isDevelopmentSafeDestination(env.SUPABASE_URL))) return false;
   return supabaseProjectRefOf(env.SUPABASE_URL) === declared;
 }
 

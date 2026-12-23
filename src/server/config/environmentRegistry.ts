@@ -8,7 +8,7 @@
  * staging      needed only to validate a staging configuration
  * optional     has a safe default, or turns on an approved feature
  * provider     belongs to an external provider that must be commissioned first; unset keeps the feature off
- * development  local development and tests only; refused by the staging validator, reported by a production server
+ * development  local development and tests only; refused by the staging validator, refused by a production server
  * host         set by the hosting platform or the build
  * deprecated   no code reads it any more; kept so that an old configuration can be recognised and cleaned up
  */
@@ -186,7 +186,7 @@ export const ENVIRONMENT_SETTINGS: readonly EnvironmentSetting[] = Object.freeze
 
 export const DEVELOPMENT_ONLY_SETTINGS: readonly string[] = Object.freeze(ENVIRONMENT_SETTINGS.filter(s => s.class === 'development').map(s => s.name));
 
-/** Names (never values) of development-only settings present in an environment, for the production start-up report. */
+/** Names (never values) of development-only settings present in an environment, for the production start-up refusal. */
 export const developmentSettingsPresent = (env: Readonly<Record<string, string | undefined>>): string[] => DEVELOPMENT_ONLY_SETTINGS.filter(name => Boolean(env[name]));
 
 const TITLES: Record<SettingClass, string> = {

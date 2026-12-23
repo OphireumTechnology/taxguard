@@ -6,9 +6,10 @@
  * reference to the protected production project, and any overlap between staging and production
  * are issues. Passing is NOT a release authorization (releaseAuthorized is always false).
  */
+import { sanitizeAndValidateRecoveryUrl } from '../../config/authRecoveryPolicy';
 import { DEVELOPMENT_ONLY_SETTINGS } from './environmentRegistry';
 import { assessStagingConfiguration } from './stagingConfiguration';
-import { PROTECTED_SUPABASE_PROJECT_REFS, mentionsProtectedProject } from '../../supabase/protectedDestination';
+import { PROTECTED_SUPABASE_PROJECT_REFS, PROTECTED_SITE_HOSTS, classifyDestination, mentionsProtectedProject } from '../../supabase/protectedDestination';
 
 /** @deprecated Use PROTECTED_SUPABASE_PROJECT_REFS; kept for existing importers. */
 export const PROTECTED_PROJECT_REF = 'cvrlhixxczerytiocxid';
@@ -44,7 +45,7 @@ function httpsOrigin(value: string | undefined): URL | null {
 /** Project ref of a hosted Supabase URL (https://<20 lowercase letters>.supabase.co), else null. */
 export function supabaseProjectRef(value: string | undefined): string | null {
   const u = httpsOrigin(value);
-  const m = u && /^([a-z]{20})\.supabase\.co$/.exec(u.hostname);
+  const m = u && !u.port && /^([a-z0-9]{20})\.supabase\.co$/.exec(u.hostname);
   return m ? m[1] : null;
 }
 /** Claims of a legacy JWT-format key (payload only; the signature is not, and cannot be, verified offline). */
@@ -58,11 +59,13 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   const add = (area: StagingArea, field: string, code: string) => { if (!issues.some(i => i.field === field && i.code === code)) issues.push({ area, field, code }); };
   const v = (k: string) => values[k];
 
-  // Fail closed on any reference to the protected project or a production host, in any field.
+  // The single bare production comparison reference is metadata, never a destination.
+  // All destination fields (including both PostgreSQL aliases) remain protected.
   for (const [field, value] of Object.entries(values)) {
     if (typeof value !== 'string' || !value) continue;
-    if (mentionsProtectedProject(value)) add('PROJECT', field, 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
-    if (/^https?:\/\//i.test(value)) { try { if (PRODUCTION_HOSTS.includes(new URL(value).hostname.toLowerCase())) add('API_HOST', field, 'STAGING_PRODUCTION_OVERLAP'); } catch { /* reported by the field checks */ } }
+    const comparisonRef = field === 'TAXGUARD_PRODUCTION_PROJECT_REF' && /^[a-z0-9]{20}$/.test(value);
+    if (!comparisonRef && mentionsProtectedProject(value)) add('PROJECT', field, 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
+    if (/^https?:\/\//i.test(value)) { try { if (PROTECTED_SITE_HOSTS.includes(new URL(value).hostname.toLowerCase().replace(/\.$/, ''))) add('API_HOST', field, 'STAGING_PRODUCTION_OVERLAP'); } catch { /* reported by the field checks */ } }
   }
 
   // Existing release-preparation rules (NODE_ENV, uncommissioned flags, VITE secrets, AI-16, required fields).
@@ -89,7 +92,7 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   if (!ref) add('PROJECT', 'SUPABASE_URL', 'HOSTED_PROJECT_URL_REQUIRED');
   if (supabaseProjectRef(v('VITE_SUPABASE_URL')) !== ref || !ref) add('PROJECT', 'VITE_SUPABASE_URL', 'PROJECT_MISMATCH');
   if (!clean(v('TAXGUARD_STAGING_PROJECT_REF')) || v('TAXGUARD_STAGING_PROJECT_REF') !== ref) add('PROJECT', 'TAXGUARD_STAGING_PROJECT_REF', 'STAGING_PROJECT_CONFIRMATION_REQUIRED');
-  if (!clean(v('TAXGUARD_PRODUCTION_PROJECT_REF'))) add('PROJECT', 'TAXGUARD_PRODUCTION_PROJECT_REF', 'PRODUCTION_REFERENCE_REQUIRED_FOR_OVERLAP_CHECK');
+  if (!/^[a-z0-9]{20}$/.test(v('TAXGUARD_PRODUCTION_PROJECT_REF') ?? '')) add('PROJECT', 'TAXGUARD_PRODUCTION_PROJECT_REF', 'PRODUCTION_REFERENCE_REQUIRED_FOR_OVERLAP_CHECK');
   else if (v('TAXGUARD_PRODUCTION_PROJECT_REF') === ref) add('PROJECT', 'TAXGUARD_PRODUCTION_PROJECT_REF', 'STAGING_PRODUCTION_OVERLAP');
   if (ref && PROTECTED_SUPABASE_PROJECT_REFS.includes(ref)) add('PROJECT', 'SUPABASE_URL', 'PROTECTED_PRODUCTION_PROJECT_REFUSED');
 
@@ -103,23 +106,31 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
     if (claims && ((claims.ref !== undefined && claims.ref !== ref) || (claims.role !== undefined && claims.role !== role))) add('KEYS', field, 'KEY_PROJECT_MISMATCH');
   }
 
-  // DATABASE: optional direct connection (migrations only) — TLS required, same project, never production.
-  if (v('DATABASE_URL')) {
+  // Both connection aliases are consumed by server code. A hostname substring or username alone
+  // is not proof of the staging project: classify the actual direct/pooler destination.
+  for (const field of ['DATABASE_URL', 'SUPABASE_DATABASE_URL']) {
+    if (!v(field)) continue;
     try {
-      const u = new URL(v('DATABASE_URL')!);
-      if (!/^postgres(ql)?:$/.test(u.protocol)) add('DATABASE', 'DATABASE_URL', 'POSTGRES_URL_REQUIRED');
-      if (u.searchParams.get('sslmode') !== 'require' && u.searchParams.get('sslmode') !== 'verify-full') add('DATABASE', 'DATABASE_URL', 'TLS_REQUIRED');
-      if (!ref || !(u.hostname.includes(ref) || decodeURIComponent(u.username).includes(ref))) add('DATABASE', 'DATABASE_URL', 'PROJECT_MISMATCH');
-    } catch { add('DATABASE', 'DATABASE_URL', 'POSTGRES_URL_REQUIRED'); }
+      const u = new URL(v(field)!);
+      if (!/^postgres(ql)?:$/.test(u.protocol)) add('DATABASE', field, 'POSTGRES_URL_REQUIRED');
+      if (!['require', 'verify-full'].includes(u.searchParams.get('sslmode') ?? '') ||
+          u.searchParams.getAll('sslmode').length !== 1) add('DATABASE', field, 'TLS_REQUIRED');
+      // pg's URI parser allows query parameters to override host/user/database and SSL options.
+      // Keep the connection destination single-valued and allow only the reviewed TLS selector.
+      if ([...u.searchParams.keys()].some(key => key !== 'sslmode')) add('DATABASE', field, 'CONNECTION_PARAMETER_DENIED');
+      const destination = classifyDestination(v(field));
+      if (!ref || destination.kind !== 'UNPROTECTED' || destination.projectRef !== ref) add('DATABASE', field, 'PROJECT_MISMATCH');
+    } catch { add('DATABASE', field, 'POSTGRES_URL_REQUIRED'); }
   }
 
-  // TENANT: one tenant per environment, different from production.
+  // TENANT: one positively confirmed tenant per environment, different from production.
   if (clean(v('TAXGUARD_TENANT_ID')) && !/^[A-Za-z0-9_-]{1,128}$/.test(v('TAXGUARD_TENANT_ID')!)) add('TENANT', 'TAXGUARD_TENANT_ID', 'INVALID_TENANT_ID');
-  if (clean(v('TAXGUARD_PRODUCTION_TENANT_ID')) && v('TAXGUARD_PRODUCTION_TENANT_ID') === v('TAXGUARD_TENANT_ID')) add('TENANT', 'TAXGUARD_TENANT_ID', 'STAGING_PRODUCTION_OVERLAP');
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(v('TAXGUARD_PRODUCTION_TENANT_ID') ?? '')) add('TENANT', 'TAXGUARD_PRODUCTION_TENANT_ID', 'PRODUCTION_TENANT_CONFIRMATION_REQUIRED');
+  else if (v('TAXGUARD_PRODUCTION_TENANT_ID') === v('TAXGUARD_TENANT_ID')) add('TENANT', 'TAXGUARD_TENANT_ID', 'STAGING_PRODUCTION_OVERLAP');
 
   // AUTH_MFA: recovery links return to the staging app; real MFA resets only after a recorded validation.
   const redirect = v('VITE_AUTH_RECOVERY_REDIRECT_URL');
-  try { const u = new URL(redirect ?? ''); if (u.protocol !== 'https:' || !appOrigin || u.origin !== appOrigin.origin) add('AUTH_MFA', 'VITE_AUTH_RECOVERY_REDIRECT_URL', 'REDIRECT_ORIGIN_MISMATCH'); }
+  try { if (!appOrigin) throw new Error('STAGING_ORIGIN_REQUIRED'); sanitizeAndValidateRecoveryUrl(redirect ?? '', appOrigin.origin); }
   catch { add('AUTH_MFA', 'VITE_AUTH_RECOVERY_REDIRECT_URL', 'REDIRECT_ORIGIN_MISMATCH'); }
   const mfa = v('TAXGUARD_MFA_RESET_PROVIDER');
   if (mfa && mfa !== 'supabase-admin') add('AUTH_MFA', 'TAXGUARD_MFA_RESET_PROVIDER', 'UNKNOWN_MFA_PROVIDER');
