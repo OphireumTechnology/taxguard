@@ -918,6 +918,19 @@
       "dependsOn": [
         "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261224100000_taxguard_payment_provider_events.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261015070000_taxguard_billing_access_overlay.sql",
+        "docs/proposed-migrations/20261019020000_taxguard_refund_idempotency.sql"
+      ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261224110000_taxguard_super_admin_inspection_audit.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql"
+      ]
     }
   ]
 }

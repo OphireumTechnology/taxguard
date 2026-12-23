@@ -1,16 +1,18 @@
 /**
  * Billing over the proposal-028 service RPCs. Money is exchanged as decimal strings/numbers
  * with at most two decimals; the database stores exact NUMERIC(15,2). Payments come only from
- * manual entry by a manager or the sandbox provider; no live payment processor exists.
+ * manual entry by a manager, the sandbox provider or a signed provider event; nothing here can charge a card.
  */
 import { createHash } from 'node:crypto';
+import type { ProviderPaymentFacts } from '../../integrations/stripeSignature';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 
 export class BillingError extends Error {
   constructor(public readonly code: string, public readonly status: number) { super(code); }
 }
 const STATUS: Record<string, number> = { BILLING_MANAGER_REQUIRED: 403, BILLING_STAFF_REQUIRED: 403, MAKER_CHECKER_VIOLATION: 403, PAYMENT_NOT_AUTHORIZED: 403,
-  BILLING_ACCESS_DENIED: 403, PRACTICE_ACCESS_DENIED: 403, INVOICE_VERSION_CONFLICT: 409, BILLING_IDEMPOTENCY_CONFLICT: 409, DUPLICATE_PAYMENT: 409, CREDIT_ALREADY_DECIDED: 409, IDEMPOTENCY_KEY_REUSED: 409 };
+  BILLING_ACCESS_DENIED: 403, PRACTICE_ACCESS_DENIED: 403, INVOICE_VERSION_CONFLICT: 409, BILLING_IDEMPOTENCY_CONFLICT: 409, DUPLICATE_PAYMENT: 409, CREDIT_ALREADY_DECIDED: 409, IDEMPOTENCY_KEY_REUSED: 409,
+  PAYMENT_EVENT_CONFLICT: 409, PAYMENT_NOT_YET_KNOWN: 409, PAYMENT_INVOICE_UNKNOWN: 404 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
 /** Accepts numbers or numeric strings with at most two decimals; never rounds. */
 export function money(value: unknown): string {
@@ -91,6 +93,14 @@ export class BillingStore {
     if (typeof key !== 'string' || !/^[A-Za-z0-9_.:-]{8,128}$/.test(key)) throw new BillingError('IDEMPOTENCY_KEY_REQUIRED', 400);
     return this.call('taxguard_bill_refund_keyed', { ...this.b(tenant, client, actor), p_payment: paymentId, p_amount: money(amount), p_reason: reason, p_key: key });
   }
+  /** Records what a signature-verified provider event proves (proposal 20261224100000). The invoice decides the practice and the client. */
+  applyProviderEvent(f: ProviderPaymentFacts) {
+    return this.call<{ outcome: 'APPLIED' | 'DUPLICATE' | 'RECORDED' | 'REVIEW_REQUIRED'; reviewReason: string | null; invoiceId: string; replayed: boolean }>('taxguard_pay_apply_event', {
+      p_provider: 'stripe', p_event_id: f.eventId, p_kind: f.kind, p_payment: f.paymentId, p_object: f.objectId, p_state: f.state, p_invoice: f.invoiceId,
+      p_amount_minor: f.amountMinor, p_currency: f.currency, p_live: f.live, p_occurred: f.occurredAt });
+  }
+  /** Differences between the provider's events and the invoices; managers only. */
+  providerReconciliation(tenant: string, actor: string) { return this.call('taxguard_pay_reconciliation', { p_tenant: tenant, p_actor: actor }); }
   requestCredit(tenant: string, client: string, actor: string, invoiceId: string, amount: unknown, reason: string, idempotencyKey: unknown) {
     return this.call('taxguard_bill_request_credit_once', { ...this.b(tenant, client, actor), p_key: key(idempotencyKey), p_invoice: invoiceId, p_amount: money(amount), p_reason: reason });
   }

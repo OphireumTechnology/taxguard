@@ -43,3 +43,38 @@ export function settlementEvidence(event: { type?: unknown; data?: { object?: an
     typeof o.currency !== 'string' || !Number.isSafeInteger(amount) || (amount as number) <= 0) throw new Error('PAYMENT_EVIDENCE_INCOMPLETE');
   return { invoiceId, amountCents: amount as number, currency: o.currency.toUpperCase(), paymentId };
 }
+
+export interface ProviderPaymentFacts {
+  eventId: string; kind: 'SETTLEMENT' | 'REFUND' | 'DISPUTE'; state: 'SUCCEEDED' | 'FAILED' | 'OPEN' | 'WON' | 'LOST' | 'CLOSED';
+  paymentId: string; objectId: string; invoiceId: string | null; amountMinor: number; currency: string; live: boolean; occurredAt: string;
+}
+const DISPUTE_STATE: Record<string, ProviderPaymentFacts['state']> = { won: 'WON', lost: 'LOST', warning_closed: 'CLOSED', prevented: 'CLOSED',
+  needs_response: 'OPEN', under_review: 'OPEN', warning_needs_response: 'OPEN', warning_under_review: 'OPEN' };
+
+/**
+ * What a verified event states about a payment, a refund or a dispute, or null when it is not one we record. Refunds are
+ * read from the refund itself, never from the charge's running total, so each one counts once. Throws when a relevant
+ * event lacks a fact we need.
+ */
+export function providerPaymentFacts(event: any): ProviderPaymentFacts | null {
+  const o = event?.data?.object, type = event?.type;
+  const base = () => {
+    if (typeof event.id !== 'string' || !/^[A-Za-z0-9_-]{1,255}$/.test(event.id) || typeof event.livemode !== 'boolean' ||
+      !Number.isSafeInteger(event.created) || event.created <= 0) throw new Error('PAYMENT_EVIDENCE_INCOMPLETE');
+    return { eventId: event.id, live: event.livemode, occurredAt: new Date(event.created * 1000).toISOString() };
+  };
+  const settled = settlementEvidence(event ?? {});
+  if (settled) return { ...base(), kind: 'SETTLEMENT', state: 'SUCCEEDED', paymentId: settled.paymentId, objectId: settled.paymentId,
+    invoiceId: settled.invoiceId, amountMinor: settled.amountCents, currency: settled.currency };
+  if (typeof type !== 'string' || !o || typeof o !== 'object') return null;
+  let kind: 'REFUND' | 'DISPUTE', state: ProviderPaymentFacts['state'] | undefined;
+  if (['refund.created', 'refund.updated', 'refund.failed'].includes(type)) {
+    if (o.status !== 'succeeded' && o.status !== 'failed' && o.status !== 'canceled') return null; // not decided yet
+    kind = 'REFUND'; state = o.status === 'succeeded' ? 'SUCCEEDED' : 'FAILED';
+  } else if (/^charge\.dispute\.(created|updated|closed|funds_withdrawn|funds_reinstated)$/.test(type)) {
+    kind = 'DISPUTE'; state = DISPUTE_STATE[o.status];
+  } else return null;
+  if (!state || typeof o.id !== 'string' || !o.id || typeof o.payment_intent !== 'string' || !o.payment_intent ||
+    typeof o.currency !== 'string' || !Number.isSafeInteger(o.amount) || o.amount <= 0) throw new Error('PAYMENT_EVIDENCE_INCOMPLETE');
+  return { ...base(), kind, state, paymentId: o.payment_intent, objectId: o.id, invoiceId: null, amountMinor: o.amount, currency: o.currency.toUpperCase() };
+}

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "1499af7987d41cf015c81cf70c3a480ea07cce9822d7e963025ce02eb3381326",
+  "manifestExecutionPlanSha256": "b3d2a9d558f4732abc6852f230466a2878551e1b867b4834dad8469472cc6876",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 130,
+    "total": 133,
     "core": 14,
-    "proposals": 116,
+    "proposals": 119,
     "remapped": 43,
     "invalidTimestamp": 33,
     "outOfOrder": 10
@@ -1830,6 +1830,46 @@
       "sha256": "1aeb2c86c64b56791e01abeab28bacf5dc7ade16362c370ce13cac12f4e5d8ea",
       "dependsOn": [
         "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ]
+    },
+    {
+      "order": 131,
+      "file": "docs/proposed-migrations/20261224090000_taxguard_assign_staff_authority.sql",
+      "kind": "proposal",
+      "originalVersion": "20261224090000",
+      "proposedVersion": "20261224090000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "ff114de50c6caa827b03ca953a77751ccafd8819ae3c51bd2df2b1f0f468e70a",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ]
+    },
+    {
+      "order": 132,
+      "file": "docs/proposed-migrations/20261224100000_taxguard_payment_provider_events.sql",
+      "kind": "proposal",
+      "originalVersion": "20261224100000",
+      "proposedVersion": "20261224100000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "e5ada8e47b28ddb355168ebe1caa1e83d67f2b16def5df3126bdcb081f375b1c",
+      "dependsOn": [
+        "docs/proposed-migrations/20261015070000_taxguard_billing_access_overlay.sql",
+        "docs/proposed-migrations/20261019020000_taxguard_refund_idempotency.sql"
+      ]
+    },
+    {
+      "order": 133,
+      "file": "docs/proposed-migrations/20261224110000_taxguard_super_admin_inspection_audit.sql",
+      "kind": "proposal",
+      "originalVersion": "20261224110000",
+      "proposedVersion": "20261224110000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "2a326639ef5ede4d80f64752e98fdf70d18966e7c84e114219d548b1bb5808aa",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql"
       ]
     }
   ]

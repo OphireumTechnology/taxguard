@@ -5,6 +5,7 @@ import { createOnboardingRouter } from './src/server/routes/onboarding-durable.r
 import { createCasesRouter } from './src/server/routes/cases.routes';
 import { createVaultRouter } from './src/server/routes/vault.routes';
 import { createBillingRouter } from './src/server/routes/billing.routes';
+import { createPaymentEventsRouter } from './src/server/routes/paymentEvents.routes';
 import { createBookToTaxRouter } from './src/server/routes/bookToTax.routes';
 import { createTaxEngineRouter } from './src/server/routes/taxEngine.routes';
 import { createCommunicationsRouter } from './src/server/routes/communications.routes';
@@ -523,6 +524,7 @@ devApi.use('/api/stage-one', createOnboardingRouter());
 devApi.use('/api/cases', createCasesRouter());
 devApi.use('/api/vault', createVaultRouter({ scanRequests: () => scanCoordinator }));
 devApi.use('/api/billing', createBillingRouter());
+devApi.use('/webhooks/payments/stripe', createPaymentEventsRouter());
 devApi.use('/api/book-to-tax', createBookToTaxRouter());
 devApi.use('/api/tax-engine', createTaxEngineRouter());
 // Durable client / staff messaging (proposal 039): development-only, 503 unless configured.

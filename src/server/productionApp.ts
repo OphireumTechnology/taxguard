@@ -1,6 +1,6 @@
 import { createAiGovernanceRouter } from './routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
-import express, { type RequestHandler } from 'express';
+import express, { type Request, type RequestHandler } from 'express';
 import { authenticateToken } from './auth';
 import { requireOperationalAdministrator } from './operationalDiagnostics';
 import { buildDevelopmentControlCenterSnapshot } from './developmentControlCenter';
@@ -34,6 +34,9 @@ import { createDurableLiveWorkflowRouter } from './routes/durable-live-workflow.
 import { createCasesRouter } from './routes/cases.routes';
 import { createVaultRouter } from './routes/vault.routes';
 import { createBillingRouter } from './routes/billing.routes';
+import { createStaffAccessRouter } from './routes/staff-access.routes';
+import { createSuperAdminConsoleRouter } from './routes/superAdminConsole.routes';
+import { createPaymentEventsRouter } from './routes/paymentEvents.routes';
 import { createBookToTaxRouter } from './routes/bookToTax.routes';
 import { createTaxEngineRouter } from './routes/taxEngine.routes';
 import { createCommunicationsRouter } from './routes/communications.routes';
@@ -62,7 +65,8 @@ export const CUTOVER_ROUTER_FACTORIES: Readonly<Record<string, () => RequestHand
   'tax-engine': () => createTaxEngineRouter(), communications: () => createCommunicationsRouter(), scheduling: () => createSchedulingRouter(),
   'legal-matters': () => createLegalMattersRouter(), 'audit-center': () => createAuditCenterRouter(), consultations: () => createConsultationReviewRouter(),
   'client-portal': () => createClientPortalRouter(), 'client-signatures': () => createClientSignaturesRouter(), reassignment: () => createReassignmentRouter(),
-  jobs: () => createJobsRouter(), 'public-consultations': () => createPublicConsultationRouter(),
+  'staff-access': () => createStaffAccessRouter(), 'super-admin': () => createSuperAdminConsoleRouter(),
+  'payment-events': () => createPaymentEventsRouter(), jobs: () => createJobsRouter(), 'public-consultations': () => createPublicConsultationRouter(),
 });
 
 /** Shared Node/Cloud Functions boundary. Only durable APIs are released; clean frontend routes serve the SPA. */
@@ -111,7 +115,8 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
     next();
   });
 
-  app.use(express.json({ limit: '256kb' }));
+  // Provider signatures cover the exact bytes received, so only the webhook paths keep them.
+  app.use(express.json({ limit: '256kb', verify: (req, _res, buf) => { if (req.url?.startsWith('/webhooks/')) (req as Request & { rawBody?: Buffer }).rawBody = buf; } }));
 
   app.get('/healthz', createLivenessHandler());
   app.get('/api/health', (_req, res) =>

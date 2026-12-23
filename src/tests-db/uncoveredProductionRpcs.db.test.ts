@@ -306,7 +306,9 @@ describe('directories, shared lists and sessions: who is answered', () => {
     expect(await live(other)).toBe(true);
     await own('un-rev', 'rev-current');
     expect(await live(other)).toBe(false);
-    for (const [actor, token] of [['un-prep', 'prep'], ['un-admin', 'no-mfa'], ['un-admin', 'old'], ['un-admin', 'fresh2'], ['un-foreign', 'foreign']]) expect(await byAdmin(actor, token), `${actor} ${token}`).toMatch(/^STAFF_(ADMIN|REAUTHENTICATION)_REQUIRED$/);
+    // Exact codes: a session without MFA, or one that belongs to someone else, is not a session of this person at all.
+    for (const [actor, token, code] of [['un-prep', 'prep', 'STAFF_ADMIN_REQUIRED'], ['un-admin', 'no-mfa', 'SESSION_AUTHORITY_DENIED'], ['un-admin', 'old', 'STAFF_REAUTHENTICATION_REQUIRED'],
+      ['un-admin', 'fresh2', 'SESSION_AUTHORITY_DENIED'], ['un-foreign', 'foreign', 'SESSION_AUTHORITY_DENIED']]) expect(await byAdmin(actor, token), `${actor} ${token}`).toBe(code);
     expect(await live(third)).toBe(true);
     await byAdmin('un-admin', 'admin-now');
     expect(await live(third)).toBe(false);

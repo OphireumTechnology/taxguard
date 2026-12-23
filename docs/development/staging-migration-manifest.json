@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "c73dc9878dd409b1393a25d23ae9f3069cdcaaf7501cc3308199da9650ff1d67",
+  "executionPlanSha256": "b3d2a9d558f4732abc6852f230466a2878551e1b867b4834dad8469472cc6876",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7194,6 +7194,102 @@
         "--      transaction. A repeated request that changes nothing writes nothing.",
         "--   3. Everything else is the behaviour of migration 20261004000000.",
         "-- Rollback: docs/proposed-migrations/rollback/20261224090000_taxguard_assign_staff_authority.rollback.sql"
+      ]
+    },
+    {
+      "order": 132,
+      "file": "docs/proposed-migrations/20261224100000_taxguard_payment_provider_events.sql",
+      "kind": "proposal",
+      "version": "20261224100000",
+      "sha256": "e5ada8e47b28ddb355168ebe1caa1e83d67f2b16def5df3126bdcb081f375b1c",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261015070000_taxguard_billing_access_overlay.sql",
+        "docs/proposed-migrations/20261019020000_taxguard_refund_idempotency.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_payment_provider_events",
+        "taxguard_pay_events_immutable",
+        "taxguard_pay_apply_event",
+        "taxguard_pay_reconciliation"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224100000_taxguard_payment_provider_events.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_payment_provider_events FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_pay_events_immutable() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_pay_apply_event(text,text,text,text,text,text,text,bigint,text,boolean,timestamptz) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_pay_apply_event(text,text,text,text,text,text,text,bigint,text,boolean,timestamptz) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_pay_reconciliation(text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_pay_reconciliation(text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MC34: payment provider events, settlement and reconciliation",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No existing row changes.",
+        "--   1. Every signed provider event about a payment, refund or dispute is kept",
+        "--      once in an append-only ledger. The server verifies the signature first.",
+        "--   2. A settlement pays the invoice it names, in full or in part, once per",
+        "--      provider payment. Money that cannot be applied (wrong currency, closed",
+        "--      invoice, more than the balance) is kept as REVIEW_REQUIRED, never lost",
+        "--      and never forced onto an invoice.",
+        "--   3. Refunds and disputes are recorded only. They never change an invoice: a",
+        "--      manager records the refund with taxguard_bill_refund_keyed."
+      ]
+    },
+    {
+      "order": 133,
+      "file": "docs/proposed-migrations/20261224110000_taxguard_super_admin_inspection_audit.sql",
+      "kind": "proposal",
+      "version": "20261224110000",
+      "sha256": "2a326639ef5ede4d80f64752e98fdf70d18966e7c84e114219d548b1bb5808aa",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_super_admin_record_view"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224110000_taxguard_super_admin_inspection_audit.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_super_admin_record_view(text,text,text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_super_admin_record_view(text,text,text,text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MC34 (gap R8): durable audit of super administrator inspections",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No table or row changes.",
+        "-- Opening a dashboard in the super administrator console writes one entry to",
+        "-- taxguard_audit_log. Until now that entry lived in server memory and was lost",
+        "-- on restart. The person must be an active super administrator with a live MFA",
+        "-- session, proven by the hash of the session token. It grants nothing.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261224110000_taxguard_super_admin_inspection_audit.rollback.sql",
+        "-- ============================================================================"
       ]
     }
   ]
