@@ -1,8 +1,8 @@
+import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
 import { clientDraft } from '../clientDraft';
-import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -174,40 +174,30 @@ export function runA47Billing(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const lineItems = Array.isArray(payload.line_items) ? payload.line_items : [];
-  if (lineItems.length === 0) throw new WorkforceError('BILLING_LINE_ITEMS_REQUIRED', 400);
-
-  let subtotalCents = 0;
-  const normalized: Json[] = [];
-  for (const item of lineItems) {
-    if (!item || typeof item !== 'object') throw new WorkforceError('BILLING_INVALID_LINE_ITEM', 400);
-    const rec = item as Record<string, unknown>;
-    const desc = typeof rec.description === 'string' && rec.description.trim() ? rec.description.trim() : null;
-    const amountCents = intOr(rec.amount_cents, -1);
-    if (!desc || amountCents < 0) throw new WorkforceError('BILLING_INVALID_LINE_ITEM', 400);
-    subtotalCents += amountCents;
-    normalized.push({ description: desc, amount_cents: amountCents });
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !BILLING_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('BILLING_SCOPE_DENIED', 403);
+  let draft: ReturnType<typeof billingDraft>;
+  try { draft = billingDraft(payload); }
+  catch (error) {
+    throw new WorkforceError(error instanceof Error && error.message === 'BILLING_LINE_ITEMS_REQUIRED'
+      ? 'BILLING_LINE_ITEMS_REQUIRED' : 'BILLING_INVALID_LINE_ITEM', 400);
   }
-
+  const { total, items, referral, checks } = draft;
+  const summary = referral ? 'Billing exceptions require correction: ' + checks.exceptions.join(', ')
+    : `Draft total ${total} cents. Staff must verify charges, terms and invoice status.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Drafted billing summary of ${subtotalCents} cents across ${normalized.length} line item(s). Invoice issuance and payment collection remain blocked behind authorized staff approval.`,
-    findings: [
-      {
-        code: 'INVOICE_DRAFT_PREPARED',
-        severity: 'INFO',
-        summary: `Draft invoice total ${subtotalCents} cents prepared; no charge or external payment triggered (OV-10).`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['TaxGuard OV-10 (Live Payments Disabled)'],
-        recommended_human_action: 'Authorized billing staff reviews engagement fee terms before issuing invoice.',
-      },
-    ],
-    structured_data: {
-      line_items: normalized,
-      subtotal_cents: subtotalCents,
-      invoice_issued: false,
-      payment_charged: false,
-    },
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: referral ? 'BILLING_EXCEPTION' : 'INVOICE_DRAFT_PREPARED',
+      severity: referral ? 'HIGH' : 'INFO', summary, evidence_source_ids: [],
+      authority_citations: ['TaxGuard OV-10 (Live Payments Disabled)'],
+      recommended_human_action: 'Verify against engagement records and resolve discrepancies before issuing.',
+    }],
+    structured_data: { ...checks, line_items: items, subtotal_cents: total,
+      exception_referral: referral, invoice_issued: false, payment_charged: false },
     authority_citations: ['TaxGuard OV-10'],
   };
 }
@@ -355,9 +345,9 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   {
     agent_id: 'A47', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Billing Agent', workflow_stages: [2, 15, 18],
-    allowed_roles: ['operations', 'practice_manager', 'accountant', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
+    allowed_roles: BILLING_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'line_items'], authorized_tools: ['billing.read'],
+    authorized_inputs: ['scope', 'line_items', 'approved_charges', 'invoice_status', 'engagement_limit_cents'], authorized_tools: ['billing.read'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'OPERATIONS_STAFF', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA47Billing',
     handler: runA47Billing,
