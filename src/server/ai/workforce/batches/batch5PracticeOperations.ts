@@ -1,3 +1,4 @@
+import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
@@ -12,9 +13,6 @@ import {
 
 const SRC = 'src/server/ai/workforce/batches/batch5PracticeOperations.ts';
 
-function intOr(v: unknown, fallback = 0): number {
-  return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
-}
 
 function strArray(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
@@ -207,31 +205,29 @@ export function runA48PaymentReconciliation(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const invoiceTotal = intOr(payload.invoice_total_cents, -1);
-  const paymentsReceived = intOr(payload.payments_received_cents, -1);
-  if (invoiceTotal < 0 || paymentsReceived < 0) throw new WorkforceError('PAYMENT_RECON_INVALID_AMOUNTS', 400);
-  const balance = invoiceTotal - paymentsReceived;
-  const state = balance === 0 ? 'PAID_IN_FULL' : balance > 0 ? 'BALANCE_OPEN' : 'OVERPAYMENT_CREDIT_REVIEW';
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !ACCOUNTING_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof reconcilePayments>;
+  try { result = reconcilePayments(payload, scope); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'PAYMENT_SCOPE_DENIED')
+      throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
+    throw new WorkforceError('PAYMENT_RECON_INVALID_AMOUNTS', 400);
+  }
+  const { invoiceTotal, received, balance, state, details } = result;
+  const summary = `Proposed balance ${balance} cents (${state}). Accounting must verify settlement.`;
   return {
-    status: balance !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Payment match (${state}): invoice ${invoiceTotal} cents vs. payments ${paymentsReceived} cents (difference ${balance} cents).`,
-    findings: [
-      {
-        code: `PAYMENT_STATUS_${state}`,
-        severity: balance < 0 ? 'HIGH' : 'INFO',
-        summary: `Invoice balance ${balance} cents (${state}). Accounting confirmation required before applying credits/refunds.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accounting staff verifies receipt settlement and posts reconciliation.',
-      },
-    ],
-    structured_data: {
-      invoice_total_cents: invoiceTotal,
-      payments_received_cents: paymentsReceived,
-      remaining_balance_cents: balance,
-      reconciliation_state: state,
-      refund_or_adjustment_posted: false,
-    },
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: `PAYMENT_STATUS_${state}`, severity: balance < 0 || details.discrepancies.length ? 'HIGH' : 'INFO',
+      summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify invoice and settlement records before posting any reconciliation.',
+    }],
+    structured_data: { ...details, invoice_total_cents: invoiceTotal, payments_received_cents: received,
+      remaining_balance_cents: balance, reconciliation_state: state, refund_or_adjustment_posted: false },
   };
 }
 
@@ -355,9 +351,9 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   {
     agent_id: 'A48', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Payment Reconciliation Agent', workflow_stages: [15, 18],
-    allowed_roles: ['accountant', 'bookkeeper', 'practice_manager', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
+    allowed_roles: ACCOUNTING_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'invoice_total_cents', 'payments_received_cents'], authorized_tools: ['billing.read'],
+    authorized_inputs: ['scope', 'invoice_total_cents', 'payments_received_cents', 'invoice_id', 'payments'], authorized_tools: ['billing.read'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA48PaymentReconciliation',
     handler: runA48PaymentReconciliation,
