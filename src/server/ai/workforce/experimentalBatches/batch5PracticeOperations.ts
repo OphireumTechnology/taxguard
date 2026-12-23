@@ -1,3 +1,4 @@
+import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
@@ -78,16 +79,20 @@ export function runA47Billing(ctx: SpecializedAgentContext): SpecializedAgentOut
 }
 
 export function runA48PaymentReconciliation(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const invoiceTotal = Math.trunc(Number(ctx.payload.invoice_total_cents ?? 0));
-  const received = Math.trunc(Number(ctx.payload.payments_received_cents ?? 0));
-  const balance = invoiceTotal - received;
+  if (!ACCOUNTING_ROLES.some(role => role === ctx.actorRole)) throw new Error('PAYMENT_SCOPE_DENIED');
+  const { invoiceTotal, received, balance, state, details } = reconcilePayments(ctx.payload, {
+    tenant_id: ctx.tenantId, client_id: ctx.clientId, tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear,
+  });
+  const matched = state === 'PAID_IN_FULL';
+  const severity = matched ? 'LOW' : 'MATERIAL';
+  const summary = `Proposed balance ${balance} cents (${state}). Accounting must verify settlement.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: balance !== 0 ? 'MATERIAL' : 'LOW',
-    summary: balance === 0 ? `Invoice (${invoiceTotal}¢) matched in full.` : `Remaining unpaid/overpaid balance of ${balance}¢ requires accounting reconciliation.`,
-    findings: [{ code: balance === 0 ? 'A48_PAYMENT_MATCHED' : 'A48_PAYMENT_VARIANCE', severity: balance === 0 ? 'LOW' : 'MATERIAL', message: `Invoiced ${invoiceTotal}¢ vs Received ${received}¢ (balance ${balance}¢).`, metrics: { invoiceTotal, received, balance } }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: matched ? 'A48_PAYMENT_MATCHED' : 'A48_PAYMENT_VARIANCE', severity,
+      message: summary, metrics: { invoiceTotal, received, balance } }],
     authorityCitations: ['TaxGuard Accounts Receivable Reconciliation Standard'],
-    structuredResult: { invoiceTotalCents: invoiceTotal, paymentsReceivedCents: received, balanceCents: balance },
+    structuredResult: { ...details, invoiceTotalCents: invoiceTotal, paymentsReceivedCents: received,
+      balanceCents: balance, reconciliationState: state },
   };
 }
 
