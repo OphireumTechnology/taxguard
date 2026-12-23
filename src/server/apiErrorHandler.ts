@@ -31,10 +31,13 @@ function statusOf(err: unknown): number {
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 400 && raw <= 599 ? raw : 500;
 }
 
+/** Codes of Node.js and its network layer, for example ECONNREFUSED or ERR_INVALID_URL. They describe our infrastructure. */
+const RUNTIME_CODE = /^(E[A-Z0-9]+|(UND_)?ERR_.*)$/;
+
 /** Our own upper-snake-case codes only; driver codes such as PostgreSQL '23505' are never exposed. */
 function applicationCode(err: unknown): string | undefined {
   const code = (err as { code?: unknown } | null)?.code;
-  return typeof code === 'string' && APPLICATION_CODE.test(code) ? code : undefined;
+  return typeof code === 'string' && APPLICATION_CODE.test(code) && !RUNTIME_CODE.test(code) ? code : undefined;
 }
 
 export function apiErrorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {

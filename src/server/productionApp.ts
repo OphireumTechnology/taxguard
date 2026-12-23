@@ -1,3 +1,4 @@
+import { apiErrorHandler } from './apiErrorHandler';
 import { createAiGovernanceRouter } from './routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
 import express, { type RequestHandler } from 'express';
@@ -213,6 +214,9 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
       error: 'The requested webhook endpoint is not configured.',
     })
   );
+
+  // Errors of the API and webhooks: logged without their message, answered with a correlation id.
+  app.use(['/api', '/webhooks'], apiErrorHandler);
 
   // 3. Production Static Assets
   const publicDir = resolvePublicAssetsPath(options?.publicPath);
