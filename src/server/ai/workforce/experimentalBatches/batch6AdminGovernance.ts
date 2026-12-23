@@ -1,3 +1,4 @@
+import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 /**
  * TaxGuard AI Workforce — Batch 6: Admin, Security, Compliance & Governance (A51–A60)
@@ -23,18 +24,19 @@ export function runA51AuditTrail(ctx: SpecializedAgentContext): SpecializedAgent
 }
 
 export function runA52Compliance(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const mcViolations = Math.max(0, Math.trunc(Number(ctx.payload.maker_checker_violations ?? 0)));
-  const skippedGates = Math.max(0, Math.trunc(Number(ctx.payload.skipped_stage_gates ?? 0)));
-  const unreviewedDisclosures = Math.max(0, Math.trunc(Number(ctx.payload.unreviewed_disclosures ?? 0)));
-  const totalIssues = mcViolations + skippedGates + unreviewedDisclosures;
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('COMPLIANCE_SCOPE_DENIED');
+  const result = assessControls(ctx.payload, {
+    tenant_id: ctx.tenantId, client_id: ctx.clientId, tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear,
+  });
+  const flagged = result.violations > 0 || result.count_mismatch;
+  const severity = flagged ? 'CRITICAL' : 'MATERIAL';
+  const summary = `Decisions inspected: ${result.decisions_inspected}. Deviations reported or detected: ${result.violations}. Verify against approved policy.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: totalIssues > 0 ? 'CRITICAL' : 'LOW',
-    summary: `Circular 230 / workflow compliance check: ${totalIssues} policy anomaly(ies) detected.`,
-    findings: [{ code: totalIssues > 0 ? 'A52_COMPLIANCE_ANOMALIES' : 'A52_COMPLIANCE_CLEAR', severity: totalIssues > 0 ? 'CRITICAL' : 'LOW', message: `Maker-checker: ${mcViolations}, Skipped gates: ${skippedGates}, Unreviewed disclosures: ${unreviewedDisclosures}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: flagged ? 'A52_COMPLIANCE_ANOMALIES' : 'A52_COMPLIANCE_REVIEW', severity, message: summary }],
     authorityCitations: ['Treasury Circular 230', 'IRC §7216'],
-    structuredResult: { mcViolations, skippedGates, unreviewedDisclosures },
+    structuredResult: { ...result, mcViolations: result.maker_checker_violations,
+      skippedGates: result.skipped_stage_gates, unreviewedDisclosures: result.unreviewed_disclosures },
   };
 }
 
