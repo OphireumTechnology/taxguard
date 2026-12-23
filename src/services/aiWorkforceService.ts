@@ -499,7 +499,7 @@ export function matchesA10Completion(submitted: ClientA10JobRecord, completed: C
       submitted.agent_id !== 'A10' || submitted.workflow_stage !== 3 ||
       completed.agent_id !== 'A10' || completed.workflow_stage !== 3 ||
       completed.status !== 'COMPLETED' ||
-      typeof completed.advisory_id !== 'string' || !completed.advisory_id.trim() ||
+      !validA10Principal(completed.advisory_id) ||
       typeof submitted.job_id !== 'string' || !submitted.job_id.trim() ||
       typeof submitted.idempotency_key !== 'string' || !submitted.idempotency_key.trim() ||
       typeof submitted.created_at !== 'string' || typeof completed.created_at !== 'string' ||
@@ -515,12 +515,15 @@ export function matchesA10Completion(submitted: ClientA10JobRecord, completed: C
 // Preserve server-side claim recovery for in-flight jobs and replay for completed jobs.
 export function a10SubmissionError(job: ClientA10JobRecord, created: boolean): string | null {
   const invalid = 'A10_PROCESSING_UNCONFIRMED';
-  if (!job || typeof created !== 'boolean' || typeof job.idempotency_key !== 'string' ||
-      !job.idempotency_key.trim() || typeof job.created_at !== 'string' ||
+  if (!job || typeof created !== 'boolean' || job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+      !validA10Principal(job.job_id) || !validA10Principal(job.idempotency_key) ||
+      !validA10Principal(job.tenant_id) || !validA10Principal(job.client_id) ||
+      !validA10Principal(job.tax_case_id) || !Number.isSafeInteger(job.tax_year) || job.tax_year <= 0 ||
+      typeof job.created_at !== 'string' ||
       !a10Instant(job.created_at)) return invalid;
   if (created && (job.status !== 'QUEUED' || job.error_code !== null)) return invalid;
   if (job.status === 'COMPLETED') {
-    return typeof job.advisory_id === 'string' && job.advisory_id.trim() && job.error_code === null
+    return validA10Principal(job.advisory_id) && job.error_code === null
       ? null : invalid;
   }
   if (job.advisory_id !== null) return invalid;
