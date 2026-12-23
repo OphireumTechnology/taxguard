@@ -1,3 +1,4 @@
+import { workforceStaffRoles } from '../shared/workforceStaffRoles';
 import { validA10ActiveError, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
@@ -371,9 +372,9 @@ export function matchesA10DecisionReceipt(
         !validA10Actions(advisory.permitted_decisions) ||
         !advisory.permitted_decisions.some(action => action === expected.decision)) return false;
   }
-  return typeof row.decision_id === 'string' && row.decision_id.trim().length > 0 &&
+  return validA10Principal(row.decision_id) &&
     validA10Principal(row.reviewer_uid) &&
-    typeof row.reviewer_role === 'string' && row.reviewer_role.trim().length > 0 &&
+    workforceStaffRoles.some(role => role === row.reviewer_role) &&
     typeof row.recorded_at === 'string' && a10Instant(row.recorded_at) !== null &&
     typeof row.rationale === 'string' && row.rationale.trim().length >= 10 && row.rationale.length <= 2000 &&
     typeof row.synthetic_staging_gate_used === 'boolean' && row.authoritative_mutation === false &&
