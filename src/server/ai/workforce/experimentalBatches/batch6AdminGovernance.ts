@@ -1,3 +1,4 @@
+import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 /**
@@ -41,17 +42,16 @@ export function runA52Compliance(ctx: SpecializedAgentContext): SpecializedAgent
 }
 
 export function runA53Privacy(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const unmaskedFields: string[] = Array.isArray(ctx.payload.unmasked_pii_field_names) ? ctx.payload.unmasked_pii_field_names.map(String) : [];
-  const unencryptedExports = Math.max(0, Math.trunc(Number(ctx.payload.unencrypted_export_attempts ?? 0)));
-  const critical = unmaskedFields.length > 0 || unencryptedExports > 0;
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('PRIVACY_SCOPE_DENIED');
+  const result = inspectPrivacy(ctx.payload, ctx.tenantId);
+  const severity = result.critical ? 'CRITICAL' : 'MATERIAL';
+  const summary = `Privacy review: ${result.flagged_samples} of ${result.inspected} samples flagged, ${result.flagged_field_count} field references, ${result.unencrypted_export_attempts} unencrypted exports.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: critical ? 'CRITICAL' : 'LOW',
-    summary: `Privacy boundary monitor: ${unmaskedFields.length} unmasked field reference(s), ${unencryptedExports} unencrypted export attempt(s). No raw PII logged.`,
-    findings: [{ code: critical ? 'A53_PRIVACY_BOUNDARY_ALERT' : 'A53_PRIVACY_BOUNDARY_INTACT', severity: critical ? 'CRITICAL' : 'LOW', message: critical ? 'Immediate compliance officer review required.' : 'Zero raw PII exposures detected.' }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: result.critical ? 'A53_PRIVACY_BOUNDARY_ALERT' : 'A53_PRIVACY_SAMPLE_REVIEW', severity, message: summary }],
     authorityCitations: ['IRC §7216 Taxpayer Privacy', 'IRS Publication 4557'],
-    structuredResult: { unmaskedFieldCount: unmaskedFields.length, unencryptedExports, rawPiiLogged: false },
+    structuredResult: { ...result, unmaskedFieldCount: result.flagged_field_count,
+      unencryptedExports: result.unencrypted_export_attempts, rawPiiLogged: false },
   };
 }
 
