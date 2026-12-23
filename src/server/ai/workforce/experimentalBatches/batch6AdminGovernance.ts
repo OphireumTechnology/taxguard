@@ -1,3 +1,4 @@
+import { providerAssessment } from '../providerAssessment';
 import { healthAssessment } from '../healthAssessment';
 import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
 import { governanceReview } from '../governanceReview';
@@ -127,17 +128,15 @@ export function runA58SystemHealth(ctx: SpecializedAgentContext): SpecializedAge
 }
 
 export function runA59ProviderIntegration(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const statuses = (ctx.payload.provider_statuses && typeof ctx.payload.provider_statuses === 'object' ? ctx.payload.provider_statuses : {}) as Record<string, string>;
-  const entries = Object.entries(statuses).map(([provider, status]) => ({ provider, status }));
-  const unconfigured = entries.filter((e) => e.status !== 'active' && e.status !== 'configured');
-
+  if (!ctx.tenantId?.trim() || !['admin', 'super_admin'].includes(ctx.actorRole)) throw new Error('PROVIDER_SCOPE_DENIED');
+  const { operational, unavailable, invalid, review, summary } = providerAssessment(ctx.payload);
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: unconfigured.length > 0 ? 'MATERIAL' : 'LOW',
-    summary: `Provider readiness audit: ${entries.length - unconfigured.length}/${entries.length} provider(s) active/configured. Zero secrets inspected or logged.`,
-    findings: [{ code: 'A59_PROVIDER_READINESS', severity: unconfigured.length > 0 ? 'MATERIAL' : 'LOW', message: `Unconfigured/disabled providers: ${unconfigured.map((u) => u.provider).join(', ') || 'none'}.` }],
+    riskLevel: review ? 'MATERIAL' : 'LOW',
+    summary,
+    findings: [{ code: 'A59_PROVIDER_READINESS', severity: review ? 'MATERIAL' : 'LOW', message: summary }],
     authorityCitations: ['TaxGuard Provider Commissioning Matrix'],
-    structuredResult: { providersChecked: entries.length, unconfiguredProviders: unconfigured.map((u) => u.provider) },
+    structuredResult: { providersChecked: operational.length + unavailable.length, unconfiguredProviders: unavailable, invalidCount: invalid },
   };
 }
 
