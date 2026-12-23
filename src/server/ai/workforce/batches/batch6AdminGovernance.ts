@@ -1,3 +1,4 @@
+import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
@@ -104,31 +105,23 @@ export function runA54Security(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const crossTenantAttempts = intOr(payload.cross_tenant_attempts_24h, 0);
-  const failedLogins = intOr(payload.failed_auth_events_24h, 0);
-  const promptInjectionFlags = intOr(payload.prompt_injection_events_24h, 0);
-  const critical = crossTenantAttempts > 0 || promptInjectionFlags > 0 || failedLogins >= 25;
-
+  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('SECURITY_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof securityTriage>;
+  try { result = securityTriage(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'SECURITY_SCOPE_DENIED')
+      throw new WorkforceError('SECURITY_SCOPE_DENIED', 403);
+    throw new WorkforceError('SECURITY_INVALID_TELEMETRY', 400);
+  }
+  const { data, summary, severity } = result;
   return {
-    status: critical ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Security telemetry (24h): ${crossTenantAttempts} cross-tenant probe(s), ${promptInjectionFlags} prompt-injection flag(s), ${failedLogins} auth failure(s).`,
-    findings: [
-      {
-        code: critical ? 'SECURITY_ANOMALY_ESCALATION' : 'SECURITY_POSTURE_NOMINAL_ADVISORY',
-        severity: critical ? 'CRITICAL' : 'INFO',
-        summary: critical
-          ? 'Elevated security anomaly counters require immediate security administrator review.'
-          : 'No critical security anomalies detected in the 24h window.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Security administrator inspects Security Events log and evaluates session revocation or kill switch.',
-      },
-    ],
-    structured_data: {
-      cross_tenant_attempts_24h: crossTenantAttempts,
-      failed_auth_events_24h: failedLogins,
-      prompt_injection_events_24h: promptInjectionFlags,
-      automated_lockout_executed: false,
-    },
+    status: 'REVIEW_REQUIRED', summary, structured_data: data,
+    findings: [{ code: severity === 'CRITICAL' || severity === 'HIGH' ? 'SECURITY_ANOMALY_ESCALATION' : 'SECURITY_SAMPLE_REVIEW',
+      severity: severity === 'LOW' ? 'INFO' : severity === 'MATERIAL' ? 'WARNING' : severity,
+      summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify source events and coverage before taking any account action.',
+    }],
   };
 }
 
@@ -374,7 +367,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Security Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin', 'compliance'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'cross_tenant_attempts_24h', 'failed_auth_events_24h', 'prompt_injection_events_24h'],
+    authorized_inputs: ['scope', 'cross_tenant_attempts_24h', 'failed_auth_events_24h', 'prompt_injection_events_24h', 'cross_tenant_probes_24h', 'prompt_injections_24h', 'auth_denials_24h', 'security_events'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'CRITICAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA54Security',
