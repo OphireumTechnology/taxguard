@@ -1,3 +1,4 @@
+import { governanceReview } from '../governanceReview';
 import { assessAccess } from '../accessReview';
 import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
@@ -83,17 +84,14 @@ export function runA55AccessControl(ctx: SpecializedAgentContext): SpecializedAg
 }
 
 export function runA56AiGovernance(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const activeKillSwitches = Math.max(0, Math.trunc(Number(ctx.payload.active_kill_switches ?? 0)));
-  const unapprovedModels = Math.max(0, Math.trunc(Number(ctx.payload.unapproved_model_attempts ?? 0)));
-  const budgetBreaches = Math.max(0, Math.trunc(Number(ctx.payload.budget_breaches ?? 0)));
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('GOVERNANCE_SCOPE_DENIED');
+  const { data, severity, summary } = governanceReview(ctx.payload, ctx.tenantId);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: unapprovedModels > 0 ? 'CRITICAL' : activeKillSwitches > 0 || budgetBreaches > 0 ? 'HIGH' : 'LOW',
-    summary: `AI governance review: ${activeKillSwitches} active kill switch(es), ${unapprovedModels} unapproved model attempt(s), ${budgetBreaches} budget breach(es).`,
-    findings: [{ code: 'A56_AI_GOVERNANCE_STATUS', severity: unapprovedModels > 0 ? 'CRITICAL' : 'MATERIAL', message: 'Model/prompt/kill-switch governance metrics evaluated.' }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: 'A56_AI_GOVERNANCE_STATUS', severity, message: summary }],
     authorityCitations: ['NIST AI RMF 1.0 Govern & Map'],
-    structuredResult: { activeKillSwitches, unapprovedModels, budgetBreaches },
+    structuredResult: { ...data, activeKillSwitches: data.active_kill_switches,
+      unapprovedModels: data.unapproved_model_attempts, budgetBreaches: data.budget_breaches },
   };
 }
 
