@@ -1,3 +1,4 @@
+import { healthAssessment } from '../healthAssessment';
 import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
 import { governanceReview } from '../governanceReview';
 import { assessAccess } from '../accessReview';
@@ -113,19 +114,15 @@ export function runA57HallucinationVerification(ctx: SpecializedAgentContext): S
 }
 
 export function runA58SystemHealth(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const dbReady = ctx.payload.database_ready !== false;
-  const authReady = ctx.payload.auth_ready !== false;
-  const failedJobs = Math.max(0, Math.trunc(Number(ctx.payload.failed_jobs_count ?? 0)));
-  const http5xx = Math.max(0, Math.trunc(Number(ctx.payload.http_5xx_count_1h ?? 0)));
-  const unhealthy = !dbReady || !authReady || http5xx > 5;
-
+  if (!ctx.tenantId?.trim() || !['admin','super_admin'].includes(ctx.actorRole)) throw new Error('HEALTH_SCOPE_DENIED');
+  const { dbReady, authReady, failedJobs, http5xx, critical, degraded, summary, trend } = healthAssessment(ctx.payload);
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: unhealthy ? 'CRITICAL' : failedJobs > 0 ? 'HIGH' : 'LOW',
-    summary: `System health: DB=${dbReady ? 'UP' : 'DOWN'}, Auth=${authReady ? 'UP' : 'DOWN'}, failed jobs=${failedJobs}, 1h 5xx=${http5xx}.`,
-    findings: [{ code: unhealthy ? 'A58_SYSTEM_DEGRADED' : 'A58_SYSTEM_HEALTHY', severity: unhealthy ? 'CRITICAL' : 'LOW', message: `Database=${dbReady}, Auth=${authReady}, FailedJobs=${failedJobs}.` }],
+    riskLevel: critical ? 'CRITICAL' : degraded ? 'HIGH' : 'LOW',
+    summary,
+    findings: [{ code: degraded ? 'A58_SYSTEM_DEGRADED' : 'A58_SYSTEM_HEALTHY', severity: critical ? 'CRITICAL' : degraded ? 'HIGH' : 'LOW', message: summary }],
     authorityCitations: ['TaxGuard Operational Reliability SLO'],
-    structuredResult: { dbReady, authReady, failedJobs, http5xx },
+    structuredResult: { dbReady, authReady, failedJobs, http5xx, ...trend },
   };
 }
 
