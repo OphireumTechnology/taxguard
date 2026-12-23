@@ -1,3 +1,4 @@
+import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
 import { governanceReview } from '../governanceReview';
 import { assessAccess } from '../accessReview';
 import { securityTriage } from '../securityTriage';
@@ -11,7 +12,7 @@ import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
  * Never mutates RBAC permissions, security policies, or kill-switch states autonomously.
  */
 
-import type { SpecializedAgentContext, SpecializedAgentFinding, SpecializedAgentOutput } from '../types';
+import type { SpecializedAgentContext, SpecializedAgentOutput } from '../types';
 
 export function runA51AuditTrail(ctx: SpecializedAgentContext): SpecializedAgentOutput {
   if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('AUDIT_SCOPE_DENIED');
@@ -96,27 +97,18 @@ export function runA56AiGovernance(ctx: SpecializedAgentContext): SpecializedAge
 }
 
 export function runA57HallucinationVerification(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const claims: Array<{ text: string; evidence_source_ids?: string[]; authority_citations?: string[] }> = Array.isArray(ctx.payload.claims)
-    ? ctx.payload.claims
-    : [];
-  const unsupported = claims.filter(
-    (c) => (!Array.isArray(c.evidence_source_ids) || c.evidence_source_ids.length === 0) && (!Array.isArray(c.authority_citations) || c.authority_citations.length === 0)
-  );
-  const findings: SpecializedAgentFinding[] = [
-    {
-      code: unsupported.length > 0 ? 'A57_UNSUPPORTED_CLAIMS_FLAGGED' : 'A57_ALL_CLAIMS_GROUNDED',
-      severity: unsupported.length > 0 ? 'CRITICAL' : 'LOW',
-      message: unsupported.length > 0 ? `${unsupported.length} of ${claims.length} AI claim(s) lack both evidence IDs and authority citations.` : `All ${claims.length} claim(s) grounded in evidence or authority.`,
-      metrics: { totalClaims: claims.length, unsupportedCount: unsupported.length },
-    },
-  ];
+  if (!ctx.tenantId?.trim() || !CLAIM_ROLES.some(role => role === ctx.actorRole)) throw new Error('CLAIM_SCOPE_DENIED');
+  // This context has no server-authorized evidence. Never trust payload documents.
+  const report = checkClaimReferences(ctx.payload.claims);
+  const totalClaims = report.claim_results.length;
+  const unsupportedCount = report.unsupported_claims.length;
+  const summary = `${unsupportedCount} of ${totalClaims} claims require evidence or authority review.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: unsupported.length > 0 ? 'CRITICAL' : 'LOW',
-    summary: `Hallucination verification challenge: ${unsupported.length}/${claims.length} claim(s) unsupported.`,
-    findings,
+    status: 'REVIEW_REQUIRED', riskLevel: 'CRITICAL', summary,
+    findings: [{ code: 'A57_UNSUPPORTED_CLAIMS_FLAGGED', severity: 'CRITICAL', message: summary,
+      metrics: { totalClaims, unsupportedCount } }],
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Grounding Standard'],
-    structuredResult: { totalClaims: claims.length, unsupportedCount: unsupported.length },
+    structuredResult: { ...report, totalClaims, unsupportedCount },
   };
 }
 
