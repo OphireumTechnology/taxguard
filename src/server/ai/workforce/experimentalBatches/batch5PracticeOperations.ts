@@ -1,3 +1,4 @@
+import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
@@ -62,15 +63,17 @@ export function runA46Deadline(ctx: SpecializedAgentContext): SpecializedAgentOu
 }
 
 export function runA47Billing(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const items: Array<{ description: string; amount_cents: number }> = Array.isArray(ctx.payload.line_items) ? ctx.payload.line_items : [];
-  const totalCents = items.reduce((s, i) => s + Math.max(0, Math.trunc(Number(i.amount_cents || 0))), 0);
+  if (!BILLING_ROLES.some(role => role === ctx.actorRole)) throw new Error('BILLING_SCOPE_DENIED');
+  const { items, total: totalCents, referral, checks } = billingDraft(ctx.payload);
+  const summary = referral ? 'Billing exceptions require correction: ' + checks.exceptions.join(', ')
+    : `Draft total ${totalCents} cents. Staff must verify charges, terms and invoice status.`;
+  const severity = referral ? 'HIGH' : 'MATERIAL';
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: 'MATERIAL',
-    summary: `Draft fee summary prepared (${items.length} line item(s), total ${totalCents}¢). No invoice issued and no payment charged (OV-10).`,
-    findings: [{ code: 'A47_BILLING_DRAFT', severity: 'MATERIAL', message: `Draft total ${totalCents}¢ requires staff billing authorization.`, metrics: { totalCents, itemCount: items.length } }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: referral ? 'A47_BILLING_EXCEPTION' : 'A47_BILLING_DRAFT', severity,
+      message: summary, metrics: { totalCents, itemCount: items.length } }],
     authorityCitations: ['TaxGuard Governance Policy OV-10 (No Autonomous Billing/Payments)'],
-    structuredResult: { totalCents, invoiceIssued: false, paymentCharged: false },
+    structuredResult: { ...checks, items, totalCents, exceptionReferral: referral, invoiceIssued: false, paymentCharged: false },
   };
 }
 
