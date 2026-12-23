@@ -1,3 +1,4 @@
+import { assessAccess } from '../accessReview';
 import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
@@ -130,29 +131,22 @@ export function runA55AccessControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const expiredCredentials = intOr(payload.expired_staff_credentials, 0);
-  const orphanedAssignments = intOr(payload.inactive_staff_with_active_cases, 0);
-  const mfaUnenrolled = intOr(payload.staff_without_mfa, 0);
-  const total = expiredCredentials + orphanedAssignments + mfaUnenrolled;
-
+  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('ACCESS_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof assessAccess>;
+  try { result = assessAccess(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'ACCESS_SCOPE_DENIED')
+      throw new WorkforceError('ACCESS_SCOPE_DENIED', 403);
+    throw new WorkforceError('ACCESS_INVALID_INPUT', 400);
+  }
+  const { data, summary, severity } = result;
   return {
-    status: total > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `RBAC/RLS review: ${total} access hygiene finding(s) (${expiredCredentials} expired credentials, ${orphanedAssignments} orphaned case assignments, ${mfaUnenrolled} MFA gaps).`,
-    findings: [
-      {
-        code: total > 0 ? 'ACCESS_CONTROL_ANOMALIES_FOUND' : 'ACCESS_CONTROL_VERIFIED_ADVISORY',
-        severity: mfaUnenrolled > 0 || orphanedAssignments > 0 ? 'CRITICAL' : total > 0 ? 'HIGH' : 'INFO',
-        summary: `Identified ${total} RBAC/RLS remediation item(s). Agent never modifies permissions autonomously.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Administrator updates staff roles/assignments via Staff Access Management.',
-      },
-    ],
-    structured_data: {
-      expired_staff_credentials: expiredCredentials,
-      inactive_staff_with_active_cases: orphanedAssignments,
-      staff_without_mfa: mfaUnenrolled,
-      permissions_mutated: false,
-    },
+    status: 'REVIEW_REQUIRED', summary, structured_data: data,
+    findings: [{ code: severity === 'MATERIAL' ? 'ACCESS_REVIEW_REQUIRED' : 'ACCESS_CONTROL_ANOMALIES_FOUND',
+      severity: severity === 'MATERIAL' ? 'WARNING' : severity, summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify the role policy and flagged staff records before approving changes.',
+    }],
   };
 }
 
@@ -378,7 +372,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Access-Control Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'expired_staff_credentials', 'inactive_staff_with_active_cases', 'staff_without_mfa'],
+    authorized_inputs: ['scope', 'expired_staff_credentials', 'inactive_staff_with_active_cases', 'staff_without_mfa', 'expired_credentials', 'orphaned_assignments', 'staff_inventory', 'role_policy'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'CRITICAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA55AccessControl',
