@@ -1,3 +1,4 @@
+import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
@@ -56,18 +57,14 @@ export function runA53Privacy(ctx: SpecializedAgentContext): SpecializedAgentOut
 }
 
 export function runA54Security(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const crossTenantProbes = Math.max(0, Math.trunc(Number(ctx.payload.cross_tenant_probes_24h ?? 0)));
-  const promptInjections = Math.max(0, Math.trunc(Number(ctx.payload.prompt_injections_24h ?? 0)));
-  const authDenials = Math.max(0, Math.trunc(Number(ctx.payload.auth_denials_24h ?? 0)));
-  const severity = crossTenantProbes > 0 || promptInjections > 0 ? 'CRITICAL' : authDenials > 10 ? 'HIGH' : 'LOW';
-
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('SECURITY_SCOPE_DENIED');
+  const { severity, summary, data } = securityTriage(ctx.payload, ctx.tenantId);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: severity,
-    summary: `24h security telemetry: ${crossTenantProbes} cross-tenant probe(s), ${promptInjections} prompt-injection attempt(s), ${authDenials} auth denial(s).`,
-    findings: [{ code: 'A54_SECURITY_POSTURE_REPORT', severity, message: `Evaluated 24h security events for tenant ${ctx.tenantId}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: 'A54_SECURITY_POSTURE_REPORT', severity, message: summary }],
     authorityCitations: ['NIST SP 800-53 SI-4 System Monitoring'],
-    structuredResult: { crossTenantProbes, promptInjections, authDenials },
+    structuredResult: { ...data, crossTenantProbes: data.cross_tenant_attempts_24h,
+      promptInjections: data.prompt_injection_events_24h, authDenials: data.failed_auth_events_24h },
   };
 }
 
