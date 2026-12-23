@@ -1,5 +1,7 @@
+import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 import type { Json } from '../../../../ai/types';
 import {
+  WorkforceError,
   type WorkforceAgentContext,
   type WorkforceAgentSpec,
   type WorkforceDomainHandlerResult,
@@ -20,26 +22,23 @@ export function runA51AuditTrail(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const totalEvents = intOr(payload.audit_event_count, 0);
-  const missingCorrelation = intOr(payload.events_missing_correlation, 0);
-  const unlinkedDecisions = intOr(payload.unlinked_decision_count, 0);
-  const anomalies = missingCorrelation + unlinkedDecisions;
-
+  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('AUDIT_SCOPE_DENIED', 403);
+  let report: ReturnType<typeof inspectAudit>;
+  try { report = inspectAudit(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'AUDIT_SCOPE_DENIED')
+      throw new WorkforceError('AUDIT_SCOPE_DENIED', 403);
+    throw new WorkforceError('AUDIT_INVALID_INPUT', 400);
+  }
+  const summary = `Reported events: ${report.total_events}. Compliance review items: ${report.issue_count}.`;
   return {
-    status: anomalies > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Audit trail inspection over ${totalEvents} event(s): ${anomalies} integrity anomaly(ies) detected.`,
-    findings: [
-      {
-        code: anomalies > 0 ? 'AUDIT_TRAIL_INTEGRITY_ANOMALY' : 'AUDIT_TRAIL_CONTINUOUS',
-        severity: anomalies > 0 ? 'HIGH' : 'INFO',
-        summary: anomalies > 0
-          ? `Missing correlation IDs: ${missingCorrelation}; unlinked decisions: ${unlinkedDecisions}.`
-          : `All ${totalEvents} tenant audit events are correlated and linked.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Compliance officer reviews audit log continuity; historical audit rows are never rewritten.',
-      },
-    ],
-    structured_data: { total_events: totalEvents, missing_correlation: missingCorrelation, unlinked_decisions: unlinkedDecisions },
+    status: 'REVIEW_REQUIRED', summary, structured_data: report,
+    findings: [{
+      code: report.issue_count ? 'AUDIT_TRAIL_INTEGRITY_ANOMALY' : 'AUDIT_SAMPLE_REVIEW',
+      severity: report.issue_count ? 'HIGH' : 'INFO', summary, evidence_source_ids: [],
+      recommended_human_action: 'Compare event references and expected sequence with the authoritative audit log.',
+    }],
   };
 }
 
@@ -342,7 +341,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Audit Trail Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['compliance', 'admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'audit_event_count', 'events_missing_correlation', 'unlinked_decision_count'],
+    authorized_inputs: ['scope', 'audit_event_count', 'events_missing_correlation', 'unlinked_decision_count', 'correlation_gaps', 'audit_events', 'expected_sequence'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'HIGH',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA51AuditTrail',
