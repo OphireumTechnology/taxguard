@@ -7529,13 +7529,13 @@
     },
     {
       "file": "docs/proposed-migrations/rollback/20261014500000_taxguard_document_scan_requests.rollback.sql",
-      "sha256": "f1e784b2b89d5cc362b37587fa3b81e0367036f344aa158c2ee4932d0f1a971f",
+      "sha256": "17eddaa4062d8d95f3b967584622555549dafcfc46021d6cdf129884738e09e8",
       "bytes": 701,
       "headings": []
     },
     {
       "file": "docs/proposed-migrations/rollback/20261203000000_taxguard_accounting_sync_authorization.rollback.sql",
-      "sha256": "1d4a37bf502fcb608dfcce3b5ec7c806803d57d7f1d42ccb4e808f26690c0890",
+      "sha256": "e78aad6e13f9f8cf8b4747fa0145cddfec33bea9aa45e589ab0f4feb62eb0b2c",
       "bytes": 2390,
       "headings": []
     },
@@ -9124,9 +9124,9 @@
     "src/server/taxguard/bookkeeping/accountingProviders.ts": "57343adb0e2988684c6f89e7d9c372ad86edee0b6019486da1cfb947f0fa7052",
     "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "9abae55028dd85f38899dc8a8e7422f54f7d062cc54ad95c1cc76b9fd9efdc43",
     "src/server/taxguard/bookkeeping/bookkeeping.engine.ts": "d76087793d287d6c0126021e9caaba3c910da0f013c8d68103ec0fee17480a56",
-    "src/server/taxguard/documents/authenticatedScanner.ts": "94482ed730a9d61f45faa7dfdcf9d8082a75594a94877a0c1adf20d62f7b106f",
+    "src/server/taxguard/documents/authenticatedScanner.ts": "30b809078bd7ce66c4db9718d06b0a1e7bf0a188f902853cbb2666e2e7bc028d",
     "src/server/taxguard/documents/malwareScanning.ts": "58e6ec7b0594b2a193f85d5f4b3f735fb1a0ea465a189fdfb5ec1f891a05efbd",
-    "src/server/taxguard/ocrProvider.ts": "0f56d3960e43e70ffcd71701c9fe7d02676bd56d04d20ac78879c53644daaa3e",
+    "src/server/taxguard/ocrProvider.ts": "75b3209480ca86948a1e12ffddae308dc9b9bbf535e13af23cfec11e09ab14ea",
     "src/server/taxguard/operations/durableIdempotency.service.ts": "36e14828cdae5a962a2b21b4fbcbf4742c433d6001393ab707470320d2317645",
     "src/server/taxguard/operations/durableJobQueue.service.ts": "185f6a504c3ad7903949086da8afed986c42bd21a66d59ce063985b052662f7d",
     "src/server/taxguard/operations/engagementBilling.service.ts": "fa33866e63357f72f5e034bce537cde6b1af7b878d1c8223e64b0ec22a5b4f70",
@@ -9241,7 +9241,7 @@
     "src/tests/migrationPreparationIntegrity.test.ts": "d1c96ddff9617c7213e0550dbf77e4937fe6ce529374ca7bdaee5c26e97aa504",
     "src/tests/migrationReadinessAudit.test.ts": "7aa844df7cd1f9f9b45c53e20d27fc15f2a2c5355ae0f06f822482e12a4d20e5",
     "src/tests/notificationPreferences.test.ts": "e72b02069574eb53f116eeed551a22437327782ae6f2ea6c1f7f0ae34128d589",
-    "src/tests/ocrTransportPreparation.test.ts": "5575152ca27306923a3f0fb290b461b64d961d569c014ba0bd36f4f1f89bd2d8",
+    "src/tests/ocrTransportPreparation.test.ts": "8d4d657fc90b855a2a355987d4f91f58d7449137c8f120126885732b83d46535",
     "src/tests/paymentsRouteAuthority.test.ts": "923dfb4448a67ba4ec0b1b8bc261f8ea82d3595acbd758c94342ea6c178684ac",
     "src/tests/phase10AiReadiness.test.ts": "93d6fd51736a66468d939aa839b1e610f32ea57fbbdfb4320d90f617740931ea",
     "src/tests/phase12bFrontend.test.tsx": "b84b2fb03adae85e04b5e28a89d837283f23223f0c82d8fb227c64f5e8d6e735",
