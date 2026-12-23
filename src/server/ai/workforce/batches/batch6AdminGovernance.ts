@@ -1,3 +1,4 @@
+import { healthAssessment } from '../healthAssessment';
 import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
 import { governanceReview } from '../governanceReview';
 import { assessAccess } from '../accessReview';
@@ -203,27 +204,20 @@ export function runA58SystemHealth(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const dbReady = payload.database_ready === true;
-  const authReady = payload.auth_ready === true;
-  const failedJobs = intOr(payload.failed_jobs_count, 0);
-  const error5xx = intOr(payload.http_5xx_count_1h, 0);
-  const degraded = !dbReady || !authReady || failedJobs > 0 || error5xx > 0;
-
+  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !['admin','super_admin'].includes(ctx.actor.role)) throw new WorkforceError('HEALTH_SCOPE_DENIED', 403);
+  const { dbReady, authReady, failedJobs, http5xx, critical, degraded, summary, trend } = healthAssessment(payload);
   return {
     status: degraded ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: degraded
-      ? `System health DEGRADED: db=${dbReady}, auth=${authReady}, failed_jobs=${failedJobs}, 5xx_1h=${error5xx}.`
-      : 'System health probes nominal across database, auth, and worker queue.',
-    findings: [
-      {
-        code: degraded ? 'SYSTEM_HEALTH_DEGRADED' : 'SYSTEM_HEALTH_NOMINAL',
-        severity: !dbReady || !authReady ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
-        summary: `Database ready: ${dbReady}; Auth ready: ${authReady}; Failed jobs: ${failedJobs}; 5xx (1h): ${error5xx}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Operations administrator investigates degraded probes or failed worker jobs.',
-      },
-    ],
-    structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: error5xx },
+    summary,
+    findings: [{
+      code: degraded ? 'SYSTEM_HEALTH_DEGRADED' : 'SYSTEM_HEALTH_NOMINAL',
+      severity: critical ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: degraded ? 'Investigate missing probes, errors and queue growth.' : 'Continue monitoring.',
+    }],
+    structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: http5xx, ...trend },
   };
 }
 
@@ -381,7 +375,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'System Health Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'database_ready', 'auth_ready', 'failed_jobs_count', 'http_5xx_count_1h'],
+    authorized_inputs: ['scope', 'database_ready', 'auth_ready', 'failed_jobs_count', 'http_5xx_count_1h', 'queue_age_seconds', 'previous_queue_age_seconds'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'MATERIAL',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA58SystemHealth',
