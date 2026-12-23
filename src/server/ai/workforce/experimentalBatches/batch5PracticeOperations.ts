@@ -1,3 +1,4 @@
+import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
@@ -97,15 +98,17 @@ export function runA48PaymentReconciliation(ctx: SpecializedAgentContext): Speci
 }
 
 export function runA49Archive(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const required = ['signed_return_pdf', 'form_8879', 'workpapers_bundle', 'audit_log_export'];
-  const missing = required.filter((k) => !ctx.payload[k]);
+  if (!ARCHIVE_ROLES.some(role => role === ctx.actorRole)) throw new Error('ARCHIVE_SCOPE_DENIED');
+  const { checks, missing, category } = archiveChecklist(ctx.payload);
+  // This dispatcher has no authorized document collection.
+  missing.push('verified_final_return');
+  const summary = 'Archive evidence required: ' + missing.join(', ');
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: missing.length > 0 ? 'HIGH' : 'LOW',
-    summary: `Retention archive check (7-year policy): ${missing.length === 0 ? 'Complete and ready for human archive lock' : `Missing ${missing.join(', ')}`}.`,
-    findings: [{ code: missing.length === 0 ? 'A49_ARCHIVE_COMPLETE' : 'A49_ARCHIVE_MISSING_ARTIFACTS', severity: missing.length === 0 ? 'LOW' : 'HIGH', message: missing.length === 0 ? 'All required archival artifacts present.' : `Missing: ${missing.join(', ')}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: 'HIGH', summary,
+    findings: [{ code: 'A49_ARCHIVE_MISSING_ARTIFACTS', severity: 'HIGH', message: summary }],
     authorityCitations: ['IRC §6107(b) Return Preparer Retention Requirement'],
-    structuredResult: { readyForArchive: missing.length === 0, missingArtifacts: missing },
+    structuredResult: { readyForArchive: false, missingArtifacts: missing, checks,
+      retentionCategory: category, policyVerified: false, caseArchived: false },
   };
 }
 
