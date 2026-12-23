@@ -372,12 +372,15 @@ export async function persistA10Decision(
       try {
         rows = await loadHistory();
       } catch (error) {
-        // Retry only a transient confirmation read, never the decision write.
+        // A fresh preflight transaction can recover from an aborted transaction
+        // only after checking current access. Never retry the decision write.
         // Each history lookup starts a fresh SQL transaction. PostgreSQL may abort
         // the previous one for serialization failure (40001) or deadlock (40P01).
-        if (!afterWrite || !(error instanceof Error) || error instanceof WorkforceError ||
-            !('code' in error) || typeof error.code !== 'string' ||
-            !['ECONNRESET', 'ETIMEDOUT', '40001', '40P01'].includes(error.code)) throw error;
+        if (!(error instanceof Error) || error instanceof WorkforceError ||
+            !('code' in error) || typeof error.code !== 'string') throw error;
+        const aborted = error.code === '40001' || error.code === '40P01';
+        const disconnected = ['ECONNRESET', 'ETIMEDOUT', 'EPIPE', '08006'].includes(error.code);
+        if (afterWrite ? !(aborted || disconnected) : !(aborted && reauthorize)) throw error;
         if (reauthorize) await reauthorize();
         rows = await loadHistory();
       }
