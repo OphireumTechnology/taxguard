@@ -1,4 +1,4 @@
-import { requireReturnOpen, requireStageEvidence } from './postgresStageEvidence';
+import { requireNoExternalReservation, requireReturnOpen, requireStageEvidence } from './postgresStageEvidence';
 import type { DbClient } from '../db/postgres';
 import { CANONICAL_STAGE_LABELS, type StageNumber } from './persistence.types';
 import { appendAuditLog } from '../audit/auditService';
@@ -315,6 +315,7 @@ export class LiveWorkflowRepository {
         await requireStageEvidence(tx, wf.active_stage, input.tenantId, input.clientId, input.taxYear);
       }
       if (input.action === 'return' && input.targetStage <= 10) {
+        await requireNoExternalReservation(tx, input.tenantId, input.clientId, input.taxYear);
         await tx.query(
           `UPDATE taxguard_approvals SET status = 'RETURNED', row_version = row_version + 1
            WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'`,
@@ -579,6 +580,7 @@ export class LiveWorkflowRepository {
       if (!review.rows.length) {
         throw Object.assign(new Error('Current independent review required.'), { code: 'CURRENT_REVIEW_REQUIRED', status: 409 });
       }
+      await requireNoExternalReservation(tx, input.tenantId, input.clientId, input.taxYear);
       const approvalId = newId('appr');
       const hashSeal = sha256Hex(`${approvalId}:${input.clientId}:${input.taxYear}:${JSON.stringify(calcRes.rows[0].payload_json)}`);
 

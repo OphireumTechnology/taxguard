@@ -68,7 +68,6 @@ import { apiErrorHandler } from './src/server/apiErrorHandler';
 import {
   initSeedPasswords
 } from './src/server/auth';
-import { developmentSettingsPresent } from './src/server/config/environmentRegistry';
 import { bootstrapSuperAdministrator } from './src/server/superAdminBootstrap';
 import { superAdminRouter } from './src/server/routes/superAdmin.routes';
 import { taxFormsRouter } from './src/server/routes/taxForms.routes';
@@ -232,9 +231,6 @@ if (process.env.NODE_ENV !== 'production') {
   else if (superAdmin.status === 'rejected') console.warn(`[auth] Super administrator bootstrap refused: ${superAdmin.reason}`);
 }
 if (IS_PRODUCTION) {
-  // These settings do nothing in production, but their presence means a development configuration was copied here.
-  const misplaced = developmentSettingsPresent(process.env);
-  if (misplaced.length) console.error(`[config] Development-only settings are present in production; remove them: ${misplaced.join(', ')}`);
   // Every API, webhook and liveness request goes to the production application, which is terminal for them (released
   // routes, 503 API_NOT_RELEASED, 404 WEBHOOK_NOT_FOUND). The match ignores case, exactly as Express mount paths do.
   // Defence in depth: should the production application ever pass a request on without answering, it ends here as a

@@ -37,9 +37,9 @@ async function freePort() {
   await new Promise(resolve => s.close(resolve));
   return port;
 }
-function start(nodeEnv) {
+function start(nodeEnv, extra = {}) {
   return freePort().then(port => {
-    const env = baseEnv({ PORT: String(port) });
+    const env = baseEnv({ PORT: String(port), ...extra });
     if (nodeEnv !== undefined) env.NODE_ENV = nodeEnv;
     const child = spawn(process.execPath, [ARTIFACT], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
@@ -91,6 +91,20 @@ for (const conflicting of ['development', 'test', 'staging']) {
   // stderr is exactly the fixed refusal text (src/server/runtimeModeGuard.ts): the environment value is never echoed.
   check(err.trim() === REFUSAL && out.trim() === '', `NODE_ENV=${conflicting}: only the fixed message, no environment value`);
   check(!/successfully initialized|super administrator|vite/i.test(out + err), `NODE_ENV=${conflicting}: nothing initialized or listening`);
+  await stop(s);
+}
+
+// Refuse copied development or incomplete staging configuration before listening, without echoing values.
+for (const [label, extra, expected] of [
+  ['development password', { SEED_STAFF_PASSWORD: 'synthetic-secret-not-for-output' }, 'SEED_STAFF_PASSWORD:DEVELOPMENT_SHORTCUT_DENIED'],
+  ['sandbox provider', { TAXGUARD_INTEGRATIONS_MODE: 'sandbox' }, 'TAXGUARD_INTEGRATIONS_MODE:LOCAL_TEST_DOUBLE_REFUSED'],
+  ['incomplete staging config', { TAXGUARD_DEPLOYMENT_ENVIRONMENT: 'staging' }, 'TAXGUARD_STAGING_PROJECT_REF:STAGING_PROJECT_CONFIRMATION_REQUIRED'],
+]) {
+  const s = await start('production', extra);
+  const exited = await Promise.race([once(s.child, 'exit').then(([code]) => code), new Promise(r => setTimeout(() => r('timeout'), 20000))]);
+  const { out, err } = s.output();
+  check(exited === 1 && err.includes(expected), `${label}: startup fails closed`);
+  check(!out && !err.includes('synthetic-secret-not-for-output'), `${label}: no initialization or secret output`);
   await stop(s);
 }
 
