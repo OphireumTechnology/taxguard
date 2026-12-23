@@ -1,3 +1,4 @@
+import { providerAssessment } from '../providerAssessment';
 import { healthAssessment } from '../healthAssessment';
 import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
 import { governanceReview } from '../governanceReview';
@@ -226,31 +227,20 @@ export function runA59ProviderIntegration(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const providers = Array.isArray(payload.providers) ? payload.providers : [];
-  const unavailable: string[] = [];
-  const configured: string[] = [];
-
-  for (const p of providers) {
-    if (!p || typeof p !== 'object') continue;
-    const rec = p as Record<string, unknown>;
-    const name = typeof rec.name === 'string' ? rec.name : 'UNKNOWN';
-    if (rec.operational === true) configured.push(name);
-    else unavailable.push(name);
-  }
-
+  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
+  const { operational, unavailable, invalid, review, summary } = providerAssessment(payload);
   return {
-    status: unavailable.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Provider connectivity status: ${configured.length} operational, ${unavailable.length} unavailable/unconfigured (${unavailable.join(', ') || 'none'}).`,
-    findings: [
-      {
-        code: unavailable.length > 0 ? 'PROVIDERS_UNAVAILABLE_OR_UNCONFIGURED' : 'PROVIDERS_OPERATIONAL',
-        severity: unavailable.length > 0 ? 'WARNING' : 'INFO',
-        summary: `Operational: ${configured.join(', ') || 'none'}; Unavailable: ${unavailable.join(', ') || 'none'}. No credentials exposed.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Administrator configures approved providers via server environment controls.',
-      },
-    ],
-    structured_data: { operational_providers: configured, unavailable_providers: unavailable, credentials_exposed: false },
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: review ? 'PROVIDERS_UNAVAILABLE_OR_UNCONFIGURED' : 'PROVIDERS_OPERATIONAL',
+      severity: review ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: review ? 'Verify approved inventory and repeat provider probes.' : 'Continue monitoring.',
+    }],
+    structured_data: { operational_providers: operational, unavailable_providers: unavailable, invalid_count: invalid, credentials_exposed: false },
   };
 }
 
