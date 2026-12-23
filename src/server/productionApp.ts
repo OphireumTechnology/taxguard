@@ -1,4 +1,3 @@
-import { apiErrorHandler } from './apiErrorHandler';
 import { createAiGovernanceRouter } from './routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
 import express, { type RequestHandler } from 'express';
@@ -48,6 +47,7 @@ import { createClientPortalRouter, createClientSignaturesRouter } from './routes
 import { createReassignmentRouter } from './routes/reassignment.routes';
 import { runtimeProbes } from './observability/defaultProbes';
 import { createOperationalAlertsRouter } from './observability/operationalAlerts';
+import { apiErrorHandler } from './apiErrorHandler';
 import {
   protectServerBuildArtifacts,
   resolveProductionDistPath,
