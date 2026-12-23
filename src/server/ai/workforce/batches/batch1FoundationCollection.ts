@@ -427,17 +427,33 @@ export function runA10DuplicateIndicator(
   ctx: WorkforceAgentContext,
   _payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.evidence.length === 0 || ctx.evidence.length > 10) {
+  const { actor, scope, caseRecord } = ctx;
+  const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) =>
+    row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
+    row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  if (actor.status !== 'active' || !actor.tenant_id?.trim() || actor.tenant_id !== scope.tenant_id ||
+      !['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      !scope.client_id || !scope.tax_case_id || !Number.isSafeInteger(scope.tax_year) ||
+      ctx.workflow_stage !== 3 || !caseRecord || !matches(caseRecord)) {
+    throw new WorkforceError('A10_SCOPE_DENIED', 403);
+  }
+  if (!Array.isArray(ctx.evidence) || ctx.evidence.length === 0 || ctx.evidence.length > 10) {
     throw new WorkforceError('AI_DOCUMENT_METADATA_INVALID', 400);
   }
-  const rows: EvidenceMetadata[] = ctx.evidence.map(e => ({
-    source_id: e.source_id,
-    document_record_id: e.document_record_id,
-    document_version: e.document_version,
-    source_hash: e.source_hash,
-    document_status: e.document_status as 'RELEASED' | 'VERIFIED',
-    quarantine_status: 'CLEAN',
-  }));
+  const rows: EvidenceMetadata[] = ctx.evidence.map((e): EvidenceMetadata => {
+    if (!e || !matches(e)) throw new WorkforceError('A10_SCOPE_DENIED', 403);
+    if (e.quarantine_status !== 'CLEAN' || (e.document_status !== 'RELEASED' && e.document_status !== 'VERIFIED')) {
+      throw new WorkforceError('AI_DOCUMENT_METADATA_INVALID', 400);
+    }
+    return {
+      source_id: e.source_id,
+      document_record_id: e.document_record_id,
+      document_version: e.document_version,
+      source_hash: e.source_hash,
+      document_status: e.document_status,
+      quarantine_status: e.quarantine_status,
+    };
+  });
   const report = inspectSelectedDocumentDuplicates(rows);
   return {
     status: 'ADVISORY',
