@@ -248,11 +248,13 @@ export function workforceErrorMessage(error: unknown): string {
   return 'The AI workforce service is currently unavailable.';
 }
 
+// Match the document capability's UUID versions and variant, not job or decision IDs.
+const a10DocumentId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export function parseA10EvidenceSelection(input: string): string[] | null {
   const ids = input.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
-  const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
   if (ids.length < 1 || ids.length > 10 || new Set(ids).size !== ids.length ||
-      ids.some(id => !uuidPattern.test(id))) return null;
+      ids.some(id => !a10DocumentId.test(id))) return null;
   return ids;
 }
 
@@ -316,22 +318,28 @@ export function verifiedA10Groups(advisory: ClientWorkforceAdvisory) {
 }
 
 export function matchesA10AdvisoryEvidence(advisory: ClientWorkforceAdvisory, selectedIds: readonly string[]): boolean {
+  if (!Array.isArray(selectedIds) || selectedIds.length < 1 || selectedIds.length > 10) return false;
+  const selected = new Set<string>();
+  for (const id of selectedIds) {
+    if (typeof id !== 'string' || !a10DocumentId.test(id)) return false;
+    selected.add(id.toLowerCase());
+  }
+  if (selected.size !== selectedIds.length) return false;
   return verifiedA10GroupCount(advisory) !== null && advisory.human_review_required === true &&
     advisory.authoritative_mutation === false &&
     advisory.external_submission_allowed === false &&
     typeof advisory.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) &&
     Array.isArray(advisory.evidence_pins) && advisory.evidence_pins.length === selectedIds.length &&
-    selectedIds.every(id => advisory.evidence_pins.some(pin => pin?.source_id === id));
+    advisory.evidence_pins.every(pin => selected.delete(pin.source_id.toLowerCase()));
 }
 
 function matchesA10ReceiptPins(pins: ClientWorkforceAdvisory['evidence_pins'], versions: unknown): boolean {
   if (!Array.isArray(pins) || pins.length < 1 || pins.length > 10 ||
       !Array.isArray(versions) || versions.length !== pins.length) return false;
-  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const pending = new Map<string, ClientWorkforceAdvisory['evidence_pins'][number]>();
   for (const pin of pins) {
-    if (typeof pin?.source_id !== 'string' || !uuid.test(pin.source_id) ||
-        typeof pin.document_record_id !== 'string' || !uuid.test(pin.document_record_id) ||
+    if (typeof pin?.source_id !== 'string' || !a10DocumentId.test(pin.source_id) ||
+        typeof pin.document_record_id !== 'string' || !a10DocumentId.test(pin.document_record_id) ||
         !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
         typeof pin.source_hash !== 'string' || !/^[a-f0-9]{64}$/.test(pin.source_hash)) return false;
     pending.set(pin.source_id.toLowerCase(), pin);
