@@ -1,3 +1,5 @@
+import type { WorkforceAgentContext } from '../contracts';
+import { runA10DuplicateIndicator } from '../batches/batch1FoundationCollection';
 /**
  * TaxGuard AI Workforce — Batch 1: Foundation & Document Collection (A00–A11)
  *
@@ -271,18 +273,27 @@ export function runA09MissingDocument(ctx: SpecializedAgentContext): Specialized
   };
 }
 
-export function runA10DuplicateDetection(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const docs: Array<{ id: string; sha256: string; fileName?: string }> = Array.isArray(ctx.payload.documents) ? ctx.payload.documents : [];
-  const byHash = new Map<string, Array<{ id: string; fileName?: string }>>();
-  for (const d of docs) {
-    if (!d.sha256) continue;
-    const list = byHash.get(d.sha256) || [];
-    list.push({ id: d.id, fileName: d.fileName });
-    byHash.set(d.sha256, list);
+export function runA10DuplicateDetection(ctx: SpecializedAgentContext, authorized?: WorkforceAgentContext): SpecializedAgentOutput {
+  // Only the server's authorized projection may supply document metadata.
+  if (!authorized || ctx.agentId !== 'A10' || !ctx.actorUid?.trim() ||
+      ctx.actorUid !== authorized.actor.uid || ctx.actorRole !== authorized.actor.role ||
+      ctx.workflowStage !== authorized.workflow_stage || ctx.tenantId !== authorized.scope.tenant_id ||
+      ctx.clientId !== authorized.scope.client_id || ctx.taxCaseId !== authorized.scope.tax_case_id ||
+      ctx.taxYear !== authorized.scope.tax_year || authorized.caseRecord?.active_stage !== 3) {
+    throw Object.assign(new Error('A10_SCOPE_DENIED'), { code: 'A10_SCOPE_DENIED', status: 403 });
   }
-  const duplicateGroups = [...byHash.entries()]
-    .filter(([, list]) => list.length > 1)
-    .map(([sha256, items]) => ({ sha256, documentIds: items.map((i) => i.id) }));
+  const docs = authorized.evidence;
+  const result = runA10DuplicateIndicator(authorized, {});
+  const groups = result.structured_data.duplicate_groups;
+  if (!Array.isArray(groups)) throw new Error('A10_INVALID_RESULT');
+  const duplicateGroups = groups.map(group => {
+    if (!group || typeof group !== 'object' || Array.isArray(group) ||
+        typeof group.source_hash !== 'string' || !Array.isArray(group.document_record_ids) ||
+        group.document_record_ids.length < 2 || !group.document_record_ids.every(id => typeof id === 'string')) {
+      throw new Error('A10_INVALID_RESULT');
+    }
+    return { sha256: group.source_hash, documentIds: group.document_record_ids };
+  });
 
   return {
     status: 'REVIEW_REQUIRED',
