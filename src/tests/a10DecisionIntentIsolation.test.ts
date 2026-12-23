@@ -40,3 +40,50 @@ test('A10 replay returns only receipt fields without rewriting history', async (
   assert.equal(result.replay, true);
   assert.ok(!('internal_note' in result.recorded));
 });
+
+const interrupted = (code: string) => Object.assign(new Error('history unavailable'), { code });
+
+test('A10 rechecks access before retrying a preflight transaction and detects existing decisions', async () => {
+  for (const code of ['40001', '40P01']) {
+    const events: string[] = [];
+    const result = await persistA10Decision({
+      listAdvisoryDecisions: async () => {
+        events.push('read');
+        if (events.length === 1) throw interrupted(code);
+        return [fixture()];
+      },
+      recordDecisionAtomic: async () => { events.push('write'); return fixture(); },
+    }, fixture(), async () => { events.push('authorize'); });
+    assert.equal(result.replay, true);
+    assert.deepEqual(events, ['read', 'authorize', 'read', 'authorize']);
+  }
+});
+
+test('A10 stops on lost access or repeated transaction failure', async () => {
+  for (const revoked of [true, false]) {
+    let reads = 0, writes = 0;
+    await assert.rejects(persistA10Decision({
+      listAdvisoryDecisions: async () => { reads++; throw interrupted('40001'); },
+      recordDecisionAtomic: async () => { writes++; return fixture(); },
+    }, fixture(), async () => { if (revoked) throw new Error('revoked'); }));
+    assert.equal(reads, revoked ? 1 : 2);
+    assert.equal(writes, 0);
+  }
+});
+
+test('A10 reconciles a lost acknowledgement after a disconnected confirmation without rewriting', async () => {
+  for (const code of ['08006', 'EPIPE']) {
+    let reads = 0, writes = 0;
+    const result = await persistA10Decision({
+      listAdvisoryDecisions: async () => {
+        if (++reads === 1) return [];
+        if (reads === 2) throw interrupted(code);
+        return [fixture()];
+      },
+      recordDecisionAtomic: async () => { writes++; throw interrupted('ECONNRESET'); },
+    }, fixture(), async () => {});
+    assert.equal(result.replay, true);
+    assert.equal(reads, 3);
+    assert.equal(writes, 1);
+  }
+});
