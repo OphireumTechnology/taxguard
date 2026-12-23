@@ -1,5 +1,5 @@
 import { requireReturnOpen, requireStageEvidence } from './postgresStageEvidence';
-import type { DbClient, DbTransaction } from '../db/postgres';
+import type { DbClient } from '../db/postgres';
 import { CANONICAL_STAGE_LABELS, type StageNumber } from './persistence.types';
 import { appendAuditLog } from '../audit/auditService';
 import { isReviewerRole, newId, sha256Hex } from '../security/authSecurity';
@@ -22,6 +22,7 @@ export interface WorkflowCaseRecord {
   updatedAt: string;
 }
 
+type DbTransaction = Parameters<Parameters<DbClient['withTransaction']>[0]>[0];
 export interface CertifiedFactInput {
   tenantId: string;
   clientId: string;
