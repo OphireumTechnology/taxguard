@@ -1,5 +1,5 @@
 import { requireReturnOpen, requireStageEvidence } from './postgresStageEvidence';
-import type { DbClient } from '../db/postgres';
+import type { DbClient, DbTransaction } from '../db/postgres';
 import { CANONICAL_STAGE_LABELS, type StageNumber } from './persistence.types';
 import { appendAuditLog } from '../audit/auditService';
 import { isReviewerRole, newId, sha256Hex } from '../security/authSecurity';
@@ -20,6 +20,20 @@ export interface WorkflowCaseRecord {
   holdReason: string | null;
   rowVersion: number;
   updatedAt: string;
+}
+
+export interface CertifiedFactInput {
+  tenantId: string;
+  clientId: string;
+  taxYear: number;
+  category: string;
+  subcategory: string;
+  description: string;
+  amount: number;
+  sourceDocumentId?: string;
+  extractionId?: string;
+  actorUid: string;
+  actorRole: string;
 }
 
 export class LiveWorkflowRepository {
@@ -385,64 +399,88 @@ export class LiveWorkflowRepository {
     });
   }
 
-  async addCertifiedTaxFact(input: {
-    tenantId: string;
-    clientId: string;
-    taxYear: number;
-    category: string;
-    subcategory: string;
-    description: string;
-    amount: number;
-    sourceDocumentId?: string;
-    sourceDocumentName?: string;
-    actorUid: string;
-    actorRole: string;
-  }) {
-    const recordId = newId('fact');
-    await this.db.withTransaction(async (tx) => {
-      await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
-      await tx.query(
-        `INSERT INTO taxguard_reviewed_facts (
-           record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
-           description, source_document_id, source_document_name, normalized_value, status,
-           certified_by, certified_at
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
-        [
-          recordId,
-          input.tenantId,
-          input.clientId,
-          `eng_${input.taxYear}_${input.clientId}`,
-          input.taxYear,
-          input.category,
-          input.subcategory,
-          input.description.trim(),
-          input.sourceDocumentId ?? null,
-          input.sourceDocumentName ?? null,
-          Number(input.amount).toFixed(2),
-          input.actorUid,
-        ],
-      );
-      await appendAuditLog(tx, {
-        tenantId: input.tenantId,
-        category: 'EVIDENCE',
-        action: 'TAX_FACT_CERTIFIED',
-        actorUid: input.actorUid,
-        actorRole: input.actorRole,
-        clientId: input.clientId,
-        targetId: recordId,
-        details: { category: input.category, amount: Number(input.amount).toFixed(2) },
-      });
+  async addCertifiedTaxFact(input: CertifiedFactInput) {
+    return this.db.withTransaction((tx) => this.insertCertifiedFact(tx, input, newId('fact')));
+  }
+
+  /**
+   * Turns one extracted value that a person accepted or corrected into a certified fact. The record id is derived from
+   * the extraction, so the same value can never be counted twice.
+   */
+  async recordFactFromExtraction(input: Omit<CertifiedFactInput, 'taxYear' | 'amount' | 'sourceDocumentId'> & { extractionId: string }) {
+    const refuse = (status: number, code: string, message: string) => Object.assign(new Error(message), { code, status });
+    return this.db.withTransaction(async (tx) => {
+      const found = (await tx.query<{ document_id: string; decision: string | null; verified_value: unknown; tax_year: number | null }>(
+        `SELECT e.document_id, e.decision, e.verified_value, d.tax_year
+         FROM taxguard_evidence_extractions e
+         LEFT JOIN taxguard_documents d ON d.tenant_id = e.tenant_id AND d.client_id = e.client_id
+           AND d.document_id = e.document_id AND d.version = e.doc_version
+         WHERE e.tenant_id = $1 AND e.client_id = $2 AND e.field_id = $3 FOR UPDATE OF e`,
+        [input.tenantId, input.clientId, input.extractionId])).rows[0];
+      if (!found) throw refuse(404, 'EXTRACTION_NOT_FOUND', 'Extraction not found.');
+      if (found.decision !== 'ACCEPTED' && found.decision !== 'CORRECTED') {
+        throw refuse(409, 'EXTRACTION_NOT_VERIFIED', 'Review this value before recording it.');
+      }
+      const value = found.verified_value;
+      const amount = typeof value === 'number' ? value : typeof value === 'string' && /^-?\d+(\.\d{1,2})?$/.test(value) ? Number(value) : NaN;
+      if (!Number.isFinite(amount) || Math.abs(amount) >= 1e12) throw refuse(409, 'EXTRACTION_NOT_AN_AMOUNT', 'This value is not an amount.');
+      if (found.tax_year === null) throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
+      const recordId = `fact_ext_${sha256Hex(`${input.tenantId}:${input.extractionId}`).slice(0, 32)}`;
+      if ((await tx.query('SELECT 1 FROM taxguard_reviewed_facts WHERE record_id = $1', [recordId])).rows.length) {
+        throw refuse(409, 'EXTRACTION_ALREADY_RECORDED', 'This value is already a certified fact.');
+      }
+      return this.insertCertifiedFact(tx, { ...input, taxYear: found.tax_year, amount, sourceDocumentId: found.document_id }, recordId);
+    });
+  }
+
+  private async insertCertifiedFact(tx: DbTransaction, input: CertifiedFactInput, recordId: string) {
+    await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
+    let sourceDocumentName: string | null = null;
+    if (input.sourceDocumentId) {
+      // Evidence is a document of this client and year that a person accepted; its name comes from the vault.
+      const source = await tx.query<{ file_name: string }>(
+        `SELECT file_name FROM taxguard_documents WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND document_id = $4
+           AND status = 'VERIFIED' AND quarantine_status = 'CLEAN' ORDER BY version DESC LIMIT 1`,
+        [input.tenantId, input.clientId, input.taxYear, input.sourceDocumentId]);
+      if (!source.rows.length) {
+        throw Object.assign(new Error('The source document is not accepted for this client and tax year.'), { code: 'SOURCE_DOCUMENT_NOT_ACCEPTED', status: 409 });
+      }
+      sourceDocumentName = source.rows[0].file_name;
+    }
+    const description = input.description.trim();
+    await tx.query(
+      `INSERT INTO taxguard_reviewed_facts (
+         record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
+         description, source_document_id, source_document_name, normalized_value, status,
+         certified_by, certified_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
+      [
+        recordId, input.tenantId, input.clientId, `eng_${input.taxYear}_${input.clientId}`, input.taxYear,
+        input.category, input.subcategory, description, input.sourceDocumentId ?? null, sourceDocumentName,
+        Number(input.amount).toFixed(2), input.actorUid,
+      ],
+    );
+    await appendAuditLog(tx, {
+      tenantId: input.tenantId,
+      category: 'EVIDENCE',
+      action: 'TAX_FACT_CERTIFIED',
+      actorUid: input.actorUid,
+      actorRole: input.actorRole,
+      clientId: input.clientId,
+      targetId: recordId,
+      details: { category: input.category, amount: Number(input.amount).toFixed(2), ...(input.extractionId ? { extractionId: input.extractionId } : {}) },
     });
     return {
       recordId,
       category: input.category,
       subcategory: input.subcategory,
-      description: input.description.trim(),
+      description,
       normalizedValue: Number(input.amount),
       status: 'RECORDED',
       sourceDocumentId: input.sourceDocumentId,
-      sourceDocumentName: input.sourceDocumentName,
+      sourceDocumentName: sourceDocumentName ?? undefined,
+      ...(input.extractionId ? { extractionId: input.extractionId } : {}),
     };
   }
 

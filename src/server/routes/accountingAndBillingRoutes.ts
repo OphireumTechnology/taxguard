@@ -1,6 +1,7 @@
 import type { Request, Router } from 'express';
 import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
+import { requiredAmount, requiredBoolean, requiredText } from './professionalInput';
 import {
   assertClientAccess,
   requireAuth,
@@ -45,7 +46,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       });
       res.status(201).json(created);
     } catch (err: any) {
-      res.status(400).json({ error: err.message });
+      sendRouteError(res, err);
     }
   });
 
@@ -163,10 +164,10 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
         clientId: req.params.clientId,
         taxYear,
         engagementId: req.body?.engagementId || `eng_${taxYear}_${req.params.clientId}`,
-        category: sanitizeText(req.body?.category || 'Operating Bank Account', 100),
+        category: requiredText(req.body?.category, 'category', 100),
         accountId: req.body?.accountId,
-        statementBalance: Number(req.body?.statementBalance ?? 0),
-        bookBalance: Number(req.body?.bookBalance ?? 0),
+        statementBalance: requiredAmount(req.body?.statementBalance, 'statement balance'),
+        bookBalance: requiredAmount(req.body?.bookBalance, 'book balance'),
         notes: req.body?.notes,
         finalize: Boolean(req.body?.finalize),
         actorUid: req.postgresAuth!.identityId,
@@ -182,8 +183,10 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     const clientId = String(req.body?.clientId || req.postgresAuth!.clientId || '');
     if (!clientId) return res.status(400).json({ error: 'clientId required.' });
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const provider = sanitizeText(req.body?.provider || 'QUICKBOOKS', 40).toUpperCase();
-    const authorize = req.body?.authorize !== false;
+    // Consent to write into the client's books is the client's own; staff record the later steps.
+    if (req.postgresAuth!.role !== 'client') return res.status(403).json({ code: 'CLIENT_CONSENT_REQUIRED' });
+    const provider = requiredText(req.body?.provider, 'provider', 40).toUpperCase();
+    const authorize = requiredBoolean(req.body?.authorize, 'authorization decision');
     await db.query(
       `INSERT INTO taxguard_sync_authorizations (auth_id, tenant_id, client_id, provider, read_connected, write_authorized, authorized_by, authorized_at)
        VALUES ($1, $2, $3, $4, TRUE, $5, $6, NOW())

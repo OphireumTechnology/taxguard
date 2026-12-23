@@ -1,4 +1,5 @@
 import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
+import { requiredAmount, requiredText } from './professionalInput';
 import { collectionRouter } from './postgresCollectionRoutes';
 import { type Router, type RequestHandler } from 'express';
 import type { DbClient } from '../db/postgres';
@@ -794,12 +795,11 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       tenantId: req.postgresAuth!.tenantId,
       clientId,
       taxYear: Number(taxYear),
-      category: sanitizeText(req.body?.category || 'wages', 50),
-      subcategory: sanitizeText(req.body?.subcategory || 'Form W-2', 80),
-      description: sanitizeText(req.body?.description || 'Certified Income Item', 240),
-      amount: Number(req.body?.amount || 0),
-      sourceDocumentId: req.body?.sourceDocumentId,
-      sourceDocumentName: req.body?.sourceDocumentName,
+      category: requiredText(req.body?.category, 'category', 50),
+      subcategory: requiredText(req.body?.subcategory, 'subcategory', 80),
+      description: requiredText(req.body?.description, 'description', 240),
+      amount: requiredAmount(req.body?.amount, 'amount'),
+      sourceDocumentId: req.body?.sourceDocumentId ? requiredText(req.body.sourceDocumentId, 'source document', 128) : undefined,
       actorUid: req.postgresAuth!.identityId,
       actorRole: req.postgresAuth!.role,
     });
@@ -831,10 +831,10 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         clientId,
         taxYear: Number(taxYear),
         engagementId,
-        category: sanitizeText(req.body?.category || 'Operating Bank Account', 100),
+        category: requiredText(req.body?.category, 'category', 100),
         accountId: req.body?.accountId,
-        statementBalance: Number(req.body?.statementBalance ?? req.body?.sourceTotal ?? 0),
-        bookBalance: Number(req.body?.bookBalance ?? req.body?.recordedTotal ?? 0),
+        statementBalance: requiredAmount(req.body?.statementBalance ?? req.body?.sourceTotal, 'statement balance'),
+        bookBalance: requiredAmount(req.body?.bookBalance ?? req.body?.recordedTotal, 'book balance'),
         notes: req.body?.notes,
         finalize: Boolean(req.body?.finalize),
         actorUid: req.postgresAuth!.identityId,
@@ -934,6 +934,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   router.post(`${caseBase}/planning`, authGuard, staffGuard, async (req, res) => {
     const { clientId, taxYear } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const title = requiredText(req.body?.title, 'title', 200);
+    const advisoryBasis = requiredText(req.body?.advisoryBasis, 'advisory basis', 100);
+    const projectedSavings = req.body?.projectedSavings === undefined ? 0 : requiredAmount(req.body.projectedSavings, 'projected savings');
     const scenarioId = newId('plan');
     await db.query(
       `INSERT INTO taxguard_planning_scenarios (
@@ -947,11 +950,11 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         clientId,
         Number(taxYear),
         Number(req.body?.targetTaxYear || Number(taxYear) + 1),
-        sanitizeText(req.body?.title || 'Retirement Contribution Optimization', 200),
+        title,
         sanitizeText(req.body?.description || '', 1500),
-        Number(req.body?.projectedSavings || 0).toFixed(2),
-        sanitizeText(req.body?.recommendationCategory || 'Retirement', 60),
-        sanitizeText(req.body?.advisoryBasis || 'IRC § 404(a)(8)', 100),
+        projectedSavings.toFixed(2),
+        sanitizeText(req.body?.recommendationCategory || 'General', 60),
+        advisoryBasis,
         req.postgresAuth!.identityId,
       ],
     );
@@ -1004,7 +1007,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
       engagementId,
       taxYear: Number(taxYear),
       formType: req.body?.formType || '1040',
-      filingStatus: (req.body?.filingStatus || 'SINGLE') as FilingStatus,
+      filingStatus: req.body?.filingStatus as FilingStatus | undefined,
       wagesSalariesTips: req.body?.wagesSalariesTips,
       taxableInterest: req.body?.taxableInterest,
       ordinaryDividends: req.body?.ordinaryDividends,

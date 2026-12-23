@@ -30,6 +30,9 @@ export interface TaxCalculationInput {
   actorRole: string;
 }
 
+/** Fact categories the Form 1040 calculation reads. */
+const CALCULATED_CATEGORIES = new Set(['wages', 'interest', 'dividends', 'business_income', 'credits', 'withholding', 'deductions']);
+
 type Bracket = readonly [limit: number, rate: number];
 
 const FEDERAL_BRACKETS_2025: Record<FilingStatus, readonly Bracket[]> = {
@@ -94,7 +97,7 @@ export class TaxCalculationEngine {
 
   async calculateFromCertifiedRecords(input: TaxCalculationInput) {
     const formType = input.formType || '1040';
-    const filingStatus: FilingStatus = input.filingStatus || 'SINGLE';
+    const filingStatus = input.filingStatus as FilingStatus;
 
     // Pull certified Stage 04 records if explicit overrides not passed
     const factsRes = await this.db.query<{
@@ -203,6 +206,8 @@ export class TaxCalculationEngine {
     if (input.taxYear !== 2025) {
       throw Object.assign(new Error(`No verified Form 1040 rules for tax year ${input.taxYear}.`), { code: 'TAX_YEAR_UNSUPPORTED', status: 422 });
     }
+    // There is no default filing status: it changes the brackets and the deduction.
+    if (!filingStatus) throw Object.assign(new Error('A filing status is required.'), { code: 'FILING_STATUS_REQUIRED', status: 400 });
     if (!Object.hasOwn(FEDERAL_BRACKETS_2025, filingStatus)) {
       throw Object.assign(new Error('Unknown filing status.'), { code: 'INVALID_FILING_STATUS', status: 400 });
     }
@@ -254,6 +259,9 @@ export class TaxCalculationEngine {
     if (typedIn.some((key) => input[key] !== undefined && input[key] !== null)) provisionalReasons.push('AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE');
     if (qualifiedDividends > 0) provisionalReasons.push('QUALIFIED_DIVIDEND_RATES_NOT_VERIFIED');
     if (qbiDeduction > 0 && preQbiTaxable > (filingStatus === 'MARRIED_FILING_JOINTLY' ? 394600 : 197300)) provisionalReasons.push('QBI_WAGE_LIMIT_NOT_COMPUTED');
+    // A certified fact that no line below reads would silently be missing from the return.
+    const unusedCategories = Object.keys(byCat).filter((category) => !CALCULATED_CATEGORIES.has(category)).sort();
+    if (unusedCategories.length) provisionalReasons.push('CERTIFIED_FACTS_NOT_IN_CALCULATION');
     const calculationStatus: 'PROVISIONAL' | 'CALCULATED' = provisionalReasons.length ? 'PROVISIONAL' : 'CALCULATED';
 
     const calculation = {
@@ -280,6 +288,7 @@ export class TaxCalculationEngine {
       stateTaxDueOrRefund,
       stateTaxIsEstimateOnly: true,
       provisionalReasons,
+      unusedCategories,
       calculationStatus,
       calculatedAt: new Date().toISOString(),
     };

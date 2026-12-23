@@ -1,6 +1,8 @@
 import express, { type Router } from 'express';
 import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
+import { requiredDate, requiredAmount, requiredText } from './professionalInput';
+import { LiveWorkflowRepository } from '../taxguard/postgresWorkflow.repository';
 import { assertClientAccess, requireAuth, requireStaff } from '../middleware/authMiddleware';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
 import { MonitoringAndRolloverService } from '../operations/monitoringAndRolloverService';
@@ -90,6 +92,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   const authGuard = requireAuth(db);
   const staffGuard = requireStaff(db);
   const monitorService = new MonitoringAndRolloverService(db);
+  const workflowRepo = new LiveWorkflowRepository(db);
 
   // ===========================================================================
   // 1. Document Vault & Legacy /api/documents Compatibility
@@ -358,22 +361,41 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.post('/vault/clients/:clientId/extractions/:fieldId/verify', authGuard, staffGuard, async (req, res) => {
     const { clientId, fieldId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const { decision, verifiedValue } = req.body || {};
+    const { decision } = req.body || {};
+    const verifiedValue = req.body?.value ?? req.body?.verifiedValue;
     if (!['ACCEPTED', 'CORRECTED', 'REJECTED'].includes(decision) || (decision === 'CORRECTED' && (verifiedValue === undefined || verifiedValue === null))) {
       return res.status(400).json({ error: 'An explicit extraction decision is required.', code: 'INVALID_EXTRACTION_DECISION' });
     }
     await db.withTransaction(async (tx) => {
       const updated = await tx.query(
         `UPDATE taxguard_evidence_extractions
-         SET decision = $2, verified_value = $3::jsonb, verified_by = $4, verified_at = NOW()
-         WHERE tenant_id = $1 AND client_id = $5 AND field_id = $6 RETURNING field_id`,
+         SET decision = $2, verified_by = $4, verified_at = NOW(),
+             verified_value = CASE $2 WHEN 'ACCEPTED' THEN proposed_value WHEN 'CORRECTED' THEN $3::jsonb END
+         WHERE tenant_id = $1 AND client_id = $5 AND field_id = $6 AND decision IS NULL RETURNING field_id`,
         [req.postgresAuth!.tenantId, decision, JSON.stringify(verifiedValue ?? null), req.postgresAuth!.identityId, clientId, fieldId],
       );
-      if (!updated.rows.length) throw refuse(404, 'EXTRACTION_NOT_FOUND', 'Extraction not found.');
+      if (!updated.rows.length) {
+        const known = await tx.query(`SELECT 1 FROM taxguard_evidence_extractions WHERE tenant_id = $1 AND client_id = $2 AND field_id = $3`, [req.postgresAuth!.tenantId, clientId, fieldId]);
+        throw known.rows.length ? refuse(409, 'EXTRACTION_ALREADY_VERIFIED', 'This value was already reviewed.') : refuse(404, 'EXTRACTION_NOT_FOUND', 'Extraction not found.');
+      }
       await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'EVIDENCE', action: `EXTRACTION_${decision}`,
         actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, clientId, targetId: fieldId });
     });
     res.json({ fieldId, decision });
+  });
+
+  // Stage 03 to Stage 04: a value a person has reviewed becomes a certified tax fact, with its document as evidence.
+  router.post('/vault/clients/:clientId/extractions/:fieldId/record', authGuard, staffGuard, async (req, res) => {
+    const { clientId, fieldId } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const record = await workflowRepo.recordFactFromExtraction({
+      tenantId: req.postgresAuth!.tenantId, clientId, extractionId: fieldId,
+      category: requiredText(req.body?.category, 'category', 50),
+      subcategory: requiredText(req.body?.subcategory, 'subcategory', 80),
+      description: requiredText(req.body?.description, 'description', 240),
+      actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role,
+    });
+    res.status(201).json({ record });
   });
 
   router.post('/vault/clients/:clientId/documents/:documentId/review', authGuard, staffGuard, async (req, res) => {
@@ -895,12 +917,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       tenantId: req.postgresAuth!.tenantId,
       clientId,
       taxYear: taxYearFrom(req.body?.taxYear),
-      jurisdiction: sanitizeText(req.body?.jurisdiction || 'IRS', 40),
-      noticeCode: sanitizeText(req.body?.noticeCode || 'CP2000', 40),
-      title: sanitizeText(req.body?.title || 'Notice Review Required', 200),
-      dueDate: sanitizeText(req.body?.dueDate || new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10), 10),
+      jurisdiction: requiredText(req.body?.jurisdiction, 'jurisdiction', 40),
+      noticeCode: requiredText(req.body?.noticeCode, 'notice code', 40),
+      title: requiredText(req.body?.title, 'title', 200),
+      dueDate: requiredDate(req.body?.dueDate, 'due date'),
       statutoryDays: Number(req.body?.statutoryDays || 30),
-      amountDue: Number(req.body?.amountDue || 0),
+      amountDue: req.body?.amountDue === undefined ? 0 : requiredAmount(req.body.amountDue, 'amount due'),
       actorUid: req.postgresAuth!.identityId,
       actorRole: req.postgresAuth!.role,
     });

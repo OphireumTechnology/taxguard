@@ -22,7 +22,7 @@ describe('Form 1040 year rules', () => {
     await expect(engine([]).calculateFromCertifiedRecords({ ...base, taxYear })).rejects.toMatchObject({ code: 'TAX_YEAR_UNSUPPORTED', status: 422 });
   });
   it('marks typed-in amounts as provisional', async () => {
-    const r = await engine([]).calculateFromCertifiedRecords({ ...base, taxYear: 2025, wagesSalariesTips: 50000 });
+    const r = await engine([]).calculateFromCertifiedRecords({ ...base, taxYear: 2025, filingStatus: 'SINGLE', wagesSalariesTips: 50000 });
     expect(r.calculation).toMatchObject({ calculationStatus: 'PROVISIONAL', provisionalReasons: ['AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE'] });
   });
 });
