@@ -42,7 +42,7 @@ async function visit(role: string, s: Session, route: string, width: number) {
 beforeAll(async () => {
   sessions.anonymous = await newSession();
   sessions.client = await sessionWithToken(await apiLogin('e2e-client'), '/portal/dashboard');
-  for (const [role, id] of [['accountant', 'e2e-acct'], ['reviewer', 'e2e-rev'], ['manager', 'e2e-mgr'], ['admin', 'e2e-admin']] as const) sessions[role] = await staffLogin(id);
+  for (const [role, id] of [['accountant', 'e2e-acct'], ['reviewer', 'e2e-rev'], ['manager', 'e2e-mgr'], ['bookkeeper', 'e2e-bk'], ['admin', 'e2e-admin']] as const) sessions[role] = await staffLogin(id);
   sessions.superadmin = await sessionWithToken(await apiLogin(superAdminUser().id), '/admin/dashboard');
 }, 600_000);
 afterAll(async () => {

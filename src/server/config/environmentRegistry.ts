@@ -82,6 +82,7 @@ export const ENVIRONMENT_SETTINGS: readonly EnvironmentSetting[] = Object.freeze
     TAXGUARD_SIGNATURE_PROVIDER_URL: 'Electronic signature provider endpoint (Form 8879).',
     TAXGUARD_FILING_PROVIDER_URL: 'Electronic filing provider endpoint.',
     TAXGUARD_MFA_RESET_PROVIDER: '"supabase-admin" allows approved MFA resets through the identity provider.',
+    TAXGUARD_ALERT_WEBHOOK_URL: 'HTTPS address that receives operational alerts for the on-call person. Also set TAXGUARD_OPERATIONAL_ALERT_INTERVAL_SECONDS.',
     TAXGUARD_MALWARE_SCANNER: 'Malware scanner to use. Unset or "disabled": uploads stay quarantined.',
     TAXGUARD_OCR_ENABLED: '"true" turns document text extraction on.',
     TAXGUARD_OCR_PROVIDER_MODE: 'OCR mode. The staging validator accepts only FAIL_SAFE.',
@@ -106,6 +107,7 @@ export const ENVIRONMENT_SETTINGS: readonly EnvironmentSetting[] = Object.freeze
     QUICKBOOKS_CLIENT_ID: 'QuickBooks integration client.',
   }),
   ...define('provider', true, {
+    TAXGUARD_ALERT_WEBHOOK_SECRET: 'Signs operational alerts, at least 32 random characters.',
     TAXGUARD_SIGNATURE_CALLBACK_SECRET: 'Verifies signature provider callbacks, at least 32 characters.',
     TAXGUARD_FILING_CALLBACK_SECRET: 'Verifies filing provider callbacks, at least 32 characters.',
     TAXGUARD_MALWARE_SCANNER_CALLBACK_SECRET: 'Verifies malware scanner callbacks, at least 32 characters.',

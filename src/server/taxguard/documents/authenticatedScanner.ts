@@ -1,3 +1,4 @@
+import { circuitFor } from '../../integrations/circuitBreaker';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { MAX_DOCUMENT_BYTES, VaultIntegrationError, type MalwareScanner } from './vaultIntegrations';
 
@@ -30,10 +31,10 @@ export class AuthenticatedMalwareScanner implements MalwareScanner {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await Promise.race([
+      const result = await circuitFor('MALWARE_SCANNER', this.transport).run(() => Promise.race([
         this.transport.scan({ ...request, signature: scanRequestSignature(this.key, request) }, controller.signal),
         new Promise<never>((_resolve, reject) => { timer = setTimeout(() => { controller.abort(); reject(new VaultIntegrationError('SCANNER_TIMEOUT')); }, this.timeoutMs); }),
-      ]);
+      ]));
       if(controller.signal.aborted || performance.now()-started>=this.timeoutMs)throw new VaultIntegrationError('SCANNER_TIMEOUT');
       if (!result || result.requestId !== request.requestId || result.digest !== request.digest || result.issuedAt !== request.issuedAt ||
         !['CLEAN', 'INFECTED'].includes(result.verdict) || typeof result.signature !== 'string' || !/^[a-f0-9]{64}$/.test(result.signature) ||
