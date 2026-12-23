@@ -1,3 +1,4 @@
+import { governanceReview } from '../governanceReview';
 import { assessAccess } from '../accessReview';
 import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
@@ -155,29 +156,22 @@ export function runA56AiGovernance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const activeKillSwitches = intOr(payload.active_kill_switches, 0);
-  const unapprovedModelAttempts = intOr(payload.unapproved_model_attempts, 0);
-  const budgetBreaches = intOr(payload.budget_breaches, 0);
-  const issues = unapprovedModelAttempts + budgetBreaches;
-
+  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('GOVERNANCE_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof governanceReview>;
+  try { result = governanceReview(payload, ctx.actor.tenant_id); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'GOVERNANCE_SCOPE_DENIED')
+      throw new WorkforceError('GOVERNANCE_SCOPE_DENIED', 403);
+    throw new WorkforceError('GOVERNANCE_INVALID_INPUT', 400);
+  }
+  const { data, summary, severity } = result;
   return {
-    status: issues > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `AI governance audit: ${activeKillSwitches} active kill switch(es), ${unapprovedModelAttempts} unapproved model attempt(s), ${budgetBreaches} budget breach(es).`,
-    findings: [
-      {
-        code: issues > 0 ? 'AI_GOVERNANCE_POLICY_BREACH' : 'AI_GOVERNANCE_BOUNDARIES_INTACT',
-        severity: issues > 0 ? 'HIGH' : 'INFO',
-        summary: `Monitored AI gateway & registry boundaries; no agent commissioning state changed.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Governance administrator reviews AI Control Center and Kill Switch status.',
-      },
-    ],
-    structured_data: {
-      active_kill_switches: activeKillSwitches,
-      unapproved_model_attempts: unapprovedModelAttempts,
-      budget_breaches: budgetBreaches,
-      commissioning_changed: false,
-    },
+    status: 'REVIEW_REQUIRED', summary, structured_data: data,
+    findings: [{ code: severity === 'MATERIAL' ? 'AI_GOVERNANCE_REVIEW' : 'AI_GOVERNANCE_ALERT',
+      severity: severity === 'MATERIAL' ? 'WARNING' : severity, summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify registry versions, usage and stop controls before approving any changes.',
+    }],
   };
 }
 
@@ -383,7 +377,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'AI Governance Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ['admin', 'super_admin', 'compliance'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'active_kill_switches', 'unapproved_model_attempts', 'budget_breaches'],
+    authorized_inputs: ['scope', 'active_kill_switches', 'unapproved_model_attempts', 'budget_breaches', 'window_id', 'registry_snapshot', 'usage_events'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'AUDIT_DATA'],
     output_audience: 'COMPLIANCE_SECURITY_ADMIN', risk_level: 'HIGH',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA56AiGovernance',
