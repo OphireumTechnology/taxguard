@@ -1,10 +1,10 @@
+import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
 import { governanceReview } from '../governanceReview';
 import { assessAccess } from '../accessReview';
 import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
 import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
-import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -18,9 +18,6 @@ function intOr(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
 }
 
-function strArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
-}
 
 /** A51: Audit Trail Agent — inspects tenant audit event sequences for missing correlation IDs or gaps. */
 export function runA51AuditTrail(
@@ -180,38 +177,24 @@ export function runA57HallucinationVerification(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const claims = Array.isArray(payload.claims) ? payload.claims : [];
-  const unsupported: Json[] = [];
-  let supportedCount = 0;
-
-  for (const claim of claims) {
-    if (!claim || typeof claim !== 'object') continue;
-    const c = claim as Record<string, unknown>;
-    const claimId = typeof c.claim_id === 'string' ? c.claim_id : 'unknown';
-    const evIds = strArray(c.evidence_source_ids);
-    const citations = strArray(c.authority_citations);
-    if (evIds.length === 0 && citations.length === 0) {
-      unsupported.push({ claim_id: claimId, reason: 'NO_EVIDENCE_OR_AUTHORITY_CITATION' });
-    } else {
-      supportedCount++;
-    }
-  }
-
+  const { actor, scope, caseRecord } = ctx;
+  if (actor.status !== 'active' || !actor.tenant_id || actor.tenant_id !== scope.tenant_id ||
+      !CLAIM_ROLES.some(role => role === actor.role)) throw new WorkforceError('CLAIM_SCOPE_DENIED', 403);
+  const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) => row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
+    row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  if (caseRecord && !matches(caseRecord)) throw new WorkforceError('CLAIM_SCOPE_DENIED', 403);
+  let report: ReturnType<typeof checkClaimReferences>;
+  try { report = checkClaimReferences(payload.claims, caseRecord ? ctx.evidence.filter(matches) : []); }
+  catch { throw new WorkforceError('INVALID_CLAIMS', 400); }
+  const missing = report.unsupported_claims.length;
+  const summary = `${missing} of ${report.claim_results.length} claims have unresolved references. Review every conclusion.`;
   return {
-    status: unsupported.length > 0 ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: `Verification challenge inspected ${claims.length} AI claim(s): ${supportedCount} backed by evidence/authority, ${unsupported.length} unsupported claim(s) flagged.`,
-    findings: [
-      {
-        code: unsupported.length > 0 ? 'UNSUPPORTED_AI_CLAIMS_FLAGGED' : 'AI_CLAIMS_GROUNDED_ADVISORY',
-        severity: unsupported.length > 0 ? 'HIGH' : 'INFO',
-        summary: unsupported.length > 0
-          ? `Flagged ${unsupported.length} unsupported conclusion(s) lacking evidence or primary authority.`
-          : `All ${supportedCount} claim(s) reference evidence or primary authority.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Human reviewer must reject or substantiate every flagged claim before use.',
-      },
-    ],
-    structured_data: { supported_count: supportedCount, unsupported_claims: unsupported },
+    status: missing ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED', summary, structured_data: report,
+    findings: [{ code: missing ? 'UNSUPPORTED_AI_CLAIMS_FLAGGED' : 'CLAIM_REVIEW_REQUIRED',
+      severity: missing ? 'HIGH' : 'INFO', summary,
+      evidence_source_ids: [...new Set(report.claim_results.flatMap(r => r.matched.map(m => m.source_id)))],
+      recommended_human_action: 'Check each conclusion against the cited version and primary authority before use.',
+    }],
   };
 }
 
