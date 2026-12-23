@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ExternalReturnEvidencePanel } from './ExternalReturnEvidencePanel';
 import { signaturePackageText, taxEngineMessage, taxEngineService, type SignatureContext } from '../../services/taxEngineService';
 
 /**
@@ -14,6 +15,7 @@ export function SignatureReleaseForm({ returnVersionId, name }: { returnVersionI
   const [reason, setReason] = useState('');
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [externalOpen, setExternalOpen] = useState(false);
   const live = useRef(returnVersionId); live.current = returnVersionId;
 
   const load = (): Promise<string | null> => {
@@ -22,7 +24,7 @@ export function SignatureReleaseForm({ returnVersionId, name }: { returnVersionI
       .catch(e => { const message = taxEngineMessage(e); if (live.current === key) setCtx({ message }); return message; });
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setCtx({}); setSigners([]); setAcknowledged(false); setReason(''); setNotice(null); void load(); }, [returnVersionId]);
+  useEffect(() => { setCtx({}); setSigners([]); setAcknowledged(false); setReason(''); setNotice(null); setExternalOpen(false); void load(); }, [returnVersionId]);
 
   const run = async (work: () => Promise<unknown>, text: string) => {
     if (busy) return;
@@ -48,6 +50,10 @@ export function SignatureReleaseForm({ returnVersionId, name }: { returnVersionI
     <p>Stage 11: {signaturePackageText(data.readiness)}.</p>
     {pkg ? <>
       <p>Released by {pkg.releasedBy} for {pkg.signerUids.join(', ')} under consent version {pkg.consentVersion}.</p>
+      <button type="button" aria-expanded={externalOpen} disabled={busy} onClick={() => setExternalOpen(open => !open)}>
+        {externalOpen ? 'Close external evidence review' : 'Open external evidence review'}
+      </button>
+      {externalOpen && <ExternalReturnEvidencePanel key={pkg.packageId} returnVersionId={returnVersionId} pkg={pkg} />}
       <label htmlFor={reasonId}>Reason for withdrawing (recorded)</label>
       <input id={reasonId} value={reason} onChange={e => setReason(e.target.value)} />
       <button type="button" disabled={busy} onClick={() => void run(() => taxEngineService.withdrawSignaturePackage(returnVersionId, reason.trim()),

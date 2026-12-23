@@ -912,6 +912,14 @@
       "dependsOn": [
         "supabase/migrations/20260928000000_taxguard_core_schema.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
+        "docs/proposed-migrations/20261019231000_taxguard_signature_package_staff_scope.sql",
+        "docs/proposed-migrations/20261019220000_taxguard_tax_run_liveness.sql"
+      ]
     }
   ]
 }

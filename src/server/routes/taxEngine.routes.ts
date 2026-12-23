@@ -118,6 +118,14 @@ export function createTaxEngineRouter(deps: { store?: () => TaxEngineStore; auth
   router.post('/returns/:returnVersionId/signature-package', run(async req => store().releaseSignaturePackage(t(req), u(req),
     sessionHash(req, 'TAX_RETURN_SIGNATURE_SESSION_REQUIRED'), req.params.returnVersionId, req.body), 201));
   router.post('/returns/:returnVersionId/signature-package/withdraw', run(req => store().withdrawSignaturePackage(t(req), u(req), req.params.returnVersionId, textOf(req.body?.reason, 500))));
+  // External evidence is manual attestation only. The tax-engine cutover requires the additional proposal.
+  router.get('/returns/:returnVersionId/external-evidence', run(req => store().externalReturnStatus(t(req), u(req), req.params.returnVersionId)));
+  router.post('/returns/:returnVersionId/external-evidence', run(req => store().recordExternalSignature(t(req), u(req),
+    sessionHash(req, 'TAX_EXTERNAL_SESSION_REQUIRED'), req.params.returnVersionId, req.body), 201));
+  router.post('/returns/:returnVersionId/external-evidence/review', run(req => store().reviewExternalSignature(t(req), u(req),
+    sessionHash(req, 'TAX_EXTERNAL_SESSION_REQUIRED'), req.params.returnVersionId, req.body)));
+  router.post('/returns/:returnVersionId/filing-preparation', run(req => store().prepareExternalFiling(t(req), u(req),
+    sessionHash(req, 'TAX_EXTERNAL_SESSION_REQUIRED'), req.params.returnVersionId, req.body), 201));
   router.post('/returns/:returnVersionId/:action(submit|approve|return)', run(req => store().transitionReturn(t(req), u(req), req.params.returnVersionId,
     req.params.action as 'submit' | 'approve' | 'return', note(req.body?.note))));
   router.get('/runs/:runId/lineage', run(req => store().runLineage(t(req), u(req), req.params.runId)));

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "1499af7987d41cf015c81cf70c3a480ea07cce9822d7e963025ce02eb3381326",
+  "executionPlanSha256": "0bf38821fd0c2552fea7f8118912ca45e2af8f3c2ceceea15c2a403133c388c4",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7144,6 +7144,67 @@
         "--      `limit` requests are admitted per window.",
         "--   3. A refused request does not grow the counter past limit + 1.",
         "--   4. taxguard_rate_limit_purge deletes expired windows in bounded batches."
+      ]
+    },
+    {
+      "order": 131,
+      "file": "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+      "kind": "proposal",
+      "version": "20261223120000",
+      "sha256": "90f251d1a1f2fef3fefeba83dae7090c234d0e56b46e80d0c9fae6a786a41d50",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
+        "docs/proposed-migrations/20261019231000_taxguard_signature_package_staff_scope.sql",
+        "docs/proposed-migrations/20261019220000_taxguard_tax_run_liveness.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261019115000_taxguard_tax_approval_authority.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
+        "docs/proposed-migrations/20261019180000_taxguard_return_final_authorization.sql",
+        "docs/proposed-migrations/20261012340000_taxguard_mfa_recovery_completion.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_external_provider_commissions",
+        "taxguard_return_external_signature_evidence",
+        "taxguard_return_external_signature_reviews",
+        "taxguard_return_filing_preparations",
+        "taxguard_external_evidence_immutable",
+        "taxguard_external_commission",
+        "taxguard_external_current_package",
+        "taxguard_external_actor",
+        "taxguard_external_signature_record",
+        "taxguard_external_signature_review",
+        "taxguard_external_attested_ids",
+        "taxguard_external_filing_prepare",
+        "taxguard_external_return_status"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated, service_role', t);",
+        "REVOKE ALL ON FUNCTION public.taxguard_external_evidence_immutable(),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_external_signature_record(text,text,text,uuid,jsonb),"
+      ],
+      "securityDefinerDeclarations": 8,
+      "notValidConstraints": 0,
+      "header": [
+        "-- REVIEW ONLY. Canonical Stage 11 evidence review and Stage 12 filing preparation.",
+        "-- No transport, signature verification, taxpayer consent collection, or government acceptance is performed.",
+        "-- Requires the owner's explicit provider commissioning and RETURN_EXTERNAL_EVIDENCE policy; neither is seeded.",
+        "-- Manual evidence is a staff attestation about an external receipt, NOT cryptographic provider verification.",
+        "-- Never changes final readiness, portal signature status, or returnUse.",
+        "-- Owner-maintained, append-only history. Latest version for each kind is authoritative.",
+        "-- An owner can disable a provider by adding a disabled version; no server RPC can commission one.",
+        "-- Public entry points lock the return version before checking scope/current state. No direct table access.",
+        "-- Strict, bounded JSON input. No signed bytes, credentials, or client PII are accepted.",
+        "-- Current evidence is tied to the current provider commission, current version, consent and all named signers.",
+        "-- Read-only scoped progress. A stale package or provider version can never appear current."
       ]
     }
   ]

@@ -17,9 +17,9 @@
       "basis": "Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows."
     },
     "permanent_database_implementation": {
-      "percent": 10.9,
+      "percent": 10.7,
       "numerator": 14,
-      "denominator": 129,
+      "denominator": 131,
       "basis": "Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc."
     },
     "api_integration": {
@@ -1800,13 +1800,17 @@
       "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
       "implementation": [
         "src/server/taxguard/stageElevenServerGate.ts",
-        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+        "src/components/workflow/LiveClientWorkflowRouter.tsx",
+        "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+        "src/components/workspace/ExternalReturnEvidencePanel.tsx",
+        "src/server/routes/taxEngine.routes.ts"
       ],
       "tests": [
         "src/tests/clientStageActionTruthfulness.test.tsx",
-        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests-db/taxReturnSignaturePackage.db.test.ts"
       ],
-      "remaining": "Signature transport, immutable proof and taxpayer authorization; no wet-sign substitute inferred.",
+      "remaining": "Canonical manual receipt and independent attestation proposal built locally; verified provider transport, cryptographic proof and taxpayer authorization remain absent. No wet-sign substitute inferred.",
       "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
       "functionality": "Incomplete; see remaining boundary",
       "automatedEvidence": "Referenced tests included in local full-suite validation; not independent release acceptance",
@@ -1842,13 +1846,17 @@
       "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
       "implementation": [
         "src/server/taxguard/stageTwelveServerGate.ts",
-        "src/components/workflow/LiveClientWorkflowRouter.tsx"
+        "src/components/workflow/LiveClientWorkflowRouter.tsx",
+        "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+        "src/components/workspace/ExternalReturnEvidencePanel.tsx",
+        "src/server/routes/taxEngine.routes.ts"
       ],
       "tests": [
         "src/tests/clientStageActionTruthfulness.test.tsx",
-        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
+        "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts",
+        "src/tests-db/taxReturnSignaturePackage.db.test.ts"
       ],
-      "remaining": "Authorized filing/transmitter credentials, approved package and explicit human transmission authority.",
+      "remaining": "Canonical preparation-only metadata proposal built locally; authorized filing/transmitter credentials, provider verification, explicit human transmission authority and government receipts remain absent.",
       "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
       "functionality": "Incomplete; see remaining boundary",
       "automatedEvidence": "Referenced tests included in local full-suite validation; not independent release acceptance",
@@ -5744,6 +5752,16 @@
       ]
     },
     {
+      "file": "docs/development/concurrent-validation.md",
+      "sha256": "f0d2035cedf8f5de2cd9f6a6539d55b78220d388ce81cb31035b25d615a274c9",
+      "bytes": 3342,
+      "headings": [
+        "# Running TaxGuard validation alongside other development agents",
+        "## Isolation already provided by the harnesses",
+        "## The validation lock"
+      ]
+    },
+    {
       "file": "docs/development/destria-mail.md",
       "sha256": "3c65fe17aa3fda609e57a612715fcd162d776f391c9967eaf1d80c1a604a69f6",
       "bytes": 2158,
@@ -6006,8 +6024,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "8d21a5ba8dec401cf02dd2ba3687c0bfc3f6b730d7ba4e6659c85f31d2d8c929",
-      "bytes": 26192,
+      "sha256": "45b4f12a7c0052c7422415d5e22e21ae4f7f110a046bc76e76a6e0cd7bcbfb75",
+      "bytes": 26441,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7516,6 +7534,234 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261221090000_taxguard_shared_rate_limits.sql",
+      "sha256": "1aeb2c86c64b56791e01abeab28bacf5dc7ade16362c370ce13cac12f4e5d8ea",
+      "bytes": 4504,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+      "sha256": "90f251d1a1f2fef3fefeba83dae7090c234d0e56b46e80d0c9fae6a786a41d50",
+      "bytes": 24400,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012000000_taxguard_staff_session_assurance.rollback.sql",
+      "sha256": "720957fd5b96011df4abbb6c9adc5116d24447cdd46fc9e16a0db64cbeccfdaf",
+      "bytes": 1073,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012010000_taxguard_staff_invitations.rollback.sql",
+      "sha256": "85b4eac0849d33a694c3bbfd9689dccee4da389e67cdcd3debe58117e0755e15",
+      "bytes": 2500,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012020000_taxguard_staff_acceptance.rollback.sql",
+      "sha256": "f74a740c08d68794683a8c844dd47cb8fa9929321f3cd5c507f4a49506752378",
+      "bytes": 906,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012030000_taxguard_staff_invitation_management.rollback.sql",
+      "sha256": "86cf1e848d07898dadd7624f090b6e940456e3186e783cfdef6ae5468d51b2bc",
+      "bytes": 864,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012040000_taxguard_staff_membership_lifecycle.rollback.sql",
+      "sha256": "ecb856b45c2dcdeb790590ba568c0010cd85e950e52c05069fc78c335ef50f81",
+      "bytes": 1152,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012050000_taxguard_staff_access_directory.rollback.sql",
+      "sha256": "226d1488fd87d8073de7a1ea00903c1178be8cfe89633cd24de20f4edf853e84",
+      "bytes": 1052,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012060000_taxguard_atomic_client_identity.rollback.sql",
+      "sha256": "31bec42b6b525208677ceb0a675d6165c016482dacbe58c300e7d5096ca87921",
+      "bytes": 5659,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012070000_taxguard_client_intake_drafts.rollback.sql",
+      "sha256": "3550248213e036282629264bcc5851ffbaaffd75a7be0459a281592983693ee0",
+      "bytes": 1929,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012080000_taxguard_session_transactions.rollback.sql",
+      "sha256": "16627f0ec9b51123311b656875a19bf6699b49b820df471d91f4b9c9f000478f",
+      "bytes": 852,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012090000_taxguard_client_profile_updates.rollback.sql",
+      "sha256": "adc00c91580c25bba007861be7e927bed2c121f096c7e85da3f74da08d97564b",
+      "bytes": 1083,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012100000_taxguard_mfa_recovery_requests.rollback.sql",
+      "sha256": "c15ce8fb36b6b4a02ada5a4a8b20839cf26867c367f413d46475ac1c60bff023",
+      "bytes": 1455,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012110000_taxguard_mfa_recovery_directory.rollback.sql",
+      "sha256": "b98db9b44c72a86a16ade2fe31d33da91e39107528db2d5d2fe34cbfd5ace21b",
+      "bytes": 928,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012230000_taxguard_session_management.rollback.sql",
+      "sha256": "2af705c7a6cc3a342ad43fdcd322b5218741bde5ac3541c2e26ef45ef0d1adad",
+      "bytes": 1294,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012240000_taxguard_durable_ledger.rollback.sql",
+      "sha256": "69841970880aa2344a993f1d11bb6261ee29df7dbbb8842b715b265cca9b8dc8",
+      "bytes": 6059,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012250000_taxguard_practice_management.rollback.sql",
+      "sha256": "69cda309e45eaa46e9c1523dd8b9605ee51845f88895211f5b6af654c18a719a",
+      "bytes": 6531,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012260000_taxguard_case_workflow.rollback.sql",
+      "sha256": "a56a5bd7a9a5aab9b22f664e2b5f0445e9de1d8edb592fea7b643f99c2f84f10",
+      "bytes": 3557,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012270000_taxguard_document_vault.rollback.sql",
+      "sha256": "64511fe534a08f2158089c14c4ef2686168aa6e1036af167bc374349b71f9bed",
+      "bytes": 6344,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012280000_taxguard_billing.rollback.sql",
+      "sha256": "57c2f2eaf1c08c85ba140baf31537a5876029d1de848685e397b87fdf1e53478",
+      "bytes": 7201,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012290000_taxguard_book_to_tax.rollback.sql",
+      "sha256": "28668c6d901a4247e207cc2be5dcde7f90c972d4aeeb438074714abe167b61ab",
+      "bytes": 3379,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012300000_taxguard_bookkeeper_workqueue.rollback.sql",
+      "sha256": "d09a33e18970668d99b9b427a8b2577ce05c9934beda88c55c86eae6639ca901",
+      "bytes": 719,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012310000_taxguard_document_requests.rollback.sql",
+      "sha256": "c4a3dc3ad8aeef0fc1ea34474775d9b37aa7800c53e1f8f14e5089783d0060fa",
+      "bytes": 4145,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012320000_taxguard_role_dashboards.rollback.sql",
+      "sha256": "a130c3c1db114a8d4cf916d9714554ea4f9be2610c8feeb111d3d5c7ca5d1033",
+      "bytes": 764,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012330000_taxguard_tax_engine_foundation.rollback.sql",
+      "sha256": "e93c53ff5da3d4d17754dccb4c93eed5b866da358413c1b6c2be3618a609dfbf",
+      "bytes": 2861,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012340000_taxguard_mfa_recovery_completion.rollback.sql",
+      "sha256": "792867654d5995f9982460b31daae9e7a1ea55d81a8f43061ab8f911fef99a16",
+      "bytes": 25213,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012350000_taxguard_staff_access_hardening.rollback.sql",
+      "sha256": "f286c9fa671c6cae367fb948ec01a1d1cfd2a2702116385ca157935fa8b0ae16",
+      "bytes": 13093,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012360000_taxguard_tax_rule_verification_cases.rollback.sql",
+      "sha256": "20104ce268c939c8e0ba68ca19cc1ec8e4414e767b3bcfba23d70e26b22b2866",
+      "bytes": 5015,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012370000_taxguard_mfa_recovery_history.rollback.sql",
+      "sha256": "4b9248dfb5c8fb33ee44c0321bdb3ef7fe33e8c572abe190efe1cb9e18aecce8",
+      "bytes": 880,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261012380000_taxguard_tax_rule_coverage.rollback.sql",
+      "sha256": "8342b0d339e1cc568e7ae585a850628624400612fde144ae78353242a373bdc4",
+      "bytes": 1850,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261013390000_taxguard_client_messaging.rollback.sql",
+      "sha256": "861f5a12698d7b6ba632115e7b1b45fe43b4e28367e0132ab8d8f78145529f2a",
+      "bytes": 3380,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014400000_taxguard_appointments.rollback.sql",
+      "sha256": "cdf3a049e9c9d6f94040e9221be8d6916c99ccf8f06f5e2f070df78790c463a7",
+      "bytes": 2975,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014410000_taxguard_audit_center.rollback.sql",
+      "sha256": "f98ba951923fcad36455e68943dd98d9a24d84b3e942c20a9108702286d0e062",
+      "bytes": 1190,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014420000_taxguard_legal_coordination.rollback.sql",
+      "sha256": "73e24d8d9e129845d7fbed5abd784aa49ed768a063c152c1128cd5bac2ee320c",
+      "bytes": 2913,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014430000_taxguard_consultation_requests.rollback.sql",
+      "sha256": "8cbefa2ef06843003c33189eec56cac6426118585b8e8f0e9cafa00d203e7552",
+      "bytes": 2297,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014440000_taxguard_client_portal_reads.rollback.sql",
+      "sha256": "a9c56d4d483721f4ec5f6c722b8effcee1de976803f7128f288e3fecefa12710",
+      "bytes": 2569,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014450000_taxguard_reassignment_requests.rollback.sql",
+      "sha256": "27b2ffe85355e4365fd6abbc69403bcb2f7208988388c3ca0a3cf8090a64e34f",
+      "bytes": 2110,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261014460000_taxguard_audit_security_view.rollback.sql",
+      "sha256": "a552068dde02db8b88f274b999a94ff4cf3363957c2018d462b9d4049c520f9a",
+      "bytes": 3275,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261014470000_taxguard_billing_client_projection.rollback.sql",
       "sha256": "2847cea1e7e1c6dc3856875e27174564aa99dab0942afbcaa280c3be4bc3bc64",
       "bytes": 4201,
@@ -7528,15 +7774,447 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/rollback/20261014490000_taxguard_data_api_lockdown.rollback.sql",
+      "sha256": "3e23bdc28f0043e8649531099f2443e3c4d4d9d1e52aa321d9faf80ab6a09475",
+      "bytes": 1507,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261014500000_taxguard_document_scan_requests.rollback.sql",
       "sha256": "f1e784b2b89d5cc362b37587fa3b81e0367036f344aa158c2ee4932d0f1a971f",
       "bytes": 701,
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/rollback/20261015000000_taxguard_security_event_outbox.rollback.sql",
+      "sha256": "383d66e14e7c172a037c6264bb6b714f1aac564b82b5225159a4bc8836e05d2e",
+      "bytes": 1401,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015010000_taxguard_billing_pages.rollback.sql",
+      "sha256": "3b2a52f99047e99cbbae6f94444073d0fe6014527c91d9b68fc5af0046156f39",
+      "bytes": 1458,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015020000_taxguard_collection_questionnaires.rollback.sql",
+      "sha256": "5bf250a44db79769bdac8641c8c7bd3c4f397c7b229d0d13835ed472d318b5e3",
+      "bytes": 2225,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015030000_taxguard_collection_requests.rollback.sql",
+      "sha256": "332cb93565de9035f919047ad7da6cc305453198119d399d5741e160eb85d723",
+      "bytes": 1960,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015030851_taxguard_document_client_confidentiality.rollback.sql",
+      "sha256": "618c4e8f6cf6341e60772bf7c80d8f32e7077a8718aaadd41d9a2bf149faf4b3",
+      "bytes": 3905,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015040000_taxguard_mfa_lifecycle_canonical.rollback.sql",
+      "sha256": "bc1d4dfdf8fc8bf4abfb504d5095106f07126fa675f6219f5eebfb71621e3a8d",
+      "bytes": 553,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015050000_taxguard_document_scan_jobs.rollback.sql",
+      "sha256": "099f5a5487fe9972086f119e4f02e45736ad5397bd33102d768e93834259f0c9",
+      "bytes": 4095,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015060000_taxguard_audit_custody_overlay.rollback.sql",
+      "sha256": "13320d999dce0dd26a5abfb0bd4ba7970bc8d70be10037923c9b3c2f93514eda",
+      "bytes": 3189,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261015070000_taxguard_billing_access_overlay.rollback.sql",
+      "sha256": "43e4cf25a2c28183cf8df02326fd96efe606b4683a6a522ba4babe304bfd0250",
+      "bytes": 4222,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261016000000_taxguard_portal_case_stages.rollback.sql",
+      "sha256": "6ef1c4f7f0460116213b8437679062fc44953ebb5db6d291d4ce513ccdbc8558",
+      "bytes": 733,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261016010000_taxguard_portal_consultations.rollback.sql",
+      "sha256": "0682af2a3a4d692838cde7c22b3ad5d30cb1d810058498c2801ff7dfe079e5a3",
+      "bytes": 734,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261016020000_taxguard_staff_onboarding_status.rollback.sql",
+      "sha256": "b19cd32d4829a70f697f936c6e3a3aeadead496053e1210619340e51e5162d9e",
+      "bytes": 691,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261016030000_taxguard_appointment_rooms.rollback.sql",
+      "sha256": "3c6b92f8fae03a5c836f457067a0dd64e5a977f27d5431177895d8b1438824d9",
+      "bytes": 1479,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261016040000_taxguard_notification_preferences.rollback.sql",
+      "sha256": "beeed968ad1f61df87d669c5429c51d675c45f3f9a9290b017aeedfb050448a5",
+      "bytes": 2410,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261016050000_taxguard_contact_intake.rollback.sql",
+      "sha256": "08b2a9b9ec4f2f59ed0a229555177e14abb09758aeed1ada2d5579388cab772b",
+      "bytes": 1420,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261017000000_taxguard_membership_session_proof.rollback.sql",
+      "sha256": "f1797cfcfdf5e52f934649267005e8790ac1e41eec52a127e2428c58d602f56b",
+      "bytes": 1838,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018000000_taxguard_case_validate_replacement_evidence.rollback.sql",
+      "sha256": "3d2d46c8d276b6d87c8d050e927639c065ee6171555535f982d76362afb9b740",
+      "bytes": 2043,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018010000_taxguard_billing_refund_records.rollback.sql",
+      "sha256": "fe21663d4c70a29e402b177b4345eb6e93dd2ee90d4d93cdb90bacb4e3c83387",
+      "bytes": 1428,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018020000_taxguard_client_id_sequence_initialize.rollback.sql",
+      "sha256": "f1b2a066e29ada43b487876c61e33b8bea039dd30e6de10b0bb8c70d85c76eb9",
+      "bytes": 645,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018030000_taxguard_client_onboarding.rollback.sql",
+      "sha256": "7fc7e36606fab3656b843703d648dbc91c8ca607d640df6cd4e01e2e2ccc3e74",
+      "bytes": 6195,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018040000_taxguard_billing_transition_audit.rollback.sql",
+      "sha256": "b9870c4b72d304ce191aa7a1549704aa49675a866344d6da970896ecd97053c5",
+      "bytes": 4176,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018050000_taxguard_case_workpaper_evidence.rollback.sql",
+      "sha256": "a6b3804ffecb15b59f6e69bda197ecbf85a76eb83c4374c67bb7c765b334f3cf",
+      "bytes": 2585,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018060000_taxguard_engagement_scoped_access.rollback.sql",
+      "sha256": "7982e081dc7cabb4450440cad72f30145ec5916decf01d39bc330413bb8e774a",
+      "bytes": 17152,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018070000_taxguard_ledger_year_scope.rollback.sql",
+      "sha256": "bea28dd42cf50c19a0510018c6b174a50e6a0c5b745e4b79829c713826b49014",
+      "bytes": 43804,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018080000_taxguard_document_request_scope.rollback.sql",
+      "sha256": "06b67613edbc213859edd0d9d301d208aa008ce419c0f95d1d1a5e0ff912c031",
+      "bytes": 16757,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018090000_taxguard_case_assignment_liveness.rollback.sql",
+      "sha256": "cec298966bfb63ffd804b1fdc035b562241b31e2c636b1292ca190e612f496b2",
+      "bytes": 16360,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018100000_taxguard_practice_client_scope.rollback.sql",
+      "sha256": "85c8bd86828902a2576cf5a820fb86fb375f1b3014067449bdd3d5efb2a2f749",
+      "bytes": 15003,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018105000_taxguard_case_restaff.rollback.sql",
+      "sha256": "cbbfbb6eb60f4d7878c593e17ffd467108ee2bb7014f776ebc474b08b64b6ac5",
+      "bytes": 744,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018110000_taxguard_financial_reporting.rollback.sql",
+      "sha256": "98a4add69f6d7111f1f5dd2e1cf2c47b85a0a9b2194fad08713eb756e7139e4a",
+      "bytes": 754,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018120000_taxguard_report_cent_transport.rollback.sql",
+      "sha256": "6bba97218131bafa02fc6eab08d901691d867751b7b44399fc498c5560209395",
+      "bytes": 886,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018130000_taxguard_ledger_report_year_guard.rollback.sql",
+      "sha256": "f89a120bbfaea73a44396a0f295b9f68bf063da7d1f49aed31ac1f19402c3021",
+      "bytes": 4003,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018140000_taxguard_ai_agent_evaluation.rollback.sql",
+      "sha256": "a68d0f2c494017f5f418e134a1f015bb06e9226c5e36f54464d4311277bb15be",
+      "bytes": 1932,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018150000_taxguard_tax_research.rollback.sql",
+      "sha256": "566f587358b82eaac3eaea235868ece3e7f31ca185ffd96c93f852c3ad14b8ac",
+      "bytes": 2152,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018160000_taxguard_return_diagnostics.rollback.sql",
+      "sha256": "b093cfbd800e95f7606304b556d694cdce36b59cdfee8abf667fb792ea194cd6",
+      "bytes": 2019,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018170000_taxguard_risk_materiality.rollback.sql",
+      "sha256": "986b310b37534df50682f6767f745c50c9ff8063529b8f5c307aedf93b46064a",
+      "bytes": 1580,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018180000_taxguard_case_validate_extraction_evidence.rollback.sql",
+      "sha256": "9b7ffea6f74966903884dde4c65823c813fc051d9727ed7ff6e2a05705dc3ce6",
+      "bytes": 4030,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261018190000_taxguard_tax_calc_input_lineage.rollback.sql",
+      "sha256": "ebb27db8b015d5af28bf86ca9e76a5549383200c5cb4cb5b339be3c072d49913",
+      "bytes": 6757,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019000000_taxguard_invoice_idempotency.rollback.sql",
+      "sha256": "357091dedc68b3d7ccc0d34a932979114d27a166f16c8d54c3e62b0ca39fcf6c",
+      "bytes": 2457,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019010000_taxguard_adjustment_idempotency.rollback.sql",
+      "sha256": "796341271b28ea32d468b35e628db59b6d89bb12fbe139830d3d6b8bb302fad2",
+      "bytes": 3290,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019020000_taxguard_refund_idempotency.rollback.sql",
+      "sha256": "1f80b8a627b445278f78df15c70b86750e611bcbf5628000c90b5f2824f43d6c",
+      "bytes": 6442,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019030000_taxguard_billing_write_retries.rollback.sql",
+      "sha256": "769c6c06bdf339c84b425c0938fd0c8ec1802fdf437595c03bbb05cb6e7e2334",
+      "bytes": 2033,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019040000_taxguard_ledger_write_retries.rollback.sql",
+      "sha256": "80e0a96fe09155d7f130c63aed0698f8c8297212104ab7c599d8d151cae5fa85",
+      "bytes": 2318,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019050000_taxguard_line_removal_retries.rollback.sql",
+      "sha256": "5e05c8ec5b9fcb4c808863ed2597f35eaf9d78c23c7ff35b7f744e78a4fb6cec",
+      "bytes": 2659,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019060000_taxguard_catalog_concurrency.rollback.sql",
+      "sha256": "35ae9dede38fa1c4d648fef1bfeba70d00ec8ed884dcb380d8c2a8cec001e837",
+      "bytes": 1010,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019080000_taxguard_ledger_replay_year_scope.rollback.sql",
+      "sha256": "c8644f0ecd6b8d5468688525c282cc9c3ca9ffd4b3b15525cc4f195b3061a8b8",
+      "bytes": 5212,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019090000_taxguard_onboarding_authority_after_wait.rollback.sql",
+      "sha256": "0412af51e8f330aecada961965806fdf653a3a0d64983055e9ccc957abe468b8",
+      "bytes": 11869,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019100000_taxguard_tax_conclusions.rollback.sql",
+      "sha256": "aed5036bd09e36cb23d5f2e7589b78f7d79530f3fe315e7b0a5152c1f6be3c28",
+      "bytes": 6184,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019110000_taxguard_tax_form_mapping.rollback.sql",
+      "sha256": "9215b0446a31624c23757610b27a95713900ac662c17e9c1870c6d28313e526e",
+      "bytes": 3230,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019115000_taxguard_tax_approval_authority.rollback.sql",
+      "sha256": "fefc55997d2d2f8171fb0b8002446c72aee7415f2596ac4cc0a075b266e19511",
+      "bytes": 2270,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019120000_taxguard_tax_returns.rollback.sql",
+      "sha256": "50fb2f4d0923a195ddaba4578666014f7961059113803e83e989d8b4fc3d01e9",
+      "bytes": 2911,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019130000_taxguard_form_rule_approval_authority.rollback.sql",
+      "sha256": "ca395aef832a41934b2ea7bab39e1f475ad87cb27c6fa16b1cf031c8af6644e3",
+      "bytes": 6648,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019140000_taxguard_tax_return_verification.rollback.sql",
+      "sha256": "aacec1e93660b097b9e4ec4ceb59f57092dc5fde46833b3b8f80f17a3c96589c",
+      "bytes": 5612,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019150000_taxguard_return_level_diagnostics.rollback.sql",
+      "sha256": "744c3e1eb18b705fa75e1f50e05ce457114a6f2699fd9ecb667304d2c16f12ad",
+      "bytes": 8159,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019160000_taxguard_return_risk_assessment.rollback.sql",
+      "sha256": "14e343bcf1cc48289c941fd1a0b68b19af9bb3074ecca6fc78e8d0c408b61153",
+      "bytes": 1503,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019170000_taxguard_return_quality_control.rollback.sql",
+      "sha256": "54fd34d60da34488f89de9750e69a69d0ad5eaa2a4c6ecb388247beeaeeace8b",
+      "bytes": 3007,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019180000_taxguard_return_final_authorization.rollback.sql",
+      "sha256": "868bc08f377738b6821088cdc2513864dc40f1443042f561fce17ed5ce47558b",
+      "bytes": 7253,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019190000_taxguard_return_signature_package.rollback.sql",
+      "sha256": "30da2ed2e470120af10ed88994d3b82f52eae35880e396874add31176368e8f4",
+      "bytes": 4373,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019200000_taxguard_return_comparison.rollback.sql",
+      "sha256": "74bf187ce4b49ce4383d0ad7e42fae76e431ca309861af18f97dae32622fb18d",
+      "bytes": 1553,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019210000_taxguard_return_review_queue.rollback.sql",
+      "sha256": "07efab9abc84163307a9af9519c23994c6eb1e1bb0be3ee1a37f5f012365008d",
+      "bytes": 689,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019220000_taxguard_tax_run_liveness.rollback.sql",
+      "sha256": "090118578d535a584488ed88be45cea3ad86f532aeec4a8971c299332dca6ea5",
+      "bytes": 5974,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019230000_taxguard_staff_client_scope.rollback.sql",
+      "sha256": "c76955d7efa91e7ba8bae0a3eac3d00e249a1a67d04369e7771c36f8e476411b",
+      "bytes": 12399,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019231000_taxguard_signature_package_staff_scope.rollback.sql",
+      "sha256": "3c5eb0968a8a4f5035af644eef8b82b653278fb32ed94f9ba820cedb0b31d83c",
+      "bytes": 1640,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019240000_taxguard_durable_job_queue.rollback.sql",
+      "sha256": "418b378e1e2e25e78d5dcbcb8a3fb2899379bedb7e5feb54bc2e6a9a517c3259",
+      "bytes": 3751,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019250000_taxguard_task_reassignment_workload.rollback.sql",
+      "sha256": "d99de48be8b2da9bdf2e47fce51259408dc2ecb64cbbefad97d3acd10fd5f159",
+      "bytes": 849,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019260000_taxguard_deadline_escalation.rollback.sql",
+      "sha256": "9ff33f1f143141f7a4f51d4f024929c28769d7da4001d1f7549b98d6ebdbc1b7",
+      "bytes": 847,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019270000_taxguard_staff_notifications.rollback.sql",
+      "sha256": "5214e10777929020efa65ef3d4929dee41f0fe25d08eb7e5410b33c73e721f5c",
+      "bytes": 8358,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019280000_taxguard_practice_search.rollback.sql",
+      "sha256": "8d9b3a7ffd4c4c9bacbb0858fe429fda682ba8f0f6d62942e576d52a5291eb55",
+      "bytes": 704,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261019290000_taxguard_summary_active_clients.rollback.sql",
+      "sha256": "4d100aa80a2b96a9d8a9356c2ffecb843a33ad01a45e9d9eaf3e0bdb664bffba",
+      "bytes": 5539,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261122120000_ai_workforce_jobs_and_decisions.rollback.sql",
+      "sha256": "bcde4e3186021f2d59f9ea5ccc9656dcafd9d8ab7f7e13212f1dd6379ffbfe4b",
+      "bytes": 1319,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261203000000_taxguard_accounting_sync_authorization.rollback.sql",
       "sha256": "1d4a37bf502fcb608dfcce3b5ec7c806803d57d7f1d42ccb4e808f26690c0890",
       "bytes": 2390,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261203000100_taxguard_registration_onboarding.rollback.sql",
+      "sha256": "5df252933edf90fa6491d1aad89e1c2ff1a39f725987e6e4b4471af5bb41e3b2",
+      "bytes": 726,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261204074900_master_recovery_85_registration_foundation.rollback.sql",
+      "sha256": "bb8179a1c63e378fc19257587f00bbb8088fdb0c052c1846d497a87d74e7a919",
+      "bytes": 1590,
       "headings": []
     },
     {
@@ -7561,6 +8239,18 @@
       "file": "docs/proposed-migrations/rollback/20261205180000_taxguard_registration_attempts_authority_hardening.rollback.sql",
       "sha256": "073f7af0e932c5c25b7eee223cd743642600fbaef83bc89f1b931678fbc0a961",
       "bytes": 733,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261221090000_taxguard_shared_rate_limits.rollback.sql",
+      "sha256": "3f38fa3a72deaa8031efd9af3d5440fd973683a8da292593a4a66c1662cfeeca",
+      "bytes": 670,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql",
+      "sha256": "67b3f1430108b1150209fa1c6b336e174cb8f360447eb732c55950bf5e58bae3",
+      "bytes": 2042,
       "headings": []
     },
     {
@@ -8067,6 +8757,602 @@
       "sha256": "a597b4e081b0a75260c9cf35492f70161efe4752306f383e543f7c4eeabf44f2",
       "bytes": 1752,
       "headings": []
+    },
+    {
+      "file": "docs/release/audit-dbb682fd-remediation.md",
+      "sha256": "fc7a34333dd45de7f1b9974f89c404f73bb7759d8fb072180948ed5cb579fb1e",
+      "bytes": 7167,
+      "headings": [
+        "# Source audit remediation: baseline `dbb682fd`",
+        "## 1. Production routing boundary (High)",
+        "## 2. Built server fails closed on runtime mode (Medium)",
+        "## 3. Release gate for dependency readiness (Medium)",
+        "## 4. Consultation UI aligned with the release gate (Medium)",
+        "## 5. Initial browser bundle (Low)"
+      ]
+    },
+    {
+      "file": "docs/release/mr33/changelog-and-remaining-work.md",
+      "sha256": "d9f567cbce7ecc2d93be30cea6eb993844d0741141f05dae474a801bafc5f1fe",
+      "bytes": 3668,
+      "headings": [
+        "# MR33 repair changelog and remaining work",
+        "## Changes on `claude/mr33-integration`",
+        "## Remaining work"
+      ]
+    },
+    {
+      "file": "docs/release/mr33/defect-register.md",
+      "sha256": "7bfd12f990a1a1e0426fa3719f3d4d8216ea20216a564bd90dc163c2df460a64",
+      "bytes": 6426,
+      "headings": [
+        "# MR33 defect register"
+      ]
+    },
+    {
+      "file": "docs/release/mr33/release-decision.md",
+      "sha256": "1c9c37753419388b31104da75d685d5600d9e09c06aaefff651d47e5f301edb8",
+      "bytes": 2441,
+      "headings": [
+        "# MR33 release decision",
+        "## What would change the decision to GO for staging",
+        "## Rollback readiness",
+        "## Approvals required"
+      ]
+    },
+    {
+      "file": "docs/release/mr33/security-database-ci-findings.md",
+      "sha256": "21bd11acbc9a0e7e007305dd42c6a3af4063fb4ad8b3346783b1b7815c4d273c",
+      "bytes": 4799,
+      "headings": [
+        "# MR33 security, database, AI and CI findings",
+        "## Security",
+        "## Database",
+        "## AI system",
+        "## GitHub Actions",
+        "## Other open pull requests"
+      ]
+    },
+    {
+      "file": "docs/release/mr33/verification-matrices.md",
+      "sha256": "08da009db7e8b510055cad7e716bcde478d98c158e9f48e5d12d1fb57dd34fad",
+      "bytes": 4096,
+      "headings": [
+        "# MR33 verification matrices",
+        "## 18 stages",
+        "## Implementation gaps"
+      ]
+    },
+    {
+      "file": "docs/release/mr33/verification-results.md",
+      "sha256": "a7bdd23d11908f7dda569b6af5fc1c89e9390fca3387a1f5993c246d3c826530",
+      "bytes": 3903,
+      "headings": [
+        "# MR33 verification results",
+        "## Four-portal report (from the browser suites)",
+        "## Second round (`e4f7f0bc`: second-person ledger, versioned answers, required tax year)",
+        "## MR34 round"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/ai-workforce-matrix.md",
+      "sha256": "7b23a10c0844b297590f8253171b541e2e3172fcee99999fe9c8d031bfe23672",
+      "bytes": 10623,
+      "headings": [
+        "# AI workforce A00–A60 — implementation matrix (MR34 Phase 3)",
+        "## What the integration did",
+        "## Tests per agent",
+        "## Matrix",
+        "## Human review of regulated work",
+        "## Not done (needs the owner)"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/database-reconciliation.md",
+      "sha256": "0f00ba7cf594e02de31ac2adc6fc140266a09ed932c12a6bb362f5c999517568",
+      "bytes": 4291,
+      "headings": [
+        "# MR34 Phase 5: database reconciliation",
+        "## The two schemas",
+        "## Overlap",
+        "## Recommendation",
+        "## Owner decisions this needs"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/external-integration-readiness.md",
+      "sha256": "acded696fcac46b4bd40923020fdd134a854b887225d0b40bc22c2adec6ece84",
+      "bytes": 5727,
+      "headings": [
+        "# MR34 Phase 8: external integration readiness",
+        "## Evidence",
+        "## Settings added to `.env.example`"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/final-engineering-report.md",
+      "sha256": "19c1de37c9d36c0b8b36a6f37b36c64b7ec36f9db6427a0b403f4f1829513a36",
+      "bytes": 5580,
+      "headings": [
+        "# TaxGuard Master Recovery 34.0: final engineering report",
+        "## Source",
+        "## Phase results",
+        "## Local test results",
+        "## New defects this round",
+        "## Deployment checklist (none of it done)",
+        "## Approvals required"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/pull-request-reconciliation.md",
+      "sha256": "5196c134bfee649f909961e64eaf05117322e893848632c4388cbcc1d09b9782",
+      "bytes": 5161,
+      "headings": [
+        "# Open pull request reconciliation (MR34 Phase 7)",
+        "## Summary",
+        "## Evidence",
+        "### Already integrated",
+        "### Superseded",
+        "### Requires selective integration",
+        "### Requires independent review",
+        "### Conflicting with a later decision",
+        "### Obsolete"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/security-acceptance-matrix.md",
+      "sha256": "b7ecab86e524e2e10bdf16a3f48aee337b885bd3d59ee1f6511a32720ccfb830",
+      "bytes": 5182,
+      "headings": [
+        "# MR34 Phase 6: independent security acceptance",
+        "## What this does not establish"
+      ]
+    },
+    {
+      "file": "docs/release/mr34/shared-rate-limits-proposal.md",
+      "sha256": "b451e12609b4cdf041308bf8ff240b3627055cd8da4e13f1864aa59f7cd4c13c",
+      "bytes": 5107,
+      "headings": [
+        "# Shared rate limits — proposal (MR34 Phase 4)",
+        "## Why",
+        "## Choice: PostgreSQL, not Redis",
+        "## What is in the change",
+        "## Policies",
+        "## Security properties (tested)",
+        "## Known limits",
+        "## Expiry and clean-up",
+        "## Roll-out (each step needs approval)"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/01-executive-summary.md",
+      "sha256": "3d3c035a177874f4af9379100a543a91779050f28caf44b832d8414497eb8e58",
+      "bytes": 2661,
+      "headings": [
+        "# 1. Executive summary (MR35)",
+        "## Results",
+        "## MR35 commits (on top of `018a3250`)"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/02-requirements-traceability-matrix.md",
+      "sha256": "b5ea77b646e00fab219f73dfb40f414d66bf020666e2af353a59d3654a8eaae1",
+      "bytes": 4366,
+      "headings": [
+        "# 2. Requirements traceability matrix (MR35)"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/03-remaining-gap-register.md",
+      "sha256": "f09c85ebfd40fe449f5f53f97daa507038e932102f837459ec1a1697c45c7bcb",
+      "bytes": 3178,
+      "headings": [
+        "# 3. Remaining gap register (MR35)"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/04-defect-resolution-register.md",
+      "sha256": "4c1f597ab28f656d2c73880e6cf3817536b24d9a89103c0b4e8232b4982fe0fa",
+      "bytes": 3914,
+      "headings": [
+        "# 4. Defect resolution register (MR35)",
+        "## Classification of the four round A failures"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/05-database-reconciliation.md",
+      "sha256": "c6dc158c66391e3a23ca1c1e0b1c1637a7e01a19ea3700f83665d2ee1d6a2859",
+      "bytes": 8556,
+      "headings": [
+        "# 5. Database reconciliation report (MR35, D13)",
+        "## How this was produced",
+        "## Totals",
+        "## Shared tables",
+        "## Local-only tables (23)",
+        "## Proposal (needs the owner's decision D13)",
+        "### Migration approach (non-destructive)",
+        "## Validation",
+        "## Approvals required"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/06-ai-workforce-certification-matrix.md",
+      "sha256": "ad563181b5436c20d8144e1ae1812b0cd78c346fbc7645f611122aba2576b53b",
+      "bytes": 15260,
+      "headings": [
+        "# 6. AI workforce certification matrix (MR35)",
+        "## Agent-to-agent communication"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/07-security-acceptance-report.md",
+      "sha256": "c315a28cae233729394b68358b6def44d76bc45c3c2cb27e2cbce7731c7be259",
+      "bytes": 5100,
+      "headings": [
+        "# 7. Security acceptance report (MR35)",
+        "## Scans run in MR35",
+        "## Controls by area",
+        "## Defect fixed in MR35",
+        "## Not established"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/08-portal-completion-report.md",
+      "sha256": "3b149892fe380461dd0ec42c85e1570052b3b5ca265146c03cd28bbf37143ef5",
+      "bytes": 7080,
+      "headings": [
+        "# 8. Portal completion report (MR35)",
+        "## How this was produced",
+        "## Route × session matrix",
+        "## Defects and observations",
+        "## 18 workflow stages",
+        "## Buttons and forms"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/09-external-integration-readiness.md",
+      "sha256": "a884d5a62c5a889ecd722c4b442010dcbd33683cadea07fd47109c86f5a2d980",
+      "bytes": 4191,
+      "headings": [
+        "# 9. External integration readiness report (MR35)",
+        "## Status by integration",
+        "## What MR35 changed",
+        "## Approvals and commissioning required"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/10-github-ci-verification.md",
+      "sha256": "5fb1ddc4dfd6918cdd9d0928ee0c72e6a92277254e4c9d3a39f21fc06c3e7143",
+      "bytes": 4874,
+      "headings": [
+        "# 10. GitHub CI and local verification report (MR35)",
+        "## Hosted CI (GitHub Actions, PR #125)",
+        "## Local verification at the final code commit",
+        "## Browser acceptance (E2E): three consecutive complete runs",
+        "## Auto-fix for PR #125"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/11-pull-request-reconciliation.md",
+      "sha256": "7d7df68f6c490294b1a5e6dd833bd902b4b8d80e6b54e8e7be62ebd9a4f661a7",
+      "bytes": 2951,
+      "headings": [
+        "# 11. Pull request reconciliation (MR35)",
+        "## Requested decisions"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/12-staging-deployment-plan.md",
+      "sha256": "a3e7b1e52cf5a5f3cecb21e20418ca1e291720c24f44d45ae4d5a7b5b1a61ba3",
+      "bytes": 16382,
+      "headings": [
+        "# 12. Staging deployment plan (MR35)",
+        "## 1. Reproducible build",
+        "## 2. Environment variables",
+        "## 3. Deployment plan (owner approves each step)",
+        "## 4. Migration execution plan",
+        "## 5. Backup and restoration",
+        "## 6. Monitoring and alerting",
+        "## 7. Rollback",
+        "## 8. Deployment smoke tests",
+        "## 9. Release acceptance checklist",
+        "## Appendix: environment variable inventory"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/13-production-release-checklist.md",
+      "sha256": "c14c214e3a4a3f99a985fdd983e12745922bcc6337f4adb4912b40a10b53330f",
+      "bytes": 2842,
+      "headings": [
+        "# 13. Production release checklist (MR35)"
+      ]
+    },
+    {
+      "file": "docs/release/mr35/14-go-no-go-determination.md",
+      "sha256": "49343a3cc84e39e880dc96f926bb69e6f6edba04142d4a968d824f90255bc81b",
+      "bytes": 2473,
+      "headings": [
+        "# 14. Final GO/NO-GO determination (MR35)",
+        "## Determination: **NO-GO for production. NO-GO for staging deployment until the owner authorizes it.**",
+        "## Approvals required, in order",
+        "## What was not done, by restriction"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/01-executive-summary.md",
+      "sha256": "5b145d19f1025758df7fa7274e9b4a77d8ab5372db0ec3ad2e70b695cf7ef308",
+      "bytes": 2458,
+      "headings": [
+        "# 1. Executive summary (MR36)",
+        "## Do this first",
+        "## What MR36 fixed",
+        "## What MR36 added",
+        "## What still blocks production"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/02-full-development-inventory.md",
+      "sha256": "bdb2f8778df61dc68e8d77f09a025a73c3976d4ff753f68ac20b9ff57b098898",
+      "bytes": 21388,
+      "headings": [
+        "# 2. Full development inventory (MR36)",
+        "## Requirements denominator",
+        "## Inventory",
+        "## Every requirement",
+        "### Phase 01",
+        "### Phase 02",
+        "### Phase 03",
+        "### Phase 04",
+        "### Phase 05",
+        "### Phase 06",
+        "### Phase 07",
+        "### Phase 08",
+        "### Phase 09",
+        "### Phase 10",
+        "### Phase 11",
+        "### Phase 12",
+        "### Phase 13",
+        "### Phase 14",
+        "### Phase 15"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/03-defect-and-gap-register.md",
+      "sha256": "328bbab9e1fddd0370a9c2e1ad0d1dfad7fda8283f71b2c09014c9b5ceef86ef",
+      "bytes": 3992,
+      "headings": [
+        "# 3. Defect and gap register (MR36)",
+        "## Fixed",
+        "## Open"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/04-d13-architecture-decision.md",
+      "sha256": "c577fdc9a5ebc7810805d349217a06781e82bba8ecab89cfb58887ad14a69b45",
+      "bytes": 5903,
+      "headings": [
+        "# 4. D13: authoritative database (MR36)",
+        "## Proposal",
+        "## The 23 local-only tables",
+        "## Design contracts for the missing functions",
+        "## Reversibility",
+        "## Decision needed"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/05-database-reconciliation.md",
+      "sha256": "8ac22406d8362026fc0a4dd76919915a5b4893ba42869c21ac79a092e755e8e9",
+      "bytes": 3022,
+      "headings": [
+        "# 5. Database reconciliation (MR36)",
+        "## Thirteen unvalidated constraints",
+        "## Requirements"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/06-production-rpc-completion.md",
+      "sha256": "952399038e9fbc5f5b1d38036d2ed19b7b3bfc819bb47510e0cb7f91b8d98fb0",
+      "bytes": 7064,
+      "headings": [
+        "# 6. Production function completion (MR36)",
+        "## Added in MR36",
+        "## By area",
+        "## Functions by calling module",
+        "## Ran only in the in-memory suite"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/07-portal-feature-completion.md",
+      "sha256": "4480902c36c26649e624bf9c6d95f85d18ce7dd9700a85d5ae18abd90203d946",
+      "bytes": 2665,
+      "headings": [
+        "# 7. Portal feature completion (MR36)",
+        "## Route audit",
+        "## Controls",
+        "## Requirements"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/08-super-admin-certification.md",
+      "sha256": "b502491e919deb1f0a02889db508d1267a6667e9775fb186f268268a901a41f4",
+      "bytes": 3128,
+      "headings": [
+        "# 8. Super administrator verification (MR36)",
+        "## Requirements"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/09-workflow-18-stage-matrix.md",
+      "sha256": "977c6c1a74fda9f2cab39c5d4fd5ecae759e0ccdef9c5a2b9bd2a3dd11822d8a",
+      "bytes": 2251,
+      "headings": [
+        "# 9. The 18 workflow stages (MR36)"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/10-ai-workforce-completion.md",
+      "sha256": "3b9c05cad4491678fa8c4ddaac253cd214ec6e2dbc762f01409dfdb120feb48a",
+      "bytes": 3392,
+      "headings": [
+        "# 10. AI workforce (MR36)",
+        "## To commission an agent"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/11-provider-readiness.md",
+      "sha256": "dbbe187d0bab25a8979bafe336bf378014d22ccc8da8de9cd6658cfe0e245cf5",
+      "bytes": 2318,
+      "headings": [
+        "# 11. Provider readiness (MR36)",
+        "## Business decisions"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/12-environment-configuration.md",
+      "sha256": "c1bd7df9b552a301232c912cd9995fa738f28326a1ded918456affacd4ffeee5",
+      "bytes": 1811,
+      "headings": [
+        "# 12. Environment configuration (MR36)"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/13-security-verification.md",
+      "sha256": "285ffd64c5cbdb8136b315681f3f156829ddae68015b4471f376bca55f0b6e91",
+      "bytes": 4011,
+      "headings": [
+        "# 13. Security verification (MR36)",
+        "## Leaked keys: owner action needed",
+        "## Checks on `08fbc12d`",
+        "## Areas",
+        "## D23: old database files in Git history"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/14-ci-cd-verification.md",
+      "sha256": "01c1082fddf0aeabb88f75db05e2a65ecc95e9ec71d8fee9f323f40d9a006bd2",
+      "bytes": 4724,
+      "headings": [
+        "# 14. CI/CD and verification (MR36)",
+        "## Local verification",
+        "## Hosted CI",
+        "## Warnings"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/15-pull-request-reconciliation.md",
+      "sha256": "dd6773158600569cf3f091b7d5babebdaad482b63163b51399b0635f1c686638",
+      "bytes": 1090,
+      "headings": [
+        "# 15. Pull request reconciliation (MR36)",
+        "## Decisions for the owner"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/16-staging-readiness.md",
+      "sha256": "c43e5a607632b5d003563995d61bbb471a319e11230cc61d9adc05692caca56d",
+      "bytes": 1600,
+      "headings": [
+        "# 16. Staging readiness (MR36)",
+        "## Accept staging when"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/17-deployment-and-rollback-plan.md",
+      "sha256": "1dd5b8ef0e20420c58ec8d0bac01d17ae75831472eb8f5beadec5bb8b71d770b",
+      "bytes": 2047,
+      "headings": [
+        "# 17. Deployment and rollback plan (MR36)",
+        "## Deploy",
+        "## Roll back"
+      ]
+    },
+    {
+      "file": "docs/release/mr36/18-final-go-no-go.md",
+      "sha256": "c75940b2e73fe061e541015ee7feba4f898c37f9dd88b5c42d3efab0efcd6286",
+      "bytes": 1900,
+      "headings": [
+        "# 18. Final GO/NO-GO (MR36)",
+        "## **Production: NO-GO. Staging: NO-GO until the owner authorizes it.**",
+        "## Order of approvals",
+        "## Restrictions kept"
+      ]
+    },
+    {
+      "file": "docs/release/mr37/01-d13-decision-plan.md",
+      "sha256": "db5730bea6ff840b1845c23acdbe3cedf3374770761a2951556d8b3846febb2b",
+      "bytes": 6742,
+      "headings": [
+        "# 1. D13: plan for one authoritative database",
+        "## Recommendation",
+        "## Table ownership",
+        "### Finding: 33 canonical tables are unused",
+        "### Correction to the MR36 mapping",
+        "## Identity",
+        "## Row level security",
+        "## Functions",
+        "## Data migration",
+        "## Order, after approval",
+        "## Decisions needed"
+      ]
+    },
+    {
+      "file": "docs/release/mr37/02-rollback-readiness.md",
+      "sha256": "daca9441c60168da5a3cd28ce8137e3f205518805ea41120699b763b4a796ff1",
+      "bytes": 2034,
+      "headings": [
+        "# 2. Rollback readiness",
+        "## What the rehearsal proves",
+        "## Safety rules in the generated scripts",
+        "## Limits"
+      ]
+    },
+    {
+      "file": "docs/release/mr37/03-release-blocker-plan.md",
+      "sha256": "0a5c4f45b88e0dfe5d7aef4886f2df1840e19372ff338b08988fbdeb9f3e7b9a",
+      "bytes": 2930,
+      "headings": [
+        "# 3. MR37 release-blocker plan",
+        "## Order of work",
+        "## 1. The leaked keys",
+        "## 7. Provider order",
+        "## 11. For the reviewer"
+      ]
+    },
+    {
+      "file": "docs/release/mr38/01-release-hardening.md",
+      "sha256": "3c1b487d45eca169155b38551acc47ce87f3bf4ad6e7d9ee9fc4eb3b45c33f49",
+      "bytes": 3588,
+      "headings": [
+        "# MR38 — staging identity and provider reservation hardening",
+        "## Implemented",
+        "## Validation",
+        "## Outstanding gates"
+      ]
+    },
+    {
+      "file": "docs/release/mr39/canonical-external-evidence.md",
+      "sha256": "8885a7b7de655d35a56cb1b4cf5fb20d48e1f506f927f11b7c3379e46312a7de",
+      "bytes": 4146,
+      "headings": [
+        "# MR39 — Canonical external evidence and filing preparation",
+        "## Scope",
+        "## Validation boundary",
+        "## Next acceptance gates"
+      ]
+    },
+    {
+      "file": "docs/release/proposed-release-checklist-amendment-audit-dbb682fd.md",
+      "sha256": "114d6b0dc07b99e92ad5d492ee2b8e94d1f58aea417562e4bb77aaf3ff5c6fd2",
+      "bytes": 3409,
+      "headings": [
+        "# Proposed amendment to `docs/RELEASE_CHECKLIST.md` (owner review)",
+        "## How to apply it once approved",
+        "## Proposed changes",
+        "### §4 Automated verification: add after the `npm run build` line",
+        "### §7 Operations: replace the first line",
+        "### §2 Database and migrations: add (consultation intake release)",
+        "## Why each change"
+      ]
     },
     {
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
@@ -9040,6 +10326,7 @@
     "docs/proposed-migrations/20261016040000_taxguard_notification_preferences.sql": "38bd830bd3e69f684532d29d7f82bc4919221e64645d1ec46051b882b7830699",
     "docs/proposed-migrations/20261016050000_taxguard_contact_intake.sql": "ac43fa7caf02e29034cf27ee7bfba9094abc00279700372a0591afe6172b12bd",
     "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql": "77f82d681252782ba6c2d1b85536273c5548b55329306146fddfc21d4031564a",
+    "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql": "90f251d1a1f2fef3fefeba83dae7090c234d0e56b46e80d0c9fae6a786a41d50",
     "docs/sql/taxguard-audit-append-only.proposal.sql": "0c332306af64bb9e17f41f814cf1850f44f7c9fec73a9936f2810bafb911635e",
     "docs/taxguard-ai-agent-gate-ai-16-pre-review.md": "d4b17802e3517daf5d2cfb087fa8b5d98f0e3b9f7f4e71d8c54032ee86464c81",
     "package.json": "760ead4c0082199ca63be08d320eb7cd17dfe3a1e9e7dfc83f95a4c432c3398e",
@@ -9086,6 +10373,7 @@
     "src/components/workspace/AccountantWorkspace.tsx": "b79b8cd398e25a03e49630f67ab38e05662f8370c3a1e5f0cf3e2f0d686fefee",
     "src/components/workspace/BookkeeperDashboard.tsx": "de799cd694b9c01ce53458d176ebecd110b894b0abf83e3427dfd99166dac90c",
     "src/components/workspace/ClientServiceDashboard.tsx": "0bec6d403a83ba75db047a46338d26b8f62ad6c24635c19967d23d5dbaf8540e",
+    "src/components/workspace/ExternalReturnEvidencePanel.tsx": "eebaef7a32fff14dea15e5d005c06bb1ec0b688955a4b55fffb1ef34fc7843e5",
     "src/components/workspace/PracticeManagerDashboard.tsx": "0db12844a18cf14ca02f9caee6e097aa3022211cf201479112aece760ea0888a",
     "src/components/workspace/ReviewerWorkspace.tsx": "f653069fcaa62da42502811a82cd8718dcc747446e21a45c3a003f8cca2925d9",
     "src/config/canonicalRouting.ts": "d093df26e441a8fbb0932dcfedd843dc8765a4dc0fe87705e7e232a38136333e",
@@ -9117,6 +10405,7 @@
     "src/server/routes/ledgerDispatch.routes.ts": "fe837dc4e1d5ae0c13ccdc395d5e3226ffe36b2877816910fa626a92f696b162",
     "src/server/routes/profile-amendment.routes.ts": "683d6fe4c0f618a89f0cf3ea36a53f1f35bb9c8b05f037f18ec02e5f33c63514",
     "src/server/routes/retiredLegacyRoutes.ts": "848153c049beb9ed5116d2942ba53d07d5036b0c50c0f71f6cb3e5843b4ad073",
+    "src/server/routes/taxEngine.routes.ts": "e4f509ac2f8d5226ce578bec89a6c9d128a85bc84d376cdfa60a574fd766b269",
     "src/server/securityEventRecorder.ts": "74a242fb3951141fc699f9dddfc4318f7ca5b80445979fc98858df3cf371d82b",
     "src/server/staffSessionManagement.ts": "decdc91bb958babab07b8d816adce309da00c8d2290efe16f0586d1533811e98",
     "src/server/taxguard/SqlCaseReadPreparation.ts": "43ff77e88ee0c3a3ac6852487f3371c49c14397d3144f45a2e0d51fef51cc3dc",
@@ -9163,6 +10452,7 @@
     "src/tests-db/durableJobQueue.db.test.ts": "ebd5614cc22bb97bed30162ea830c8e3080482fc0a86ec3a961bca95d6a8bcad",
     "src/tests-db/harness.ts": "28121e85f13f637dec486c486b461d5588c58e70b7e4f6d335471a7b77e04080",
     "src/tests-db/ledgerWriteRetries.db.test.ts": "e741caf8e54e940bf279dadf70be7776d2d1756fad01cb5a966d156f91347383",
+    "src/tests-db/taxReturnSignaturePackage.db.test.ts": "e1321a17c9e2421235009e2e6172b5cc372bad08d2ebccde460f1b651a7a4943",
     "src/tests-e2e/02-practice-documents-billing.e2e.test.ts": "fb6e36ef2bdd60a0764ef5dc9f16750b4e97f0572d3fb68581542afa3f5550b1",
     "src/tests-e2e/08-durable-staff-security.e2e.test.ts": "3eca96beef2a60869e6d2f11cede98dd1ca244a473e757b46af7d75d285d42ad",
     "src/tests-e2e/14-phase12b-frontend.e2e.test.ts": "2ee20eadcb86f9746de7e7728591370e0723b8cae42b293ce93abd9a5e0595e5",
