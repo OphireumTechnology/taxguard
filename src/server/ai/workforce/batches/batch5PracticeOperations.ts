@@ -1,3 +1,4 @@
+import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
@@ -236,31 +237,37 @@ export function runA49Archive(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const required = {
-    signed_engagement_letter: payload.signed_engagement_letter === true,
-    final_return_copy: payload.final_return_copy === true,
-    signed_form_8879: payload.signed_form_8879 === true,
-    workpaper_index_complete: payload.workpaper_index_complete === true,
-    audit_trail_sealed: payload.audit_trail_sealed === true,
-  };
-  const missing = Object.entries(required).filter(([, ok]) => !ok).map(([k]) => k);
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !ARCHIVE_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('ARCHIVE_SCOPE_DENIED', 403);
+  let result: ReturnType<typeof archiveChecklist>;
+  try { result = archiveChecklist(payload); }
+  catch { throw new WorkforceError('ARCHIVE_INVALID_INPUT', 400); }
+  const { checks, missing, category } = result;
+  const candidates = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
+    e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
+    ['FINAL_RETURN', 'FINAL_RETURN_COPY', 'SIGNED_RETURN_PDF'].includes(e.document_type?.toUpperCase() ?? ''));
+  const doc = candidates.length === 1 ? candidates[0] : undefined;
+  const pin = doc && checks.final_return_copy && doc.document_status === 'VERIFIED' &&
+    doc.quarantine_status === 'CLEAN' && Number.isSafeInteger(doc.document_version) && doc.document_version > 0 &&
+    doc.source_id?.trim() && doc.source_hash?.trim() && doc.document_record_id?.trim()
+    ? { source_id: doc.source_id, document_version: doc.document_version,
+        document_record_id: doc.document_record_id, source_hash: doc.source_hash } : null;
+  if (!pin) missing.push('verified_final_return');
+  const summary = missing.length ? 'Archive blocked by ' + missing.join(', ') :
+    'Checklist supplied. Staff must verify retention policy and supporting records before archive lock.';
   return {
-    status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: missing.length
-      ? `Archival completeness blocked: missing ${missing.join(', ')}.`
-      : 'All archival retention checklist items present; staff may complete archival lock.',
-    findings: [
-      {
-        code: missing.length ? 'ARCHIVE_PACKAGE_INCOMPLETE' : 'ARCHIVE_PACKAGE_READY',
-        severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing retention artifacts: ${missing.join(', ')}.` : 'Retention package complete.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §6107(b) (Preparer Record Retention)'],
-        recommended_human_action: 'Staff confirms retention lock; archival never deletes source audit records.',
-      },
-    ],
-    structured_data: { checks: required, missing_artifacts: missing, case_archived: false },
+    status: missing.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: missing.length ? 'ARCHIVE_PACKAGE_INCOMPLETE' : 'ARCHIVE_REVIEW_REQUIRED',
+      severity: missing.length ? 'WARNING' : 'INFO', summary,
+      evidence_source_ids: pin ? [pin.source_id] : [],
+      recommended_human_action: 'Confirm retention category, final return version and sealed audit trail.',
+    }],
+    structured_data: { checks, missing_artifacts: missing, retention_category: category,
+      final_return_pin: pin, policy_verified: false, case_archived: false },
     authority_citations: ['IRC §6107(b)'],
   };
 }
@@ -360,13 +367,13 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A49', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
-    overview_name: 'Archive Agent', workflow_stages: [18],
+    overview_name: 'Archive Agent', workflow_stages: [16, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'signed_engagement_letter', 'final_return_copy', 'signed_form_8879', 'workpaper_index_complete', 'audit_trail_sealed'],
-    authorized_tools: ['workflow.read'], data_classes: ['INTERNAL'],
+    authorized_inputs: ['scope', 'signed_engagement_letter', 'final_return_copy', 'signed_form_8879', 'workpaper_index_complete', 'audit_trail_sealed', 'workpapers_bundle', 'audit_log_export', 'retention_category', 'signed_return_pdf', 'form_8879'],
+    authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'OPERATIONS_STAFF', risk_level: 'MATERIAL',
-    requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA49Archive',
+    requires_case_scope: true, requires_evidence: true, source_path: SRC, handler_name: 'runA49Archive',
     handler: runA49Archive,
   },
   {
