@@ -1,5 +1,5 @@
 import express from 'express';
-import { createServer, type Server } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createVaultRouter } from '../server/routes/vault.routes';
@@ -228,6 +228,34 @@ describe('vault database authority (bypassing the router)', () => {
     expect(Array.isArray(await vault.list(T, C, 'dv-client'))).toBe(true);
     expect(await vault.uploadTargets(T, C, 'dv-client')).toEqual([{ engagementId, title: 'Synthetic 2025 return', taxYear: 2025 }]);
     await expect(vault.uploadTargets(T, C, 'dv-other-client')).rejects.toMatchObject({ code: 'DOCUMENT_NOT_FOUND' });
+  });
+});
+
+describe('uploads that break off', () => {
+  const count = async () => [(await get(`/clients/${C}/documents`)).body.items.length as number, storage.objects.size];
+  it('a connection lost halfway stores nothing, and the same upload can be sent again', async () => {
+    const before = await count(), body = PDF('interrupted synthetic '.repeat(200)), key = 'dv-key-interrupted';
+    const q = new URLSearchParams({ engagementId, taxYear: '2025', category: 'income', fileName: 'interrupted.pdf' });
+    await new Promise<void>(resolve => {
+      const half = request(`${origin}/vault/clients/${C}/documents?${q}`, { method: 'POST', headers: { 'content-type': 'application/pdf', 'idempotency-key': key, 'content-length': String(body.length) } });
+      half.on('error', () => resolve());
+      half.write(body.subarray(0, body.length / 2)); setTimeout(() => half.destroy(new Error('synthetic disconnect')), 50);
+    });
+    expect(await count()).toEqual(before);
+    const again = await upload(C, body, { fileName: 'interrupted.pdf' }, 'application/pdf', key);
+    expect(again).toMatchObject({ status: 201, body: { version: 1, replayed: false } });
+    expect(await count()).toEqual([before[0] + 1, before[1] + 1]);
+  });
+  it('a storage failure is reported as a failure and never offers a document for download', async () => {
+    const put = storage.put.bind(storage), objects = storage.objects.size;
+    storage.put = async () => { throw new Error('bucket private-bucket-name is unreachable'); };
+    let failed: { status: number; body: any };
+    try { failed = await upload(C, PDF('storage failure'), { fileName: 'lost.pdf' }); } finally { storage.put = put; }
+    expect(failed.status).toBeGreaterThanOrEqual(500);
+    expect(JSON.stringify(failed.body)).not.toContain('private-bucket-name');
+    expect(storage.objects.size).toBe(objects);
+    const items = (await get(`/clients/${C}/documents`)).body.items as Array<{ fileName: string; status: string; quarantineStatus: string }>;
+    expect(items.filter(i => i.fileName === 'lost.pdf' && (i.quarantineStatus === 'CLEAN' || i.status === 'ACCEPTED'))).toEqual([]);
   });
 });
 
