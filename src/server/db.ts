@@ -1069,13 +1069,12 @@ class Database {
       staffId: 'user_accountant_desmond',
       staffName: 'Desmond Hinds',
       provider: 'google_calendar',
-      status: 'connected',
+      status: 'not_connected',
       providerAccountEmail: 'dhinds@artaxservices.com',
       selectedCalendarId: 'primary',
       selectedCalendarName: 'Desmond Hinds (Work)',
       syncFreeBusyOnly: true,
-      twoWaySyncEnabled: true,
-      lastSuccessfulSync: '2026-09-10T10:00:00Z',
+      twoWaySyncEnabled: false,
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-09-10T10:00:00Z'
     });

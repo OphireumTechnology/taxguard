@@ -401,6 +401,15 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
     }
   };
 
+  // The stored state, never an assumption: a request is not a connection.
+  const connectionLabel = (provider: 'google_calendar' | 'microsoft_outlook') => {
+    const status = connections.find(c => c.provider === provider)?.status;
+    if (status === 'connected' || status === 'synchronization_active') return 'Connected';
+    if (status === 'authorization_pending') return 'Requested, not connected';
+    if (status === 'reauthorization_required' || status === 'token_expired' || status === 'provider_error') return 'Needs attention';
+    return 'Not connected';
+  };
+
   // Connect Provider
   const handleConnectProvider = async (provider: 'google_calendar' | 'microsoft_outlook') => {
     try {
@@ -1076,15 +1085,14 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                     <p className="text-xs text-[#A9B7C8]">OAuth 2.0 Free/Busy &amp; Event Creation</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Connected
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+                  {connectionLabel('google_calendar')}
                 </span>
               </div>
 
               <div className="text-xs text-[#A9B7C8] space-y-1">
                 <div>• Automatic busy block masking as &ldquo;Unavailable&rdquo;</div>
                 <div>• Neutral appointment creation (&ldquo;DESTRIA TAX SERVICES, LLC Appointment&rdquo;)</div>
-                <div>• Automatic Google Meet link synthesis</div>
               </div>
 
               <button
@@ -1093,7 +1101,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 onClick={() => handleConnectProvider('google_calendar')}
                 className="w-full py-2 bg-[#143657] border border-[rgba(148,163,184,0.18)] rounded-lg text-xs font-semibold text-[#F8FAFC] hover:border-[#D4A843]/50 transition-colors"
               >
-                Sync Now / Refresh Connection
+                Request Google Calendar
               </button>
             </div>
 
@@ -1110,14 +1118,12 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
-                  Available
+                  {connectionLabel('microsoft_outlook')}
                 </span>
               </div>
 
               <div className="text-xs text-[#A9B7C8] space-y-1">
                 <div>• Sync personal Outlook calendar busy times</div>
-                <div>• Microsoft Teams meeting integration</div>
-                <div>• Enterprise tenant delegation</div>
               </div>
 
               <button
@@ -1126,7 +1132,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 onClick={() => handleConnectProvider('microsoft_outlook')}
                 className="w-full py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold transition-colors"
               >
-                Connect Microsoft Outlook
+                Request Microsoft Outlook
               </button>
             </div>
           </div>
