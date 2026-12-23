@@ -6,9 +6,9 @@
  * Only replays of requests that then succeeded for the real person count. Fails when an outsider's request wrote
  * something or received a client's data and the function is not listed below with its reason.
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { productionFunctionCallers } from './production-functions.mjs';
 
 const [dir, output] = process.argv.slice(2);
 if (!dir || !fs.existsSync(dir)) { console.error('Usage: authorization-report.mjs <dir> [output.json]'); process.exit(2); }
@@ -35,15 +35,14 @@ const EMPTY = { test: sample => sample.length < 220 && /"(matches|items|cases|no
 const NO_PERSON = {
   'Background work of the server: jobs, scans, security events and clean-up.': ['taxguard_job_claim', 'taxguard_job_complete', 'taxguard_job_fail', 'taxguard_mfa_job_claim', 'taxguard_mfa_job_report',
     'taxguard_doc_scan_backlog', 'taxguard_doc_scan_complete', 'taxguard_doc_scan_request', 'taxguard_doc_propose_extraction', 'taxguard_security_dispatch', 'taxguard_security_outbox_metrics', 'taxguard_contact_purge_expired'],
+  'A payment message of the provider. Its signature was checked first, and the invoice decides the practice and the client.': ['taxguard_pay_apply_event'],
   'Public forms, which anyone may send; the server limits rate and size first.': ['taxguard_consult_submit', 'taxguard_contact_submit'],
   'Session records, written after the identity provider verified the person, or ended by the holder of the token.': ['taxguard_create_session', 'taxguard_revoke_session'],
   'Checks of the server itself that return no client data.': ['taxguard_rate_limit_hit', 'taxguard_schema_readiness', 'taxguard_onb_client_ready'],
 };
 const noPerson = new Map(Object.entries(NO_PERSON).flatMap(([reason, names]) => names.map(name => [name, reason])));
 
-const files = execFileSync('git', ['ls-files', 'server.ts', 'src/server/*.ts', 'src/server/**/*.ts'], { encoding: 'utf8' }).split('\n').filter(Boolean);
-const coverage = JSON.parse(fs.readFileSync('docs/release/mr36/evidence/rpc-coverage.json', 'utf8'));
-const production = coverage.rpcs.map(r => r.name).filter(name => files.some(f => fs.readFileSync(f, 'utf8').includes(name)));
+const production = [...productionFunctionCallers().keys()];
 const functions = new Map(production.map(name => [name, { controls: 0, refused: 0, inputOnly: 0, notExecuted: 0, answeredEmpty: 0, byDesign: {}, failures: [] }]));
 let replays = 0;
 for (const name of fs.readdirSync(dir).filter(n => /^authz-.*\.jsonl$/.test(n))) {

@@ -97,7 +97,7 @@ const EXPECTED_WRITES: Record<string, string[]> = {
 
 describe('every production database function', () => {
   it('writes nothing and discloses nothing for a person without rights', async () => {
-    expect(functions.length).toBeGreaterThanOrEqual(278);
+    expect(functions.length).toBeGreaterThanOrEqual(281);
     const withPerson = functions.filter(f => f.args.some(a => ACTOR.test(a.name)));
     const problems: string[] = [], brokenCalls: string[] = [];
     let refused = 0, empty = 0;

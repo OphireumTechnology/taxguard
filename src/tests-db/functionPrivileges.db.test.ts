@@ -38,7 +38,7 @@ afterAll(async () => { await db?.stop(); });
 
 describe('privileges of the production database functions', () => {
   it('no browser role holds the right to execute one', () => {
-    expect(rows.length).toBeGreaterThanOrEqual(278);
+    expect(rows.length).toBeGreaterThanOrEqual(281);
     expect(rows.filter(r => r.anon || r.authenticated).map(r => r.signature)).toEqual([]);
   });
   it('the server role can execute every one', () => {
