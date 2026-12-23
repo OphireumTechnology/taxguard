@@ -187,13 +187,13 @@ describe('ledger account status', () => {
 });
 
 describe('legacy staff assignment', () => {
-  // The RPC trusts the route for the caller's authority, so what the database itself guarantees is tested here.
   const assign = (user: string, over: Record<string, unknown> = {}) => call('taxguard_assign_staff', { p_tenant_id: T, p_client_id: 'UNC2', p_engagement_id: null,
     p_tax_year: 2025, p_role: 'preparer', p_user_id: user, p_assigned_by: 'un-admin', p_reason: 'Synthetic assignment', ...over });
   it('keeps one active person per client and role, with history, also under concurrent requests', async () => {
     expect(await assign('un-client')).toBe('STAFF_MEMBERSHIP_INVALID');
     expect(await assign('un-foreign')).toBe('STAFF_MEMBERSHIP_INVALID');
-    expect(await assign('un-prep', { p_tenant_id: T2 })).toBe('CLIENT_SCOPE_INVALID');
+    expect(await assign('un-prep', { p_tenant_id: T2 })).toBe('ASSIGNMENT_AUTHORITY_REQUIRED');
+    expect(await assign('un-prep', { p_tenant_id: T2, p_assigned_by: 'un-foreign' })).toBe('CLIENT_SCOPE_INVALID');
     expect(await assign('un-prep', { p_role: 'owner' })).toBe('INVALID_ASSIGNMENT_ROLE');
     await Promise.all([assign('un-prep'), assign('un-outsider'), assign('un-prep'), assign('un-outsider')]);
     const rows = (await db.pool.query(`SELECT status, count(*)::int AS n FROM taxguard_staff_assignments WHERE tenant_id = $1 AND client_id = 'UNC2' GROUP BY 1`, [T])).rows;
@@ -201,6 +201,21 @@ describe('legacy staff assignment', () => {
     expect(n('ACTIVE')).toBe(1);
     expect(n('REASSIGNED')).toBeGreaterThan(0);
     expect((await db.pool.query(`SELECT count(*)::int AS n FROM taxguard_assignment_history WHERE tenant_id = $1 AND client_id = 'UNC2'`, [T])).rows[0].n).toBe(n('REASSIGNED'));
+  });
+  it('refuses an assigner without authority and records each new assignment once', async () => {
+    const audits = async () => (await db.pool.query(`SELECT actor_uid, actor_role, metadata FROM taxguard_audit_log WHERE tenant_id = $1 AND action = 'STAFF_ASSIGNED' ORDER BY timestamp`, [T])).rows;
+    const assignments = async () => (await db.pool.query(`SELECT count(*)::int AS n FROM taxguard_staff_assignments WHERE tenant_id = $1`, [T])).rows[0].n;
+    const before = (await audits()).length, rows = await assignments();
+    for (const assigner of ['un-prep', 'un-client', 'un-foreign', 'nobody', '']) {
+      expect(await assign('un-prep', { p_role: 'reviewer', p_assigned_by: assigner }), assigner).toBe('ASSIGNMENT_AUTHORITY_REQUIRED');
+    }
+    expect(await assignments()).toBe(rows);
+    expect((await audits()).length).toBe(before);
+    await assign('un-prep', { p_role: 'reviewer' });
+    await assign('un-prep', { p_role: 'reviewer' });
+    const after = await audits();
+    expect(after.length).toBe(before + 1);
+    expect(after.at(-1)).toMatchObject({ actor_uid: 'un-admin', actor_role: 'admin', metadata: { clientId: 'UNC2', role: 'reviewer', staffUid: 'un-prep', previousStaffUid: null, reason: 'Synthetic assignment' } });
   });
   it('is not callable by a browser role', async () => {
     const session = await db.connect();

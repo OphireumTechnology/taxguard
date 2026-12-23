@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "1499af7987d41cf015c81cf70c3a480ea07cce9822d7e963025ce02eb3381326",
+  "executionPlanSha256": "c73dc9878dd409b1393a25d23ae9f3069cdcaaf7501cc3308199da9650ff1d67",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7144,6 +7144,56 @@
         "--      `limit` requests are admitted per window.",
         "--   3. A refused request does not grow the counter past limit + 1.",
         "--   4. taxguard_rate_limit_purge deletes expired windows in bounded batches."
+      ]
+    },
+    {
+      "order": 131,
+      "file": "docs/proposed-migrations/20261224090000_taxguard_assign_staff_authority.sql",
+      "kind": "proposal",
+      "version": "20261224090000",
+      "sha256": "ff114de50c6caa827b03ca953a77751ccafd8819ae3c51bd2df2b1f0f468e70a",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_assign_staff"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_assign_staff",
+          "previousFile": "supabase/migrations/20261004000000_taxguard_private_storage_client_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224090000_taxguard_assign_staff_authority.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_assign_staff(VARCHAR, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, TEXT)",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_assign_staff(VARCHAR, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, TEXT)"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR38.3 (gap R13)",
+        "-- Staff assignment checks its caller and records an audit entry",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No table or row changes.",
+        "--   1. The person who assigns must be an active member of the practice with one",
+        "--      of the roles the server route already demands. Until now the function",
+        "--      believed whatever name the server passed.",
+        "--   2. Every new assignment writes one entry to taxguard_audit_log in the same",
+        "--      transaction. A repeated request that changes nothing writes nothing.",
+        "--   3. Everything else is the behaviour of migration 20261004000000.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261224090000_taxguard_assign_staff_authority.rollback.sql"
       ]
     }
   ]

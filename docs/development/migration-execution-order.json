@@ -912,6 +912,12 @@
       "dependsOn": [
         "supabase/migrations/20260928000000_taxguard_core_schema.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261224090000_taxguard_assign_staff_authority.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ]
     }
   ]
 }
