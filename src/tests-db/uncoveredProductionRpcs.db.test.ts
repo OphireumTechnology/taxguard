@@ -269,3 +269,46 @@ describe('own security history', () => {
     expect((await db.pool.query(`SELECT count(*)::int AS n FROM taxguard_sessions WHERE uid = 'un-prep' AND NOT revoked`)).rows[0].n).toBe(1);
   });
 });
+
+describe('directories, shared lists and sessions: who is answered', () => {
+  const directory = (actor: string, tenant = T) => call('taxguard_list_staff_members', { p_tenant: tenant, p_actor: actor, p_status: null, p_page_size: 50, p_after_created: null, p_after_id: null });
+  it('only an administrator of the practice reads the staff directory', async () => {
+    const uids = (await directory('un-admin') as Array<{ uid: string }>).map(m => m.uid);
+    expect(uids).toEqual(expect.arrayContaining(['un-admin', 'un-prep', 'un-rev']));
+    expect(uids).not.toContain('un-foreign');
+    for (const [actor, tenant] of [['un-prep', T], ['un-client', T], ['un-foreign', T], ['un-admin', T2], ['nobody', T]]) expect(await directory(actor, tenant), actor).toBe('STAFF_ADMIN_REQUIRED');
+  });
+
+  it('clients and other practices do not read the firm lists', async () => {
+    const lists: Array<[string, Record<string, unknown>]> = [['taxguard_bill_catalog', {}], ['taxguard_docreq_template_list', {}], ['taxguard_tax_source_list', {}]];
+    for (const [name, extra] of lists) {
+      expect(Array.isArray(await call(name, { p_tenant: T, p_actor: 'un-mgr', ...extra })), name).toBe(true);
+      for (const actor of ['un-client', 'un-foreign', 'nobody']) expect(await call(name, { p_tenant: T, p_actor: actor, ...extra }), `${name} ${actor}`).toMatch(/^[A-Z_]+$/);
+    }
+  });
+
+  it('the invoice page of a client answers its own client and the practice, not an unassigned accountant or another client', async () => {
+    const page = (actor: string, client = C) => call('taxguard_bill_page', { p_tenant: T, p_client: client, p_actor: actor });
+    for (const actor of ['un-mgr', 'un-prep', 'un-client']) expect(typeof await page(actor), actor).toBe('object');
+    for (const actor of ['un-outsider', 'un-foreign', 'nobody']) expect(await page(actor), actor).toMatch(/^[A-Z_]+$/);
+    expect(await page('un-client', 'UNC2')).toMatch(/^[A-Z_]+$/);
+  });
+
+  it('a session is ended by its owner or by an administrator with a recent sign-in, and by nobody else', async () => {
+    const open = async (uid: string, token: string) => (await db.pool.query(`INSERT INTO taxguard_sessions(tenant_id, uid, session_token_hash, auth_time, expires_at, aal)
+      VALUES ($1, $2, $3, floor(extract(epoch FROM now()))::bigint - 5, floor(extract(epoch FROM now()) * 1000)::bigint + 3600000, 'aal2') RETURNING id`, [T, uid, hash(token)])).rows[0].id as string;
+    const live = async (id: string) => (await db.pool.query('SELECT NOT revoked AS live FROM taxguard_sessions WHERE id = $1', [id])).rows[0].live as boolean;
+    await open('un-rev', 'rev-current'); await open('un-admin', 'admin-now');
+    const other = await open('un-rev', 'rev-other'), third = await open('un-rev', 'rev-third');
+    const own = (uid: string, token: string) => call('taxguard_revoke_own_session', { p_tenant: T, p_uid: uid, p_hash: hash(token), p_session_id: other });
+    const byAdmin = (actor: string, token: string) => call('taxguard_admin_revoke_member_sessions', { p_tenant: T, p_actor: actor, p_hash: hash(token), p_target: 'un-rev', p_reason_category: 'security_incident' });
+    await own('un-prep', 'prep'); await own('un-prep', 'rev-current'); await own('un-rev', 'never-issued');
+    expect(await live(other)).toBe(true);
+    await own('un-rev', 'rev-current');
+    expect(await live(other)).toBe(false);
+    for (const [actor, token] of [['un-prep', 'prep'], ['un-admin', 'no-mfa'], ['un-admin', 'old'], ['un-admin', 'fresh2'], ['un-foreign', 'foreign']]) expect(await byAdmin(actor, token), `${actor} ${token}`).toMatch(/^STAFF_(ADMIN|REAUTHENTICATION)_REQUIRED$/);
+    expect(await live(third)).toBe(true);
+    await byAdmin('un-admin', 'admin-now');
+    expect(await live(third)).toBe(false);
+  });
+});

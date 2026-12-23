@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { buildMigrationManifest } from '../../scripts/staging/migration-manifest.mjs';
+import { AUTHZ_DIR, replayAsOutsiders, type RolledBack } from './authorizationReplay';
 import {buildReviewBundle} from '../../scripts/staging/migration-review-bundle.mjs';
 
 // Non-production database harness: a throw-away local PostgreSQL server (embedded-postgres
@@ -233,6 +234,11 @@ export async function apply(pool: pg.Pool, dir: string, name: string) {
 }
 
 /** Supabase-style rpc() over a real connection (or pool), matching the PGlite adapter used by the stores. */
+const rolledBack = (pool: pg.Pool): RolledBack => async attempts => {
+  const client = await pool.connect();
+  try { await client.query('BEGIN'); await attempts(client); }
+  finally { await client.query('ROLLBACK').catch(() => undefined); client.release(); }
+};
 export function pgRpc(db: pg.Pool | pg.Client) {
   return {
     async rpc(name: string, args: Record<string, unknown>) {
@@ -241,10 +247,14 @@ export function pgRpc(db: pg.Pool | pg.Client) {
       const values = keys.map(k => { const v = args[k];
         if (Array.isArray(v) && v.every(x => x === null || typeof x !== 'object')) return v;
         return v !== null && typeof v === 'object' ? JSON.stringify(v) : v; });
+      const sql = `SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`;
+      const report = AUTHZ_DIR && db instanceof pg.Pool ? await replayAsOutsiders(rolledBack(db), name, args, sql, keys, values) : null;
       try {
-        const r = await db.query(`SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`, values);
-        return { data: JSON.parse(JSON.stringify(r.rows[0].r)), error: null };
-      } catch (error: any) { return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }
+        const r = await db.query(sql, values);
+        const data = JSON.parse(JSON.stringify(r.rows[0].r));
+        report?.(data, null);
+        return { data, error: null };
+      } catch (error: any) { report?.(null, error); return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }
     },
   };
 }
