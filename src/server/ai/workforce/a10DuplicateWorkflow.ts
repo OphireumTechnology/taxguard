@@ -360,10 +360,12 @@ export async function verifyA10DecisionEvidence(
 
 export async function persistA10Decision(
   store: Pick<WorkforceStore, 'listAdvisoryDecisions' | 'recordDecisionAtomic'>,
-  record: WorkforceHumanDecisionRecord,
+  submitted: WorkforceHumanDecisionRecord,
   reauthorize?: () => Promise<void>,
 ): Promise<{ recorded: WorkforceHumanDecisionRecord; replay: boolean }> {
   try {
+    // Pin the reviewer's intent before any asynchronous policy or storage call.
+    const record = a10DecisionReceipt(submitted);
     const loadHistory = () => store.listAdvisoryDecisions(record.tenant_id, record.advisory_id);
     const read = async (afterWrite = false) => {
       let rows: Awaited<ReturnType<typeof loadHistory>>;
@@ -393,7 +395,7 @@ export async function persistA10Decision(
     let receipt: WorkforceHumanDecisionRecord | undefined;
     if (Array.isArray(history) && history.length === 0) {
       try {
-        receipt = await store.recordDecisionAtomic(record);
+        receipt = await store.recordDecisionAtomic(structuredClone(record));
         acknowledged = true;
       } catch (error) {
         // Another request may have committed after the initial read. Never retry the write here.
@@ -436,7 +438,7 @@ export async function persistA10Decision(
     if (!a10Instant(prior.recorded_at)) {
       throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
     }
-    return { recorded: prior, replay: !acknowledged };
+    return { recorded: a10DecisionReceipt(prior), replay: !acknowledged };
   } catch (error) {
     if (error instanceof WorkforceError) throw error;
     throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
