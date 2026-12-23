@@ -464,6 +464,9 @@ export function confirmedA10Review(
   const saved = item.decisions[0];
   if (!saved || saved.synthetic_staging_gate_used !== true || saved.advisory_id !== advisoryId) return undefined;
   if (receipt && (saved.decision_id !== receipt.decision_id ||
+      saved.agent_id !== 'A10' || receipt.agent_id !== 'A10' ||
+      saved.advisory_id !== receipt.advisory_id || saved.tenant_id !== receipt.tenant_id ||
+      saved.decision !== receipt.decision || saved.rationale !== receipt.rationale ||
       saved.reviewer_uid !== receipt.reviewer_uid || saved.reviewer_role !== receipt.reviewer_role ||
       saved.synthetic_staging_gate_used !== receipt.synthetic_staging_gate_used ||
       !sameA10Instant(saved.recorded_at, receipt.recorded_at))) return undefined;
