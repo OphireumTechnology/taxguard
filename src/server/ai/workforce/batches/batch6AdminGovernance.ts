@@ -1,3 +1,4 @@
+import { practiceReport, practiceRoles } from '../practiceReport';
 import { providerAssessment } from '../providerAssessment';
 import { healthAssessment } from '../healthAssessment';
 import { CLAIM_ROLES, checkClaimReferences } from '../claimReferences';
@@ -16,9 +17,7 @@ import {
 
 const SRC = 'src/server/ai/workforce/batches/batch6AdminGovernance.ts';
 
-function intOr(v: unknown, fallback = 0): number {
-  return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
-}
+
 
 
 /** A51: Audit Trail Agent — inspects tenant audit event sequences for missing correlation IDs or gaps. */
@@ -249,39 +248,26 @@ export function runA60PracticeIntelligence(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const stageCounts = (payload.cases_by_stage && typeof payload.cases_by_stage === 'object'
-    ? payload.cases_by_stage
-    : {}) as Record<string, unknown>;
-  let totalCases = 0;
-  let bottleneckStage: string | null = null;
-  let maxStageCount = 0;
-
-  for (const [stage, count] of Object.entries(stageCounts)) {
-    const n = intOr(count, 0);
-    totalCases += n;
-    if (n > maxStageCount) {
-      maxStageCount = n;
-      bottleneckStage = stage;
-    }
-  }
-
+  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+      !practiceRoles.some(role => role === ctx.actor.role)) throw new WorkforceError('PRACTICE_SCOPE_DENIED', 403);
+  const report = practiceReport(payload);
+  if (!report) throw new WorkforceError('INVALID_PRACTICE_METRICS', 400);
+  const { high, summary, action, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {
-    status: 'ADVISORY',
-    summary: `Practice workload analytics across ${totalCases} active case(s): primary bottleneck stage ${bottleneckStage ?? 'none'} (${maxStageCount} case(s)).`,
-    findings: [
-      {
-        code: 'PRACTICE_WORKLOAD_SUMMARIZED',
-        severity: 'INFO',
-        summary: `Computed exact tenant workload distribution from recorded case counts; zero synthetic/estimated metrics.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Practice manager reviews staffing allocation and reassignment queue.',
-      },
-    ],
-    structured_data: { total_cases: totalCases, bottleneck_stage: bottleneckStage, bottleneck_case_count: maxStageCount },
+    status: high ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: 'PRACTICE_WORKLOAD_SUMMARIZED',
+      severity: high ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: action,
+    }],
+    structured_data: { total_cases: totalCases, bottleneck_stage: bottleneckStage, bottleneck_case_count: maxCount, groups, period },
   };
 }
 
-const ADMIN_GOV_ROLES = ['admin', 'super_admin', 'compliance', 'practice_manager', 'senior_reviewer'] as const;
+const ADMIN_GOV_ROLES = practiceRoles;
 
 export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze([
   {
@@ -386,7 +372,7 @@ export const BATCH_6_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Practice Intelligence Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: ADMIN_GOV_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'DISMISS'],
-    authorized_inputs: ['scope', 'cases_by_stage'], authorized_tools: ['database.read'],
+    authorized_inputs: ['scope', 'cases_by_stage', 'group_metrics', 'period'], authorized_tools: ['database.read'],
     data_classes: ['INTERNAL'], output_audience: 'PRACTICE_MANAGER', risk_level: 'LOW',
     requires_case_scope: false, requires_evidence: false, source_path: SRC, handler_name: 'runA60PracticeIntelligence',
     handler: runA60PracticeIntelligence,
