@@ -129,3 +129,6 @@ migration,rollback_script,classification,data_guards_proven,tables_or_columns_re
 20261205130000_taxguard_schema_readiness_probe.sql,hand-written,VERIFIED_REVERSIBLE,0,0,no,Removes no stored record
 20261205180000_taxguard_registration_attempts_authority_hardening.sql,hand-written,VERIFIED_SCHEMA_ONLY,0,0,no,Keeps history or server access on purpose
 20261221090000_taxguard_shared_rate_limits.sql,hand-written,VERIFIED_REVERSIBLE,0,0,no,Removes no stored record
+20261224090000_taxguard_assign_staff_authority.sql,generated,VERIFIED_REVERSIBLE,0,0,no,Removes no stored record
+20261224100000_taxguard_payment_provider_events.sql,generated,VERIFIED_REVERSIBLE_WITH_LIMITATIONS,1,0,no,Refuses when payment events are stored
+20261224110000_taxguard_super_admin_inspection_audit.sql,generated,VERIFIED_REVERSIBLE,0,0,no,Audit entries stay
