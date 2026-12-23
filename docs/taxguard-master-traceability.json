@@ -9221,7 +9221,7 @@
     "src/tests/environmentConfigurationIntegrity.test.ts": "4e87ea742945704733ab70d88ac9757f29182026b1c01a8ee9c17b3514275a2b",
     "src/tests/finalReleaseGateVerification.test.ts": "61c30d743caa26344b72c863f4506407ed4701d741c24a334ebfba4e151f3fa2",
     "src/tests/frontendProductionRouteContract.test.ts": "726556f55cfe69ea0b1df2f469e4d0a24d099db1883a7b5e66337d7fa9ff064c",
-    "src/tests/frontendReachabilityGuard.test.ts": "e5987f3cefc5da4a96d2e5df200bb4cb3e5e55aa744607ed7ffcbacb49019677",
+    "src/tests/frontendReachabilityGuard.test.ts": "679e3412950f6be88ca2038954eb54cc38379dc7a39b9f50bfb1942c443b3faa",
     "src/tests/healthEndpoints.test.ts": "8eedf79056d463439d21a8f9ef4f9fb4af37caab87513f300a3fbcb536ba4c41",
     "src/tests/lazyWorkspaceRouting.test.tsx": "c3c37d7e22fd803411a4c3e015e6d948215edfbfd5386b9a020e5f1a03a88140",
     "src/tests/ledgerIntegrityAndPeriodClose.test.ts": "e4ad4219a908f5eb441d394348d3fa745afafb4129340dd7180cdd7a2f902f0b",

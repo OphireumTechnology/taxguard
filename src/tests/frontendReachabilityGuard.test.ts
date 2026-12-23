@@ -20,7 +20,16 @@ describe('reachable frontend', () => {
   });
   it('calls legacy in-memory APIs only from the documented retained consumers', () => {
     // Phase 13A: the in-memory consultation room (C5) and onboarding wizard (C4) are no longer reachable.
-    expect(files('LEGACY_IN_MEMORY_API')).toEqual(['src/services/api.ts']);
+    // The release gate names /api/super-admin as a closed, durable route (reviewed). It is server code: the trace follows
+    // type-only imports, which the build erases, so the browser never loads it.
+    expect(files('LEGACY_IN_MEMORY_API')).toEqual(['src/server/routeCutover.ts', 'src/services/api.ts']);
+    const gate = readFileSync('src/server/routeCutover.ts', 'utf8').split(/\r?\n/);
+    const gateFindings = r.findings.filter(f => f.code === 'LEGACY_IN_MEMORY_API' && f.file === 'src/server/routeCutover.ts');
+    expect(gateFindings.map(f => gate[f.line - 1].trim())).toEqual([expect.stringMatching(/^\{ key: 'super-admin', path: '\/api\/super-admin', proposals: \[/)]);
+    const panel = readFileSync('src/components/admin/DevelopmentControlCenterPanel.tsx', 'utf8');
+    const serverImports = panel.split(/\r?\n/).filter(line => /from\s*['"][^'"]*\/server\//.test(line));
+    expect(serverImports.length).toBeGreaterThan(0);
+    for (const line of serverImports) expect(line).toMatch(/^import type /);
   });
   it('no longer reaches the browser-local or fabricated client views', () => {
     for (const legacy of ['src/components/portal/views/MyDocumentsClientVault.tsx', 'src/components/collection/StageTwoCollectionWorkspace.tsx', 'src/components/validation/StageThreeValidationWorkspace.tsx',
