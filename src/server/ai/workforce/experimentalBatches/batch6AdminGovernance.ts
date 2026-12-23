@@ -1,3 +1,4 @@
+import { assessAccess } from '../accessReview';
 import { securityTriage } from '../securityTriage';
 import { inspectPrivacy } from '../privacyInspection';
 import { assessControls } from '../complianceControls';
@@ -69,18 +70,15 @@ export function runA54Security(ctx: SpecializedAgentContext): SpecializedAgentOu
 }
 
 export function runA55AccessControl(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const expiredCreds = Math.max(0, Math.trunc(Number(ctx.payload.expired_credentials ?? 0)));
-  const orphaned = Math.max(0, Math.trunc(Number(ctx.payload.orphaned_assignments ?? 0)));
-  const noMfa = Math.max(0, Math.trunc(Number(ctx.payload.staff_without_mfa ?? 0)));
-  const issues = expiredCreds + orphaned + noMfa;
-
+  if (!['admin', 'super_admin'].includes(ctx.actorRole)) throw new Error('ACCESS_SCOPE_DENIED');
+  const { severity, summary, data } = assessAccess(ctx.payload, ctx.tenantId);
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: noMfa > 0 ? 'CRITICAL' : issues > 0 ? 'HIGH' : 'LOW',
-    summary: `RBAC/RLS hygiene review: ${noMfa} staff without MFA, ${orphaned} orphaned assignment(s), ${expiredCreds} expired credential(s). Permissions never mutated by AI.`,
-    findings: [{ code: issues > 0 ? 'A55_ACCESS_HYGIENE_FINDINGS' : 'A55_ACCESS_HYGIENE_CLEAN', severity: noMfa > 0 ? 'CRITICAL' : issues > 0 ? 'HIGH' : 'LOW', message: `MFA gaps: ${noMfa}, orphaned assignments: ${orphaned}.` }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: severity === 'MATERIAL' ? 'A55_ACCESS_REVIEW_REQUIRED' : 'A55_ACCESS_HYGIENE_FINDINGS',
+      severity, message: summary }],
     authorityCitations: ['TaxGuard Staff AAL2 Policy (Migration 20261012000000)'],
-    structuredResult: { expiredCreds, orphaned, staffWithoutMfa: noMfa, permissionsMutated: false },
+    structuredResult: { ...data, expiredCreds: data.expired_staff_credentials,
+      orphaned: data.inactive_staff_with_active_cases, staffWithoutMfa: data.staff_without_mfa, permissionsMutated: false },
   };
 }
 
