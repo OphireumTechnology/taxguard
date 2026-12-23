@@ -497,9 +497,11 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     const idem = req.headers['idempotency-key'] as string | undefined;
     const amountCents = toCents(req.body?.amount || 0);
     if (amountCents <= 0) return res.status(400).json({ error: 'Payment amount must be positive.' });
+    const method = req.body?.method;
+    if (!['ACH', 'CHECK', 'WIRE'].includes(method)) return res.status(400).json({ error: 'State how the payment was received: ACH, CHECK or WIRE.', code: 'PAYMENT_METHOD_REQUIRED' });
 
     const outcome = await executeIdempotent(db, idem, { tenantId: req.postgresAuth!.tenantId, actorUid: req.postgresAuth!.identityId, scope: `pay:${invoiceId}`, request: req.body },
-      async () => ({ status: 201, body: await settlePayment({ tenantId: req.postgresAuth!.tenantId, clientId, invoiceId }, { uid: req.postgresAuth!.identityId, role: req.postgresAuth!.role }, amountCents, sanitizeText(req.body?.method || 'ACH', 20), 'SETTLED') }));
+      async () => ({ status: 201, body: await settlePayment({ tenantId: req.postgresAuth!.tenantId, clientId, invoiceId }, { uid: req.postgresAuth!.identityId, role: req.postgresAuth!.role }, amountCents, method, 'SETTLED') }));
     res.status(outcome.status).json(outcome.body);
   });
 

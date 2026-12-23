@@ -102,7 +102,7 @@ describe('cross-client data', () => {
     for (const id of [foreign, other]) {
       expect((await call('cli-a', 'GET', `/billing/clients/CA/invoices/${id}/pdf`)).status).toBe(404);
       expect((await call('cli-a', 'POST', `/billing/clients/CA/invoices/${id}/pay-sandbox`, { cardNumber: '4242424242424242', amount: 5 })).status).toBe(404);
-      expect((await call('acct-a', 'POST', `/billing/clients/CA/invoices/${id}/payments`, { amount: 5 })).status).toBe(404);
+      expect((await call('acct-a', 'POST', `/billing/clients/CA/invoices/${id}/payments`, { amount: 5, method: 'CHECK' })).status).toBe(404);
       expect((await call('acct-a', 'POST', `/billing/clients/CA/invoices/${id}/lines`, { serviceCode: 'IND-1040' })).status).toBe(404);
       expect((await call('acct-a', 'POST', `/billing/clients/CA/invoices/${id}/credits`, { amount: 5, reason: 'synthetic reason' })).status).toBe(404);
       expect((await db.query('SELECT amount_paid::text p, balance_due::text b FROM taxguard_invoices WHERE invoice_id=$1', [id])).rows[0]).toEqual({ p: '0.00', b: '100.00' });
@@ -192,11 +192,11 @@ describe('billing controls', () => {
   });
   it('a payment cannot exceed the balance and a repeated key is applied once, only for the same request', async () => {
     const id = await invoice('CA', T, 'mgr'); const path = `/billing/clients/CA/invoices/${id}/payments`;
-    expect((await call('mgr', 'POST', path, { amount: 500 })).status).toBe(409);
+    expect((await call('mgr', 'POST', path, { amount: 500, method: 'CHECK' })).status).toBe(409);
     const key = { 'Idempotency-Key': 'k-33' };
-    const twice = await Promise.all([call('mgr', 'POST', path, { amount: 40 }, key), call('mgr', 'POST', path, { amount: 40 }, key)]);
+    const twice = await Promise.all([call('mgr', 'POST', path, { amount: 40, method: 'CHECK' }, key), call('mgr', 'POST', path, { amount: 40, method: 'CHECK' }, key)]);
     expect(twice.filter(r => r.status === 201).length).toBeGreaterThanOrEqual(1);
-    expect((await call('mgr', 'POST', path, { amount: 60 }, key)).status).toBe(409);
+    expect((await call('mgr', 'POST', path, { amount: 60, method: 'CHECK' }, key)).status).toBe(409);
     expect((await db.query('SELECT amount_paid::text p FROM taxguard_invoices WHERE invoice_id=$1', [id])).rows[0].p).toBe('40.00');
   });
 });

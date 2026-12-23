@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 
 /** Messages are shown only for errors the application raised itself; anything else stays internal. */
@@ -47,4 +48,24 @@ export function taxYearFrom(value: unknown): number {
     throw Object.assign(new Error('A valid tax year is required.'), { code: 'INVALID_TAX_YEAR', status: 400 });
   }
   return year;
+}
+
+/** `CODE` or `CODE: fixed text`, the form of every refusal the services raise. Null for anything else. */
+export function domainRefusal(error: unknown): { code: string; message: string } | null {
+  const message = error instanceof Error ? error.message : '';
+  const match = /^([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)(?:: ([^\n]{1,300}))?$/.exec(message);
+  if (!match) return null;
+  // Text that names a setting, a path or a connection is for the log, not for the caller.
+  const internal = /[A-Z]{2,}_[A-Z_]{2,}|[\\]|:\/\/|\/\w+\//.test(match[2] ?? '');
+  return { code: match[1], message: internal ? match[1] : message };
+}
+
+/** Answers a refused request with its reason, and an unexpected failure with a reference that finds it in the log. */
+export function sendDomainError(res: Response, error: unknown, fallback: string, status = 400): Response | void {
+  if (res.headersSent) return;
+  const refusal = domainRefusal(error);
+  if (refusal) return res.status(status).json({ error: refusal.message, code: refusal.code });
+  const correlationId = randomUUID();
+  console.error('[TAXGUARD_ROUTE_ERROR]', correlationId, error instanceof Error ? error.name : 'UnknownError', (error as { code?: string })?.code ?? '');
+  return res.status(500).json({ error: fallback, code: 'INTERNAL_SERVER_ERROR', correlationId });
 }

@@ -19,6 +19,7 @@ import { readClientService,readClientServiceConversation,readClientServiceReques
 import { projectPracticeManager } from '../practiceManagerProjection';
 import { globalAuthorityDatabase } from '../taxguard/transactionalDatabase';
 import { Router, Response } from 'express';
+import { sendDomainError } from '../middleware/routeSafety';
 import {
   authenticateToken,
   AuthenticatedRequest,
@@ -161,7 +162,7 @@ practiceOperationsRouter.post('/payments/webhook', async (req, res) => {
     const result = await globalEngagementBillingService.handleStripeWebhook(payload, signature, secret);
     res.status(200).json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'STRIPE_WEBHOOK_ERROR' });
+    sendDomainError(res, err, 'STRIPE_WEBHOOK_ERROR');
   }
 });
 
@@ -262,7 +263,7 @@ practiceOperationsRouter.post('/jobs', async (req: AuthenticatedRequest, res: Re
     });
     res.status(201).json({ job });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'ENQUEUE_FAILED' });
+    sendDomainError(res, err, 'ENQUEUE_FAILED');
   }
 });
 
@@ -276,7 +277,7 @@ practiceOperationsRouter.post('/jobs/:id/retry', requireRole('admin', 'super_adm
     res.json({ job, message: 'Job successfully re-queued for execution.' });
   } catch (err: any) {
     if (String(err?.message || '').startsWith('JOB_NOT_FOUND:')) return res.status(404).json({ error: 'JOB_NOT_FOUND' });
-    res.status(400).json({ error: err?.message || 'RETRY_FAILED' });
+    sendDomainError(res, err, 'RETRY_FAILED');
   }
 });
 
@@ -297,7 +298,7 @@ practiceOperationsRouter.post('/jobs/:id/cancel', requireRole('admin', 'super_ad
     res.json({ job });
   } catch (err: any) {
     if (String(err?.message || '').startsWith('JOB_NOT_FOUND:')) return res.status(404).json({ error: 'JOB_NOT_FOUND' });
-    res.status(400).json({ error: err?.message || 'CANCEL_FAILED' });
+    sendDomainError(res, err, 'CANCEL_FAILED');
   }
 });
 
@@ -351,7 +352,7 @@ practiceOperationsRouter.post('/tasks', requireRole('accountant', 'senior_review
     });
     res.status(201).json({ task });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'TASK_CREATION_FAILED' });
+    sendDomainError(res, err, 'TASK_CREATION_FAILED');
   }
 });
 
@@ -368,7 +369,7 @@ practiceOperationsRouter.patch('/tasks/:id/status', async (req: AuthenticatedReq
     );
     res.json({ task });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'STATUS_UPDATE_FAILED' });
+    sendDomainError(res, err, 'STATUS_UPDATE_FAILED');
   }
 });
 
@@ -386,7 +387,7 @@ practiceOperationsRouter.patch('/tasks/:id/reassign', requireRole('accountant', 
     );
     res.json({ task });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'REASSIGN_FAILED' });
+    sendDomainError(res, err, 'REASSIGN_FAILED');
   }
 });
 
@@ -442,7 +443,7 @@ practiceOperationsRouter.post('/assignments', requireRole('admin', 'super_admin'
     });
     res.json({ assignment });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'ASSIGNMENT_FAILED' });
+    sendDomainError(res, err, 'ASSIGNMENT_FAILED');
   }
 });
 
@@ -525,7 +526,7 @@ practiceOperationsRouter.post('/communications/threads', async (req: Authenticat
     });
     res.status(201).json({ thread });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'THREAD_CREATION_FAILED' });
+    sendDomainError(res, err, 'THREAD_CREATION_FAILED');
   }
 });
 
@@ -581,7 +582,7 @@ practiceOperationsRouter.post('/communications/threads/:id/messages', async (req
     });
     res.status(201).json({ message });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'MESSAGE_POST_FAILED' });
+    sendDomainError(res, err, 'MESSAGE_POST_FAILED');
   }
 });
 
@@ -633,7 +634,7 @@ practiceOperationsRouter.post('/requests', requireRole('accountant', 'senior_rev
     });
     res.status(201).json({ request });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'REQUEST_CREATION_FAILED' });
+    sendDomainError(res, err, 'REQUEST_CREATION_FAILED');
   }
 });
 
@@ -653,7 +654,7 @@ practiceOperationsRouter.patch('/requests/:id/respond', async (req: Authenticate
     });
     res.json({ request });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'RESPONSE_SUBMISSION_FAILED' });
+    sendDomainError(res, err, 'RESPONSE_SUBMISSION_FAILED');
   }
 });
 
@@ -669,7 +670,7 @@ practiceOperationsRouter.patch('/requests/:id/resolve', requireRole('accountant'
     );
     res.json({ request });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'RESOLVE_FAILED' });
+    sendDomainError(res, err, 'RESOLVE_FAILED');
   }
 });
 
@@ -701,7 +702,7 @@ practiceOperationsRouter.post('/notifications/dispatch', requireRole('accountant
     });
     res.json({ notification: record });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'DISPATCH_FAILED' });
+    sendDomainError(res, err, 'DISPATCH_FAILED');
   }
 });
 
@@ -750,7 +751,7 @@ practiceOperationsRouter.post('/catalog', requireRole('admin', 'super_admin'), a
     });
     res.status(201).json({ item });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'CATALOG_ADD_FAILED' });
+    sendDomainError(res, err, 'CATALOG_ADD_FAILED');
   }
 });
 
@@ -793,7 +794,7 @@ practiceOperationsRouter.post('/invoices', requireRole('accountant', 'admin', 's
     });
     res.status(201).json({ invoice });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'INVOICE_CREATION_FAILED' });
+    sendDomainError(res, err, 'INVOICE_CREATION_FAILED');
   }
 });
 
@@ -805,7 +806,7 @@ practiceOperationsRouter.post('/invoices/:id/issue', requireRole('accountant', '
     const invoice = await globalEngagementBillingService.issueInvoice(req.params.id, req.user!.id);
     res.json({ invoice });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'ISSUE_FAILED' });
+    sendDomainError(res, err, 'ISSUE_FAILED');
   }
 });
 
@@ -817,7 +818,7 @@ practiceOperationsRouter.post('/invoices/:id/void', requireRole('admin', 'super_
     const invoice = await globalEngagementBillingService.voidInvoice(req.params.id, req.user!.id, req.body.reason);
     res.json({ invoice });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'VOID_FAILED' });
+    sendDomainError(res, err, 'VOID_FAILED');
   }
 });
 
@@ -844,18 +845,22 @@ practiceOperationsRouter.post('/invoices/:id/payments', requireRole('accountant'
     });
     return res.status(403).json({ error: 'Access to this invoice is denied.', code: 'CLIENT_ACCESS_DENIED' });
   }
+  // Staff record money received outside the system. Card money is proven only by the provider's signed event.
+  if (!['ACH', 'CHECK', 'WIRE', 'MANUAL_ADJUSTMENT'].includes(req.body?.paymentMethod)) {
+    return res.status(400).json({ error: 'State how the payment was received: ACH, CHECK, WIRE or MANUAL_ADJUSTMENT.', code: 'PAYMENT_METHOD_REQUIRED' });
+  }
   try {
     const result = await globalEngagementBillingService.recordPayment({
       tenantId,
       invoiceId: req.params.id,
       clientId: context.clientId,
       amount: req.body.amount,
-      paymentMethod: req.body.paymentMethod || 'MANUAL_ADJUSTMENT',
+      paymentMethod: req.body.paymentMethod,
       recordedBy: req.user!.id,
     });
     res.json(result);
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'PAYMENT_RECORDING_FAILED' });
+    sendDomainError(res, err, 'PAYMENT_RECORDING_FAILED');
   }
 });
 
@@ -947,7 +952,7 @@ practiceOperationsRouter.post('/retention/legal-hold', requireRole('admin', 'sup
     );
     res.json({ policy: updated });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'LEGAL_HOLD_UPDATE_FAILED' });
+    sendDomainError(res, err, 'LEGAL_HOLD_UPDATE_FAILED');
   }
 });
 
@@ -970,6 +975,6 @@ practiceOperationsRouter.post('/rollover', requireRole('admin', 'super_admin'), 
     });
     res.json({ rollover: result });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'ROLLOVER_FAILED' });
+    sendDomainError(res, err, 'ROLLOVER_FAILED');
   }
 });

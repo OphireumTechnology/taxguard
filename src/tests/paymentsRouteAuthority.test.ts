@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
 import express from 'express';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createHmac } from 'crypto';
+import { createHmac, randomUUID } from 'crypto';
 import { paymentsRouter, requireLiveStripeProcessor } from '../server/routes/payments.routes';
 import { db } from '../server/db';
 import { createSession } from '../server/auth';
@@ -11,6 +11,11 @@ import type { Invoice } from '../types';
 let server: Server;
 let origin: string;
 const testSecret = 'whsec_test_secret_for_payments_unit_testing';
+/** The provider's documented format: a timestamp and an HMAC over "<timestamp>.<exact body>". */
+const sign = (payload: string, secret = testSecret, t = Math.floor(Date.now() / 1000)) =>
+  `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex')}`;
+const paid = (invoiceId: string, amount: number, over: Record<string, unknown> = {}) => ({ id: `evt_${randomUUID()}`, type: 'payment_intent.succeeded',
+  data: { object: { id: 'pi_synthetic', amount, amount_received: amount, currency: 'usd', metadata: { invoiceId }, ...over } } });
 
 let tokenClient1: string;
 let tokenClient2: string;
@@ -18,7 +23,7 @@ let tokenAdmin: string;
 
 beforeAll(async () => {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ verify: (req, _res, buf) => { (req as any).rawBody = buf; } }));
   app.use('/api/payments', paymentsRouter);
 
   server = createServer(app);
@@ -200,13 +205,12 @@ describe('Payments Route Authority and Security Gate', () => {
       })
     });
 
-    expect(res.status).toBe(200);
+    // MR38.3 (D53): this asserted an invented settlement. The amount is still the server's, and nothing is charged.
+    expect(res.status).toBe(503);
     const body = await res.json();
-    expect(body.success).toBe(true);
-    // Server must enforce the authoritative invoice amount ($850.00), not $1.00
-    expect(body.receipt.amount).toBe(850.00);
-    expect(body.invoice.amount).toBe(850.00);
-    expect(body.invoice.status).toBe('paid');
+    expect(body).toMatchObject({ code: 'PAYMENT_PROVIDER_NOT_COMMISSIONED', status: 'NOT_CHARGED', amountDue: 850 });
+    expect(JSON.stringify(body)).not.toMatch(/receipt|ch_test_|settled|success/i);
+    expect(db.invoices.get('inv_client1_1040')!.status).toBe('pending');
   });
 
   it('rejects duplicate payment on already settled invoice (400)', async () => {
@@ -229,78 +233,45 @@ describe('Payments Route Authority and Security Gate', () => {
     expect(body.error).toMatch(/already been paid/i);
   });
 
-  it('provides mutation idempotency replay on duplicate idempotency key', async () => {
-    const idemKey = `idem_test_${Date.now()}`;
-
-    const res1 = await fetch(`${origin}/api/payments/charge`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${tokenClient1}`
-      },
-      body: JSON.stringify({
-        invoiceId: 'inv_client1_1040',
-        idempotencyKey: idemKey
-      })
-    });
-
-    expect(res1.status).toBe(200);
-    const body1 = await res1.json();
-    expect(body1.success).toBe(true);
-
-    // Second request with same idempotency key
-    const res2 = await fetch(`${origin}/api/payments/charge`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${tokenClient1}`
-      },
-      body: JSON.stringify({
-        invoiceId: 'inv_client1_1040',
-        idempotencyKey: idemKey
-      })
-    });
-
-    expect(res2.status).toBe(200);
-    const body2 = await res2.json();
-    expect(body2.idempotentReplay).toBe(true);
-    expect(body2.transaction.invoiceId).toBe('inv_client1_1040');
+  it('repeated charge requests create no payment, invoice, event or audit entry', async () => {
+    const before = [db.webhooks.size, db.invoices.size, db.auditLogs.length];
+    for (const body of [{ invoiceId: 'inv_client1_1040', idempotencyKey: 'same' }, { invoiceId: 'inv_client1_1040', idempotencyKey: 'same' }, { amount: 25 }]) {
+      const res = await fetch(`${origin}/api/payments/charge`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenClient1}` }, body: JSON.stringify(body) });
+      expect(res.status).toBe(503);
+    }
+    expect([db.webhooks.size, db.invoices.size, db.auditLogs.length]).toEqual(before);
   });
 
-  it('validates signed Stripe webhook and updates invoice state', async () => {
+  const deliver = (event: unknown, header?: string) => {
+    const payload = JSON.stringify(event);
+    return fetch(`${origin}/api/payments/webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'stripe-signature': header ?? sign(payload) }, body: payload });
+  };
+  it('a signed event that proves the full amount settles the invoice once', async () => {
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', testSecret);
-
-    const eventPayload = {
-      id: `evt_${Date.now()}`,
-      type: 'invoice.payment_succeeded',
-      data: {
-        object: {
-          metadata: {
-            invoiceId: 'inv_client2_1120s'
-          }
-        }
-      }
-    };
-
-    const payloadString = JSON.stringify(eventPayload);
-    const signature = createHmac('sha256', testSecret).update(payloadString).digest('hex');
-
-    const res = await fetch(`${origin}/api/payments/webhook`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'stripe-signature': signature
-      },
-      body: payloadString
-    });
-
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.received).toBe(true);
-
-    const updatedInv = db.invoices.get('inv_client2_1120s');
-    expect(updatedInv?.status).toBe('paid');
-    vi.unstubAllEnvs();
+    const event = paid('inv_client2_1120s', 150000);
+    expect((await deliver(event)).status).toBe(200);
+    expect(db.invoices.get('inv_client2_1120s')?.status).toBe('paid');
+    expect(await (await deliver(event)).json()).toMatchObject({ status: 'duplicate_ignored' });
+  });
+  it.each([
+    ['a smaller amount', paid('inv_client2_1120s', 100), 409, 'PAYMENT_AMOUNT_MISMATCH'],
+    ['another currency', paid('inv_client2_1120s', 150000, { currency: 'jpy' }), 409, 'PAYMENT_AMOUNT_MISMATCH'],
+    ['no amount', paid('inv_client2_1120s', 150000, { amount: undefined, amount_received: undefined }), 400, 'PAYMENT_EVIDENCE_INCOMPLETE'],
+    ['an unknown invoice', paid('inv_nowhere', 150000), 404, 'INVOICE_NOT_FOUND'],
+  ])('a signed event with %s settles nothing and may be sent again', async (_name, event, status, code) => {
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', testSecret);
+    for (let i = 0; i < 2; i++) {
+      const res = await deliver(event);
+      expect(res.status).toBe(status);
+      expect((await res.json()).code).toBe(code);
+    }
+    expect(db.invoices.get('inv_client2_1120s')?.status).toBe('pending');
+  });
+  it('refuses an old signed event', async () => {
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', testSecret);
+    const event = paid('inv_client2_1120s', 150000), payload = JSON.stringify(event);
+    expect((await deliver(event, sign(payload, testSecret, Math.floor(Date.now() / 1000) - 3600))).status).toBe(400);
+    expect(db.invoices.get('inv_client2_1120s')?.status).toBe('pending');
   });
 
   it('rejects invalid signature on Stripe webhook (400)', async () => {
@@ -369,7 +340,7 @@ describe('Payments Route Authority and Security Gate', () => {
     it('requires a provider event id so replays cannot bypass deduplication', async () => {
       vi.stubEnv('STRIPE_WEBHOOK_SECRET', testSecret);
       const payload = JSON.stringify({ type: 'payment_intent.succeeded', data: { invoiceId: 'inv_client1_1040' } });
-      const sig = createHmac('sha256', testSecret).update(payload).digest('hex');
+      const sig = sign(payload);
       const res = await fetch(`${origin}/api/payments/webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'stripe-signature': sig }, body: payload });
       expect(res.status).toBe(400);
       expect((await res.json()).code).toBe('WEBHOOK_EVENT_ID_REQUIRED');
