@@ -1,8 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import type pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
+
+// A refused call is no evidence that a function works, so this file stays out of the function coverage count.
+vi.hoisted(() => { delete process.env.TAXGUARD_RPC_COVERAGE_DIR; });
 
 /**
  * MR38 (03.25): every database function the production server names is called with a real tenant and a real client, but
