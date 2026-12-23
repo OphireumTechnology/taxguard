@@ -1,3 +1,4 @@
+import { RENEWAL_ROLES, renewalPlan } from '../renewalPlan';
 import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
 import { billingDraft, BILLING_ROLES } from '../billingDraft';
@@ -15,9 +16,6 @@ import {
 const SRC = 'src/server/ai/workforce/batches/batch5PracticeOperations.ts';
 
 
-function strArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
-}
 
 /** A43: Client Communication Agent — drafts structured client outreach; NEVER sends external messages. */
 export function runA43ClientCommunication(
@@ -277,28 +275,27 @@ export function runA50Renewal(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const nextYear = ctx.scope.tax_year + 1;
-  const carryovers = strArray(payload.carryover_items);
-  const recurringDocs = strArray(payload.prior_year_document_types);
-
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !RENEWAL_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('RENEWAL_SCOPE_DENIED', 403);
+  let plan: ReturnType<typeof renewalPlan>;
+  try { plan = renewalPlan(payload, scope, caseRecord); }
+  catch { throw new WorkforceError('RENEWAL_INVALID_INPUT', 400); }
+  const { next, carryovers, docs, details } = plan;
+  const blocked = details.blockers.length > 0;
+  const summary = blocked ? 'Renewal needs review: ' + details.blockers.join(', ') :
+    `TY ${next} draft requires staff review and client confirmation.`;
   return {
-    status: 'ADVISORY',
-    summary: `Prepared TY ${nextYear} engagement renewal checklist (${carryovers.length} carryover item(s), ${recurringDocs.length} recurring document expectation(s)).`,
-    findings: [
-      {
-        code: 'RENEWAL_ROLLOVER_PREPARED',
-        severity: 'INFO',
-        summary: `Rollover draft prepared for tax year ${nextYear}; no engagement created until staff approves.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Staff reviews carryover items and initiates next-year engagement letter manually.',
-      },
-    ],
-    structured_data: {
-      next_tax_year: nextYear,
-      carryover_items: carryovers,
-      recurring_document_checklist: recurringDocs,
-      renewal_engagement_created: false,
-    },
+    status: blocked ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: blocked ? 'RENEWAL_PREREQUISITES_MISSING' : 'RENEWAL_ROLLOVER_PREPARED',
+      severity: blocked ? 'WARNING' : 'INFO', summary, evidence_source_ids: [],
+      recommended_human_action: 'Verify catalog terms and obtain client confirmation before opening an engagement.',
+    }],
+    structured_data: { ...details, next_tax_year: next, carryover_items: carryovers,
+      recurring_document_checklist: docs, renewal_engagement_created: false },
   };
 }
 
@@ -378,10 +375,10 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A50', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
-    overview_name: 'Renewal Agent', workflow_stages: [18],
+    overview_name: 'Renewal Agent', workflow_stages: [17, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'DISMISS'],
-    authorized_inputs: ['scope', 'carryover_items', 'prior_year_document_types'], authorized_tools: ['workflow.read'],
+    authorized_inputs: ['scope', 'carryover_items', 'prior_year_document_types', 'prior_service_codes', 'service_catalog'], authorized_tools: ['workflow.read'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA50Renewal',
     handler: runA50Renewal,
