@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { matchesA10DecisionReceipt } from '../services/aiWorkforceService';
+import { confirmedA10Review, matchesA10DecisionReceipt } from '../services/aiWorkforceService';
 
 const intent = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2026,
   advisory_id: 'advisory', decision: 'ACKNOWLEDGE', evidence_fingerprint: 'a'.repeat(64) };
@@ -20,4 +20,22 @@ test('reject unknown or malformed reviewer roles', () => {
 test('reject noncanonical decision identifiers', () => {
   for (const decision_id of [' decision', 'decision\n', 'dec\u200bision'])
     assert.equal(matchesA10DecisionReceipt({ ...receipt, decision_id }, intent), false);
+});
+
+function confirm(changes: object) {
+  const items = [{ advisory: { advisory_id: intent.advisory_id }, decisions: [receipt],
+    stale_evidence: false, live_decision_available: false }];
+  return confirmedA10Review(items as any, intent.advisory_id, { ...receipt, ...changes } as any);
+}
+
+test('confirmation accepts the same instant with a different offset', () => {
+  assert.equal(confirm({ recorded_at: '2026-12-23T18:00:00+08:00' }), receipt);
+});
+test('matching IDs cannot conceal changed review intent', () => {
+  for (const change of [{ decision: 'ESCALATE' }, { rationale: 'Different review rationale' }])
+    assert.equal(confirm(change), undefined);
+});
+test('reject a receipt from another tenant, advisory or agent', () => {
+  for (const change of [{ tenant_id: 'other' }, { advisory_id: 'other' }, { agent_id: 'A11' }])
+    assert.equal(confirm(change), undefined);
 });
