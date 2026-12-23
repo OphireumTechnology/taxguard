@@ -78,6 +78,19 @@ describe('client-owned engagements on the canonical authority', () => {
     expect(added).toHaveLength(1);
   });
 
+  it('MR38: many simultaneous additions never surface a raw database conflict', async () => {
+    // Before the retry, some of these failed with "could not serialize access due to concurrent update".
+    for (let round = 0; round < 6; round++) {
+      const { engagementId } = await repo.createDraft(scope('eng-owner'), ownerClient);
+      const outcome = await Promise.all(Array.from({ length: 10 }, (_, i) => failure(repo.createTaxYear(scope('eng-owner'), ownerClient, engagementId, 2027 + (i % 2)))));
+      expect(outcome.filter(o => !['OK', 'TAX_YEAR_ALREADY_EXISTS', 'CONCURRENT_UPDATE'].includes(o))).toEqual([]);
+      const rows = (await db.pool.query('SELECT tax_year FROM taxguard_tax_years WHERE engagement_id = $1', [engagementId])).rows;
+      expect(rows.length).toBe(outcome.filter(o => o === 'OK').length);
+      expect(new Set(rows.map(r => r.tax_year)).size).toBe(rows.length);
+      expect(rows.length).toBeGreaterThan(0);
+    }
+  });
+
   it('concurrent draft creation gives distinct engagements, each with exactly one audit row', async () => {
     const before = (await auditRows(otherClient)).length;
     const drafts = await Promise.all(Array.from({ length: 5 }, () => repo.createDraft(scope('eng-other'), otherClient)));

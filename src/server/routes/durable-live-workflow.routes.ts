@@ -77,7 +77,7 @@ export function createDurableLiveWorkflowRouter(deps: {
         };
         return { environment: 'live', tenantId, clientId, taxYear, engagementId: row.engagement_id,
           caseId: row.case_id, activeStage: row.active_stage, resumed: true, workflow, eligibility };
-      });
+      }, { conflictRetries: 4 });
       if (!result) return res.status(404).json({ code: 'LIVE_WORKFLOW_NOT_FOUND' });
       if (req.path === '/state') return res.json({ workflow: result.workflow });
       if (req.path === '/eligibility') return res.json(result.eligibility);
