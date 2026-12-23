@@ -1,3 +1,4 @@
+import { workforceStaffRoles } from '../../../shared/workforceStaffRoles';
 import { validA10Principal } from '../../../shared/a10ReviewHistory';
 import { createHash } from 'node:crypto';
 import type { AgentId, AICaseScope, Json } from '../../../ai/types';
@@ -366,10 +367,7 @@ export function sameWorkforcePrincipal(a: unknown, b: unknown): boolean {
     WORKFORCE_UUID_PATTERN.test(a) && a.toLowerCase() === b.toLowerCase());
 }
 
-const staffRoles: readonly WorkforceStaffRole[] = [
-  'accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea',
-  'operations', 'practice_manager', 'compliance', 'admin', 'super_admin',
-];
+const staffRoles: readonly WorkforceStaffRole[] = workforceStaffRoles;
 
 export function isWorkforceStaffRole(role: unknown): role is WorkforceStaffRole {
   return staffRoles.some(value => value === role);
