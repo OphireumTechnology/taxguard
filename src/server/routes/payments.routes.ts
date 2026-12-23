@@ -194,8 +194,8 @@ paymentsRouter.post('/charge', authenticateToken, requireLiveStripeProcessor, (r
       invoice: targetInvoice,
       receipt: recordedWebhook.payload
     });
-  } catch (error: any) {
-    return res.status(500).json({ error: error.message || 'Payment processing failure.' });
+  } catch {
+    return res.status(500).json({ error: 'Payment processing failure.' });
   }
 });
 

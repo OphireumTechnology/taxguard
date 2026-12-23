@@ -686,7 +686,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   <span>Join Google Meet</span>
                 </a>
               ) : (
-                <span className="font-bold text-[#F8FAFC]">{bookingSuccess.officeLocationAddress || 'Direct Telephone'}</span>
+                <span className="font-bold text-[#F8FAFC]">{bookingSuccess.meetingType === 'virtual' ? 'Video call (no link yet)' : bookingSuccess.officeLocationAddress || 'Direct Telephone'}</span>
               )}
             </div>
           </div>
@@ -1059,7 +1059,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <div className="border-b border-[rgba(148,163,184,0.18)] pb-4">
             <h2 className="text-lg font-bold text-[#F8FAFC] font-serif">External Calendar Synchronization</h2>
             <p className="text-xs text-[#A9B7C8]">
-              Connect Google Calendar and Microsoft Outlook for two-way free/busy synchronization.
+              Request a connection to Google Calendar or Microsoft Outlook. Synchronization is not available yet.
             </p>
           </div>
 
