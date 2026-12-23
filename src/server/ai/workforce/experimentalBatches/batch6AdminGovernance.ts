@@ -1,3 +1,4 @@
+import { AUDIT_ROLES, inspectAudit } from '../auditInspection';
 /**
  * TaxGuard AI Workforce — Batch 6: Admin, Security, Compliance & Governance (A51–A60)
  *
@@ -8,15 +9,16 @@
 import type { SpecializedAgentContext, SpecializedAgentFinding, SpecializedAgentOutput } from '../types';
 
 export function runA51AuditTrail(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const totalEvents = Math.max(0, Math.trunc(Number(ctx.payload.audit_event_count ?? 0)));
-  const gaps = Math.max(0, Math.trunc(Number(ctx.payload.correlation_gaps ?? 0)));
+  if (!AUDIT_ROLES.some(role => role === ctx.actorRole)) throw new Error('AUDIT_SCOPE_DENIED');
+  const report = inspectAudit(ctx.payload, ctx.tenantId);
+  const severity = report.issue_count ? 'HIGH' : 'LOW';
+  const summary = `Reported events: ${report.total_events}. Compliance review items: ${report.issue_count}.`;
   return {
-    status: 'REVIEW_REQUIRED',
-    riskLevel: gaps > 0 ? 'HIGH' : 'LOW',
-    summary: `Audit-trail continuity scan: ${totalEvents} event(s) inspected, ${gaps} correlation gap(s) identified.`,
-    findings: [{ code: gaps > 0 ? 'A51_AUDIT_CORRELATION_GAP' : 'A51_AUDIT_CONTINUOUS', severity: gaps > 0 ? 'HIGH' : 'LOW', message: `Analyzed ${totalEvents} append-only audit records.`, metrics: { totalEvents, gaps } }],
+    status: 'REVIEW_REQUIRED', riskLevel: severity, summary,
+    findings: [{ code: report.issue_count ? 'A51_AUDIT_CORRELATION_GAP' : 'A51_AUDIT_SAMPLE_REVIEW',
+      severity, message: summary, metrics: { totalEvents: report.total_events, gaps: report.missing_correlation } }],
     authorityCitations: ['SOC 2 CC7.2 Audit Trail Integrity'],
-    structuredResult: { totalEvents, correlationGaps: gaps },
+    structuredResult: { ...report, totalEvents: report.total_events, correlationGaps: report.missing_correlation },
   };
 }
 
