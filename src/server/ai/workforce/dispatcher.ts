@@ -1,3 +1,4 @@
+import type { WorkforceAgentContext } from './contracts';
 /**
  * TaxGuard AI Workforce — Canonical 61-Agent Specialized Dispatcher (A00–A60)
  *
@@ -145,7 +146,8 @@ export const SPECIALIZED_AGENT_HANDLERS: Readonly<Record<AgentId, SpecializedAge
   A60: runA60PracticeIntelligence,
 });
 
-export function dispatchSpecializedAgent(ctx: SpecializedAgentContext): SpecializedAgentOutput {
+export function dispatchSpecializedAgent(ctx: SpecializedAgentContext, authorized?: WorkforceAgentContext): SpecializedAgentOutput {
+  if (ctx.agentId === 'A10') return runA10DuplicateDetection(ctx, authorized);
   const handler = SPECIALIZED_AGENT_HANDLERS[ctx.agentId];
   if (!handler) {
     const err: any = new Error(`Unknown canonical agent ID: ${ctx.agentId}`);
