@@ -313,4 +313,20 @@ describe('directories, shared lists and sessions: who is answered', () => {
     await byAdmin('un-admin', 'admin-now');
     expect(await live(third)).toBe(false);
   });
+
+  it('signing out ends exactly that session once, records it, and accepts neither another practice nor a malformed token', async () => {
+    const live = async (token: string) => (await db.pool.query('SELECT NOT revoked AS live FROM taxguard_sessions WHERE session_token_hash = $1', [hash(token)])).rows[0].live as boolean;
+    for (const token of ['out-here', 'out-stays']) await db.pool.query(`INSERT INTO taxguard_sessions(tenant_id, uid, session_token_hash, auth_time, expires_at, aal)
+      VALUES ($1, 'un-rev', $2, floor(extract(epoch FROM now()))::bigint - 5, floor(extract(epoch FROM now()) * 1000)::bigint + 3600000, 'aal2')`, [T, hash(token)]);
+    const out = (tenant: string, value: string) => call('taxguard_revoke_session', { p_tenant: tenant, p_token_hash: value });
+    const before = await audits('SESSION_REVOKED');
+    expect(await out(T2, hash('out-here'))).toEqual({ revoked: false });
+    expect(await out(T, hash('never-issued'))).toEqual({ revoked: false });
+    expect(await out(T, 'out-here')).toBe('SESSION_INPUT_INVALID');
+    expect([await live('out-here'), await audits('SESSION_REVOKED')]).toEqual([true, before]);
+    // Two sign-outs at once: one ends the session, the other finds nothing to end.
+    const both = await Promise.all([out(T, hash('out-here')), out(T, hash('out-here'))]);
+    expect(both.map(r => (r as { revoked: boolean }).revoked).sort()).toEqual([false, true]);
+    expect([await live('out-here'), await live('out-stays'), await audits('SESSION_REVOKED')]).toEqual([false, true, before + 1]);
+  });
 });
