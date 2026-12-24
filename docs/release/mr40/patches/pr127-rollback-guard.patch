@@ -22,3 +22,16 @@ index c9f7b7f3..b2598774 100644
  DO $$ BEGIN
    IF EXISTS(SELECT 1 FROM public.taxguard_external_provider_commissions)
      OR EXISTS(SELECT 1 FROM public.taxguard_return_external_signature_evidence)
+diff --git a/src/tests-db/taxReturnSignaturePackage.db.test.ts b/src/tests-db/taxReturnSignaturePackage.db.test.ts
+index b2d3f9cf..797b79e6 100644
+--- a/src/tests-db/taxReturnSignaturePackage.db.test.ts
++++ b/src/tests-db/taxReturnSignaturePackage.db.test.ts
+@@ -326,7 +326,7 @@ describe('Stage 11 signature package (no signing)', () => {
+       GROUP BY action`, [T]);
+     expect(history.rows).toHaveLength(3); expect(history.rows.every(r => r.n === 1)).toBe(true);
+     const rollback = (await import('node:fs/promises')).readFile('docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql','utf8');
+-    await expect(db.pool.query(await rollback)).rejects.toThrow('TAX_EXTERNAL_ROLLBACK_HISTORY_PRESENT');
++    await expect(db.pool.query(await rollback)).rejects.toThrow('ROLLBACK_REFUSED_DATA_PRESENT');
+     const entryGrants = await db.pool.query(`SELECT proname,has_function_privilege('service_role',p.oid,'EXECUTE') AS service,
+       has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') AS client
+       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND proname LIKE 'taxguard_external_%'`);
