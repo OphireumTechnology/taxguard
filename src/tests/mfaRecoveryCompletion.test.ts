@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import express from 'express';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it , vi } from 'vitest';
 import { createStaffAccessRouter } from '../server/routes/staff-access.routes';
 import { attachSessionAssuranceLevel } from '../server/staffMfa';
 import { StaffAccessRateLimit } from '../server/staffAccessRateLimit';
-import { runMfaResetJob } from '../server/mfaRecoveryCompletion';
+import { runMfaResetJob, startMfaResetWorker } from '../server/mfaRecoveryCompletion';
 import { factorHash, MfaProviderError, type MfaFactorProvider, type ProviderFactor } from '../server/mfaResetProvider';
 import { capabilityFixture } from './aiCapabilities.fixture';
 import { applyProposals, pgliteRpc } from './helpers/pgliteRpc';
@@ -193,5 +193,19 @@ describe('database boundaries', () => {
     for (const t of ['taxguard_mfa_reset_jobs', 'taxguard_mfa_recovery_requests'])
       expect((await q<{ ok: boolean }>(`SELECT has_table_privilege('service_role', 'public.${t}', 'UPDATE') ok`))[0].ok, t).toBe(false);
     await expect(fixture.pg.query(`UPDATE taxguard_mfa_reset_jobs SET status='completed' WHERE job_id=$1`, [uuid(20)])).rejects.toThrow(/chk_taxguard_mfa_reset_job_lifecycle/);
+  });
+});
+
+describe('background reset worker of the server', () => {
+  it('looks for jobs by itself at every interval, survives a database error, and stops when told', async () => {
+    const workers: unknown[] = []; let broken = true;
+    const client = { rpc: async (name: string, args: any) => { expect(name).toBe('taxguard_mfa_job_claim'); workers.push(args.p_worker);
+      if (broken) { broken = false; return { data: null, error: { code: 'XX000', message: 'synthetic failure' } }; } return { data: null, error: null }; } } as any;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const worker = startMfaResetWorker({ client: () => client, tenant: 'tenantTimer', provider: {} as any, workerId: 'server-timer', intervalMs: 10 });
+    try { await vi.waitFor(() => expect(workers.length).toBeGreaterThanOrEqual(3), { timeout: 5000 }); } finally { worker.stop(); }
+    await new Promise(r => setTimeout(r, 30)); const after = workers.length; await new Promise(r => setTimeout(r, 60));
+    expect(workers).toHaveLength(after); expect(new Set(workers)).toEqual(new Set(['server-timer'])); expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
