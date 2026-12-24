@@ -1,0 +1,24 @@
+diff --git a/docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql b/docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql
+index c9f7b7f3..b2598774 100644
+--- a/docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql
++++ b/docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql
+@@ -1,4 +1,19 @@
+ -- Review-only rollback. Do not erase evidence, provider commissions, decisions, or filing history.
++DO $rollback_guard$
++BEGIN
++  IF EXISTS (SELECT 1 FROM public.taxguard_external_provider_commissions) THEN
++    RAISE EXCEPTION 'ROLLBACK_REFUSED_DATA_PRESENT' USING DETAIL = 'taxguard_external_provider_commissions';
++  END IF;
++  IF EXISTS (SELECT 1 FROM public.taxguard_return_external_signature_evidence) THEN
++    RAISE EXCEPTION 'ROLLBACK_REFUSED_DATA_PRESENT' USING DETAIL = 'taxguard_return_external_signature_evidence';
++  END IF;
++  IF EXISTS (SELECT 1 FROM public.taxguard_return_external_signature_reviews) THEN
++    RAISE EXCEPTION 'ROLLBACK_REFUSED_DATA_PRESENT' USING DETAIL = 'taxguard_return_external_signature_reviews';
++  END IF;
++  IF EXISTS (SELECT 1 FROM public.taxguard_return_filing_preparations) THEN
++    RAISE EXCEPTION 'ROLLBACK_REFUSED_DATA_PRESENT' USING DETAIL = 'taxguard_return_filing_preparations';
++  END IF;
++END $rollback_guard$;
+ DO $$ BEGIN
+   IF EXISTS(SELECT 1 FROM public.taxguard_external_provider_commissions)
+     OR EXISTS(SELECT 1 FROM public.taxguard_return_external_signature_evidence)

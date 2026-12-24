@@ -87,7 +87,7 @@ async function runProfile(profile) {
     console.log(`[${profile}] E2E server ready at ${origin} (synthetic users; credentials file ${credentials}). Ctrl+C to stop.`);
     await new Promise(() => {});
   }
-  const site = process.env.E2E_BUILT_SITE ? await startBuiltSite(origin, path.join(dir, 'site')) : null;
+  const site = process.env.E2E_BUILT_SITE ? await startBuiltSite(origin, path.join(dir, 'site'), JSON.parse(fs.readFileSync(env.E2E_CONTROL_FILE, 'utf8')).site) : null;
   console.log(`\n=== E2E profile: ${profile}${site ? ' (built website)' : ''} ===`);
   const tests = spawn(process.execPath, [...(process.env.E2E_RUN_SCRIPT ? ['--import', 'tsx', process.env.E2E_RUN_SCRIPT] : ['node_modules/vitest/vitest.mjs', 'run', '-c', 'vitest.e2e.config.ts']), ...extra],
     { env: { ...env, ...Object.fromEntries(Object.keys(superAdminEnv).map(k => [k, ''])), E2E_ORIGIN: site ? site.origin : origin, E2E_CREDENTIALS_FILE: credentials, E2E_DUMP_DIR: process.env.E2E_KEEP_LOG ? dir : '' }, stdio: 'inherit' });

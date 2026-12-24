@@ -9,10 +9,10 @@ import path from 'node:path';
  * is sent as a header as well, with a report address, because a policy inside a page cannot report. Every blocked
  * script, style or request is collected and fails the run. Loopback and synthetic data only.
  */
-export async function startBuiltSite(target, outDir) {
+export async function startBuiltSite(target, outDir, siteEnv = {}) {
   // A development-mode bundle: the suites sign in with the local synthetic accounts, which a production bundle does not offer.
   const build = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--mode', 'development', '--outDir', outDir, '--emptyOutDir'],
-    { env: { ...process.env, NODE_ENV: 'development' }, encoding: 'utf8' });
+    { env: { ...process.env, ...siteEnv, NODE_ENV: 'development' }, encoding: 'utf8' });
   if (build.status !== 0) throw new Error('Building the website failed:\n' + build.stderr.slice(-2000));
   const index = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
   const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(index)?.[1];
