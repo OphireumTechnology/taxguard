@@ -67,7 +67,13 @@ export async function newSession(): Promise<Session> {
   // Requests still open or failed, for diagnosing a page that never finishes loading (paths only, no bodies or headers).
   const pending = new Map<object, string>(); const failed: string[] = [];
   const short = (u: string) => u.startsWith(ORIGIN) ? u.slice(ORIGIN.length).split('?')[0] : new URL(u).origin;
-  page.on('request', r => pending.set(r, `${r.method()} ${short(r.url())}`));
+  // A new document ends the requests of the one before it, but the browser does not report an end for every one of them.
+  let ofThePageBefore: object[] = [];
+  page.on('request', r => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) ofThePageBefore = [...pending.keys()];
+    pending.set(r, `${r.method()} ${short(r.url())}`);
+  });
+  page.on('domcontentloaded', () => { for (const r of ofThePageBefore) pending.delete(r); ofThePageBefore = []; });
   page.on('requestfinished', r => pending.delete(r));
   page.on('requestfailed', r => { pending.delete(r); failed.push(`${r.method()} ${short(r.url())} ${r.failure()?.errorText ?? ''}`.slice(0, 200)); });
   page.setDefaultTimeout(20000);
