@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 134,
+    "files": 137,
     "core": 14,
-    "proposals": 119,
-    "tables": 197,
-    "functions": 547,
-    "securityDefinerFunctions": 432,
+    "proposals": 122,
+    "tables": 198,
+    "functions": 553,
+    "securityDefinerFunctions": 435,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -5320,6 +5320,113 @@
     },
     {
       "order": 134,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261224130000_taxguard_ledger_report_history.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_ledger_report_versions"
+      ],
+      "functionsAdded": [
+        "taxguard_ledger_report_checksum",
+        "taxguard_ledger_report_get",
+        "taxguard_ledger_report_immutable",
+        "taxguard_ledger_report_json",
+        "taxguard_ledger_report_list",
+        "taxguard_ledger_report_save"
+      ],
+      "supersedes": [
+        {
+          "function": "taxguard_ledger_event_year",
+          "previous": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 2,
+      "indexesAdded": 3,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        27,
+        77,
+        89
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 135,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261224140000_taxguard_tax_draft_duplicates.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [
+        {
+          "function": "taxguard_tax_form_rule_draft",
+          "previous": "docs/proposed-migrations/20261019110000_taxguard_tax_form_mapping.sql"
+        },
+        {
+          "function": "taxguard_tax_return_template_draft",
+          "previous": "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql"
+        },
+        {
+          "function": "taxguard_tax_rule_set_draft",
+          "previous": "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        36,
+        101,
+        103,
+        104
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 136,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261224150000_taxguard_ledger_import_duplicates.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [
+        {
+          "function": "taxguard_ledger_ingest_transactions",
+          "previous": "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        27
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 137,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

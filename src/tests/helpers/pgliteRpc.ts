@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import {buildMigrationManifest} from '../../../scripts/staging/migration-manifest.mjs';
 import type { PGlite } from '@electric-sql/pglite';
 import { AUTHZ_DIR, replayAsOutsiders, type RolledBack } from '../../tests-db/authorizationReplay';
+import { RACE_DIR, raceTwice } from '../../tests-db/raceReplay';
 
 const rolledBack = (pg: PGlite): RolledBack => attempts => pg.transaction(async tx => { try { await attempts(tx); } finally { await tx.rollback(); } });
 
@@ -20,8 +21,10 @@ export function pgliteRpc(pg: () => PGlite, calls?: Array<{ name: string; args: 
       const sql = `SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`;
       const report = AUTHZ_DIR ? await replayAsOutsiders(rolledBack(pg()), name, args, sql, keys, values) : null;
       try {
-        const result = await pg().query<{ r: unknown }>(sql, values);
-        const data = JSON.parse(JSON.stringify(result.rows[0].r));
+        // Only the real PostgreSQL server that stands in for PGlite (npm run test:db:functions) has a pool.
+        const pool = RACE_DIR ? await (pg() as unknown as { serverPool?: () => Promise<import('pg').Pool> }).serverPool?.() : undefined;
+        const raced = pool ? await raceTwice(pool, name, sql, values) : null;
+        const data = JSON.parse(JSON.stringify(raced ? raced.answer : (await pg().query<{ r: unknown }>(sql, values)).rows[0].r));
         report?.(data, null);
         return { data, error: null };
       } catch (error: any) { report?.(null, error); return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }

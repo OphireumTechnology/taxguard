@@ -9,6 +9,7 @@ import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { buildMigrationManifest } from '../../scripts/staging/migration-manifest.mjs';
 import { AUTHZ_DIR, replayAsOutsiders, type RolledBack } from './authorizationReplay';
+import { RACE_DIR, raceTwice } from './raceReplay';
 import {buildReviewBundle} from '../../scripts/staging/migration-review-bundle.mjs';
 
 // Non-production database harness: a throw-away local PostgreSQL server (embedded-postgres
@@ -55,7 +56,8 @@ export type TestDatabase = {
 /** Called once before the first migration (no entry) and again after each one, in execution order. */
 export type EntryHook = (pool: pg.Pool, entry?: { file: string; kind: string }) => Promise<void>;
 
-export async function startDatabase(options: { durable?: boolean;reviewBundle?:boolean;verifyReplayFiles?:string[];onEntry?:EntryHook } = {}): Promise<TestDatabase> {
+/** `empty`: a server without schemas or migrations, for a suite that builds its own. */
+export async function startDatabase(options: { empty?: boolean; durable?: boolean;reviewBundle?:boolean;verifyReplayFiles?:string[];onEntry?:EntryHook } = {}): Promise<TestDatabase> {
   fs.mkdirSync(ROOT, { recursive: true });
   // Never sweep a shared temp root by age: another live test process may own an old database.
   // Each handle below owns and removes only the unique directory it created.
@@ -156,7 +158,7 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     await server.initialise();
     await server.start();
     await server.createDatabase('taxguard_test');
-    await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []), options.onEntry);
+    if (options.empty) createPool(); else await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []), options.onEntry);
     if (COVERAGE_DIR) await pool!.query('SELECT pg_stat_reset()');
   } catch (error) {
     await pool?.end().catch(() => undefined);
@@ -250,8 +252,8 @@ export function pgRpc(db: pg.Pool | pg.Client) {
       const sql = `SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`;
       const report = AUTHZ_DIR && db instanceof pg.Pool ? await replayAsOutsiders(rolledBack(db), name, args, sql, keys, values) : null;
       try {
-        const r = await db.query(sql, values);
-        const data = JSON.parse(JSON.stringify(r.rows[0].r));
+        const raced = RACE_DIR && db instanceof pg.Pool ? await raceTwice(db, name, sql, values) : null;
+        const data = JSON.parse(JSON.stringify(raced ? raced.answer : (await db.query(sql, values)).rows[0].r));
         report?.(data, null);
         return { data, error: null };
       } catch (error: any) { report?.(null, error); return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }

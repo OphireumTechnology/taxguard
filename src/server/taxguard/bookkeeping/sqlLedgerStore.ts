@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { AccountingPeriod, BankReconciliation, BankTransaction, ChartOfAccount, JournalEntry, TrialBalanceReport, FinancialStatements } from './types';
-import { financialStatements, trialBalanceReport, type GeneralLedgerAccount, type TrialBalanceRow } from './ledgerReports';
+import { financialStatements, reportChanges, trialBalanceReport, type ReportChange, type GeneralLedgerAccount, type TrialBalanceRow } from './ledgerReports';
 import { exactReportCents, reportDollars } from './reportMoney';
 
 export interface LedgerRpcClient { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { code?: string; message?: string } | null }> }
@@ -44,6 +44,11 @@ export interface PostEntryInput {
   source?: JournalEntry['source']; isAdjusting?: boolean; adjustingType?: JournalEntry['adjustingType'];
   lines: Array<{ accountId: string; debit: number; credit: number; memo?: string; taxCategory?: string }>; documentIds?: string[]; replacesEntryId?: string;
 }
+export interface SavedReportSummary {
+  reportId: string; taxYear: number; asOf: string; version: number; postedEntries: number; waitingEntries: number; checksum: string; note?: string;
+  createdBy: string; createdRole: string; createdAt: string; intact: boolean;
+}
+export interface SavedReport extends SavedReportSummary { trialBalance: TrialBalanceReport; statements: FinancialStatements; previousVersion?: number; changes?: ReportChange[]; replayed?: boolean }
 export type DurableJournalEntry = JournalEntry & { version: number; reviewNote?: string; replacesEntryId?: string; replayed?: boolean };
 
 export class SqlLedgerStore {
@@ -179,6 +184,9 @@ export class SqlLedgerStore {
   }
   private async trialBalanceRows(scope: LedgerScope, actor: string, taxYear: number, asOf?: string): Promise<TrialBalanceRow[]> {
     const rows = await this.call<any[]>('taxguard_ledger_trial_balance_exact', { ...this.base(scope, actor), p_tax_year: taxYear, p_as_of: asOf || null });
+    return this.exactRows(rows);
+  }
+  private exactRows(rows: any[]): TrialBalanceRow[] {
     return rows.map(r => ({ accountId: r.accountId, accountNumber: r.accountNumber, accountName: r.accountName, accountType: r.accountType,
       beginningDebitCents: exactReportCents(r.beginningDebitCents), beginningCreditCents: exactReportCents(r.beginningCreditCents),
       periodDebitCents: exactReportCents(r.periodDebitCents), periodCreditCents: exactReportCents(r.periodCreditCents) }));
@@ -188,6 +196,29 @@ export class SqlLedgerStore {
   }
   async financialStatements(scope: LedgerScope, actor: string, taxYear: number, asOf?: string): Promise<FinancialStatements> {
     return financialStatements(await this.trialBalanceRows(scope, actor, taxYear, asOf));
+  }
+  // Stored versions (proposal 20261224130000). The database takes the figures; statements are derived from the stored rows only.
+  private savedSummary(r: any): SavedReportSummary {
+    return { intact: r.intact === true && r.layout === 1, reportId: r.reportId, taxYear: r.taxYear, asOf: r.asOf, version: r.version, postedEntries: r.postedEntries, waitingEntries: r.waitingEntries, checksum: r.checksum,
+      ...(r.note ? { note: r.note } : {}), createdBy: r.createdBy, createdRole: r.createdRole, createdAt: iso(r.createdAt)! };
+  }
+  private savedReport(scope: LedgerScope, r: any): SavedReport {
+    const summary = this.savedSummary(r);
+    // A version that fails its checksum, or has a layout this code does not know, is never shown as a report.
+    if (!summary.intact) throw new LedgerStoreError('LEDGER_REPORT_INTEGRITY_FAILED', 500);
+    const rows = this.exactRows(r.rows);
+    const previous = r.previous ? this.savedSummary(r.previous) : null;
+    return { ...summary, trialBalance: trialBalanceReport(scope.tenantId, scope.clientId, summary.taxYear, rows, summary.createdAt), statements: financialStatements(rows),
+      ...(previous?.intact ? { previousVersion: previous.version, changes: reportChanges(this.exactRows(r.previous.rows), rows) } : {}), ...(typeof r.replayed === 'boolean' ? { replayed: r.replayed } : {}) };
+  }
+  async saveReport(scope: LedgerScope, actor: string, taxYear: number, input: { asOf?: string; note?: string; idempotencyKey: string }): Promise<SavedReport> {
+    return this.savedReport(scope, await this.call('taxguard_ledger_report_save', { ...this.base(scope, actor), p_tax_year: taxYear, p_as_of: input.asOf ?? null, p_note: input.note ?? null, p_key: input.idempotencyKey }));
+  }
+  async listReports(scope: LedgerScope, actor: string, taxYear: number): Promise<SavedReportSummary[]> {
+    return (await this.call<any[]>('taxguard_ledger_report_list', { ...this.base(scope, actor), p_tax_year: taxYear })).map(r => this.savedSummary(r));
+  }
+  async getReport(scope: LedgerScope, actor: string, reportId: string): Promise<SavedReport> {
+    return this.savedReport(scope, await this.call('taxguard_ledger_report_get', { ...this.base(scope, actor), p_report: reportId }));
   }
   async generalLedger(scope: LedgerScope, actor: string, taxYear: number, accountId?: string,
     filter: { fromDate?: string; toDate?: string; limit?: number } = {}): Promise<GeneralLedgerAccount[]> {

@@ -61,7 +61,7 @@ async function runProfile(profile) {
   for (const k of Object.keys(env)) if (/SUPABASE|^SEED_|OPENAI|STRIPE|^TAXGUARD_|^VITE_|^DATABASE_URL$/i.test(k)) delete env[k];
   Object.assign(env, { NODE_ENV: 'development', DISABLE_HMR: 'true', PORT: String(port), TAXGUARD_LISTEN_HOST: '127.0.0.1', E2E_CREDENTIALS_FILE: credentials, E2E_CONTROL_FILE: path.join(dir, 'control.json'),
     TAXGUARD_PG_DATA_DIR: 'memory://', E2E_PROFILE: profile, TAXGUARD_DB_TEST_DIR: process.env.TAXGUARD_DB_TEST_DIR || path.join(os.tmpdir(), 'taxguard-db-tests') });
-  if (process.env.TAXGUARD_RPC_COVERAGE_DIR) env.TAXGUARD_RPC_COVERAGE_DIR = process.env.TAXGUARD_RPC_COVERAGE_DIR;
+  for (const k of ['TAXGUARD_RPC_COVERAGE_DIR', 'TAXGUARD_RPC_RACE_DIR']) if (process.env[k]) env[k] = process.env[k];
   if (withSuperAdmin) Object.assign(env, superAdminEnv);
   const server = spawn(process.execPath, ['--import', 'tsx', 'scripts/e2e/e2e-server.ts'], { env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
   const log = fs.createWriteStream(path.join(dir, 'server.log'));

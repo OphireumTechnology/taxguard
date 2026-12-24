@@ -160,6 +160,50 @@ describe('refunds, disputes and reconciliation', () => {
     expect(n.audits).toBe(n.events);
   });
 
+  it('events in any order, repeated and at the same time always end in the same settled state', async () => {
+    // As a provider delivers: every event at least once, in no fixed order, again after any answer that is not 2xx.
+    let seed = 7; const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let run = 0; run < 12; run++) {
+      const id = await invoice(), a = `pi_any_${run}_a`, b = `pi_any_${run}_b`;
+      const all = [paid(id, a, 4000), paid(id, a, 4000), paid(id, b, 6000), refund(b, `re_any_${run}`, 1500, 'succeeded', 'refund.created'), refund(b, `re_any_${run}`, 1500),
+        dispute(a, `dp_any_${run}`, 4000, 'needs_response', 'charge.dispute.created'), dispute(a, `dp_any_${run}`, 4000, 'lost', 'charge.dispute.closed')];
+      let waiting = [...all, ...all.filter(() => random() < 0.4)].sort(() => random() - 0.5), rounds = 0;
+      while (waiting.length && rounds++ < 12) {
+        const now = waiting.splice(0, 1 + Math.floor(random() * 5)), answers = await Promise.all(now.map(e => send(e)));
+        answers.forEach((r, i) => { if (r.status >= 300) { expect([409, 503], r.body.code).toContain(r.status); waiting.push(now[i]); } });
+      }
+      expect(waiting, `run ${run}`).toEqual([]);
+      expect(await state(id), `run ${run}`).toEqual({ status: 'PAID', paid: '100.00', due: '0.00', payments: 2 });
+      expect(await item(a), `run ${run}`).toMatchObject({ issues: ['REFUND_NOT_RECORDED'], returnedMinor: 4000 });
+      expect(await item(b), `run ${run}`).toMatchObject({ issues: ['REFUND_NOT_RECORDED'], returnedMinor: 1500 });
+    }
+  });
+
+  it('a full refund and further refunds at the same time never return more than was paid', async () => {
+    const id = await invoice(); await send(paid(id, 'pi_full', 10000));
+    await send(refund('pi_full', 're_full', 10000));
+    const { paymentId } = await item('pi_full');
+    const tries = await Promise.allSettled(['100.00', '100.00', '60.00', '60.00'].map((amount, i) => bill().refund('pay-a', 'client-a', 'mgr', paymentId, amount, 'Synthetic refund', `pay-full-key-${i}`)));
+    expect(tries.some(t => t.status === 'fulfilled')).toBe(true);
+    const returned = (await db.pool.query('SELECT coalesce(sum(amount), 0)::float AS n FROM taxguard_invoice_refunds WHERE payment_id::text = $1', [paymentId])).rows[0].n;
+    expect(returned).toBeLessThanOrEqual(100); expect(returned).toBeGreaterThan(0);
+    expect(Number((await state(id)).due)).toBe(returned);
+  });
+
+  it('an event whose answer was lost, or that met a busy database, is applied once when it is sent again', async () => {
+    const lost = await invoice(), busy = await invoice(), e = paid(lost, 'pi_lost', 10000), f = paid(busy, 'pi_busy', 10000);
+    await send(e); // committed, but suppose the provider never saw the answer
+    expect((await send(e)).body).toMatchObject({ outcome: 'APPLIED', replayed: true });
+    const holder = await db.pool.connect();
+    try {
+      await holder.query('BEGIN'); await holder.query('SELECT 1 FROM taxguard_invoices WHERE id = $1 FOR UPDATE', [busy]);
+      const held = send(f); await new Promise(r => setTimeout(r, 300));
+      await holder.query('COMMIT');
+      if ((await held).status >= 300) expect((await send(f)).body.outcome).toBe('APPLIED');
+    } finally { holder.release(); }
+    for (const id of [lost, busy]) expect(await state(id)).toEqual({ status: 'PAID', paid: '100.00', due: '0.00', payments: 1 });
+  });
+
   it('a failed audit entry undoes the payment, and the repeated event then applies', async () => {
     const id = await invoice(), e = paid(id, 'pi_audit', 10000);
     await db.pool.query(`CREATE FUNCTION pay_audit_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic'; END $$;

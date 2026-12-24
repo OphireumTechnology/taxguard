@@ -391,7 +391,7 @@
       "gap": "The durable Stage 01 router covers the client questionnaire, submission and review. Equivalence with the legacy provisioning flow was not reviewed route by route.",
       "reason": "Legacy Stage 01 onboarding on the process-local provisioner. The durable Stage 01 router is the stage-one cutover route.",
       "routes": [
-          "POST /api/case-authority/client-onboarding/provision",
+        "POST /api/case-authority/client-onboarding/provision",
         "POST /api/case-authority/client-onboarding/stage-1"
       ]
     },
@@ -644,6 +644,8 @@
         "GET /api/bookkeeping/journal-entries",
         "GET /api/bookkeeping/periods",
         "GET /api/bookkeeping/reconciliations",
+        "GET /api/bookkeeping/reports",
+        "GET /api/bookkeeping/reports/:id",
         "GET /api/bookkeeping/transactions",
         "GET /api/bookkeeping/trial-balance",
         "GET /api/bookkeeping/work-queue",
@@ -661,6 +663,7 @@
         "POST /api/bookkeeping/reconciliations/:id/clear",
         "POST /api/bookkeeping/reconciliations/:id/finalize",
         "POST /api/bookkeeping/reconciliations/start",
+        "POST /api/bookkeeping/reports",
         "POST /api/bookkeeping/transactions/:id/categorize",
         "POST /api/bookkeeping/transactions/ingest"
       ]

@@ -85,6 +85,22 @@ export function financialStatements(rows: TrialBalanceRow[]): FinancialStatement
   };
 }
 
+export interface ReportChange { accountNumber: string; accountName: string; before: number; after: number; change: number }
+/** Accounts whose ending balance, on its normal side, differs between two stored versions. */
+export function reportChanges(before: TrialBalanceRow[], after: TrialBalanceRow[]): ReportChange[] {
+  const ending = (raw: TrialBalanceRow) => {
+    const row = exactRow(raw);
+    const net = row.beginningDebitCents - row.beginningCreditCents + row.periodDebitCents - row.periodCreditCents;
+    return NORMAL_DEBIT.includes(row.accountType) ? net : -net;
+  };
+  const old = new Map(before.map(row => [row.accountId, row])), current = new Map(after.map(row => [row.accountId, row]));
+  return [...new Set([...old.keys(), ...current.keys()])].map(id => {
+    const row = current.get(id) ?? old.get(id)!, was = old.has(id) ? ending(old.get(id)!) : 0n, is = current.has(id) ? ending(current.get(id)!) : 0n;
+    return { row, was, is };
+  }).filter(x => x.was !== x.is).sort((a, b) => a.row.accountNumber.localeCompare(b.row.accountNumber))
+    .map(({ row, was, is }) => ({ accountNumber: row.accountNumber, accountName: row.accountName, before: dollars(was), after: dollars(is), change: dollars(is - was) }));
+}
+
 export interface GeneralLedgerLine { entryId: string; entryNumber: string; postingDate: string; description: string; debit: number; credit: number; runningBalance: number }
 export interface GeneralLedgerAccount { accountId: string; accountNumber: string; accountName: string; accountType: AccountType; lines: GeneralLedgerLine[]; endingBalance: number;
   openingBalance?: number; totalLineCount?: number; detailTruncated?: boolean }

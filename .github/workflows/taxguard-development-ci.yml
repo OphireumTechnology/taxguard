@@ -188,7 +188,7 @@ jobs:
       matrix:
         gate:
           - name: Production RPC and database coverage
-            run: npm run test:db && node scripts/release/rpc-coverage.mjs "$TAXGUARD_RPC_COVERAGE_DIR"
+            run: npm run test:db && npm run test:db:functions && node scripts/release/rpc-coverage.mjs "$TAXGUARD_RPC_COVERAGE_DIR"
           - name: Migration integrity
             run: node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs && npm run staging:migration:release-candidate
           - name: Security boundaries
