@@ -9166,7 +9166,7 @@
     "src/tests-e2e/02-practice-documents-billing.e2e.test.ts": "fb6e36ef2bdd60a0764ef5dc9f16750b4e97f0572d3fb68581542afa3f5550b1",
     "src/tests-e2e/08-durable-staff-security.e2e.test.ts": "3eca96beef2a60869e6d2f11cede98dd1ca244a473e757b46af7d75d285d42ad",
     "src/tests-e2e/14-phase12b-frontend.e2e.test.ts": "2ee20eadcb86f9746de7e7728591370e0723b8cae42b293ce93abd9a5e0595e5",
-    "src/tests-e2e/15-phase12c-recovery.e2e.test.ts": "99440f4ab572a8a9e119ac5cc4cf755730676fb85ebeb1024fe13573f5917ff7",
+    "src/tests-e2e/15-phase12c-recovery.e2e.test.ts": "96b1f8aa6c8ce4b0d9cda8d68de16bc9d84d57e6a4b8712190e7c5c58b0e1ab4",
     "src/tests-e2e/15-phase13a-contracts.e2e.test.ts": "b681c91adb373b823fa626895859d64e173fd24aa7fb2bc3e3ae292c1f76fa35",
     "src/tests/accountantDashboardMasterplan.test.tsx": "1acb8d9f3fb2b5c9a1a92960c5fa56414504cd57c77a917f2773317e37cdb868",
     "src/tests/accountingSyncAuthorization.test.ts": "c0ebe51684349b3145ca94985e42f66849ce1086da811f473831fd7e821dd661",

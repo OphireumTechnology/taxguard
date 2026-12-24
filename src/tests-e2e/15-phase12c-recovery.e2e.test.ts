@@ -81,7 +81,8 @@ describe('Phase 12C notification and history acceptance', () => {
     expect(realErrors(s)).toEqual([]); await s.context.close();
   });
 
-  it('clears visible notices when the current token changes without a reload', async () => {
+  // Calls a source module in the page, which only the development site serves.
+  it.skipIf(process.env.E2E_BUILT_SITE)('clears visible notices when the current token changes without a reload', async () => {
     const s = await sessionWithToken(client, '/portal/dashboard#nav=notifications');
     await sees(s.page, title);
     await s.page.evaluate('(async () => { const api = await import("/src/services/api.ts"); api.clearStoredToken(); })()');
