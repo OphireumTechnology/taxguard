@@ -272,7 +272,9 @@ if (PROVIDER_PROFILE) {
     `postgres://${encodeURIComponent(g.user ?? '')}:${encodeURIComponent(g.password ?? '')}@127.0.0.1:${g.port}/${encodeURIComponent(g.database ?? '')}`;
 }
 process.env.TAXGUARD_MFA_RESET_PROVIDER = 'supabase-admin';
-if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey }), { mode: 0o600 });
+if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey,
+  // Public browser settings for a built website (E2E_BUILT_SITE).
+  site: Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith('VITE_'))) }), { mode: 0o600 });
 
 // Enrol the synthetic users in the local identity store, then start the real server.
 try {
