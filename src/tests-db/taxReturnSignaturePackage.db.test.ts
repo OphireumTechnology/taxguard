@@ -326,7 +326,7 @@ describe('Stage 11 signature package (no signing)', () => {
       GROUP BY action`, [T]);
     expect(history.rows).toHaveLength(3); expect(history.rows.every(r => r.n === 1)).toBe(true);
     const rollback = (await import('node:fs/promises')).readFile('docs/proposed-migrations/rollback/20261223120000_taxguard_canonical_external_evidence.rollback.sql','utf8');
-    await expect(db.pool.query(await rollback)).rejects.toThrow('TAX_EXTERNAL_ROLLBACK_HISTORY_PRESENT');
+    await expect(db.pool.query(await rollback)).rejects.toThrow('ROLLBACK_REFUSED_DATA_PRESENT');
     const entryGrants = await db.pool.query(`SELECT proname,has_function_privilege('service_role',p.oid,'EXECUTE') AS service,
       has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') AS client
       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND proname LIKE 'taxguard_external_%'`);
