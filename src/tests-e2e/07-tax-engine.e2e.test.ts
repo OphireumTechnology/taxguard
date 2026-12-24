@@ -615,9 +615,9 @@ describe('deterministic form mapping on the real server', () => {
     type S = Awaited<ReturnType<typeof staffLogin>>;
     const openCase = async (s: S) => {
       await s.page.getByRole('button', { name: caseId.slice(0, 16) }).first().click();
-      await s.page.getByRole('heading', { name: 'Form mapping' }).waitFor();
+      await s.page.getByRole('heading', { name: 'Form mapping', exact: true }).waitFor();
     };
-    const panel = (s: S) => s.page.getByRole('region', { name: 'Form mapping' });
+    const panel = (s: S) => s.page.getByRole('region', { name: 'Form mapping', exact: true });
     const article = (s: S, version: number) => panel(s).getByRole('article', { name: `Form mapping SYN-1040 2025.0 version ${version}` });
     const badge = (s: S, version: number) => article(s, version).locator('strong[data-mapping-status]').innerText();
     const result = (s: S) => panel(s).getByRole('status', { name: 'Form mapping result' });
@@ -678,7 +678,7 @@ describe('deterministic form mapping on the real server', () => {
     const clientToken = await apiLogin('e2e-client');
     expect((await api(clientToken, 'GET', `/api/tax-engine/form-mappings/${v2.mappingId}`)).status).toBe(403);
     await prep.page.setViewportSize({ width: 375, height: 812 });
-    await prep.page.getByRole('heading', { name: 'Form mapping' }).waitFor();
+    await prep.page.getByRole('heading', { name: 'Form mapping', exact: true }).waitFor();
     expect(await prep.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     for (const s of [prep, reviewer]) expect(realErrors(s)).toEqual([]);
     await prep.context.close(); await reviewer.context.close();
