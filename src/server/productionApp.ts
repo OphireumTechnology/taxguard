@@ -23,6 +23,7 @@ import {
   createVersionHandler,
 } from './observability/health';
 import { applyFramingPolicy } from './securityHeaders';
+import { redirectLegacyPortal } from './legacyPortalRedirect';
 import { createRegistrationDiagnosticsRouter } from './registrationLifecycle';
 import { databaseRouteVerifier, mountCutoverRoutes, planCutover } from './routeCutover';
 import { verifySchemaReadiness, type ReadinessRpcClient } from './schemaReadiness';
@@ -236,16 +237,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   const publicDir = resolvePublicAssetsPath(options?.publicPath);
   const distDir = resolveProductionDistPath(options?.distPath);
 
-  app.use((req, res, next) => {
-    if (req.path === '/ar-tax-portal' || req.path === '/ar-tax-portal/') {
-      return res.redirect(301, '/');
-    }
-    if (req.path.startsWith('/ar-tax-portal/')) {
-      const cleanPath = req.path.replace(/^\/ar-tax-portal/, '');
-      return res.redirect(301, cleanPath || '/');
-    }
-    next();
-  });
+  app.use(redirectLegacyPortal);
 
   app.use(
     protectServerBuildArtifacts,

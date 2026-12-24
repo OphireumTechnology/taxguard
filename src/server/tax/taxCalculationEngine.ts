@@ -81,15 +81,16 @@ function round2(n: number): number {
 export function computeProgressiveFederalTax(taxableIncome: number, filingStatus: FilingStatus): number {
   if (taxableIncome <= 0) return 0;
   const brackets = FEDERAL_BRACKETS_2025[filingStatus] ?? FEDERAL_BRACKETS_2025.SINGLE;
+  // Whole cents times whole percent: exact, so half a cent is always rounded the same way.
+  const income = Math.round(taxableIncome * 100);
   let prevLimit = 0;
-  let tax = 0;
+  let hundredthsOfCent = 0;
   for (const [limit, rate] of brackets) {
-    if (taxableIncome <= prevLimit) break;
-    const slice = Math.min(taxableIncome, limit) - prevLimit;
-    tax += slice * rate;
-    prevLimit = limit;
+    if (income <= prevLimit) break;
+    hundredthsOfCent += (Math.min(income, limit * 100) - prevLimit) * Math.round(rate * 100);
+    prevLimit = limit * 100;
   }
-  return round2(tax);
+  return Math.floor((hundredthsOfCent + 50) / 100) / 100;
 }
 
 export class TaxCalculationEngine {

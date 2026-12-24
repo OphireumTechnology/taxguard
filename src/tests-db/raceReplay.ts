@@ -16,6 +16,8 @@ const RUNS_PER_FUNCTION = 4;
 let racing = 0;
 const runs = new Map<string, number>();
 const readers = new Set<string>();
+/** Every request of a function that started, and how many are being raced now: another one of the same function can change what the later copy sees. */
+const started = new Map<string, number>(), active = new Map<string, number>();
 const file = `race-${process.pid}-${randomBytes(4).toString('hex')}.jsonl`;
 const record = (line: unknown) => { fs.mkdirSync(RACE_DIR!, { recursive: true }); fs.appendFileSync(path.join(RACE_DIR!, file), JSON.stringify(line) + '\n'); };
 type Outcome = { ok: boolean; code?: string; message?: string; writes?: Record<string, number>; sameAnswer?: boolean };
@@ -40,18 +42,21 @@ function spare(pool: pg.Pool) {
 }
 
 /** The result of the real request, committed; or its error, rolled back. Null when this function has been raced enough. */
-export async function raceTwice(pool: pg.Pool, name: string, sql: string, values: unknown[]): Promise<{ answer: unknown } | null> {
+export async function raceTwice(pool: pg.Pool, name: string, sql: string, values: unknown[], olderDatabase = false): Promise<{ answer: unknown } | null> {
+  started.set(name, (started.get(name) ?? 0) + 1);
   // Requests waiting for the first one's lock may hold every other connection of the test's pool, so the second one has its own.
   if ((runs.get(name) ?? 0) >= RUNS_PER_FUNCTION || racing >= 4) return null;
   racing++;
-  const first = await pool.connect().catch(error => { racing--; throw error; });
+  const startedBefore = started.get(name); let alongside = (active.get(name) ?? 0) > 0;
+  active.set(name, (active.get(name) ?? 0) + 1);
+  const first = await pool.connect().catch(error => { racing--; active.set(name, active.get(name)! - 1); throw error; });
   let open = false;
   try {
     await first.query('BEGIN'); open = true;
     const before = await counts(first);
     const answer = (await first.query(sql, values)).rows[0].r;
     const wrote = [...await counts(first)].filter(([t, n]) => n !== (before.get(t) ?? 0)).map(([t]) => t).sort();
-    if (!wrote.length) { await first.query('COMMIT'); open = false; if (!readers.has(name)) { readers.add(name); record({ fn: name, wrote }); } return { answer }; }
+    if (!wrote.length) { await first.query('COMMIT'); open = false; if (!readers.has(name)) { readers.add(name); record({ fn: name, wrote, ...(olderDatabase ? { olderDatabase } : {}) }); } return { answer }; }
     runs.set(name, (runs.get(name) ?? 0) + 1);
     const second = await spare(pool).connect();
     try {
@@ -72,11 +77,13 @@ export async function raceTwice(pool: pg.Pool, name: string, sql: string, values
       const same = (x: unknown) => JSON.stringify(x) === JSON.stringify(answer);
       if (during.outcome.ok) during.outcome.sameAnswer = same(during.answer);
       if (later.outcome.ok) later.outcome.sameAnswer = same(later.answer);
-      record({ fn: name, wrote, waited, overlapping: during.outcome, later: later.outcome });
+      alongside ||= started.get(name) !== startedBefore;
+      if (alongside) runs.set(name, runs.get(name)! - 1); // does not use up the runs that show the function alone
+      record({ fn: name, wrote, waited, ...(alongside ? { alongside } : {}), ...(olderDatabase ? { olderDatabase } : {}), overlapping: during.outcome, later: later.outcome });
     } finally { await second.query('ROLLBACK').catch(() => undefined); second.release(); }
     return { answer };
   } finally {
     if (open) await first.query('ROLLBACK').catch(() => undefined);
-    first.release(); racing--;
+    first.release(); racing--; active.set(name, active.get(name)! - 1);
   }
 }

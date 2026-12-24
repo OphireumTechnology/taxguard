@@ -32,26 +32,34 @@ export function classify(run) {
   return writes(now) === '{}' ? 'REPLAYED' : 'COUNTED_AGAIN';
 }
 
+/**
+ * The result of one function. Runs on a database with only some migrations (olderDatabase) may use an older version of
+ * the function, so they count only when no complete database called it. A difference seen while another request of the same
+ * function was running (alongside) proves nothing by itself: at least one undisturbed run must show the function alone.
+ */
+export function assess(name, lines) {
+  const all = lines.filter(l => l.fn === name), complete = all.filter(l => !l.olderDatabase), own = complete.length ? complete : all;
+  const races = own.filter(l => l.wrote.length), older = own.length && !complete.length ? { olderDatabaseOnly: true } : {};
+  if (!own.length) return { name, result: 'NOT_CALLED', ...(NOT_RACED[name] ? { reason: NOT_RACED[name] } : {}) };
+  if (!races.length) return { name, result: 'READS_ONLY', ...older };
+  const kinds = {}, kindOf = run => { const kind = classify(run); return kind === 'RACE' && run.alongside ? 'DISTURBED' : kind; };
+  for (const run of races) kinds[kindOf(run)] = (kinds[kindOf(run)] ?? 0) + 1;
+  const result = ['RACE', 'RAW_DATABASE_ERROR'].find(k => kinds[k]) ?? (kinds.DISTURBED && races.every(r => r.alongside) ? 'UNCLEAR' : kinds.COUNTED_AGAIN ? 'COUNTED_AGAIN' : 'SAFE');
+  return { name, result, ...older, runs: races.length, waited: races.filter(r => r.waited).length, kinds,
+    ...(result === 'SAFE' ? {} : { tables: [...new Set(races.flatMap(r => Object.keys(r.overlapping.writes ?? {})))].sort(), messages: [...new Set(races.filter(r => !r.overlapping.ok).map(r => `${r.overlapping.code} ${r.overlapping.message}`))] }) };
+}
+
 if (process.argv[1]?.endsWith('race-report.mjs')) {
   const [dir, output] = process.argv.slice(2);
   if (!dir || !fs.existsSync(dir)) { console.error('Usage: race-report.mjs <dir> [output.json]'); process.exit(2); }
   const lines = fs.readdirSync(dir).filter(n => /^race-.*\.jsonl$/.test(n)).flatMap(n => fs.readFileSync(path.join(dir, n), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)));
-  const functions = [...productionFunctionCallers().keys()].sort().map(name => {
-    const own = lines.filter(l => l.fn === name), races = own.filter(l => l.wrote.length);
-    if (!own.length) return { name, result: 'NOT_CALLED', ...(NOT_RACED[name] ? { reason: NOT_RACED[name] } : {}) };
-    if (!races.length) return { name, result: 'READS_ONLY' };
-    const kinds = {};
-    for (const run of races) kinds[classify(run)] = (kinds[classify(run)] ?? 0) + 1;
-    const result = ['RACE', 'RAW_DATABASE_ERROR'].find(k => kinds[k]) ?? (kinds.COUNTED_AGAIN ? 'COUNTED_AGAIN' : 'SAFE');
-    return { name, result, runs: races.length, waited: races.filter(r => r.waited).length, kinds,
-      ...(result === 'SAFE' ? {} : { tables: [...new Set(races.flatMap(r => Object.keys(r.overlapping.writes ?? {})))].sort(), messages: [...new Set(races.filter(r => !r.overlapping.ok).map(r => `${r.overlapping.code} ${r.overlapping.message}`))] }) };
-  });
+  const functions = [...productionFunctionCallers().keys()].sort().map(name => assess(name, lines));
   const counts = {};
   for (const f of functions) counts[f.result] = (counts[f.result] ?? 0) + 1;
   const report = { productionFunctions: functions.length, racedRequests: lines.filter(l => l.wrote.length).length, overlapped: lines.filter(l => l.waited).length, counts, functions };
   if (output) fs.writeFileSync(output, JSON.stringify(report, null, 1) + '\n');
   console.log(JSON.stringify({ ...report, functions: undefined }, null, 1));
-  const bad = functions.filter(f => ['RACE', 'RAW_DATABASE_ERROR'].includes(f.result) || (f.result === 'NOT_CALLED' && !f.reason));
+  const bad = functions.filter(f => ['RACE', 'UNCLEAR', 'RAW_DATABASE_ERROR'].includes(f.result) || (f.result === 'NOT_CALLED' && !f.reason));
   for (const f of functions) if (f.result !== 'SAFE' && f.result !== 'READS_ONLY') console.log(`${f.result} ${f.name} ${JSON.stringify(f.kinds ?? {})} ${(f.tables ?? []).join(',')} ${(f.messages ?? []).join(' | ')}`);
   process.exitCode = bad.length ? 1 : 0;
 }

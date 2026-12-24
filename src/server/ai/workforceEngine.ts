@@ -13,6 +13,7 @@
  * - Persists every advisory, governance decision, human decision, and audit trail durably in PostgreSQL.
  */
 
+import { findSensitive } from './sensitiveContent';
 import crypto from 'crypto';
 import { CANONICAL_AGENTS } from '../../ai/registry';
 import type { AgentId } from '../../ai/types';
@@ -89,10 +90,6 @@ const CANONICAL_BY_ID = new Map<string, (typeof CANONICAL_AGENTS)[number]>(
   CANONICAL_AGENTS.map((agent) => [agent.agent_id, agent])
 );
 
-const SSN_PATTERN = /\b\d{3}-\d{2}-\d{4}\b/;
-const PRIVATE_KEY_PATTERN = /-----BEGIN\s+[A-Z ]*PRIVATE KEY-----/;
-const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/i;
-
 const PERMITTED_DECISION_SET = new Set([
   'ACKNOWLEDGE',
   'APPROVE_PROPOSAL',
@@ -116,12 +113,10 @@ function parseRequiredReviewerRole(reviewerSpec: string): string {
   return 'REVIEWER';
 }
 
+const VIOLATIONS = { TAXPAYER_ID: 'RAW_SSN_DETECTED', PAYMENT_CARD: 'PAYMENT_CARD_DETECTED', CREDENTIAL: 'CREDENTIAL_DETECTED' } as const;
 function detectSensitivePayload(payload: unknown): string | null {
-  const serialized = JSON.stringify(payload ?? {});
-  if (SSN_PATTERN.test(serialized)) return 'RAW_SSN_DETECTED';
-  if (PRIVATE_KEY_PATTERN.test(serialized)) return 'PRIVATE_KEY_DETECTED';
-  if (BEARER_PATTERN.test(serialized)) return 'BEARER_TOKEN_DETECTED';
-  return null;
+  const kind = findSensitive(payload ?? {});
+  return kind && VIOLATIONS[kind];
 }
 
 function computeEvidenceFingerprint(input: {
@@ -319,7 +314,7 @@ export async function executeWorkforceAgent(
     throw new WorkforceError(
       400,
       'AI_SENSITIVE_DATA_REJECTED',
-      'Raw SSNs, private keys, and bearer tokens are prohibited in AI workforce payloads.'
+      'Taxpayer numbers, payment cards, keys and access tokens are prohibited in AI workforce payloads.'
     );
   }
 

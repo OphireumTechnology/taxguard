@@ -214,6 +214,21 @@ const shim = http.createServer((req, res) => {
         [E2E.tenant, 'SYNTHETIC TEST CONSENT. This placeholder exists only in disposable end-to-end tests and is not approved IRC section 7216 wording.']);
       return send(200, { version: 'SYNTHETIC-E2E-1' });
     }
+    // For the load rehearsal: what this process uses, all database connections taken for a moment, and all of them cut.
+    if (req.method === 'POST' && path === '/e2e/usage') {
+      const pool = database.pool, cpu = process.cpuUsage(), memory = process.memoryUsage();
+      const db = (await pool.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=current_database()`)).rows[0].n;
+      return send(200, { cpuMs: Math.round((cpu.user + cpu.system) / 1000), rssMb: Math.round(memory.rss / 1048576), heapMb: Math.round(memory.heapUsed / 1048576), connections: db, waiting: pool.waitingCount });
+    }
+    if (req.method === 'POST' && path === '/e2e/hold-connections') {
+      const held = await Promise.all(Array.from({ length: database.pool.options.max ?? 10 }, () => database.pool.connect()));
+      setTimeout(() => held.forEach(client => client.release()), Math.min(Number(json()?.ms) || 1000, 5000));
+      return send(200, { held: held.length });
+    }
+    if (req.method === 'POST' && path === '/e2e/cut-connections') {
+      const cut = await database.pool.query(`SELECT count(pg_terminate_backend(pid))::int AS n FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()`);
+      return send(200, { cut: cut.rows[0].n });
+    }
     if (req.method === 'POST' && path === '/e2e/scan') {
       const b = json() || {};
       const document=(await database.pool.query('SELECT hash FROM taxguard_documents WHERE tenant_id=$1 AND client_id=$2 AND document_id=$3 AND version=$4',[b.tenant,b.client,b.documentId,b.version])).rows[0];

@@ -1,4 +1,5 @@
 import type { DbClient, DbTransaction } from '../db/postgres';
+import { findSensitive } from './sensitiveContent';
 import { CANONICAL_AGENTS } from '../../ai/registry';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
@@ -138,6 +139,15 @@ export class AiWorkforceEngine {
 
     // 4. Prompt-injection sanitization
     const serializedInput = JSON.stringify(input.payload || {});
+    const sensitive = findSensitive(input.payload || {});
+    if (sensitive) {
+      await recordSecurityEvent(this.db, { tenantId: input.tenantId, eventType: 'POLICY_VIOLATION', severity: 'HIGH', agentId,
+        actorUid: input.actorUid, details: { violation: sensitive } });
+      throw Object.assign(new Error('Taxpayer numbers, payment cards, keys and access tokens are prohibited in AI workforce payloads.'),
+        { code: 'AI_SENSITIVE_DATA_REJECTED', status: 400 });
+    }
+    // The checks below read 8,000 characters; a longer input would pass unread.
+    if (serializedInput.length > 8000) throw Object.assign(new Error('AI workforce payload is too large.'), { code: 'AI_PAYLOAD_TOO_LARGE', status: 413 });
     const scan = sanitizePromptInput(serializedInput);
     if (scan.injectionDetected) {
       await recordSecurityEvent(this.db, {

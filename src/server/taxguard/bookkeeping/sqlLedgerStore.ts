@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import type { AccountingPeriod, BankReconciliation, BankTransaction, ChartOfAccount, JournalEntry, TrialBalanceReport, FinancialStatements } from './types';
 import { financialStatements, reportChanges, trialBalanceReport, type ReportChange, type GeneralLedgerAccount, type TrialBalanceRow } from './ledgerReports';
-import { exactReportCents, reportDollars } from './reportMoney';
+import { exactReportCents, reportDollars, wholeCents } from './reportMoney';
 
 export interface LedgerRpcClient { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { code?: string; message?: string } | null }> }
 export interface LedgerScope { tenantId: string; clientId: string }
@@ -24,8 +24,8 @@ const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') 
 /** Whole, non-negative cents from a dollar amount; fractional cents are refused, never rounded. */
 export function toCents(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e12) throw new LedgerStoreError('INVALID_AMOUNT', 400);
-  const cents = Math.round(value * 100);
-  if (Math.abs(cents - value * 100) > 1e-6) throw new LedgerStoreError('INVALID_AMOUNT', 400);
+  const cents = wholeCents(value);
+  if (cents === null) throw new LedgerStoreError('INVALID_AMOUNT', 400);
   return cents;
 }
 function signedCents(value: unknown): number {

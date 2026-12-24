@@ -23,7 +23,7 @@ export function pgliteRpc(pg: () => PGlite, calls?: Array<{ name: string; args: 
       try {
         // Only the real PostgreSQL server that stands in for PGlite (npm run test:db:functions) has a pool.
         const pool = RACE_DIR ? await (pg() as unknown as { serverPool?: () => Promise<import('pg').Pool> }).serverPool?.() : undefined;
-        const raced = pool ? await raceTwice(pool, name, sql, values) : null;
+        const raced = pool ? await raceTwice(pool, name, sql, values, true) : null;
         const data = JSON.parse(JSON.stringify(raced ? raced.answer : (await pg().query<{ r: unknown }>(sql, values)).rows[0].r));
         report?.(data, null);
         return { data, error: null };

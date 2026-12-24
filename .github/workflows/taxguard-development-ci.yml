@@ -74,6 +74,14 @@ jobs:
           GUARD_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/integration-guard.mjs --base "$GUARD_BASE" --head HEAD
 
+      # A credential that one commit adds and the next removes stays in the public history, so every new commit is read.
+      - name: Credentials in the new commits
+        env:
+          SCAN_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "$SCAN_BASE^{commit}" 2>/dev/null || SCAN_BASE="$(git merge-base origin/main HEAD)"
+          node scripts/staging/scan-secrets.mjs --range "$SCAN_BASE..HEAD"
+
       - name: Lint
         run: npm run lint
       - name: TypeScript validation
