@@ -16,7 +16,8 @@ assertRecoveryInvocation(process.argv, process.env);
 for (const file of ['.env', '.env.local', '.env.development', '.env.development.local']) {
   if (fs.existsSync(file)) throw new Error('BACKUP_REHEARSAL_ENV_FILE_REFUSED');
 }
-const { startDatabase } = await import('../../src/tests-db/harness');
+const { apply, PROPOSALS, startDatabase } = await import('../../src/tests-db/harness');
+const { exerciseRestored, loadRecoveryDataset } = await import('./recovery-dataset');
 const { dump, restore } = discoverBackupTools();
 if (!dump || !restore || !path.isAbsolute(dump) || !path.isAbsolute(restore) || !fs.existsSync(dump) || !fs.existsSync(restore)) {
   console.error('BACKUP_TOOLS_REQUIRED: set absolute paths for TAXGUARD_PG_DUMP_BIN and TAXGUARD_PG_RESTORE_BIN (PostgreSQL 17+).');
@@ -35,11 +36,12 @@ const child = (executable: string, args: string[]) => new Promise<void>((resolve
 const version = (executable: string) => new Promise<number|null>((resolve,reject) => {
   execFile(executable,['--version'],{windowsHide:true,timeout:10000},(error,stdout)=>error?reject(new Error('BACKUP_TOOL_VERSION_FAILED')):resolve(backupToolMajor(stdout)));
 });
-let restored: pg.Client | undefined;
+let restored: pg.Pool | undefined;
 try {
   if (await version(dump)!==17 || await version(restore)!==17) throw new Error('BACKUP_TOOL_VERSION_INCOMPATIBLE');
   await db.pool.query("INSERT INTO taxguard_tenants(id,name) VALUES('backupSynthetic','Synthetic backup practice')");
   await db.pool.query("SELECT taxguard_security_record('backupSynthetic',NULL,gen_random_uuid(),'AUTH_FAILURE','warning')");
+  const dataset = await loadRecoveryDataset(db.pool);
   const snapshot = async (client: pg.Pool | pg.Client) => {
     const tables = (await client.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows;
     const tablesSnapshot: Record<string, unknown> = {};
@@ -60,18 +62,28 @@ try {
   };
   const before = await snapshot(db.pool);
   const connection = ['--host=127.0.0.1', `--port=${config.port}`, '--username=postgres'];
+  const dumpStarted = Date.now();
   await child(dump, [...connection, '--format=custom', '--no-owner', `--file=${archive}`, '--dbname=taxguard_test']);
+  const dumpMs = Date.now() - dumpStarted, archiveBytes = fs.statSync(archive).size;
   await db.pool.query('CREATE DATABASE taxguard_restore');
+  const restoreStarted = Date.now();
   await child(restore, [...connection, '--exit-on-error', '--no-owner', '--dbname=taxguard_restore', archive]);
-  restored = new pg.Client({ host: '127.0.0.1', port: config.port, user: 'postgres', password: String(config.password), database: 'taxguard_restore' });
-  await restored.connect();
+  const restoreMs = Date.now() - restoreStarted;
+  restored = new pg.Pool({ max: 4, host: '127.0.0.1', port: config.port, user: 'postgres', password: String(config.password), database: 'taxguard_restore' });
   const after = await snapshot(restored);
   if (after.comparable !== before.comparable) throw new Error('BACKUP_RESTORE_INTEGRITY_FAILED');
   const row = (await restored.query("SELECT metadata FROM taxguard_audit_log WHERE tenant_id='backupSynthetic'")).rows[0];
   if (row.metadata.category !== 'SECURITY') throw new Error('BACKUP_AUDIT_MISSING');
   try { await restored.query("DELETE FROM taxguard_audit_log WHERE tenant_id='backupSynthetic'"); throw new Error('BACKUP_IMMUTABILITY_FAILED'); }
   catch (error: any) { if (error.message !== 'SECURITY_EVENT_IMMUTABLE') throw error; }
-  console.log(JSON.stringify({ status: 'PASS', rawFingerprintEqual: before.raw === after.raw, comparison: 'postgres17-effective-acl-and-literal-casts', syntheticOnly: true, destination: 'disposable-loopback', archiveRetained: false, durationMs:Date.now()-startedAt }));
+  // The restored copy accepts the newest migration again and still equals the original, then carries on working.
+  const latest = PROPOSALS.at(-1)!;
+  await apply(restored, 'docs/proposed-migrations', latest);
+  if ((await snapshot(restored)).comparable !== before.comparable) throw new Error('BACKUP_MIGRATION_NOT_REPEATABLE');
+  await exerciseRestored(restored, dataset);
+  const rows = Number((await db.pool.query(`SELECT sum((xpath('/row/n/text()', query_to_xml(format('SELECT count(*) n FROM public.%I', tablename), false, true, '')))[1]::text::bigint) AS n FROM pg_tables WHERE schemaname = 'public'`)).rows[0].n);
+  const tables = Number((await db.pool.query("SELECT count(*) n FROM pg_tables WHERE schemaname='public'")).rows[0].n);
+  console.log(JSON.stringify({ status: 'PASS', tables, rows, archiveBytes, dumpMs, restoreMs, migrationRepeated: latest, restoredCopyWorks: true, rawFingerprintEqual: before.raw === after.raw, comparison: 'postgres17-effective-acl-and-literal-casts', syntheticOnly: true, destination: 'disposable-loopback', archiveRetained: false, durationMs:Date.now()-startedAt }));
 } finally {
   try { await restored?.end(); }
   finally {
