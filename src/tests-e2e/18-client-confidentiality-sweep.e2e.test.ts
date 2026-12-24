@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { api, apiLogin, C, closeBrowser, FOREIGN_CLIENT, ORIGIN, sees, sessionWithToken, UNASSIGNED_CLIENT } from './helpers';
+import { api, apiLogin, C, closeBrowser, FOREIGN_CLIENT, loaded, ORIGIN, sees, sessionWithToken, UNASSIGNED_CLIENT } from './helpers';
 import { COMPANY_BRANDING } from '../config/companyBranding';
 
 // C9: every client-reachable read of the default profile, called directly with the client's own session after
@@ -133,7 +133,7 @@ describe('C9: client-facing API responses carry no staff-only data', () => {
     const s = await sessionWithToken(clientToken, '/portal/dashboard');
     for (const view of ['documents', 'messages', 'billing', 'requests', 'appointments']) {
       await s.page.goto(`${ORIGIN}/portal/dashboard#nav=${view}`);
-      await s.page.waitForLoadState('networkidle');
+      await loaded(s);
       const text = await s.page.locator('body').innerText();
       for (const p of PRIVATE_TEXT) expect(text, `${view} ${p}`).not.toMatch(p);
       for (const id of STAFF_IDS) expect(text.split(/\s+/), `${view} ${id}`).not.toContain(id);

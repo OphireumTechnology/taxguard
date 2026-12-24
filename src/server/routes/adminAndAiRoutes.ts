@@ -315,29 +315,34 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     const id = newId('invstf');
     const rawToken = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 72 * 3600_000).toISOString();
-    await db.query(
-      `INSERT INTO taxguard_staff_invitations (id, tenant_id, email, legal_first_name, legal_last_name, role, token_hash, status, invited_by, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9::timestamptz)`,
-      [id, req.postgresAuth!.tenantId, email, legalFirstName, legalLastName, role, sha256Hex(rawToken), req.postgresAuth!.identityId, expiresAt],
-    );
-    await appendAuditLog(db, {
-      tenantId: req.postgresAuth!.tenantId,
-      category: 'STAFF',
-      action: 'STAFF_INVITATION_CREATED',
-      actorUid: req.postgresAuth!.identityId,
-      actorRole: req.postgresAuth!.role,
-      targetId: id,
-      details: { email, role },
+    await db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_staff_invitations (id, tenant_id, email, legal_first_name, legal_last_name, role, token_hash, status, invited_by, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9::timestamptz)`,
+        [id, req.postgresAuth!.tenantId, email, legalFirstName, legalLastName, role, sha256Hex(rawToken), req.postgresAuth!.identityId, expiresAt],
+      );
+      await appendAuditLog(tx, {
+        tenantId: req.postgresAuth!.tenantId,
+        category: 'STAFF',
+        action: 'STAFF_INVITATION_CREATED',
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
+        targetId: id,
+        details: { email, role },
+      });
     });
     res.status(201).json({ id, token: rawToken, expiresAt, delivery: 'administrator_handoff' });
   });
 
   router.post('/staff-access/invitations/:id/revoke', authGuard, adminGuard, async (req, res) => {
-    const revoked = await db.query(`UPDATE taxguard_staff_invitations SET status = 'revoked' WHERE tenant_id = $1 AND id = $2 AND status = 'pending' RETURNING id`,
-      [req.postgresAuth!.tenantId, req.params.id]);
-    if (!revoked.rows.length) return res.status(404).json({ error: 'Pending invitation not found.', code: 'INVITATION_NOT_FOUND' });
-    await appendAuditLog(db, { tenantId: req.postgresAuth!.tenantId, category: 'STAFF', action: 'STAFF_INVITATION_REVOKED',
-      actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, targetId: req.params.id });
+    const revoked = await db.withTransaction(async (tx) => {
+      const found = await tx.query(`UPDATE taxguard_staff_invitations SET status = 'revoked' WHERE tenant_id = $1 AND id = $2 AND status = 'pending' RETURNING id`,
+        [req.postgresAuth!.tenantId, req.params.id]);
+      if (found.rows.length) await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'STAFF', action: 'STAFF_INVITATION_REVOKED',
+        actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, targetId: req.params.id });
+      return found.rows.length > 0;
+    });
+    if (!revoked) return res.status(404).json({ error: 'Pending invitation not found.', code: 'INVITATION_NOT_FOUND' });
     res.json({ id: req.params.id, status: 'revoked' });
   });
 
@@ -407,14 +412,23 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     });
   });
 
+  /** Ends the sessions and records who ended whose, together. */
+  async function endSessions(auth: { tenantId: string; identityId: string; role: string }, sessions: string[], owner: string, reason: string) {
+    await db.withTransaction(async (tx) => {
+      for (const sessionId of sessions) {
+        await tx.query(`SELECT * FROM taxguard_revoke_session($1, $2)`, [sessionId, reason]);
+        await appendAuditLog(tx, { tenantId: auth.tenantId, category: 'SESSION', action: 'SESSION_REVOKED', actorUid: auth.identityId, actorRole: auth.role,
+          targetId: sessionId, details: { owner, reason } });
+      }
+    });
+  }
+
   router.delete('/staff-access/sessions/others', authGuard, staffGuard, async (req, res) => {
     const others = await db.query<{ session_id: string }>(
       `SELECT session_id FROM taxguard_sessions WHERE identity_id = $1 AND session_id <> $2 AND revoked_at IS NULL`,
       [req.postgresAuth!.identityId, req.postgresAuth!.sessionId],
     );
-    for (const o of others.rows) {
-      await db.query(`SELECT * FROM taxguard_revoke_session($1, 'REVOKE_OTHER_SESSIONS')`, [o.session_id]);
-    }
+    await endSessions(req.postgresAuth!, others.rows.map((o) => o.session_id), req.postgresAuth!.identityId, 'REVOKE_OTHER_SESSIONS');
     res.json({ revokedCount: others.rows.length });
   });
 
@@ -424,9 +438,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       `SELECT identity_id FROM taxguard_sessions WHERE session_id = $1 AND tenant_id = $2 AND revoked_at IS NULL AND ($3::text IS NULL OR identity_id = $3)`,
       [req.params.sessionId, auth.tenantId, isAdminRole(auth.role) ? null : auth.identityId]);
     if (!target.rows.length) return res.status(404).json({ error: 'Session not found.', code: 'SESSION_NOT_FOUND' });
-    await db.query(`SELECT * FROM taxguard_revoke_session($1, 'ADMIN_OR_SELF_REVOKE')`, [req.params.sessionId]);
-    await appendAuditLog(db, { tenantId: auth.tenantId, category: 'SESSION', action: 'SESSION_REVOKED', actorUid: auth.identityId, actorRole: auth.role,
-      targetId: req.params.sessionId, details: { owner: target.rows[0].identity_id } });
+    await endSessions(auth, [req.params.sessionId], target.rows[0].identity_id, 'ADMIN_OR_SELF_REVOKE');
     res.json({ revoked: true, sessionId: req.params.sessionId });
   });
 
@@ -435,9 +447,7 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       `SELECT session_id FROM taxguard_sessions WHERE tenant_id = $1 AND identity_id = $2 AND revoked_at IS NULL`,
       [req.postgresAuth!.tenantId, req.params.uid],
     );
-    for (const s of list.rows) {
-      await db.query(`SELECT * FROM taxguard_revoke_session($1, $2)`, [s.session_id, sanitizeText(req.body?.reason || 'ADMIN_MEMBER_REVOKE', 200)]);
-    }
+    await endSessions(req.postgresAuth!, list.rows.map((s) => s.session_id), req.params.uid, sanitizeText(req.body?.reason || 'ADMIN_MEMBER_REVOKE', 200));
     res.json({ revokedCount: list.rows.length });
   });
 

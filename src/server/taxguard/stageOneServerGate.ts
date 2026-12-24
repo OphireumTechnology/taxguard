@@ -1,3 +1,4 @@
+import { suppliedBlockingReasons } from './stageBlockingReasons';
 import {
   StageGateDecision
 } from './stageGate.types';
@@ -100,9 +101,7 @@ export function evaluateStageOneServerGate(
     existingHardExitGatePassed: hardExitGatePassed
   };
 
-  const blockingReasons = [
-    ...(snapshot.blockingReasons || [])
-  ];
+  const blockingReasons = suppliedBlockingReasons(1, snapshot.blockingReasons);
 
   if (!checks.identityComplete) blockingReasons.push('Stage 01 requirement failed: identityComplete');
   if (!checks.taxProfileComplete) blockingReasons.push('Stage 01 requirement failed: taxProfileComplete');

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { ORIGIN, api, apiLogin, C, closeBrowser, control, dumpOnFailure, durableSession, ensureStaffed, liveSessionWithToken, openModule, providerControl, providerToken, realErrors, sees,
+import { loaded, ORIGIN, api, apiLogin, C, closeBrowser, control, dumpOnFailure, durableSession, ensureStaffed, liveSessionWithToken, openModule, providerControl, providerToken, realErrors, sees,
   sessionWithToken, staffLogin } from './helpers';
 import { syntheticRuleSet, SYNTHETIC_SOURCE_ID } from '../server/taxguard/taxEngine/syntheticFixtures';
 import { finalAuthorizationText, readinessText } from '../services/taxEngineService';
@@ -1049,6 +1049,7 @@ describe('tax preparation without the API: calculation and governed definitions 
     const rev = await staffLogin('e2e-rev');
     await rev.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();
     await rev.page.getByRole('heading', { name: 'Tax calculation runs' }).waitFor();
+    await loaded(rev);
     expect(await rev.page.getByRole('form', { name: 'Start a calculation' }).count()).toBe(0);
     await rev.context.close();
   });

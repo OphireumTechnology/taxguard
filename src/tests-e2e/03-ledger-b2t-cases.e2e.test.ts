@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ORIGIN, api, apiLogin, C, FOREIGN_CLIENT, UNASSIGNED_CLIENT, closeBrowser, control, dumpOnFailure, ensureStaffed, openModule, realErrors, sees, selectByText, staffLogin, type Session } from './helpers';
+import { ORIGIN, api, apiLogin, C, FOREIGN_CLIENT, UNASSIGNED_CLIENT, closeBrowser, control, dumpOnFailure, ensureStaffed, loaded, openModule, realErrors, sees, selectByText, staffLogin, type Session } from './helpers';
 
 // Bookkeeping and reconciliation in the bookkeeper's Ledger Workspace with independent review,
 // book-to-tax mapping and workpapers, and the case workflow through stages 1-8 (9-18 blocked).
@@ -274,7 +274,7 @@ describe('the bookkeeper ledger workspace never shows a previous scope', () => {
     await sees(page, `Ledger workspace — ${C} / ${Y + 1}`);
     const workspace = page.locator('section', { has: page.getByRole('heading', { name: `Ledger workspace — ${C} / ${Y + 1}` }) });
     await workspace.getByRole('alert').first().waitFor();
-    await page.waitForTimeout(4000); // every delayed 2025 response has now arrived
+    await loaded(s); // every delayed 2025 response has now arrived or was cancelled
     expect(await workspace.getByRole('heading', { name: 'Work queue' }).count()).toBe(0);
     expect(await workspace.innerText()).not.toMatch(/Trial balance (balanced|NOT balanced)/);
     await page.unroute(slow2025);
@@ -380,7 +380,7 @@ describe('independent ledger and book-to-tax review in the reviewer workspace', 
     await openLedger(page, C, Y);
     await review.getByLabel('Return family').selectOption(FAM);
     await review.getByText(/Account mapping v\d+ \(pending review\)/).waitFor();
-    await page.waitForTimeout(3500);
+    await loaded(rev); // the delayed overview of the first family has now arrived or was cancelled
     await review.getByText(/Account mapping v\d+ \(pending review\)/).waitFor({ timeout: 1000 });
     await page.unroute(firstFamily);
     await review.getByRole('button', { name: 'Approve mapping' }).click();

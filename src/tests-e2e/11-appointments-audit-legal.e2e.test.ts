@@ -77,7 +77,7 @@ describe('legal coordination tracking', () => {
     const { page } = mgr;
     await openModule(page, 'Clients & Engagements');
     await page.getByRole('button', { name: /Synthetic Client One/ }).first().click();
-    const legal = page.getByRole('region', { name: 'Legal coordination' });
+    const legal = page.getByRole('region', { name: 'Legal coordination', exact: true });
     await legal.getByText(/independent licensed attorneys/).waitFor();
     const form = legal.getByRole('form', { name: 'Open legal coordination matter' });
     await form.getByLabel('Title').fill('Synthetic trust coordination');

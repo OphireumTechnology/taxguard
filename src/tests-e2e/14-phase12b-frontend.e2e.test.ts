@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { api, apiLogin, C, closeBrowser, dumpOnFailure, ensureStaffed, newSession, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
+import { api, apiLogin, C, closeBrowser, dumpOnFailure, ensureStaffed, loaded, newSession, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
 
 // Phase 12B frontend completion: real navigation against the loopback server with synthetic users.
 // Client portal truthfulness (blocked stages, durable Stage 02, notifications, refresh), staff
@@ -25,7 +25,7 @@ describe('client portal', () => {
     expect(new URL(s.page.url()).hash).toBe('#nav=notifications');
     const markRead = s.page.getByRole('button', { name: new RegExp('Mark ".*' + title + '.*" as read') });
     await markRead.first().click();
-    await s.page.waitForTimeout(1000);
+    await loaded(s);
     await s.page.reload();
     await sees(s.page, title);
     expect(new URL(s.page.url()).hash).toBe('#nav=notifications');
@@ -73,7 +73,7 @@ describe('client portal', () => {
     await s.context.addInitScript(t => { localStorage.setItem('artax_session_token', t); localStorage.setItem('token', t); localStorage.setItem('taxguard_environment', 'local'); }, await apiLogin('e2e-client'));
     for (const nav of ['home', 'documents', 'notifications', 'stage_12']) {
       await s.page.goto(ORIGIN + '/portal/dashboard#nav=' + nav, { waitUntil: 'domcontentloaded' });
-      await s.page.waitForTimeout(800);
+      await loaded(s);
       expect(await noPageOverflow(s), nav).toBe(true);
     }
     await s.context.close();
@@ -90,7 +90,7 @@ describe('client portal', () => {
     await s.page.evaluate(() => { for (const store of [localStorage, sessionStorage]) { store.removeItem('artax_session_token'); store.removeItem('token'); } });
     await s.context.clearCookies();
     await s.page.reload();
-    await s.page.waitForTimeout(1500);
+    await loaded(s);
     const text = await body(s);
     expect(text).not.toContain('Synthetic Phase 12B request');
     expect(text).not.toContain('Document collection');
@@ -183,7 +183,7 @@ describe('public website', () => {
     await s.page.getByText('No online payment', { exact: false }).first().waitFor();
     await s.page.getByRole('button', { name: /^Request / }).first().click();
     await s.page.waitForURL(/\/book-consultation/);
-    await s.page.getByRole('form', { name: 'Consultation request' }).or(s.page.getByRole('status', { name: 'Online consultation requests unavailable' })).first().waitFor();
+    await s.page.getByRole('form', { name: 'Consultation request', exact: true }).or(s.page.getByRole('status', { name: 'Online consultation requests unavailable' })).first().waitFor();
     expect(await s.page.locator('input[autocomplete^="cc-"], input[name*="card" i], input[id*="card" i], input[placeholder*="card number" i]').count()).toBe(0);
     expect(await s.page.getByLabel(/card number|cvc|cvv|expiry/i).count()).toBe(0);
     expect(await body(s)).not.toMatch(/Payment Confirmed|4242|Michael Perotti/);

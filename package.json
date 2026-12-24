@@ -32,6 +32,7 @@
     "hooks:install": "git config core.hooksPath scripts/hooks",
     "test:load": "node scripts/release/load-rehearsal.mjs",
     "test:security": "node scripts/release/security-probe.mjs",
+    "verify": "node scripts/release/verify.mjs",
     "taxguard:complete": "node scripts/taxguard-complete-system.mjs",
     "qa:fixture:build": "vite build --config qa/synthetic-shell/vite.config.ts",
     "qa:browser:setup": "node scripts/setup-local-browser.mjs",

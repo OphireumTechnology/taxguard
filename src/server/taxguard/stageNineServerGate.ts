@@ -1,3 +1,4 @@
+import { suppliedBlockingReasons } from './stageBlockingReasons';
 import { StageGateDecision } from './stageGate.types';
 
 export interface StageNineGateSnapshot {
@@ -24,7 +25,7 @@ export function evaluateStageNineServerGate(snapshot: StageNineGateSnapshot): St
     existingHardExitGatePassed: snapshot.hardExitGatePassed === true,
   };
 
-  const blockingReasons = [...(snapshot.blockingReasons || [])];
+  const blockingReasons = suppliedBlockingReasons(9, snapshot.blockingReasons);
 
   for (const [name, passed] of Object.entries(checks)) {
     if (!passed) {

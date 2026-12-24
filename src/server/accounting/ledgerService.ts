@@ -48,19 +48,21 @@ export class LedgerService {
   }) {
     const normalBalance = ['ASSET', 'EXPENSE'].includes(input.accountType) ? 'DEBIT' : 'CREDIT';
     const accountId = newId('coa');
-    await this.db.query(
-      `INSERT INTO taxguard_coa_accounts (account_id, tenant_id, client_id, account_code, account_name, account_type, normal_balance)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [accountId, input.tenantId, input.clientId, input.accountCode.trim(), input.accountName.trim(), input.accountType, normalBalance],
-    );
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'ACCOUNTING',
-      action: 'COA_ACCOUNT_CREATED',
-      actorUid: input.actorUid,
-      clientId: input.clientId,
-      targetId: accountId,
-      details: { accountCode: input.accountCode, accountType: input.accountType },
+    await this.db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_coa_accounts (account_id, tenant_id, client_id, account_code, account_name, account_type, normal_balance)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [accountId, input.tenantId, input.clientId, input.accountCode.trim(), input.accountName.trim(), input.accountType, normalBalance],
+      );
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'ACCOUNTING',
+        action: 'COA_ACCOUNT_CREATED',
+        actorUid: input.actorUid,
+        clientId: input.clientId,
+        targetId: accountId,
+        details: { accountCode: input.accountCode, accountType: input.accountType },
+      });
     });
     return { accountId, accountCode: input.accountCode, accountName: input.accountName, accountType: input.accountType, normalBalance };
   }
@@ -514,41 +516,43 @@ export class LedgerService {
     }
 
     const reconciliationId = newId('rec');
-    await this.db.query(
-      `INSERT INTO taxguard_reconciliations (
-         reconciliation_id, tenant_id, client_id, engagement_id, tax_year, category, account_id,
-         source_total, recorded_total, statement_balance, book_balance, variance, status,
-         notes, reconciled_by, finalized_by, finalized_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, $10, $11, $12, $13, $14, $15)`,
-      [
-        reconciliationId,
-        input.tenantId,
-        input.clientId,
-        input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        input.category.trim(),
-        input.accountId ?? null,
-        fromCents(stmtCents),
-        fromCents(bookCents),
-        fromCents(varianceCents),
-        status,
-        input.notes?.trim() || null,
-        input.actorUid,
-        null,
-        null,
-      ],
-    );
+    await this.db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_reconciliations (
+           reconciliation_id, tenant_id, client_id, engagement_id, tax_year, category, account_id,
+           source_total, recorded_total, statement_balance, book_balance, variance, status,
+           notes, reconciled_by, finalized_by, finalized_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        [
+          reconciliationId,
+          input.tenantId,
+          input.clientId,
+          input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
+          input.taxYear,
+          input.category.trim(),
+          input.accountId ?? null,
+          fromCents(stmtCents),
+          fromCents(bookCents),
+          fromCents(varianceCents),
+          status,
+          input.notes?.trim() || null,
+          input.actorUid,
+          null,
+          null,
+        ],
+      );
 
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'RECONCILIATION',
-      action: 'RECONCILIATION_RECORDED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: reconciliationId,
-      details: { category: input.category, variance: fromCents(varianceCents), status },
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'RECONCILIATION',
+        action: 'RECONCILIATION_RECORDED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId: input.clientId,
+        targetId: reconciliationId,
+        details: { category: input.category, variance: fromCents(varianceCents), status },
+      });
     });
 
     return {

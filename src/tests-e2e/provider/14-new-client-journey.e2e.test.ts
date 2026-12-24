@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { api, closeBrowser, control, dumpOnFailure, durableSession, liveSessionWithToken, newSession, ORIGIN, providerControl, providerToken, realErrors, sees, type Session } from '../helpers';
+import { api, closeBrowser, control, dumpOnFailure, durableSession, liveSessionWithToken, loaded, newSession, ORIGIN, providerControl, providerToken, realErrors, sees, type Session } from '../helpers';
 
 // Journey B on the approved durable contracts: a person with no invitation and no seeded record signs in to
 // the client portal; the server provisions their client identity (taxguard_provision_client_identity); a
@@ -250,11 +250,11 @@ describe('journey B: durable Stage 01 onboarding to Stage 02', () => {
     expect((await api(clientToken, 'POST', `/api/stage-one/clients/${clientId}/decision`, { decision: 'approve', revision: 1 })).status).toBe(403);
     expect((await api(clientToken, 'GET', '/api/stage-one/clients/E2EMFAC1')).status).toBe(403);
     const s = await liveSessionWithToken(clientToken, '/portal/collection');
-    await s.page.waitForLoadState('networkidle');
+    await loaded(s);
     expect(await s.page.getByRole('heading', { name: 'Stage 01 onboarding' }).count()).toBe(0);
     // The approval notice appears in the portal's notifications, described in plain language.
     await s.page.goto(ORIGIN + '/portal/dashboard#nav=notifications');
-    const list = s.page.getByRole('list', { name: 'Notifications' });
+    const list = s.page.getByRole('list', { name: 'Notifications', exact: true });
     await list.getByText('Your onboarding was approved').waitFor();
     await list.getByText('Onboarding approved — Your practice approved your Stage 01 onboarding. Document collection is open.').waitFor();
     expect(await list.getByText('Your onboarding needs changes').count()).toBe(1);

@@ -75,6 +75,22 @@ export async function newSession(): Promise<Session> {
   return track({ context, page, errors, api, pending, failed });
 }
 
+/**
+ * Waits until the screen behind the last click has loaded: no request to the server is open and the text has
+ * stayed the same for half a second. Playwright's 'networkidle' is reached once per page load, so after a click
+ * inside the application it returns at once and says nothing. Fails when the screen never comes to rest.
+ */
+export async function loaded(s: Session, limitMs = 20_000) {
+  const open = () => [...s.pending.values()].filter(r => r.split(' ')[1].startsWith('/api/'));
+  const read = () => s.page.locator('body').innerText().catch(() => '');
+  const until = Date.now() + limitMs; let text = await read(), quiet = 0;
+  while (quiet < 5) {
+    if (Date.now() > until) throw new Error(`the screen did not come to rest within ${limitMs} ms; open requests: ${open().join(', ') || 'none'}`);
+    await s.page.waitForTimeout(100);
+    const now = await read(); quiet = now === text && !open().length ? quiet + 1 : 0; text = now;
+  }
+}
+
 /** Signs a staff member in through the real staff portal form: password, then authenticator code. */
 export async function staffLogin(id: string, s?: Session) {
   const session = s ?? await newSession();

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ORIGIN, api as rawApi, closeBrowser, control, dumpOnFailure, durableSession, newSession, openModule, pause, providerControl, providerToken, realErrors, sees, totpAt, type Session } from '../helpers';
+import { loaded, ORIGIN, api as rawApi, closeBrowser, control, dumpOnFailure, durableSession, newSession, openModule, pause, providerControl, providerToken, realErrors, sees, totpAt, type Session } from '../helpers';
 
 // MFA recovery through the REAL browser UI on the provider-mode profile: administrators and staff
 // sign in through the identity-provider emulation (password + RFC 6238 TOTP), the administrator
@@ -73,7 +73,7 @@ describe('role restrictions and tenant isolation in the browser', () => {
   it('signs an accountant in, but shows no staff administration and refuses the recovery API', async () => {
     const s = await providerLogin(D.staff2);
     await s.page.waitForURL(u => u.pathname === '/staff');
-    await sees(s.page, `Synthetic ${D.staff2}`);
+    await sees(s.page, `Synthetic ${D.staff2}`); await loaded(s);
     expect(await s.page.getByRole('button', { name: 'Practice Staff & Roles', exact: true }).count()).toBe(0);
     const token = await storedToken(s);
     expect(token).toMatch(/^tg_live_/);
