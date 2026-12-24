@@ -670,12 +670,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
-        if (sessionUser.role === 'admin' || sessionUser.role === 'super_admin') {
-          const auditRes = await api.admin.getAuditLogs().catch(() => null);
-          if (requestGeneration !== authGenerationRef.current || requestToken !== getStoredToken()) return;
-          if (auditRes?.auditLogs) setAuditLogs(auditRes.auditLogs);
-        }
-
         if (['recruiter', 'admin', 'super_admin'].includes(sessionUser.role)) {
           const appsRes = await api.careers.getApplicants().catch(() => null);
           if (requestGeneration !== authGenerationRef.current || requestToken !== getStoredToken()) return;

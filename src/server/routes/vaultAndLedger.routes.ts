@@ -5,6 +5,7 @@
  */
 
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../tax/federalStandardDeduction';
+import { computeProgressiveFederalTax, type FilingStatus } from '../tax/taxCalculationEngine';
 import crypto from 'crypto';
 import { Router, type Request, type Response } from 'express';
 import type { TaxGuardDatabase } from '../db/database';
@@ -17,40 +18,6 @@ import {
 } from '../middleware/auth';
 
 const STANDARD_DEDUCTION_2025_CENTS: Record<string, number> = STANDARD_DEDUCTION_CENTS_BY_YEAR[2025];
-
-function computeFederalIndividualTaxCents(taxableCents: number, filingStatus: string): number {
-  if (taxableCents <= 0) return 0;
-  const isMfj = filingStatus === 'MARRIED_FILING_JOINTLY';
-  const brackets: Array<[number, number]> = isMfj
-    ? [
-        [2_385_000, 0.10],
-        [9_695_000, 0.12],
-        [20_670_000, 0.22],
-        [39_460_000, 0.24],
-        [50_105_000, 0.32],
-        [75_160_000, 0.35],
-        [Number.MAX_SAFE_INTEGER, 0.37],
-      ]
-    : [
-        [1_192_500, 0.10],
-        [4_847_500, 0.12],
-        [10_335_000, 0.22],
-        [19_730_000, 0.24],
-        [25_052_500, 0.32],
-        [62_635_000, 0.35],
-        [Number.MAX_SAFE_INTEGER, 0.37],
-      ];
-
-  let tax = 0;
-  let prev = 0;
-  for (const [cap, rate] of brackets) {
-    if (taxableCents <= prev) break;
-    const slice = Math.min(taxableCents, cap) - prev;
-    tax += Math.round(slice * rate);
-    prev = cap;
-  }
-  return tax;
-}
 
 export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
   const router = Router();
@@ -972,6 +939,11 @@ export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
         res.status(400).json({ code: 'INVALID_CALC_INPUT', error: 'caseId and clientId are required.' });
         return;
       }
+      // Only the 2025 rules exist here: another year or an unknown filing status is refused, not calculated with the wrong ones.
+      if (taxYear !== 2025 || !Object.hasOwn(STANDARD_DEDUCTION_2025_CENTS, filingStatus)) {
+        res.status(400).json({ code: 'UNSUPPORTED_CALC_RULES', error: 'This calculation supports tax year 2025 and the four main filing statuses.' });
+        return;
+      }
 
       const grossIncomeCents = Math.trunc(Number(body.grossIncomeCents || 0));
       const adjustmentsCents = Math.trunc(Number(body.adjustmentsCents || 0));
@@ -980,7 +952,7 @@ export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
       const deductionCents = Math.max(standardCents, itemizedCents);
       const agiCents = Math.max(0, grossIncomeCents - adjustmentsCents);
       const taxableIncomeCents = Math.max(0, agiCents - deductionCents);
-      const computedTaxCents = computeFederalIndividualTaxCents(taxableIncomeCents, filingStatus);
+      const computedTaxCents = Math.round(computeProgressiveFederalTax(taxableIncomeCents / 100, filingStatus as FilingStatus) * 100);
       const creditsAndPaymentsCents = Math.trunc(Number(body.creditsAndPaymentsCents || 0));
       const netDelta = computedTaxCents - creditsAndPaymentsCents;
       const balanceDueCents = netDelta > 0 ? netDelta : 0;

@@ -110,6 +110,14 @@ for (const users of [1, 10, 50, 150]) {
   step.afterwards = { requests: after.requests, statuses: after.statuses };
 }
 
+// Four equal rounds of work: memory in use after each. A leak would add about the same amount every round.
+{
+  const heapAfterRoundMb = []; let requests = 0;
+  for (let round = 0; round < 4; round++) { const r = await load(50, 6000); requests += r.requests; expect(Object.keys(r.statuses).join() === '200', `memory round: ${JSON.stringify(r.statuses)}`); heapAfterRoundMb.push((await hook('usage', { collect: true })).heapMb); }
+  const growthMb = heapAfterRoundMb[3] - heapAfterRoundMb[0]; report.steps.memory = { rounds: 4, requests, heapAfterRoundMb, growthMb };
+  expect(growthMb < 30, `memory in use grew by ${growthMb} MB over three rounds`);
+}
+
 report.finishedAt = new Date().toISOString(); report.problems = problems;
 fs.writeFileSync(process.env.LOAD_REPORT, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 1));

@@ -12,6 +12,8 @@
  * It refuses to start in production, beside a .env file, or with any Supabase project in the
  * environment. No production service, credential or data is ever touched.
  */
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import http from 'node:http';
@@ -216,6 +218,8 @@ const shim = http.createServer((req, res) => {
     }
     // For the load rehearsal: what this process uses, all database connections taken for a moment, and all of them cut.
     if (req.method === 'POST' && path === '/e2e/usage') {
+      // With {collect:true} only memory that is really in use is counted.
+      if (json()?.collect) { setFlagsFromString('--expose-gc'); runInNewContext('gc')(); }
       const pool = database.pool, cpu = process.cpuUsage(), memory = process.memoryUsage();
       const db = (await pool.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=current_database()`)).rows[0].n;
       return send(200, { cpuMs: Math.round((cpu.user + cpu.system) / 1000), rssMb: Math.round(memory.rss / 1048576), heapMb: Math.round(memory.heapUsed / 1048576), connections: db, waiting: pool.waitingCount });
