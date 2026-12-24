@@ -20,7 +20,16 @@ export function evaluateStageFiveServerGate(snapshot: StageFiveGateSnapshot): St
     existingHardExitGatePassed: snapshot.hardExitGatePassed === true,
   };
 
-  const blockingReasons = [...(snapshot.blockingReasons || [])];
+  const blockingReasons: string[] = [];
+  const suppliedReasons = snapshot.blockingReasons;
+  if (suppliedReasons !== undefined) {
+    if (!Array.isArray(suppliedReasons) ||
+        Array.from(suppliedReasons).some(reason => typeof reason !== 'string' || reason.trim().length === 0)) {
+      blockingReasons.push('Stage 05 requirement failed: invalid blocking evidence');
+    } else {
+      blockingReasons.push(...suppliedReasons);
+    }
+  }
 
   for (const [name, passed] of Object.entries(checks)) {
     if (!passed) {
