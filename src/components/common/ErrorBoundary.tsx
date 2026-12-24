@@ -12,6 +12,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { reportClientError } from '../../utils/telemetry';
+import { claimPagePartReload, isPagePartFailure } from './pagePartFailure';
 import { COMPANY_BRANDING, COMPANY_CONTACT, COMPANY_MAILTO_HREF } from '../../config/companyBranding';
 
 interface Props {
@@ -32,6 +33,7 @@ interface State {
   userRole: string | null;
   timestamp: string | null;
   showDevDiagnostics: boolean;
+  reloading: boolean;
 }
 
 /**
@@ -71,7 +73,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
       route: null,
       userRole: null,
       timestamp: null,
-      showDevDiagnostics: false
+      showDevDiagnostics: false,
+      reloading: false
     };
   }
 
@@ -79,7 +82,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     const errorStr = (error?.message || '').toLowerCase();
     let errorCategory: State['errorCategory'] = 'runtime';
 
-    if (errorStr.includes('dynamically imported module') || errorStr.includes('loading chunk') || errorStr.includes('chunkloaderror')) {
+    if (isPagePartFailure(errorStr)) {
       errorCategory = 'chunk';
     } else if (errorStr.includes('network') || errorStr.includes('fetch') || errorStr.includes('econnrefused')) {
       errorCategory = 'network';
@@ -154,6 +157,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
     } catch {
       // Silent catch
     }
+
+    // A missing file is fetched again by loading the page once more; the report above gets a moment to leave.
+    if (isPagePartFailure(error?.message) && typeof window !== 'undefined' && claimPagePartReload(window.sessionStorage, navigator.onLine !== false)) {
+      this.setState({ reloading: true });
+      window.setTimeout(() => window.location.reload(), 300);
+    }
   }
 
   private handleReload = () => {
@@ -210,6 +219,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   };
 
   public render() {
+    if (this.state.reloading) return <p role="status" className="min-h-screen bg-[#07172B] p-10 text-center text-sm text-slate-200">Loading this screen again…</p>;
     if (this.state.hasError) {
       const { fallbackTitle, fallbackMessage } = this.props;
       const { 
@@ -229,8 +239,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
       let description = fallbackMessage || 'Our secure client portal encountered an unexpected state. All client records and encrypted tax documents remain fully safeguarded.';
 
       if (errorCategory === 'chunk') {
-        title = 'Application Update Available';
-        description = 'A newer version of the DESTRIA TAX SERVICES, LLC portal is available. Please reload the workspace to update your secure session.';
+        title = 'This screen could not be loaded';
+        description = 'A part of this screen did not arrive. The connection may have dropped, or a newer version was published. Check your connection and reload.';
       } else if (errorCategory === 'network') {
         title = 'Network Connection Interrupted';
         description = 'Unable to establish a secure connection to firm backend servers. Please verify your internet connection and retry.';

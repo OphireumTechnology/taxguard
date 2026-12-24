@@ -73,13 +73,6 @@
   },
   {
    "file": "src/services/api.ts",
-   "path": "/api/admin/audit-logs",
-   "line": 585,
-   "category": "UNREACHED_CONTEXT_ACTION",
-   "reason": "Called only from an AppContext action that no reachable component invokes, or from its development-only initial load (guarded by import.meta.env.PROD)."
-  },
-  {
-   "file": "src/services/api.ts",
    "path": "/api/admin/impersonate/:p",
    "line": 627,
    "category": "UNUSED_MEMBER",

@@ -23,6 +23,7 @@ interface PortalLayoutProps {
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
   const { currentUser, currentRole, logout, setCurrentPage, currentPage, authLifecycleState } = useApp();
   const isAuthenticatedUser = Boolean(currentUser && authLifecycleState === 'AUTHENTICATED');
+  const isClient = !isAuthenticatedUser || currentRole === 'client' || currentRole === 'prospective_client';
 
   const getWorkspaceTitle = () => {
     switch (currentPage) {
@@ -46,9 +47,12 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
         return 'Stage 01: Client Onboarding Workspace';
       case 'staff_onboarding':
         return 'Staff Onboarding';
+      case 'tax_forms_library':
+        return 'Tax Forms Library';
       case 'client_portal':
-      default:
         return 'Client Tax Center';
+      default:
+        return isClient ? 'Client Tax Center' : 'Staff Workspace';
     }
   };
 
@@ -62,11 +66,11 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
         return <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Admin</span>;
       case 'senior_reviewer':
         return <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Senior CPA</span>;
-      case 'accountant':
-        return <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Staff</span>;
       case 'client':
-      default:
+      case 'prospective_client':
         return <span className="bg-[#C99A3D]/20 text-[#E2BD67] border border-[#C99A3D]/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Client</span>;
+      default:
+        return <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Staff</span>;
     }
   };
 
