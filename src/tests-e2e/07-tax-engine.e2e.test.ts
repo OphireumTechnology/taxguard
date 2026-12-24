@@ -1030,16 +1030,20 @@ describe('tax preparation without the API: calculation and governed definitions 
     const option = await form.getByRole('combobox', { name: 'Rule set', exact: true }).locator('option', { hasText: 'SYN-1 ' }).first().getAttribute('value');
     await form.getByRole('combobox', { name: 'Rule set', exact: true }).selectOption(option!);
     const fact = form.getByRole('group', { name: 'synthetic.income_a (USD, required)' }), send = form.getByRole('button', { name: 'Calculate and record' });
-    await fact.getByLabel('Value').fill('7000.00');
+    await fact.getByLabel('Value').fill('7123.00'); // used by no other test: identical calculations are kept once
     expect(await send.isDisabled()).toBe(true);
     await fact.getByLabel(/^Evidence/).fill('document:doc-does-not-exist'); await send.click();
     await form.getByRole('alert').getByText(/every input must cite a reviewed document/).waitFor();
-    expect(await fact.getByLabel('Value').inputValue()).toBe('7000.00');
+    expect(await fact.getByLabel('Value').inputValue()).toBe('7123.00');
     expect(await runs()).toHaveLength(before);
     await fact.getByLabel(/^Evidence/).fill(evidence); await send.click();
     await sees(prep.page, 'Calculation recorded. The independent reviewer of this case decides on it.');
+    expect(await runs()).toHaveLength(before + 1);
+    // Sending it again stores nothing, and the screen says so.
+    await fact.getByLabel('Value').fill('7123.00'); await fact.getByLabel(/^Evidence/).fill(evidence); await send.click();
+    await sees(prep.page, 'The same calculation is already recorded for this case, so nothing new was stored.');
     const after = await runs(); expect(after).toHaveLength(before + 1);
-    expect(after.find(r => r.requested_by === 'e2e-acct' && r.outputs.synthetic_base === '6000.00')).toMatchObject({ status: 'COMPUTED', returnUse: 'BLOCKED' });
+    expect(after.find(r => r.requested_by === 'e2e-acct' && r.outputs.synthetic_base === '6123.00')).toMatchObject({ status: 'COMPUTED', returnUse: 'BLOCKED' });
     expect(realErrors(prep)).toEqual([]); await prep.context.close();
     const rev = await staffLogin('e2e-rev');
     await rev.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();

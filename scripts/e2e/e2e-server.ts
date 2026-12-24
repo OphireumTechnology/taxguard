@@ -188,6 +188,9 @@ const shim = http.createServer((req, res) => {
     }
     if (req.method === 'POST' && (m = /^\/rest\/v1\/rpc\/(taxguard_[a-z0-9_]+)$/.exec(path))) {
       const args = json(); if (!args) return send(400, { code: 'PGRST102', message: 'Invalid JSON' });
+      // The server's own reset worker ticks every 30 seconds and could finish a job between two steps of a test.
+      // Here it finds no job: the tests run the same worker themselves, through /e2e/run-reset-worker.
+      if (m[1] === 'taxguard_mfa_job_claim' && String(args.p_worker).startsWith('server-')) return send(200, null);
       const r = await rpc.rpc(m[1], args);
       return r.error ? send(400, { code: r.error.code, message: r.error.message, details: r.error.details, hint: null }) : send(200, r.data);
     }

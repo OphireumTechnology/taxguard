@@ -47,7 +47,7 @@ export const taxEngineService = {
   /** The server evaluates every test with the deterministic engine and records the run; the browser computes nothing. */
   runTests: (ruleSetId: string) => request<{ testCount: number; passedCount: number; allPassed: boolean }>('POST', '/rule-sets' + id(ruleSetId) + '/run-tests', {}),
   startRun: (caseId: string, input: { ruleSetId: string; filingStatus?: string; inputs: Array<{ factPath: string; value: string; evidenceIds: string[] }> }) =>
-    request<{ run_id: string; status: string }>('POST', '/cases' + id(caseId) + '/runs', input),
+    request<{ run_id: string; status: string; replayed: boolean }>('POST', '/cases' + id(caseId) + '/runs', input),
   caseRuns: (caseId: string) => request<{ items: CalculationRun[]; returnUse: 'BLOCKED' }>('GET', '/cases' + id(caseId) + '/runs').then(r => r.items),
   reviewRun: (runId: string, decision: 'approve' | 'reject', note: string) => request<CalculationRun>('POST', '/runs' + id(runId) + '/' + decision, { note }),
   runLineage: (runId: string) => request<RunLineage>('GET', '/runs' + id(runId) + '/lineage'),
