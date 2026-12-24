@@ -108,7 +108,8 @@ describe('tax engine foundation on the real server', () => {
     await verify(rev).getByLabel('Document SHA-256').fill(HASH);
     await verify(rev).getByRole('button', { name: 'Verify' }).click();
     await sees(rev.page, `Source ${SOURCE} verified.`);
-    expect(await row(rev).innerText()).toMatch(/VERIFIED/);
+    // The message shows before the refreshed table arrives, so wait for the row itself to change.
+    await row(rev).filter({ hasText: 'VERIFIED' }).waitFor();
     await panel(rev).getByRole('button', { name: /state ZZ SYN-1 \(synthetic\)/ }).first().click();
     await sees(rev.page, /SYN-1 2025 · version \d+ · APPROVED/);
     await sees(rev.page, 'Tests cover every output and filing status.');
