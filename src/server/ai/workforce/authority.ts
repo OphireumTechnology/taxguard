@@ -18,11 +18,23 @@ const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 /** Patterns that must never appear in workforce job payloads, logs, or unredacted metadata. */
 const FORBIDDEN_SECRET_PATTERNS: readonly RegExp[] = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/i,
-  /\bsk-[A-Za-z0-9]{20,}\b/,
+  /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/i,
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./, // signed token
   /\bAIza[0-9A-Za-z_-]{35}\b/,
   /\bghp_[A-Za-z0-9]{30,}\b/,
-  /\b\d{3}-\d{2}-\d{4}\b/, // raw SSN pattern
+  /\b\d{3}([-. ])\d{2}\1\d{4}\b/, // raw SSN pattern
+  /\b(?:ssn|itin|social security|taxpayer id\w*)\b\D{0,20}\d{3}[-. ]?\d{2}[-. ]?\d{4}\b/i, // named, however it is written
 ];
+// Nine digits without a name are not refused: synthetic ids and references look the same.
+const UUIDS = /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi;
+/** A payment card number: 13 to 19 digits, plain or in groups of four, with a valid check digit. */
+function hasCardNumber(text: string): boolean {
+  return [...text.replace(UUIDS, '').matchAll(/(?<![\w-])(?:\d{13,19}|\d{4}(?:[ -]\d{4}){2,3}[ -]\d{1,7}|\d{4}[ -]\d{6}[ -]\d{5})(?![\w-])/g)].some(([match]) => {
+    const digits = [...match.replace(/\D/g, '')].reverse().map(Number);
+    return digits.length >= 13 && digits.length <= 19 && digits.reduce((sum, d, i) => sum + (i % 2 ? (d * 2 > 9 ? d * 2 - 9 : d * 2) : d), 0) % 10 === 0;
+  });
+}
 
 const FORBIDDEN_PAYLOAD_KEYS = new Set([
   'raw_document',
@@ -38,6 +50,12 @@ const FORBIDDEN_PAYLOAD_KEYS = new Set([
   'refresh_token',
   'ssn',
   'tin',
+  'social_security_number',
+  'card_number',
+  'cvv',
+  'routing_number',
+  'bank_account_number',
+  'authorization',
 ]);
 
 export function sha256Json(value: unknown): string {
@@ -104,6 +122,7 @@ export function assertSafeMetadataPayload(
           throw new WorkforceError('WORKFORCE_SENSITIVE_CONTENT_BLOCKED', 400);
         }
       }
+      if (hasCardNumber(node)) throw new WorkforceError('WORKFORCE_SENSITIVE_CONTENT_BLOCKED', 400);
       return;
     }
     if (Array.isArray(node)) {

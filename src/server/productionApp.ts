@@ -48,6 +48,7 @@ import { assertSharedRateLimitConfig } from './security/sharedRateLimitDefault';
 import { createConsultationReviewRouter, createPublicConsultationRouter } from './routes/consultations.routes';
 import { createClientPortalRouter, createClientSignaturesRouter } from './routes/client-portal.routes';
 import { createReassignmentRouter } from './routes/reassignment.routes';
+import { createProductionSecurityEvents } from './productionSecurityEvents';
 import { runtimeProbes } from './observability/defaultProbes';
 import { createOperationalAlertsRouter } from './observability/operationalAlerts';
 import { productionErrorHandler } from './apiErrorHandler';
@@ -115,6 +116,11 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
     next();
   });
 
+  // Durable record of refusals and lockouts, off unless the owner configures it (src/server/productionSecurityEvents.ts).
+  const securityEvents = createProductionSecurityEvents({ client: () => getSupabaseAdmin() as any,
+    verify: requirement => verifySchemaReadiness(isSupabaseServerConfigured() ? getSupabaseAdmin() as unknown as ReadinessRpcClient : null, requirement) });
+  app.use(['/api', '/webhooks'], securityEvents.middleware);
+
   // Provider signatures cover the exact bytes received, so only the webhook paths keep them.
   app.use(express.json({ limit: '256kb', verify: (req, _res, buf) => { if (req.url?.startsWith('/webhooks/')) (req as Request & { rawBody?: Buffer }).rawBody = buf; } }));
 
@@ -141,7 +147,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
       res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
     }
   });
-  app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,(_req,res)=>res.json(operationalMetrics.snapshot()));
+  app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,(_req,res)=>res.json({ ...operationalMetrics.snapshot(), securityEvents: securityEvents.status() }));
   app.use('/api/operational-alerts', createOperationalAlertsRouter({ probes: () => runtimeProbes(), authenticate: authenticateToken as any,
     serverErrors: () => operationalMetrics.snapshot().statusClasses['5xx'] }));
 

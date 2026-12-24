@@ -56,6 +56,7 @@ export const ENVIRONMENT_SETTINGS: readonly EnvironmentSetting[] = Object.freeze
     AI_KNOWLEDGE_STATUS_FILE: 'Path of the knowledge status file shown in the AI command center.',
     TAXGUARD_PRACTICE_STORE: '"durable" selects the database-backed practice store.',
     TAXGUARD_PRODUCTION_PRACTICE_STORE: '"owner-activated" records the owner decision that production may use the durable practice store.',
+    TAXGUARD_SECURITY_EVENTS: '"durable" stores refused requests and lockouts in the database outbox. In production it also needs TAXGUARD_PRODUCTION_PROJECT_REF and an applied outbox migration.',
     TAXGUARD_STAGE_ONE_STORE: '"durable" selects the database-backed Stage 01 store in production.',
     TAXGUARD_LEDGER_STORE: '"durable" selects the database-backed ledger.',
     TAXGUARD_ACCOUNTING_SYNC_STORE: '"durable" selects the database-backed accounting sync store. Needs its approved migration.',

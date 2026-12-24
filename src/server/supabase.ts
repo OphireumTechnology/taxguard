@@ -1,3 +1,4 @@
+import { repeatDuplicateKeyOnce } from './databaseCallRepeat';
 import { verifiedPrimaryAuthTime } from './verifiedPrimaryAuthTime';
 import { isProtectedIdentityDestination } from '../supabase/protectedDestination';
 /**
@@ -52,6 +53,7 @@ export function getSupabaseAdmin(): SupabaseClient {
       });
     } else {
       _supabaseAdmin = createClient(url, serviceRoleKey, {
+        global: { fetch: repeatDuplicateKeyOnce() },
         auth: {
           autoRefreshToken: false,
           persistSession: false
