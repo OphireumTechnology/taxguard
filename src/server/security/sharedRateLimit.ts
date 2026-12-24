@@ -44,6 +44,7 @@ export const RATE_LIMIT_POLICIES = {
   'public.consultation.ip': { limit: 5, windowSeconds: 600, by: ['ip'], onStoreFailure: 'local' },
   'public.contact.ip': { limit: 5, windowSeconds: 600, by: ['ip'], onStoreFailure: 'local' },
   'api.user.endpoint': { limit: 120, windowSeconds: 60, by: ['user', 'endpoint'], onStoreFailure: 'local' },
+  'api.user': { limit: 600, windowSeconds: 60, by: ['user'], onStoreFailure: 'local' },
   'api.tenant': { limit: 3000, windowSeconds: 60, by: ['tenant'], onStoreFailure: 'local' },
 } as const satisfies Record<string, RatePolicy>;
 

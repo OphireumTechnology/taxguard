@@ -4,6 +4,7 @@
  * brute-force lockout, and strict role authorization.
  */
 
+import { userRequestWait } from './security/userRequestLimit';
 import { clientServiceRequestAllowed } from './clientServiceAccess';
 import { practiceManagerRequestAllowed } from './practiceManagerAccess';
 import { bookkeeperRequestAllowed } from './bookkeeperAccess';
@@ -336,6 +337,11 @@ export async function authenticateToken(req: AuthenticatedRequest, res: Response
       if(!bookkeeperRequestAllowed(user.role,req.method,req.originalUrl)) return res.status(403).json({code:'BOOKKEEPER_CAPABILITY_DENIED'});
   if(!practiceManagerRequestAllowed(user.role,req.method,req.originalUrl)) return res.status(403).json({code:'PRACTICE_MANAGER_CAPABILITY_DENIED'});
   if(!clientServiceRequestAllowed(user.role,req.method,req.originalUrl)) return res.status(403).json({code:'CLIENT_SERVICE_CAPABILITY_DENIED'});
+      const wait = await userRequestWait(user.id);
+      if (wait) {
+        res.setHeader('Retry-After', String(wait));
+        return res.status(429).json({ error: 'Too many requests. Please wait and try again.', code: 'RATE_LIMITED', retryAfterSeconds: wait });
+      }
       req.user = user; req.token = token;
       return next();
     } catch {

@@ -29,6 +29,8 @@
     "staging:recovery:local": "tsx scripts/staging/logical-recovery-rehearsal.ts",
     "security:white-label": "node scripts/frontend/white-label-bundle-scan.mjs",
     "security:secrets": "node scripts/staging/scan-secrets.mjs",
+    "hooks:install": "git config core.hooksPath scripts/hooks",
+    "test:load": "node scripts/release/load-rehearsal.mjs",
     "taxguard:complete": "node scripts/taxguard-complete-system.mjs",
     "qa:fixture:build": "vite build --config qa/synthetic-shell/vite.config.ts",
     "qa:browser:setup": "node scripts/setup-local-browser.mjs",

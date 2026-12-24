@@ -190,6 +190,7 @@ import {
   AuthenticatedRequest
 } from './src/server/auth';
 
+import { redirectLegacyPortal } from './src/server/legacyPortalRedirect';
 import { ProviderReadinessRegistry } from './src/server/taxguard/providerReadiness.service';
 import { ensureCanonicalTenantBootstrap } from './src/server/taxguard/tenantBootstrap';
 
@@ -916,44 +917,7 @@ async function startServer() {
      * Redirect legacy /ar-tax-portal URLs.
      */
 
-    app.use(
-      (
-        req,
-        res,
-        next
-      ) => {
-        if (
-          req.path ===
-            '/ar-tax-portal' ||
-          req.path ===
-            '/ar-tax-portal/'
-        ) {
-          return res.redirect(
-            301,
-            '/'
-          );
-        }
-
-        if (
-          req.path.startsWith(
-            '/ar-tax-portal/'
-          )
-        ) {
-          const cleanPath =
-            req.path.replace(
-              /^\/ar-tax-portal/,
-              ''
-            );
-
-          return res.redirect(
-            301,
-            cleanPath || '/'
-          );
-        }
-
-        next();
-      }
-    );
+    app.use(redirectLegacyPortal);
 
     /**
      * Serve compiled production assets.

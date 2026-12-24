@@ -6,6 +6,8 @@
  *    (written to a private temp file, never printed, deleted afterwards).
  * 2. Starts scripts/e2e/e2e-server.ts on 127.0.0.1 (real server.ts + local PostgreSQL).
  * 3. Runs src/tests-e2e with playwright-core driving the installed Microsoft Edge.
+ * E2E_BUILT_SITE=1 runs the suites against the built website with its Content Security Policy (built-site.mjs).
+ * E2E_RUN_SCRIPT=<file> runs that script against the server instead of the suites (scripts/release/load-rehearsal.mjs).
  * Pass --serve to keep the server running for manual inspection (Ctrl+C to stop).
  */
 import { spawn } from 'node:child_process';
@@ -14,6 +16,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { startBuiltSite } from './built-site.mjs';
 
 for (const f of ['.env', '.env.local', '.env.development', '.env.development.local'])
   if (fs.existsSync(f)) { console.error(`Refusing to run browser tests beside ${f}.`); process.exit(2); }
@@ -84,10 +87,17 @@ async function runProfile(profile) {
     console.log(`[${profile}] E2E server ready at ${origin} (synthetic users; credentials file ${credentials}). Ctrl+C to stop.`);
     await new Promise(() => {});
   }
-  console.log(`\n=== E2E profile: ${profile} ===`);
-  const tests = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '-c', 'vitest.e2e.config.ts', ...extra],
-    { env: { ...env, ...Object.fromEntries(Object.keys(superAdminEnv).map(k => [k, ''])), E2E_ORIGIN: origin, E2E_CREDENTIALS_FILE: credentials, E2E_DUMP_DIR: process.env.E2E_KEEP_LOG ? dir : '' }, stdio: 'inherit' });
-  const code = await new Promise(r => tests.on('exit', c => r(c ?? 1)));
+  const site = process.env.E2E_BUILT_SITE ? await startBuiltSite(origin, path.join(dir, 'site')) : null;
+  console.log(`\n=== E2E profile: ${profile}${site ? ' (built website)' : ''} ===`);
+  const tests = spawn(process.execPath, [...(process.env.E2E_RUN_SCRIPT ? ['--import', 'tsx', process.env.E2E_RUN_SCRIPT] : ['node_modules/vitest/vitest.mjs', 'run', '-c', 'vitest.e2e.config.ts']), ...extra],
+    { env: { ...env, ...Object.fromEntries(Object.keys(superAdminEnv).map(k => [k, ''])), E2E_ORIGIN: site ? site.origin : origin, E2E_CREDENTIALS_FILE: credentials, E2E_DUMP_DIR: process.env.E2E_KEEP_LOG ? dir : '' }, stdio: 'inherit' });
+  let code = await new Promise(r => tests.on('exit', c => r(c ?? 1)));
+  if (site) {
+    await site.close();
+    console.log(`[${profile}] blocked by the Content Security Policy: ${site.violations.size}`);
+    for (const [what, count] of site.violations) console.log(`  ${count} x ${what}`);
+    if (site.violations.size) code = code || 1;
+  }
   await cleanup();
   return code;
 }
