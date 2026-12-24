@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookkeepingRequestError, bookkeepingService, type ChartOfAccountItem, type JournalEntryItem } from '../../services/bookkeepingService';
 import { LedgerControlsPanel, ledgerMessage } from './LedgerControlsPanel';
+import { ChartOfAccountsSection } from './ChartOfAccountsSection';
 import { LedgerReportsPanel } from './LedgerReportsPanel';
 import { BookToTaxPanel } from './BookToTaxPanel';
 
@@ -61,6 +62,7 @@ export function ReviewerLedgerReviewPanel() {
     {state.status === 'error' && <p role="alert">{state.message} <button type="button" className="underline" onClick={load}>Retry</button></p>}
     {scope && state.loadedKey === scope.clientId + '|' + scope.taxYear && (state.status === 'ready' || state.status === 'loading') && <>
       <LedgerControlsPanel clientId={scope.clientId} taxYear={scope.taxYear} entries={state.entries} onChanged={load} />
+      <ChartOfAccountsSection key={scope.clientId + '|' + scope.taxYear} clientId={scope.clientId} taxYear={scope.taxYear} onChanged={load} />
       <BookToTaxPanel clientId={scope.clientId} taxYear={scope.taxYear} accounts={accounts} />
       <LedgerReportsPanel clientId={scope.clientId} taxYear={scope.taxYear} accounts={accounts} />
     </>}

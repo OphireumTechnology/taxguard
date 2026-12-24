@@ -36,6 +36,7 @@ export const caseService = {
   advance: (caseId: string, fromStage: number, version: number, attestation?: { confirmed: string[]; statement: string }) =>
     request<{ activeStage: number; version: number }>('POST', id(caseId) + '/advance', { fromStage, version, attestation }),
   returnTo: (caseId: string, toStage: number, version: number, reason: string) => request('POST', id(caseId) + '/return', { toStage, version, reason }),
+  addNote: (caseId: string, body: string) => request<{ noteId: string }>('POST', id(caseId) + '/notes', { body }),
   hold: (caseId: string, hold: boolean, version: number, reason: string) => request('POST', id(caseId) + '/hold', { hold, version, reason }),
   /** Managers and administrators: move the case's preparer or reviewer to a person who already holds that live assignment. */
   restaff: (caseId: string, role: 'preparer' | 'reviewer', userId: string, version: number, reason: string) =>

@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type AgingRow, type Invoice } from '../../services/billingApiService';
+import { BILLING_METHODS, SERVICE_CATEGORIES, billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type AgingRow, type CatalogService, type Invoice } from '../../services/billingApiService';
 
 /** Staff billing: AR aging, client invoices, draft / submit / approve / return / void, payments and credits. */
 export function BillingWorkspacePanel() {
   const [aging, setAging] = useState<{ status: 'loading' | 'ready' | 'error'; rows: AgingRow[]; pending: number; message?: string }>({ status: 'loading', rows: [], pending: 0 });
   const [clientId, setClientId] = useState('');
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
-  const [catalog, setCatalog] = useState<Array<{ serviceCode: string; name: string; baseFee: string }>>([]);
+  const [catalog, setCatalog] = useState<CatalogService[]>([]);
+  const blankService = { serviceCode: '', name: '', category: 'INDIVIDUAL_TAX', billingMethod: 'FLAT_FEE', baseFee: '', reason: '' };
+  const [service, setService] = useState(blankService);
   const [line, setLine] = useState({ serviceCode: '', quantity: '1', unitRate: '', overrideReason: '' });
   const [dueDate, setDueDate] = useState('');
   const [note, setNote] = useState('');
@@ -28,7 +30,7 @@ export function BillingWorkspacePanel() {
   const keyFor = (k: string) => (keys.current[k] ??= newBillingKey());
   const loadAging = useCallback(() => {
     billingApi.aging().then(r => setAging({ status: 'ready', rows: r.clients, pending: r.pendingApproval })).catch(e => setAging({ status: 'error', rows: [], pending: 0, message: billingMessage(e) }));
-    billingApi.catalog().then(r => setCatalog(r.items.filter((s: any) => s.isActive))).catch(() => setCatalog([]));
+    billingApi.catalog().then(r => setCatalog(r.items.filter(s => s.isActive))).catch(() => setCatalog([]));
   }, []);
   useEffect(() => { loadAging(); }, [loadAging]);
   const loadInvoices = useCallback((id: string) => { if (!id) return; billingApi.invoices(id).then(r => setInvoices(r.items)).catch(e => { setInvoices([]); setNotice({ error: true, text: billingMessage(e) }); }); }, []);
@@ -50,6 +52,19 @@ export function BillingWorkspacePanel() {
         <thead><tr>{['Client', 'Total due', 'Current', '1–30', '31–60', '61–90', '90+', 'Open'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{aging.rows.map(r => <tr key={r.clientId}><td><button type="button" onClick={() => { setClientId(r.clientId); loadInvoices(r.clientId); }}>{r.clientName || r.clientId}</button></td>
           <td>${r.totalDue}</td><td>${r.current}</td><td>${r.days1to30}</td><td>${r.days31to60}</td><td>${r.days61to90}</td><td>${r.over90}</td><td>{r.openInvoices}</td></tr>)}</tbody></table></div>}</>}
+    <h3>Services and prices</h3>
+    {catalog.length === 0 ? <p role="status">No services yet. An invoice line needs a service.</p> : <ul aria-label="Price list">{catalog.map(s => <li key={s.serviceCode}>{s.name} ({s.serviceCode}) · ${s.baseFee} · {s.billingMethod.replaceAll('_', ' ').toLowerCase()}{' '}
+      <button type="button" disabled={busy} aria-label={`Change ${s.name}`} onClick={() => setService({ serviceCode: s.serviceCode, name: s.name, category: s.category, billingMethod: s.billingMethod, baseFee: s.baseFee, reason: '' })}>Change</button></li>)}</ul>}
+    <form className="tg-manager-controls" aria-label="Price list entry" onSubmit={e => { e.preventDefault();
+        void run('service', () => billingApi.saveService({ ...service, reason: service.reason.trim() || undefined }), 'Service saved.').then(ok => { if (ok) setService(blankService); }); }}>
+      <label>Price list code<input required pattern="[A-Z0-9_\-]{2,64}" title="2 to 64 capital letters, digits, hyphens or underscores" value={service.serviceCode} onChange={e => setService({ ...service, serviceCode: e.target.value.toUpperCase() })} /></label>
+      <label>Price list name<input required minLength={2} maxLength={255} value={service.name} onChange={e => setService({ ...service, name: e.target.value })} /></label>
+      <label>Category<select value={service.category} onChange={e => setService({ ...service, category: e.target.value })}>{SERVICE_CATEGORIES.map(c => <option key={c} value={c}>{c.replaceAll('_', ' ').toLowerCase()}</option>)}</select></label>
+      <label>Billing method<select value={service.billingMethod} onChange={e => setService({ ...service, billingMethod: e.target.value })}>{BILLING_METHODS.map(m => <option key={m} value={m}>{m.replaceAll('_', ' ').toLowerCase()}</option>)}</select></label>
+      <label>Price<input required inputMode="decimal" value={service.baseFee} onChange={e => setService({ ...service, baseFee: e.target.value })} /></label>
+      <label>Reason (required for a new price)<input maxLength={500} value={service.reason} onChange={e => setService({ ...service, reason: e.target.value })} /></label>
+      <button disabled={busy}>Save service</button>
+    </form>
     <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); loadInvoices(clientId.trim()); }}>
       <label>Client identifier<input value={clientId} maxLength={64} onChange={e => setClientId(e.target.value)} /></label><button>Open client billing</button>
     </form>
@@ -63,7 +78,8 @@ export function BillingWorkspacePanel() {
         {inv.reviewNote && <p>Reviewer note: {inv.reviewNote}</p>}
         {ISSUED_INVOICE_STATUSES.includes(inv.status) && <p><button type="button" disabled={busy} aria-label={`Download client invoice document ${inv.invoiceNumber ?? inv.invoiceId} (PDF)`}
           onClick={() => { billingApi.document(clientId, inv.invoiceId).then(blob => { saveBlob(blob, `invoice-${(inv.invoiceNumber ?? inv.invoiceId).replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`); setNotice({ error: false, text: 'Client invoice document downloaded (client fields only). Nothing was sent to the client.' }); }).catch(e => setNotice({ error: true, text: billingMessage(e) })); }}>Download client invoice (PDF)</button></p>}
-        <ul>{inv.lines.map(l => <li key={l.lineNo}>{l.description} — {l.quantity} × ${l.unitRate} = ${l.amount}{l.rateOverrideReason ? ` (override: ${l.rateOverrideReason})` : ''}</li>)}</ul>
+        <ul>{inv.lines.map(l => <li key={l.lineNo}>{l.description} — {l.quantity} × ${l.unitRate} = ${l.amount}{l.rateOverrideReason ? ` (override: ${l.rateOverrideReason})` : ''}
+          {inv.status === 'DRAFT' && <button type="button" disabled={busy} aria-label={`Remove line ${l.lineNo}: ${l.description}`} onClick={() => { const k = `remove-${inv.invoiceId}-${l.lineNo}`; void run(k, () => billingApi.removeLine(clientId, inv.invoiceId, l.lineNo, keyFor(k)), 'Line removed.'); }}>Remove</button>}</li>)}</ul>
         {inv.status === 'DRAFT' && <form onSubmit={e => { e.preventDefault(); void run('line-' + inv.invoiceId, () => billingApi.addLine(clientId, inv.invoiceId, { serviceCode: line.serviceCode, quantity: line.quantity,
             ...(line.unitRate ? { unitRate: line.unitRate, overrideReason: line.overrideReason } : {}) }, keyFor('line-' + inv.invoiceId)), 'Line added.'); }}>
           <label>Service<select required value={line.serviceCode} onChange={e => setLine({ ...line, serviceCode: e.target.value })}><option value="">Select</option>

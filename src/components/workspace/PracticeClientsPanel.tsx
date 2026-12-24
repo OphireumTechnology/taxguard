@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DEADLINE_AUTHORITIES, DEADLINE_CATEGORIES, ENGAGEMENT_TRANSITIONS, newPracticeKey, practiceMessage, practiceService, type PracticeClientDetail, type PracticeClientRow } from '../../services/practiceService';
+import { CLIENT_TYPES, DEADLINE_AUTHORITIES, DEADLINE_CATEGORIES, ENGAGEMENT_TRANSITIONS, newPracticeKey, practiceMessage, practiceService, type PracticeClientDetail, type PracticeClientRow } from '../../services/practiceService';
 
 import { ConversationPanel } from '../communications/ConversationPanel';
 import { LegalMattersPanel } from '../legal/LegalMattersPanel';
@@ -19,6 +19,7 @@ export function PracticeClientsPanel() {
   const [busy, setBusy] = useState(false);
   const [engagementForm, setEngagementForm] = useState({ title: '', type: 'tax_preparation', taxYear: String(new Date().getFullYear() - 1) });
   const [teamForm, setTeamForm] = useState({ engagementId: '', taxYear: '', role: 'preparer', userId: '', reason: '' });
+  const [ending, setEnding] = useState<{ assignmentId: string; reason: string } | null>(null);
   const [noteBody, setNoteBody] = useState('');
   const [taskForm, setTaskForm] = useState({ title: '', assignedUserId: '', dueDate: '' });
   const [reassign, setReassign] = useState<{ taskId: string; userId: string; reason: string } | null>(null);
@@ -77,6 +78,10 @@ export function PracticeClientsPanel() {
       {detail.status === 'error' && <p role="alert">{detail.message}</p>}
       {d && detail.status === 'ready' && <>
         <h3>{d.client.name || d.client.clientId} <small>({label(d.client.clientType)}, {d.client.status})</small></h3>
+        <form key={d.client.clientId + d.client.clientType} aria-label="Client type" onSubmit={e => { e.preventDefault(); const type = String(new FormData(e.currentTarget).get('clientType')); void run('client-type', () => practiceService.setClientType(d.client.clientId, type), 'Client type saved.'); }}>
+          <label>Client type<select name="clientType" defaultValue={d.client.clientType}>{CLIENT_TYPES.map(t => <option key={t} value={t}>{label(t)}</option>)}</select></label>
+          <button disabled={busy}>Save client type</button>
+        </form>
         <h4>Engagements</h4>
         <StaffCollectionRequestsPanel key={selected} clientId={selected} engagements={d.engagements}/>
         {d.engagements.length === 0 && <p>No engagements yet.</p>}
@@ -98,7 +103,11 @@ export function PracticeClientsPanel() {
           <button disabled={busy}>Create engagement</button>
         </form>
         <h4>Team</h4>
-        <ul>{d.team.map(t => <li key={t.assignmentId}>{label(t.role)}: {t.userId} · {t.engagementId} / {t.taxYear}</li>)}</ul>
+        <ul>{d.team.map(t => <li key={t.assignmentId}>{label(t.role)}: {t.userId} · {t.engagementId} / {t.taxYear}{' '}
+          {ending?.assignmentId !== t.assignmentId ? <button type="button" disabled={busy} aria-label={`End assignment of ${t.userId} as ${label(t.role)}`} onClick={() => setEnding({ assignmentId: t.assignmentId, reason: '' })}>End assignment</button>
+            : <form aria-label={`End assignment of ${t.userId}`} onSubmit={e => { e.preventDefault(); void run('unassign', () => practiceService.unassign(d.client.clientId, t.assignmentId, ending.reason.trim()), 'Assignment ended.').then(ok => { if (ok) setEnding(null); }); }}>
+              <label>Reason for ending (recorded)<input autoFocus required minLength={5} maxLength={500} value={ending.reason} onChange={e => setEnding({ ...ending, reason: e.target.value })} /></label>
+              <button disabled={busy}>Confirm end</button><button type="button" onClick={() => setEnding(null)}>Cancel</button></form>}</li>)}</ul>
         {d.team.length === 0 && <p>No active assignments.</p>}
         <form onSubmit={e => { e.preventDefault(); void run('assign', () => practiceService.assign(d.client.clientId, teamForm.engagementId, { taxYear: Number(teamForm.taxYear), role: teamForm.role,
             userId: teamForm.userId.trim(), reason: teamForm.reason }, keyFor('assign')), 'Team assignment recorded.'); }}>

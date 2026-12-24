@@ -19,6 +19,11 @@ const MESSAGES: Record<string, string> = {
   IDEMPOTENCY_KEY_REQUIRED: 'The request could not be safely repeated. Try the action again.',
   INVALID_POSTING_DATE: 'The reversal date must be a valid date on or after the original entry.',
   TRANSACTION_ALREADY_POSTED: 'This transaction is already in the ledger. Reverse its entry to change the categorization.',
+  ACCOUNT_CONFLICT: 'That account number is already used for this client.',
+  TRANSACTION_ALREADY_RECONCILED: 'This transaction was already cleared on another statement.',
+  RECONCILIATION_ALREADY_CLOSED: 'This reconciliation is already finalized.',
+  BANK_ACCOUNT_NOT_FOUND: 'Choose an open bank or card account of this client.',
+  LEDGER_CONCURRENT_UPDATE: 'Someone else changed this at the same moment. Refresh and try again.',
   ACCOUNT_NOT_IN_CHART: 'The selected account is not an active account in this client\'s chart of accounts.',
 };
 export function ledgerMessage(error: unknown): string {

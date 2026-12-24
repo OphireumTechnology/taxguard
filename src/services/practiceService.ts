@@ -58,6 +58,8 @@ export const practiceService = {
   },
   clientDetail: (clientId: string) => request<PracticeClientDetail>('GET', c(clientId)),
   setClientStatus: (clientId: string, status: 'active' | 'archived', reason: string) => request('POST', c(clientId) + '/status', { status, reason }),
+  setClientType: (clientId: string, clientType: string) => request('POST', c(clientId) + '/type', { clientType }),
+  unassign: (clientId: string, assignmentId: string, reason: string) => request('POST', c(clientId) + '/team/' + encodeURIComponent(assignmentId) + '/revoke', { reason }),
   createEngagement: (clientId: string, input: { title: string; type: string; taxYears: number[]; description?: string }, key: string) => request<{ engagementId: string }>('POST', c(clientId) + '/engagements', input, key),
   setEngagementStatus: (clientId: string, engagementId: string, status: string, version: number, reason?: string) =>
     request('POST', c(clientId) + '/engagements/' + encodeURIComponent(engagementId) + '/status', { status, version, reason }),
@@ -100,6 +102,7 @@ export interface StaffNotifications { unread: number; notifications: Array<{ not
   createdAt: string; readAt: string | null; available: boolean; task: { title: string; status: string; assignedToMe: boolean } | null }> }
 export interface PracticeSearch { query: string; totalMatches: number; searched: string[];
   matches: Array<{ entityType: 'client' | 'case' | 'task' | 'document_request'; id: string; clientId: string; label: string; taxYear: number | null; status: string }> }
+export const CLIENT_TYPES = ['individual', 'business', 'trust', 'estate', 'nonprofit'];
 export const DEADLINE_CATEGORIES = ['client_request', 'internal_prep', 'review', 'signature', 'filing', 'estimated_payment', 'extension', 'notice_response',
   'bookkeeping_close', 'renewal'] as const;
 export const DEADLINE_AUTHORITIES = ['INTERNAL', 'CLIENT_COMMITMENT', 'PROVIDER', 'ESTIMATED', 'MANUAL', 'STATUTORY'] as const;

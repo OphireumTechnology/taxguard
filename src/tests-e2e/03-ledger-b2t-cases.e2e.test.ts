@@ -114,6 +114,37 @@ describe('bookkeeping in the Ledger Workspace (bookkeeper UI)', () => {
     expect((await ledger('bk', 'GET', '/reconciliations')).body.reconciliations.map((x: any) => x.status)).toEqual(['CLOSED']);
     expect(realErrors(bk)).toEqual([]);
   });
+
+  it('saves a report version that keeps its figures when the ledger moves on', async () => {
+    const page = bk.page;
+    await page.reload(); await openModule(page, 'Ledger Workspace');
+    await page.getByLabel('Authorized client').selectOption(C);
+    await page.getByLabel('Tax year (2022+)').fill(String(Y));
+    const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Saved reports', exact: true }) });
+    await panel.getByText(`No report has been saved for ${Y}.`).waitFor();
+    await panel.getByLabel('Note (optional)').fill('Synthetic month end');
+    await panel.getByRole('button', { name: 'Save current report' }).click();
+    await panel.getByText('Version 1 was saved.').waitFor();
+    const first = (await ledger('bk', 'GET', '/reports')).body.reports;
+    expect(first).toMatchObject([{ version: 1, note: 'Synthetic month end', createdBy: expect.any(String), intact: true }]);
+    const before = (await ledger('bk', 'GET', `/reports/${first[0].reportId}`)).body.report;
+    const entry = (await ledger('bk', 'POST', '/journal-entries', { postingDate: `${Y}-03-25`, description: 'Synthetic report change', lines: [{ accountId: acct['6070'], debit: 7, credit: 0 }, { accountId: acct['1010'], debit: 0, credit: 7 }] })).body.entry;
+    expect((await ledger('rev', 'POST', `/journal-entries/${entry.id}/approve`, { version: entry.version })).body.entry.status).toBe('POSTED');
+    await panel.getByRole('button', { name: 'Save current report' }).click();
+    await panel.getByText('Version 2 was saved.').waitFor();
+    await panel.getByRole('heading', { name: 'Changes since version 1' }).waitFor();
+    await panel.getByRole('button', { name: 'View version 1' }).click();
+    await panel.getByRole('heading', { name: `Version 1, up to ${Y}-12-31` }).waitFor();
+    expect((await ledger('rev', 'GET', `/reports/${first[0].reportId}`)).body.report).toEqual(before);
+    // Restore the balances that the later book-to-tax steps expect; the saved versions stay.
+    const reversal = (await ledger('bk', 'POST', `/journal-entries/${entry.id}/reverse`, { postingDate: `${Y}-03-26`, reason: 'Synthetic correction' })).body.entry;
+    await ledger('rev', 'POST', `/journal-entries/${reversal.id}/approve`, { version: reversal.version });
+    expect((await ledger('client', 'GET', '/reports')).status).toBe(403);
+    expect((await ledger('bk', 'GET', '/reports/not-a-report')).status).toBe(404);
+    expect((await ledger('bk', 'POST', '/reports', { asOf: '2025-13-01' })).body.code).toBe('LEDGER_INPUT_INVALID');
+    expect((await ledger('bk', 'GET', '/reports')).body.reports.map((r: any) => r.version)).toEqual([2, 1]);
+    expect(realErrors(bk).filter(e => !/40[034]/.test(e))).toEqual([]);
+  });
 });
 
 describe('book-to-tax mapping and workpaper (maker-checker)', () => {

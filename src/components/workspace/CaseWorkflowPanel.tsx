@@ -5,6 +5,7 @@ import { caseMessage, caseService, checkLabel, dependencyLabel, restaffCandidate
 import { practiceService, type PracticeClientDetail } from '../../services/practiceService';
 import { taxEngineMessage, taxEngineService, type CalculationRun } from '../../services/taxEngineService';
 import { RunEvidence } from './RunEvidence';
+import { StartCalculationForm } from './StartCalculationForm';
 import { CaseConclusionsPanel } from './CaseConclusionsPanel';
 import { CaseFormMappingPanel } from './CaseFormMappingPanel';
 import { CaseDraftReturnPanel } from './CaseDraftReturnPanel';
@@ -25,6 +26,7 @@ export function CaseWorkflowPanel() {
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [statement, setStatement] = useState('');
   const [reason, setReason] = useState('');
+  const [caseNote, setCaseNote] = useState({ caseId: '', body: '' });
   const [returnStage, setReturnStage] = useState('');
   const [teamRole, setTeamRole] = useState<'preparer' | 'reviewer'>('reviewer');
   const [teamUser, setTeamUser] = useState('');
@@ -46,16 +48,19 @@ export function CaseWorkflowPanel() {
   useEffect(() => { if (selected) loadDetail(selected); }, [selected, loadDetail]);
 
   const run = async (op: () => Promise<unknown>, success: string) => {
-    if (busy || !selected) return;
+    if (busy || !selected) return false;
     const caseId = selected;
     setBusy(true); setNotice(null);
-    try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); loadQueue(); } }
-    catch (e) { if (selectedRef.current === caseId) setNotice({ error: true, text: caseMessage(e) }); }
+    try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); loadQueue(); } return true; }
+    catch (e) { if (selectedRef.current === caseId) setNotice({ error: true, text: caseMessage(e) }); return false; }
     finally { setBusy(false); }
   };
   const c = detail?.case; const policy = detail?.stagePolicy;
   // Visibility only: the server decides who may restaff (managers and administrators) and re-checks every condition.
-  const managing = queue.items.find(q => q.caseId === selected)?.myRole === 'manager';
+  const myRole = queue.items.find(q => q.caseId === selected)?.myRole;
+  const managing = myRole === 'manager';
+  // A draft belongs to the case it was written for.
+  const noteText = c && caseNote.caseId === c.caseId ? caseNote.body : '';
   const teamClient = managing ? c?.clientId : undefined;
   const loadTeam = useCallback((clientId: string) => {
     setTeam({ status: 'loading', rows: [] });
@@ -156,6 +161,7 @@ export function CaseWorkflowPanel() {
                 <button type="button" disabled={busy || (runNotes[r.run_id] ?? '').trim().length < 10} onClick={() => decideRun(r.run_id, 'reject')}>Reject run</button>
               </form>}</td></tr>)}</tbody></table>}
         </section>
+        {myRole === 'preparer' && <StartCalculationForm key={'calculate-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} onRecorded={() => loadRuns(c.caseId)} />}
         {/* Mounted per case: no research state carries over from another case. */}
         <CaseResearchPanel key={c.caseId} caseId={c.caseId} taxYear={c.taxYear} />
         <CaseReadinessPanel key={'readiness-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} />
@@ -164,6 +170,15 @@ export function CaseWorkflowPanel() {
         <CaseDraftReturnPanel key={'draft-return-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} returnFamily={c.returnFamily ?? null} />
         <StageThreeDuplicateAdvisoryPanel key={'a10-' + c.caseId} tenantId={tenantId} clientId={c.clientId} caseId={c.caseId} taxYear={c.taxYear} activeStage={c.activeStage} />
         <CaseAiWorkforcePanel key={'workforce-' + c.caseId} tenantId={tenantId} clientId={c.clientId} caseId={c.caseId} taxYear={c.taxYear} activeStage={c.activeStage} />
+        <section aria-labelledby="case-notes-heading">
+          <h4 id="case-notes-heading">Internal notes</h4>
+          <p>Seen by the case team only, never by the client. A note cannot be changed or deleted.</p>
+          {detail!.notes.length === 0 ? <p>No notes yet.</p> : <ul>{detail!.notes.map(n => <li key={n.noteId}>{n.body} — {n.authorUid}, {n.createdAt.slice(0, 16).replace('T', ' ')}</li>)}</ul>}
+          <form aria-label="Add a case note" onSubmit={e => { e.preventDefault(); void run(() => caseService.addNote(c.caseId, noteText.trim()), 'Note added.').then(saved => { if (saved) setCaseNote({ caseId: '', body: '' }); }); }}>
+            <label>New note<textarea value={noteText} maxLength={4000} onChange={e => setCaseNote({ caseId: c.caseId, body: e.target.value })} /></label>
+            <button disabled={busy || !noteText.trim()}>Add note</button>
+          </form>
+        </section>
         <h4>History</h4>
         <ul>{detail!.events.map((ev, i) => <li key={ev.at + i}>{label(ev.action.toLowerCase())} → {stageLabel(ev.toStage)}{ev.evidenceType ? ` · ${label(ev.evidenceType.toLowerCase())}` : ''}{ev.reason ? ` · ${ev.reason}` : ''} · {ev.actorUid} · {new Date(ev.at).toLocaleString()}</li>)}</ul>
       </>}

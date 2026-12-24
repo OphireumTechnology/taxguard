@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTHORITY_TYPES, isSha256, parseAssignments, taxEngineMessage, taxEngineService, type RuleSetCoverage, type RuleSetDetail, type RuleSetSummary,
   type RuleSetTests, type TaxSource } from '../../services/taxEngineService';
+import { GovernedDefinitionsSection } from './GovernedDefinitionsSection';
 
 type Load<T> = { status: 'loading' | 'ready' | 'error'; value: T; message?: string };
 const blankSource = { sourceId: '', jurisdiction: 'federal' as 'federal' | 'state', jurisdictionCode: 'US', authorityType: 'publication', title: '', issuer: '', citation: '', url: '', taxYears: '' };
@@ -185,5 +186,7 @@ export function TaxRulesPanel() {
         </form>}
       </>}
     </div>}
+    <GovernedDefinitionsSection kind="formRules" year={year} />
+    <GovernedDefinitionsSection kind="returnTemplates" year={year} />
   </section>;
 }
