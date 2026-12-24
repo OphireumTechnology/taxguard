@@ -83,4 +83,3 @@ BEGIN
     jsonb_build_object('templateRuleId', r.template_rule_id, 'templateId', r.template_id, 'version', v, 'sha256', sha));
   RETURN public.taxguard_tax_return_template_json(r, false);
 END $$;
-
