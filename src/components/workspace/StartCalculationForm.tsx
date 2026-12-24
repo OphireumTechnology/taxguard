@@ -45,9 +45,10 @@ export function StartCalculationForm({ caseId, taxYear, onRecorded }: { caseId: 
     if (busy || !complete) return;
     setBusy(true); setNotice(null);
     try {
-      await taxEngineService.startRun(caseId, { ruleSetId, ...(filingStatus ? { filingStatus } : {}),
+      const run = await taxEngineService.startRun(caseId, { ruleSetId, ...(filingStatus ? { filingStatus } : {}),
         inputs: entered.filter(e => e.value).map(e => ({ factPath: e.factPath, value: e.value, evidenceIds: e.evidence })) });
-      setNotice({ error: false, text: 'Calculation recorded. The independent reviewer of this case decides on it.' }); setValues({}); onRecorded();
+      setNotice({ error: false, text: run.replayed ? 'The same calculation is already recorded for this case, so nothing new was stored.'
+        : 'Calculation recorded. The independent reviewer of this case decides on it.' }); setValues({}); onRecorded();
     } catch (e) { setNotice({ error: true, text: taxEngineMessage(e) }); }
     finally { setBusy(false); }
   };
