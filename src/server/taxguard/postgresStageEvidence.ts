@@ -44,6 +44,21 @@ const predicates: Record<number, string> = {
          AND target_tax_year = $3 + 1 AND status = 'COMMISSIONED' AND approved_by <> client_consented_by)`,
 };
 
+/** Caller holds the scoped workflow-case row lock; reservation writers hold that same lock.
+ * Never invalidate an externally transmitted return or erase an ambiguous provider reservation. */
+export async function requireNoExternalReservation(tx: DbTransaction, tenant: string, client: string, year: number) {
+  const result = await tx.query<{ filing_locked: boolean; signature_pending: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM taxguard_filing_packages WHERE ${scoped}
+       AND (transmitted_at IS NOT NULL OR manifest_json ? 'transmissionRequestId')) AS filing_locked,
+       EXISTS (SELECT 1 FROM taxguard_signature_packages WHERE ${scoped} AND status = 'REQUESTING') AS signature_pending`,
+    [tenant, client, year]);
+  if (result.rows[0]?.filing_locked || result.rows[0]?.signature_pending) {
+    throw Object.assign(new Error('An external filing or signature reservation must be reconciled before changing the return.'), {
+      code: 'EXTERNAL_RETURN_RESERVATION_LOCKED', status: 409,
+    });
+  }
+}
+
 /** Locks the case and refuses changes to the figures of a return that has moved past approval. */
 export async function requireReturnOpen(tx: DbTransaction, tenant: string, client: string, year: number) {
   const { rows } = await tx.query<{ active_stage: number }>(
@@ -51,6 +66,7 @@ export async function requireReturnOpen(tx: DbTransaction, tenant: string, clien
   if (rows[0] && rows[0].active_stage > 10) {
     throw Object.assign(new Error('The return is approved. Return the case to an earlier stage before changing its figures.'), { code: 'RETURN_LOCKED', status: 409 });
   }
+  if (rows[0]) await requireNoExternalReservation(tx, tenant, client, year);
 }
 
 export async function requireStageEvidence(tx: DbTransaction, stage: number, tenant: string, client: string, year: number) {

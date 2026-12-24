@@ -97,9 +97,17 @@ describe('electronic signature and e-file contracts (sandbox)', () => {
     await w2.submitProfessionalReview({ ...scope, decision: 'APPROVED', workpaperNotes: 'Synthetic independent review.', checklist: [], reviewerUid: 'usr-reviewer-01', reviewerRole: 'reviewer' });
     await w2.approveTaxReturn({ ...scope, attestationText: 'Synthetic taxpayer approval', actorUid: 'usr-client-01', actorRole: 'client' });
 
-    const down: SignatureProvider = { name: 'down', mode: 'SANDBOX', requestSignature: async () => { throw new Error('timeout'); } };
-    await expect(requestReturnSignature(db2, down, { ...scope, ...preparer, ...signer })).rejects.toMatchObject({ code: 'SIGNATURE_PROVIDER_UNAVAILABLE' });
-    expect((await db2.query("SELECT status FROM taxguard_signature_packages WHERE client_id = $1", [scope.clientId])).rows[0].status).toBe('PROVIDER_BLOCKED');
+    let calls = 0;
+    const down: SignatureProvider = { name: 'down', mode: 'SANDBOX', requestSignature: async () => { calls++; throw new Error('timeout'); } };
+    await expect(requestReturnSignature(db2, down, { ...scope, ...preparer, ...signer })).rejects.toMatchObject({ code: 'SIGNATURE_REQUEST_UNCONFIRMED', status: 503 });
+    await expect(requestReturnSignature(db2, down, { ...scope, ...preparer, ...signer })).rejects.toMatchObject({ code: 'SIGNATURE_REQUEST_UNCONFIRMED', status: 409 });
+    expect(calls).toBe(1);
+    expect((await db2.query("SELECT status FROM taxguard_signature_packages WHERE client_id = $1", [scope.clientId])).rows[0].status).toBe('REQUESTING');
+    await expect(w2.approveTaxReturn({ ...scope, attestationText: 'Synthetic approval', actorUid: 'usr-client-01', actorRole: 'client' })).rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
+    await expect(t2.calculateFromCertifiedRecords({ ...scope, ...preparer, filingStatus: 'SINGLE' })).rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
+    expect((await db2.query("SELECT count(*)::int AS n FROM taxguard_audit_log WHERE action = 'SIGNATURE_REQUEST_UNCONFIRMED'")).rows[0].n).toBe(1);
+    // Simulate reconciliation in this synthetic fixture only. No production reset API is exposed.
+    await db2.query("UPDATE taxguard_signature_packages SET status = 'PROVIDER_BLOCKED' WHERE client_id = $1", [scope.clientId]);
     const s2 = await requestReturnSignature(db2, new SandboxSignatureProvider(), { ...scope, ...preparer, ...signer });
     await recordSignatureCallback(db2, { envelope_id: s2.envelopeId, status: 'SIGNED' });
 
@@ -108,6 +116,8 @@ describe('electronic signature and e-file contracts (sandbox)', () => {
     const again = new SandboxFilingTransmitter();
     await expect(transmitReturn(db2, again, { ...scope, ...reviewer })).rejects.toMatchObject({ code: 'FILING_TRANSMISSION_UNCONFIRMED', status: 409 });
     expect(again.transmissions).toHaveLength(0);
+    await expect(w2.approveTaxReturn({ ...scope, attestationText: 'Synthetic approval', actorUid: 'usr-client-01', actorRole: 'client' })).rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
+    await expect(t2.calculateFromCertifiedRecords({ ...scope, ...preparer, filingStatus: 'SINGLE' })).rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
     expect((await db2.query("SELECT count(*)::int AS n FROM taxguard_audit_log WHERE action = 'RETURN_TRANSMISSION_UNCONFIRMED'")).rows[0].n).toBe(1);
     // The lost answer reaches operations as a count; a request reserved longer than the threshold counts as stuck.
     expect(await integrationBacklog(db2)).toEqual({ unconfirmedTransmissions: 1, stuckSignatureRequests: 0 });
@@ -120,12 +130,15 @@ describe('electronic signature and e-file contracts (sandbox)', () => {
     await db2.close();
   });
 
-  it('a new approval voids an outstanding signature', async () => {
-    const before = await pkg();
+  it('a transmitted return cannot be re-approved or recalculated even at an earlier stage', async () => {
+    const before = await filing();
     await db.query('UPDATE taxguard_workflow_cases SET active_stage = 10 WHERE client_id = $1 AND tax_year = 2025', [scope.clientId]);
-    await db.query('UPDATE taxguard_filing_packages SET transmitted_at = NULL WHERE client_id = $1 AND tax_year = 2025', [scope.clientId]);
-    await approve();
-    expect(await pkg()).toMatchObject({ status: 'PROVIDER_BLOCKED', envelope_id: null, signed_at: null });
-    await expect(recordSignatureCallback(db, { envelope_id: before.envelope_id, status: 'SIGNED' })).rejects.toMatchObject({ code: 'ENVELOPE_UNKNOWN' });
+    await expect(workflow.approveTaxReturn({ ...scope, attestationText: 'Synthetic approval', actorUid: 'usr-client-01', actorRole: 'client' }))
+      .rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
+    await expect(tax.calculateFromCertifiedRecords({ ...scope, ...preparer, filingStatus: 'SINGLE' }))
+      .rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
+    await expect(tax.calculateFromCertifiedRecords({ ...scope, ...preparer, formType: '1120-S' }))
+      .rejects.toMatchObject({ code: 'EXTERNAL_RETURN_RESERVATION_LOCKED' });
+    expect(await filing()).toEqual(before);
   });
 });

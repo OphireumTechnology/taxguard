@@ -1,3 +1,4 @@
+import { allowedProductionOrigins } from './config/productionStartupConfig';
 import { createAiGovernanceRouter } from './routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
 import express, { type Request, type RequestHandler } from 'express';
@@ -78,6 +79,8 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   const operationalMetrics=createOperationalMetrics();app.use('/api',operationalMetrics.middleware);
   app.set('trust proxy', proxyTrustHops());
 
+  const allowedOrigins = allowedProductionOrigins(process.env);
+
   // 1. Global / Security Middleware
   app.use((req, _res, next) => {
     if (req.url.startsWith('/taxguardApi/')) {
@@ -94,7 +97,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
     applyFramingPolicy(res, true);
     res.vary('Origin');
     const origin = req.headers.origin;
-    if (origin && !['https://destriataxservices.com', 'https://www.destriataxservices.com', 'https://artaxserv.com', 'https://www.artaxserv.com'].includes(origin)) {
+    if (origin && !allowedOrigins.includes(origin)) {
       return res.status(403).json({ code: 'ORIGIN_DENIED' });
     }
     if (origin) res.setHeader('Access-Control-Allow-Origin', origin);

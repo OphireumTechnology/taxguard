@@ -13,7 +13,7 @@ const ANON = jwt({ ref: REF, role: 'anon' }), SERVICE = jwt({ ref: REF, role: 's
 const valid = (): Record<string, string | undefined> => ({
   NODE_ENV: 'production', TAXGUARD_DEPLOYMENT_ENVIRONMENT: 'staging', VITE_APP_ENV: 'staging', PORT: '8080', TAXGUARD_TENANT_ID: 'staging-tenant', TAXGUARD_PRODUCTION_TENANT_ID: 'prod-tenant',
   TAXGUARD_STAGING_APP_ORIGIN: 'https://staging.taxguard.test', TAXGUARD_STAGING_API_ORIGIN: 'https://api.staging.taxguard.test', VITE_API_BASE_URL: 'https://api.staging.taxguard.test',
-  VITE_AUTH_RECOVERY_REDIRECT_URL: 'https://staging.taxguard.test/reset-password',
+  VITE_AUTH_RECOVERY_REDIRECT_URL: 'https://staging.taxguard.test/portal/reset-password',
   SUPABASE_URL: `https://${REF}.supabase.co`, VITE_SUPABASE_URL: `https://${REF}.supabase.co`, TAXGUARD_STAGING_PROJECT_REF: REF, TAXGUARD_PRODUCTION_PROJECT_REF: PROD_REF,
   SUPABASE_ANON_KEY: ANON, VITE_SUPABASE_ANON_KEY: ANON, SUPABASE_SERVICE_ROLE_KEY: SERVICE,
   DATABASE_URL: `postgresql://postgres.${REF}:synthetic@db.${REF}.supabase.co:5432/postgres?sslmode=require`,
@@ -30,6 +30,12 @@ describe('staging environment validator', () => {
     expect(r.issues).toEqual([]);
     expect(r).toMatchObject({ state: 'READY_FOR_OWNER_REVIEW', releaseAuthorized: false });
     expect(Object.entries(r.areas).filter(([, s]) => s !== 'PASS')).toEqual([['STORAGE', 'MANUAL'], ['MONITORING', 'MANUAL'], ['BACKUP', 'MANUAL']]);
+  });
+
+  it('accepts the actual protected reference only as a bare comparison identifier', () => {
+    expect(codes({ ...valid(), TAXGUARD_PRODUCTION_PROJECT_REF: PROTECTED_PROJECT_REF })).toEqual([]);
+    expect(codes({ ...valid(), TAXGUARD_PRODUCTION_PROJECT_REF: `https://${PROTECTED_PROJECT_REF}.supabase.co` }))
+      .toContain('TAXGUARD_PRODUCTION_PROJECT_REF:PROTECTED_PRODUCTION_PROJECT_REFUSED');
   });
 
   it.each<[string, Record<string, string | undefined>, string]>([
@@ -51,6 +57,13 @@ describe('staging environment validator', () => {
     ['a different browser anon key', { VITE_SUPABASE_ANON_KEY: jwt({ ref: REF, role: 'anon', x: 1 }) }, 'VITE_SUPABASE_ANON_KEY:KEY_PROJECT_MISMATCH'],
     ['a database URL without TLS', { DATABASE_URL: `postgresql://postgres.${REF}:x@db.${REF}.supabase.co:5432/postgres` }, 'DATABASE_URL:TLS_REQUIRED'],
     ['a database of another project', { DATABASE_URL: `postgresql://postgres:x@db.${PROD_REF}.supabase.co:5432/postgres?sslmode=require` }, 'DATABASE_URL:PROJECT_MISMATCH'],
+    ['the protected alternate database alias', { SUPABASE_DATABASE_URL: `postgresql://postgres:x@db.${PROTECTED_PROJECT_REF}.supabase.co/postgres?sslmode=require` }, 'SUPABASE_DATABASE_URL:PROTECTED_PRODUCTION_PROJECT_REFUSED'],
+    ['an untrusted database host with the project in its username', { SUPABASE_DATABASE_URL: `postgresql://postgres.${REF}:x@evil.invalid/postgres?sslmode=require` }, 'SUPABASE_DATABASE_URL:PROJECT_MISMATCH'],
+    ['an alternate connection without TLS', { SUPABASE_DATABASE_URL: `postgresql://postgres:x@db.${REF}.supabase.co/postgres` }, 'SUPABASE_DATABASE_URL:TLS_REQUIRED'],
+    ['a query-string host override', { DATABASE_URL: `postgresql://postgres:x@db.${REF}.supabase.co/postgres?sslmode=require&host=evil.invalid` }, 'DATABASE_URL:CONNECTION_PARAMETER_DENIED'],
+    ['duplicate TLS parameters', { DATABASE_URL: `postgresql://postgres:x@db.${REF}.supabase.co/postgres?sslmode=require&sslmode=disable` }, 'DATABASE_URL:TLS_REQUIRED'],
+    ['the production API origin', { TAXGUARD_STAGING_APP_ORIGIN: 'https://api.destriataxservices.com', VITE_AUTH_RECOVERY_REDIRECT_URL: 'https://api.destriataxservices.com/reset-password' }, 'TAXGUARD_STAGING_APP_ORIGIN:STAGING_PRODUCTION_OVERLAP'],
+    ['missing production tenant confirmation', { TAXGUARD_PRODUCTION_TENANT_ID: undefined }, 'TAXGUARD_PRODUCTION_TENANT_ID:PRODUCTION_TENANT_CONFIRMATION_REQUIRED'],
     ['the production tenant', { TAXGUARD_TENANT_ID: 'prod-tenant' }, 'TAXGUARD_TENANT_ID:STAGING_PRODUCTION_OVERLAP'],
     ['a recovery redirect to another origin', { VITE_AUTH_RECOVERY_REDIRECT_URL: 'https://evil.invalid/reset' }, 'VITE_AUTH_RECOVERY_REDIRECT_URL:REDIRECT_ORIGIN_MISMATCH'],
     ['real MFA resets without a recorded validation', { TAXGUARD_MFA_RESET_PROVIDER: 'supabase-admin' }, 'TAXGUARD_MFA_RESET_PROVIDER:MFA_PROVIDER_VALIDATION_REQUIRED'],
