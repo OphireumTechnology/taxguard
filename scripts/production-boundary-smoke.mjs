@@ -14,7 +14,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import net from 'node:net';
 import http from 'node:http';
-import { access } from 'node:fs/promises';
+import { access, copyFile, rm } from 'node:fs/promises';
+import path from 'node:path';
 
 const ARTIFACT = process.argv[2] || 'build/server.cjs';
 await access(ARTIFACT).catch(() => { console.error('Missing ' + ARTIFACT + ': run `npm run build` first.'); process.exit(2); });
@@ -37,11 +38,11 @@ async function freePort() {
   await new Promise(resolve => s.close(resolve));
   return port;
 }
-function start(nodeEnv) {
+function start(nodeEnv, artifact = ARTIFACT) {
   return freePort().then(port => {
     const env = baseEnv({ PORT: String(port) });
     if (nodeEnv !== undefined) env.NODE_ENV = nodeEnv;
-    const child = spawn(process.execPath, [ARTIFACT], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [artifact], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { err += d; });
@@ -93,6 +94,20 @@ for (const conflicting of ['development', 'test', 'staging']) {
   check(!/successfully initialized|super administrator|vite/i.test(out + err), `NODE_ENV=${conflicting}: nothing initialized or listening`);
   await stop(s);
 }
+
+// The mode does not depend on the file name: a renamed copy started as the development server before MR41.
+const renamed = path.join(path.dirname(ARTIFACT), `renamed-${process.pid}.cjs`);
+await copyFile(ARTIFACT, renamed);
+try {
+  const s = await start(undefined, renamed);
+  const health = await waitHealthy(s) ? await answer(s.port, 'GET', '/api/health') : null;
+  check(health?.status === 'available', 'a renamed copy, NODE_ENV unset: serves the production application');
+  await stop(s);
+  const d = await start('development', renamed);
+  const exited = await Promise.race([once(d.child, 'exit').then(([code]) => code), new Promise(r => setTimeout(() => r('timeout'), 20000))]);
+  check(exited === 1, `a renamed copy, NODE_ENV=development: exits with status 1 (got ${exited})`);
+  await stop(d);
+} finally { await rm(renamed, { force: true }); }
 
 // ---- 2. Routing boundary -----------------------------------------------------------------------------------------
 const s = await start(undefined);
@@ -195,6 +210,15 @@ for (const target of ['/api/public/consultation-requests', '/API/PUBLIC/CONSULTA
 }
 const big = await raw(s.port, 'POST', '/API/AUTH/LOGIN', { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ x: 'y'.repeat(300 * 1024) }) });
 check(big.http === 413 && big.code === 'REQUEST_FAILED' && !leaks(big), `oversized POST /API/AUTH/LOGIN -> controlled 413 ${short(big)}`);
+// A page address has no body: the server must not read one there (it read up to 50 MB before MR41).
+for (const target of ['/', '/about', '/anything']) {
+  const page = await raw(s.port, 'POST', target, { headers: { 'content-type': 'application/json' }, body: '{"broken":' });
+  check(page.http !== 400 && page.http !== 413 && !leaks(page), `POST ${target} does not read a body ${short(page)}`);
+}
+for (const target of ['/', '/api/health', '/api/cases']) {
+  const r = await fetch(`http://127.0.0.1:${s.port}${target}`);
+  check(!r.headers.get('x-powered-by') && r.headers.get('x-frame-options') === 'DENY' && r.headers.get('x-content-type-options') === 'nosniff', `GET ${target} sends the security headers and does not name the server software`);
+}
 // Origin validation is applied identically whatever the casing.
 for (const [method, target] of [['GET', '/API/CASES'], ['OPTIONS', '/Api/Cases'], ['POST', '/API/AUTH/LOGIN']]) {
   const headers = { origin: 'https://attacker.example', 'content-type': 'application/json' };

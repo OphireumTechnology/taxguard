@@ -3,6 +3,7 @@
  * No charge is possible. An invoice becomes paid only through a signed provider event that proves the amount.
  */
 
+import { shareOfDollars } from '../exactCents';
 import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { settlementEvidence, verifyStripeSignature, type SettlementEvidence } from '../integrations/stripeSignature';
@@ -87,7 +88,7 @@ paymentsRouter.post('/charge', authenticateToken, requireLiveStripeProcessor, (r
     if (discountCode) {
       const code = String(discountCode).toUpperCase().trim();
       if (code === 'PALMETTO10') {
-        appliedDiscount = Math.round(finalAmount * 0.10 * 100) / 100;
+        appliedDiscount = shareOfDollars(finalAmount, 10, 100);
         finalAmount = Math.max(0, finalAmount - appliedDiscount);
       } else if (code === 'LEGACY25') {
         appliedDiscount = 25;

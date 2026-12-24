@@ -2,6 +2,7 @@
  * Durable Stage 01 onboarding over the proposal 20261018030000 service RPCs. The database derives every
  * requirement (identity document, duplicates, consent version) itself; this layer only maps errors.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 
 export class OnboardingError extends Error {
@@ -30,6 +31,7 @@ export class OnboardingStore {
       const { code, message } = response.error;
       if (code === '55P03' || code === '40001' || code === '40P01') throw new OnboardingError('ONBOARDING_BUSY', 409);
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new OnboardingError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new OnboardingError('INPUT_INVALID', 400);
       throw new OnboardingError('ONBOARDING_UNAVAILABLE', 503);
     }
     return response?.data as T;

@@ -3,6 +3,7 @@
  * ownership, visibility (clients never see internal notes) and thread status are enforced by the
  * database; this class validates shapes, derives idempotent IDs and maps codes to HTTP statuses.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 
@@ -28,6 +29,7 @@ export class CommunicationStore {
     if (response?.error) {
       const { code, message } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) { const c = publicCode(message); throw new CommunicationStoreError(c, statusOf(c)); }
+      if (isDatabaseInputError(response.error, args)) throw new CommunicationStoreError('INPUT_INVALID', 400);
       throw new CommunicationStoreError('COMM_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

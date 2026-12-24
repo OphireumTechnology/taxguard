@@ -1,0 +1,11 @@
+{
+ "note": "Routes that answer without a session, on purpose. They show health, version and the sign-in methods, and no data.",
+ "routes": [
+  "GET /api/auth/local-login-status",
+  "GET /api/health",
+  "GET /api/health/live",
+  "GET /api/health/ready",
+  "GET /api/ready",
+  "GET /api/version"
+ ]
+}

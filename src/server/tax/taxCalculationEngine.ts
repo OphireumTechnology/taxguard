@@ -1,3 +1,4 @@
+import { shareOfCents, shareOfDollars, toWholeCents } from '../exactCents';
 import type { DbClient } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
 import { newId } from '../security/authSecurity';
@@ -93,12 +94,23 @@ export function computeProgressiveFederalTax(taxableIncome: number, filingStatus
   return Math.floor((hundredthsOfCent + 50) / 100) / 100;
 }
 
+const TYPED_AMOUNTS = ['wagesSalariesTips', 'taxableInterest', 'ordinaryDividends', 'qualifiedDividends', 'businessIncome',
+  'itemizedDeductions', 'totalCredits', 'totalWithholding', 'estimatedPayments'] as const;
+
 export class TaxCalculationEngine {
   constructor(private readonly db: DbClient) {}
 
   async calculateFromCertifiedRecords(input: TaxCalculationInput) {
     const formType = input.formType || '1040';
     const filingStatus = input.filingStatus as FilingStatus;
+    // Text, an endless number or negative wages would otherwise be calculated and stored. Only a business can have a loss.
+    for (const key of TYPED_AMOUNTS) {
+      const amount: unknown = input[key];
+      if (amount === undefined || amount === null) continue;
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || Math.abs(amount) > 1e12 || (amount < 0 && key !== 'businessIncome')) {
+        throw Object.assign(new Error(`${key} must be an amount of money.`), { code: 'INVALID_TAX_AMOUNT', status: 400 });
+      }
+    }
 
     // Pull certified Stage 04 records if explicit overrides not passed
     const factsRes = await this.db.query<{
@@ -216,12 +228,12 @@ export class TaxCalculationEngine {
     const totalIncome = round2(wagesSalariesTips + taxableInterest + ordinaryDividends + businessIncome);
 
     // Self-Employment tax on Schedule C net profit (> $400)
-    const netSeEarnings = businessIncome > 400 ? round2(businessIncome * 0.9235) : 0;
+    const netSeEarnings = businessIncome > 400 ? shareOfDollars(businessIncome, 9235, 10_000) : 0;
     const ssCap = 176100;
     const remainingSsRoom = Math.max(0, ssCap - wagesSalariesTips);
     const ssTaxable = Math.min(netSeEarnings, remainingSsRoom);
-    const seTax = round2(ssTaxable * 0.124 + netSeEarnings * 0.029);
-    const seDeductionAdjustment = round2(seTax * 0.5);
+    const seTax = shareOfCents(BigInt(toWholeCents(ssTaxable)) * 124n + BigInt(toWholeCents(netSeEarnings)) * 29n, 1, 1000) / 100;
+    const seDeductionAdjustment = shareOfDollars(seTax, 1, 2);
 
     const adjustmentsToIncome = seDeductionAdjustment;
     const adjustedGrossIncome = round2(totalIncome - adjustmentsToIncome);
@@ -232,7 +244,7 @@ export class TaxCalculationEngine {
 
     const preQbiTaxable = Math.max(0, round2(adjustedGrossIncome - deductionAmount));
     const qbiEligibleNet = Math.max(0, round2(businessIncome - seDeductionAdjustment));
-    const qbiDeduction = round2(Math.min(qbiEligibleNet * 0.20, preQbiTaxable * 0.20));
+    const qbiDeduction = shareOfDollars(Math.min(qbiEligibleNet, preQbiTaxable), 20, 100);
 
     const taxableIncome = Math.max(0, round2(preQbiTaxable - qbiDeduction));
 
@@ -240,7 +252,7 @@ export class TaxCalculationEngine {
     const qualDivPortion = Math.min(qualifiedDividends, taxableIncome);
     const ordinaryPortion = Math.max(0, round2(taxableIncome - qualDivPortion));
     const ordinaryIncomeTax = computeProgressiveFederalTax(ordinaryPortion, filingStatus);
-    const qualDivTax = round2(qualDivPortion * (taxableIncome > 48350 ? 0.15 : 0));
+    const qualDivTax = taxableIncome > 48350 ? shareOfDollars(qualDivPortion, 15, 100) : 0;
 
     const incomeTaxBeforeCredits = round2(ordinaryIncomeTax + qualDivTax);
     const taxAfterCredits = Math.max(0, round2(incomeTaxBeforeCredits - totalCredits));
@@ -250,14 +262,12 @@ export class TaxCalculationEngine {
     const netRefundOrAmountOwed = round2(totalPayments - totalFederalTax);
 
     // South Carolina SC-1040 deterministic estimate (effective 6.2% top marginal rate on SC taxable income)
-    const stateTaxLiability = round2(Math.max(0, taxableIncome * 0.055));
+    const stateTaxLiability = shareOfDollars(taxableIncome, 55, 1000);
     const stateTaxDueOrRefund = round2(-stateTaxLiability);
 
     // A provisional result cannot satisfy Stage 9 or be approved.
     const provisionalReasons: string[] = [];
-    const typedIn = ['wagesSalariesTips', 'taxableInterest', 'ordinaryDividends', 'qualifiedDividends', 'businessIncome',
-      'itemizedDeductions', 'totalCredits', 'totalWithholding', 'estimatedPayments'] as const;
-    if (typedIn.some((key) => input[key] !== undefined && input[key] !== null)) provisionalReasons.push('AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE');
+    if (TYPED_AMOUNTS.some((key) => input[key] !== undefined && input[key] !== null)) provisionalReasons.push('AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE');
     if (qualifiedDividends > 0) provisionalReasons.push('QUALIFIED_DIVIDEND_RATES_NOT_VERIFIED');
     if (qbiDeduction > 0 && preQbiTaxable > (filingStatus === 'MARRIED_FILING_JOINTLY' ? 394600 : 197300)) provisionalReasons.push('QBI_WAGE_LIMIT_NOT_COMPUTED');
     // A certified fact that no line below reads would silently be missing from the return.

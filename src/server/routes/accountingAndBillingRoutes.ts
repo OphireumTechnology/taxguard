@@ -1,3 +1,5 @@
+import { shareOfCents, toWholeCents } from '../exactCents';
+import { wholeCents } from '../taxguard/bookkeeping/reportMoney';
 import type { Request, Router } from 'express';
 import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
@@ -461,7 +463,9 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       return res.status(400).json({ error: 'Rate override reason (min 5 chars) is required.' });
     }
     if (!Number.isFinite(qty) || qty <= 0 || rateCents < 0) return res.status(400).json({ error: 'Quantity and rate must be positive.', code: 'INVALID_LINE' });
-    const lineAmountCents = Math.round(qty * rateCents);
+    // The stored quantity has two decimals, so the amount is calculated from exactly that quantity.
+    if (wholeCents(qty) === null) return res.status(400).json({ error: 'Quantity has at most two decimals.', code: 'INVALID_LINE' });
+    const lineAmountCents = shareOfCents(toWholeCents(qty), rateCents, 100);
 
     await db.withTransaction(async (tx) => {
       const inv = await lockInvoice(tx, { tenantId: req.postgresAuth!.tenantId, clientId, invoiceId });

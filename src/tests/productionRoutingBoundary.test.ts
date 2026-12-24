@@ -16,6 +16,13 @@ describe('production routing boundary', () => {
 
 describe('runtime mode guard', () => {
   const built = 'D:/srv/app/build/server.cjs', builtPosix = '/srv/app/build/server.cjs';
+  it('a compiled bundle is production only, whatever its file name', () => {
+    for (const file of ['build/app.cjs', 'server.js', undefined]) {
+      expect(decideRuntimeMode(undefined, file, true)).toEqual({ action: 'run', mode: 'production', setProduction: true });
+      expect(decideRuntimeMode('development', file, true).action).toBe('refuse');
+    }
+    expect(decideRuntimeMode(undefined, 'server.ts', false)).toMatchObject({ mode: 'development' });
+  });
   it('runs the compiled artifact as production when NODE_ENV is unset or production', () => {
     expect(decideRuntimeMode(undefined, built)).toEqual({ action: 'run', mode: 'production', setProduction: true });
     expect(decideRuntimeMode('', builtPosix)).toEqual({ action: 'run', mode: 'production', setProduction: true });

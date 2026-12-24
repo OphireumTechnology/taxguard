@@ -200,6 +200,7 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 const app =
   express();
+app.disable('x-powered-by');
 const operationalMetrics=createOperationalMetrics();
 app.set('trust proxy',proxyTrustHops());
 app.use('/api',operationalMetrics.middleware);
@@ -277,7 +278,9 @@ devPreParsers.use('/api/vault-scan', createScanCallbackRouter({ coordinator: () 
  * ============================================================
  */
 
-app.use(
+// Development only. In production the API reads its own bodies, at most 256 KB; every other address is a page and has
+// none, so nobody without a session can make the server hold a large body there.
+if (!IS_PRODUCTION) app.use(
   express.json({
     limit: '50mb',
     verify: (req: any, _res, buf) => {
@@ -286,7 +289,7 @@ app.use(
   })
 );
 
-app.use(
+if (!IS_PRODUCTION) app.use(
   express.urlencoded({
     extended: true,
     limit: '50mb'

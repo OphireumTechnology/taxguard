@@ -7,6 +7,7 @@
  *   * NODE_ENV=production       -> production,
  *   * any other NODE_ENV value  -> refuse to start, before development initialization (seed passwords, local
  *                                  super-administrator bootstrap, Vite, development-only routers) can run.
+ * `npm run build` marks the bundle as compiled, so a copy with another file name is production only as well.
  * The source entry point (`tsx server.ts`, `npm run dev`) keeps choosing its mode from NODE_ENV.
  * The error names the rule only; it never echoes the environment value.
  */
@@ -22,8 +23,12 @@ export function isCompiledProductionArtifact(filename: string | undefined): bool
   return typeof filename === 'string' && /(^|[\\/])server\.cjs$/.test(filename);
 }
 
-export function decideRuntimeMode(nodeEnv: string | undefined, filename: string | undefined): RuntimeModeDecision {
-  if (isCompiledProductionArtifact(filename)) {
+/** Set to true by the build (package.json); it does not exist when the source runs directly. */
+declare const TAXGUARD_COMPILED: boolean | undefined;
+const compiled = typeof TAXGUARD_COMPILED !== 'undefined' && TAXGUARD_COMPILED === true;
+
+export function decideRuntimeMode(nodeEnv: string | undefined, filename: string | undefined, isCompiled = compiled): RuntimeModeDecision {
+  if (isCompiled || isCompiledProductionArtifact(filename)) {
     if (nodeEnv === undefined || nodeEnv === '') return { action: 'run', mode: 'production', setProduction: true };
     if (nodeEnv === 'production') return { action: 'run', mode: 'production', setProduction: false };
     return { action: 'refuse', message: RUNTIME_MODE_REFUSAL };

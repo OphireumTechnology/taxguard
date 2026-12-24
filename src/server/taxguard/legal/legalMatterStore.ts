@@ -4,6 +4,7 @@
  * order, counsel prerequisites, evidence eligibility, versions and idempotency are enforced by the
  * database; this class validates shapes, derives matter IDs and maps codes to HTTP statuses.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 
@@ -28,6 +29,7 @@ export class LegalMatterStore {
     if (response?.error) {
       const { code, message } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) { const c = publicCode(message); throw new LegalMatterError(c, statusOf(c)); }
+      if (isDatabaseInputError(response.error, args)) throw new LegalMatterError('INPUT_INVALID', 400);
       throw new LegalMatterError('LEGAL_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;
