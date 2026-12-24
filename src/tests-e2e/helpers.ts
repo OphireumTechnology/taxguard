@@ -54,6 +54,11 @@ export type Session = { context: BrowserContext; page: Page; errors: string[]; a
 /** A new isolated browser context (no shared cookies or storage) with page-error and API logging. */
 export async function newSession(): Promise<Session> {
   const context = await (await launch()).newContext({ viewport: { width: 1440, height: 1000 } });
+  // Kept in memory and saved only when a test fails (failureEvidence.ts). Synthetic people only.
+  await context.tracing.start({ snapshots: true, screenshots: false });
+  // The longest time the page itself was frozen, to tell a busy page from a busy computer.
+  await context.addInitScript(() => { let last = performance.now(); const w = window as any; w.__longestFreezeMs = 0;
+    setInterval(() => { const now = performance.now(); w.__longestFreezeMs = Math.max(w.__longestFreezeMs, Math.round(now - last - 200)); last = now; }, 200); });
   const page = await context.newPage();
   const errors: string[] = []; const api: Session['api'] = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -136,6 +141,7 @@ export async function selectByText(select: import('playwright-core').Locator, co
 }
 const tracked = new Set<Session>();
 export function track<S extends Session>(s: S) { tracked.add(s); return s; }
+export const openSessions = () => [...tracked].filter(s => !s.page.isClosed());
 /**
  * Diagnostics for a page that did not become usable: where it is, what it shows, which requests never finished or
  * failed, page timing and machine memory. Printed to stderr (one block) and, with E2E_KEEP_LOG, saved with a
@@ -146,7 +152,7 @@ export async function reportStalledPage(s: Session, label: string, startedAt: nu
   const timing = await s.page.evaluate(() => {
     const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     const scripts = performance.getEntriesByType('resource').filter(r => /\.js(\?|$)/.test(r.name));
-    return { readyState: document.readyState, domContentLoadedMs: n ? Math.round(n.domContentLoadedEventEnd) : null, loadMs: n ? Math.round(n.loadEventEnd) : null,
+    return { longestFreezeMs: (window as any).__longestFreezeMs ?? null, readyState: document.readyState, domContentLoadedMs: n ? Math.round(n.domContentLoadedEventEnd) : null, loadMs: n ? Math.round(n.loadEventEnd) : null,
       scriptsLoaded: scripts.length, slowestScriptMs: Math.round(Math.max(0, ...scripts.map(r => r.duration))), rootChildren: document.getElementById('root')?.childElementCount ?? -1 };
   }).catch(e => ({ unavailable: String(e).slice(0, 120) }));
   const report = {

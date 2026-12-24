@@ -19,6 +19,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: superadmin ? ['src/tests-e2e/superadmin/**/*.e2e.test.ts'] : audit ? ['src/tests-e2e/audit/**/*.e2e.test.ts'] : provider ? ['src/tests-e2e/provider/**/*.e2e.test.ts'] : ['src/tests-e2e/*.e2e.test.ts'],
+    setupFiles: ['src/tests-e2e/failureEvidence.ts'],
     fileParallelism: false,
     maxWorkers: 1,
     sequence: { shuffle: false, sequencer: NameOrder },

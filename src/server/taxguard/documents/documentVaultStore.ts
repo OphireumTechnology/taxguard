@@ -5,6 +5,7 @@
  * propose OCR fields (if a provider is configured). Without a scanner documents remain
  * SCAN_PENDING and can never be downloaded.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, contentMatchesType, VaultIntegrationError, type MalwareScanner, type OcrProvider, type VaultStorage } from './vaultIntegrations';
@@ -32,6 +33,7 @@ export class DocumentVaultStore {
     if (response?.error) {
       const { code, message } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new DocumentVaultError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new DocumentVaultError('INPUT_INVALID', 400);
       throw new DocumentVaultError('DOCUMENT_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

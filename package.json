@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --define:import.meta.env={} --sourcemap --outfile=build/server.cjs",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --define:import.meta.env={} --define:TAXGUARD_COMPILED=true --sourcemap --outfile=build/server.cjs",
     "start": "node build/server.cjs",
     "preview": "vite preview",
     "clean": "rimraf dist",
@@ -31,6 +31,7 @@
     "security:secrets": "node scripts/staging/scan-secrets.mjs",
     "hooks:install": "git config core.hooksPath scripts/hooks",
     "test:load": "node scripts/release/load-rehearsal.mjs",
+    "test:security": "node scripts/release/security-probe.mjs",
     "taxguard:complete": "node scripts/taxguard-complete-system.mjs",
     "qa:fixture:build": "vite build --config qa/synthetic-shell/vite.config.ts",
     "qa:browser:setup": "node scripts/setup-local-browser.mjs",

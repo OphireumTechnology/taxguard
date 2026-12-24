@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { computeProgressiveFederalTax } from '../server/tax/taxCalculationEngine';
+import { shareOfCents, shareOfDollars } from '../server/exactCents';
 import { wholeCents } from '../server/taxguard/bookkeeping/reportMoney';
 
 describe('whole cents', () => {
@@ -21,5 +22,18 @@ describe('arithmetic of the progressive calculation', () => {
       expect(Math.round(computeProgressiveFederalTax(cents / 100, 'SINGLE') * 100)).toBe(Number((sum + 50n) / 100n));
     }
     expect(computeProgressiveFederalTax(458950.1, 'SINGLE')).toBe(130179.79); // was 130179.78
+  });
+});
+
+describe('shares of an amount', () => {
+  it('always rounds exactly half a cent up', () => {
+    expect(shareOfDollars(160052.83, 1, 2)).toBe(80026.42); // was 80026.41
+    expect(shareOfDollars(233472.3, 15, 100)).toBe(35020.85); // was 35020.84
+    expect(shareOfDollars(75783, 55, 1000)).toBe(4168.07); // was 4168.06
+    expect(shareOfCents(7835, 87570, 100)).toBe(6861110); // quantity 78.35 at 875.70: 68,611.095
+    expect(shareOfCents(-3, 1, 2)).toBe(-1); expect(shareOfCents(-4, 1, 2)).toBe(-2); expect(shareOfCents(0, 1, 2)).toBe(0);
+  });
+  it('half of every odd amount in cents goes up', () => {
+    for (let cents = 1; cents < 2_000_000; cents += 38) expect(shareOfCents(cents, 1, 2)).toBe((cents + 1) / 2);
   });
 });

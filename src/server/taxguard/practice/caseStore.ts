@@ -2,6 +2,7 @@
  * Durable case workflow over the proposal-026 service RPCs. Stage evidence is computed or
  * checked in the database; this layer never supplies a "passed" decision of its own.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { derivedId, PracticeStoreError, type PracticeRpcClient } from './practiceStore';
 
 export const RETURN_FAMILIES = ['1040', '1041', '1065', '1120', '1120S', '990', '706', '709'] as const;
@@ -28,6 +29,7 @@ export class CaseStore {
         }
         throw new CaseStoreError(message, statusOf(message), failed);
       }
+      if (isDatabaseInputError(response.error, args)) throw new CaseStoreError('INPUT_INVALID', 400);
       throw new CaseStoreError('CASE_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

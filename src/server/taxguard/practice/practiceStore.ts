@@ -3,6 +3,7 @@
  * created records are derived from the caller's idempotency key, so a retried request maps to
  * the same row instead of creating a duplicate.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 
 export interface PracticeRpcClient { rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { code?: string; message?: string } | null }> }
@@ -32,6 +33,7 @@ export class PracticeStore {
       const { code, message } = response.error;
       if (code === '55P03' || code === '40001' || code === '40P01') throw new PracticeStoreError('PRACTICE_BUSY', 409);
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new PracticeStoreError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new PracticeStoreError('INPUT_INVALID', 400);
       throw new PracticeStoreError('PRACTICE_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

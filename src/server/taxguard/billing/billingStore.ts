@@ -3,6 +3,7 @@
  * with at most two decimals; the database stores exact NUMERIC(15,2). Payments come only from
  * manual entry by a manager, the sandbox provider or a signed provider event; nothing here can charge a card.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { ProviderPaymentFacts } from '../../integrations/stripeSignature';
 import type { PracticeRpcClient } from '../practice/practiceStore';
@@ -50,6 +51,7 @@ export class BillingStore {
         const mapped = message === 'DOCUMENT_NOT_FOUND' ? 'CLIENT_NOT_FOUND' : message === 'DOCUMENT_ACCESS_DENIED' ? 'BILLING_ACCESS_DENIED' : message;
         throw new BillingError(mapped, statusOf(mapped));
       }
+      if (isDatabaseInputError(response.error, args)) throw new BillingError('INPUT_INVALID', 400);
       throw new BillingError('BILLING_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

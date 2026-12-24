@@ -3,6 +3,7 @@
  * deployment; PGlite in isolated tests). Converts between the API's dollar amounts and the
  * database's integer cents, and maps database refusals to coded errors.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { AccountingPeriod, BankReconciliation, BankTransaction, ChartOfAccount, JournalEntry, TrialBalanceReport, FinancialStatements } from './types';
 import { financialStatements, reportChanges, trialBalanceReport, type ReportChange, type GeneralLedgerAccount, type TrialBalanceRow } from './ledgerReports';
@@ -61,6 +62,7 @@ export class SqlLedgerStore {
       const { code, message } = response.error;
       if (code === '55P03' || code === '40001' || code === '40P01') throw new LedgerStoreError('LEDGER_BUSY', 409);
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new LedgerStoreError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new LedgerStoreError('INPUT_INVALID', 400);
       throw new LedgerStoreError('LEDGER_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

@@ -25,4 +25,9 @@ describe('Form 1040 year rules', () => {
     const r = await engine([]).calculateFromCertifiedRecords({ ...base, taxYear: 2025, filingStatus: 'SINGLE', wagesSalariesTips: 50000 });
     expect(r.calculation).toMatchObject({ calculationStatus: 'PROVISIONAL', provisionalReasons: ['AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE'] });
   });
+
+  it.each([['wagesSalariesTips', -1], ['taxableInterest', 'abc'], ['totalWithholding', Infinity], ['totalCredits', -5], ['itemizedDeductions', 1e13], ['businessIncome', Number.NaN]])(
+    'refuses %s = %s instead of calculating with it', async (key, value) => {
+      await expect(engine([]).calculateFromCertifiedRecords({ ...base, taxYear: 2025, filingStatus: 'SINGLE', [key]: value } as any)).rejects.toMatchObject({ code: 'INVALID_TAX_AMOUNT', status: 400 });
+    });
 });
