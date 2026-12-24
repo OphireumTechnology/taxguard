@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { auditAccessibility } from '../a11yAudit';
-import { apiLogin, closeBrowser, ORIGIN, realErrors, sessionWithToken, staffLogin, superAdminUser, type Session } from '../helpers';
+import { apiLogin, closeBrowser, loaded, ORIGIN, realErrors, sessionWithToken, staffLogin, superAdminUser, type Session } from '../helpers';
 
 /**
  * MR41 Phase 4: every entry of every portal menu, and every tab on the screen behind it, opened by every role.
@@ -19,21 +19,17 @@ const SKIP = /sign out|log ?out|collapse|expand|open navigation|close navigation
 /** This profile has no AI database (suite 19): those requests must be refused, and the screen must say so. */
 const refusedOpenly = (a: { status: number; path: string }, text: string) => a.status === 503 && a.path.startsWith('/api/ai-governance/') && /unavailable|could not be loaded|not available/i.test(text);
 
-async function settle(s: Session) {
-  await s.page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
-  await s.page.waitForFunction(() => { const t = document.querySelector('main')?.innerText.trim() ?? ''; return t.length >= 60 && !/^Loading/i.test(t); }, undefined, { timeout: 10_000 }).catch(() => undefined);
-}
+/** The answers must belong to the entry that was pressed: a request left open would be counted for the next one. */
+const settle = async (s: Session, problems: string[] = []) => { await loaded(s).catch(e => { problems.push(String(e.message)); }); };
 async function names(s: Session, selector: string) {
   const found = await s.page.locator(selector).evaluateAll(all => all.map(e => ((e.getAttribute('aria-label') || (e as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim()) + ((e as HTMLButtonElement).disabled ? '\u0000' : '')));
   return found.map((name, index) => ({ name, index })).filter(x => x.name && !x.name.endsWith('\u0000') && !SKIP.test(x.name));
 }
 async function record(role: string, s: Session, start: string, menu: string, tab: string, from: number) {
-  await settle(s);
-  // While one screen replaces another there is a short moment with neither: read only when the text stays the same.
-  const read = () => s.page.locator('main, #root').first().innerText().catch(() => '');
-  let text = await read();
-  for (let i = 0; i < 20; i++) { await s.page.waitForTimeout(150); const now = await read(); if (now === text && now.trim().length >= 60) break; text = now; }
+  const unfinished: string[] = []; await settle(s, unfinished);
+  const text = await s.page.locator('main, #root').first().innerText().catch(() => '');
   const problems = [
+    ...unfinished,
     ...realErrors(s).map(e => 'page error: ' + e.slice(0, 200)),
     ...s.api.slice(from).filter(a => a.status >= 500 || a.status === 404 || a.status === 410).filter(a => !refusedOpenly(a, text)).map(a => `${a.status} ${a.method} ${a.path.split('?')[0]}`),
     ...(text.trim().length < 60 ? ['almost empty screen'] : []),

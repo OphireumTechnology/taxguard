@@ -118,38 +118,41 @@ export function createAuthRouter(db: DbClient): Router {
 
     const sessionId = newId('sess');
     const { rawToken, tokenHash } = generateSessionToken();
-    const rpcRes = await db.query<{
-      session_id: string;
-      tenant_id: string;
-      role: string;
-      client_id: string | null;
-      idle_expires_at: string;
-      absolute_expires_at: string;
-    }>(
-      `SELECT session_id, tenant_id, role, client_id, idle_expires_at::text, absolute_expires_at::text
-       FROM taxguard_create_session($1, $2, $3, 30, 480, $4, $5)`,
-      [sessionId, tokenHash, ident.id, sha256Hex(clientIp).slice(0, 16), sanitizeText(req.headers['user-agent'], 200)],
-    );
-
-    const session = rpcRes.rows[0];
-    let onboardingStatus = 'COMPLETED';
-    if (session.client_id) {
-      const cli = await db.query<{ onboarding_status: string }>(
-        `SELECT onboarding_status FROM taxguard_clients WHERE client_id = $1`,
-        [session.client_id],
+    const { session, onboardingStatus } = await db.withTransaction(async (tx) => {
+      const rpcRes = await tx.query<{
+        session_id: string;
+        tenant_id: string;
+        role: string;
+        client_id: string | null;
+        idle_expires_at: string;
+        absolute_expires_at: string;
+      }>(
+        `SELECT session_id, tenant_id, role, client_id, idle_expires_at::text, absolute_expires_at::text
+         FROM taxguard_create_session($1, $2, $3, 30, 480, $4, $5)`,
+        [sessionId, tokenHash, ident.id, sha256Hex(clientIp).slice(0, 16), sanitizeText(req.headers['user-agent'], 200)],
       );
-      onboardingStatus = cli.rows[0]?.onboarding_status || 'DRAFT';
-    }
 
-    await appendAuditLog(db, {
-      tenantId: ident.tenant_id,
-      category: 'AUTH',
-      action: 'SESSION_CREATED',
-      actorUid: ident.id,
-      actorRole: ident.role,
-      clientId: session.client_id,
-      targetId: session.session_id,
-      details: { idleExpiresAt: session.idle_expires_at },
+      const session = rpcRes.rows[0];
+      let onboardingStatus = 'COMPLETED';
+      if (session.client_id) {
+        const cli = await tx.query<{ onboarding_status: string }>(
+          `SELECT onboarding_status FROM taxguard_clients WHERE client_id = $1`,
+          [session.client_id],
+        );
+        onboardingStatus = cli.rows[0]?.onboarding_status || 'DRAFT';
+      }
+
+      await appendAuditLog(tx, {
+        tenantId: ident.tenant_id,
+        category: 'AUTH',
+        action: 'SESSION_CREATED',
+        actorUid: ident.id,
+        actorRole: ident.role,
+        clientId: session.client_id,
+        targetId: session.session_id,
+        details: { idleExpiresAt: session.idle_expires_at },
+      });
+      return { session, onboardingStatus };
     });
 
     return res.json({
@@ -282,15 +285,17 @@ export function createAuthRouter(db: DbClient): Router {
   router.post('/logout', async (req, res) => {
     const auth = await authenticateRequest(db, req);
     if (auth.ok) {
-      await db.query(`SELECT * FROM taxguard_revoke_session($1, 'USER_LOGOUT')`, [auth.auth.sessionId]);
-      await appendAuditLog(db, {
-        tenantId: auth.auth.tenantId,
-        category: 'SESSION',
-        action: 'SESSION_REVOKED',
-        actorUid: auth.auth.identityId,
-        actorRole: auth.auth.role,
-        clientId: auth.auth.clientId,
-        targetId: auth.auth.sessionId,
+      await db.withTransaction(async (tx) => {
+        await tx.query(`SELECT * FROM taxguard_revoke_session($1, 'USER_LOGOUT')`, [auth.auth.sessionId]);
+        await appendAuditLog(tx, {
+          tenantId: auth.auth.tenantId,
+          category: 'SESSION',
+          action: 'SESSION_REVOKED',
+          actorUid: auth.auth.identityId,
+          actorRole: auth.auth.role,
+          clientId: auth.auth.clientId,
+          targetId: auth.auth.sessionId,
+        });
       });
     }
     return res.json({ success: true });

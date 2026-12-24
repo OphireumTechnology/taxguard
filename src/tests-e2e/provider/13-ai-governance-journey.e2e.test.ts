@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ORIGIN, closeBrowser, durableSession, liveSessionWithToken, providerControl, providerToken } from '../helpers';
+import { ORIGIN, closeBrowser, durableSession, liveSessionWithToken, loaded, providerControl, providerToken } from '../helpers';
 
 // Journey N on the real server with the governance store composed on this run's loopback PostgreSQL
 // (provider profile). The accountant is the assigned preparer of one synthetic case (seeded by the E2E
@@ -136,7 +136,7 @@ describe('journey N: governed AI evaluation on the real server', () => {
     await s.context.close();
 
     const a = await liveSessionWithToken(tokens[ACCOUNTANT], '/staff');
-    await a.page.waitForLoadState('networkidle');
+    await loaded(a);
     expect(await a.page.getByRole('button', { name: /AI Emergency Stop/ }).count()).toBe(0);
     expect(await a.page.getByRole('heading', { name: 'AI Emergency Stop' }).count()).toBe(0);
     await a.context.close();

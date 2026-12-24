@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from 'vitest';
-import { closeBrowser, newSession, staffLogin } from './helpers';
+import { loaded, closeBrowser, newSession, staffLogin } from './helpers';
 
 /** MR41: one file that does not arrive must not end in the crash screen of the whole workspace. */
 afterAll(closeBrowser);
@@ -11,6 +11,7 @@ it('a screen part that fails once is loaded again without the user doing anythin
   await staffLogin('e2e-acct', s);
   await s.page.locator('.tg-shell-navigation, nav').first().waitFor();
   expect(refused).toBeGreaterThan(1);
+  await loaded(s);
   expect(await s.page.getByText('This screen could not be loaded').count()).toBe(0);
   expect(s.page.url()).toMatch(/\/staff/);
 });

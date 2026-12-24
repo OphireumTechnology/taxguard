@@ -189,21 +189,23 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (req.postgresAuth!.role !== 'client') return res.status(403).json({ code: 'CLIENT_CONSENT_REQUIRED' });
     const provider = requiredText(req.body?.provider, 'provider', 40).toUpperCase();
     const authorize = requiredBoolean(req.body?.authorize, 'authorization decision');
-    await db.query(
-      `INSERT INTO taxguard_sync_authorizations (auth_id, tenant_id, client_id, provider, read_connected, write_authorized, authorized_by, authorized_at)
-       VALUES ($1, $2, $3, $4, TRUE, $5, $6, NOW())
-       ON CONFLICT (tenant_id, client_id, provider)
-       DO UPDATE SET write_authorized = $5, authorized_by = $6, authorized_at = NOW(), revoked_at = CASE WHEN $5 = FALSE THEN NOW() ELSE NULL END`,
-      [newId('sync'), req.postgresAuth!.tenantId, clientId, provider, authorize, req.postgresAuth!.identityId],
-    );
-    await appendAuditLog(db, {
-      tenantId: req.postgresAuth!.tenantId,
-      category: 'ACCOUNTING',
-      action: authorize ? 'BOOKKEEPING_WRITE_AUTHORIZED' : 'BOOKKEEPING_WRITE_REVOKED',
-      actorUid: req.postgresAuth!.identityId,
-      actorRole: req.postgresAuth!.role,
-      clientId,
-      details: { provider },
+    await db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_sync_authorizations (auth_id, tenant_id, client_id, provider, read_connected, write_authorized, authorized_by, authorized_at)
+         VALUES ($1, $2, $3, $4, TRUE, $5, $6, NOW())
+         ON CONFLICT (tenant_id, client_id, provider)
+         DO UPDATE SET write_authorized = $5, authorized_by = $6, authorized_at = NOW(), revoked_at = CASE WHEN $5 = FALSE THEN NOW() ELSE NULL END`,
+        [newId('sync'), req.postgresAuth!.tenantId, clientId, provider, authorize, req.postgresAuth!.identityId],
+      );
+      await appendAuditLog(tx, {
+        tenantId: req.postgresAuth!.tenantId,
+        category: 'ACCOUNTING',
+        action: authorize ? 'BOOKKEEPING_WRITE_AUTHORIZED' : 'BOOKKEEPING_WRITE_REVOKED',
+        actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role,
+        clientId,
+        details: { provider },
+      });
     });
     res.json({ provider, writeAuthorized: authorize });
   });

@@ -119,26 +119,28 @@ export class MonitoringAndRolloverService {
     if (!input.resolutionNotes || input.resolutionNotes.trim().length < 5) {
       throw Object.assign(new Error('Resolution notes (min 5 chars) are required.'), { code: 'REASON_REQUIRED', status: 400 });
     }
-    const res = await this.db.query(
-      `UPDATE taxguard_monitoring_items
-       SET status = 'RESOLVED', resolution_notes = $3, row_version = row_version + 1, updated_at = NOW()
-       WHERE tenant_id = $1 AND item_id = $2 AND status <> 'RESOLVED' AND ${assignedClientFilter('client_id', 4)}
-       RETURNING item_id AS "itemId", status, resolution_notes AS "resolutionNotes"`,
-      [input.tenantId, input.itemId, input.resolutionNotes.trim(), input.professionalUid],
-    );
-    if (res.rows.length === 0) {
-      throw Object.assign(new Error('Monitoring item not found.'), { code: 'ITEM_NOT_FOUND', status: 404 });
-    }
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'MONITORING',
-      action: 'MONITORING_ITEM_RESOLVED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      targetId: input.itemId,
-      details: { resolutionNotes: input.resolutionNotes.trim() },
+    return this.db.withTransaction(async (tx) => {
+      const res = await tx.query(
+        `UPDATE taxguard_monitoring_items
+         SET status = 'RESOLVED', resolution_notes = $3, row_version = row_version + 1, updated_at = NOW()
+         WHERE tenant_id = $1 AND item_id = $2 AND status <> 'RESOLVED' AND ${assignedClientFilter('client_id', 4)}
+         RETURNING item_id AS "itemId", status, resolution_notes AS "resolutionNotes"`,
+        [input.tenantId, input.itemId, input.resolutionNotes.trim(), input.professionalUid],
+      );
+      if (res.rows.length === 0) {
+        throw Object.assign(new Error('Monitoring item not found.'), { code: 'ITEM_NOT_FOUND', status: 404 });
+      }
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'MONITORING',
+        action: 'MONITORING_ITEM_RESOLVED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        targetId: input.itemId,
+        details: { resolutionNotes: input.resolutionNotes.trim() },
+      });
+      return res.rows[0];
     });
-    return res.rows[0];
   }
 
   async acquireJobLease(tenantId: string, workerId: string, leaseSeconds = 120) {

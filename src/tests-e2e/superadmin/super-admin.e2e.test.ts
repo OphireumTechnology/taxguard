@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { auditAccessibility } from '../a11yAudit';
-import { api, apiLogin, C, closeBrowser, dumpOnFailure, FOREIGN_CLIENT, freshCode, newSession, ORIGIN, realErrors, superAdminUser, T, user, type Session } from '../helpers';
+import { api, apiLogin, C, closeBrowser, dumpOnFailure, FOREIGN_CLIENT, freshCode, loaded, newSession, ORIGIN, realErrors, superAdminUser, T, user, type Session } from '../helpers';
 
 /**
  * MR36 Phase 05: the super administrator in a real browser. Run with E2E_PROFILES=superadmin npm run test:e2e.
@@ -74,7 +74,7 @@ describe('command center', () => {
     const nav = s.page.getByTestId(`admin-nav-${id}`);
     await nav.click();
     await s.page.waitForURL(url => url.pathname === route);
-    await s.page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => undefined);
+    await loaded(s);
     expect(await nav.getAttribute('aria-current')).toBe('page');
     expect(realErrors(s)).toEqual([]);
     expect(await auditAccessibility(s.page)).toEqual([]);
