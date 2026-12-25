@@ -1,5 +1,25 @@
 /** The record of a verification run. Pure functions, so that recovery after an interruption can be tested. */
-export const STATES = ['PASSED', 'FAILED', 'RUNNING', 'INCOMPLETE', 'PENDING'];
+export const STATES = ['PASSED', 'FAILED', 'BLOCKED', 'RUNNING', 'INCOMPLETE', 'PENDING'];
+
+/** Exit codes Windows gives to programs it ends itself: at sign-out or shutdown, on Ctrl+C, and when a session closes. */
+const ENDED_BY_WINDOWS = [0xC000026B, 0xC000013A, 0x40010004];
+/**
+ * What the end of a suite means. A program that was ended from outside (shutdown, Ctrl+C, a signal) has proved nothing:
+ * it is INCOMPLETE, not FAILED, and runs again. A test runner reports the end of its workers with exit code 1, so the
+ * log is asked too. Every other exit code than 0 is a failure.
+ */
+export function outcome(code, signal, log = '') {
+  if (code === 0) return 'PASSED';
+  if (signal || code === null || ENDED_BY_WINDOWS.includes(code >>> 0)) return 'INCOMPLETE';
+  return ENDED_BY_WINDOWS.some(c => log.includes(`exited unexpectedly with exit code ${c}`)) ? 'INCOMPLETE' : 'FAILED';
+}
+/** The test counts of a log, or null when the suite has no single tests. A skipped test is never counted as passed. */
+export function testCounts(log) {
+  const lines = log.replace(/\x1b\[[0-9;]*m/g, '').split('\n').filter(l => /^\s+Tests\s+\d/.test(l));
+  if (!lines.length) return null;
+  const sum = word => lines.reduce((n, l) => n + Number(new RegExp('(\\d+) ' + word).exec(l)?.[1] ?? 0), 0);
+  return { passed: sum('passed'), failed: sum('failed'), skipped: sum('skipped') };
+}
 
 /**
  * Prepares the record for a (new or resumed) run. Results count for one commit and one environment only: after a
@@ -17,7 +37,7 @@ export function resume(record, { commit, environment, suites, only = [], now }) 
   for (const { name, command } of suites) {
     const before = kept[name];
     if (!before) { result[name] = { status: 'PENDING', command, attempts: [] }; continue; }
-    const again = only.includes(name) || before.status === 'RUNNING' || before.status === 'INCOMPLETE' || before.command !== command;
+    const again = only.includes(name) || ['RUNNING', 'INCOMPLETE', 'BLOCKED'].includes(before.status) || before.command !== command;
     if (!again) { result[name] = before; continue; }
     const { attempts = [], ...last } = before;
     // Earlier attempts are never lost, so a second run cannot hide a failed first one.
@@ -29,6 +49,8 @@ export function resume(record, { commit, environment, suites, only = [], now }) 
 export const todo = record => Object.keys(record.suites).filter(name => record.suites[name].status === 'PENDING');
 export function verdict(record) {
   const all = Object.values(record.suites), count = state => all.filter(s => s.status === state).length;
-  return { passed: count('PASSED'), failed: count('FAILED'), unfinished: all.length - count('PASSED') - count('FAILED'),
+  const tests = word => all.reduce((n, s) => n + (s.tests?.[word] ?? 0), 0);
+  return { passed: count('PASSED'), failed: count('FAILED'), blocked: count('BLOCKED'), unfinished: all.length - count('PASSED') - count('FAILED') - count('BLOCKED'),
+    testsPassed: tests('passed'), testsFailed: tests('failed'), testsSkipped: tests('skipped'),
     failedBefore: all.filter(s => s.status === 'PASSED' && s.attempts.some(a => a.status === 'FAILED')).length, complete: all.length > 0 && count('PASSED') === all.length };
 }

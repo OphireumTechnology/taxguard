@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { taxEngineMessage, taxEngineService, type FormRule, type ReturnTemplate } from '../../services/taxEngineService';
+import { useLatest } from '../../utils/useLatest';
 
 type Row = { id: string; name: string; scope: string; version: number; sourceId: string; status: FormRule['status']; parts: number };
 type Action = 'submit' | 'approve' | 'reject';
@@ -24,9 +25,11 @@ export function GovernedDefinitionsSection({ kind: name, year }: { kind: keyof t
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const latestList = useLatest(), latestShown = useLatest();
   const load = useCallback(() => {
-    kind.list(/^\d{4}$/.test(year) ? Number(year) : undefined).then(rows => setList({ status: 'ready', rows })).catch(e => setList({ status: 'error', rows: [], message: taxEngineMessage(e) }));
-  }, [kind, year]);
+    const wanted = latestList();
+    kind.list(/^\d{4}$/.test(year) ? Number(year) : undefined).then(rows => { if (wanted()) setList({ status: 'ready', rows }); }).catch(e => { if (wanted()) setList({ status: 'error', rows: [], message: taxEngineMessage(e) }); });
+  }, [kind, year, latestList]);
   useEffect(() => { load(); }, [load]);
   const run = async (op: () => Promise<unknown>, text: string, after?: () => void) => {
     if (busy) return;
@@ -39,8 +42,9 @@ export function GovernedDefinitionsSection({ kind: name, year }: { kind: keyof t
   try { parsed = draft.trim() ? JSON.parse(draft) : null; } catch { parsed = null; }
   const valid = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
   const toggle = (id: string) => {
+    const wanted = latestShown();
     if (shown?.id === id) { setShown(null); return; }
-    kind.definition(id).then(d => setShown({ id, text: JSON.stringify(d, null, 2) })).catch(e => setNotice({ error: true, text: taxEngineMessage(e) }));
+    kind.definition(id).then(d => { if (wanted()) setShown({ id, text: JSON.stringify(d, null, 2) }); }).catch(e => { if (wanted()) setNotice({ error: true, text: taxEngineMessage(e) }); });
   };
   return <section aria-label={kind.heading}>
     <h3>{kind.heading}</h3>

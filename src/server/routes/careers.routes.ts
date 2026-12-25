@@ -68,9 +68,9 @@ careersRouter.post('/apply', (req: Request, res: Response) => {
     }
 
     // 4. File extension validation: Resume
-    const cleanResume = (resumeFileName || 'Candidate_Resume.pdf').trim();
+    const cleanResume = typeof resumeFileName === 'string' && resumeFileName.trim() ? resumeFileName.trim() : undefined;
     const allowedExtensions = ['.pdf', '.doc', '.docx', '.rtf'];
-    const hasValidExt = allowedExtensions.some(ext => cleanResume.toLowerCase().endsWith(ext));
+    const hasValidExt = !cleanResume || allowedExtensions.some(ext => cleanResume.toLowerCase().endsWith(ext));
     if (!hasValidExt) {
       return res.status(400).json({ error: 'Resume must be a PDF, DOC, DOCX, or RTF document.' });
     }
@@ -103,7 +103,7 @@ careersRouter.post('/apply', (req: Request, res: Response) => {
       email: cleanEmail,
       phone: phone ? phone.trim() : '',
       linkedinUrl: linkedinUrl ? String(linkedinUrl).trim() : undefined,
-      yearsExperience: Number(yearsExperience) || 3,
+      yearsExperience: Number(yearsExperience) || undefined,
       resumeFileName: cleanResume,
       coverLetter: coverLetter ? String(coverLetter).trim() : '',
       status: 'submitted',

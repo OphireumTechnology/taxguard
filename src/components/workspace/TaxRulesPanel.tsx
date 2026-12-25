@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTHORITY_TYPES, isSha256, parseAssignments, taxEngineMessage, taxEngineService, type RuleSetCoverage, type RuleSetDetail, type RuleSetSummary,
   type RuleSetTests, type TaxSource } from '../../services/taxEngineService';
 import { GovernedDefinitionsSection } from './GovernedDefinitionsSection';
+import { LoadFailure } from '../common/LoadFailure';
+import { useLatest } from '../../utils/useLatest';
 
 type Load<T> = { status: 'loading' | 'ready' | 'error'; value: T; message?: string };
 const blankSource = { sourceId: '', jurisdiction: 'federal' as 'federal' | 'state', jurisdictionCode: 'US', authorityType: 'publication', title: '', issuer: '', citation: '', url: '', taxYears: '' };
@@ -28,11 +30,13 @@ export function TaxRulesPanel() {
     setSources(s => ({ ...s, status: 'loading' }));
     taxEngineService.sources().then(v => setSources({ status: 'ready', value: v })).catch(e => setSources({ status: 'error', value: [], message: taxEngineMessage(e) }));
   }, []);
+  const latestRuleSets = useLatest();
   const loadRuleSets = useCallback(() => {
+    const wanted = latestRuleSets();
     setRuleSets(s => ({ ...s, status: 'loading' }));
-    taxEngineService.ruleSets(year ? Number(year) : undefined).then(v => setRuleSets({ status: 'ready', value: v }))
-      .catch(e => setRuleSets({ status: 'error', value: [], message: taxEngineMessage(e) }));
-  }, [year]);
+    taxEngineService.ruleSets(year ? Number(year) : undefined).then(v => { if (wanted()) setRuleSets({ status: 'ready', value: v }); })
+      .catch(e => { if (wanted()) setRuleSets({ status: 'error', value: [], message: taxEngineMessage(e) }); });
+  }, [year, latestRuleSets]);
   const loadDetail = useCallback((ruleSetId: string) => {
     setDetail(null);
     Promise.all([taxEngineService.ruleSet(ruleSetId), taxEngineService.coverage(ruleSetId).catch(() => null), taxEngineService.tests(ruleSetId).catch(() => null)])
@@ -137,6 +141,7 @@ export function TaxRulesPanel() {
         <table><caption>Parameters</caption><thead><tr>{['Key', 'Filing status', 'Value', 'Source and citation'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{(rs.definition.parameters ?? []).map((p, i) => <tr key={p.key + '-' + i}><td>{p.key}</td><td>{p.filingStatus ?? 'All'}</td><td>{p.value}{p.unit ? ' ' + p.unit : ''}</td>
             <td>{p.sourceId ?? ''}{p.citation ? ' · ' + p.citation : ''}</td></tr>)}</tbody></table>
+        {detail && (!detail.coverage || !detail.tests) && <LoadFailure what="The tests of this rule set" retry={() => loadDetail(rs.ruleSetId)} />}
         {detail?.coverage && <p role="status">{detail.coverage.missingOutputs.length || detail.coverage.missingFilingStatuses.length
           ? `Test coverage incomplete: outputs ${detail.coverage.missingOutputs.join(', ') || 'covered'}; filing statuses ${detail.coverage.missingFilingStatuses.join(', ') || 'covered'}.`
           : 'Tests cover every output and filing status.'}</p>}

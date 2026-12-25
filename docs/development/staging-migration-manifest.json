@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "55d2dbadb6289d741ae623dcfa6855a443e01e562263aa5037617c1218226143",
+  "executionPlanSha256": "3fecb1035813dfa6be4d734135be31e42ade359d4d9b90b61fe484eac594eaf6",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7451,6 +7451,50 @@
         "-- Two identical bank imports sent at the same moment were both stored as NOT_DUPLICATE, because neither saw the rows of",
         "-- the other. Imports of one account now run one after another, so the second is marked POSSIBLE_DUPLICATE, or skipped",
         "-- when its rows carry the bank's own number. Nothing else changes; the rights of the function stay as they are."
+      ]
+    },
+    {
+      "order": 137,
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "kind": "proposal",
+      "version": "20261225100000",
+      "sha256": "0cf385fbe86e8d58c067c1b2d3aaa8cde2dad09d4c5691068f4b0b99d7fbafc9",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_b2t_set_mapping",
+        "taxguard_ledger_set_cleared"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_b2t_set_mapping",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_ledger_set_cleared",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Two changes to unfinished work left no audit entry: the tax category given to an account, and a bank transaction ticked",
+        "-- or unticked on a statement. Each change now writes one entry in the same",
+        "-- transaction; a repeated request that changes nothing writes none. Checks, results and rights of the functions stay as they are."
       ]
     }
   ]

@@ -1,6 +1,6 @@
 import express, { type Router } from 'express';
 import { createSafeRouter, sendRouteError, taxYearFrom } from '../middleware/routeSafety';
-import type { DbClient } from '../db/postgres';
+import type { DbClient, DbTransaction } from '../db/postgres';
 import { requiredDate, requiredAmount, requiredText } from './professionalInput';
 import { LiveWorkflowRepository } from '../taxguard/postgresWorkflow.repository';
 import { assertClientAccess, requireAuth, requireStaff } from '../middleware/authMiddleware';
@@ -88,6 +88,14 @@ function scanUploadBuffer(fileName: string, mimeType: string, buf: Buffer): { cl
 }
 
 export function createVaultAndOperationsRouter(db: DbClient): Router {
+  /** Saves a change and its audit entry together or not at all. With `missing`, a change that met no row is that error. */
+  const audited = <R extends { rows: unknown[] } | void>(req: express.Request, entry: { category: string; action: string; clientId: string | null; targetId: string; details?: Record<string, unknown> },
+    change: (tx: DbTransaction) => Promise<R>, missing?: Error): Promise<R> => db.withTransaction(async (tx) => {
+    const result = await change(tx);
+    if (missing && !(result && result.rows.length)) throw missing;
+    await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role, ...entry });
+    return result;
+  });
   const router = createSafeRouter();
   const authGuard = requireAuth(db);
   const staffGuard = requireStaff(db);
@@ -483,12 +491,14 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   });
 
   router.post('/document-requests/templates', authGuard, staffGuard, async (req, res) => {
-    const templateId = newId('tpl');
-    await db.query(
+    const templateId = newId('tpl'), name = requiredText(req.body?.name, 'checklist name', 160), items = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (!items.length || items.length > 100) throw refuse(400, 'PROFESSIONAL_INPUT_REQUIRED', 'A checklist needs between 1 and 100 documents.');
+    const wanted = items.map((i: Record<string, unknown>) => ({ title: requiredText(i?.title, 'document title', 200), category: requiredText(i?.category, 'document category', 50), required: i?.required !== false }));
+    await audited(req, { category: 'COLLECTION', action: 'CHECKLIST_CREATED', clientId: null, targetId: templateId }, tx => tx.query(
       `INSERT INTO taxguard_checklist_templates (template_id, tenant_id, name, status, version, items_json)
        VALUES ($1, $2, $3, 'ACTIVE', 1, $4::jsonb)`,
-      [templateId, req.postgresAuth!.tenantId, sanitizeText(req.body?.name || 'Custom Checklist', 160), JSON.stringify(req.body?.items || [])],
-    );
+      [templateId, req.postgresAuth!.tenantId, name, JSON.stringify(wanted)],
+    ));
     res.status(201).json({ templateId });
   });
 
@@ -510,8 +520,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.post('/document-requests/clients/:clientId', authGuard, staffGuard, async (req, res) => {
     const { clientId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const requestId = newId('req');
-    await db.query(
+    const requestId = newId('req'), title = requiredText(req.body?.title, 'request title', 200);
+    await audited(req, { category: 'COLLECTION', action: 'REQUEST_CREATED', clientId, targetId: requestId }, tx => tx.query(
       `INSERT INTO taxguard_document_requests (
          request_id, tenant_id, client_id, engagement_id, tax_year, title, category, required, due_date, instructions, status
        )
@@ -522,20 +532,20 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         clientId,
         req.body?.engagementId || `eng_${taxYearFrom(req.body?.taxYear)}_${clientId}`,
         taxYearFrom(req.body?.taxYear),
-        sanitizeText(req.body?.title || 'Tax Document Request', 200),
+        title,
         sanitizeText(req.body?.category || 'income', 50),
         req.body?.required !== false,
         req.body?.dueDate || null,
         sanitizeText(req.body?.instructions || '', 1000),
       ],
-    );
+    ));
     res.status(201).json({ requestId, status: 'OPEN' });
   });
 
   router.post('/document-requests/clients/:clientId/:requestId/link', authGuard, async (req, res) => {
     const { clientId, requestId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const linked = await db.query(
+    await audited(req, { category: 'COLLECTION', action: 'REQUEST_SUBMITTED', clientId, targetId: requestId, details: { documentId: req.body?.documentId ?? null } }, tx => tx.query(
       `UPDATE taxguard_document_requests r
        SET linked_document_id = $2, linked_version = $3, status = 'SUBMITTED', row_version = row_version + 1, updated_at = NOW()
        WHERE r.request_id = $1 AND r.client_id = $4 AND r.tenant_id = $5 AND r.status IN ('OPEN','REQUESTED','SUBMITTED')
@@ -543,19 +553,19 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            AND d.tenant_id = $5 AND d.tax_year = r.tax_year AND d.quarantine_status = 'CLEAN')
        RETURNING r.request_id`,
       [requestId, req.body?.documentId ?? null, Number(req.body?.version || 1), clientId, req.postgresAuth!.tenantId],
-    );
-    if (!linked.rows.length) return res.status(404).json({ error: 'Open request or matching document not found.', code: 'LINK_TARGET_NOT_FOUND' });
+    ), refuse(404, 'LINK_TARGET_NOT_FOUND', 'Open request or matching document not found.'));
     res.json({ linked: true, status: 'SUBMITTED' });
   });
 
   router.post('/document-requests/clients/:clientId/:requestId/remind', authGuard, staffGuard, async (req, res) => {
     const { clientId, requestId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    await db.query(
+    await audited(req, { category: 'COLLECTION', action: 'REQUEST_REMINDED', clientId, targetId: requestId }, tx => tx.query(
       `INSERT INTO taxguard_notifications (notification_id, tenant_id, client_id, category, kind, title, message, request_id)
-       VALUES ($1, $2, $3, 'DOCUMENTS', 'REMINDER', 'Document Upload Reminder', 'Please upload the requested tax document at your earliest convenience.', $4)`,
+       SELECT $1, $2, $3, 'DOCUMENTS', 'REMINDER', 'Document Upload Reminder', 'Please upload the requested tax document at your earliest convenience.', r.request_id
+       FROM taxguard_document_requests r WHERE r.request_id = $4 AND r.tenant_id = $2 AND r.client_id = $3 AND r.status IN ('OPEN','REQUESTED','SUBMITTED') RETURNING notification_id`,
       [newId('ntf'), req.postgresAuth!.tenantId, clientId, requestId],
-    );
+    ), refuse(404, 'REQUEST_NOT_OPEN', 'The request is missing or no longer open.'));
     res.json({ reminded: true });
   });
 
@@ -591,13 +601,15 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     );
     if (!tpl.rows.length) return res.status(404).json({ error: 'Template not found.', code: 'TEMPLATE_NOT_FOUND' });
     const items = tpl.rows[0].items_json || [];
-    for (const item of items) {
-      await db.query(
-        `INSERT INTO taxguard_document_requests (request_id, tenant_id, client_id, engagement_id, tax_year, title, category, required, due_date, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN')`,
-        [newId('req'), req.postgresAuth!.tenantId, clientId, req.body?.engagementId || `eng_${taxYearFrom(req.body?.taxYear)}_${clientId}`, taxYearFrom(req.body?.taxYear), item.title, item.category, item.required, req.body?.dueDate || null],
-      );
-    }
+    await audited(req, { category: 'COLLECTION', action: 'CHECKLIST_APPLIED', clientId, targetId: String(req.body?.templateId || 'tpl_std_1040'), details: { requests: items.length } }, async tx => {
+      for (const item of items) {
+        await tx.query(
+          `INSERT INTO taxguard_document_requests (request_id, tenant_id, client_id, engagement_id, tax_year, title, category, required, due_date, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN')`,
+          [newId('req'), req.postgresAuth!.tenantId, clientId, req.body?.engagementId || `eng_${taxYearFrom(req.body?.taxYear)}_${clientId}`, taxYearFrom(req.body?.taxYear), item.title, item.category, item.required, req.body?.dueDate || null],
+        );
+      }
+    });
     res.status(201).json({ applied: items.length });
   });
 
@@ -637,12 +649,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.put('/document-requests/clients/:clientId/preferences', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    await db.query(
+    await audited(req, { category: 'NOTIFICATIONS', action: 'PREFERENCE_CHANGED', clientId: req.params.clientId, targetId: sanitizeText(req.body?.category || 'BILLING', 40), details: { inApp: Boolean(req.body?.enabled) } }, tx => tx.query(
       `INSERT INTO taxguard_notification_preferences (client_id, category, in_app, mandatory, version)
        VALUES ($1, $2, $3, FALSE, 1)
        ON CONFLICT (client_id, category) DO UPDATE SET in_app = $3, version = taxguard_notification_preferences.version + 1`,
       [req.params.clientId, sanitizeText(req.body?.category || 'BILLING', 40), Boolean(req.body?.enabled)],
-    );
+    ));
     res.json({ version: 2, categories: [] });
   });
 
@@ -761,9 +773,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.post('/communications/clients/:clientId/threads/:threadId/status', authGuard, staffGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const changed = await db.query(`UPDATE taxguard_comm_threads SET status = $2 WHERE thread_id = $1 AND tenant_id = $3 AND client_id = $4 RETURNING thread_id`,
-      [req.params.threadId, sanitizeText(req.body?.status || 'CLOSED', 32), req.postgresAuth!.tenantId, req.params.clientId]);
-    if (!changed.rows.length) return res.status(404).json({ error: 'Thread not found.', code: 'THREAD_NOT_FOUND' });
+    await audited(req, { category: 'COMMUNICATIONS', action: 'THREAD_STATUS_CHANGED', clientId: req.params.clientId, targetId: req.params.threadId, details: { status: sanitizeText(req.body?.status || 'CLOSED', 32) } }, tx => tx.query(`UPDATE taxguard_comm_threads SET status = $2 WHERE thread_id = $1 AND tenant_id = $3 AND client_id = $4 RETURNING thread_id`,
+      [req.params.threadId, sanitizeText(req.body?.status || 'CLOSED', 32), req.postgresAuth!.tenantId, req.params.clientId]), refuse(404, 'THREAD_NOT_FOUND', 'Thread not found.'));
     res.json({ updated: true });
   });
 
@@ -790,11 +801,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const clientId: string | null = req.body?.clientId ? String(req.body.clientId) : auth.clientId;
     if (auth.role === 'client' && !clientId) return res.status(409).json({ error: 'Client profile required.', code: 'CLIENT_PROFILE_REQUIRED' });
     if (clientId && !(await assertClientAccess(db, req, res, clientId))) return;
-    const startsAt = String(req.body?.startsAt || new Date(Date.now() + 86_400_000).toISOString());
+    const startsAt = String(req.body?.startsAt ?? '');
     if (!Number.isFinite(Date.parse(startsAt)) || Date.parse(startsAt) <= Date.now()) {
       return res.status(400).json({ error: 'Choose a valid future time.', code: 'INVALID_APPOINTMENT_TIME' });
     }
-    await db.query(
+    const title = requiredText(req.body?.title, 'title', 200);
+    await audited(req, { category: 'SCHEDULING', action: 'APPOINTMENT_BOOKED', clientId, targetId: appointmentId }, tx => tx.query(
       `INSERT INTO taxguard_appointments (appointment_id, tenant_id, client_id, client_name, client_email, service_type_code, title, starts_at, ends_at, mode, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'CONFIRMED')`,
       [
@@ -804,12 +816,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         auth.role === 'client' ? auth.name : sanitizeText(req.body?.clientName || auth.name, 160),
         auth.role === 'client' ? auth.email : sanitizeText(req.body?.clientEmail || auth.email, 254),
         sanitizeText(req.body?.serviceTypeCode || 'tax_consultation', 60),
-        sanitizeText(req.body?.title || 'CPA Advisory Consultation', 200),
+        title,
         startsAt,
         sanitizeText(req.body?.endsAt || new Date(Date.parse(startsAt) + 3_600_000).toISOString(), 64),
         sanitizeText(req.body?.mode || 'VIDEO', 20),
       ],
-    );
+    ));
     res.status(201).json({ booked: true, appointmentId, status: 'CONFIRMED' });
   });
 
@@ -870,12 +882,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     const { clientId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     if (!req.body?.disclaimerAcknowledged) return res.status(400).json({ error: 'Disclaimer required.', code: 'LEGAL_DISCLAIMER_REQUIRED' });
-    const matterId = newId('lgm');
-    await db.query(
+    const matterId = newId('lgm'), title = requiredText(req.body?.title, 'title', 200);
+    await audited(req, { category: 'LEGAL', action: 'MATTER_OPENED', clientId, targetId: matterId, details: { disclaimerVersion: sanitizeText(req.body?.disclaimerVersion, 40) || null } }, tx => tx.query(
       `INSERT INTO taxguard_legal_matters (matter_id, tenant_id, client_id, category, title, summary)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [matterId, req.postgresAuth!.tenantId, clientId, sanitizeText(req.body?.category || 'estate_trust', 40), sanitizeText(req.body?.title, 200), sanitizeText(req.body?.summary, 1000) || null],
-    );
+      [matterId, req.postgresAuth!.tenantId, clientId, requiredText(req.body?.category, 'category', 40), title, sanitizeText(req.body?.summary, 1000) || null],
+    ));
     res.status(201).json({ matterId, status: 'INTAKE' });
   });
 
@@ -892,12 +904,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.post('/reassignment/clients/:clientId/requests', authGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    const requestId = newId('reas');
-    await db.query(
+    const requestId = newId('reas'), reason = requiredText(req.body?.reason, 'reason', 500);
+    await audited(req, { category: 'ASSIGNMENT', action: 'REASSIGNMENT_REQUESTED', clientId: req.params.clientId, targetId: requestId }, tx => tx.query(
       `INSERT INTO taxguard_reassignment_requests (request_id, tenant_id, client_id, reason, preferred_specialization)
        VALUES ($1, $2, $3, $4, $5)`,
-      [requestId, req.postgresAuth!.tenantId, req.params.clientId, sanitizeText(req.body?.reason, 500), sanitizeText(req.body?.preferredSpecialization, 100) || null],
-    );
+      [requestId, req.postgresAuth!.tenantId, req.params.clientId, reason, sanitizeText(req.body?.preferredSpecialization, 100) || null],
+    ));
     res.status(201).json({ requestId, status: 'PENDING' });
   });
 
@@ -971,24 +983,22 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   });
 
   router.post('/jobs/:jobId/retry', authGuard, staffGuard, async (req, res) => {
-    const upd = await db.query(
+    const upd = await audited(req, { category: 'OPERATIONS', action: 'JOB_RETRIED', clientId: null, targetId: req.params.jobId }, tx => tx.query(
       `UPDATE taxguard_durable_jobs SET status = 'pending', max_attempts = max_attempts + 1, updated_at = NOW()
        WHERE tenant_id = $1 AND ${assignedClientFilter('client_id', 2)} AND job_id = $3 AND status IN ('failed','dead_letter')
        RETURNING job_id AS id, job_type AS "jobType", status, attempt_count AS "attemptCount", max_attempts AS "maxAttempts", created_at::text AS "createdAt"`,
       [req.postgresAuth!.tenantId, scopeUid(req.postgresAuth!), req.params.jobId],
-    );
-    if (upd.rows.length === 0) return res.status(404).json({ error: 'Retryable job not found.' });
+    ), refuse(404, 'JOB_NOT_FOUND', 'Retryable job not found.'));
     res.json(upd.rows[0]);
   });
 
   router.post('/jobs/:jobId/cancel', authGuard, staffGuard, async (req, res) => {
-    const upd = await db.query(
+    const upd = await audited(req, { category: 'OPERATIONS', action: 'JOB_CANCELLED', clientId: null, targetId: req.params.jobId }, tx => tx.query(
       `UPDATE taxguard_durable_jobs SET status = 'cancelled', updated_at = NOW()
        WHERE tenant_id = $1 AND ${assignedClientFilter('client_id', 2)} AND job_id = $3 AND status IN ('pending','leased')
        RETURNING job_id AS id, job_type AS "jobType", status, attempt_count AS "attemptCount", max_attempts AS "maxAttempts", created_at::text AS "createdAt"`,
       [req.postgresAuth!.tenantId, scopeUid(req.postgresAuth!), req.params.jobId],
-    );
-    if (upd.rows.length === 0) return res.status(404).json({ error: 'Cancellable job not found.' });
+    ), refuse(404, 'JOB_NOT_FOUND', 'Cancellable job not found.'));
     res.json(upd.rows[0]);
   });
 

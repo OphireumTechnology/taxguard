@@ -9,6 +9,7 @@ import {
   requireStaff,
 } from '../middleware/authMiddleware';
 import { AiWorkforceEngine } from '../ai/postgresWorkforceEngine';
+import { requiredText } from './professionalInput';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
 import { STAFF_ROLES, isAdminRole, newId, sanitizeText, sha256Hex } from '../security/authSecurity';
 import { assignedClientFilter, scopeUid } from '../security/clientScope';
@@ -125,36 +126,26 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     if (scope === 'AGENT') target = sanitizeText(req.body?.agent_id, 20).toUpperCase();
     if (scope === 'MODEL') target = `${sanitizeText(req.body?.model_id, 64)}@${sanitizeText(req.body?.model_version, 64)}`;
     if (scope === 'TOOL') target = sanitizeText(req.body?.tool_id, 80);
-    if (scope === 'WORKFLOW') target = String(Number(req.body?.workflow_stage || 1));
+    if (scope === 'WORKFLOW') target = String(Number(req.body?.workflow_stage));
+    if (scope === 'WORKFLOW' && !/^([1-9]|1[0-8])$/.test(target)) return res.status(400).json({ error: 'Stage must be 1 to 18.', code: 'AI_KILL_SWITCH_STAGE_INVALID' });
+    if (scope !== 'GLOBAL' && (!target || target === '@')) return res.status(400).json({ error: 'Say what is to be stopped.', code: 'AI_KILL_SWITCH_TARGET_REQUIRED' });
 
-    const existing = await db.query<{ switch_id: string }>(
-      `SELECT switch_id FROM taxguard_ai_kill_switches WHERE tenant_id = $1 AND scope = $2 AND target = $3 AND enabled = TRUE LIMIT 1`,
-      [req.postgresAuth!.tenantId, scope, target],
-    );
-    if (existing.rows.length > 0) {
-      return res.json({
-        switch_id: existing.rows[0].switch_id,
-        scope,
-        target,
-        enabled: true,
-        already_active: true,
-      });
-    }
-
-    const switchId = newId('ksw');
-    await db.query(
-      `INSERT INTO taxguard_ai_kill_switches (switch_id, tenant_id, scope, target, enabled, reason, activated_by)
-       VALUES ($1, $2, $3, $4, TRUE, $5, $6)`,
-      [switchId, req.postgresAuth!.tenantId, scope, target, reason, req.postgresAuth!.identityId],
-    );
-    await recordSecurityEvent(db, {
-      tenantId: req.postgresAuth!.tenantId,
-      eventType: 'KILL_SWITCH',
-      severity: 'CRITICAL',
-      agentId: scope === 'AGENT' ? target : null,
-      actorUid: req.postgresAuth!.identityId,
-      details: { switchId, scope, target, reason },
+    // One lock for each target: two people pressing stop at once make one stop, with one entry in both logs.
+    const actor = req.postgresAuth!, wantedId = newId('ksw');
+    const switchId = await db.withTransaction(async (tx) => {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('taxguard-ai-stop:' || $1::text || ':' || $2::text || ':' || $3::text, 0))`, [actor.tenantId, scope, target]);
+      const existing = await tx.query<{ switch_id: string }>(
+        `SELECT switch_id FROM taxguard_ai_kill_switches WHERE tenant_id = $1 AND scope = $2 AND target = $3 AND enabled = TRUE LIMIT 1`, [actor.tenantId, scope, target]);
+      if (existing.rows.length > 0) return existing.rows[0].switch_id;
+      await tx.query(
+        `INSERT INTO taxguard_ai_kill_switches (switch_id, tenant_id, scope, target, enabled, reason, activated_by)
+         VALUES ($1, $2, $3, $4, TRUE, $5, $6)`, [wantedId, actor.tenantId, scope, target, reason, actor.identityId]);
+      // Writes the security event and the audit entry.
+      await recordSecurityEvent(tx, { tenantId: actor.tenantId, eventType: 'KILL_SWITCH', severity: 'CRITICAL', agentId: scope === 'AGENT' ? target : null,
+        actorUid: actor.identityId, details: { switchId: wantedId, scope, target, reason } });
+      return wantedId;
     });
+    if (switchId !== wantedId) return res.json({ switch_id: switchId, scope, target, enabled: true, already_active: true });
 
     res.status(201).json({
       switch_id: switchId,
@@ -472,12 +463,16 @@ export function createAdminAndAiRouter(db: DbClient): Router {
   });
 
   router.post('/staff-access/recovery', authGuard, adminGuard, async (req, res) => {
-    const requestId = newId('recov');
-    await db.query(
-      `INSERT INTO taxguard_staff_recovery_requests (request_id, tenant_id, uid, email, reason, requested_by)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [requestId, req.postgresAuth!.tenantId, sanitizeText(req.body?.uid, 80), sanitizeText(req.body?.email, 254), sanitizeText(req.body?.reason, 500), req.postgresAuth!.identityId],
-    );
+    const requestId = newId('recov'), uid = requiredText(req.body?.uid, 'staff member', 80), reason = requiredText(req.body?.reason, 'reason', 500);
+    await db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_staff_recovery_requests (request_id, tenant_id, uid, email, reason, requested_by)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [requestId, req.postgresAuth!.tenantId, uid, sanitizeText(req.body?.email, 254), reason, req.postgresAuth!.identityId],
+      );
+      await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'STAFF_ACCESS', action: 'RECOVERY_REQUESTED', actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role, targetId: requestId, details: { uid } });
+    });
     res.status(201).json({ requestId, status: 'PENDING_APPROVAL' });
   });
 

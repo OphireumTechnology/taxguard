@@ -952,6 +952,12 @@
       "dependsOn": [
         "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ]
     }
   ]
 }

@@ -4,7 +4,7 @@ import { TaxCalculationEngine } from '../server/tax/taxCalculationEngine';
 
 /** The engine only reads facts and writes the result, so a recording stand-in for the database is enough here. */
 function engine(facts: Array<{ category: string; normalized_value: string }>) {
-  const query = async (sql: string) => ({ rows: sql.includes('FROM taxguard_reviewed_facts') ? facts.map((f, i) => ({ record_id: String(i), ...f })) : [], rowCount: 0 });
+  const query = async (sql: string) => ({ rows: sql.includes('FROM taxguard_reviewed_facts') ? facts.map((f, i) => ({ record_id: String(i), ...f })) : sql.includes('RETURNING calculation_id') ? [{ calculation_id: 'calc_1' }] : [], rowCount: 0 });
   return new TaxCalculationEngine({ engine: 'pglite', query, withTransaction: async (fn: any) => fn({ query }) } as unknown as DbClient);
 }
 const base = { tenantId: 't', clientId: 'c', actorUid: 'u', actorRole: 'accountant' };

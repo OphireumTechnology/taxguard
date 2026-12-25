@@ -67,11 +67,6 @@ import { ClientDocumentRequestsPanel } from '../documents/ClientDocumentRequests
 import { ClientStatusSummary } from './ClientStatusSummary';
 import { useLiveWorkflowAuthority } from '../../hooks/useLiveWorkflowAuthority';
 import { ClientStageReadUnavailable, unavailableClientStage } from './views/stages/ClientStageReadUnavailable';
-import { StageFourRecordView } from './views/stages/StageFourRecordView';
-import { StageFiveReconcileView } from './views/stages/StageFiveReconcileView';
-import { StageSixReviewView } from './views/stages/StageSixReviewView';
-import { StageSevenReportView } from './views/stages/StageSevenReportView';
-import { StageEightPlanView } from './views/stages/StageEightPlanView';
 import { TaxStageStatusView } from './views/stages/TaxStageStatusView';
 import { ClientCaseStageView } from './views/stages/ClientCaseStageView';
 import { ClientConsultationHistoryPanel } from './dashboard/ClientConsultationHistoryPanel';
@@ -737,52 +732,6 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
         // Stage 03 validation is performed and attested by practice staff; the client answers
         // clarification requests in the durable Stage 02 collection workspace.
         <TaxStageStatusView stage={3} selectedTaxYear={selectedTaxYear} workflowStatus={getStageStatus(3)} onNavigate={target => handleSelectNav(target === 'documents' ? 'stage_02' : target)} />
-      );
-    }
-    if (activeNavId === 'stage_04') {
-      return (
-        <StageFourRecordView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageTwo={() => handleSelectNav('stage_02')}
-          onNavigateToStageFive={() => handleSelectNav('stage_05')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_05') {
-      return (
-        <StageFiveReconcileView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageFour={() => handleSelectNav('stage_04')}
-          onNavigateToStageSix={() => handleSelectNav('stage_06')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_06' || activeNavId === 'review') {
-      return (
-        <StageSixReviewView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageSeven={() => handleSelectNav('stage_07')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_07') {
-      return (
-        <StageSevenReportView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageEight={() => handleSelectNav('stage_08')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_08') {
-      return (
-        <StageEightPlanView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-        />
       );
     }
     // Stages 09-18: one truthful view driven by the canonical stage capabilities (server policy 026).

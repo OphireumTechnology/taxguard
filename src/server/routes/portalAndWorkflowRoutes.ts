@@ -938,26 +938,30 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     const advisoryBasis = requiredText(req.body?.advisoryBasis, 'advisory basis', 100);
     const projectedSavings = req.body?.projectedSavings === undefined ? 0 : requiredAmount(req.body.projectedSavings, 'projected savings');
     const scenarioId = newId('plan');
-    await db.query(
-      `INSERT INTO taxguard_planning_scenarios (
-         scenario_id, tenant_id, client_id, tax_year, target_tax_year, title, description,
-         projected_savings, category, advisory_basis, status, created_by
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'PROPOSAL_UNDER_REVIEW', $11)`,
-      [
-        scenarioId,
-        req.postgresAuth!.tenantId,
-        clientId,
-        Number(taxYear),
-        Number(req.body?.targetTaxYear || Number(taxYear) + 1),
-        title,
-        sanitizeText(req.body?.description || '', 1500),
-        projectedSavings.toFixed(2),
-        sanitizeText(req.body?.recommendationCategory || 'General', 60),
-        advisoryBasis,
-        req.postgresAuth!.identityId,
-      ],
-    );
+    await db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_planning_scenarios (
+           scenario_id, tenant_id, client_id, tax_year, target_tax_year, title, description,
+           projected_savings, category, advisory_basis, status, created_by
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'PROPOSAL_UNDER_REVIEW', $11)`,
+        [
+          scenarioId,
+          req.postgresAuth!.tenantId,
+          clientId,
+          Number(taxYear),
+          Number(req.body?.targetTaxYear || Number(taxYear) + 1),
+          title,
+          sanitizeText(req.body?.description || '', 1500),
+          projectedSavings.toFixed(2),
+          sanitizeText(req.body?.recommendationCategory || 'General', 60),
+          advisoryBasis,
+          req.postgresAuth!.identityId,
+        ],
+      );
+      await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'PLANNING', action: 'SCENARIO_PROPOSED', actorUid: req.postgresAuth!.identityId,
+        actorRole: req.postgresAuth!.role, clientId, targetId: scenarioId, details: { taxYear: Number(taxYear) } });
+    });
     res.status(201).json({ scenarioId, status: 'PROPOSAL_UNDER_REVIEW' });
   });
 

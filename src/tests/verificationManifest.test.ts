@@ -1,5 +1,9 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resume, todo, verdict } from '../../scripts/release/verification-manifest.mjs';
+import { outcome, resume, testCounts, todo, verdict } from '../../scripts/release/verification-manifest.mjs';
 
 const suites = [{ name: 'unit', command: 'u' }, { name: 'database', command: 'd' }, { name: 'browser', command: 'b' }];
 const options = { commit: 'aaa', environment: { node: 'x' }, suites, now: 't1' };
@@ -29,5 +33,40 @@ describe('recoverable verification record', () => {
   it('is complete only when every suite passed; unknown names are refused', () => {
     expect(verdict(interrupted())).toMatchObject({ passed: 1, failed: 1, unfinished: 1, complete: false });
     expect(() => resume(null, { ...options, only: ['typo'] })).toThrow('unknown suite: typo');
+  });
+  it('a program ended by Windows proved nothing: not failed, and it runs again', () => {
+    // The numbers of 25 December 2026, when the computer was shut down in the middle of a run.
+    expect(outcome(3221226091, null)).toBe('INCOMPLETE');
+    expect(outcome(1, null, 'Caused by: Error: Worker exited unexpectedly with exit code 3221226091 during starting state')).toBe('INCOMPLETE');
+    expect(outcome(null, 'SIGTERM')).toBe('INCOMPLETE');
+    expect(outcome(0, null)).toBe('PASSED');
+    expect(outcome(1, null, 'Tests  1 failed')).toBe('FAILED');
+    expect(outcome(3221225477, null)).toBe('FAILED'); // a crash of the program itself (access violation) is a failure
+  });
+  it('a blocked suite is never a pass and is tried again', () => {
+    const r: any = interrupted(); for (const s of Object.values<any>(r.suites)) s.status = 'PASSED';
+    r.suites.browser = { ...r.suites.browser, status: 'BLOCKED', reason: 'not set: X' };
+    expect(verdict(r)).toMatchObject({ passed: 2, failed: 0, blocked: 1, unfinished: 0, complete: false });
+    expect(todo(resume(r, options))).toEqual(['browser']);
+  });
+  it('reads the counts of a log and keeps skipped tests apart', () => {
+    expect(testCounts('\u001b[2m      Tests \u001b[22m 2 failed | 3 passed | 1 skipped (6)\n      Tests  4 passed (4)\n')).toEqual({ passed: 7, failed: 2, skipped: 1 });
+    expect(testCounts('no tests here')).toBeNull();
+  });
+});
+
+describe('evidence about the database functions', () => {
+  it('is collected in every suite that calls them, and is judged only after all of them', () => {
+    const lines = execFileSync(process.execPath, ['scripts/release/verify.mjs', '--list'], { encoding: 'utf8' }).trim().split('\n'), names = lines.map(l => l.split(' ')[0]);
+    const collecting = ['db1', 'db2', 'db3', 'functions', 'e2e-default'];
+    for (const name of collecting) expect(lines[names.indexOf(name)], name).toMatch(/TAXGUARD_RPC_COVERAGE_DIR TAXGUARD_RPC_RACE_DIR/);
+    for (const judge of ['rpc-coverage', 'races']) for (const name of [...collecting, 'authorization']) expect(names.indexOf(judge), `${judge} after ${name}`).toBeGreaterThan(names.indexOf(name));
+  });
+  it('a function that never ran fails the coverage check', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rpc-coverage-'));
+    try {
+      const run = spawnSync(process.execPath, ['scripts/release/rpc-coverage.mjs', dir], { encoding: 'utf8' });
+      expect(run.stdout).toMatch(/^0\/\d+ production RPCs executed/); expect(run.status).toBe(1);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });

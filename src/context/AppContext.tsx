@@ -1450,8 +1450,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         email: application.email,
         phone: application.phone,
         linkedinUrl: application.linkedinUrl,
-        yearsExperience: application.yearsExperience || 3,
-        resumeFileName: application.resumeFileName,
+        yearsExperience: application.yearsExperience,
         coverLetter: application.coverLetter || '',
         status: 'submitted',
         appliedAt: new Date().toISOString()

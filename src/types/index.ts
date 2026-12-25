@@ -325,7 +325,7 @@ export interface Applicant {
   phone: string;
   linkedinUrl?: string;
   yearsExperience?: number;
-  resumeFileName: string;
+  resumeFileName?: string;
   coverLetter?: string;
   status: 'new' | 'screening' | 'interview' | 'assessment' | 'offer' | 'hired' | 'rejected' | 'submitted';
   appliedDate?: string;
@@ -367,7 +367,6 @@ export interface JobApplication {
   phone: string;
   linkedinUrl?: string;
   yearsExperience?: number;
-  resumeFileName: string;
   coverLetter?: string;
 }
 

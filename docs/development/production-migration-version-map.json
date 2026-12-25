@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "55d2dbadb6289d741ae623dcfa6855a443e01e562263aa5037617c1218226143",
+  "manifestExecutionPlanSha256": "3fecb1035813dfa6be4d734135be31e42ade359d4d9b90b61fe484eac594eaf6",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 136,
+    "total": 137,
     "core": 14,
-    "proposals": 122,
+    "proposals": 123,
     "remapped": 43,
     "invalidTimestamp": 33,
     "outOfOrder": 10
@@ -1912,6 +1912,19 @@
       "sha256": "3eb8fe036481728e41f79af76128cd7709aabc9e4dca979ebcf93629b734dd29",
       "dependsOn": [
         "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
+      ]
+    },
+    {
+      "order": 137,
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "kind": "proposal",
+      "originalVersion": "20261225100000",
+      "proposedVersion": "20261225100000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "0cf385fbe86e8d58c067c1b2d3aaa8cde2dad09d4c5691068f4b0b99d7fbafc9",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
       ]
     }
   ]
