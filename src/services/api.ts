@@ -538,7 +538,6 @@ export const api = {
       phone?: string;
       linkedinUrl?: string;
       yearsExperience?: number;
-      resumeFileName?: string;
       coverLetter?: string;
     }) => {
       return request<{ message: string; applicantId: string }>('/api/careers/apply', {

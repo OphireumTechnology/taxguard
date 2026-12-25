@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTHORITY_LABELS, AUTHORITY_LEVELS, taxEngineMessage, taxEngineService, type AuthorityLevel, type ResearchMemo, type TaxSource } from '../../services/taxEngineService';
+import { LoadFailure } from '../common/LoadFailure';
 
 /**
  * Tax research for the selected case (proposal 20261018150000). A controlled professional workpaper, not a chatbot:
@@ -24,10 +25,12 @@ export function CaseResearchPanel({ caseId, taxYear }: { caseId: string; taxYear
     taxEngineService.caseResearch(caseId).then(items => { if (current.current === key) setMemos({ status: 'ready', items }); })
       .catch(e => { if (current.current === key) setMemos({ status: 'error', items: [], message: taxEngineMessage(e) }); });
   }, [caseId]);
-  useEffect(() => {
-    load();
-    taxEngineService.sources().then(items => { if (current.current === caseId) setSources(items); }).catch(() => setSources([]));
-  }, [caseId, load]);
+  const [sourcesFailed, setSourcesFailed] = useState(false);
+  const loadSources = useCallback(() => {
+    taxEngineService.sources().then(items => { if (current.current === caseId) { setSources(items); setSourcesFailed(false); } })
+      .catch(() => { if (current.current === caseId) { setSources([]); setSourcesFailed(true); } });
+  }, [caseId]);
+  useEffect(() => { load(); loadSources(); }, [load, loadSources]);
 
   const run = async (op: () => Promise<unknown>, success: string, after?: () => void) => {
     if (busy) return;
@@ -46,6 +49,7 @@ export function CaseResearchPanel({ caseId, taxYear }: { caseId: string; taxYear
     <h4 id="case-research-heading">Tax research</h4>
     <p>Research memos for this case and tax year {taxYear}. A memo supports professional judgement; it is never used for a return (return use: BLOCKED).</p>
     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+    {sourcesFailed && <LoadFailure what="The verified sources" retry={loadSources} />}
     <form aria-label="Open a research memo" onSubmit={e => { e.preventDefault(); void run(() => taxEngineService.openResearch(caseId, question.trim()), 'Research memo opened.', () => setQuestion('')); }}>
       <label>Research question<textarea required minLength={10} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} /></label>
       <button disabled={busy || question.trim().length < 10}>Open research memo</button>

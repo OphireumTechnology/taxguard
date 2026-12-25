@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../../services/api';
 import { apiEndpoint } from '../../../config/apiEndpoint';
+import { LoadFailure } from '../../common/LoadFailure';
 
 const CATEGORIES: Record<string, string> = { estate_trust: 'Estate / trust', operating_agreement: 'Operating agreement', probate_document: 'Probate document',
   court_pleading: 'Court pleading', power_of_attorney: 'Power of attorney' };
@@ -28,6 +29,7 @@ const unavailable = (e: unknown) => (e as { status?: number })?.status === 503 ?
 export function ClientLegalPanel({ clientId }: { clientId: string }) {
   const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; items: any[]; error?: string }>({ status: 'loading', items: [] });
   const [disclaimer, setDisclaimer] = useState<{ version: string; text: string } | null>(null);
+  const [disclaimerFailed, setDisclaimerFailed] = useState(false);
   const [form, setForm] = useState({ category: 'estate_trust', title: '', summary: '', acknowledged: false });
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,13 +38,14 @@ export function ClientLegalPanel({ clientId }: { clientId: string }) {
     setState(s => ({ ...s, status: 'loading' }));
     call<any[]>('GET', `/api/legal-matters/clients/${encodeURIComponent(clientId)}/matters`).then(items => setState({ status: 'ready', items }))
       .catch(e => setState({ status: 'error', items: [], error: unavailable(e) }));
-    call<{ version: string; text: string }>('GET', '/api/legal-matters/disclaimer').then(setDisclaimer).catch(() => undefined);
+    call<{ version: string; text: string }>('GET', '/api/legal-matters/disclaimer').then(d => { setDisclaimer(d); setDisclaimerFailed(false); }).catch(() => setDisclaimerFailed(true));
   }, [clientId]);
   useEffect(() => { load(); }, [load]);
   const set = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); key.current = newKey(); };
   return <section aria-label="Legal coordination" className="space-y-3">
     <h2>Legal coordination</h2>
     {disclaimer && <p className="tg-client-note">{disclaimer.text}</p>}
+    {!disclaimer && disclaimerFailed && <LoadFailure what="The statement you must read before a request" retry={load} />}
     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
     {state.status === 'loading' && state.items.length === 0 && <p role="status">Loading…</p>}
     {state.status === 'error' && <p role="alert">{state.error} <button type="button" onClick={load}>Retry</button></p>}

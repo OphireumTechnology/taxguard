@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "fb2e3ffe5ce3bf32c7c50c0c3b96cd7ad33a7d1e8b9196d8089ed5e2e3bd7311",
+  "executionPlanSha256": "0eb20d83ac43e2b2c904f6f6ab429f7a5f17763bb5dd8919c0d2c5c2d8353341",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7512,6 +7512,50 @@
         "-- Strict, bounded JSON input. No signed bytes, credentials, or client PII are accepted.",
         "-- Current evidence is tied to the current provider commission, current version, consent and all named signers.",
         "-- Read-only scoped progress. A stale package or provider version can never appear current."
+      ]
+    },
+    {
+      "order": 138,
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "kind": "proposal",
+      "version": "20261225100000",
+      "sha256": "0cf385fbe86e8d58c067c1b2d3aaa8cde2dad09d4c5691068f4b0b99d7fbafc9",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_b2t_set_mapping",
+        "taxguard_ledger_set_cleared"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_b2t_set_mapping",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_ledger_set_cleared",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Two changes to unfinished work left no audit entry: the tax category given to an account, and a bank transaction ticked",
+        "-- or unticked on a statement. Each change now writes one entry in the same",
+        "-- transaction; a repeated request that changes nothing writes none. Checks, results and rights of the functions stay as they are."
       ]
     }
   ]

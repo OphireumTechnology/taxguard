@@ -4,7 +4,7 @@
 > Do not edit by hand; `src/tests/migrationReadinessAudit.test.ts` fails when this file is stale.
 > Nothing here has been applied to any Supabase project. Every proposal still needs human review and approval.
 
-Execution order: explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority. 138 files (14 core, 123 proposals, 1 separate audit proposal);
+Execution order: explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority. 139 files (14 core, 124 proposals, 1 separate audit proposal);
 202 tables and 562 public functions (443 SECURITY DEFINER) after composition.
 
 Functions executable by anon or authenticated after every file, with Supabase default privileges: —;
@@ -150,7 +150,8 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 | 135 | `20261224140000_taxguard_tax_draft_duplicates` | proposal | ok | 0 | 0 | taxguard_tax_form_rule_draft (from #101), taxguard_tax_return_template_draft (from #103), taxguard_tax_rule_set_draft (from #36) | 36, 101, 103, 104 | 0 | — | — |
 | 136 | `20261224150000_taxguard_ledger_import_duplicates` | proposal | ok | 0 | 0 | taxguard_ledger_ingest_transactions (from #27) | 27 | 0 | — | — |
 | 137 | `20261223120000_taxguard_canonical_external_evidence` | proposal | ok | 4 | 9 | — | 1, 29, 37, 102, 103, 109, 110 | 0 | — | — |
-| 138 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
+| 138 | `20261225100000_taxguard_draft_change_audit` | proposal | ok | 0 | 0 | taxguard_b2t_set_mapping (from #77), taxguard_ledger_set_cleared (from #77) | 27, 32, 77 | 0 | — | — |
+| 139 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
 
 ## Not re-runnable files
 
@@ -164,7 +165,7 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 - #16 `20261012020000_taxguard_staff_acceptance`: constraint "chk_taxguard_invitation_email_normalized" for relation "taxguard_staff_invitations" already exists
 - #21 `20261012070000_taxguard_client_intake_drafts`: relation "taxguard_client_intake_drafts" already exists
 - #24 `20261012100000_taxguard_mfa_recovery_requests`: relation "taxguard_mfa_recovery_requests" already exists
-- #138 `taxguard-audit-append-only.proposal`: function "taxguard_reject_audit_mutation" already exists with same argument types
+- #139 `taxguard-audit-append-only.proposal`: function "taxguard_reject_audit_mutation" already exists with same argument types
 
 ## Constraints added NOT VALID (validate after data review)
 

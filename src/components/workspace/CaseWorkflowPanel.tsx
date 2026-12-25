@@ -12,6 +12,7 @@ import { CaseDraftReturnPanel } from './CaseDraftReturnPanel';
 import { StageThreeDuplicateAdvisoryPanel } from './StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from './CaseAiWorkforcePanel';
 import { useApp } from '../../context/AppContext';
+import { useLatest } from '../../utils/useLatest';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 
@@ -35,10 +36,12 @@ export function CaseWorkflowPanel() {
   const [busy, setBusy] = useState(false);
   const selectedRef = useRef(selected); selectedRef.current = selected;
 
+  const latestQueue = useLatest();
   const loadQueue = useCallback(() => {
+    const wanted = latestQueue();
     setQueue(q => ({ ...q, status: 'loading' }));
-    caseService.queue(role ? { role } : {}).then(r => setQueue({ status: 'ready', items: r.items })).catch(e => setQueue({ status: 'error', items: [], message: caseMessage(e) }));
-  }, [role]);
+    caseService.queue(role ? { role } : {}).then(r => { if (wanted()) setQueue({ status: 'ready', items: r.items }); }).catch(e => { if (wanted()) setQueue({ status: 'error', items: [], message: caseMessage(e) }); });
+  }, [role, latestQueue]);
   useEffect(() => { loadQueue(); }, [loadQueue]);
   const loadDetail = useCallback((caseId: string) => {
     setDetail(null); setConfirmed([]); setStatement('');
@@ -62,10 +65,12 @@ export function CaseWorkflowPanel() {
   // A draft belongs to the case it was written for.
   const noteText = c && caseNote.caseId === c.caseId ? caseNote.body : '';
   const teamClient = managing ? c?.clientId : undefined;
+  const latestTeam = useLatest();
   const loadTeam = useCallback((clientId: string) => {
+    const wanted = latestTeam();
     setTeam({ status: 'loading', rows: [] });
-    practiceService.clientDetail(clientId).then(d => setTeam({ status: 'ready', rows: d.team })).catch(() => setTeam({ status: 'error', rows: [] }));
-  }, []);
+    practiceService.clientDetail(clientId).then(d => { if (wanted()) setTeam({ status: 'ready', rows: d.team }); }).catch(() => { if (wanted()) setTeam({ status: 'error', rows: [] }); });
+  }, [latestTeam]);
   useEffect(() => { if (teamClient) loadTeam(teamClient); else setTeam({ status: 'idle', rows: [] }); }, [teamClient, loadTeam]);
   const candidates = c ? restaffCandidates(team.rows, c, teamRole) : [];
   // Tax calculation runs recorded for this case (proposal 033). They are advisory records: never used for a return.

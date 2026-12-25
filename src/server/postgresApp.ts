@@ -171,7 +171,8 @@ export function createTaxGuardApp(db: DbClient): Express {
       return res.status(400).json({ received: false, code: 'CONSULTATION_CONSENT_REQUIRED' });
     }
     const email = sanitizeText(body.email, 254);
-    const fullName = sanitizeText(body.name || body.fullName || 'Prospective Client', 160);
+    const fullName = sanitizeText(body.name || body.fullName, 160);
+    if (fullName.length < 2) return res.status(400).json({ received: false, error: 'Your name is required.' });
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ received: false, error: 'Valid email address is required.' });
     }
@@ -204,7 +205,8 @@ export function createTaxGuardApp(db: DbClient): Express {
       return res.status(429).json({ error: 'Application rate limit reached.' });
     }
     const body = req.body || {};
-    const applicantName = sanitizeText(body.name || body.fullName || 'Applicant', 160);
+    const applicantName = sanitizeText(body.fullName, 160);
+    if (applicantName.length < 2) return res.status(400).json({ error: 'Your full name is required.' });
     const email = sanitizeText(body.email || '', 254);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Valid email address is required.' });
@@ -221,11 +223,11 @@ export function createTaxGuardApp(db: DbClient): Express {
         applicantName,
         email,
         sanitizeText(body.phone || '', 40) || null,
-        sanitizeText(body.linkedinUrl || body.linkedin || '', 240) || null,
-        sanitizeText(body.coverNote || body.notes || '', 2000) || null,
+        sanitizeText(body.linkedinUrl, 240) || null,
+        sanitizeText(body.coverLetter, 2000) || null,
       ],
     );
-    return res.status(201).json({ success: true, applicationId });
+    return res.status(201).json({ message: 'Application received.', applicantId: applicationId });
   }));
 
   // 5 Canonical Modular Routers

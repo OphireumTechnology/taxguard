@@ -1,10 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BILLING_METHODS, SERVICE_CATEGORIES, billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type AgingRow, type CatalogService, type Invoice } from '../../services/billingApiService';
+import { LoadFailure } from '../common/LoadFailure';
+import { useLatest } from '../../utils/useLatest';
 
 /** Staff billing: AR aging, client invoices, draft / submit / approve / return / void, payments and credits. */
 export function BillingWorkspacePanel() {
   const [aging, setAging] = useState<{ status: 'loading' | 'ready' | 'error'; rows: AgingRow[]; pending: number; message?: string }>({ status: 'loading', rows: [], pending: 0 });
+  /** The client whose invoices are shown. Every action belongs to this client, never to what is being typed. */
   const [clientId, setClientId] = useState('');
+  const [clientInput, setClientInput] = useState('');
+  const opened = useRef('');
+  const latestInvoices = useLatest();
+  const [catalogFailed, setCatalogFailed] = useState(false);
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
   const [catalog, setCatalog] = useState<CatalogService[]>([]);
   const blankService = { serviceCode: '', name: '', category: 'INDIVIDUAL_TAX', billingMethod: 'FLAT_FEE', baseFee: '', reason: '' };
@@ -30,14 +37,23 @@ export function BillingWorkspacePanel() {
   const keyFor = (k: string) => (keys.current[k] ??= newBillingKey());
   const loadAging = useCallback(() => {
     billingApi.aging().then(r => setAging({ status: 'ready', rows: r.clients, pending: r.pendingApproval })).catch(e => setAging({ status: 'error', rows: [], pending: 0, message: billingMessage(e) }));
-    billingApi.catalog().then(r => setCatalog(r.items.filter(s => s.isActive))).catch(() => setCatalog([]));
+    billingApi.catalog().then(r => { setCatalog(r.items.filter(s => s.isActive)); setCatalogFailed(false); }).catch(() => setCatalogFailed(true));
   }, []);
   useEffect(() => { loadAging(); }, [loadAging]);
-  const loadInvoices = useCallback((id: string) => { if (!id) return; billingApi.invoices(id).then(r => setInvoices(r.items)).catch(e => { setInvoices([]); setNotice({ error: true, text: billingMessage(e) }); }); }, []);
+  const loadInvoices = useCallback((id: string) => {
+    if (!id) return;
+    const wanted = latestInvoices();
+    billingApi.invoices(id).then(r => { if (wanted()) setInvoices(r.items); }).catch(e => { if (wanted()) { setInvoices(null); setNotice({ error: true, text: billingMessage(e) }); } });
+  }, [latestInvoices]);
+  const openClient = (id: string) => {
+    if (!id) return;
+    if (id !== opened.current) setInvoices(null); // nothing of the client before stays on the screen
+    opened.current = id; setClientId(id); setClientInput(id); loadInvoices(id);
+  };
   const run = async (k: string, op: () => Promise<unknown>, text: string): Promise<boolean> => {
     if (busy) return false;
     setBusy(true); setNotice(null);
-    try { await op(); delete keys.current[k]; setNotice({ error: false, text }); loadInvoices(clientId); loadAging(); return true; }
+    try { await op(); delete keys.current[k]; setNotice({ error: false, text }); if (opened.current === clientId) loadInvoices(clientId); loadAging(); return true; }
     catch (e) { setNotice({ error: true, text: billingMessage(e) }); return false; }
     finally { setBusy(false); }
   };
@@ -50,10 +66,11 @@ export function BillingWorkspacePanel() {
     {aging.status === 'ready' && <><p>{aging.pending} invoice(s) awaiting approval.</p>
       {aging.rows.length === 0 ? <p role="status">No open receivables for your clients.</p> : <div className="tg-manager-scroll"><table><caption className="sr-only">Receivables by age</caption>
         <thead><tr>{['Client', 'Total due', 'Current', '1–30', '31–60', '61–90', '90+', 'Open'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{aging.rows.map(r => <tr key={r.clientId}><td><button type="button" onClick={() => { setClientId(r.clientId); loadInvoices(r.clientId); }}>{r.clientName || r.clientId}</button></td>
+        <tbody>{aging.rows.map(r => <tr key={r.clientId}><td><button type="button" onClick={() => openClient(r.clientId)}>{r.clientName || r.clientId}</button></td>
           <td>${r.totalDue}</td><td>${r.current}</td><td>${r.days1to30}</td><td>${r.days31to60}</td><td>${r.days61to90}</td><td>${r.over90}</td><td>{r.openInvoices}</td></tr>)}</tbody></table></div>}</>}
     <h3>Services and prices</h3>
-    {catalog.length === 0 ? <p role="status">No services yet. An invoice line needs a service.</p> : <ul aria-label="Price list">{catalog.map(s => <li key={s.serviceCode}>{s.name} ({s.serviceCode}) · ${s.baseFee} · {s.billingMethod.replaceAll('_', ' ').toLowerCase()}{' '}
+    {catalogFailed && <LoadFailure what="The price list" retry={loadAging} />}
+    {catalog.length === 0 ? !catalogFailed && <p role="status">No services yet. An invoice line needs a service.</p> : <ul aria-label="Price list">{catalog.map(s => <li key={s.serviceCode}>{s.name} ({s.serviceCode}) · ${s.baseFee} · {s.billingMethod.replaceAll('_', ' ').toLowerCase()}{' '}
       <button type="button" disabled={busy} aria-label={`Change ${s.name}`} onClick={() => setService({ serviceCode: s.serviceCode, name: s.name, category: s.category, billingMethod: s.billingMethod, baseFee: s.baseFee, reason: '' })}>Change</button></li>)}</ul>}
     <form className="tg-manager-controls" aria-label="Price list entry" onSubmit={e => { e.preventDefault();
         void run('service', () => billingApi.saveService({ ...service, reason: service.reason.trim() || undefined }), 'Service saved.').then(ok => { if (ok) setService(blankService); }); }}>
@@ -65,8 +82,8 @@ export function BillingWorkspacePanel() {
       <label>Reason (required for a new price)<input maxLength={500} value={service.reason} onChange={e => setService({ ...service, reason: e.target.value })} /></label>
       <button disabled={busy}>Save service</button>
     </form>
-    <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); loadInvoices(clientId.trim()); }}>
-      <label>Client identifier<input value={clientId} maxLength={64} onChange={e => setClientId(e.target.value)} /></label><button>Open client billing</button>
+    <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); openClient(clientInput.trim()); }}>
+      <label>Client identifier<input value={clientInput} maxLength={64} onChange={e => setClientInput(e.target.value)} /></label><button>Open client billing</button>
     </form>
     {invoices && <>
       <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); void run('create', () => billingApi.create(clientId, dueDate, keyFor('create')), 'Draft invoice created.'); }}>

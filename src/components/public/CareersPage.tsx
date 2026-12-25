@@ -12,7 +12,6 @@ import {
   Building2, 
   Check, 
   ArrowRight, 
-  UploadCloud, 
   CheckCircle2, 
   X,
   FileText,
@@ -30,7 +29,6 @@ export const CareersPage: React.FC = () => {
   const [applicantName, setApplicantName] = useState('');
   const [applicantEmail, setApplicantEmail] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
-  const [resumeName, setResumeName] = useState('');
   const [coverLetter, setCoverLetter] = useState('');
   const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -70,7 +68,6 @@ export const CareersPage: React.FC = () => {
     setApplicantName('');
     setApplicantEmail('');
     setApplicantPhone('');
-    setResumeName('');
     setCoverLetter('');
   };
 
@@ -108,7 +105,6 @@ export const CareersPage: React.FC = () => {
         fullName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone,
-        resumeFileName: resumeName || 'Candidate_Resume.pdf',
         coverLetter: coverLetter.trim(),
       });
 
@@ -287,7 +283,7 @@ export const CareersPage: React.FC = () => {
                 </div>
 
                 {submitError && (
-                  <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5">
+                  <div role="alert" className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
                     <span className="leading-relaxed">{submitError}</span>
                   </div>
@@ -295,8 +291,9 @@ export const CareersPage: React.FC = () => {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Full Legal Name *</label>
+                    <label htmlFor="careers-applicant-name" className="block text-slate-300 font-semibold mb-1">Full Legal Name *</label>
                     <input
+                      id="careers-applicant-name"
                       type="text"
                       required
                       value={applicantName}
@@ -307,8 +304,9 @@ export const CareersPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Email Address *</label>
+                    <label htmlFor="careers-applicant-email" className="block text-slate-300 font-semibold mb-1">Email Address *</label>
                     <input
+                      id="careers-applicant-email"
                       type="email"
                       required
                       value={applicantEmail}
@@ -331,36 +329,14 @@ export const CareersPage: React.FC = () => {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Resume / CV Document *</label>
-                    <div className="p-4 border-2 border-dashed border-[#1E3A5F] rounded-xl text-center bg-[#07172B] hover:border-[#C6A15B] transition-colors cursor-pointer relative">
-                      <input 
-                        type="file" 
-                        accept=".pdf,.doc,.docx"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files[0]) {
-                            const file = e.target.files[0];
-                            if (file.size > 10 * 1024 * 1024) {
-                              setSubmitError('Resume file size must not exceed 10MB.');
-                              return;
-                            }
-                            setResumeName(file.name);
-                            setSubmitError(null);
-                          }
-                        }}
-                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                      />
-                      <UploadCloud className="w-6 h-6 text-[#C6A15B] mx-auto mb-1" />
-                      <div className="text-xs font-semibold text-slate-200">
-                        {resumeName ? resumeName : 'Upload Resume (PDF, DOCX)'}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Drag and drop or browse files (Max 10MB)</div>
-                    </div>
-                  </div>
+                  <p className="rounded-xl border border-[#1E3A5F] bg-[#07172B] p-3 text-slate-300">
+                    This form cannot send a file. Please describe your experience in the cover note.
+                  </p>
 
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Brief Cover Note</label>
+                    <label htmlFor="careers-applicant-note" className="block text-slate-300 font-semibold mb-1">Brief Cover Note</label>
                     <textarea
+                      id="careers-applicant-note"
                       rows={3}
                       value={coverLetter}
                       onChange={(e) => setCoverLetter(e.target.value)}

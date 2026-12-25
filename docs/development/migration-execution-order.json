@@ -960,6 +960,12 @@
         "docs/proposed-migrations/20261019231000_taxguard_signature_package_staff_scope.sql",
         "docs/proposed-migrations/20261019220000_taxguard_tax_run_liveness.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ]
     }
   ]
 }
