@@ -158,6 +158,33 @@ describe('invoice numbering and duplicate payments', () => {
   });
 });
 
+describe('different work on one client at the same moment', () => {
+  it('240 mixed changes on 12 connections: no deadlock, no raw database error, books and invoices still add up', async () => {
+    const practice = new PracticeStore(pgRpc(db.pool)), scope: LedgerScope = { tenantId: 'tenantA', clientId: 'dbBill' }, chart = generateStandardChartOfAccounts('tenantA', 'dbBill', '1040_SCHED_C', 'db-acct');
+    await ledger().createAccounts(scope, 'db-acct', chart.map(a => ({ ...a, source: 'SYSTEM_BOOTSTRAP' })));
+    const id = (n: string) => chart.find(a => a.accountNumber === n)!.id;
+    const eng = (await practice.createEngagement('tenantA', 'dbBill', 'db-mgr', 'db-bill-eng', { title: 'Synthetic 2025 return', type: 'tax_preparation', taxYears: [2025] })).engagementId; // the one made above
+    const work: Array<(rpc: ReturnType<typeof pgRpc>, i: number) => Promise<unknown>> = [
+      (rpc, i) => new SqlLedgerStore(rpc).postEntry(scope, 'db-acct', entry('mix-ledger-' + i, { lines: [{ accountId: id('1010'), debit: 1.01, credit: 0 }, { accountId: id('4010'), debit: 0, credit: 1.01 }] })),
+      async (rpc, i) => { const s = new BillingStore(rpc), inv = await s.createInvoice('tenantA', 'dbBill', 'db-acct', 'mix-inv-' + i, { dueDate: '2026-07-31' });
+        const lined = await s.addLine('tenantA', 'dbBill', 'db-acct', inv.invoiceId, { serviceCode: 'SYN-1', quantity: '1' }, 'mix-line-' + i);
+        const sent = await s.transition('tenantA', 'dbBill', 'db-acct', inv.invoiceId, 'submit', lined.rowVersion); await s.transition('tenantA', 'dbBill', 'db-mgr', inv.invoiceId, 'approve', sent.rowVersion);
+        await s.recordManualPayment('tenantA', 'dbBill', 'db-mgr2', inv.invoiceId, { amount: '40.00', method: 'CHECK', idempotencyKey: 'mix-pay-' + i }); },
+      (rpc, i) => new PracticeStore(rpc).addNote('tenantA', 'dbBill', 'db-mgr', 'Synthetic note ' + i),
+      (rpc, i) => new PracticeStore(rpc).createTask('tenantA', 'dbBill', 'db-mgr', 'mix-task-' + i, { engagementId: eng, title: 'Synthetic task ' + i, taxYear: 2025 } as any),
+    ];
+    const results: PromiseSettledResult<unknown>[] = [];
+    await Promise.all(conns.map(async (c, w) => { for (let i = w; i < 240; i += conns.length) results.push(...await Promise.allSettled([work[(i + w) % work.length](pgRpc(c), i)])); }));
+    expect(results).toHaveLength(240);
+    // "Busy" is a clean answer that tells the caller to repeat; everything else must succeed.
+    expect(failed(results).filter(code => !/_BUSY$/.test(code))).toEqual([]);
+    expect(ok(results).length).toBeGreaterThan(200);
+    const books = await one<{ d: string; c: string }>(`SELECT sum(debit_cents)::text d,sum(credit_cents)::text c FROM taxguard_ledger_lines WHERE client_id='dbBill'`); expect(books.d).toBe(books.c);
+    const wrong = await one<{ n: number }>(`SELECT count(*)::int n FROM taxguard_invoices i WHERE client_id='dbBill' AND (SELECT coalesce(sum(amount),0) FROM taxguard_invoice_payments p WHERE p.invoice_id=i.id)>i.total`); expect(wrong.n).toBe(0);
+    const twice = await one<{ n: number }>(`SELECT count(*)::int n FROM (SELECT invoice_number FROM taxguard_invoices WHERE invoice_number IS NOT NULL GROUP BY tenant_id,invoice_number HAVING count(*)>1) x`); expect(twice.n).toBe(0);
+  });
+});
+
 describe('document review concurrency', () => {
   it('lets exactly one of two simultaneous reviewers decide a document version', async () => {
     const practice = new PracticeStore(pgRpc(db.pool));

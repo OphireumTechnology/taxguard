@@ -1,4 +1,5 @@
 import React from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { X, UploadCloud, ShieldCheck } from 'lucide-react';
 import { DocumentUpload } from '../DocumentUpload';
 
@@ -20,12 +21,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upload-modal-title"
-    >
+    <DialogLayer label="Upload Tax Documents" onClose={onClose} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-[#0A1F38] border border-[#183458] rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-slate-100 relative my-8">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
@@ -74,7 +70,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </DialogLayer>
   );
 };
 

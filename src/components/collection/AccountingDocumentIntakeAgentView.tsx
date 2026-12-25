@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useRef, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   UploadCloud,
   FolderUp,
@@ -661,14 +662,14 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
       {/* 3. MODALS: CLOUD STORAGE CONNECTOR */}
       {/* ========================================================================= */}
       {cloudModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Connect Google Drive and Cloud Storage" onClose={() => setCloudModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="flex items-center gap-2 text-[#F8FAFC] font-bold">
                 <Cloud className="w-5 h-5 text-sky-400" />
                 <span>Connect Google Drive &amp; Cloud Storage</span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setCloudModalOpen(false)}
                 className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
@@ -712,21 +713,21 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* 4. MODALS: EMAIL CONNECTOR */}
       {/* ========================================================================= */}
       {emailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Connect Authorized Email Ingestion" onClose={() => setEmailModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="flex items-center gap-2 text-[#F8FAFC] font-bold">
                 <Mail className="w-5 h-5 text-amber-400" />
                 <span>Connect Authorized Email Ingestion</span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setEmailModalOpen(false)}
                 className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
@@ -765,14 +766,14 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* 5. MODALS: INSPECT EXTRACTED RECORD */}
       {/* ========================================================================= */}
       {selectedDocForDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label={`Extraction details: ${selectedDocForDetails.filename}`} onClose={() => setSelectedDocForDetails(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-xl rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="min-w-0">
@@ -783,7 +784,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                   {selectedDocForDetails.filename}
                 </h3>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setSelectedDocForDetails(null)}
                 className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
@@ -867,14 +868,14 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* 6. MODALS: REVIEW DOCUMENTS MODAL */}
       {/* ========================================================================= */}
       {reviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Batch Review Summary" onClose={() => setReviewModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-3xl rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3 shrink-0">
               <div>
@@ -885,7 +886,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                   Review {stats.relevant} Accounting Documents
                 </h3>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setReviewModalOpen(false)}
                 className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
@@ -947,7 +948,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </div>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

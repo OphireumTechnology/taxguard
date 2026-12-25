@@ -59,7 +59,7 @@ export function TeamWorkloadPanel({ unavailableText }: { unavailableText?: strin
     {state.more > 0 && <p>{state.more} more staff member{state.more === 1 ? '' : 's'} hold active cases; look them up below.</p>}
     <form onSubmit={find} aria-label="Look up a staff member's workload">
       <label htmlFor="team-workload-lookup">Staff identifier</label>{' '}
-      <input id="team-workload-lookup" value={lookup} maxLength={128} onChange={e => setLookup(e.target.value)} />{' '}
+      <input id="team-workload-lookup" required value={lookup} maxLength={128} onChange={e => setLookup(e.target.value)} />{' '}
       <button type="submit">Show workload</button>
     </form>
     {found && <div className="tg-manager-scroll"><table aria-label="Looked-up workload">{head}<tbody>{row(found)}</tbody></table></div>}

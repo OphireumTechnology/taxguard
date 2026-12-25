@@ -11,6 +11,7 @@
  */
 
 import React, { useState } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import {
   HelpCircle,
   CheckCircle2,
@@ -70,7 +71,7 @@ export const GuidedTaxQuestionnaireModal: React.FC<GuidedTaxQuestionnaireModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+    <DialogLayer label="Guided Tax Discovery Questionnaire" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
       <div className="w-full max-w-2xl rounded-2xl bg-[#0D2745] border border-slate-700 shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-5 border-b border-slate-700/60 flex items-center justify-between">
@@ -88,7 +89,7 @@ export const GuidedTaxQuestionnaireModal: React.FC<GuidedTaxQuestionnaireModalPr
             </div>
           </div>
 
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-white p-1"
@@ -441,6 +442,6 @@ export const GuidedTaxQuestionnaireModal: React.FC<GuidedTaxQuestionnaireModalPr
           )}
         </div>
       </div>
-    </div>
+    </DialogLayer>
   );
 };

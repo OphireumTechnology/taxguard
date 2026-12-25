@@ -2,7 +2,9 @@ import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { clearStoredToken, getStoredToken } from './services/api';
 import { withReadTimeLimit } from './utils/readTimeLimit';
+import { withSessionEnd } from './utils/sessionEnd';
 
 if (typeof window !== 'undefined') {
   (window as unknown as { React: typeof React }).React = React;
@@ -58,8 +60,10 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-// Before the first screen asks anything: every read of our API ends, also when nobody answers it.
-if (typeof window !== 'undefined') window.fetch = withReadTimeLimit(window.fetch.bind(window));
+// Before the first screen asks anything: every request to our API ends, also when nobody answers it, and a session that
+// the server has ended is ended on the screen too.
+if (typeof window !== 'undefined') window.fetch = withSessionEnd(withReadTimeLimit(window.fetch.bind(window)),
+  { current: getStoredToken, end: () => { clearStoredToken(); window.dispatchEvent(new Event('taxguard:session-expired')); } });
 
 const rootElem = document.getElementById('root');
 

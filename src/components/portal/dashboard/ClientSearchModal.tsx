@@ -143,7 +143,7 @@ export const ClientSearchModal: React.FC<ClientSearchModalProps> = ({
             autoFocus
             className="w-full bg-transparent text-white placeholder-slate-400 text-sm outline-none"
           />
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"

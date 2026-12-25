@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { useApp } from '../../context/AppContext';
 import { COMPANY_BRANDING } from '../../config/companyBranding';
 import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
@@ -260,10 +261,10 @@ export const CareersPage: React.FC = () => {
 
       {/* Application Modal */}
       {applyingJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
+        <DialogLayer label={`Apply for: ${applyingJob.title}`} onClose={() => setApplyingJob(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
             
-            <button
+            <button aria-label="Close"
               onClick={() => setApplyingJob(null)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#132E52]"
             >
@@ -378,7 +379,7 @@ export const CareersPage: React.FC = () => {
             )}
 
           </div>
-        </div>
+        </DialogLayer>
       )}
 
     </div>

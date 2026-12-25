@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { 
   FileText, 
   UploadCloud, 
@@ -317,18 +318,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
       {/* Document Detail / Preview Modal */}
       {previewDoc && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-        >
+        <DialogLayer label="Document details" onClose={() => setPreviewDoc(null)} className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="bg-[#0A1F38] border border-[#183458] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100">
             <div className="flex items-center justify-between border-b border-[#183458] pb-3">
               <h3 className="font-serif text-base font-bold text-white flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#C6A15B]" />
                 {previewDoc.fileName}
               </h3>
-              <button 
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setPreviewDoc(null)} 
                 className="text-slate-400 hover:text-white"
@@ -364,7 +361,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
     </div>

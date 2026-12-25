@@ -415,7 +415,7 @@ export const ComprehensiveTaxQuestionnaire: React.FC<ComprehensiveTaxQuestionnai
                         className="bg-[#0D2745] border border-slate-700 rounded p-1.5 text-xs text-white"
                       />
                       {!isReadOnly && (
-                        <button
+                        <button aria-label={`Remove dependent ${idx + 1}`}
                           type="button"
                           onClick={() => removeDependent(idx)}
                           className="p-1.5 text-red-400 hover:text-red-300 cursor-pointer"

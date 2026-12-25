@@ -317,8 +317,9 @@ export async function authenticateToken(req: AuthenticatedRequest, res: Response
       if (isSupabaseServerConfigured() || hasFallbackSupabaseSession(token)) {
         try {
           user = await new SupabaseDurableSessions().verify(token);
-        } catch {
-          // Verification failed
+        } catch (error) {
+          // The session could not be looked up: refused, but not over. "Invalid" would sign everyone out in a short failure.
+          if ((error as { status?: unknown })?.status === 503) return res.status(503).json({ error: 'Live authentication unavailable.', code: 'AUTH_UNAVAILABLE' });
         }
       }
       if (!user) return res.status(401).json({ error: 'Invalid or expired session.', code: 'SESSION_INVALID' });

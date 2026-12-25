@@ -1,4 +1,5 @@
 import React from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { 
   X, 
   Phone, 
@@ -29,12 +30,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="help-modal-title"
-    >
+    <DialogLayer label="Client Advisory & Support" onClose={onClose} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-[#0A1F38] border border-[#183458] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 text-slate-100 relative">
         <div className="flex items-center justify-between border-b border-[#183458] pb-4">
           <div className="flex items-center gap-2.5">
@@ -157,6 +153,6 @@ export const HelpModal: React.FC<HelpModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </DialogLayer>
   );
 };

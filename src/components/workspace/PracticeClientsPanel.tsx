@@ -65,7 +65,13 @@ export function PracticeClientsPanel() {
     const client = selected, forms = keys.current;
     setBusy(true); setNotice(null);
     try { await op(); delete forms[action]; if (selectedRef.current !== client) return false; setNotice({ error: false, text: success }); loadDetail(client); return true; }
-    catch (e) { if (selectedRef.current === client) setNotice({ error: true, text: practiceMessage(e) }); return false; }
+    catch (e) {
+      // An earlier attempt, whose answer was lost, was saved with other values: show it, and let the next entry be a new one.
+      const recorded = (e as { code?: string })?.code === 'PRACTICE_IDEMPOTENCY_CONFLICT';
+      if (recorded) delete forms[action];
+      if (selectedRef.current === client) { setNotice({ error: true, text: practiceMessage(e) }); if (recorded) loadDetail(client); }
+      return false;
+    }
     finally { setBusy(false); }
   };
   const d = detail.data;

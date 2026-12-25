@@ -8,6 +8,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -497,7 +498,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
 
       {/* CERTIFICATION MODAL (TG-COL-027) */}
       {certModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Professional Exit Gate Certification" onClose={() => setCertModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -506,7 +507,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                   TG-COL-027: Authoritative service transition from Stage 02 to Stage 03.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setCertModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -558,12 +559,12 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* SOURCE TIE-OUT MODAL (TG-COL-025) */}
       {tieOutModalOpen && targetReqForTieOut && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Record Source Tie-Out" onClose={() => setTieOutModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -572,7 +573,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                   Link requirement {targetReqForTieOut.title} to authoritative source.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setTieOutModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -631,7 +632,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );
