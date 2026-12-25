@@ -2,6 +2,7 @@ import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { withReadTimeLimit } from './utils/readTimeLimit';
 
 if (typeof window !== 'undefined') {
   (window as unknown as { React: typeof React }).React = React;
@@ -56,6 +57,9 @@ if (typeof window !== 'undefined') {
     }
   }, true);
 }
+
+// Before the first screen asks anything: every read of our API ends, also when nobody answers it.
+if (typeof window !== 'undefined') window.fetch = withReadTimeLimit(window.fetch.bind(window));
 
 const rootElem = document.getElementById('root');
 

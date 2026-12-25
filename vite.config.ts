@@ -3,9 +3,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { contentSecurityPolicy } from './scripts/frontend/content-security-policy.mjs';
+// @ts-ignore -- plain ESM script without type declarations
+import { refusePublicSecrets } from './scripts/frontend/public-settings-guard.mjs';
 
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), contentSecurityPolicy(loadEnv(mode, process.cwd(), 'VITE_'))],
+export default defineConfig(({ mode }) => { const settings = loadEnv(mode, process.cwd(), 'VITE_'); refusePublicSecrets(settings); return ({
+  plugins: [react(), tailwindcss(), contentSecurityPolicy(settings)],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
@@ -33,4 +35,4 @@ export default defineConfig(({ mode }) => ({
     outDir: 'dist',
     sourcemap: false,
   },
-}));
+}); });

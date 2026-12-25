@@ -1,3 +1,4 @@
+import { findSensitive } from './sensitiveContent';
 import type {
   TaxGuardAiRequest
 } from './TaxGuardGeminiGateway';
@@ -103,6 +104,11 @@ export class TaxGuardAiPolicy {
       combined(request);
 
     if (payload.length > 64000) throw new Error('TAXGUARD_AI_PAYLOAD_TOO_LARGE');
+
+    // The one rule set of all AI entry points, then the stricter rules of this one.
+    if (findSensitive([request.task, request.context ?? '', ...(request.evidence ?? [])])) {
+      throw new Error('TAXGUARD_AI_SECRET_MATERIAL_BLOCKED');
+    }
 
     for (
       const pattern

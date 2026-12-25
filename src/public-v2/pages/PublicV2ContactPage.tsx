@@ -25,13 +25,10 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
   });
 
   const [submitted, setSubmitted] = useState(false);
-  const [confirmationCode, setConfirmationCode] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.consent) return;
-    const code = `DTS-DEMO-${Math.floor(100000 + Math.random() * 900000)}`;
-    setConfirmationCode(code);
     setSubmitted(true);
   };
 
@@ -119,7 +116,7 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
               Inquiry & Consultation Form
             </h2>
             <p className="text-xs text-neutral-600 mt-1">
-              Submit your project parameters. In demonstration mode, a mock confirmation record is registered locally.
+              Submit your project parameters. This is a demonstration: nothing is sent or saved.
             </p>
           </div>
 
@@ -131,13 +128,10 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
                 </div>
                 <div className="space-y-1">
                   <h3 className="font-bold text-black text-sm">
-                    Inquiry Confirmed (Demonstration Mode)
+                    Demonstration: nothing was sent
                   </h3>
-                  <p className="text-xs text-neutral-700">
-                    Tracking Number: <span className="font-mono font-bold text-black">{confirmationCode}</span>
-                  </p>
                   <p className="text-xs text-neutral-600 pt-1 leading-relaxed">
-                    Thank you, {formData.name}. Your demonstration request regarding {formData.service} ({formData.state}) has been logged locally. No external email was transmitted.
+                    Nothing was sent or saved. This page only shows how a form could look. To reach the practice, call or write to us as shown on the main website.
                   </p>
                 </div>
               </div>
@@ -302,7 +296,7 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
                     className="mt-0.5 h-4 w-4 rounded-none border-neutral-400 text-black focus:ring-black"
                   />
                   <span className="text-xs text-neutral-600 leading-normal">
-                    I understand this demonstration form creates a local mock confirmation and does not transmit confidential financial documents. No email or third-party transmission is initiated.
+                    I understand this demonstration form sends and saves nothing. It does not transmit confidential financial documents. No email or third-party transmission is initiated.
                   </span>
                 </label>
               </div>

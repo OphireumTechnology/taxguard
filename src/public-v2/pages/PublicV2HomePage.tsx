@@ -36,13 +36,10 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
     consent: false
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
-  const [mockConfirmationCode, setMockConfirmationCode] = useState('');
 
   const handleInlineSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.consent) return;
-    const code = `AR-DEMO-${Math.floor(100000 + Math.random() * 900000)}`;
-    setMockConfirmationCode(code);
     setFormSubmitted(true);
   };
 
@@ -335,13 +332,10 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
                 </div>
                 <div className="space-y-1">
                   <h3 className="font-bold text-black text-sm">
-                    Demonstration Submission Registered
+                    Demonstration: nothing was sent
                   </h3>
-                  <p className="text-xs text-neutral-700">
-                    Confirmation Code: <span className="font-mono font-bold text-black">{mockConfirmationCode}</span>
-                  </p>
                   <p className="text-xs text-neutral-600 pt-1 leading-relaxed">
-                    Notice: This alternative Public Page 2 website is running in demonstration mode. A local mock record was registered for {formData.name} regarding {formData.service}. No actual email was transmitted.
+                    Nothing was sent or saved. This page only shows how a form could look. To reach the practice, call or write to us as shown on the main website.
                   </p>
                 </div>
               </div>
@@ -501,7 +495,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
                     className="mt-0.5 h-4 w-4 rounded-none border-neutral-400 text-black focus:ring-black"
                   />
                   <span className="text-xs text-neutral-600 leading-normal">
-                    I understand this demonstration form creates a local mock confirmation and does not transmit confidential financial documents. No email or third-party transmission is initiated.
+                    I understand this demonstration form sends and saves nothing. It does not transmit confidential financial documents. No email or third-party transmission is initiated.
                   </span>
                 </label>
               </div>

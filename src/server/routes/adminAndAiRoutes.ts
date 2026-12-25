@@ -34,7 +34,8 @@ export function createAdminAndAiRouter(db: DbClient): Router {
     const configured = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
     res.json({
       configured,
-      mode: configured ? 'live' : 'deterministic_local_advisory',
+      // This server never calls a hosted model, whether or not a key is set.
+      mode: 'deterministic_local_advisory',
       a39ReservedFailClosed: true,
       activeAgentsCount: SPECIALIZED_AGENTS.length,
       registeredAgentsCount: 61,
@@ -549,11 +550,11 @@ export function createAdminAndAiRouter(db: DbClient): Router {
       db.query<{ authority_table_count: number; rpc_count: number; ready: boolean }>(`SELECT * FROM taxguard_schema_readiness()`),
     ]);
     res.json({
-      healthStatus: 'OPERATIONAL',
+      healthStatus: dbCheck.rows[0]?.ready ? 'OPERATIONAL' : 'DATABASE_NOT_READY',
       serverTimestamp: new Date().toISOString(),
       databaseEngine: db.engine,
-      authorityTables: dbCheck.rows[0]?.authority_table_count ?? 22,
-      mandatoryRpcs: dbCheck.rows[0]?.rpc_count ?? 4,
+      authorityTables: dbCheck.rows[0]?.authority_table_count ?? null,
+      mandatoryRpcs: dbCheck.rows[0]?.rpc_count ?? null,
       metrics: { failedLoginAttemptsTracked: Number(sec.rows[0]?.cnt || 0) },
     });
   });
@@ -600,9 +601,9 @@ export function createAdminAndAiRouter(db: DbClient): Router {
         {
           provider: 'SUPABASE_CLOUD_AUTH',
           status: process.env.SUPABASE_URL ? 'CONFIGURED' : 'LOCAL_SCRYPT_POSTGRES',
-          description: 'External Supabase cloud host status.',
+          description: 'Address set or not. The connection is not tested here.',
           lastChecked: now,
-          isOperational: Boolean(process.env.SUPABASE_URL),
+          isOperational: false,
         },
       ],
     });

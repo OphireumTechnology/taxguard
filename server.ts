@@ -1,3 +1,4 @@
+import { slowRequests } from './src/server/middleware/slowRequests';
 import './src/server/runtimeModeGuard';
 import { createStaffAccessRouter, staffAccessDevelopmentConfigured } from './src/server/routes/staff-access.routes';
 import { createPracticeRouter } from './src/server/routes/practice.routes';
@@ -204,6 +205,7 @@ app.disable('x-powered-by');
 const operationalMetrics=createOperationalMetrics();
 app.set('trust proxy',proxyTrustHops());
 app.use('/api',operationalMetrics.middleware);
+app.use('/api', slowRequests());
 let securityRecorder:SecurityEventRecorder|undefined;
 
 const productionApi = createProductionApp();
