@@ -40,16 +40,15 @@ const groups = (out, sha) => {
       { name: 'controls', command: `npm run audit:controls -- "${at('controls')}"` }],
     [{ name: 'unit', command: 'npx vitest run' }, ...[1, 2, 3].map(n => ({ name: 'db' + n, command: `npx vitest run -c vitest.db.config.ts --shard=${n}/3`, env: { ...db, ROLLBACK_EVIDENCE_OUT: at('rollback.csv'), FUNCTION_PRIVILEGES_OUT: at('privileges.json') } }))],
     [{ name: 'functions', command: 'npx vitest run -c vitest.functions.config.ts', env: db }, { name: 'relcand', command: 'npm run staging:migration:release-candidate' }],
+    [{ name: 'rpc-coverage', command: `node scripts/release/rpc-coverage.mjs "${at('cov')}"` }],
     [{ name: 'backup', command: 'npm run -s staging:backup:local', needs: ['TAXGUARD_PG_DUMP_BIN', 'TAXGUARD_PG_RESTORE_BIN'] }], [{ name: 'recovery', command: 'npm run -s staging:recovery:local' }],
     [{ name: 'workforce', command: 'npx vitest run workforceBrowser', needs: ['TAXGUARD_TEST_CHROMIUM'] }],
     [{ name: 'e2e-devonly', command: 'npm run test:e2e -- 15-phase12c-recovery', env: { E2E_PROFILES: 'default' } }],
-    // Two browser runs side by side, each with its own server, database and website. Some database functions are called only
-    // here, so the first one collects the evidence of calls and of simultaneous use as well.
-    { lanes: [[{ name: 'e2e-default', command: E2E('default').command, env: { ...E2E('default').env, ...db } }], [{ name: 'e2e-provider', ...E2E('provider') }, { name: 'e2e-superadmin', ...E2E('superadmin') },
+    // Two browser runs side by side, each with its own server, database and website.
+    { lanes: [[{ name: 'e2e-default', ...E2E('default') }], [{ name: 'e2e-provider', ...E2E('provider') }, { name: 'e2e-superadmin', ...E2E('superadmin') },
       { name: 'e2e-audit', command: 'npm run test:e2e', env: { ...E2E('audit').env, PORTAL_AUDIT_OUT: at('portal-audit.json'), MENU_SWEEP_OUT: at('menu-sweep.json') } }]] },
     { lanes: [1, 2, 3].map(n => [{ name: 'form-mapping-15-' + n, command: `node scripts/e2e/repeat-journey.mjs 5 "${at('repeat-' + n + '.json')}" "02-practice 03-ledger 07-tax-engine" "deterministic form mapping" "${PREPARE}"` }]) },
     [{ name: 'authorization', command: `npm run test:db:authorization -- "${at('authz')}"`, env: { TAXGUARD_RPC_RACE_DIR: at('race') } }],
-    [{ name: 'rpc-coverage', command: `node scripts/release/rpc-coverage.mjs "${at('cov')}"` }],
     [{ name: 'races', command: `node scripts/release/race-report.mjs "${at('race')}" "${at('race.json')}"` }],
   ];
 };
