@@ -1,0 +1,217 @@
+round,id,requirement,status,evidence_or_missing
+MR46,0,"MR45 check continued, not started again",Verified locally,Report 2
+MR46,0.1,Everything on drive D,Verified locally,Evidence in D:/TaxGuard/Verification. Windows and the apps write to C by themselves
+MR46,1.1,"MR45 result, 24 reports",Verified locally,Report 2; docs/release/mr45
+MR46,1.2,"25 gaps compared, D111 to D115 proven",Verified locally,Reports 2 and 4
+MR46,2.1,All 83 places that send requests,Verified locally,Report 6
+MR46,2.2,No financial change twice after a lost answer,Verified locally,Report 6; browser test 25
+MR46,2.3,The 12 effects without protection,Verified locally,Report 6
+MR46,3.1,"Audit log tested from browser to database, 500,000 entries",Verified locally,Report 7
+MR46,3.2,Cause of the stall,Partly,Not reproduced. Stays open (R23)
+MR46,4.1,"All ways into AI, one filter, made-up secrets",Verified locally,Report 8. Encoded numbers are not found
+MR46,4.2,"Agents cannot approve, file, pay or change other data",Verified locally,Report 9
+MR46,4.3,A real model,Waits for the owner,"No account, terms or budget"
+MR46,5.1,"List, way to replace, checks for the exposed keys",Verified locally,Report 10; details only in the restricted package
+MR46,5.2,Keys revoked,Waits for the owner,**Open.** Only the owner can do it
+MR46,6.1,"Migrations: interrupted, twice at once, beside readers",Verified locally,Report 12
+MR46,6.2,"Permissions, clients, backup, double sending, 240 mixed changes",Verified locally,Reports 11 and 13
+MR46,6.3,The same on a hosted database,Waits for the owner,No staging
+MR46,7.1,Portals: every menu and tab opened,Verified locally,`menu-sweep` in the complete check
+MR46,7.1b,Portals: buttons pressed,Partly,"990 buttons, reports 14 to 17. Not the bookkeeper: those buttons are off until records exist. The browser tests use them"
+MR46,7.2,Stages 1 to 8,Verified locally,"Local, synthetic data"
+MR46,7.3,Stages 9 to 18 in production,Waits for the owner,"D13, tax rules, providers"
+MR46,7.4,Tax arithmetic,Verified locally,Report 11
+MR46,7.5,Tax rules confirmed,Waits for others,CPA (R7)
+MR46,7.6,Real providers,Waits for others,None connected
+MR46,8,"125, 126 and 127 combined and compared",Verified locally,Report 19
+MR46,9,All final checks on one version,Verified locally,`evidence/verification-manifest.json`
+MR46,10,25 reports,Verified locally,This folder
+MR45,00,"Computer checked, everything on drive D",Verified locally,MR45-00 files. Drive C below the wanted 10 GB
+MR45,01,GitHub baseline checked independently,Verified locally,Report 2
+MR45,02,"All 25 gaps checked and completed with source, cause and effect",Verified locally,Report 3; `gap-register.csv`
+MR45,03.1,Key incident examined without using a key,Verified locally,Report 5
+MR45,03.2,"Prevention: scanning, one filter, build check",Verified locally,"D112, D115"
+MR45,03.3,Keys revoked,Waits for the owner,No evidence. **Open**
+MR45,04.1,Comparison and draft decision for D13,Verified locally,Report 6
+MR45,04.2,D13 decided,Waits for the owner,Report 23
+MR45,05.1,"Clean start, order, repeat, rollback, interruption, restore",Verified locally,Report 7
+MR45,05.2,Same on a hosted database,Waits for the owner,No staging
+MR45,06.1,Session function checked again,Verified locally,Report 8
+MR45,06.2,Simultaneous use of all writing functions,Verified locally,Report 9. Unverified: none
+MR45,07.1,Portals and stages 1 to 8,Verified locally,"Report 10; local, synthetic data"
+MR45,07.2,Stages 9 to 18 in production,Waits for the owner,"D13, tax rules, providers"
+MR45,08,Clients never mixed; new screens are checked by a rule,Verified locally,Report 11
+MR45,09.1,"Audit log stall examined, measured and made visible",Verified locally,Report 12
+MR45,09.2,Cause of the stall,Partly,Not reproduced; stays open as R23
+MR45,10.1,Arithmetic,Verified locally,Report 13
+MR45,10.2,Tax rules confirmed,Waits for others,CPA (R7)
+MR45,11.1,Adapters with stand-ins,Verified locally,Report 14
+MR45,11.2,Real providers,Waits for others,None connected
+MR45,12,AI agents examined,Verified locally,Report 15; none is in use
+MR45,13.1,Staging package,Verified locally,Report 16
+MR45,13.2,Staging,Waits for the owner,Needs approval and money
+MR45,14,"125, 126 and 127 together",Verified locally,"Report 17; local branch, not pushed"
+MR45,15.1,Package for an outside reviewer,Verified locally,Report 18
+MR45,15.2,Outside review and penetration test,Waits for others,Nobody appointed
+MR45,16,Complete check on one frozen version,Verified locally,Report 19
+MR45,18,24 reports,Verified locally,docs/release/mr45
+MR45,19,"Pushed to the draft pull request, hosted checks read",Verified locally,Report 2
+MR44,01,"MR43 finished; failed, skipped and interrupted kept apart; reports of MR41 to MR43 written",Verified locally,"Report 2; `docs/release/mr41`, `mr42`, `mr43`"
+MR44,01.4,The result of MR42 stays 34 of 35,Verified locally,Report 2
+MR44,02,D91 to D98 checked again,Verified locally,Report 3. Four were incomplete and led to new repairs
+MR44,03,Clients never mixed on the screen,Verified locally,Report 4; all reachable screens that load data for a client were read
+MR44,03.2,Server decides access without the screen,Verified locally,"Report 4: 17,952 forbidden requests, 0 answered wrongly"
+MR44,04.1,"Shared calculation, approval, records, simultaneous use",Verified locally,Report 5; development server
+MR44,04.2,"Tax rules, forms and states",Waits for others,Needs a CPA (R7). Company returns have no production function
+MR44,05,Every production change has a record,Verified locally,Report 6; `database-function-inventory.csv`
+MR44,05.2,New migration and its rollback reviewed,Verified locally,Report 8; disposable database only
+MR44,06,Functions without evidence,Verified locally,Report 7. Unverified: None
+MR44,07,"125, 126 and 127 together",Verified locally,"Report 10; local branch, not pushed"
+MR44,08.1,Stages 1 to 8 and six portals,Verified locally,"Report 9; local, synthetic data"
+MR44,08.2,Stages 9 to 18 in production,Waits for the owner,"Closed on purpose: D13, tax rules, providers"
+MR44,09.1,Exposed Google keys,Waits for the owner,Report 11. **Open**
+MR44,09.2,Real providers,Waits for others,Report 12. None is connected
+MR44,10,Everything on drive D,Verified locally,"Report 13, with the exceptions"
+MR44,11,Verify command survives interruptions,Verified locally,Report 14
+MR44,12,Last complete check on the final code,Verified locally,Reports 1 and 10
+MR44,13,18 reports,Verified locally,docs/release/mr44
+MR44,13.2,Independent review and outside security test,Waits for others,Nobody is appointed (R6)
+MR44,14,Staging release,Waits for the owner,Report 18: NO-GO
+MR44,15,Production release,Waits for the owner,Report 18: NO-GO
+MR43,3,Running MR42 verification protected and finished; only interrupted suites repeated,Verified locally,MR42-FINAL-VERIFICATION.md
+MR43,4,Everything we create is on drive D,Verified locally,Report 1; drive C is almost full
+MR43,01.1,MR42 results matched to their exact commit,Verified locally,MR42-FINAL-VERIFICATION.md
+MR43,01.2,15 repeats with a new database each and without retries,Verified locally,Report 6: report 6
+MR43,02.1,Form mapping name with two matches,Verified locally,D90; report 6
+MR43,02.2,"Changing screens, late AI answers, requests of a page that was left",Verified locally,"D90, D92; report 6"
+MR43,02.3,Audit log screen answers,Partly,Passed 15 of 15 times; the cause of one old stall is not proven (R23)
+MR43,02.4,Built website; account change; authenticator; expired session,Verified locally,Report 6
+MR43,02.5,"Time limits kept, no retries",Verified locally,No limit was raised
+MR43,03,Complete source audit with register,Partly,"All server routes, database functions and screens were searched by pattern; not every line was read by a person"
+MR43,04.1,Client portal,Partly,Report 7
+MR43,04.2,Accountant portal,Partly,Report 7
+MR43,04.3,Reviewer portal,Partly,Report 7
+MR43,04.4,Administrator portal,Partly,Report 7
+MR43,04.5,Super administrator portal,Waits for the owner,Report 7; closed in production (R8)
+MR43,04.6,Public website,Partly,"Report 7; R21, R25"
+MR43,04.7,AI workforce screens,Partly,Report 7; no agent is switched on
+MR43,05.1,"Stages 1 to 8: conditions, approval, order, versions, return, history",Verified locally,Report 8; local
+MR43,05.2,Stages 9 to 18 in production,Waits for the owner,"Report 8; refused on purpose until rules, providers and D13 are approved"
+MR43,05.3,Interruption and recovery of a case,Verified locally,Report 8; versions and one transaction per change
+MR43,06.1,"Sign-in, authenticator, roles, sessions, separation of practices and clients",Verified locally,Report 9; local
+MR43,06.2,Row security and privileged functions,Verified locally,Report 11
+MR43,06.3,"SQL, scripts, forged requests, server calls, redirects, uploads, page policy, headers, limits, AI input",Verified locally,Report 9
+MR43,06.4,Eight security repairs of MR40 still work,Verified locally,Report 9: all eight tests are present and pass
+MR43,06.5,Exposed Google keys,Waits for the owner,Report 10; only the owner can revoke them
+MR43,06.6,Independent security review,Waits for others,No reviewer appointed
+MR43,07.1,"Tables, keys, rights, functions, triggers, transactions",Verified locally,Report 11
+MR43,07.2,"Migration order, repeat, rollback",Verified locally,Report 12; 137 migrations
+MR43,07.3,"Backup, export, restart",Verified locally,Report 13
+MR43,07.4,"D13, the official database",Waits for the owner,Not decided; nothing irreversible was built
+MR43,08.1,Calculation compared with an independent one,Verified locally,"Report 14: 20,000 cases, 0 differences"
+MR43,08.2,"Rounding, large amounts, duplicates, balance, reconciliation",Verified locally,Report 14
+MR43,08.3,Approval of company returns,Verified locally,D93
+MR43,08.4,Tax rules confirmed,Waits for others,Waits for a CPA (R7)
+MR43,08.5,"No filing, signature or payment without authorization",Verified locally,Reports 14 and 16
+MR43,09.1,Real number of agents and their contracts,Verified locally,"Report 15: 61 defined, 0 in use"
+MR43,09.2,"Limits, human approval, separation, secrets, refusal",Verified locally,Report 15; with a stand-in model
+MR43,09.3,Real models,Waits for others,No account; blocked
+MR43,10.1,"125, 126 and 127 together in a local branch",Verified locally,Report 17
+MR43,10.2,Failed check of 126 explained; rollback of 127 corrected,Verified locally,Report 17
+MR43,11,Stronger verify command,Verified locally,Report 5; D94
+MR43,12,Hosted checks on the exact commit,Verified locally,Report 18
+MR43,13.1,Staging package,Verified locally,Report 20
+MR43,13.2,Staging itself,Waits for the owner,Does not exist
+MR43,18,23 reports,Verified locally,docs/release/mr43
+MR43,19,Production release,Waits for the owner,Report 21: NO-GO
+FEATURE,Client,"Sign in, sign out, expired session",Implemented and verified,"01-auth,provider/11-client-mfa,15-phase12c-recovery"
+FEATURE,Client,Authenticator,Implemented and verified,provider/11-client-mfa
+FEATURE,Client,Registration without invitation,"Blocked, owner approval",clientRegistrationRecovery
+FEATURE,Client,Onboarding and tax questionnaire,Implemented and verified,"13-durable-collection,provider/10-phase13a-staff-onboarding"
+FEATURE,Client,"Upload, replace and download documents",Implemented and verified,"02-practice,15-phase12c-recovery"
+FEATURE,Client,Document requests,Implemented and verified,05-document-requests
+FEATURE,Client,"Status of the case, stages 1 to 8",Implemented and verified,"15-phase13a-contracts,portalCaseStages"
+FEATURE,Client,Stages 9 to 18,"Blocked, owner approval",14-phase12b-frontend
+FEATURE,Client,Messages,Implemented and verified,10-client-messaging
+FEATURE,Client,Appointments,Implemented and verified,"11-appointments,15-phase13a-contracts"
+FEATURE,Client,"Invoices, credits, balance",Implemented and verified,"17-billing-rework,02-practice"
+FEATURE,Client,Real online payment,"Blocked, external dependency",paymentProviderEvents
+FEATURE,Client,Legal requests and change of advisor,Implemented and verified,"12-consultation-legal,22-late-answers"
+FEATURE,Client,Notices and preferences,Implemented and verified,"14-phase12b-frontend,15-phase13a-contracts"
+FEATURE,Client,Sign a return,"Blocked, external dependency",mr34SignatureAndFiling
+FEATURE,Client,"Export of own data, account closure","Blocked, owner approval",
+FEATURE,Accountant,Work list and dashboard,Implemented and verified,"06-role-dashboards,accountantDashboardMasterplan"
+FEATURE,Accountant,"Case: open, evidence, notes, hold",Implemented and verified,"03-ledger-b2t-cases,20-staff-corrections,caseWorkflowHttp"
+FEATURE,Accountant,"Read values from documents, accept or correct them",Implemented and verified,02-practice
+FEATURE,Accountant,Use a reviewed value as a tax fact,"Blocked, owner approval",mr38ProfessionalInput
+FEATURE,Accountant,Calculation with evidence,Implemented and verified,"07-tax-engine,moneyPrecision"
+FEATURE,Accountant,"Research, conclusions, form mapping, draft return",Implemented and verified,07-tax-engine
+FEATURE,Accountant,Risk check and diagnostics,Implemented and verified,07-tax-engine
+FEATURE,Accountant,Company returns 1120-S and 1065,"Implemented, partially verified",mr43EntityCalculation
+FEATURE,Accountant,"Billing: draft, lines, submit",Implemented and verified,"02-practice,17-billing-rework,20-staff-corrections,22-late-answers"
+FEATURE,Accountant,Electronic filing,"Blocked, external dependency",mr34SignatureAndFiling
+FEATURE,Bookkeeper (accountant portal),"Accounts, bank import, ledger",Implemented and verified,"20-staff-corrections,03-ledger-b2t-cases,ledgerImportDuplicates"
+FEATURE,Bookkeeper (accountant portal),"Reconciliation, reports with versions",Implemented and verified,"03-ledger-b2t-cases,ledgerReportHistory,draftChangeAudit"
+FEATURE,Bookkeeper (accountant portal),Bank and accounting connection,"Blocked, external dependency",
+FEATURE,Bookkeeper (accountant portal),Forms library,"Blocked, owner approval",
+FEATURE,Reviewer,"Review list, approve, return, refuse own work",Implemented and verified,"03-ledger-b2t-cases,07-tax-engine"
+FEATURE,Reviewer,Book-to-tax approval,Implemented and verified,03-ledger-b2t-cases
+FEATURE,Reviewer,Rule sources and rule sets,Implemented and verified,"07-tax-engine,22-late-answers"
+FEATURE,Reviewer,Quality control and final authorization,Implemented and verified,"07-tax-engine,taxReturnFinalAuthorization"
+FEATURE,Reviewer,Access ends with the assignment,Implemented and verified,"07-tax-engine,ledgerYearScope"
+FEATURE,Administrator,"Engagements, assignments, workload, deadlines",Implemented and verified,"02-practice,06-role-dashboards,20-staff-corrections"
+FEATURE,Administrator,"Staff invitations, activation, suspension",Implemented and verified,provider/12-staff-invitation
+FEATURE,Administrator,Recovery of a lost authenticator by two people,Implemented and verified,"provider/09-mfa-recovery,08-durable-staff-security"
+FEATURE,Administrator,Change the role of a member,"Blocked, owner approval",
+FEATURE,Administrator,Audit log and security events,Implemented and verified,"11-appointments,16-staff-accessibility"
+FEATURE,Administrator,"Prices, credits, refunds recorded by two people",Implemented and verified,"20-staff-corrections,17-billing-rework,02-practice"
+FEATURE,Administrator,"Jobs: list, cancel, retry",Implemented and verified,"11-appointments,mr42AuditTogether"
+FEATURE,Administrator,Reports on duration and deadlines,"Implemented, partially verified",06-role-dashboards
+FEATURE,Super Administrator,Console with a stored entry for each view,"Blocked, owner approval",superadmin/
+FEATURE,Super Administrator,Own security page and authenticator,Implemented and verified,superadmin/
+FEATURE,Public Website,"Pages on desktop and phone, page policy",Implemented and verified,"audit/portal-route-audit,contentSecurityPolicy"
+FEATURE,Public Website,Consultation request without an account,Implemented and verified,12-consultation-legal
+FEATURE,Public Website,Contact form,"Implemented, partially verified","15-phase13a-contracts,14-phase12b-frontend"
+FEATURE,Public Website,Career application,Implemented and verified,"mr43CareerApplication,23-career-application"
+FEATURE,Public Website,Assistant,"Implemented, partially verified",assistantPrintEscaping
+FEATURE,Public Website,Second website /public-v2,"Blocked, owner approval",
+FEATURE,Public Website,Compliance wording,"Blocked, owner approval",
+FEATURE,AI Workforce,List of 61 agents with their limits,Implemented and verified,"19-ai-command-center,aiWorkforcePerAgentValidation"
+FEATURE,AI Workforce,Emergency stop,Implemented and verified,"provider/13-ai-governance,mr42AuditTogether"
+FEATURE,AI Workforce,Refusal of agents that are not released,Implemented and verified,provider/13-ai-governance
+FEATURE,AI Workforce,Agents that answer with a real model,"Blocked, external dependency",aiSensitiveInput
+FEATURE,AI Workforce,Releasing an agent for use,"Blocked, owner approval",
+GAP,R1,Two exposed Google API keys are not revoked,Open,Only the owner of the Google project can revoke a key
+GAP,R2,D13: authoritative database not decided,Open,Three answers from the owner
+GAP,R3,20 production route groups closed,Open,No migration proposal is approved
+GAP,R4,"No production functions for filing, acknowledgment, notices, renewal and rollover",Open,D13
+GAP,R5,Staff access API is closed in production,Open,Release approval; policy HC7 (who may invite administrators); identity is not hosted
+GAP,R6,"No staging, no provider, no outside security test",Open,"Accounts, contracts and budget"
+GAP,R7,2025 tax figures not confirmed,Open,Signed professional review
+GAP,R8,Super administrator console is closed in production,Open,Release approval for 20261224110000
+GAP,R9,No function changes a member role,Open,The rule who approves a role change
+GAP,R10,Dependabot and code scanning are off,Open,Repository settings
+GAP,R11,"Retention, legal hold and consent policy missing",Open,Policy text
+GAP,R12,Recording a reviewed extraction as a fact has no button and no production function,Open,"D13: the screen talks to the production route, which has no such function"
+GAP,R13,taxguard_assign_staff trusted its caller and wrote no audit entry,Open,The migration proposal needs approval
+GAP,R14,A production server with development settings still starts,Open,Pull request 126 is not merged
+GAP,R15,The browser test runner accepts only a local server,Open,No staging address and no hosted synthetic users
+GAP,R16,Calendar sync is not connected (split out of D52),Open,A Google OAuth client; durable token storage waits for D13
+GAP,R17,Clients can register without an invitation,Open,"Two owner statements differ: self-registration allowed (2026-10-18), invitation-only (Master Completion 34.0)"
+GAP,R18,The main branch needs no approving review before a merge,Open,Repository setting
+GAP,R19,144 foreign keys have no index of their own,Open,Real amounts of data
+GAP,R20,The request limit for each person counts in each process,Open,A shared counter table is a migration proposal that is not approved
+GAP,R21,A second website at /public-v2 can be opened by address. Its forms say now that nothing is sent,Open,Decision needed
+GAP,R22,"Managers and bookkeepers are refused in the forms library, although the list of its readers names them",Open,Two access rules disagree; widening access needs the owner
+GAP,R23,The audit log screen once gave no answer for 20 seconds. The cause is not proven,Open,Did not happen again
+GAP,R24,Old screens with simulated text for stages 4 to 8 and others are still in the code. Nothing opens them,Open,Removing source needs approval
+GAP,R25,"Pages say ""IRS Circular 230 Compliant"" and similar. Nothing in the repository proves it",Open,Legal wording
+GAP,R26,A repeated internal note can be stored twice,Open,Needs a change of two database functions
+GAP,R27,A migration can wait without a limit and hold up others,Open,Needs written instructions for the person who applies them
+GAP,R28,The work area of the staff pages is not marked as the main part of the page,Open,Some pages inside it mark themselves; both together would be wrong
+DEFECT,D116,A short failure of the database signed people out,Repaired,sessionStoreFailure.test.ts
+DEFECT,D117,"After the end of a session, client data stayed on the screen",Repaired,sessionEnd.test.ts ; 25-request-reliability.e2e.test.ts
+DEFECT,D118,"A change without an answer blocked its button for ever, and half an answer looked like an empty list",Repaired,readTimeLimit.test.ts ; 25-request-reliability.e2e.test.ts
+DEFECT,D119,An invoice whose answer was lost could block the invoice of the next client,Repaired,25-request-reliability.e2e.test.ts
+DEFECT,D120,The filter in front of the AI missed 10 kinds of secrets and bank data,Repaired,aiSensitiveInput.test.ts ; aiGovernedGateway.test.ts
+DEFECT,D121,Pop-up windows could not be used well with the keyboard or a screen reader,Repaired,dialogLayers.test.ts ; 26-dialog-keyboard.e2e.test.ts

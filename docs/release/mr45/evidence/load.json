@@ -1,0 +1,260 @@
+{
+  "startedAt": "2026-12-25T17:20:50.403Z",
+  "computer": {
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "threads": 12,
+    "memoryGb": 16,
+    "node": "v22.23.2"
+  },
+  "steps": {
+    "concurrentUsers1": {
+      "users": 1,
+      "seconds": 6,
+      "perSecond": 34,
+      "requests": 207,
+      "p50Ms": 31,
+      "p95Ms": 36,
+      "p99Ms": 50,
+      "maxMs": 78,
+      "statuses": {
+        "200": 207
+      },
+      "serverCpuPercent": 18,
+      "rssMb": 407,
+      "heapMb": 135,
+      "connections": 2,
+      "slowestRoutes": [
+        {
+          "route": "/api/practice/summary",
+          "p95Ms": 50
+        },
+        {
+          "route": "/api/practice/notifications",
+          "p95Ms": 36
+        },
+        {
+          "route": "/api/practice/clients",
+          "p95Ms": 35
+        }
+      ]
+    },
+    "concurrentUsers10": {
+      "users": 10,
+      "seconds": 6,
+      "perSecond": 548,
+      "requests": 3296,
+      "p50Ms": 16,
+      "p95Ms": 27,
+      "p99Ms": 74,
+      "maxMs": 297,
+      "statuses": {
+        "200": 3296
+      },
+      "serverCpuPercent": 108,
+      "rssMb": 411,
+      "heapMb": 262,
+      "connections": 10,
+      "slowestRoutes": [
+        {
+          "route": "/api/practice/my-work",
+          "p95Ms": 29
+        },
+        {
+          "route": "/api/practice/clients/:client",
+          "p95Ms": 29
+        },
+        {
+          "route": "/api/practice/summary",
+          "p95Ms": 28
+        }
+      ]
+    },
+    "concurrentUsers50": {
+      "users": 50,
+      "seconds": 6,
+      "perSecond": 737,
+      "requests": 4450,
+      "p50Ms": 63,
+      "p95Ms": 100,
+      "p99Ms": 131,
+      "maxMs": 452,
+      "statuses": {
+        "200": 4450
+      },
+      "serverCpuPercent": 106,
+      "rssMb": 568,
+      "heapMb": 427,
+      "connections": 20,
+      "slowestRoutes": [
+        {
+          "route": "/api/practice/clients/:client",
+          "p95Ms": 103
+        },
+        {
+          "route": "/api/practice/clients",
+          "p95Ms": 101
+        },
+        {
+          "route": "/api/vault/clients/:client/documents",
+          "p95Ms": 101
+        }
+      ]
+    },
+    "concurrentUsers150": {
+      "users": 150,
+      "seconds": 6.1,
+      "perSecond": 834,
+      "requests": 5087,
+      "p50Ms": 168,
+      "p95Ms": 255,
+      "p99Ms": 379,
+      "maxMs": 493,
+      "statuses": {
+        "200": 5087
+      },
+      "serverCpuPercent": 117,
+      "rssMb": 577,
+      "heapMb": 385,
+      "connections": 20,
+      "slowestRoutes": [
+        {
+          "route": "/api/practice/summary",
+          "p95Ms": 256
+        },
+        {
+          "route": "/api/practice/clients",
+          "p95Ms": 255
+        },
+        {
+          "route": "/api/cases",
+          "p95Ms": 255
+        }
+      ]
+    },
+    "duplicateSubmissions": {
+      "sent": 40,
+      "created": 1,
+      "distinctIds": 1,
+      "ms": 101,
+      "statuses": {
+        "201": 40
+      }
+    },
+    "largeUploads": {
+      "files": 6,
+      "megabytesEach": 24,
+      "requests": 6,
+      "p50Ms": 1259,
+      "p95Ms": 1298,
+      "p99Ms": 1298,
+      "maxMs": 1298,
+      "statuses": {
+        "201": 6
+      },
+      "rssBeforeMb": 577,
+      "rssAfterMb": 1195,
+      "above25Mb": 413
+    },
+    "queue": {
+      "jobs": 300,
+      "statuses": {
+        "201": 300
+      },
+      "enqueuePerSecond": 558,
+      "workers": 8,
+      "completed": 300,
+      "distinct": 300,
+      "completedPerSecond": 910
+    },
+    "connectionsExhausted": {
+      "users": 30,
+      "seconds": 5,
+      "perSecond": 423,
+      "requests": 2126,
+      "p50Ms": 41,
+      "p95Ms": 59,
+      "p99Ms": 2047,
+      "maxMs": 2067,
+      "statuses": {
+        "200": 2126
+      },
+      "serverCpuPercent": 69,
+      "rssMb": 713,
+      "heapMb": 126,
+      "connections": 20,
+      "slowestRoutes": [
+        {
+          "route": "/api/practice/clients/:client",
+          "p95Ms": 62
+        },
+        {
+          "route": "/api/vault/clients/:client/documents",
+          "p95Ms": 60
+        },
+        {
+          "route": "/api/cases",
+          "p95Ms": 59
+        }
+      ],
+      "result": {
+        "held": 20
+      }
+    },
+    "databaseInterruption": {
+      "users": 20,
+      "seconds": 6.1,
+      "perSecond": 693,
+      "requests": 4202,
+      "p50Ms": 25,
+      "p95Ms": 46,
+      "p99Ms": 81,
+      "maxMs": 385,
+      "statuses": {
+        "200": 4194,
+        "503": 8
+      },
+      "serverCpuPercent": 114,
+      "rssMb": 712,
+      "heapMb": 158,
+      "connections": 20,
+      "slowestRoutes": [
+        {
+          "route": "/api/practice/clients/:client",
+          "p95Ms": 57
+        },
+        {
+          "route": "/api/practice/summary",
+          "p95Ms": 47
+        },
+        {
+          "route": "/api/practice/my-work",
+          "p95Ms": 46
+        }
+      ],
+      "result": {
+        "cut": 19,
+        "answersAgainAfterMs": 351,
+        "lastFailureAfterMs": 0
+      },
+      "afterwards": {
+        "requests": 1105,
+        "statuses": {
+          "200": 1105
+        }
+      }
+    },
+    "memory": {
+      "rounds": 4,
+      "requests": 18956,
+      "heapAfterRoundMb": [
+        116,
+        118,
+        113,
+        112
+      ],
+      "growthMb": -4
+    }
+  },
+  "finishedAt": "2026-12-25T17:21:54.657Z",
+  "problems": []
+}

@@ -1,0 +1,16 @@
+integration,status,adapter,circuit_breaker,needed_from_owner
+Identity and MFA (Supabase),MOCK_VERIFIED,Yes,No,Staging project
+Electronic signature,BLOCKED_CREDENTIALS,Interface and test double,No,Contract
+Electronic filing (IRS MeF),BLOCKED_PROVIDER_APPROVAL,Interface and test double,No,"EFIN/ETIN, transmitter, IRS testing"
+OCR (Google Document AI),MOCK_VERIFIED,Yes,Yes,Processor and new restricted key
+Malware scanner,MOCK_VERIFIED,Yes,Yes,Choose a scanner
+Document storage (Supabase),MOCK_VERIFIED,Yes,No,Private bucket and access to check it
+Email (Resend),MOCK_VERIFIED,Yes,Yes,Sending domain and account
+Alert delivery (signed webhook),MOCK_VERIFIED,"Yes, new in MR38",Yes,On-call person and channel
+OpenAI,MOCK_VERIFIED,Yes,Yes,"Data terms, budget, approval"
+Gemini and local models,MOCK_VERIFIED,Yes,No,"Data terms, budget, approval"
+Payments,MOCK_VERIFIED,"Sandbox; signed Stripe events, stored once, with refunds, disputes and reconciliation; off",No,Provider choice
+"Accounting sync (QuickBooks, Xero)",BLOCKED_CREDENTIALS,Authorization flow only,No,Provider account
+SMS,NOT_IMPLEMENTED,No,No,Decide whether it is wanted
+Bank data,NOT_IMPLEMENTED,No,No,Decide whether it is wanted
+Calendar (Google),MOCK_VERIFIED,"Yes, new in MR38; off and not mounted",No,OAuth client; D13 for token storage
