@@ -96,6 +96,7 @@ describe('AI-4 denial boundaries: zero provider/tools',()=>{
   it('rejects model configuration needing unapproved taxpayer content',async()=>{const c=await context();await pg.query("UPDATE ai_prompts SET required_inputs='[\"document_text\"]' WHERE prompt_id=$1",[`test-A34-${index}`]);await denial(c,'AI_PROMPT_INPUT_UNSUPPORTED');});
   it('does not admit an outer retry as a new transport run',async()=>denial({...await context(),attempt:1},'AI_INVALID_GATEWAY_CONTEXT'));
   it('rejects unsupported trusted schema before transport',async()=>{const c=await context();await pg.query("UPDATE ai_prompts SET expected_output_schema='{}'::jsonb || '{\"type\":\"object\"}'::jsonb WHERE prompt_id=$1",[`test-A34-${index}`]);await denial(c,'AI_OUTPUT_SCHEMA_UNSUPPORTED');});
+  it('never lets a credential in the approved instructions reach a model',async()=>{const c=await context();await pg.query("UPDATE ai_prompts SET system_instructions=$1 WHERE prompt_id LIKE 'test-A34-%'",['Read postgresql://someone:'+'made-up'+'@db.example.test/x']);await denial(c,'AI_PROTECTED_DATA_DENIED');});
   it('rejects zero configuration budgets',async()=>{const c=await context();await pg.query("UPDATE ai_agent_versions SET token_budget=0 WHERE agent_id='A34' AND version=$1",[version]);await denial(c,'AI_BUDGET_UNAVAILABLE');});
   it('denies cost budget exhaustion',async()=>{const c=await context();await pg.query("UPDATE ai_agent_versions SET cost_budget=0.00000001 WHERE agent_id='A34' AND version=$1",[version]);await denial(c,'AI_BUDGET_EXHAUSTED');});
 });

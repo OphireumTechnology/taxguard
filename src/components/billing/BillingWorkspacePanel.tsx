@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BILLING_METHODS, SERVICE_CATEGORIES, billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type AgingRow, type CatalogService, type Invoice } from '../../services/billingApiService';
+import { BILLING_METHODS, SERVICE_CATEGORIES, billingAlreadyRecorded, billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type AgingRow, type CatalogService, type Invoice } from '../../services/billingApiService';
 import { LoadFailure } from '../common/LoadFailure';
 import { useLatest } from '../../utils/useLatest';
 
@@ -54,7 +54,12 @@ export function BillingWorkspacePanel() {
     if (busy) return false;
     setBusy(true); setNotice(null);
     try { await op(); delete keys.current[k]; setNotice({ error: false, text }); if (opened.current === clientId) loadInvoices(clientId); loadAging(); return true; }
-    catch (e) { setNotice({ error: true, text: billingMessage(e) }); return false; }
+    catch (e) {
+      setNotice({ error: true, text: billingMessage(e) });
+      // The earlier attempt was saved: show it, and let the next entry be a new one.
+      if (billingAlreadyRecorded(e)) { delete keys.current[k]; if (opened.current === clientId) loadInvoices(clientId); loadAging(); }
+      return false;
+    }
     finally { setBusy(false); }
   };
   return <section aria-labelledby="billing-heading" className="tg-manager-card">
@@ -86,7 +91,7 @@ export function BillingWorkspacePanel() {
       <label>Client identifier<input value={clientInput} maxLength={64} onChange={e => setClientInput(e.target.value)} /></label><button>Open client billing</button>
     </form>
     {invoices && <>
-      <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); void run('create', () => billingApi.create(clientId, dueDate, keyFor('create')), 'Draft invoice created.'); }}>
+      <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); void run('create-' + clientId, () => billingApi.create(clientId, dueDate, keyFor('create-' + clientId)), 'Draft invoice created.'); }}>
         <label>New invoice due date<input type="date" required value={dueDate} onChange={e => setDueDate(e.target.value)} /></label><button disabled={busy}>Create draft invoice</button>
       </form>
       {invoices.length === 0 && <p role="status">No invoices for this client.</p>}

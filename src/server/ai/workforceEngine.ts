@@ -113,7 +113,7 @@ function parseRequiredReviewerRole(reviewerSpec: string): string {
   return 'REVIEWER';
 }
 
-const VIOLATIONS = { TAXPAYER_ID: 'RAW_SSN_DETECTED', PAYMENT_CARD: 'PAYMENT_CARD_DETECTED', CREDENTIAL: 'CREDENTIAL_DETECTED' } as const;
+const VIOLATIONS = { TAXPAYER_ID: 'RAW_SSN_DETECTED', PAYMENT_CARD: 'PAYMENT_CARD_DETECTED', BANK_ACCOUNT: 'BANK_ACCOUNT_DETECTED', CREDENTIAL: 'CREDENTIAL_DETECTED' } as const;
 function detectSensitivePayload(payload: unknown): string | null {
   const kind = findSensitive(payload ?? {});
   return kind && VIOLATIONS[kind];

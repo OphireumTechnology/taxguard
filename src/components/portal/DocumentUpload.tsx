@@ -275,7 +275,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
             <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-400" />
             <span>{errorMessage}</span>
           </div>
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={() => setErrorMessage(null)}
             className="text-rose-400 hover:text-white"

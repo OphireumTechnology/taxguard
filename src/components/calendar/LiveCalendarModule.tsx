@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -1247,11 +1248,11 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
       {/* RESCHEDULE MODAL */}
       {rescheduleModalApt && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <DialogLayer label="Reschedule Consultation" onClose={() => setRescheduleModalApt(null)} className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[#0D2745] rounded-2xl max-w-md w-full p-6 border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[rgba(148,163,184,0.18)] pb-3">
               <h3 className="font-bold text-base text-[#F8FAFC]">Reschedule Consultation</h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setRescheduleModalApt(null)}
                 className="text-[#7F91A6] hover:text-[#F8FAFC]"
@@ -1316,7 +1317,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

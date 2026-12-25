@@ -143,7 +143,7 @@ export class AiWorkforceEngine {
     if (sensitive) {
       await recordSecurityEvent(this.db, { tenantId: input.tenantId, eventType: 'POLICY_VIOLATION', severity: 'HIGH', agentId,
         actorUid: input.actorUid, details: { violation: sensitive } });
-      throw Object.assign(new Error('Taxpayer numbers, payment cards, keys and access tokens are prohibited in AI workforce payloads.'),
+      throw Object.assign(new Error('Taxpayer numbers, payment cards, bank accounts, keys and access tokens are prohibited in AI workforce payloads.'),
         { code: 'AI_SENSITIVE_DATA_REJECTED', status: 400 });
     }
     // The checks below read 8,000 characters; a longer input would pass unread.

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DialogLayer } from '../../components/common/DialogLayer';
 import { X, Check } from 'lucide-react';
 import { InternationalPhoneInput } from '../../components/common/InternationalPhoneInput';
 
@@ -52,12 +53,7 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-none"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
+    <DialogLayer label="Request a Consultation" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-none">
       <div 
         className="w-full max-w-2xl bg-white border border-black shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -303,6 +299,6 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
           </form>
         )}
       </div>
-    </div>
+    </DialogLayer>
   );
 };

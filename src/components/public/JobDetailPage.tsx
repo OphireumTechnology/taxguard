@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { useApp } from '../../context/AppContext';
 import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
 import { 
@@ -215,9 +216,9 @@ export const JobDetailPage: React.FC = () => {
 
       {/* Application Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
+        <DialogLayer label={`Apply: ${selectedJob.title}`} onClose={() => setIsModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
-            <button
+            <button aria-label="Close"
               onClick={() => setIsModalOpen(false)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white"
             >
@@ -325,7 +326,7 @@ export const JobDetailPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </DialogLayer>
       )}
 
     </div>

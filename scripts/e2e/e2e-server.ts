@@ -229,6 +229,14 @@ const shim = http.createServer((req, res) => {
       setTimeout(() => held.forEach(client => client.release()), Math.min(Number(json()?.ms) || 1000, 5000));
       return send(200, { held: held.length });
     }
+    // A long audit log (synthetic entries of the last weeks), for measuring the whole way from the browser to the database.
+    if (req.method === 'POST' && path === '/e2e/audit-entries') {
+      const count = Math.min(Number(json()?.count) || 1000, 500_000);
+      await database.pool.query(`INSERT INTO taxguard_audit_log(tenant_id,action,actor_uid,actor_role,metadata,timestamp)
+        SELECT $1,(ARRAY['CASE_OPENED','DOCUMENT_READ','INVOICE_ISSUED','SESSION_CREATED'])[1+i%4],'u'||i%200,'accountant',jsonb_build_object('clientId','c'||i%5000),now()-i*interval '1 second' FROM generate_series(1,$2::int) i`, [E2E.tenant, count]);
+      await database.pool.query('ANALYZE taxguard_audit_log');
+      return send(200, { count });
+    }
     if (req.method === 'POST' && path === '/e2e/cut-connections') {
       const cut = await database.pool.query(`SELECT count(pg_terminate_backend(pid))::int AS n FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()`);
       return send(200, { cut: cut.rows[0].n });

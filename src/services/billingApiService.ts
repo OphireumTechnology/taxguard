@@ -82,9 +82,12 @@ const MESSAGES: Record<string, string> = {
   SANDBOX_TEST_CARD_REQUIRED: 'Use a published sandbox test card number. No real card is ever charged.', BILLING_UNAVAILABLE: 'Billing is not enabled in this environment.',
   PRICE_CHANGE_REASON_REQUIRED: 'Enter a reason of at least 5 characters for the new price.', BILLING_INPUT_INVALID: 'Check the entries. A service code has 2 to 64 capital letters, digits, hyphens or underscores.',
   INVOICE_NOT_EDITABLE: 'Only draft invoices can be edited.', INVOICE_EMPTY: 'Add at least one line before submitting.',
-  REFUND_EXCEEDS_PAYMENT: 'The refund is larger than the amount still refundable on this payment.', IDEMPOTENCY_KEY_REUSED: 'This request was already used for a different refund. Refresh and enter the refund again.',
+  BILLING_IDEMPOTENCY_CONFLICT: 'An earlier attempt was already recorded with other values. Check the refreshed list before you enter this again.',
+  REFUND_EXCEEDS_PAYMENT: 'The refund is larger than the amount still refundable on this payment.', IDEMPOTENCY_KEY_REUSED: 'An earlier attempt was already recorded with other values. Refresh, check it, and enter this again if it is still needed.',
   INVOICE_DOCUMENT_NOT_ISSUED: 'A document is available only after the invoice is issued.', INVOICE_DOCUMENT_DATA_INVALID: 'The invoice document could not be produced from the recorded amounts.',
 };
+/** This request key was used for something else: an earlier attempt, whose answer was lost, was saved after all. */
+export const billingAlreadyRecorded = (error: unknown) => error instanceof BillingRequestError && ['BILLING_IDEMPOTENCY_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'].includes(error.code ?? '');
 export function billingMessage(error: unknown): string {
   if (error instanceof BillingRequestError && error.code && MESSAGES[error.code]) return MESSAGES[error.code];
   if (error instanceof BillingRequestError && (error.status === 403 || error.status === 404)) return 'You are not authorized for this billing record.';

@@ -28,6 +28,24 @@ describe('sensitive input filter of the AI agents', () => {
     expect(sent).toBe(0);
   });
 });
+// MR46: kinds that passed before. All values are made up and put together here, so that no secret scanner reads one.
+describe('credentials and bank accounts that the filter did not know before MR46', () => {
+  const x = (n: number) => 'S1'.repeat(n).slice(0, n);
+  const refused: Array<[string, string, string]> = [
+    ['Google sign-in secret', 'GOC' + 'SPX-' + x(28), 'CREDENTIAL'], ['Google access token', 'ya' + '29.' + x(40), 'CREDENTIAL'], ['Slack token', 'xo' + 'xb-' + x(30), 'CREDENTIAL'],
+    ['Supabase management token', 'sb' + 'p_' + 'a1b2c3d4'.repeat(5), 'CREDENTIAL'], ['database address', 'postgresql://someone:' + 'made-up' + '@db.example.test:5432/x', 'CREDENTIAL'],
+    ['database address in a sentence', 'please use mongodb+srv://u:' + 'made-up' + '@c.example.test now', 'CREDENTIAL'], ['PGP key', '-----BEGIN PGP PRIVATE' + ' KEY BLOCK-----', 'CREDENTIAL'],
+    ['password', 'the password is ' + 'Made-Up-1', 'CREDENTIAL'], ['routing number', 'routing 021000021', 'BANK_ACCOUNT'], ['bank account', 'Bank account number: 0001 2345 6789', 'BANK_ACCOUNT'],
+    ['IBAN', 'DE89 3704 0044 0532 0130 00', 'BANK_ACCOUNT'], ['taxpayer number, digit by digit', '1 2 3 4 5 6 7 8 9', 'TAXPAYER_ID'],
+  ];
+  it.each(refused)('refuses a %s', (_name, text, kind) => {
+    expect(findSensitive({ question: [text] })).toBe(kind);
+    expect(() => assertSafeMetadataPayload({ text })).toThrow('WORKFORCE_SENSITIVE_CONTENT_BLOCKED');
+    expect(() => TaxGuardAiPolicy.validate({ requestId: 'r', tenantId: 't', actorId: 'a', taskType: 'summary', task: `use ${text}` } as never)).toThrow('TAXGUARD_AI_SECRET_MATERIAL_BLOCKED');
+  });
+  it.each(['account number 40100 is wrong', 'ledger account 1010 Cash', 'password reset is not working', 'the password is expired', 'https://www.irs.gov/pub/irs-pdf/f1040.pdf', 'GB12 ABCD 1234 5678 9012',
+    'account number changed on 2025-12-31', 'rows 1 2 3 4 5 6 7 8 9 10', 'ACCOUNT_CODE 4000', 'checking account reconciled for 2025', 'mailto:someone@example.test'])('still accepts "%s"', text => { expect(findSensitive({ text })).toBeNull(); });
+});
 describe('free text for the assistant follows the same filter', () => {
   const x = (n: number) => 'S'.repeat(n);
   const texts = ['AI' + 'za' + x(35), 'gh' + 'p_' + x(36), 'AK' + 'IA' + x(16), 'sk' + '_live_' + x(24), '4111 1111 1111 1111', '123\u201145\u20116789', 'eyJzeW50aGV0aWM.eyJzeW50aGV0aWM.sig'];

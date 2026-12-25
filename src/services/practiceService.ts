@@ -108,6 +108,7 @@ export const DEADLINE_CATEGORIES = ['client_request', 'internal_prep', 'review',
 export const DEADLINE_AUTHORITIES = ['INTERNAL', 'CLIENT_COMMITMENT', 'PROVIDER', 'ESTIMATED', 'MANUAL', 'STATUTORY'] as const;
 const MESSAGES: Record<string, string> = {
   PRACTICE_MANAGER_REQUIRED: 'Only a practice manager or administrator can make this change.',
+  PRACTICE_IDEMPOTENCY_CONFLICT: 'An earlier attempt was already recorded with other values. The list has been refreshed; check it before you try again.',
   PRACTICE_VERSION_CONFLICT: 'This record changed since it was loaded. Refresh and try again.',
   ENGAGEMENT_HAS_OPEN_TASKS: 'Complete or cancel the engagement\'s open tasks first.',
   CLIENT_HAS_OPEN_ENGAGEMENTS: 'Close the client\'s draft, active or on-hold engagements before archiving.',
