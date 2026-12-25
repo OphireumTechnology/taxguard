@@ -1,6 +1,6 @@
 # 21. Hosted checks
 
-Read for `98a91b10`, the tested code. Later commits that change only documents show their checks on the pull request.
+Read for `98a91b10`, the tested code. Later commits change only documents and one test, see below. Their checks are on the pull request.
 
 | Pull request | Commit | Checks |
 | --- | --- | --- |
@@ -22,3 +22,15 @@ Read for `98a91b10`, the tested code. Later commits that change only documents s
 | Supabase Preview | Skipped |
 
 "Supabase Preview" is skipped: it needs a hosted database and a decision of the owner. Dependabot and code scanning are off (R10). `main` asks for one check and no review (R18).
+
+## After the complete check
+
+On `5789b967`, which adds only documents, "Build and test" ran twice at GitHub: passed once, **failed once**.
+
+| Question | Answer |
+| --- | --- |
+| Test | `securityEvents.test.ts`: 26 requests, of which 20 may be recorded each minute |
+| Cause | The clock went to the next minute between two requests, so the limit rightly started again. A mistake in the test, not in the product |
+| Shown how | With a wait into the next minute the old test always fails in the same two places; the repaired one passes |
+| Repair | All 26 requests get one fixed time, as the next test in the file already does. The expected numbers are unchanged |
+| Product code | Not changed, so the results for `98a91b10` still apply |

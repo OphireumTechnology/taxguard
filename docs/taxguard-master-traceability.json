@@ -9262,7 +9262,7 @@
     "src/tests/reviewerDashboardAuthority.test.ts": "d9da6a6d2c315e68914cf5f20082662ccf45473a5162adf8a07bb838b2b332d7",
     "src/tests/roleDashboardsHttp.test.ts": "2548e0e4af23d96c1f058fcaef9330804c231b2fd64904bad72de5de690434af",
     "src/tests/securityEventRecorder.test.ts": "a0b7301d2d81544dc071f921ee0c435106dfdbb15ced22053ff288e73e1e51a4",
-    "src/tests/securityEvents.test.ts": "5d228bb4c96d52d8da81ab463cbe5df47a73cff89d22dcce128fa5fd6b0032e2",
+    "src/tests/securityEvents.test.ts": "416ca806ede717cb751afaa8757fbf07d04505ca698040a0cfc2a90276ccb72d",
     "src/tests/serverStageGateOrchestrator.test.ts": "fde8c9fdc527a80df09508f63da646a82a4f1849f2fd954fbece37a83378d0b3",
     "src/tests/sessionTokenStorageRecovery.test.ts": "07b2a4020a6a7679117c52783055536d063fa2bff5d724fb998de90ceea98dc9",
     "src/tests/sqlCaseReadPreparation.test.ts": "cedf0b873212eb2e4ca02825b8434d89196c35583f0ab281ac385b66c7c9e8e3",
