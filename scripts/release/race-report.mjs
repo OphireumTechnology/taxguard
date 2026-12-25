@@ -10,7 +10,6 @@ import { productionFunctionCallers } from './production-functions.mjs';
 
 /** Writing functions that the PostgreSQL suites never call through the shared client, and why. */
 export const NOT_RACED = {
-  taxguard_mfa_recovery_history: 'Reads only; called by the unit suite of MFA recovery',
   taxguard_rate_limit_hit: 'Called directly: sharedRateLimit.db.test.ts sends 60 requests from two servers at once and admits exactly the limit',
 };
 /** A raw database error that no user can meet, and why. */

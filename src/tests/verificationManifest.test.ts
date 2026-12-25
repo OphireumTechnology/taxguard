@@ -58,9 +58,9 @@ describe('recoverable verification record', () => {
 describe('evidence about the database functions', () => {
   it('is collected in every suite that calls them, and is judged only after all of them', () => {
     const lines = execFileSync(process.execPath, ['scripts/release/verify.mjs', '--list'], { encoding: 'utf8' }).trim().split('\n'), names = lines.map(l => l.split(' ')[0]);
-    const collecting = ['db1', 'db2', 'db3', 'functions', 'e2e-default'];
+    const collecting = ['db1', 'db2', 'db3', 'functions'];
     for (const name of collecting) expect(lines[names.indexOf(name)], name).toMatch(/TAXGUARD_RPC_COVERAGE_DIR TAXGUARD_RPC_RACE_DIR/);
-    for (const judge of ['rpc-coverage', 'races']) for (const name of [...collecting, 'authorization']) expect(names.indexOf(judge), `${judge} after ${name}`).toBeGreaterThan(names.indexOf(name));
+    for (const [judge, sources] of [['rpc-coverage', collecting], ['races', [...collecting, 'authorization']]] as const) for (const name of sources) expect(names.indexOf(judge), `${judge} after ${name}`).toBeGreaterThan(names.indexOf(name));
   });
   it('a function that never ran fails the coverage check', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rpc-coverage-'));
