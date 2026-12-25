@@ -280,6 +280,33 @@ describe('the bookkeeper ledger workspace never shows a previous scope', () => {
     await page.unroute(slow2025);
     await s.context.close();
   });
+
+  it('does not bring the previous tax year back when an entry submitted for it is answered after the switch', async () => {
+    const { page } = bk;
+    await page.reload(); await openModule(page, 'Ledger Workspace');
+    await page.getByLabel('Authorized client').selectOption(C);
+    await page.getByLabel('Tax year (2022+)').fill(String(Y));
+    const form = page.locator('form', { has: page.getByRole('button', { name: 'Submit entry for review' }) });
+    await form.getByLabel('Posting date').fill(`${Y}-05-15`);
+    await form.getByLabel('Description').fill('Synthetic entry answered late');
+    const lines = form.locator('fieldset');
+    await selectByText(lines.nth(0).getByLabel('Account'), '1010'); await lines.nth(0).getByLabel('Debit', { exact: true }).fill('5');
+    await selectByText(lines.nth(1).getByLabel('Account'), '3010'); await lines.nth(1).getByLabel('Credit', { exact: true }).fill('5');
+    let release!: () => void, asked!: () => void; const gate = new Promise<void>(r => { release = r; }), waiting = new Promise<void>(r => { asked = r; });
+    const submit = (url: URL) => url.pathname === '/api/bookkeeping/journal-entries';
+    // Answered in the browser, so that nothing is stored and the figures of the other tests stay the same.
+    await page.route(submit, async route => { if (route.request().method() !== 'POST') return route.fallback(); asked(); await gate;
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ entry: { id: 'late' } }) }); });
+    await form.getByRole('button', { name: 'Submit entry for review' }).click(); await waiting;
+    await page.getByLabel('Tax year (2022+)').fill(String(Y + 1));
+    await sees(page, `Ledger workspace — ${C} / ${Y + 1}`);
+    const workspace = page.locator('section', { has: page.getByRole('heading', { name: `Ledger workspace — ${C} / ${Y + 1}` }) });
+    await workspace.getByRole('alert').first().waitFor(); // the server refuses the year the bookkeeper is not staffed for
+    const late = page.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/journal-entries')); release(); await late; await loaded(bk);
+    expect(await workspace.getByRole('heading', { name: 'Work queue' }).count()).toBe(0);
+    expect(await workspace.innerText()).not.toMatch(/Entry submitted for review|Trial balance (balanced|NOT balanced)/);
+    await page.unroute(submit);
+  });
 });
 
 describe('independent ledger and book-to-tax review in the reviewer workspace', () => {

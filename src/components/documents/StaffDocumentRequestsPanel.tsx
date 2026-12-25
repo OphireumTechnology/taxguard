@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_CATEGORIES, vaultService } from '../../services/vaultService';
 import { documentRequestService, requestMessage, requestStatusText, type ChecklistTemplate, type DocumentRequestItem } from '../../services/documentRequestService';
 import { LoadFailure } from '../common/LoadFailure';
-import { useLatest } from '../../utils/useLatest';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 type Target = { engagementId: string; title: string; taxYear: number };
@@ -44,6 +44,7 @@ export function StaffDocumentRequestsPanel() {
     }
     opened.current = id; setClientId(id); loadClient(id);
   };
+  const reloadMissing = useNewest(loadMissing);
   useEffect(() => { loadMissing(); }, [loadMissing]);
   // Only the newest checklist answer is shown: a slow first load must not overwrite the list fetched after a save.
   const templatesSeq = useRef(0);
@@ -55,7 +56,7 @@ export function StaffDocumentRequestsPanel() {
   useEffect(() => { loadTemplates(); }, [loadTemplates]);
   const run = async (op: () => Promise<unknown>, text: string) => {
     if (busy) return; setBusy(true); setNotice(null);
-    try { await op(); setNotice({ error: false, text }); loadMissing(); if (opened.current === clientId) loadClient(clientId); return true; }
+    try { await op(); setNotice({ error: false, text }); reloadMissing(); if (opened.current === clientId) loadClient(clientId); return true; }
     catch (e) { setNotice({ error: true, text: requestMessage(e) }); return false; } finally { setBusy(false); }
   };
   const target = (v: string) => { const [engagementId, year] = v.split('|'); return { engagementId, taxYear: Number(year) }; };

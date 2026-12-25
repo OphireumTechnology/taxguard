@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PracticeRequestError, practiceMessage, practiceService, type Workload } from '../../services/practiceService';
+import { useLatest } from '../../utils/useLatest';
 
 const MAX_STAFF = 25;
 type Row = { userId: string; workload?: Workload; error?: string };
@@ -31,13 +32,16 @@ export function TeamWorkloadPanel({ unavailableText }: { unavailableText?: strin
     })();
     return () => { live = false; };
   }, [refresh]);
+  const latestLookup = useLatest();
   if (state.status === 'off') return unavailableText ? <p role="status">{unavailableText}</p> : null;
 
   const find = async (event: React.FormEvent) => {
     event.preventDefault();
     const userId = lookup.trim();
     if (!userId) return;
-    try { setFound({ userId, workload: await practiceService.workload(userId) }); } catch (e) { setFound({ userId, error: practiceMessage(e) }); }
+    const wanted = latestLookup();
+    try { const workload = await practiceService.workload(userId); if (wanted()) setFound({ userId, workload }); }
+    catch (e) { if (wanted()) setFound({ userId, error: practiceMessage(e) }); }
   };
   const row = (r: Row) => <tr key={r.userId}><th scope="row">{r.userId}</th>{r.workload ? <>
     <td>{r.workload.role}</td><td>{r.workload.openTasks}</td><td>{r.workload.overdueTasks}</td><td>{r.workload.byStatus.READY_FOR_REVIEW ?? 0}</td>

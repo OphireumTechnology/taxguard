@@ -69,12 +69,27 @@ export async function startDatabase(options: { empty?: boolean; durable?: boolea
     }
     fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   };
-  const port = await freePort(), password = randomBytes(18).toString('hex');
+  let port = await freePort(); const password = randomBytes(18).toString('hex');
   // Own cleanup with bounded Windows lock retries. The package's nonpersistent stop performs
   // an immediate recursive removal and can fail EBUSY before our guarded cleanup is reached.
-  const server = new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, onLog: () => {},
+  // What the server said last. The package itself rejects a failed start with nothing at all.
+  let said: string[] = [];
+  const create = () => new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, onLog: message => { said = [...said, String(message).trim()].slice(-20); },
     postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'max_connections=60', '-c', `fsync=${options.durable ? 'on' : 'off'}`,
       ...(COVERAGE_DIR ? ['-c', 'track_functions=all'] : [])] });
+  let server = create();
+  const start = async () => {
+    for (let attempt = 1; ; attempt++) {
+      said = [];
+      try { await server.start(); return; }
+      catch (error) {
+        const reason = said.join('\n');
+        // Another program took the port between choosing and using it. No test has run yet; take another port.
+        if (/could not bind|could not create any TCP\/IP sockets/.test(reason) && attempt < 5) { port = await freePort(); config.port = port; server = create(); continue; }
+        throw new Error(`TEST_DATABASE_START_FAILED: ${reason || 'the server said nothing'}`, { cause: error });
+      }
+    }
+  };
   const stopOwnedServer = async () => {
     // embedded-postgres currently fire-and-forgets Windows taskkill. Its root process can exit
     // before taskkill has reaped PostgreSQL's forked workers, leaving postgres.exe locked. Use
@@ -156,7 +171,7 @@ export async function startDatabase(options: { empty?: boolean; durable?: boolea
   };
   try {
     await server.initialise();
-    await server.start();
+    await start();
     await server.createDatabase('taxguard_test');
     if (options.empty) createPool(); else await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []), options.onEntry);
     if (COVERAGE_DIR) await pool!.query('SELECT pg_stat_reset()');
@@ -177,7 +192,7 @@ export async function startDatabase(options: { empty?: boolean; durable?: boolea
     async restart() {
       if (!options.durable) throw new Error('DISPOSABLE_DURABLE_TEST_REQUIRED');
       await closeDatabaseClients();
-      await stopOwnedServer(); await server.start();
+      await stopOwnedServer(); await start();
       clientErrors.length = 0; poolErrors.length = 0;
       createPool();
     },

@@ -449,8 +449,8 @@ export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
       const taxYear = Number(req.query.taxYear || 2025);
       const rows = await db.query(
         `SELECT a.account_id, a.account_number, a.account_name, a.account_type,
-                COALESCE(SUM(l.debit_cents), 0)::bigint AS debit_cents,
-                COALESCE(SUM(l.credit_cents), 0)::bigint AS credit_cents
+                COALESCE(SUM(l.debit_cents) FILTER (WHERE e.entry_id IS NOT NULL), 0)::bigint AS debit_cents,
+                COALESCE(SUM(l.credit_cents) FILTER (WHERE e.entry_id IS NOT NULL), 0)::bigint AS credit_cents
          FROM taxguard_ledger_accounts a
          LEFT JOIN taxguard_ledger_lines l ON l.account_id = a.account_id AND l.tenant_id = a.tenant_id
          LEFT JOIN taxguard_ledger_entries e ON e.entry_id = l.entry_id AND e.status = 'POSTED' AND e.tax_year = $3
