@@ -1,3 +1,4 @@
+import { digest } from '../gateway/ModelPromptResolver';
 import { GovernanceError } from '../governance/contracts';
 import type { EvidenceMetadata } from '../capabilities/contracts';
 import type { GovernedCapabilityExecutor } from '../capabilities/GovernedCapabilityExecutor';
@@ -49,10 +50,14 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     if (!selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const requested = new Set(selected.map(id => id.toLowerCase()));
     if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    const inputHash = digest({ source_ids: selected });
     const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
     if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
     if (result?.output?.capability_id !== 'document.read' ||
         result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
+        result.provenance.capability_version !== '1' ||
+        result.provenance.input_hash !== inputHash ||
+        result.provenance.output_hash !== digest(result.output) ||
         result.status !== 'ADVISORY' || result.human_review_required !== true ||
         result.authoritative_mutation !== false || result.provider_export_allowed !== false) {
       throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
