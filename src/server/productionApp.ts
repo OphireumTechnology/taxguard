@@ -1,4 +1,5 @@
 import { allowedProductionOrigins } from './config/productionStartupConfig';
+import { slowRequests } from './middleware/slowRequests';
 import { createAiGovernanceRouter } from './routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
 import express, { type Request, type RequestHandler } from 'express';
@@ -78,6 +79,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   const app = express();
   app.disable('x-powered-by');
   const operationalMetrics=createOperationalMetrics();app.use('/api',operationalMetrics.middleware);
+  app.use('/api', slowRequests());
   app.set('trust proxy', proxyTrustHops());
 
   const allowedOrigins = allowedProductionOrigins(process.env);

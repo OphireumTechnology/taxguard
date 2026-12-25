@@ -9111,7 +9111,7 @@
     "src/server/config/stagingEnvironmentValidator.ts": "5af61ffab24479bc6de35ac9fe68d93eb9542e44f2544af5b30174454dfc37c0",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "8d721077ed3d71dc72e8284344d96d1af51461ebc7c9666fb1628f66b0cf0b21",
-    "src/server/productionApp.ts": "904ef166590bda5fba73db06aab97b2b94da7cf8f130a4c68c39e5bf121be23c",
+    "src/server/productionApp.ts": "5e1bf7256edbbac175bedb512a1f1722ec825f15f6e900bcbfdd7c19927bbbe6",
     "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "b3f365cbdd524f6992b90d6cc0b9ed6a524873926920b86809db76e611d929b5",
     "src/server/routes/ledgerDispatch.routes.ts": "ca8848f3985b1148a90107dc85c4faad1330691d8052135797764fca4e09a9d4",

@@ -1,6 +1,6 @@
 import type { Route } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { C, closeBrowser, dumpOnFailure, loaded, openModule, realErrors, sees, staffLogin, UNASSIGNED_CLIENT, type Session } from './helpers';
+import { C, closeBrowser, dumpOnFailure, loaded, newSession, openModule, ORIGIN, realErrors, sees, staffLogin, UNASSIGNED_CLIENT, type Session } from './helpers';
 
 // A staff member opens one record, starts something, and opens another record before the answer has come. What is then on
 // the screen, and what is saved next, must belong to the record that is open. The answers are held back in the browser.
@@ -147,4 +147,25 @@ it('audit log: further entries of the previous filter are never added to the new
   const late = page.waitForResponse(r => r.url().includes('cursor=more')); release(); await late; await loaded(admin);
   expect(await center.getByRole('cell', { name: /^SYNTHETIC_/ }).allInnerTexts()).toEqual(['SYNTHETIC_CHOSEN']);
   await admin.context.close();
+});
+
+it('audit log: when the server never answers, the screen says so after half a minute and can ask again', async () => {
+  const admin = await staffLogin('e2e-admin'), { page } = admin; let answers = false;
+  await page.route('**/api/audit-center/events?**', async route => { if (answers) await route.continue(); });
+  await openModule(page, 'Compliance Audit Log');
+  const center = page.getByRole('region', { name: 'Audit center' }), retry = center.getByRole('button', { name: 'Retry' });
+  await retry.waitFor({ timeout: 45_000 });
+  answers = true; await retry.click(); await center.getByRole('cell').first().waitFor();
+  expect(await retry.count()).toBe(0);
+  await admin.context.close();
+}, 90_000);
+
+it('public demonstration forms say that nothing was sent, without any number', async () => {
+  const { page } = await newSession(); await page.goto(ORIGIN + '/#/public-v2');
+  const form = page.locator('form').filter({ has: page.locator('#home-email') });
+  await form.locator('input[type=text]').first().fill('Synthetic Person'); await form.locator('#home-email').fill('synthetic@example.test'); await form.locator('#home-phone').fill('+12025550100');
+  await form.getByRole('checkbox').check(); await form.locator('button[type=submit]').click();
+  await page.getByText('Demonstration: nothing was sent').waitFor();
+  expect(await page.locator('body').innerText()).not.toMatch(/-DEMO-\d|Confirmation Code|Tracking Number/);
+  await page.context().close();
 });

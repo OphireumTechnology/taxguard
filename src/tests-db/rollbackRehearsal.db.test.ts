@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { apply, startDatabase, type TestDatabase } from './harness';
+import { apply, pgRpc, startDatabase, type TestDatabase } from './harness';
+import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { generatedRollback, isGenerated, recordSteps, rollbackPath } from '../../scripts/staging/build-rollbacks';
 import { rollbackDifferences, takeSnapshot } from '../../scripts/staging/rollback-builder';
 
@@ -79,6 +80,24 @@ describe('migration rollbacks', () => {
     for (const step of steps) await apply(database.pool, path.dirname(step.file), path.basename(step.file));
     expect(rollbackDifferences(steps.at(-1)!.after, await takeSnapshot(database.pool))).toEqual([]);
   }, 120_000);
+
+  it('still keeps two practices apart after everything was undone and applied again', async () => {
+    const client = await database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`INSERT INTO taxguard_tenants(id, name) VALUES ('again-a', 'Synthetic A'), ('again-b', 'Synthetic B');
+        INSERT INTO taxguard_clients(tenant_id, client_id, owner_uid, name) VALUES ('again-a', 'ca', 'own-a', 'Synthetic client A'), ('again-b', 'cb', 'own-b', 'Synthetic client B');
+        INSERT INTO taxguard_members(tenant_id, uid, role, status) VALUES ('again-a', 'mgr-a', 'practice_manager', 'active'), ('again-b', 'mgr-b', 'practice_manager', 'active')`);
+      const practice = new PracticeStore(pgRpc(client as unknown as pg.Client));
+      const seen = JSON.stringify(await practice.listClients('again-a', 'mgr-a'));
+      expect(seen).toContain('Synthetic client A'); expect(seen).not.toContain('Synthetic client B');
+      for (const [tenant, uid] of [['again-b', 'mgr-a'], ['again-a', 'mgr-b']]) {
+        await client.query('SAVEPOINT s'); await expect(practice.listClients(tenant, uid)).rejects.toThrow(); await client.query('ROLLBACK TO s');
+      }
+      const open = (await client.query(`SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE nspname = 'public' AND relkind = 'r' AND relname LIKE 'taxguard%' AND NOT relrowsecurity`)).rows;
+      expect(open).toEqual([]);
+    } finally { await client.query('ROLLBACK'); client.release(); }
+  });
 
   it('runs the operator files in reverse order without an error', async () => {
     for (const step of [...steps].reverse()) await run(read(rollbackPath(step.file)), path.basename(step.file));

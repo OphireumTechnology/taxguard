@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertSafeMetadataPayload } from '../server/ai/workforce/authority';
 import { invokeApprovedGateway } from '../server/ai/workforce/gatewayBridge';
 import { findSensitive } from '../server/ai/sensitiveContent';
+import { TaxGuardAiPolicy } from '../server/ai/TaxGuardAiPolicy';
 
 // Ordinary references must keep working: the filter of the AI agents refuses sensitive data, not every long number.
 describe('sensitive input filter of the AI agents', () => {
@@ -26,4 +27,14 @@ describe('sensitive input filter of the AI agents', () => {
     await expect(invokeApprovedGateway({ config, requestedDataClasses: [], structuredInput: { note: 'taxpayer 123456789' }, validateOutput: x => x, transport })).rejects.toThrow('AI_PROTECTED_DATA_DENIED');
     expect(sent).toBe(0);
   });
+});
+describe('free text for the assistant follows the same filter', () => {
+  const x = (n: number) => 'S'.repeat(n);
+  const texts = ['AI' + 'za' + x(35), 'gh' + 'p_' + x(36), 'AK' + 'IA' + x(16), 'sk' + '_live_' + x(24), '4111 1111 1111 1111', '123\u201145\u20116789', 'eyJzeW50aGV0aWM.eyJzeW50aGV0aWM.sig'];
+  const request = { requestId: 'r', tenantId: 't', actorId: 'a', taskType: 'summary', task: 'Explain the synthetic checklist' };
+  it.each(texts)('refuses text %#, in every field', text => {
+    for (const part of [{ task: `use ${text}` }, { context: text }, { evidence: ['fine', text] }])
+      expect(() => TaxGuardAiPolicy.validate({ ...request, ...part } as never)).toThrow('TAXGUARD_AI_SECRET_MATERIAL_BLOCKED');
+  });
+  it('accepts an ordinary question', () => { expect(() => TaxGuardAiPolicy.validate(request as never)).not.toThrow(); });
 });
