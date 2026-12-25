@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { outcome, resume, testCounts, todo, verdict } from '../../scripts/release/verification-manifest.mjs';
+import { asked, outcome, resume, testCounts, todo, verdict } from '../../scripts/release/verification-manifest.mjs';
 
 const suites = [{ name: 'unit', command: 'u' }, { name: 'database', command: 'd' }, { name: 'browser', command: 'b' }];
 const options = { commit: 'aaa', environment: { node: 'x' }, suites, now: 't1' };
@@ -24,6 +24,17 @@ describe('recoverable verification record', () => {
     expect(r.suites.database).toMatchObject({ status: 'PENDING', attempts: [expect.objectContaining({ status: 'FAILED', exitCode: 1 })] });
     r.suites.database.status = 'PASSED';
     expect(verdict(r).failedBefore).toBe(1);
+  });
+  it('a suite that judges the evidence of another one is repeated with it, and keeps its earlier answer', () => {
+    const judged = [...suites, { name: 'report', command: 'r', judges: ['database', 'browser'] }], all = { ...options, suites: judged };
+    const r: any = resume(null, all); for (const s of Object.values<any>(r.suites)) Object.assign(s, { status: 'PASSED' }); r.suites.database.status = 'FAILED'; r.suites.report.status = 'FAILED';
+    expect(todo(resume(r, all))).toEqual([]); // nothing was repeated, so its answer still stands
+    const again: any = resume(r, { ...all, only: ['database'] });
+    expect(todo(again)).toEqual(['database', 'report']); expect(asked(again, judged, ['database'])).toEqual(['database', 'report']);
+    expect(again.suites.report.attempts).toEqual([expect.objectContaining({ status: 'FAILED' })]);
+    expect(todo(resume(r, { ...all, only: ['unit'] }))).toEqual(['unit']);
+    const first: any = resume(null, { ...all, only: ['database'] });
+    expect(asked(first, judged, ['database'])).toEqual(['database']); // a report that never ran is not started before its evidence is complete
   });
   it('a new commit invalidates every result but preserves them', () => {
     const r: any = resume(interrupted(), { ...options, commit: 'bbb' });
@@ -60,7 +71,8 @@ describe('evidence about the database functions', () => {
     const lines = execFileSync(process.execPath, ['scripts/release/verify.mjs', '--list'], { encoding: 'utf8' }).trim().split('\n'), names = lines.map(l => l.split(' ')[0]);
     const collecting = ['db1', 'db2', 'db3', 'functions'];
     for (const name of collecting) expect(lines[names.indexOf(name)], name).toMatch(/TAXGUARD_RPC_COVERAGE_DIR TAXGUARD_RPC_RACE_DIR/);
-    for (const [judge, sources] of [['rpc-coverage', collecting], ['races', [...collecting, 'authorization']]] as const) for (const name of sources) expect(names.indexOf(judge), `${judge} after ${name}`).toBeGreaterThan(names.indexOf(name));
+    expect(lines[names.indexOf('e2e-default')]).toMatch(/TAXGUARD_RPC_COVERAGE_DIR TAXGUARD_RPC_RACE_DIR/);
+    for (const [judge, sources] of [['rpc-coverage', collecting], ['races', [...collecting, 'e2e-default', 'authorization']]] as const) for (const name of sources) expect(names.indexOf(judge), `${judge} after ${name}`).toBeGreaterThan(names.indexOf(name));
   });
   it('a function that never ran fails the coverage check', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rpc-coverage-'));

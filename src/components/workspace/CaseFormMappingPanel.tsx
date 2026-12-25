@@ -17,6 +17,7 @@ export function mappingBadge(m: Pick<FormMapping, 'status' | 'stale'>): 'STALE' 
 export function CaseFormMappingPanel({ caseId, taxYear, returnFamily }: { caseId: string; taxYear: number; returnFamily: string | null }) {
   const [items, setItems] = useState<{ status: 'loading' | 'ready' | 'error'; list: FormMapping[]; message?: string }>({ status: 'loading', list: [] });
   const [rules, setRules] = useState<FormRule[]>([]);
+  const [rulesFailed, setRulesFailed] = useState(false);
   const [rule, setRule] = useState('');
   const [open, setOpen] = useState<{ id: string; data?: FormMapping; message?: string } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -30,8 +31,8 @@ export function CaseFormMappingPanel({ caseId, taxYear, returnFamily }: { caseId
     return Promise.all([
       taxEngineService.caseFormMappings(caseId).then(list => { if (current.current === key) setItems({ status: 'ready', list }); })
         .catch(e => { if (current.current === key) setItems({ status: 'error', list: [], message: taxEngineMessage(e) }); }),
-      taxEngineService.formRules(taxYear).then(list => { if (current.current === key) setRules(list.filter(r => r.status === 'APPROVED' && r.returnFamily === returnFamily)); })
-        .catch(() => { if (current.current === key) setRules([]); }),
+      taxEngineService.formRules(taxYear).then(list => { if (current.current === key) { setRules(list.filter(r => r.status === 'APPROVED' && r.returnFamily === returnFamily)); setRulesFailed(false); } })
+        .catch(() => { if (current.current === key) { setRules([]); setRulesFailed(true); } }),
     ]);
   }, [caseId, taxYear, returnFamily]);
   useEffect(() => { void load(); }, [load]);
@@ -67,7 +68,7 @@ export function CaseFormMappingPanel({ caseId, taxYear, returnFamily }: { caseId
     <form aria-label="Map the case to a form" onSubmit={e => { e.preventDefault(); void mapNow(); }}>
       <label>Approved mapping rule<select className="max-w-full" value={rule} onChange={e => setRule(e.target.value)} disabled={rules.length === 0}
         aria-describedby={selected ? 'case-form-mapping-rule' : undefined}>
-        {rules.length === 0 && <option value="">No approved rule for {returnFamily ?? 'this return family'} {taxYear}</option>}
+        {rules.length === 0 && <option value="">{rulesFailed ? 'The rules could not be loaded' : `No approved rule for ${returnFamily ?? 'this return family'} ${taxYear}`}</option>}
         {rules.map(r => <option key={r.ruleId} value={r.ruleId}>{r.formId} {r.formVersion} · rule version {r.version} · {r.lines} lines</option>)}
       </select></label>
       {selected && <p id="case-form-mapping-rule">{selected.jurisdiction} {selected.jurisdictionCode} · in effect {selected.effectiveFrom} to {selected.effectiveTo ?? 'open'}</p>}

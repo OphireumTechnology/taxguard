@@ -14,7 +14,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { outcome, resume, testCounts, todo, verdict } from './verification-manifest.mjs';
+import { asked, outcome, resume, testCounts, todo, verdict } from './verification-manifest.mjs';
 
 const arg = name => { const i = process.argv.indexOf('--' + name); return i < 0 ? '' : process.argv[i + 1] ?? ''; };
 const E2E = profile => ({ command: 'npm run test:e2e', env: { E2E_PROFILES: profile, E2E_BUILT_SITE: '1', E2E_KEEP_LOG: '1' } });
@@ -40,16 +40,17 @@ const groups = (out, sha) => {
       { name: 'controls', command: `npm run audit:controls -- "${at('controls')}"` }],
     [{ name: 'unit', command: 'npx vitest run' }, ...[1, 2, 3].map(n => ({ name: 'db' + n, command: `npx vitest run -c vitest.db.config.ts --shard=${n}/3`, env: { ...db, ROLLBACK_EVIDENCE_OUT: at('rollback.csv'), FUNCTION_PRIVILEGES_OUT: at('privileges.json') } }))],
     [{ name: 'functions', command: 'npx vitest run -c vitest.functions.config.ts', env: db }, { name: 'relcand', command: 'npm run staging:migration:release-candidate' }],
-    [{ name: 'rpc-coverage', command: `node scripts/release/rpc-coverage.mjs "${at('cov')}"` }],
+    // Judged without the browser runs, as on GitHub: every function must run in a database test of its own.
+    [{ name: 'rpc-coverage', judges: ['db1', 'db2', 'db3', 'functions'], command: `node scripts/release/rpc-coverage.mjs "${at('cov')}"` }],
     [{ name: 'backup', command: 'npm run -s staging:backup:local', needs: ['TAXGUARD_PG_DUMP_BIN', 'TAXGUARD_PG_RESTORE_BIN'] }], [{ name: 'recovery', command: 'npm run -s staging:recovery:local' }],
     [{ name: 'workforce', command: 'npx vitest run workforceBrowser', needs: ['TAXGUARD_TEST_CHROMIUM'] }],
     [{ name: 'e2e-devonly', command: 'npm run test:e2e -- 15-phase12c-recovery', env: { E2E_PROFILES: 'default' } }],
     // Two browser runs side by side, each with its own server, database and website.
-    { lanes: [[{ name: 'e2e-default', ...E2E('default') }], [{ name: 'e2e-provider', ...E2E('provider') }, { name: 'e2e-superadmin', ...E2E('superadmin') },
+    { lanes: [[{ name: 'e2e-default', command: 'npm run test:e2e', env: { ...E2E('default').env, ...db, TAXGUARD_RPC_COVERAGE_DIR: at('cov-browser') } }], [{ name: 'e2e-provider', ...E2E('provider') }, { name: 'e2e-superadmin', ...E2E('superadmin') },
       { name: 'e2e-audit', command: 'npm run test:e2e', env: { ...E2E('audit').env, PORTAL_AUDIT_OUT: at('portal-audit.json'), MENU_SWEEP_OUT: at('menu-sweep.json') } }]] },
     { lanes: [1, 2, 3].map(n => [{ name: 'form-mapping-15-' + n, command: `node scripts/e2e/repeat-journey.mjs 5 "${at('repeat-' + n + '.json')}" "02-practice 03-ledger 07-tax-engine" "deterministic form mapping" "${PREPARE}"` }]) },
     [{ name: 'authorization', command: `npm run test:db:authorization -- "${at('authz')}"`, env: { TAXGUARD_RPC_RACE_DIR: at('race') } }],
-    [{ name: 'races', command: `node scripts/release/race-report.mjs "${at('race')}" "${at('race.json')}"` }],
+    [{ name: 'races', judges: ['db1', 'db2', 'db3', 'functions', 'e2e-default', 'authorization'], command: `node scripts/release/race-report.mjs "${at('race')}" "${at('race.json')}"` }],
   ];
 };
 const lanesOf = group => group.lanes ?? group.map(suite => [suite]);
@@ -69,6 +70,18 @@ fs.mkdirSync(path.join(out, sha), { recursive: true });
 const file = path.join(out, 'manifest.json'), commit = git('rev-parse', 'HEAD'), now = () => new Date().toISOString();
 const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 if (previous?.runner && previous.runner !== process.pid) { try { process.kill(previous.runner, 0); console.error(`Another run (process ${previous.runner}) uses this folder.`); process.exit(2); } catch { /* it ended */ } }
+// Windows ends the shell of the suite together with the runner, but not what the shell started; those keep its number as parent.
+const stillGoing = pid => {
+  try { process.kill(pid, 0); return true; } catch { /* the shell ended */ }
+  if (process.platform !== 'win32') return false;
+  const found = execFileSync('powershell', ['-NoProfile', '-Command', `@(Get-CimInstance Win32_Process -Filter "ParentProcessId=${Number(pid)}").Count`], { encoding: 'utf8' }).trim();
+  return found !== '0';
+};
+// The runner can be ended alone while its suite goes on. Two of the same suite would then write into the same evidence.
+for (const [name, s] of Object.entries(previous?.suites ?? {})) if (s.status === 'RUNNING' && s.process) {
+  if (!stillGoing(s.process)) continue;
+  console.error(`The suite ${name} of the interrupted run is still going (process ${s.process}). Wait for it or end it, then start again.`); process.exit(2);
+}
 const only = arg('only').split(',').filter(Boolean);
 const record = resume(previous, { commit, now: now(), suites, only,
   environment: { node: process.version, system: `${os.type()} ${os.release()}`, processor: os.cpus()[0]?.model.trim(), cores: os.cpus().length, memoryGb: Math.round(os.totalmem() / 2 ** 30), temporaryFiles: os.tmpdir() } });
@@ -87,15 +100,16 @@ const run = suite => new Promise(done => {
   Object.assign(entry, { status: 'RUNNING', commit, startedAt: now(), log, environment: suite.env ?? {} }); save();
   const stream = fs.openSync(path.join(out, log), 'w');
   const child = spawn(suite.command, { shell: true, stdio: ['ignore', stream, stream], env: { ...process.env, ...suite.env } });
+  entry.process = child.pid; save();
   child.on('exit', (code, signal) => {
-    fs.closeSync(stream);
+    fs.closeSync(stream); delete entry.process;
     const text = fs.readFileSync(path.join(out, log), 'utf8'), tests = testCounts(text), status = outcome(code, signal, text);
     Object.assign(entry, { status, exitCode: code, ...(signal ? { signal } : {}), ...(tests ? { tests } : {}), finishedAt: now(), seconds: Math.round((Date.now() - started) / 1000) }); save();
     if (status === 'INCOMPLETE') ended = true;
     console.log(`${status.padEnd(10)} ${suite.name} (${entry.seconds} s${tests ? `; ${tests.passed} passed, ${tests.failed} failed, ${tests.skipped} skipped` : ''})`); done();
   });
 });
-const open = new Set(todo(record).filter(name => !only.length || only.includes(name)));
+const wanted = asked(record, suites, only), open = new Set(todo(record).filter(name => !only.length || wanted.includes(name)));
 console.log(`${commit.slice(0, 8)}: ${open.size} of ${suites.length} suites to run`);
 for (const group of plan) await Promise.all(lanesOf(group).map(async (lane, i) => {
   // Starting two browser runs in the same moment makes both slow to start.

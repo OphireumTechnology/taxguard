@@ -9161,7 +9161,7 @@
     "src/tests-db/clientDocumentConfidentiality.db.test.ts": "60d381cebf9b67da3ecd84222e0e4a48007f8a5f98feeec2123da5e7712d7a22",
     "src/tests-db/concurrency.db.test.ts": "a631b70043342fab5233cd3c645c9eef542757a72b8a435e4ce34eef7bcf2f54",
     "src/tests-db/durableJobQueue.db.test.ts": "ebd5614cc22bb97bed30162ea830c8e3080482fc0a86ec3a961bca95d6a8bcad",
-    "src/tests-db/harness.ts": "ab2509f65a030b44df81fe88679456e46de2b8ae947752252fdcd48597cfd88d",
+    "src/tests-db/harness.ts": "8410f288b456551a18f3606d115b0ac5d2c4507b3e7f6e37aaf41ee02a26eb17",
     "src/tests-db/ledgerWriteRetries.db.test.ts": "e741caf8e54e940bf279dadf70be7776d2d1756fad01cb5a966d156f91347383",
     "src/tests-e2e/02-practice-documents-billing.e2e.test.ts": "a3c0374c72b1b431750f7e6e40ba79968f4bad27057e2f51b75fdc9bfb1ff54d",
     "src/tests-e2e/08-durable-staff-security.e2e.test.ts": "3eca96beef2a60869e6d2f11cede98dd1ca244a473e757b46af7d75d285d42ad",

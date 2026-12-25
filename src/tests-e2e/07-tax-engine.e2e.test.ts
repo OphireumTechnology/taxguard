@@ -434,6 +434,24 @@ describe('readiness and risk in Case Workflow', () => {
     expect((await api(bk, 'POST', `/api/tax-engine/cases/${caseId}/risk`, { amountCents: 1 })).status).toBe(403);
   });
 
+  it('says that templates, rules and readiness could not be loaded, instead of saying that there are none', async () => {
+    const prep = await staffLogin('e2e-acct');
+    const broken = (url: URL) => url.pathname.startsWith('/api/tax-engine/') && /\/(return-templates|form-rules|conclusions\/readiness)$/.test(url.pathname);
+    let refused = 0;
+    await prep.page.route(broken, route => { refused++; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'SYNTHETIC_OUTAGE' }) }); });
+    await openCase(prep, caseId);
+    await prep.page.getByRole('option', { name: 'The templates could not be loaded' }).waitFor({ state: 'attached' });
+    await prep.page.getByRole('option', { name: 'The rules could not be loaded' }).waitFor({ state: 'attached' });
+    const failure = prep.page.getByRole('alert').filter({ hasText: 'The readiness of the conclusions could not be loaded.' });
+    await failure.waitFor();
+    expect(await prep.page.getByRole('option', { name: /^No approved (template|rule)/ }).count()).toBe(0);
+    expect(refused).toBeGreaterThanOrEqual(3);
+    await prep.page.unroute(broken);
+    await failure.getByRole('button', { name: 'Retry loading' }).click();
+    await failure.waitFor({ state: 'detached' });
+    await prep.context.close();
+  });
+
   it('keeps the readiness panel within a 375 px viewport', async () => {
     const rev = await staffLogin('e2e-rev');
     await rev.page.setViewportSize({ width: 375, height: 812 });

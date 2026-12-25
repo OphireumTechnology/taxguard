@@ -7,6 +7,7 @@ import { ledgerMessage } from './LedgerControlsPanel';
 import { LedgerReportsPanel } from './LedgerReportsPanel';
 import { SavedLedgerReportsPanel } from './SavedLedgerReportsPanel';
 import { BookToTaxPanel } from './BookToTaxPanel';
+import { LoadFailure } from '../common/LoadFailure';
 
 const money = (cents: number) => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toFixed(2);
 type Line = { accountId: string; debit: string; credit: string };
@@ -17,6 +18,7 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
   const [queue, setQueue] = useState<{ status: 'loading' | 'ready' | 'error' | 'disabled'; data?: LedgerWorkQueue; message?: string }>({ status: 'loading' });
   const [accounts, setAccounts] = useState<ChartOfAccountItem[]>([]);
   const [noChart, setNoChart] = useState(false);
+  const [failed, setFailed] = useState({ accounts: false, summary: false });
   const [summary, setSummary] = useState<{ balanced: boolean; netIncome: number; assets: number } | null>(null);
   const [entry, setEntry] = useState({ postingDate: '', description: '', lines: emptyLines() });
   const [categories, setCategories] = useState<Record<string, string>>({});
@@ -26,32 +28,37 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
   const entryKey = useRef(bookkeepingService.newIdempotencyKey());
   // The client and year every response belongs to. The dashboard re-renders this workspace with a new client or year
   // without remounting it, so a slower response for the previous scope is discarded instead of shown under the new one.
-  const latest = useRef('');
+  // It is set while drawing, so an action that ends after the client was changed cannot bring the previous client back.
+  const latest = useRef(''); latest.current = clientId + '|' + taxYear;
   const loadedScope = useRef('');
   const load = useCallback(() => {
     const key = clientId + '|' + taxYear;
-    latest.current = key;
+    if (latest.current !== key) return;
     if (loadedScope.current !== key) {
       // A new scope starts clean: no previous queue, totals or notice, and no draft that could be submitted to the
       // newly selected client or year by mistake.
-      loadedScope.current = key; setQueue({ status: 'loading' }); setAccounts([]); setNoChart(false); setSummary(null); setNotice(null);
+      loadedScope.current = key; setQueue({ status: 'loading' }); setAccounts([]); setNoChart(false); setSummary(null); setNotice(null); setFailed({ accounts: false, summary: false });
       setCategories({}); setEntry({ postingDate: '', description: '', lines: emptyLines() }); entryKey.current = bookkeepingService.newIdempotencyKey();
       setRecon({ accountId: '', statementPeriodStart: '', statementPeriodEnd: '', statementBeginningBalance: '', statementEndingBalance: '' });
     }
     const current = () => latest.current === key;
     bookkeepingService.getWorkQueue(clientId, taxYear).then(data => { if (current()) setQueue({ status: 'ready', data }); })
       .catch(e => { if (current()) setQueue(e instanceof BookkeepingRequestError && (e.status === 503 || e.code === 'BOOKKEEPER_CAPABILITY_DENIED') ? { status: 'disabled' } : { status: 'error', message: ledgerMessage(e) }); });
-    bookkeepingService.getChartOfAccounts(clientId, taxYear).then(r => { if (current()) { setAccounts(r.accounts.filter(a => a.isActive !== false)); setNoChart(r.accounts.length === 0); } }).catch(() => { if (current()) setAccounts([]); });
+    bookkeepingService.getChartOfAccounts(clientId, taxYear).then(r => { if (current()) { setAccounts(r.accounts.filter(a => a.isActive !== false)); setNoChart(r.accounts.length === 0); setFailed(f => ({ ...f, accounts: false })); } })
+      .catch(() => { if (current()) { setAccounts([]); setFailed(f => ({ ...f, accounts: true })); } });
     Promise.all([bookkeepingService.getTrialBalance(clientId, taxYear), bookkeepingService.getFinancialStatements(clientId, taxYear)])
-      .then(([tb, fs]) => { if (current()) setSummary({ balanced: tb.trialBalance.isBalanced, netIncome: Math.round(fs.statements.profitAndLoss.netIncome * 100), assets: Math.round(fs.statements.balanceSheet.assets.totalAssets * 100) }); })
-      .catch(() => { if (current()) setSummary(null); });
+      .then(([tb, fs]) => { if (!current()) return; setFailed(f => ({ ...f, summary: false }));
+        setSummary({ balanced: tb.trialBalance.isBalanced, netIncome: Math.round(fs.statements.profitAndLoss.netIncome * 100), assets: Math.round(fs.statements.balanceSheet.assets.totalAssets * 100) }); })
+      .catch(() => { if (current()) { setSummary(null); setFailed(f => ({ ...f, summary: true })); } });
   }, [clientId, taxYear]);
   useEffect(() => { load(); }, [load]);
   if (queue.status === 'disabled') return <p role="status" className="tg-book-empty">The durable ledger workspace is not enabled in this environment. The read-only views remain available.</p>;
   const run = async (op: () => Promise<unknown>, text: string) => {
     if (busy) return false;
+    const key = latest.current; // the client and year this action is about
     setBusy(true); setNotice(null);
-    try { await op(); setNotice({ error: false, text }); load(); return true; } catch (e) { setNotice({ error: true, text: ledgerMessage(e) }); return false; } finally { setBusy(false); }
+    try { await op(); if (latest.current !== key) return false; setNotice({ error: false, text }); load(); return true; }
+    catch (e) { if (latest.current === key) setNotice({ error: true, text: ledgerMessage(e) }); return false; } finally { setBusy(false); }
   };
   const q = queue.data;
   const accountName = (id: string) => { const a = accounts.find(x => x.id === id); return a ? `${a.accountNumber} ${a.accountName}` : id; };
@@ -63,6 +70,8 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
     {queue.status === 'loading' && <p role="status">Loading work queue…</p>}
     {queue.status === 'error' && <p role="alert">{queue.message}</p>}
     {summary && <p>Trial balance {summary.balanced ? 'balanced' : 'NOT balanced'} · net income {money(summary.netIncome)} · total assets {money(summary.assets)} (posted entries only)</p>}
+    {failed.accounts && <LoadFailure what="The accounts of this client" retry={load} />}
+    {failed.summary && <LoadFailure what="The trial balance and statements" retry={load} />}
     {noChart && <StandardChartForm busy={busy} onCreate={target => void run(() => bookkeepingService.bootstrapStandardChart(clientId, taxYear, target), 'Standard chart created.')} />}
     {q && <>
       <h3>Work queue</h3>

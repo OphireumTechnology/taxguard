@@ -12,7 +12,7 @@ import { CaseDraftReturnPanel } from './CaseDraftReturnPanel';
 import { StageThreeDuplicateAdvisoryPanel } from './StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from './CaseAiWorkforcePanel';
 import { useApp } from '../../context/AppContext';
-import { useLatest } from '../../utils/useLatest';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 
@@ -42,6 +42,7 @@ export function CaseWorkflowPanel() {
     setQueue(q => ({ ...q, status: 'loading' }));
     caseService.queue(role ? { role } : {}).then(r => { if (wanted()) setQueue({ status: 'ready', items: r.items }); }).catch(e => { if (wanted()) setQueue({ status: 'error', items: [], message: caseMessage(e) }); });
   }, [role, latestQueue]);
+  const reloadQueue = useNewest(loadQueue);
   useEffect(() => { loadQueue(); }, [loadQueue]);
   const loadDetail = useCallback((caseId: string) => {
     setDetail(null); setConfirmed([]); setStatement('');
@@ -54,7 +55,7 @@ export function CaseWorkflowPanel() {
     if (busy || !selected) return false;
     const caseId = selected;
     setBusy(true); setNotice(null);
-    try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); loadQueue(); } return true; }
+    try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); } reloadQueue(); return true; }
     catch (e) { if (selectedRef.current === caseId) setNotice({ error: true, text: caseMessage(e) }); return false; }
     finally { setBusy(false); }
   };
@@ -85,10 +86,11 @@ export function CaseWorkflowPanel() {
   useEffect(() => { if (runCase) loadRuns(runCase); }, [runCase, loadRuns]);
   const decideRun = async (runId: string, decision: 'approve' | 'reject') => {
     if (busy || !selected) return;
+    const caseId = selected, here = () => selectedRef.current === caseId;
     setBusy(true); setNotice(null);
-    try { await taxEngineService.reviewRun(runId, decision, (runNotes[runId] ?? '').trim()); setNotice({ error: false, text: decision === 'approve' ? 'Calculation run approved.' : 'Calculation run rejected.' });
-      setRunNotes(n => ({ ...n, [runId]: '' })); loadRuns(selected); }
-    catch (e) { setNotice({ error: true, text: taxEngineMessage(e) }); }
+    try { await taxEngineService.reviewRun(runId, decision, (runNotes[runId] ?? '').trim()); if (here()) setNotice({ error: false, text: decision === 'approve' ? 'Calculation run approved.' : 'Calculation run rejected.' });
+      setRunNotes(n => ({ ...n, [runId]: '' })); if (here()) loadRuns(caseId); }
+    catch (e) { if (here()) setNotice({ error: true, text: taxEngineMessage(e) }); }
     finally { setBusy(false); }
   };
   return <section aria-labelledby="case-workflow-heading" className="tg-manager-card">

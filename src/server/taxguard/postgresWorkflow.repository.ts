@@ -455,7 +455,7 @@ export class LiveWorkflowRepository {
          description, source_document_id, source_document_name, normalized_value, status,
          certified_by, certified_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, NOW())`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, clock_timestamp())`,
       [
         recordId, input.tenantId, input.clientId, `eng_${input.taxYear}_${input.clientId}`, input.taxYear,
         input.category, input.subcategory, description, input.sourceDocumentId ?? null, sourceDocumentName,

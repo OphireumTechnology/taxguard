@@ -28,6 +28,7 @@ export function actionNotice(confirmed: string, refreshFailure: string | null): 
 export function CaseDraftReturnPanel({ caseId, taxYear, returnFamily }: { caseId: string; taxYear: number; returnFamily: string | null }) {
   const [items, setItems] = useState<{ status: 'loading' | 'ready' | 'error'; list: ReturnVersion[]; message?: string }>({ status: 'loading', list: [] });
   const [templates, setTemplates] = useState<ReturnTemplate[]>([]);
+  const [templatesFailed, setTemplatesFailed] = useState(false);
   const [template, setTemplate] = useState('');
   const [open, setOpen] = useState<{ id: string; data?: ReturnVersion; message?: string } | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -49,8 +50,8 @@ export function CaseDraftReturnPanel({ caseId, taxYear, returnFamily }: { caseId
     return Promise.all([
       taxEngineService.caseReturns(caseId).then(list => { if (current.current === key) setItems({ status: 'ready', list }); })
         .catch(e => { failure = taxEngineMessage(e); if (current.current === key) setItems({ status: 'error', list: [], message: failure }); }),
-      taxEngineService.returnTemplates(taxYear).then(list => { if (current.current === key) setTemplates(list.filter(t => t.status === 'APPROVED' && t.returnFamily === returnFamily)); })
-        .catch(() => { if (current.current === key) setTemplates([]); }),
+      taxEngineService.returnTemplates(taxYear).then(list => { if (current.current === key) { setTemplates(list.filter(t => t.status === 'APPROVED' && t.returnFamily === returnFamily)); setTemplatesFailed(false); } })
+        .catch(() => { if (current.current === key) { setTemplates([]); setTemplatesFailed(true); } }),
     ]).then(() => failure);
   }, [caseId, taxYear, returnFamily]);
   useEffect(() => { void load(); }, [load]);
@@ -111,7 +112,7 @@ export function CaseDraftReturnPanel({ caseId, taxYear, returnFamily }: { caseId
     <form aria-label="Prepare the draft return" onSubmit={e => { e.preventDefault(); void prepare(); }}>
       <label>Approved return template<select className="max-w-full" value={template} onChange={e => setTemplate(e.target.value)} disabled={templates.length === 0}
         aria-describedby={selected ? 'case-draft-return-template' : undefined}>
-        {templates.length === 0 && <option value="">No approved template for {returnFamily ?? 'this return family'} {taxYear}</option>}
+        {templates.length === 0 && <option value="">{templatesFailed ? 'The templates could not be loaded' : `No approved template for ${returnFamily ?? 'this return family'} ${taxYear}`}</option>}
         {templates.map(t => <option key={t.templateRuleId} value={t.templateRuleId}>{t.templateId} · template version {t.version} · {t.forms} forms</option>)}
       </select></label>
       {selected && <p id="case-draft-return-template">{selected.jurisdiction} {selected.jurisdictionCode} · in effect {selected.effectiveFrom} to {selected.effectiveTo ?? 'open'}</p>}

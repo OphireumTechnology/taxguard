@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { taxEngineMessage, taxEngineService, type FormRule, type ReturnTemplate } from '../../services/taxEngineService';
-import { useLatest } from '../../utils/useLatest';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 type Row = { id: string; name: string; scope: string; version: number; sourceId: string; status: FormRule['status']; parts: number };
 type Action = 'submit' | 'approve' | 'reject';
@@ -30,11 +30,12 @@ export function GovernedDefinitionsSection({ kind: name, year }: { kind: keyof t
     const wanted = latestList();
     kind.list(/^\d{4}$/.test(year) ? Number(year) : undefined).then(rows => { if (wanted()) setList({ status: 'ready', rows }); }).catch(e => { if (wanted()) setList({ status: 'error', rows: [], message: taxEngineMessage(e) }); });
   }, [kind, year, latestList]);
+  const reload = useNewest(load);
   useEffect(() => { load(); }, [load]);
   const run = async (op: () => Promise<unknown>, text: string, after?: () => void) => {
     if (busy) return;
     setBusy(true); setNotice(null);
-    try { await op(); setNotice({ error: false, text }); after?.(); load(); }
+    try { await op(); setNotice({ error: false, text }); after?.(); reload(); }
     catch (e) { setNotice({ error: true, text: taxEngineMessage(e) }); }
     finally { setBusy(false); }
   };

@@ -25,6 +25,8 @@ export function testCounts(log) {
  * Prepares the record for a (new or resumed) run. Results count for one commit and one environment only: after a
  * change of code every earlier result moves to `history`. A suite that was running when the computer stopped has no
  * result: it is marked INCOMPLETE and runs again. A FAILED suite stays failed until someone asks for it by name.
+ * A suite that judges the evidence of others (`judges`) runs again whenever one of them does: its old answer is about
+ * evidence that is no longer all there is.
  */
 export function resume(record, { commit, environment, suites, only = [], now }) {
   const unknown = only.filter(name => !suites.some(s => s.name === name));
@@ -34,11 +36,15 @@ export function resume(record, { commit, environment, suites, only = [], now }) 
   if (record && !same) history.push({ commit: record.commit, endedBecause: 'the code changed', at: now, suites: record.suites });
   const kept = same ? { ...record.suites } : {};
   const result = {};
+  const starts = new Set(), repeats = ({ name, command, judges = [] }) => {
+    const before = kept[name];
+    return !before || only.includes(name) || ['RUNNING', 'INCOMPLETE', 'BLOCKED', 'PENDING'].includes(before.status) || before.command !== command || judges.some(j => starts.has(j) && kept[j]);
+  };
+  for (const suite of suites) if (repeats(suite)) starts.add(suite.name);
   for (const { name, command } of suites) {
     const before = kept[name];
     if (!before) { result[name] = { status: 'PENDING', command, attempts: [] }; continue; }
-    const again = only.includes(name) || ['RUNNING', 'INCOMPLETE', 'BLOCKED'].includes(before.status) || before.command !== command;
-    if (!again) { result[name] = before; continue; }
+    if (!starts.has(name)) { result[name] = before; continue; }
     const { attempts = [], ...last } = before;
     // Earlier attempts are never lost, so a second run cannot hide a failed first one.
     const earlier = before.status === 'PENDING' ? attempts : [...attempts, { ...last, status: before.status === 'RUNNING' ? 'INCOMPLETE' : before.status }];
@@ -46,6 +52,8 @@ export function resume(record, { commit, environment, suites, only = [], now }) 
   }
   return { commit, environment, startedAt: same ? record.startedAt : now, resumedAt: same ? [...(record.resumedAt ?? []), now] : [], suites: result, history };
 }
+/** The suites asked for by name, with every suite that already judged their evidence. */
+export const asked = (record, suites, only) => [...only, ...suites.filter(s => !only.includes(s.name) && (s.judges ?? []).some(j => only.includes(j)) && record.suites[s.name].attempts.length).map(s => s.name)];
 export const todo = record => Object.keys(record.suites).filter(name => record.suites[name].status === 'PENDING');
 export function verdict(record) {
   const all = Object.values(record.suites), count = state => all.filter(s => s.status === state).length;

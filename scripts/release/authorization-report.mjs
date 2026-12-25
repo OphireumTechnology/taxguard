@@ -21,6 +21,7 @@ const BY_DESIGN = [
   { match: /^taxguard_tax_(form_rule|return_template|rule_set|rule_test|rule_coverage|source)_/, people: STAFF, reason: SHARED },
   { match: /^taxguard_(provision_client_identity|register_client_with_onboarding)$/, people: ['unknown person'], reason: NEW_PERSON },
   { match: /^taxguard_accept_staff_invitation$/, people: ['unknown person'], reason: 'An invited person has no account yet. The one-time token and the verified email decide, and the membership still waits for approval.' },
+  { match: /^taxguard_create_session$/, people: ['unrelated client', ...STAFF], reason: 'The person named is the one who signs in: the server passes the id Supabase verified, and another active person of the practice only gets a session of their own. A person of another practice, a disabled or an unknown one is refused.' },
   { match: /^taxguard_(case_status_report|dash_my_work)$/, people: STAFF, reason: 'Answers about the caller\'s own cases. For someone without cases it is empty.' },
   { match: /^taxguard_b2t_categories_list$/, people: STAFF, reason: 'The category list of the practice. It holds no client data.' },
   { match: /^taxguard_security_(enqueue|record|event_record)$/, people: ['unrelated client', ...STAFF, 'other practice client', 'other practice administrator', 'disabled administrator', 'unknown person'], reason: 'The person is the subject of the event, not the one asking. The server records events about anyone in the practice, including refused people.' },
@@ -37,7 +38,7 @@ const NO_PERSON = {
     'taxguard_doc_scan_backlog', 'taxguard_doc_scan_complete', 'taxguard_doc_scan_request', 'taxguard_doc_propose_extraction', 'taxguard_security_dispatch', 'taxguard_security_outbox_metrics', 'taxguard_contact_purge_expired'],
   'A payment message of the provider. Its signature was checked first, and the invoice decides the practice and the client.': ['taxguard_pay_apply_event'],
   'Public forms, which anyone may send; the server limits rate and size first.': ['taxguard_consult_submit', 'taxguard_contact_submit'],
-  'Session records, written after the identity provider verified the person, or ended by the holder of the token.': ['taxguard_create_session', 'taxguard_revoke_session'],
+  'A session record, ended by the holder of the token.': ['taxguard_revoke_session'],
   'Checks of the server itself that return no client data.': ['taxguard_rate_limit_hit', 'taxguard_schema_readiness', 'taxguard_onb_client_ready'],
 };
 const noPerson = new Map(Object.entries(NO_PERSON).flatMap(([reason, names]) => names.map(name => [name, reason])));

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { appointmentErrorText, appointmentsService, CATEGORY_LABEL, formatAppointmentTime, MODE_LABEL, newAppointmentKey, STATUS_LABEL, zonedLocalToIso,
   type Appointment, type AppointmentCategory, type AppointmentMode } from '../../services/appointmentsService';
 import { ConsultationRoomPanel } from './ConsultationRoomPanel';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 type Mode = { kind: 'client'; clientId: string } | { kind: 'staff' } | { kind: 'practice' };
 type Load<T> = { status: 'loading' | 'ready' | 'error' | 'off'; data: T | null; error?: string };
@@ -28,22 +29,27 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
   const keyFor = (purpose: string) => { let k = keys.current.get(purpose); if (!k) { k = newAppointmentKey(); keys.current.set(purpose, k); } return k; };
   const resetKey = (purpose: string) => keys.current.delete(purpose);
   const mounted = useRef(true);
+  const latestList = useLatest(), latestDetail = useLatest();
+  const shown = useRef<string | null>(null); shown.current = openId;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const load = useCallback((signal?: AbortSignal) => {
+    const wanted = latestList();
     setItems(previous => ({ status: 'loading', data: previous.data }));
     const promise = mode.kind === 'client' ? appointmentsService.listForClient(mode.clientId, signal)
       : appointmentsService.schedule(new Date(from).toISOString(), new Date(from + 14 * DAY).toISOString(), mode.kind === 'practice' && staffFilter.trim() ? staffFilter.trim() : undefined, signal);
-    promise.then(data => { if (mounted.current) setItems({ status: 'ready', data }); })
-      .catch(error => { if (!mounted.current || signal?.aborted) return;
+    promise.then(data => { if (mounted.current && wanted()) setItems({ status: 'ready', data }); })
+      .catch(error => { if (!mounted.current || signal?.aborted || !wanted()) return;
         setItems({ status: (error?.status === 503 || error?.status === 403) && mode.kind !== 'client' ? 'off' : 'error', data: null, error: appointmentErrorText(error) }); });
   }, [mode.kind, (mode as { clientId?: string }).clientId, from, staffFilter]);
+  const reload = useNewest(load);
   useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
   const clientOf = (a: Appointment) => mode.kind === 'client' ? mode.clientId : a.clientId;
   const openDetail = useCallback((a: Appointment) => {
+    const wanted = latestDetail(); // the details of another appointment, of perhaps another client, are never shown here
     setOpenId(a.appointmentId); setDetail(null);
-    appointmentsService.get(clientOf(a), a.appointmentId).then(d => { if (mounted.current) setDetail(d); })
-      .catch(error => { if (mounted.current) setNotice({ error: true, text: appointmentErrorText(error) }); });
+    appointmentsService.get(clientOf(a), a.appointmentId).then(d => { if (mounted.current && wanted()) setDetail(d); })
+      .catch(error => { if (mounted.current && wanted()) setNotice({ error: true, text: appointmentErrorText(error) }); });
   }, [mode]);
 
   const run = async (purpose: string, action: (key: string) => Promise<Appointment>, success: string) => {
@@ -54,8 +60,8 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
       if (!mounted.current) return;
       resetKey(purpose);
       setNotice({ error: false, text: success });
-      load();
-      if (openId === result.appointmentId) openDetail(result);
+      reload();
+      if (shown.current === result.appointmentId) openDetail(result);
     } catch (error) { if (mounted.current) setNotice({ error: true, text: appointmentErrorText(error) }); }
     finally { if (mounted.current) setBusy(false); }
   };

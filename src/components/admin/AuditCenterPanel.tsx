@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
+import { useLatest } from '../../utils/useLatest';
 
 type AuditEvent = { eventId: string; at: string; action: string; category: string; actorUid: string; actorRole: string | null; caseId: string | null; clientId: string | null;
   fields: Record<string, string | number | boolean>; redactedFields: number };
@@ -55,18 +56,22 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
     if (securityOnly && !p.category) p.categories = SECURITY_CATEGORIES.join(',');
     return p;
   };
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const latest = useLatest();
   const load = useCallback((f: typeof filter, cursor?: string, signal?: AbortSignal) => {
+    const wanted = latest(); // further entries of the previous filter are never added to the newest list
     setState(s => ({ ...s, status: 'loading' }));
     read<Page>('/events', { ...params(f), limit: '50', ...(cursor ? { cursor } : {}) }, signal)
-      .then(page => { if (mounted.current) setState(s => ({ status: 'ready', items: cursor ? [...s.items, ...page.items] : page.items, next: page.nextCursor })); })
-      .catch(error => { if (mounted.current && !signal?.aborted) setState({ status: 'error', items: [], next: null, error: auditErrorText(error) }); });
-    read<Array<{ category: string; count: number }>>('/categories', { from: params(f).from, to: params(f).to }, signal).then(c => mounted.current && setCategories(c)).catch(() => undefined);
+      .then(page => { if (mounted.current && wanted()) setState(s => ({ status: 'ready', items: cursor ? [...s.items, ...page.items] : page.items, next: page.nextCursor })); })
+      .catch(error => { if (mounted.current && wanted() && !signal?.aborted) setState({ status: 'error', items: [], next: null, error: auditErrorText(error) }); });
+    read<Array<{ category: string; count: number }>>('/categories', { from: params(f).from, to: params(f).to }, signal).then(c => { if (mounted.current && wanted()) { setCategories(c); setCategoriesFailed(false); } })
+      .catch(() => { if (mounted.current && wanted() && !signal?.aborted) setCategoriesFailed(true); });
     if (!securityOnly) { setVolume({ status: 'idle', categories: [] }); return; }
     setVolume({ status: 'loading', categories: [] });
     read<{ categories: SecurityVolume[] }>('/security-summary', { from: params(f).from, to: params(f).to }, signal)
-      .then(s => { if (mounted.current) setVolume({ status: 'ready', categories: s.categories }); })
-      .catch(error => { if (mounted.current && !signal?.aborted) setVolume({ status: 'error', categories: [], error: securityVolumeErrorText(error) }); });
-  }, [securityOnly]);
+      .then(s => { if (mounted.current && wanted()) setVolume({ status: 'ready', categories: s.categories }); })
+      .catch(error => { if (mounted.current && wanted() && !signal?.aborted) setVolume({ status: 'error', categories: [], error: securityVolumeErrorText(error) }); });
+  }, [securityOnly, latest]);
   useEffect(() => { const controller = new AbortController(); load(applied, undefined, controller.signal); return () => controller.abort(); }, [applied, load]);
   const field = (k: keyof typeof filter, label: string, type = 'text') => <label className="block">{label}<input type={type} value={filter[k]} maxLength={128}
     onChange={e => setFilter({ ...filter, [k]: e.target.value })} className="w-full rounded border border-slate-500 bg-[#071A2E] px-2 py-1 text-white" /></label>;
@@ -76,7 +81,7 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
     <form aria-label="Audit filters" className="grid gap-3 md:grid-cols-3" onSubmit={e => { e.preventDefault(); setSelected(null); setApplied({ ...filter }); }}>
       {field('from', 'From (UTC date)', 'date')}{field('to', 'To (UTC date, inclusive)', 'date')}
       <label className="block">Category<select value={filter.category} onChange={e => setFilter({ ...filter, category: e.target.value })} className="w-full rounded border border-slate-500 bg-[#071A2E] px-2 py-1 text-white">
-        <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select></label>
+        <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select>{categoriesFailed && <small role="alert">The categories could not be loaded.</small>}</label>
       {field('action', 'Exact action code')}{field('actorUid', 'Actor UID')}{field('clientId', 'Client ID')}
       <label className="flex items-center gap-2"><input type="checkbox" checked={securityOnly} onChange={e => setSecurityOnly(e.target.checked)} /> Security events only (sessions, staff access and MFA, sign-in, AI governance)</label>
       <button className="rounded border border-slate-500 px-3 py-2">Apply filters</button>
