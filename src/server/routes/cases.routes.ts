@@ -38,7 +38,7 @@ export function createCasesRouter(deps: { store?: () => CaseStore; followUp?: ()
     }
   };
   const t = (req: AuthenticatedRequest) => req.user!.tenantId!, u = (req: AuthenticatedRequest) => req.user!.id;
-  const int = (v: unknown) => typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : undefined;
+  const int = (v: unknown) => { const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : NaN; return Number.isSafeInteger(n) ? n : undefined; };
   router.get('/', run(req => store().queue(t(req), u(req), { role: req.query.role as string | undefined, stage: int(req.query.stage), status: req.query.status as string | undefined,
     taxYear: int(req.query.taxYear), after: req.query.cursor as string | undefined, limit: int(req.query.limit) })));
   router.get('/report', run(req => store().statusReport(t(req), u(req))));

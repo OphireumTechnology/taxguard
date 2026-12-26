@@ -358,8 +358,7 @@ practiceOperationsRouter.post('/tasks', requireRole('accountant', 'senior_review
 });
 
 practiceOperationsRouter.patch('/tasks/:id/status', async (req: AuthenticatedRequest, res: Response) => {
-  const existingTask = globalPracticeTaskService.queryTasks({ tenantId: getTenantId(req), limit: 1000 })
-    .tasks.find(task => task.id === req.params.id);
+  const found = globalPracticeTaskService.getTask(req.params.id), existingTask = found?.tenantId === getTenantId(req) ? found : undefined;
   if (!existingTask) return res.status(404).json({ error: 'Task not found.' });
   if (!resolveRouteClientContext(req, res, 'task_status', existingTask.clientId)) return;
   try {
@@ -375,8 +374,7 @@ practiceOperationsRouter.patch('/tasks/:id/status', async (req: AuthenticatedReq
 });
 
 practiceOperationsRouter.patch('/tasks/:id/reassign', requireRole('accountant', 'senior_reviewer', 'admin', 'super_admin'), async (req: AuthenticatedRequest, res: Response) => {
-  const existingTask = globalPracticeTaskService.queryTasks({ tenantId: getTenantId(req), limit: 1000 })
-    .tasks.find(task => task.id === req.params.id);
+  const found = globalPracticeTaskService.getTask(req.params.id), existingTask = found?.tenantId === getTenantId(req) ? found : undefined;
   if (!existingTask) return res.status(404).json({ error: 'Task not found.' });
   if (!resolveRouteClientContext(req, res, 'task_reassign', existingTask.clientId)) return;
   try {

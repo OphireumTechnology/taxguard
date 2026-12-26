@@ -9028,7 +9028,7 @@
     "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql": "4a977e390e865eb0427b9670a2440ac2a7f9609241d1ce1b73f8a10dab73b59e",
     "docs/proposed-migrations/20261226120000_taxguard_case_renewals.sql": "9bf68205c57cf410c98866dd07e95a9ca30429bd81def217d87f0c4b5a3fd391",
     "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql": "3fdabf7788e2ef76ab04adfe54f4132f5862beec44ad28f3753433fb4a8fddf4",
-    "src/components/workspace/CaseFollowUpPanel.tsx": "a65c2e84be7bf3b88d4c8facf1142fe67521e094ac3f2ed0e963ca614f8b25be",
+    "src/components/workspace/CaseFollowUpPanel.tsx": "dda44c7987572da418fc711cbffc93de70e2b727163d4cf5596c67d0c4fb54b5",
     "src/server/taxguard/practice/caseFollowUpStore.ts": "7fbdf4759d5afb193b24903394d7cadb274e83928506039fec21b98a0404670e",
     "src/tests-db/caseFollowUp.db.test.ts": "13c8f2dbc553ea5b88bd884bbb9b6365a139cda21eaeab79457bee22c3905c7b",
     "src/tests-e2e/27-letters-and-renewal.e2e.test.ts": "90df2998189317d0055639b90b27c427a12970792349ad01ab166d9094463c08",

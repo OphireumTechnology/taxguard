@@ -11,8 +11,10 @@ const words = (s: string) => s.replace(/_/g, ' ').toLowerCase();
 const money = (cents: number | null) => cents === null ? '' : ` · $${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 /** Whole cents from "1234.50", or undefined when the text is not an amount. */
 export function centsOf(text: string): number | null | undefined {
-  const m = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(text.trim().replace(/,/g, ''));
-  return text.trim() === '' ? null : m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : undefined;
+  const typed = text.trim(); if (typed === '') return null;
+  if (typed.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(typed)) return undefined; // "1,2,3" is not 123
+  const m = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(typed.replace(/,/g, ''));
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : undefined;
 }
 const OUTCOMES = ['NO_CHANGE_NEEDED', 'RESPONSE_PREPARED', 'AMENDMENT_NEEDED', 'PAYMENT_DECISION_BY_CLIENT'];
 const CATEGORIES = ['CAPITAL_LOSS', 'NET_OPERATING_LOSS', 'CREDIT', 'DEPRECIATION', 'BASIS', 'CONTRIBUTION', 'ESTIMATED_PAYMENT', 'OTHER'];
