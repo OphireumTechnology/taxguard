@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   createA10DecisionRequests,
+  retainA10Drafts,
   shouldRecheckA10Decision,
   a10DraftKey,
   selectedA10Disposition,
@@ -113,6 +114,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         throw new Error('The advisory response could not be verified for this case.');
       }
       if (read === advisoryRead.current) {
+        // Only the latest verified response can retire drafts. Keep retry IDs
+        // during a temporary review block on an otherwise unchanged snapshot.
+        const current = new Map<string, string>();
+        const editable = new Set<string>();
+        for (const item of res.items) {
+          if (item.decisions.length || item.stale_evidence) continue;
+          const key = a10DraftKey(item.advisory);
+          current.set(item.advisory.advisory_id, key);
+          if (item.live_decision_available) editable.add(key);
+        }
+        decisionRequests.retainSnapshots(current);
+        setRationales(prev => retainA10Drafts(prev, editable));
+        setSelectedDecision(prev => retainA10Drafts(prev, editable));
         setItems(res.items);
         return res.items;
       }
@@ -121,7 +135,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     } finally {
       if (read === advisoryRead.current) setLoading(false);
     }
-  }, [tenantId, clientId, caseId, taxYear]);
+  }, [tenantId, clientId, caseId, taxYear, decisionRequests]);
 
   useEffect(() => {
     void loadAdvisories();
