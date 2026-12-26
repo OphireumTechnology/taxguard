@@ -9227,6 +9227,104 @@
       ]
     },
     {
+      "file": "docs/release/antigravity-04-1/35-mr53-implementation-report.md",
+      "sha256": "004b2deeee30e8e14881cd620e8479537459a9cbac2696e9baadc1f546e01f8f",
+      "bytes": 1099,
+      "headings": [
+        "# 35 — MR53 Implementation Report",
+        "## Newly Repaired Defects",
+        "## Metrics (Unchanged Denominators)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/36-mr53-database-completion.md",
+      "sha256": "1929a0d29aff971d27cf705ada24c8d28963bd14ee05e62e3da38db1e1ca1391",
+      "bytes": 395,
+      "headings": [
+        "# 36 — MR53 Database Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/37-mr53-api-integration.md",
+      "sha256": "2edb1b9aa8076da704e98433d083ad64e6df3daffe3c03fbadf6a609f12c774a",
+      "bytes": 272,
+      "headings": [
+        "# 37 — MR53 API Integration"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/38-mr53-frontend-integration.md",
+      "sha256": "d5365e6867eb2df30d74221589f637f998aed40eea6866007e240e96cd7a49cb",
+      "bytes": 286,
+      "headings": [
+        "# 38 — MR53 Frontend Integration"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/39-mr53-workflow-completion.md",
+      "sha256": "ab4a66ba2e07fb4a51dd874df79a143ba92e02e10fa3eec75c4d5d06bbdb488d",
+      "bytes": 222,
+      "headings": [
+        "# 39 — MR53 Workflow Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/40-mr53-ai-workforce.md",
+      "sha256": "1617e0bcf805b17038294727303da2a236296e46d59c72e8b70e903588f3bc35",
+      "bytes": 294,
+      "headings": [
+        "# 40 — MR53 AI Workforce"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/41-mr53-r12-stage10-verification.md",
+      "sha256": "3afb6f7769059fdafc739ac7ea17e9895b12cc875f278c32abd4feb70fbec403",
+      "bytes": 453,
+      "headings": [
+        "# 41 — MR53 R12 & Stage 10 Verification"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/42-mr53-browser-acceptance.md",
+      "sha256": "1b1665f0bb44e0b8fbb2242b002fb3bcebcf711d9dd5241a990fd4947c951184",
+      "bytes": 279,
+      "headings": [
+        "# 42 — MR53 Browser Acceptance"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/43-mr53-security-verification.md",
+      "sha256": "034ef2ef7f98a2fd051ff6ab98bea20948535ab3fc387e54c11d1573c5cf5595",
+      "bytes": 310,
+      "headings": [
+        "# 43 — MR53 Security Verification"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/44-mr53-pr-reconciliation.md",
+      "sha256": "ade7850e2fc1b3624d3d6222e8e750db9816e4fc74c9c6068e8c50b6ba074e7e",
+      "bytes": 552,
+      "headings": [
+        "# 44 — MR53 PR Reconciliation"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/45-mr53-release-readiness.md",
+      "sha256": "052b7195b3684c951a3493fcfcb7ff005c3a7be6c642244d18c194eeb131584a",
+      "bytes": 335,
+      "headings": [
+        "# 45 — MR53 Release Readiness"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/46-mr54-handover.md",
+      "sha256": "309290f23b8b29e7efa3aad54b076176078a267d71b686f3b2dd202f6f0081cd",
+      "bytes": 630,
+      "headings": [
+        "# 46 — MR54 Handover"
+      ]
+    },
+    {
       "file": "docs/release/antigravity-mr48-complete/01-executive-summary.md",
       "sha256": "25cf7df80d9a3ba64be19577315c8a0d538e40f299c51516b45b2057b241a424",
       "bytes": 578,

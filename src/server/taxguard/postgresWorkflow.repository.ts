@@ -662,6 +662,32 @@ export class LiveWorkflowRepository {
       if (!review.rows.length) {
         throw Object.assign(new Error('Current independent review required.'), { code: 'CURRENT_REVIEW_REQUIRED', status: 409 });
       }
+      // AG-D022: Block Stage 10 approval if any fact for this case/year is DISPUTED
+      // or cites a source document without a current VERIFIED+CLEAN version.
+      const disputed = await tx.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt FROM taxguard_reviewed_facts
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'DISPUTED'`,
+        [input.tenantId, input.clientId, input.taxYear],
+      );
+      if (Number(disputed.rows[0]?.cnt || 0) > 0) {
+        throw Object.assign(new Error('Resolve disputed tax facts before final return approval.'), { code: 'DISPUTED_FACTS_EXIST', status: 409 });
+      }
+      const unacceptedSources = await tx.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt
+         FROM taxguard_reviewed_facts f
+         WHERE f.tenant_id = $1 AND f.client_id = $2 AND f.tax_year = $3
+           AND f.status = 'RECORDED' AND f.source_document_id IS NOT NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM taxguard_documents d
+             WHERE d.tenant_id = f.tenant_id AND d.client_id = f.client_id
+               AND d.tax_year = f.tax_year AND d.document_id = f.source_document_id
+               AND d.status = 'VERIFIED' AND d.quarantine_status = 'CLEAN'
+           )`,
+        [input.tenantId, input.clientId, input.taxYear],
+      );
+      if (Number(unacceptedSources.rows[0]?.cnt || 0) > 0) {
+        throw Object.assign(new Error('All certified facts must cite an accepted, clean source document before approval.'), { code: 'SOURCE_DOCUMENT_NOT_ACCEPTED', status: 409 });
+      }
       await requireNoExternalReservation(tx, input.tenantId, input.clientId, input.taxYear);
       const approvalId = newId('appr');
       const hashSeal = sha256Hex(`${approvalId}:${input.clientId}:${input.taxYear}:${JSON.stringify(calcRes.rows[0].payload_json)}`);
