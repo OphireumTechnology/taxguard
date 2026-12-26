@@ -58,3 +58,10 @@ export function validA10Rationale(value: unknown): value is string {
   const visible = value.replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\s+/gu, ' ').trim();
   return Array.from(visible).length >= 10 && /[\p{L}\p{N}]/u.test(visible);
 }
+
+// Validate the exact text sent to the API and used for retry identity.
+export function prepareA10Rationale(draft: unknown): string | null {
+  if (typeof draft !== 'string' || draft.length > 2000) return null;
+  const rationale = draft.trim();
+  return validA10Rationale(rationale) ? rationale : null;
+}
