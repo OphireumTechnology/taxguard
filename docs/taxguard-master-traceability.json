@@ -9194,6 +9194,18 @@
       ]
     },
     {
+      "file": "docs/release/antigravity-04-1/32-mr51-implementation-report.md",
+      "sha256": "03c3532335fb125aa8750994545b1b17429363e5a27cdfab434a797f3180d808",
+      "bytes": 5039,
+      "headings": [
+        "# 32 — MR51 Implementation Report (Antigravity 4.2)",
+        "## Evidence-Based Completion Percentages (Methodology Unchanged)",
+        "## New Verified Functionality in This Checkpoint",
+        "## Verified Checks on This Checkpoint (Drive D:)",
+        "## Remaining External / Cross-Agent Blockers"
+      ]
+    },
+    {
       "file": "docs/release/audit-dbb682fd-remediation.md",
       "sha256": "fc7a34333dd45de7f1b9974f89c404f73bb7759d8fb072180948ed5cb579fb1e",
       "bytes": 7167,
@@ -12744,7 +12756,7 @@
     "src/server/securityEventRecorder.ts": "74a242fb3951141fc699f9dddfc4318f7ca5b80445979fc98858df3cf371d82b",
     "src/server/staffSessionManagement.ts": "decdc91bb958babab07b8d816adce309da00c8d2290efe16f0586d1533811e98",
     "src/server/taxguard/SqlCaseReadPreparation.ts": "43ff77e88ee0c3a3ac6852487f3371c49c14397d3144f45a2e0d51fef51cc3dc",
-    "src/server/taxguard/authority.repository.ts": "0220ab7063c30e429830e78c6152ab09caa3d5934c4beed658b37ff5c57073be",
+    "src/server/taxguard/authority.repository.ts": "1c28a72b41e5384fc81879e8b3e08f07e0684f5d42ce2bc86e6406c8ac9f2c1b",
     "src/server/taxguard/bookkeeping/accountingProviders.ts": "57343adb0e2988684c6f89e7d9c372ad86edee0b6019486da1cfb947f0fa7052",
     "src/server/taxguard/bookkeeping/accountingSyncStore.ts": "f3d74bc67fe687587637582b2e54b1673f0867bba1d0cbcffe1fb71d80470759",
     "src/server/taxguard/bookkeeping/bookkeeping.engine.ts": "86c87e89ecc8b0c5ff9db1d6f99f8ecba0dcc579644fd010af99a1318c23f20c",

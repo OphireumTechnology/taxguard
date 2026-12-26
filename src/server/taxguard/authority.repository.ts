@@ -3,10 +3,14 @@ import { createHash } from 'node:crypto';
 import { isAssignmentCurrentlyEffective } from '../assignment-authorization';
 import { computeProgressiveFederalTax } from '../tax/taxCalculationEngine';
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../tax/federalStandardDeduction';
+import { getTaxYearRulePack } from '../tax/taxYearRuleRegistry';
 
-/** The brackets in this repository are those of 2025, so another year is refused instead of calculated with wrong rules. */
+/** The brackets in this repository are those of 2025, enforced through taxYearRuleRegistry (R7/R30). */
 function draftStandardDeduction(taxYear: number): number {
-  if (taxYear !== 2025) throw new AuthorityError('UNSUPPORTED_TAX_YEAR', 400);
+  const rulePack = getTaxYearRulePack(taxYear);
+  if (taxYear !== 2025 || !rulePack?.hasStandardDeductionReference) {
+    throw new AuthorityError('UNSUPPORTED_TAX_YEAR', 400);
+  }
   return STANDARD_DEDUCTION_CENTS_BY_YEAR[2025].SINGLE / 100;
 }
 

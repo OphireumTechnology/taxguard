@@ -451,7 +451,12 @@ export class LiveWorkflowRepository {
         throw refuse(409, 'EXTRACTION_NOT_VERIFIED', 'Review this value before recording it.');
       }
       const value = found.verified_value;
-      const amount = typeof value === 'number' ? value : typeof value === 'string' && /^-?\d+(\.\d{1,2})?$/.test(value) ? Number(value) : NaN;
+      const trimmedValue = typeof value === 'string' ? value.trim() : value;
+      const amount = typeof trimmedValue === 'number'
+        ? trimmedValue
+        : typeof trimmedValue === 'string' && /^-?\d+(\.\d{1,2})?$/.test(trimmedValue)
+          ? Number(trimmedValue)
+          : NaN;
       if (!Number.isFinite(amount) || Math.abs(amount) >= 1e12) throw refuse(409, 'EXTRACTION_NOT_AN_AMOUNT', 'This value is not an amount.');
       if (found.tax_year === null) throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
       const recordId = `fact_ext_${sha256Hex(`${input.tenantId}:${input.extractionId}`).slice(0, 32)}`;

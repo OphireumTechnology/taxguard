@@ -51,6 +51,15 @@ export const vaultService = {
     const r = json({ decision, value });
     return request('POST', `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/verify`, r.body, r.headers);
   },
+  recordFactFromExtraction: (clientId: string, fieldId: string, input: { category: string; subcategory: string; description: string }) => {
+    const r = json(input);
+    return request<{ record: { recordId: string; category: string; subcategory: string; description: string; normalizedValue: number } }>(
+      'POST',
+      `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/record`,
+      r.body,
+      r.headers,
+    );
+  },
 };
 const STATUS_TEXT: Record<string, string> = {
   SCAN_PENDING: 'Awaiting security scan', PENDING_REVIEW: 'Awaiting staff review', VERIFIED: 'Accepted', REJECTED: 'Not accepted', REPLACEMENT_REQUESTED: 'Replacement requested',
@@ -64,6 +73,11 @@ const MESSAGES: Record<string, string> = {
   MAKER_CHECKER_VIOLATION: 'A different staff member must review a document you uploaded.', DOCUMENT_VERSION_CONFLICT: 'The document changed since it was loaded. Refresh and retry.',
   DOCUMENT_VERSION_IN_PROGRESS: 'The previous version is still being processed.', DOCUMENT_VAULT_UNAVAILABLE: 'Secure document storage is not enabled in this environment.',
   ENGAGEMENT_YEAR_NOT_FOUND: 'Select an open engagement and tax year.', DOCUMENT_INPUT_INVALID: 'Check the file name, category and note, then retry.',
+  EXTRACTION_NOT_VERIFIED: 'Review and accept or correct this value before recording it as a tax fact.',
+  EXTRACTION_ALREADY_RECORDED: 'This extracted value has already been recorded as a certified tax fact.',
+  EXTRACTION_NOT_AN_AMOUNT: 'Only numeric monetary amounts can be recorded as certified tax facts.',
+  SOURCE_DOCUMENT_NOT_ACCEPTED: 'Accept the clean source document before recording a certified tax fact.',
+  RETURN_LOCKED: 'The return is locked past approval. Reopen the case before recording new facts.',
 };
 export function vaultMessage(error: unknown): string {
   if (error instanceof VaultRequestError && error.code && MESSAGES[error.code]) return MESSAGES[error.code];

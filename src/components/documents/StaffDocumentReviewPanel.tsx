@@ -9,6 +9,7 @@ export function StaffDocumentReviewPanel() {
   const [note, setNote] = useState('');
   const [clientReason, setClientReason] = useState('');
   const [corrections, setCorrections] = useState<Record<string, string>>({});
+  const [factDrafts, setFactDrafts] = useState<Record<string, { category: string; subcategory: string; description: string }>>({});
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // The document whose fields are shown; a response for any other document is discarded.
@@ -58,7 +59,22 @@ export function StaffDocumentReviewPanel() {
       <h4>Proposed extracted values (not used until verified)</h4>
       {fields.length === 0 ? <p>No OCR proposals for this version.</p> : <ul>{fields.map(f => <li key={f.fieldId}>
         <strong>{f.fieldKey}</strong>: {JSON.stringify(f.proposedValue)} <small>(confidence {Math.round(f.confidence * 100)}%, {f.provider})</small>
-        {f.decision ? <span> — {f.decision.toLowerCase()}{f.decision === 'CORRECTED' ? `: ${JSON.stringify(f.verifiedValue)}` : ''}</span> : <>
+        {f.decision ? <><span> — {f.decision.toLowerCase()}{f.decision === 'CORRECTED' ? `: ${JSON.stringify(f.verifiedValue)}` : ''}</span>
+          {(f.decision === 'ACCEPTED' || f.decision === 'CORRECTED') && selected.status === 'VERIFIED' && selected.quarantineStatus === 'CLEAN' && (() => {
+            const draft = factDrafts[f.fieldId] ?? { category: selected.category || 'income', subcategory: f.fieldKey, description: `${selected.fileName} — ${f.fieldKey}` };
+            const updateDraft = (patch: Partial<typeof draft>) => setFactDrafts(d => ({ ...d, [f.fieldId]: { ...draft, ...patch } }));
+            return <div role="group" aria-label={`Record ${f.fieldKey} as certified tax fact`}>
+              <label>Category<input maxLength={50} value={draft.category} onChange={e => updateDraft({ category: e.target.value })} /></label>
+              <label>Subcategory<input maxLength={80} value={draft.subcategory} onChange={e => updateDraft({ subcategory: e.target.value })} /></label>
+              <label>Description<input maxLength={240} value={draft.description} onChange={e => updateDraft({ description: e.target.value })} /></label>
+              <button type="button" disabled={busy || !draft.category.trim() || !draft.subcategory.trim() || !draft.description.trim()}
+                onClick={() => act(() => vaultService.recordFactFromExtraction(selected.clientId, f.fieldId, {
+                  category: draft.category.trim(),
+                  subcategory: draft.subcategory.trim(),
+                  description: draft.description.trim(),
+                }), 'Certified tax fact recorded.', false)}>Record as tax fact</button>
+            </div>;
+          })()}</> : <>
           <button type="button" disabled={busy} onClick={() => act(() => vaultService.verifyField(selected.clientId, f.fieldId, 'ACCEPTED'), 'Value accepted.', false)}>Accept</button>
           <label>Corrected value<input value={corrections[f.fieldId] ?? ''} onChange={e => setCorrections({ ...corrections, [f.fieldId]: e.target.value })} /></label>
           <button type="button" disabled={busy || !(corrections[f.fieldId] ?? '').trim()} onClick={() => act(() => vaultService.verifyField(selected.clientId, f.fieldId, 'CORRECTED', corrections[f.fieldId].trim()), 'Corrected value recorded.', false)}>Save correction</button>
