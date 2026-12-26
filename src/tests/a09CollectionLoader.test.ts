@@ -29,3 +29,21 @@ test('distinguishes an empty case from lost scope and rejects invalid records', 
   for (const rows of [[], [item,item], [{ ...item, required: null }], [{ ...item, revision: null }],
     [{ ...item, status: 'UNKNOWN' }], Array(501).fill(item)]) await assert.rejects(read(rows));
 });
+
+test('all database requirement statuses preserve their A09 review outcome', async () => {
+  for (const [status, category] of Object.entries({
+    MISSING: 'missing', REQUESTED: 'missing', UPLOADED: 'pending', UNDER_REVIEW: 'pending',
+    VERIFIED: 'resolved', ACCEPTED: 'resolved', REJECTED: 'correction',
+    WAIVED: 'resolved', NOT_APPLICABLE: 'resolved',
+  })) {
+    const snapshot = await read([{ ...item, status }]);
+    assert.equal(snapshot?.requirements[0].category, category, status);
+    assert.equal(snapshot?.mandatory_open, category === 'resolved' ? 0 : 1, status);
+    assert.equal(snapshot?.outstanding_evidence, category === 'missing' || category === 'correction', status);
+  }
+});
+test('derived manifest labels cannot mark raw database requirements resolved', async () => {
+  for (const status of ['SATISFIED', 'COLLECTION_ACCEPTED']) {
+    await assert.rejects(read([{ ...item, status }]));
+  }
+});
