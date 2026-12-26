@@ -1,3 +1,4 @@
+import { snapshotA10Selection } from '../../../shared/a10Selection';
 import { recheckCollectionAssignment } from './collectionAssignment';
 import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
 import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
@@ -105,6 +106,10 @@ export class WorkforceDispatcher {
       throw new WorkforceError('WORKFORCE_UNKNOWN_AGENT', 404);
     }
 
+    const sourceIds = spec.agent_id === 'A10'
+      ? snapshotA10Selection(rawInput.evidence_source_ids)
+      : rawInput.evidence_source_ids;
+    if (!sourceIds) throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
     const scope = validateScope(rawInput.scope);
     const safePayload = assertSafeMetadataPayload(rawInput.payload);
 
@@ -141,7 +146,6 @@ export class WorkforceDispatcher {
       }
     }
 
-    const sourceIds = rawInput.evidence_source_ids;
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
       const maxItems = spec.agent_id === 'A10' ? 10 : 50;
