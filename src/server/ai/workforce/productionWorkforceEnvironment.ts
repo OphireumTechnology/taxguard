@@ -119,7 +119,17 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
       // Empty collections require review. The dispatcher also fingerprints all rows.
       let manifestVersion = 1;
       if (!rows.length || rows.length > 500) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+      // Accept only persisted collection statuses at this boundary. Internal
+      // manifest states such as SATISFIED are derived, never trusted as input.
+      const statuses = new Map([
+        ['MISSING', 'MISSING'], ['REQUESTED', 'REQUESTED'], ['UPLOADED', 'UPLOADED'],
+        ['UNDER_REVIEW', 'NEEDS_REVIEW'], ['VERIFIED', 'SATISFIED'],
+        ['ACCEPTED', 'COLLECTION_ACCEPTED'], ['REJECTED', 'REJECTED'],
+        ['WAIVED', 'WAIVED'], ['NOT_APPLICABLE', 'NOT_APPLICABLE'],
+      ]);
       const requirements = rows.filter(row => row.requirement_id !== null).map(row => {
+        const status = statuses.get(row.status);
+        if (!status) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
         const revision = Number(row.revision);
         if (!Number.isSafeInteger(revision) || revision < 1 || typeof row.required !== 'boolean')
           throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
@@ -127,8 +137,7 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
         return {
           requirementId: row.requirement_id, engagementId: record.engagement_id, taxYear: record.tax_year,
           requirementLevel: row.required ? 'REQUIRED' : 'OPTIONAL',
-          status: row.status === 'VERIFIED' ? 'SATISFIED'
-            : row.status === 'ACCEPTED' ? 'COLLECTION_ACCEPTED' : row.status,
+          status,
         };
       });
       return { manifestId: 'collection-' + record.case_record_id, manifestVersion,
