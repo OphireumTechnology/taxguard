@@ -1,4 +1,4 @@
-import { validA10ActiveError, A10_REVIEW_ACTIONS, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
+import { validA10Rationale, validA10ActiveError, A10_REVIEW_ACTIONS, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
 import { a10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 export { validA10DecisionTime };
 import { isDeepStrictEqual } from 'node:util';
@@ -936,8 +936,7 @@ export class A10DuplicateWorkflowService {
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
         reviewOptions.includes(decision.decision) &&
-        typeof decision.rationale === 'string' && decision.rationale.trim().length >= 10 &&
-        decision.rationale.length <= 2000 &&
+        validA10Rationale(decision.rationale) &&
         decision.authoritative_mutation === false &&
         decision.synthetic_staging_gate_used === true &&
         validA10DecisionTime(advisory.created_at, decision.recorded_at) &&
@@ -1028,9 +1027,7 @@ export class A10DuplicateWorkflowService {
       typeof request.expected_evidence_fingerprint !== 'string' ||
       !/^[0-9a-f]{64}$/.test(request.expected_evidence_fingerprint) ||
       !A10_PERMITTED_DECISIONS.includes(request.decision) ||
-      typeof request.rationale !== 'string' ||
-      request.rationale.trim().length < 10 ||
-      request.rationale.length > 2000
+      !validA10Rationale(request.rationale)
     ) {
       throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
     }
