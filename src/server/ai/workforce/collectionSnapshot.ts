@@ -1,11 +1,6 @@
 import { WorkforceError, type WorkforceCaseRecord } from './contracts';
 
-const categories = {
-  missing: ['EXPECTED', 'MISSING', 'REQUESTED'],
-  pending: ['UPLOADED', 'PROCESSING', 'RECEIVED', 'RECOGNIZED', 'MATCHED', 'NEEDS_REVIEW'],
-  correction: ['INCOMPLETE', 'INVALID', 'REJECTED', 'WRONG_YEAR', 'WRONG_TAXPAYER', 'DUPLICATE', 'SUPERSEDED'],
-  resolved: ['COLLECTION_ACCEPTED', 'SATISFIED', 'WAIVED', 'NOT_APPLICABLE'],
-};
+import { collectionCategory } from '../../../shared/a09Review';
 
 export function collectionSnapshot(record: WorkforceCaseRecord | null) {
   const manifest = record?.stageTwoManifest;
@@ -23,7 +18,7 @@ export function collectionSnapshot(record: WorkforceCaseRecord | null) {
         row.engagementId !== record.engagement_id || row.taxYear !== record.tax_year ||
         !['REQUIRED','CONDITIONAL','OPTIONAL','INFORMATIONAL'].includes(row.requirementLevel)) throw invalid();
     seen.add(row.requirementId.toLowerCase());
-    const category = Object.entries(categories).find(([, statuses]) => statuses.includes(row.status))?.[0];
+    const category = collectionCategory(row.status);
     if (!category) throw invalid();
     return { requirement_id: row.requirementId, level: row.requirementLevel, status: row.status, category };
   }).sort((a,b) => a.requirement_id < b.requirement_id ? -1 : 1);
