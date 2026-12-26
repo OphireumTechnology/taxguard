@@ -32,7 +32,7 @@ export function validA10Principal(uid: unknown): uid is string {
 
 function validA10Identifier(uid: unknown): uid is string {
   return typeof uid === 'string' && uid.length > 0 && uid === uid.trim() &&
-    !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(uid);
+    !/[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(uid);
 }
 
 export const A10_REVIEW_ACTIONS = Object.freeze([
