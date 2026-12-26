@@ -9,10 +9,10 @@ import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
 import { COMPANY_CONTACT } from '../../config/companyBranding';
 import {
   requestPasswordReset as requestSupabasePasswordReset,
-  validateRegistrationInput,
   ControlledAuthErrorCode,
   RegistrationResultState
 } from '../../supabase/auth';
+import { validateRegistrationInput } from '../../supabase/registrationValidation';
 import { isSupabaseConfigured } from '../../supabase/config';
 import { TotpEnrollmentPanel } from './TotpEnrollmentPanel';
 import { logout as signOutProvider } from '../../supabase/auth';
@@ -58,12 +58,15 @@ export const ClientLoginPage: React.FC = () => {
   const {
     login,
     setCurrentPage,
+    currentUser,
     resendVerificationEmail,
     setRegistrationState,
     setPendingVerificationEmail
   } = useApp();
 
   useEffect(() => {
+    // The route guard already moved this client to the portal; the address belongs to it (as on StaffLoginPage).
+    if (currentUser?.role === 'client' && currentUser.status === 'active' && currentUser.clientId?.trim()) return;
     if (
       typeof window !== 'undefined' &&
       (window.location.pathname !== '/portal/login' || window.location.hash)
@@ -477,6 +480,7 @@ export const ClientRegisterPage: React.FC = () => {
   const {
     register,
     setCurrentPage,
+    currentUser,
     registrationState,
     setRegistrationState,
     pendingVerificationEmail,
@@ -548,6 +552,8 @@ export const ClientRegisterPage: React.FC = () => {
   };
 
   useEffect(() => {
+    // The route guard already moved this client to the portal; the address belongs to it (as on StaffLoginPage).
+    if (currentUser?.role === 'client' && currentUser.status === 'active' && currentUser.clientId?.trim()) return;
     if (
       typeof window !== 'undefined' &&
       (window.location.pathname !== '/portal/register' || window.location.hash)
@@ -1058,7 +1064,7 @@ export const ClientRegisterPage: React.FC = () => {
 
 export const StaffLoginPage: React.FC = () => {
   const fieldPrefix = React.useId();
-  const { login, setCurrentPage } = useApp();
+  const { login, setCurrentPage, currentUser } = useApp();
   const [loginMode, setLoginMode] = useState<'signin' | 'accept_invitation' | 'mfa_recovery'>('signin');
   // Recovery re-enrolment is provider-only; the tab exists only where provider identity is configured.
   const recoveryAvailable = isStaffIdentityDevelopmentConfigured();
@@ -1098,6 +1104,9 @@ export const StaffLoginPage: React.FC = () => {
 
 
   useEffect(() => {
+    // This page loads on demand and can finish mounting just after the route guard moved a signed-in user to
+    // their workspace. The address then belongs to the workspace: do not put /staff/login back.
+    if (currentUser?.status === 'active') return;
     if (
       typeof window !== 'undefined' &&
       (window.location.pathname !== '/staff/login' || window.location.hash)

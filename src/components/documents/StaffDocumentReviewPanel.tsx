@@ -28,10 +28,13 @@ export function StaffDocumentReviewPanel() {
     loadFields(d);
   };
   const act = async (op: () => Promise<unknown>, text: string, refreshQueue = true) => {
-    if (busy) return;
+    if (busy || !selected) return;
+    // The reviewer may open another document, of perhaps another client, before the answer comes. That document then stays
+    // open with its own values; only the queue is read again.
+    const key = shown.current, still = () => shown.current === key;
     setBusy(true); setNotice(null);
-    try { await op(); setNotice({ error: false, text }); if (refreshQueue) { shown.current = ''; setSelected(null); load(); } else if (selected) loadFields(selected); }
-    catch (e) { setNotice({ error: true, text: vaultMessage(e) }); }
+    try { await op(); if (refreshQueue) load(); if (!still()) return; setNotice({ error: false, text }); if (refreshQueue) { shown.current = ''; setSelected(null); } else loadFields(selected); }
+    catch (e) { if (still()) setNotice({ error: true, text: vaultMessage(e) }); }
     finally { setBusy(false); }
   };
   return <section aria-labelledby="doc-review-heading" className="tg-manager-card">

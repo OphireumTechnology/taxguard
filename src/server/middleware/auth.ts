@@ -78,9 +78,9 @@ export const CLIENT_AND_STAFF_ROLES = new Set([
 ]);
 
 export function isLocalAuthAuthorized(): boolean {
-  if (process.env.NODE_ENV === 'production') {
-    return process.env.TAXGUARD_ALLOW_LOCAL_AUTH === 'true';
-  }
+  // Never in production, whatever TAXGUARD_ALLOW_LOCAL_AUTH says: production sign-in is Supabase with AAL2 only. The
+  // routes using this are not mounted by productionApp; this keeps a misconfiguration from mattering if they ever were.
+  if (process.env.NODE_ENV === 'production') return false;
   return process.env.TAXGUARD_ALLOW_LOCAL_AUTH !== 'false';
 }
 

@@ -9,6 +9,7 @@
  */
 
 import React, { useState } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { AlertTriangle, CheckCircle2, X, Send, ShieldAlert } from 'lucide-react';
 import { ChecklistRequirement } from '../../services/stageTwoCollectionService';
 import { submitWaiverClaim } from '../../services/collectionClient';
@@ -60,14 +61,14 @@ export const NotApplicableModal: React.FC<NotApplicableModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+    <DialogLayer label="Mark Requirement as Not Applicable" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
       <div className="relative w-full max-w-lg bg-[#0D2745] border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
         <div className="px-6 py-4 bg-[#071A2E] border-b border-slate-700/60 flex items-center justify-between">
           <div className="flex items-center gap-2 text-white font-bold text-base">
             <AlertTriangle className="w-5 h-5 text-amber-400" />
             <span>Mark Requirement as Not Applicable</span>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
+          <button aria-label="Close" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -127,6 +128,6 @@ export const NotApplicableModal: React.FC<NotApplicableModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </DialogLayer>
   );
 };

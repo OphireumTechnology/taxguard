@@ -1,3 +1,4 @@
+import { depreciationComparison } from '../../ai/depreciationReview';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -20,7 +21,11 @@ interface CaseAiWorkforcePanelProps {
  * Case-level bounded AI Workforce panel covering Batches 1–5 (A00–A50, excluding reserved A39).
  * All outputs remain strictly advisory with human review required; zero authoritative mutations.
  */
-export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
+export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = props => (
+  <ScopedWorkforcePanel key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear, props.activeStage])} {...props} />
+);
+
+const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   tenantId,
   clientId,
   caseId,
@@ -36,6 +41,7 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   );
 
   const [selectedAgent, setSelectedAgent] = useState<AgentId>('A00');
+  const [sources, setSources] = useState('');
   const [payloadJson, setPayloadJson] = useState('{}');
   const [advisories, setAdvisories] = useState<ClientWorkforceAdvisory[]>([]);
   const [loading, setLoading] = useState(false);
@@ -73,6 +79,12 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   const handleRun = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    const ids = sources.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    if (ids.length > 50 || new Set(ids).size !== ids.length ||
+        ids.some(id => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))) {
+      setNotice({ error: true, text: 'Enter up to 50 distinct evidence source UUIDs.' });
+      return;
+    }
     let parsedPayload: Record<string, unknown> = {};
     try {
       const parsed = JSON.parse(payloadJson || '{}');
@@ -92,6 +104,7 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         request_id: `wf-${selectedAgent}-${Date.now()}`,
         scope,
         workflow_stage: activeStage,
+        evidence_source_ids: ids,
         payload: parsedPayload,
       });
       setNotice({
@@ -178,7 +191,8 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             <span className="text-slate-300 font-medium">Select application agent</span>
             <select
               value={selectedAgent}
-              onChange={e => setSelectedAgent(e.target.value as AgentId)}
+              disabled={busy}
+              onChange={e => { setSelectedAgent(e.target.value as AgentId); setSources(''); setPayloadJson('{}'); setNotice(null); }}
               className="w-full rounded-lg border border-slate-600 bg-[#06182B] px-2.5 py-1.5 text-white"
             >
               {caseAgents.map(row => (
@@ -196,9 +210,56 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </div>
 
         <label className="block space-y-1">
+          <span>Authorized evidence source IDs (up to 50 UUIDs, separated by commas or spaces)</span>
+          <input value={sources} disabled={busy} maxLength={2048} onChange={e => setSources(e.target.value)}
+            className="w-full rounded-lg border border-slate-600 bg-[#06182B] px-2.5 py-1.5 text-white" />
+        </label>
+        <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. Verify dates separately.</span>}
+          {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Omit unavailable periods.</span>}
+          {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out.</span>}
+          {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Select supporting documents. Do not enter SSNs.</span>}
+          {selectedAgent === 'A22' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), state_local_tax_paid_cents, salt_magi_cents, mortgage_interest_cents and charitable_contributions_cents. Omit unknown amounts. Select supporting documents.</span>}
+          {selectedAgent === 'A21' && <span className="block text-slate-300">Enter w2_wages_cents, schedule_c_net_cents and investment_income_cents. Supply net_se_earnings_cents and church_employee_income_cents separately for screening. Omit unknown amounts.</span>}
+          {selectedAgent === 'A20' && (
+            <span className="block text-slate-300">
+              Enter entity_type and owner_count. For LLCs include llc_tax_classification
+              (PARTNERSHIP, DISREGARDED, S_CORP or C_CORP). Link election_source_id to a selected document.
+            </span>
+          )}
+          {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents.</span>}
+          {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
+          {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
+          {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero.</span>}
+          {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together.</span>}
+          {selectedAgent === 'A14' && (
+            <span className="block text-slate-300">
+              Supply at least two lines with account_code, debit_cents and credit_cents.
+              Set the unused side to zero. Link each line to a selected source_id and document_version.
+            </span>
+          )}
+          {selectedAgent === 'A13' && (
+            <span className="block text-slate-300">
+              Enter bank_ending_balance_cents and ledger_ending_balance_cents.
+              To compare transactions, include bank_rows and ledger_rows with transaction_id,
+              match_key and signed amount_cents. Equal balances can still have unmatched rows.
+            </span>
+          )}
+          {selectedAgent === 'A12' && (
+            <span className="block text-slate-300">
+              Supply a transactions array with transaction_id, description and signed amount_cents.
+              Use negative amounts for outflows. Rows with an account_code are skipped.
+            </span>
+          )}
+          {selectedAgent === 'A11' && (
+            <span className="block text-slate-300">
+              Supply a case_facts array with fact_id and source_id for each reference.
+              Include document_version or source_hash to check for changes.
+            </span>
+          )}
           <textarea
-            rows={2}
+            rows={/^A(1[1-9]|2[01])$/.test(selectedAgent) ? 5 : 2}
             value={payloadJson}
             onChange={e => setPayloadJson(e.target.value)}
             className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white"
@@ -218,7 +279,9 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         {advisories.length === 0 && !loading && (
           <p className="text-slate-400">No case workforce advisories recorded yet.</p>
         )}
-        {advisories.map(adv => (
+        {advisories.filter(adv => adv?.scope?.tenant_id === tenantId &&
+          adv.scope.client_id === clientId && adv.scope.tax_case_id === caseId &&
+          adv.scope.tax_year === taxYear).map(adv => (
           <article key={adv.advisory_id} className="rounded-lg border border-slate-700 bg-[#0A223D]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#D4A843]">
@@ -229,12 +292,27 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </span>
             </div>
             <p className="text-white">{adv.summary}</p>
+            {adv.agent_id === 'A14' && <JournalDraft advisory={adv} />}
+            {adv.agent_id === 'A15' && <StatementChecks advisory={adv} />}
+            {adv.agent_id === 'A16' && <TaxBridge advisory={adv} />}
+            {adv.agent_id === 'A17' && <ResearchMemo advisory={adv} />}
+            {adv.agent_id === 'A18' && <FederalComparison advisory={adv} />}
+            {adv.agent_id === 'A19' && <StateChecklist advisory={adv} />}
+            {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
+            {adv.agent_id === 'A24' && <DepreciationReview advisory={adv} />}
+            {adv.agent_id === 'A25' && <PayrollReview advisory={adv} />}
+            {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
+            {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
+            {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
+            {adv.agent_id === 'A13' && <ReconciliationDetails advisory={adv} />}
+            {adv.agent_id === 'A12' && <BookkeepingDetails advisory={adv} />}
+            {adv.agent_id === 'A11' && <EvidenceChainDetails advisory={adv} />}
             {adv.authority_citations.length > 0 && (
               <p className="text-slate-300">
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (
+            {adv.permitted_decisions.length > 0 && canReviewDetails(adv) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -243,7 +321,8 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                   placeholder="Reviewer rationale (min 10 chars)"
                   className="flex-1 min-w-[200px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                 />
-                {adv.permitted_decisions.map(dec => (
+                {adv.permitted_decisions.filter(dec => adv.agent_id !== 'A24' || dec !== 'APPROVE_PROPOSAL' ||
+                  depreciationComparison(adv.structured_data, adv.scope.tax_year, adv.evidence_pins.length)).map(dec => (
                   <button
                     key={dec}
                     type="button"
@@ -262,3 +341,708 @@ export const CaseAiWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
     </section>
   );
 };
+
+function EvidenceChainDetails({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const missing = data?.unlinked_fact_ids;
+  const stale = data?.stale_fact_ids ?? [];
+  const chain = data?.chain;
+  const validId = (id: unknown) => typeof id === 'string' && !!id.trim();
+  if (!Array.isArray(chain) || !Array.isArray(missing) || !Array.isArray(stale) ||
+      !missing.every(validId) || !stale.every(validId) || !Array.isArray(advisory.evidence_pins) ||
+      !chain.every(link => validId(link?.fact_id) && validId(link.source_id) &&
+        Number.isSafeInteger(link.document_version) && link.document_version > 0 &&
+        advisory.evidence_pins.some(pin => pin?.source_id === link.source_id &&
+          pin.document_version === link.document_version))) {
+    return <p role="alert">Evidence references could not be verified. Run A11 again before review.</p>;
+  }
+
+  return (
+    <section aria-label="Evidence chain draft" className="space-y-2 break-words text-slate-200">
+      {missing.length > 0 && <p>Missing source for {missing.join(', ')}. Select the supporting documents.</p>}
+      {stale.length > 0 && <p>Stale reference for {stale.join(', ')}. Check the latest document version.</p>}
+      {chain.length > 0 && (
+        <ul className="list-disc pl-5">
+          {chain.map((link, index) => (
+            <li key={index}>{link.fact_id} · Source <code>{link.source_id}</code> · Version {link.document_version}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function BookkeepingDetails({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const rows = data?.proposals;
+  const ids = new Set<string>();
+  const hasText = (value: unknown) => typeof value === 'string' && !!value.trim();
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || data?.ledger_posted !== false ||
+      !Array.isArray(rows) || !rows.every(row => {
+        if (!hasText(row?.transaction_id) || ids.has(row.transaction_id.trim())) return false;
+        ids.add(row.transaction_id.trim());
+        return Number.isSafeInteger(row.amount_cents) && hasText(row.account_code) &&
+          hasText(row.account_name) && hasText(row.rationale) && row.ledger_posted === false &&
+          ['INCOME', 'EXPENSE', 'SUSPENSE'].includes(row.category);
+      })) {
+    return <p role="alert">Proposal details are incomplete. Run A12 again before review.</p>;
+  }
+  if (!rows.length) return <p>No uncategorized transactions to review.</p>;
+
+  return (
+    <section aria-label="Bookkeeping proposals" className="space-y-2">
+      <p>Check each proposed code against the client’s chart of accounts. No ledger entries were posted.</p>
+      <ul className="space-y-2">
+        {rows.map(row => (
+          <li key={row.transaction_id} className="rounded border border-slate-600 p-2 break-words">
+            <p className="font-mono">{row.transaction_id} · {row.amount_cents} cents</p>
+            <p>{row.account_code} · {row.account_name}</p>
+            {row.category === 'SUSPENSE' && <strong className="text-amber-300">Needs accountant classification</strong>}
+            <p>{row.rationale}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReconciliationDetails({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = advisory.structured_data;
+  const pairs = data?.candidate_matches;
+  const bank = data?.unmatched_bank_ids;
+  const ledger = data?.unmatched_ledger_ids;
+  const validIds = (ids: unknown[]) => ids.every(id => typeof id === 'string' && id.trim() === id && !!id) &&
+    new Set(ids).size === ids.length;
+  const adjusted = data?.adjusted_bank_cents;
+  const ending = data?.ledger_ending_balance_cents;
+  const variance = data?.variance_cents;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || data?.period_closed !== false ||
+      typeof adjusted !== 'number' || typeof ending !== 'number' ||
+      ![adjusted, ending, variance].every(Number.isSafeInteger) || adjusted - ending !== variance ||
+      !Array.isArray(pairs) || !Array.isArray(bank) || !Array.isArray(ledger) ||
+      !pairs.every(pair => Number.isSafeInteger(pair?.amount_cents)) ||
+      !validIds([...bank, ...pairs.map(pair => pair.bank_transaction_id)]) ||
+      !validIds([...ledger, ...pairs.map(pair => pair.ledger_transaction_id)])) {
+    return <p role="alert">Reconciliation details could not be verified. Run A13 again before review.</p>;
+  }
+  return (
+    <section aria-label="Reconciliation details" className="space-y-2 break-words text-slate-200">
+      <p>Adjusted bank {adjusted} cents · Ledger {ending} cents · Variance {variance} cents</p>
+      {bank.length + ledger.length > 0 && (
+        <div className="text-amber-300">
+          <strong>Investigate unmatched transactions before closing the period.</strong>
+          {bank.length > 0 && <p>Unmatched bank IDs · {bank.join(', ')}</p>}
+          {ledger.length > 0 && <p>Unmatched ledger IDs · {ledger.join(', ')}</p>}
+        </div>
+      )}
+      {pairs.length > 0 ? (
+        <ul aria-label="Candidate matches">
+          {pairs.map(pair => (
+            <li key={pair.bank_transaction_id}>
+              Bank {pair.bank_transaction_id} · Ledger {pair.ledger_transaction_id} · {pair.amount_cents} cents
+            </li>
+          ))}
+        </ul>
+      ) : <p>{bank.length + ledger.length ? 'No unique matches.' : 'Only balances were compared.'}</p>}
+      <p>Accountant review required. This advisory leaves the period open.</p>
+    </section>
+  );
+}
+
+function validJournalDraft(advisory: ClientWorkforceAdvisory): boolean {
+  const data = advisory.structured_data;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || data?.balanced !== true ||
+      data.posting_allowed !== false || data.posted_to_ledger !== false ||
+      !Array.isArray(data.lines) || data.lines.length < 2 || !Array.isArray(data.unsupported_line_numbers) ||
+      !Array.isArray(advisory.evidence_pins)) return false;
+
+  let debits = 0;
+  let credits = 0;
+  const missing: number[] = [];
+  for (const [index, line] of data.lines.entries()) {
+    if (typeof line?.account_code !== 'string' || !line.account_code.trim() ||
+        !Number.isSafeInteger(line.debit_cents) || !Number.isSafeInteger(line.credit_cents) ||
+        line.debit_cents < 0 || line.credit_cents < 0 ||
+        (line.debit_cents === 0) === (line.credit_cents === 0)) return false;
+    debits += line.debit_cents;
+    credits += line.credit_cents;
+    if (line.source_id === undefined) {
+      if (line.document_version !== undefined || line.document_record_id !== undefined || line.source_hash !== undefined) return false;
+      missing.push(index + 1);
+    } else if (typeof line.source_id !== 'string' || !line.source_id.trim() ||
+        !Number.isSafeInteger(line.document_version) || line.document_version < 1 ||
+        !advisory.evidence_pins.some(pin => pin?.source_id === line.source_id &&
+          pin.document_record_id === line.document_record_id && pin.document_version === line.document_version &&
+          pin.source_hash === line.source_hash)) return false;
+  }
+  return Number.isSafeInteger(debits) && debits === credits &&
+    data.total_debits_cents === debits && data.total_credits_cents === credits &&
+    JSON.stringify(missing) === JSON.stringify(data.unsupported_line_numbers);
+}
+
+function JournalDraft({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  if (!validJournalDraft(advisory)) {
+    return <p role="alert">Journal details could not be verified. Run A14 again before review.</p>;
+  }
+  const data = advisory.structured_data;
+  const lines = data.lines as Array<{ account_code: string; debit_cents: number; credit_cents: number;
+    source_id?: string; document_version?: number }>;
+  return (
+    <section aria-label="Journal draft" className="space-y-2 break-words">
+      <p>Accountant review only. This draft cannot post to the ledger.</p>
+      <ol className="list-decimal pl-5">
+        {lines.map((line, index) => (
+          <li key={index}>
+            {line.account_code} · {line.debit_cents ? 'Debit' : 'Credit'} {line.debit_cents || line.credit_cents} cents
+            {line.source_id
+              ? <p>Source {line.source_id} · Version {line.document_version}</p>
+              : <strong className="block text-amber-300">Supporting reference missing</strong>}
+          </li>
+        ))}
+      </ol>
+      <p>Debits {String(data.total_debits_cents)} cents · Credits {String(data.total_credits_cents)} cents</p>
+    </section>
+  );
+}
+
+function statementRows(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  if (!advisory.human_review_required || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || !Array.isArray(d?.statement_checks)) return null;
+  const specs = [
+    { label: 'Balance sheet', code: 'BALANCE_SHEET_OUT_OF_BALANCE',
+      keys: ['total_assets_cents', 'total_liabilities_cents', 'total_equity_cents'] },
+    { label: 'Net income', code: 'NET_INCOME_MISMATCH',
+      keys: ['reported_net_income_cents', 'total_revenue_cents', 'total_expenses_cents'] },
+    { label: 'Cash flow', code: 'CASH_FLOW_MISMATCH',
+      keys: ['closing_cash_cents', 'opening_cash_cents', 'net_cash_flow_cents'] },
+  ];
+  const integer = (value: unknown): value is number => Number.isSafeInteger(value);
+  const revenue = d.total_revenue_cents;
+  const expenses = d.total_expenses_cents;
+  const income = d.net_income_cents;
+  if (!integer(revenue) || !integer(expenses) || !integer(income) || revenue - expenses !== income) return null;
+  const rows = [];
+  for (const { label, code, keys } of specs) {
+    if (label === 'Net income' && d.reported_net_income_cents === undefined) continue;
+    if (label === 'Cash flow' && keys.every(key => d[key] === undefined)) continue;
+    const [a, b, c] = keys.map(key => d[key]);
+    if (!integer(a) || !integer(b) || !integer(c)) return null;
+    const check = d.statement_checks[rows.length];
+    const difference = check?.difference_cents;
+    const expected = label === 'Net income' ? BigInt(a) - BigInt(income) : BigInt(a) - BigInt(b) - BigInt(c);
+    if (!integer(difference) || BigInt(difference) !== expected || check.code !== code ||
+        JSON.stringify(check.line_ids) !== JSON.stringify(keys) ||
+        (rows.length === 0 && d.balance_sheet_diff_cents !== difference)) return null;
+    rows.push({ label, difference });
+  }
+  return rows.length === d.statement_checks.length ? rows : null;
+}
+
+function StatementChecks({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const rows = statementRows(advisory);
+  if (!rows) return <p role="alert">Statement checks could not be verified. Run A15 again before review.</p>;
+  return (
+    <section aria-label="Statement checks">
+      <p>Verify each difference against the reviewed trial balance.</p>
+      <ul>{rows.map(({ label, difference }) => (
+        <li key={label}>{label} · {difference === 0 ? 'Balanced' : (difference > 0 ? '+' : '') + difference + ' cents'}</li>
+      ))}</ul>
+    </section>
+  );
+}
+
+function verifiedBridge(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.authoritative_return_updated !== false ||
+      !Array.isArray(d.adjustment_lines)) return null;
+  const amounts = [d.book_net_income_cents, d.permanent_meals_addback_cents,
+    d.permanent_penalties_addback_cents, d.temporary_depreciation_diff_cents,
+    d.total_permanent_adjustments_cents, d.net_adjustment_cents, d.advisory_taxable_income_cents];
+  if (!amounts.every((n): n is number => typeof n === 'number' && Number.isSafeInteger(n))) return null;
+  const [book, meals, penalties, timing, permanent, net, estimate] = amounts;
+  if (meals < 0 || penalties < 0 || meals + penalties !== permanent ||
+      permanent + timing !== net || book + net !== estimate) return null;
+  const specs = [
+    { label: 'Meals', kind: 'PERMANENT', fields: ['business_meals_cents'], amount: meals },
+    { label: 'Penalties', kind: 'PERMANENT', fields: ['penalties_cents'], amount: penalties },
+    { label: 'Depreciation', kind: 'TEMPORARY', fields: ['book_depreciation_cents', 'tax_depreciation_cents'], amount: timing },
+  ];
+  const rows = [];
+  for (const spec of specs) {
+    const line = d.adjustment_lines[rows.length];
+    if (JSON.stringify(line?.input_fields) !== JSON.stringify(spec.fields)) {
+      if (spec.amount !== 0) return null;
+      continue;
+    }
+    if (line.kind !== spec.kind || line.adjustment_cents !== spec.amount) return null;
+    rows.push(spec);
+  }
+  return rows.length === d.adjustment_lines.length ? { rows, book, net, estimate } : null;
+}
+
+function TaxBridge({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const bridge = verifiedBridge(advisory);
+  if (!bridge) return <p role="alert">Adjustment details could not be verified. Run A16 again before review.</p>;
+  return (
+    <section aria-label="Book-to-tax adjustments">
+      <p>Book income {bridge.book} cents</p>
+      {bridge.rows.length === 0 && <p>No adjustments supplied.</p>}
+      <ul>{bridge.rows.map(row => (
+        <li key={row.label}>{row.label} · {row.kind} · {row.amount > 0 ? '+' : ''}{row.amount} cents
+          <small className="block">{row.fields.join(' − ')}</small>
+        </li>
+      ))}</ul>
+      <p>Net adjustment {bridge.net} cents · Estimated taxable income {bridge.estimate} cents</p>
+      <p>Tax professional review required. No return has been updated.</p>
+    </section>
+  );
+}
+
+function researchRows(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  const year = advisory.scope.tax_year;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.position_approved !== false ||
+      d.sources_verified !== false || d.tax_year !== year || typeof d.tax_issue !== 'string' ||
+      !Array.isArray(d.source_checks) || !Array.isArray(d.authorities) ||
+      d.authority_count !== d.source_checks.length || d.authorities.length !== d.authority_count) return null;
+  const validDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+    Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+  const rows = [];
+  for (const [index, check] of d.source_checks.entries()) {
+    const citation = d.authorities[index];
+    if (typeof citation !== 'string' || !citation.trim() || check?.citation !== citation) return null;
+    if (check.applicability === 'VERSION_REQUIRED') {
+      rows.push({ citation, detail: 'Version required' });
+      continue;
+    }
+    const { effective_from: start, effective_through: end, jurisdiction, version } = check;
+    if (!validDate(start) || (end !== null && (!validDate(end) || end < start)) ||
+        typeof jurisdiction !== 'string' || !/^[A-Z]{2}(-[A-Z]{2})?$/.test(jurisdiction) ||
+        typeof version !== 'string' || !version.trim()) return null;
+    const coverage = start > year + '-12-31' || (end && end < year + '-01-01')
+      ? 'OUTSIDE_YEAR' : start > year + '-01-01' || (end && end < year + '-12-31')
+        ? 'PARTIAL_YEAR' : 'FULL_YEAR';
+    if (check.applicability !== coverage) return null;
+    const label = { OUTSIDE_YEAR: 'Outside year', PARTIAL_YEAR: 'Partial year', FULL_YEAR: 'Full year' }[coverage];
+    rows.push({ citation, detail: [jurisdiction, version, start + ' to ' + (end ?? 'open'), label].join(' · ') });
+  }
+  return rows;
+}
+
+function ResearchMemo({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const rows = researchRows(advisory);
+  if (!rows) return <p role="alert">Citation details are inconsistent or missing. Run A17 again before review.</p>;
+  return (
+    <section aria-label="Tax research memo">
+      <p>{String(advisory.structured_data.tax_issue)}</p>
+      <p>Calendar year {advisory.scope.tax_year} · Unverified references. CPA/EA review required.</p>
+      {!rows.length && <p>No citations supplied.</p>}
+      <ul>{rows.map(({ citation, detail }) => <li key={citation}>{citation} · {detail}</li>)}</ul>
+    </section>
+  );
+}
+
+function federalFigures(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.tax_year !== advisory.scope.tax_year ||
+      d.authority_missing === true || d.deduction_eligibility_verified !== false ||
+      typeof d.filing_status !== 'string' || !['SINGLE', 'MFJ', 'MFS', 'HOH'].includes(d.filing_status)) return null;
+  const inputs = [d.gross_income_cents, d.above_the_line_adjustments_cents,
+    d.standard_deduction_cents, d.itemized_deductions_cents];
+  if (!inputs.every((v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0)) return null;
+  const [gross, adjustments, standard, itemized] = inputs;
+  const agi = gross - adjustments;
+  const taxable = (deduction: number) => agi > deduction ? agi - deduction : 0;
+  const method = itemized > standard ? 'ITEMIZED' : 'STANDARD';
+  if (!standard || d.agi_cents !== agi || d.recommended_method !== method ||
+      d.standard_taxable_income_cents !== taxable(standard) ||
+      d.itemized_taxable_income_cents !== taxable(itemized) ||
+      d.taxable_income_cents !== taxable(Math.max(standard, itemized))) return null;
+  return { status: d.filing_status, agi, standard, itemized, method,
+    standardBase: taxable(standard), itemizedBase: taxable(itemized) };
+}
+
+function FederalComparison({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const figures = federalFigures(advisory);
+  if (!figures) return <p role="alert">Federal comparison unavailable. Check the filing status, year and figures with a CPA before rerunning A18.</p>;
+  const usd = (cents: number) => {
+    const magnitude = Math.abs(cents);
+    const dollars = Math.trunc(magnitude / 100).toLocaleString('en-US');
+    return (cents < 0 ? '-$' : '$') + dollars + '.' + String(magnitude % 100).padStart(2, '0');
+  };
+  return (
+    <section aria-label="Federal deduction comparison">
+      <p>{advisory.scope.tax_year} · {figures.status} · Adjusted gross income {usd(figures.agi)}</p>
+      <ul>
+        <li>Standard {usd(figures.standard)} · Taxable income {usd(figures.standardBase)}</li>
+        <li>Itemized {usd(figures.itemized)} · Taxable income {usd(figures.itemizedBase)}</li>
+      </ul>
+      <p>{figures.standardBase === figures.itemizedBase ? 'Both methods give the same taxable income.' :
+        'Lower taxable income with ' + figures.method.toLowerCase() + ' deductions.'}</p>
+      <p>Eligibility unverified. A preparer or CPA must check eligibility and special limits.</p>
+    </section>
+  );
+}
+
+function stateRows(advisory: ClientWorkforceAdvisory) {
+  const d = advisory.structured_data;
+  const validCode = (s: unknown): s is string => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
+  if (advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || d?.tax_year !== advisory.scope.tax_year ||
+      d.state_rules_verified !== false || d.filing_obligation_determined !== false ||
+      !(d.resident_state === null || validCode(d.resident_state)) ||
+      !Array.isArray(d.income_source_states) || !d.income_source_states.every(validCode) ||
+      !Array.isArray(d.jurisdiction_checks)) return null;
+  const sources = new Set<string>(d.income_source_states);
+  const remaining = new Set(sources);
+  if (validCode(d.resident_state)) remaining.add(d.resident_state);
+  const other = d.resident_state ? [...sources].filter(s => s !== d.resident_state) : [];
+  if (sources.size !== d.income_source_states.length ||
+      JSON.stringify(other) !== JSON.stringify(d.non_resident_states)) return null;
+  const rows = [];
+  for (const check of d.jurisdiction_checks) {
+    if (!remaining.delete(check?.state) || check.income_source !== sources.has(check.state)) return null;
+    const home = check.state === d.resident_state;
+    const role = !d.resident_state ? 'UNRESOLVED' : home ? 'RESIDENT' : 'NONRESIDENT_CANDIDATE';
+    const items = [!d.resident_state ? 'CONFIRM_DOMICILE' : home ? 'VERIFY_RESIDENCY' : 'CHECK_SOURCE_THRESHOLD',
+      'VERIFY_CONFORMITY', ...(home && other.length ? ['CHECK_OTHER_STATE_CREDIT'] : [])];
+    if (check.residency !== role || JSON.stringify(items) !== JSON.stringify(check.review_items)) return null;
+    const { additions_cents: plus, subtractions_cents: minus, net_adjustment_cents: net } = check;
+    if (net === null) {
+      if (plus !== null || minus !== null) return null;
+    } else if (!Number.isSafeInteger(plus) || !Number.isSafeInteger(minus) ||
+               plus < 0 || minus < 0 || plus - minus !== net) return null;
+    rows.push({ state: check.state, role, items, plus, minus, net });
+  }
+  return remaining.size ? null : rows;
+}
+
+function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const rows = stateRows(advisory);
+  if (!rows) return <p role="alert">State details are inconsistent. Run A19 again before review.</p>;
+  const labels: Record<string, string> = {
+    CONFIRM_DOMICILE: 'Confirm domicile', VERIFY_RESIDENCY: 'Verify residency',
+    CHECK_SOURCE_THRESHOLD: 'Check income threshold', VERIFY_CONFORMITY: 'Verify federal conformity',
+    CHECK_OTHER_STATE_CREDIT: 'Check credit for other states',
+  };
+  return (
+    <section aria-label="State review checklist">
+      <p>State rules unverified. A CPA must determine filing obligations.</p>
+      {!rows.length && <p>Confirm domicile and income sources.</p>}
+      <ul>{rows.map(row => (
+        <li key={row.state}>
+          <strong>{row.state} · {row.role === 'RESIDENT' ? 'Resident' :
+            row.role === 'UNRESOLVED' ? 'Residency unresolved' : 'Potential nonresident'}</strong>
+          <p>{row.items.map(item => labels[item]).join(' · ')}</p>
+          <p>{row.net === null ? 'Adjustments not supplied' :
+            'Additions ' + row.plus + ' − subtractions ' + row.minus + ' = ' + row.net + ' cents'}</p>
+        </li>
+      ))}</ul>
+    </section>
+  );
+}
+
+function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
+  switch (adv.agent_id) {
+    case 'A10': return false;
+    case 'A14': return validJournalDraft(adv);
+    case 'A15': return Boolean(statementRows(adv));
+    case 'A16': return Boolean(verifiedBridge(adv));
+    case 'A17': return Boolean(researchRows(adv));
+    case 'A18': return Boolean(federalFigures(adv));
+    case 'A19': return Boolean(stateRows(adv));
+    case 'A20': return Boolean(entityDetails(adv));
+    case 'A25': return Boolean(payrollDetails(adv));
+    case 'A23': return Boolean(creditDetails(adv));
+    case 'A22': return Boolean(deductionDetails(adv));
+    case 'A21': return Boolean(individualDetails(adv));
+    default: return true;
+  }
+}
+
+function entityDetails(adv: ClientWorkforceAdvisory) {
+  const d = adv.structured_data;
+  if (adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== adv.scope.tax_year ||
+      d.election_verified !== false || d.filing_authorized !== false ||
+      typeof d.entity_type !== 'string' || typeof d.reported_classification !== 'string' ||
+      !Array.isArray(d.issues) || !d.issues.every((v): v is string => typeof v === 'string' && /^[A-Z0-9_]+$/.test(v))) return null;
+  const owners = d.owner_count;
+  if (owners !== null && (typeof owners !== 'number' || !Number.isSafeInteger(owners) || owners < 1)) return null;
+  const kind = d.reported_classification;
+  const families = new Map([['S_CORP', '1120-S'], ['C_CORP', '1120'], ['PARTNERSHIP', '1065'],
+    ['DISREGARDED', 'OWNER_RETURN'], ['UNKNOWN', null]]);
+  const family = families.get(kind);
+  const form = kind === 'S_CORP' ? '2553' : kind === 'C_CORP' && d.entity_type === 'LLC' ? '8832' : null;
+  if (family === undefined || family !== d.proposed_return_family || form !== d.election_form_for_review ||
+      (d.entity_type !== 'LLC' && kind !== 'UNKNOWN' && kind !== d.entity_type)) return null;
+  const source = d.election_source_id;
+  const version = d.election_document_version;
+  if (source === null) {
+    if (version !== null || (form && !d.issues.includes('ELECTION_EVIDENCE_MISSING'))) return null;
+  } else if (!form || typeof source !== 'string' || !source.trim() || typeof version !== 'number' ||
+      !Number.isSafeInteger(version) || version < 1 || !Array.isArray(adv.evidence_pins) ||
+      !adv.evidence_pins.some(pin => pin?.source_id === source && pin.document_version === version) ||
+      !d.issues.includes('VERIFY_ELECTION_EFFECTIVE_DATE')) return null;
+  return { entity: d.entity_type, kind, owners, family, form, source, version, issues: d.issues };
+}
+
+function EntityReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = entityDetails(advisory);
+  if (!data) return <p role="alert">Entity or election details are inconsistent. Run A20 again before review.</p>;
+  return (
+    <section aria-label="Entity review">
+      <p>{data.entity} · Reported classification {data.kind} · Owners {typeof data.owners === 'number' ? data.owners : 'unknown'}</p>
+      <p>Proposed return · {data.family ?? 'Unresolved'}</p>
+      {data.form && <p>Form {data.form} · {data.source ? data.source + ' · Version ' + data.version : 'Evidence missing'}</p>}
+      <ul>{data.issues.map(issue => (
+        <li key={issue}>{issue[0] + issue.slice(1).toLowerCase().replaceAll('_', ' ')}</li>
+      ))}</ul>
+      <p>CPA/EA verification required. Filing is not authorized.</p>
+    </section>
+  );
+}
+
+function individualDetails(adv: ClientWorkforceAdvisory) {
+  const d = adv.structured_data;
+  const year = adv.scope.tax_year;
+  if (adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== year ||
+      d.filing_authorized !== false || d.schedule_se_required !== null) return null;
+  const fields = [
+    ['w2_wages_cents', 'W-2 wages', false],
+    ['schedule_c_net_cents', 'Schedule C net', true],
+    ['investment_income_cents', 'Investment income', true],
+    ['net_se_earnings_cents', 'Net self-employment earnings', true],
+    ['church_employee_income_cents', 'Church employee income', false],
+  ] as const;
+  const missing: string[] = [];
+  const triggers: string[] = [];
+  const rows = [];
+  let subtotal = 0n;
+  for (const [key, label, signed] of fields) {
+    const amount = d[key];
+    const screening = key === 'net_se_earnings_cents' || key === 'church_employee_income_cents';
+    if (amount === null) {
+      if (!screening || year === 2025) missing.push(key);
+      rows.push({ label, screening, value: 'Not supplied' });
+      continue;
+    }
+    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || (!signed && amount < 0)) return null;
+    if (!screening) subtotal += BigInt(amount);
+    if (year === 2025 && key === 'net_se_earnings_cents' && amount >= 40000) triggers.push('NET_SE_EARNINGS_THRESHOLD');
+    if (year === 2025 && key === 'church_employee_income_cents' && amount >= 10828) triggers.push('CHURCH_EMPLOYEE_THRESHOLD');
+    rows.push({ label, screening, value: amount + ' cents' });
+  }
+  if (year !== 2025) missing.push('SCHEDULE_SE_YEAR_RULES');
+  if (!Number.isSafeInteger(Number(subtotal)) || Number(subtotal) !== d.total_income_cents ||
+      JSON.stringify(missing) !== JSON.stringify(d.unresolved_inputs) ||
+      JSON.stringify(triggers) !== JSON.stringify(d.schedule_se_triggers)) return null;
+  return { rows, subtotal: String(subtotal), triggers, year };
+}
+
+function IndividualReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = individualDetails(advisory);
+  if (!data) return <p role="alert">Income or screening details are inconsistent. Run A21 again before review.</p>;
+  return (
+    <section aria-label="Individual income review">
+      <ul>{data.rows.filter(r => !r.screening).map(r => <li key={r.label}>{r.label} · {r.value}</li>)}</ul>
+      <strong>Reported subtotal · {data.subtotal} cents</strong>
+      <p>Schedule SE screening only. These amounts are excluded from the subtotal.</p>
+      <ul>{data.rows.filter(r => r.screening).map(r => <li key={r.label}>{r.label} · {r.value}</li>)}</ul>
+      {data.year !== 2025 && <p>Verify the Schedule SE rules for {data.year}.</p>}
+      {data.triggers.map(code => <p key={code}>{code === 'NET_SE_EARNINGS_THRESHOLD'
+        ? 'Review self-employment earnings threshold.' : 'Review church employee income threshold.'}</p>)}
+      <p>A preparer must confirm missing amounts and filing requirements.</p>
+    </section>
+  );
+}
+
+function deductionDetails(adv: ClientWorkforceAdvisory) {
+  const d = adv.structured_data;
+  if (adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== adv.scope.tax_year ||
+      d.eligibility_verified !== false || d.filing_authorized !== false ||
+      typeof d.filing_status !== 'string' || !Array.isArray(d.issues) ||
+      !d.issues.every(x => typeof x === 'string')) return null;
+  const fields = [
+    ['salt_paid_cents', 'State and local taxes paid'], ['salt_magi_cents', 'Modified AGI'],
+    ['salt_cap_cents', 'Tax limit'], ['salt_excluded_cents', 'Excluded by limit'],
+    ['allowable_salt_cents', 'Tax candidate'], ['mortgage_interest_cents', 'Mortgage interest'],
+    ['charitable_contributions_cents', 'Gifts'], ['total_itemized_cents', 'Candidate subtotal'],
+  ] as const;
+  const rows = [];
+  for (const [key, label] of fields) {
+    const value = d[key];
+    if (value !== null && (typeof value !== 'number' || !Number.isSafeInteger(value) ||
+        (value < 0 && key !== 'salt_magi_cents'))) return null;
+    rows.push({ label, value: value === null ? 'Unresolved' : value + ' cents' });
+  }
+  const paid = d.salt_paid_cents as number | null;
+  const cap = d.salt_cap_cents as number | null;
+  const tax = d.allowable_salt_cents as number | null;
+  const interest = d.mortgage_interest_cents as number | null;
+  const gifts = d.charitable_contributions_cents as number | null;
+  if (paid === null ? tax !== null : cap !== null ? tax !== Math.min(paid, cap) :
+      tax !== null && tax !== paid) return null;
+  if (d.salt_excluded_cents !== (paid === null || tax === null ? null : paid - tax) ||
+      d.total_itemized_cents !== (tax === null || interest === null || gifts === null ? null : tax + interest + gifts)) return null;
+  return { rows, issues: d.issues, status: d.filing_status };
+}
+
+function DeductionReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const data = deductionDetails(advisory);
+  if (!data) return <p role="alert">Inconsistent deduction worksheet. Run A22 again before review.</p>;
+  return <section aria-label="Deduction worksheet">
+    <p>Filing status · {data.status || 'Unresolved'}</p>
+    <ul>{data.rows.map(row => <li key={row.label}>{row.label} · {row.value}</li>)}</ul>
+    {data.issues.map((issue, i) => <p key={i}>{issue.replaceAll('_', ' ')}</p>)}
+    <p>Preparer must verify eligibility and supporting records. Filing is not authorized.</p>
+  </section>;
+}
+
+type CreditAdvisory = Pick<ClientWorkforceAdvisory, 'agent_id' | 'scope' | 'structured_data' |
+  'human_review_required' | 'authoritative_mutation' | 'external_submission_allowed'> & { evidence_pins: readonly unknown[] };
+
+function creditDetails(adv: CreditAdvisory) {
+  const d = adv.structured_data;
+  const year = adv.scope.tax_year;
+  if (adv.agent_id !== 'A23' || adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== year || d.eligibility_verified !== false ||
+      d.filing_authorized !== false || typeof d.filing_status !== 'string' || !Array.isArray(d.issues) ||
+      !Array.isArray(adv.evidence_pins)) return null;
+  const count = (v: unknown): v is number | null =>
+    v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0);
+  const children = d.qualifying_children;
+  const others = d.other_qualifying_dependents;
+  const income = d.credit_magi_cents as number | null;
+  if (!count(children) || !count(others) ||
+      (income !== null && (typeof income !== 'number' || !Number.isSafeInteger(income)))) return null;
+  const rate = year === 2025 ? 220000 : year === 2024 ? 200000 : null;
+  const threshold = d.filing_status === 'MFJ' ? 40000000 :
+    ['SINGLE', 'MFS', 'HOH', 'QSS'].includes(d.filing_status) ? 20000000 : null;
+  const gross = rate === null || children === null || others === null ? null : children * rate + others * 50000;
+  const reduction = gross === null || income === null || threshold === null ? null :
+    Math.min(gross, Math.ceil(Math.max(0, income - threshold) / 100000) * 5000);
+  const total = gross === null || reduction === null ? null : gross - reduction;
+  if (!count(gross) || d.gross_credit_cents !== gross || d.phaseout_start_cents !== (rate && threshold) ||
+      d.phaseout_reduction_cents !== reduction || d.combined_candidate_cents !== total ||
+      d.advisory_ctc_cents !== (others === 0 ? total : null) ||
+      d.form_8867_due_diligence_required !== (children !== 0 || others !== 0)) return null;
+  const issues = [
+    children === null && 'QUALIFYING_CHILDREN_UNDER_17_REQUIRED',
+    others === null && 'OTHER_QUALIFYING_DEPENDENTS_REQUIRED',
+    income === null && 'CREDIT_MAGI_CENTS_REQUIRED',
+    threshold === null && 'FILING_STATUS_REQUIRED',
+    rate === null && 'CREDIT_YEAR_RULES_REQUIRED',
+    reduction && 'PHASEOUT_APPLIED',
+    !adv.evidence_pins.length && 'SUBSTANTIATION_MISSING',
+  ].filter((v): v is string => typeof v === 'string');
+  if (issues.length !== d.issues.length || !d.issues.every(x => issues.includes(x)) ||
+      new Set(d.issues).size !== issues.length) return null;
+  return { year, children, others, income, gross, reduction, total, issues, status: d.filing_status };
+}
+
+export function CreditReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = creditDetails(advisory);
+  if (!data) return <p role="alert">Inconsistent credit worksheet. Run A23 again before review.</p>;
+  const money = (value: number | null) => value === null ? 'Unresolved' : value + ' cents';
+  return <section aria-label="Dependent credit worksheet">
+    <p>Tax year {data.year} · {data.status || 'Status missing'}</p>
+    <p>Qualifying children · {data.children ?? 'Unknown'} · Other dependents · {data.others ?? 'Unknown'}</p>
+    <p>Modified income · {money(data.income)}</p>
+    <p>Gross credit · {money(data.gross)} · Phaseout reduction · {money(data.reduction)}</p>
+    <strong>Combined candidate before liability limits · {money(data.total)}</strong>
+    {data.issues.map(issue => <p key={issue}>{issue.replaceAll('_', ' ')}</p>)}
+    <p>Preparer must verify eligibility, documentation and liability limits. Filing is not authorized.</p>
+  </section>;
+}
+
+export function DepreciationReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = depreciationComparison(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length);
+  if (!data) return <p role="alert">Approval unavailable. Verify evidence, asset dates, basis and method assumptions, then rerun A24.</p>;
+  return <section aria-label="First-year depreciation comparison">
+    <p>Placed in service {data.date} · Five-year asset · Half-year convention</p>
+    <p>Cost basis {data.basis} cents · Adjusted basis {data.adjusted} cents</p>
+    <p>Straight line · {data.straight} cents</p>
+    <p>200% declining balance · {data.declining} cents</p>
+    <p>{data.reference}</p>
+    <p>Verify eligibility and elections separately. Approval does not elect a method or authorize filing.</p>
+  </section>;
+}
+
+type PayrollAdvisory = Omit<CreditAdvisory, 'evidence_pins'> & {
+  evidence_pins: readonly { source_id: string; document_version: number }[];
+};
+
+function payrollDetails(adv: PayrollAdvisory) {
+  const d = adv.structured_data;
+  const money = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (adv.agent_id !== 'A25' || adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== adv.scope.tax_year ||
+      d.filing_authorized !== false || d.payment_authorized !== false || !Array.isArray(adv.evidence_pins) ||
+      !Array.isArray(d.quarters) || d.quarters.length > 4) return null;
+  const wages = d.form_941_wages_cents;
+  const annual = d.form_w3_wages_cents;
+  const tax = d.form_941_withheld_cents;
+  const w3 = d.form_w3_withheld_cents;
+  if (!money(wages) || !money(annual) || (tax !== null && !money(tax)) || (w3 !== null && !money(w3))) return null;
+  const difference = money(tax) && money(w3) ? tax - w3 : null;
+  if (d.variance_cents !== wages - annual || d.withholding_variance_cents !== difference) return null;
+  const rows = [];
+  const affected: number[] = [];
+  let wageSum = 0, taxSum = 0, previous = 0;
+  for (const q of d.quarters) {
+    if (!q || !money(q.quarter) || q.quarter <= previous || q.quarter > 4 ||
+        !money(q.wages_cents) || !money(q.withheld_cents) || !money(q.register_wages_cents) ||
+        !money(q.register_withheld_cents) || q.wages_cents - q.register_wages_cents !== q.wage_variance_cents ||
+        q.withheld_cents - q.register_withheld_cents !== q.withholding_variance_cents) return null;
+    const pin = adv.evidence_pins.find(p => p?.source_id === q.source_id);
+    if (!pin || typeof pin.source_id !== 'string' || !pin.source_id || !money(pin.document_version) || !pin.document_version) return null;
+    previous = q.quarter;
+    wageSum += q.wages_cents;
+    taxSum += q.withheld_cents;
+    if (q.wage_variance_cents || q.withholding_variance_cents) affected.push(previous);
+    rows.push({ ...q, version: pin.document_version });
+  }
+  if (!money(wageSum) || !money(taxSum)) return null;
+  const missing = [1, 2, 3, 4].filter(n => !rows.some(q => q.quarter === n));
+  const issues: string[] = [];
+  if (wages !== annual) issues.push('ANNUAL_WAGE_VARIANCE');
+  if (difference === null) issues.push('WITHHOLDING_INCOMPLETE');
+  else if (difference) issues.push('ANNUAL_WITHHOLDING_VARIANCE');
+  if (!adv.evidence_pins.length) issues.push('SUPPORT_MISSING');
+  if (missing.length) issues.push('QUARTER_COVERAGE_INCOMPLETE');
+  else {
+    if (wageSum !== wages) issues.push('QUARTER_WAGES_DISAGREE_WITH_TOTAL');
+    if (tax !== null && taxSum !== tax) issues.push('QUARTER_WITHHOLDING_DISAGREES_WITH_TOTAL');
+  }
+  if (JSON.stringify(d.issues) !== JSON.stringify(issues) ||
+      JSON.stringify(d.missing_quarters) !== JSON.stringify(missing) ||
+      JSON.stringify(d.affected_quarters) !== JSON.stringify(affected)) return null;
+  return { rows, wages, annual, difference, tax: money(tax) ? tax : 'Unknown', w3: money(w3) ? w3 : 'Unknown', missing, issues };
+}
+
+export function PayrollReview({ advisory }: { advisory: PayrollAdvisory }) {
+  const data = payrollDetails(advisory);
+  if (!data) return <p role="alert">Payroll evidence or calculations are inconsistent. Rerun A25 before review.</p>;
+  return <section aria-label="Payroll reconciliation">
+    <p>Annual wages in cents · 941 {data.wages} · W-3 {data.annual} · Difference {data.wages - data.annual}</p>
+    <p>Federal withholding in cents · 941 {data.tax} · W-3 {data.w3} · Difference {data.difference ?? 'Unknown'}</p>
+    {data.rows.map(q => <div key={q.quarter}>
+      <strong>Q{q.quarter} · {q.source_id} · Version {q.version}</strong>
+      <p>Wages · {q.wages_cents} less register {q.register_wages_cents} = {q.wage_variance_cents} cents</p>
+      <p>Withholding · {q.withheld_cents} less register {q.register_withheld_cents} = {q.withholding_variance_cents} cents</p>
+    </div>)}
+    {data.missing.map(n => <p key={n}>Q{n} missing</p>)}
+    {data.issues.map(code => <p key={code}>{code.replaceAll('_', ' ')}</p>)}
+    <p>Review does not authorize payment or filing.</p>
+  </section>;
+}

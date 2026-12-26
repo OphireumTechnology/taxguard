@@ -41,6 +41,9 @@ interface PublicV2AssistantPageProps {
   onOpenConsultation: () => void;
 }
 
+/** The print window is written as HTML, and an answer can repeat what the visitor typed. */
+export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
 export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
   onNavigate,
   onOpenConsultation
@@ -128,12 +131,12 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
         <body>
           <h1>Destria Tax Services, LLC — Accounting Guidance Transcript</h1>
           <div class="meta">
-            <div>Tax Year Context: ${context.taxYear}</div>
-            <div>Jurisdiction: ${context.jurisdiction}</div>
-            <div>Profile: ${context.profile}</div>
+            <div>Tax Year Context: ${escapeHtml(context.taxYear)}</div>
+            <div>Jurisdiction: ${escapeHtml(context.jurisdiction)}</div>
+            <div>Profile: ${escapeHtml(context.profile)}</div>
             <div>Generated: ${new Date().toLocaleString()}</div>
           </div>
-          <div class="content">${text.replace(/#/g, '')}</div>
+          <div class="content">${escapeHtml(text.replace(/#/g, ''))}</div>
           <div class="footer">
             Educational guidance only. Not formal tax, legal, or investment advice.
           </div>

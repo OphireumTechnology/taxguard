@@ -4,9 +4,9 @@
   "executionAllowed": false,
   "supabaseCliValidated": false,
   "externalApplicationStatus": "NOT_APPLIED",
-  "executionPlanSha256": "89eaf7c4c2ddf1ebed8000669ffc5b3a8c2b4622a9edd00f91d520ede361083b",
-  "packetId": "218bf9fc3c36967728ed01190700fc09207e900a5574df9038f080353a704f9e",
-  "outputDirectory": "qa/migration-review/218bf9fc3c36967728ed01190700fc09207e900a5574df9038f080353a704f9e",
+  "executionPlanSha256": "d2d9cdf6f2a1bd2c7538491b4e6f783794a16ad9d00c84365a39fe48e4321b2e",
+  "packetId": "74e6effc9bcd4e4fad864908e274135eb759e9ae5c207ed41c3d260a979c3619",
+  "outputDirectory": "qa/migration-review/74e6effc9bcd4e4fad864908e274135eb759e9ae5c207ed41c3d260a979c3619",
   "note": "Core versions preserved; proposed files use reserved valid review versions allocated in dependency order. Owner approves final versions and bundle before any external application. Source SQL content is copied without rewriting history.",
   "entries": [
     {
@@ -782,6 +782,66 @@
       "source": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
       "sourceSha256": "5167576feb1aee1d5bb9f275f10d995618e3b005012cd76604bd6bb6722ee927",
       "version": "20261122120007"
+    },
+    {
+      "file": "20261122120008_review_taxguard_shared_rate_limits.sql",
+      "source": "docs/proposed-migrations/20261221090000_taxguard_shared_rate_limits.sql",
+      "sourceSha256": "1aeb2c86c64b56791e01abeab28bacf5dc7ade16362c370ce13cac12f4e5d8ea",
+      "version": "20261122120008"
+    },
+    {
+      "file": "20261122120009_review_taxguard_assign_staff_authority.sql",
+      "source": "docs/proposed-migrations/20261224090000_taxguard_assign_staff_authority.sql",
+      "sourceSha256": "ff114de50c6caa827b03ca953a77751ccafd8819ae3c51bd2df2b1f0f468e70a",
+      "version": "20261122120009"
+    },
+    {
+      "file": "20261122120010_review_taxguard_payment_provider_events.sql",
+      "source": "docs/proposed-migrations/20261224100000_taxguard_payment_provider_events.sql",
+      "sourceSha256": "e5ada8e47b28ddb355168ebe1caa1e83d67f2b16def5df3126bdcb081f375b1c",
+      "version": "20261122120010"
+    },
+    {
+      "file": "20261122120011_review_taxguard_super_admin_inspection_audit.sql",
+      "source": "docs/proposed-migrations/20261224110000_taxguard_super_admin_inspection_audit.sql",
+      "sourceSha256": "2a326639ef5ede4d80f64752e98fdf70d18966e7c84e114219d548b1bb5808aa",
+      "version": "20261122120011"
+    },
+    {
+      "file": "20261122120012_review_taxguard_ledger_report_history.sql",
+      "source": "docs/proposed-migrations/20261224130000_taxguard_ledger_report_history.sql",
+      "sourceSha256": "4bc6cbf44dcaf4342f43ee7e969d0305311b16ad273ffd4e4bd0ccf469f5a473",
+      "version": "20261122120012"
+    },
+    {
+      "file": "20261122120013_review_taxguard_tax_draft_duplicates.sql",
+      "source": "docs/proposed-migrations/20261224140000_taxguard_tax_draft_duplicates.sql",
+      "sourceSha256": "d89c522503e60b0469ff8ed17dba6cde74e93feb90c811c80f8ba0c8f0e97937",
+      "version": "20261122120013"
+    },
+    {
+      "file": "20261122120014_review_taxguard_ledger_import_duplicates.sql",
+      "source": "docs/proposed-migrations/20261224150000_taxguard_ledger_import_duplicates.sql",
+      "sourceSha256": "3eb8fe036481728e41f79af76128cd7709aabc9e4dca979ebcf93629b734dd29",
+      "version": "20261122120014"
+    },
+    {
+      "file": "20261122120015_review_taxguard_draft_change_audit.sql",
+      "source": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "sourceSha256": "0cf385fbe86e8d58c067c1b2d3aaa8cde2dad09d4c5691068f4b0b99d7fbafc9",
+      "version": "20261122120015"
+    },
+    {
+      "file": "20261122120016_review_taxguard_internal_note_duplicates.sql",
+      "source": "docs/proposed-migrations/20261226090000_taxguard_internal_note_duplicates.sql",
+      "sourceSha256": "4a8ce31cdeaaaf699cca79371b9aad619e86bb157d563105e59e35d0e0e21a81",
+      "version": "20261122120016"
+    },
+    {
+      "file": "20261122120017_review_taxguard_repeated_drafts.sql",
+      "source": "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+      "sourceSha256": "88b4d679eede79081137193d9f63fdbc22b0fc8827eb027e7e3e1bd8b955bfea",
+      "version": "20261122120017"
     }
   ]
 }

@@ -1,0 +1,1703 @@
+{
+  "totals": {
+    "local": {
+      "tables": 53,
+      "columns": 665,
+      "indexes": 73,
+      "constraints": 192,
+      "triggers": 0,
+      "functions": 5,
+      "rlsTables": 0
+    },
+    "supabase": {
+      "tables": 196,
+      "columns": 2578,
+      "indexes": 446,
+      "constraints": 1231,
+      "triggers": 145,
+      "functions": 542,
+      "rlsTables": 196,
+      "securityDefinerFunctions": 429
+    }
+  },
+  "sharedTables": 30,
+  "localOnlyTables": [
+    "taxguard_ai_decisions",
+    "taxguard_ai_executions",
+    "taxguard_ai_kill_switches",
+    "taxguard_ai_security_events",
+    "taxguard_annual_rollovers",
+    "taxguard_billing_catalog",
+    "taxguard_career_applications",
+    "taxguard_checklist_templates",
+    "taxguard_coa_accounts",
+    "taxguard_comm_messages",
+    "taxguard_comm_threads",
+    "taxguard_document_requests",
+    "taxguard_evidence_extractions",
+    "taxguard_idempotency_keys",
+    "taxguard_journal_lines",
+    "taxguard_professional_reviews",
+    "taxguard_renewals",
+    "taxguard_reviewed_facts",
+    "taxguard_staff_recovery_requests",
+    "taxguard_sync_authorizations",
+    "taxguard_tax_calculations",
+    "taxguard_workflow_cases",
+    "taxguard_workflow_stage_events"
+  ],
+  "sameFunctionSignatures": [],
+  "perTable": [
+    {
+      "table": "taxguard_accounting_periods",
+      "columnsLocalOnly": [
+        "period_id",
+        "period_key",
+        "closed_by",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "period_name",
+        "start_date",
+        "end_date",
+        "closed_by_uid",
+        "reopened_by_uid",
+        "reopened_at",
+        "updated_at"
+      ],
+      "columnsSameName": 7,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (period_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 5,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_appointments",
+      "columnsLocalOnly": [
+        "client_name",
+        "client_email",
+        "service_type_code",
+        "assigned_staff_uid",
+        "founder_only",
+        "notes"
+      ],
+      "columnsSupabaseOnly": [
+        "engagement_id",
+        "staff_uid",
+        "category",
+        "agenda",
+        "internal_note",
+        "meeting_url",
+        "location",
+        "cancel_reason",
+        "version",
+        "created_by",
+        "created_by_role",
+        "updated_by"
+      ],
+      "columnsSameName": 11,
+      "typeDifferences": [
+        "appointment_id: text vs character varying(40)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "title: text vs character varying(200)",
+        "starts_at: text vs timestamp with time zone",
+        "ends_at: text vs timestamp with time zone",
+        "timezone: text vs character varying(64)",
+        "mode: text vs character varying(16)",
+        "status: text vs character varying(16)"
+      ],
+      "nullabilityDifferences": [
+        "client_id"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (appointment_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (tenant_id, appointment_id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 14
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "trg_taxguard_apt_guard"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_approvals",
+      "columnsLocalOnly": [
+        "client_id",
+        "engagement_id",
+        "approval_type",
+        "preparer_uid",
+        "reviewer_uid",
+        "taxpayer_uid",
+        "attestation_text",
+        "hash_seal",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "case_id",
+        "return_version_id",
+        "return_hash",
+        "prepared_by",
+        "reviewed_by",
+        "approved_by",
+        "credential",
+        "rationale",
+        "diagnostics_snapshot",
+        "exception_snapshot",
+        "version",
+        "updated_at"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "approval_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [
+        "approved_at"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (approval_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 5,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_audit_log",
+      "columnsLocalOnly": [
+        "event_id",
+        "category",
+        "client_id",
+        "target_id",
+        "details",
+        "payload_hash",
+        "prev_hash",
+        "created_at"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "metadata",
+        "ip_address",
+        "timestamp",
+        "event_sequence"
+      ],
+      "columnsSameName": 5,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)",
+        "action: text vs character varying(128)",
+        "actor_uid: text vs character varying(128)",
+        "actor_role: text vs character varying(64)",
+        "case_id: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (event_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 1,
+        "supabase": 1
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "taxguard_security_append_only",
+          "taxguard_security_no_truncate"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_clients",
+      "columnsLocalOnly": [
+        "identity_id",
+        "legal_name",
+        "taxpayer_type",
+        "tin_type",
+        "tin_last4",
+        "tin_encrypted",
+        "mailing_address",
+        "comm_prefs",
+        "assigned_accountant_uid",
+        "assigned_reviewer_uid",
+        "assigned_bookkeeper_uid",
+        "onboarding_status",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "owner_uid",
+        "name",
+        "status",
+        "company_name",
+        "client_type",
+        "status_reason",
+        "status_changed_by",
+        "status_changed_at"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "client_id: text vs character varying(64)",
+        "tenant_id: text vs character varying(128)",
+        "email: text vs character varying(255)",
+        "phone: text vs character varying(64)"
+      ],
+      "nullabilityDifferences": [
+        "email"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (client_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 5,
+        "supabase": 4
+      },
+      "indexes": {
+        "local": 3,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_consultation_requests",
+      "columnsLocalOnly": [
+        "reference",
+        "service_interest",
+        "notes"
+      ],
+      "columnsSupabaseOnly": [
+        "tenant_id",
+        "request_id",
+        "preferred_contact",
+        "topic",
+        "mode_preference",
+        "preferred_windows",
+        "timezone",
+        "message",
+        "consented_at",
+        "email_hash",
+        "client_fingerprint",
+        "decision_reason",
+        "reviewed_by",
+        "converted_client_id",
+        "converted_appointment_id",
+        "version",
+        "updated_at"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "full_name: text vs character varying(120)",
+        "email: text vs character varying(254)",
+        "phone: text vs character varying(32)",
+        "consent_version: text vs character varying(32)",
+        "status: text vs character varying(16)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (reference)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (tenant_id, request_id)"
+        ]
+      },
+      "constraints": {
+        "local": 1,
+        "supabase": 16
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "trg_taxguard_consult_guard"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_documents",
+      "columnsLocalOnly": [
+        "size_bytes",
+        "sha256_hash",
+        "storage_key",
+        "content_base64",
+        "scan_result",
+        "uploaded_by"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "case_id",
+        "hash",
+        "provenance",
+        "storage_path",
+        "file_size_bytes",
+        "scanned_at",
+        "created_by",
+        "declared_size_bytes",
+        "review_note",
+        "scanner"
+      ],
+      "columnsSameName": 18,
+      "typeDifferences": [
+        "document_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "engagement_id: text vs character varying(128)",
+        "category: text vs character varying(32)",
+        "file_name: text vs character varying(255)",
+        "mime_type: text vs character varying(128)",
+        "status: text vs character varying(64)",
+        "quarantine_status: text vs character varying(32)",
+        "client_reason: text vs character varying(500)",
+        "uploader_role: text vs character varying(64)",
+        "reviewed_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [
+        "engagement_id",
+        "category",
+        "file_name",
+        "uploader_role"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (document_id, version)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 5
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 6
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "trg_taxguard_docreq_document_changed"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_durable_jobs",
+      "columnsLocalOnly": [
+        "job_id",
+        "lease_owner",
+        "scheduled_for"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "priority",
+        "available_at",
+        "locked_at",
+        "locked_by",
+        "started_at",
+        "completed_at",
+        "failed_at",
+        "retry_history",
+        "lease_token",
+        "created_by",
+        "cancelled_by",
+        "cancelled_at"
+      ],
+      "columnsSameName": 14,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)",
+        "job_type: text vs character varying(64)",
+        "client_id: text vs character varying(64)",
+        "case_id: text vs character varying(128)",
+        "status: text vs character varying(32)",
+        "idempotency_key: text vs character varying(256)",
+        "last_error_code: text vs character varying(64)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (job_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 2
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_engagements",
+      "columnsLocalOnly": [
+        "tax_year",
+        "engagement_type",
+        "engagement_status",
+        "scope_json",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "type",
+        "status",
+        "description",
+        "created_by",
+        "status_changed_by",
+        "status_changed_at",
+        "version"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "engagement_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "title: text vs character varying(255)"
+      ],
+      "nullabilityDifferences": [
+        "title"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (engagement_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 6,
+        "supabase": 4
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_filing_packages",
+      "columnsLocalOnly": [
+        "client_id",
+        "engagement_id",
+        "form_type",
+        "submission_mode",
+        "efile_status",
+        "provider_configured",
+        "manifest_json",
+        "ack_code",
+        "ack_received_at",
+        "transmitted_at",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "submission_id",
+        "case_id",
+        "return_version_id",
+        "return_hash",
+        "jurisdiction",
+        "status",
+        "idempotency_key",
+        "signature_authorization_id",
+        "provider",
+        "submitted_at",
+        "acknowledged_at",
+        "attempts",
+        "acknowledgement",
+        "version",
+        "updated_at"
+      ],
+      "columnsSameName": 4,
+      "typeDifferences": [
+        "package_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (package_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 4
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_identities",
+      "columnsLocalOnly": [
+        "email",
+        "password_hash",
+        "name",
+        "role",
+        "status",
+        "phone",
+        "mfa_enabled",
+        "mfa_secret_enc",
+        "email_verified",
+        "failed_login_count",
+        "locked_until"
+      ],
+      "columnsSupabaseOnly": [
+        "uid",
+        "user_data"
+      ],
+      "columnsSameName": 4,
+      "typeDifferences": [
+        "id: text vs uuid",
+        "tenant_id: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_invoice_credits",
+      "columnsLocalOnly": [
+        "credit_id"
+      ],
+      "columnsSupabaseOnly": [
+        "id"
+      ],
+      "columnsSameName": 10,
+      "typeDifferences": [
+        "invoice_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "requested_by: text vs character varying(128)",
+        "reason: text vs character varying(500)",
+        "status: text vs character varying(16)",
+        "decided_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (credit_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 5
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 1
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_invoice_lines",
+      "columnsLocalOnly": [
+        "line_id"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "created_at",
+        "tenant_id"
+      ],
+      "columnsSameName": 8,
+      "typeDifferences": [
+        "invoice_id: text vs character varying(128)",
+        "service_code: text vs character varying(64)",
+        "description: text vs character varying(255)",
+        "rate_override_reason: text vs character varying(500)"
+      ],
+      "nullabilityDifferences": [
+        "line_no",
+        "service_code"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (line_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 5,
+        "supabase": 2
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 1
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_invoice_payments",
+      "columnsLocalOnly": [
+        "payment_id",
+        "method"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "payment_method",
+        "provider_transaction_id",
+        "idempotency_key",
+        "provider"
+      ],
+      "columnsSameName": 8,
+      "typeDifferences": [
+        "invoice_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "status: text vs character varying(32)",
+        "recorded_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (payment_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 4
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_invoice_refunds",
+      "columnsLocalOnly": [
+        "refund_id"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "tenant_id",
+        "client_id",
+        "idempotency_key",
+        "result"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "payment_id: text vs character varying(128)",
+        "invoice_id: text vs character varying(128)",
+        "reason: text vs character varying(500)",
+        "recorded_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (refund_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 7
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "trg_taxguard_invoice_refunds_immutable",
+          "trg_taxguard_invoice_refunds_no_truncate"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_invoices",
+      "columnsLocalOnly": [
+        "invoice_id"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "engagement_id",
+        "subtotal",
+        "adjustments",
+        "tax",
+        "void_reason",
+        "voided_at",
+        "voided_by",
+        "issued_by",
+        "prepared_by",
+        "approved_by",
+        "approved_at",
+        "idempotency_key",
+        "credits_applied"
+      ],
+      "columnsSameName": 15,
+      "typeDifferences": [
+        "invoice_number: text vs character varying(64)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "issue_date: text vs date",
+        "due_date: text vs date",
+        "currency: text vs character varying(8)",
+        "status: text vs character varying(32)",
+        "review_note: text vs character varying(500)",
+        "created_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [
+        "issue_date"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (invoice_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 5,
+        "supabase": 6
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 5
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_journal_entries",
+      "columnsLocalOnly": [
+        "entry_id",
+        "period_key",
+        "entry_date",
+        "memo",
+        "source_ref",
+        "total_debits",
+        "total_credits",
+        "posted_by",
+        "reversed_entry_id",
+        "row_version",
+        "prepared_by"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "period_id",
+        "entry_number",
+        "posting_date",
+        "transaction_date",
+        "description",
+        "reference",
+        "source",
+        "is_adjusting",
+        "adjusting_type",
+        "total_debit",
+        "total_credit",
+        "creator_uid",
+        "reviewer_uid",
+        "document_provenance_ids"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (entry_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 7,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_legal_matters",
+      "columnsLocalOnly": [
+        "documents_json",
+        "history_json"
+      ],
+      "columnsSupabaseOnly": [
+        "engagement_id",
+        "public_record_reference",
+        "disclaimer_version",
+        "disclaimer_acknowledged_by",
+        "disclaimer_acknowledged_at",
+        "created_by",
+        "created_by_role",
+        "updated_by"
+      ],
+      "columnsSameName": 15,
+      "typeDifferences": [
+        "matter_id: text vs character varying(40)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "category: text vs character varying(32)",
+        "title: text vs character varying(200)",
+        "summary: text vs character varying(2000)",
+        "status: text vs character varying(32)",
+        "external_attorney: text vs character varying(200)",
+        "law_firm: text vs character varying(200)",
+        "attorney_bar_number: text vs character varying(64)",
+        "filing_deadline: text vs date",
+        "cancel_reason: text vs character varying(500)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (matter_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (tenant_id, matter_id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 10
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "trg_taxguard_legal_guard"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_monitoring_items",
+      "columnsLocalOnly": [
+        "client_id",
+        "jurisdiction",
+        "notice_code",
+        "statutory_days",
+        "amount_due",
+        "escalation_level",
+        "resolution_notes",
+        "assigned_uid",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "case_id",
+        "description",
+        "follow_up_date",
+        "assigned_to",
+        "resolved_at",
+        "escalation_count",
+        "version"
+      ],
+      "columnsSameName": 9,
+      "typeDifferences": [
+        "item_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "item_type: text vs character varying(64)",
+        "title: text vs character varying(255)",
+        "due_date: text vs timestamp with time zone",
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (item_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 5,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_notification_preferences",
+      "columnsLocalOnly": [
+        "client_id",
+        "category",
+        "in_app",
+        "mandatory",
+        "version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "tenant_id",
+        "user_id",
+        "in_app_enabled",
+        "email_enabled",
+        "sms_enabled",
+        "reminders_enabled",
+        "updated_at"
+      ],
+      "columnsSameName": 0,
+      "typeDifferences": [],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (client_id, category)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 1,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_notifications",
+      "columnsLocalOnly": [
+        "notification_id",
+        "recipient_uid",
+        "category",
+        "kind",
+        "message",
+        "request_id",
+        "outbox_status"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "recipient_id",
+        "recipient_role",
+        "template_type",
+        "body",
+        "data",
+        "is_mandatory_security",
+        "status",
+        "provider_reference",
+        "failure_code",
+        "failure_message",
+        "sent_at"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "title: text vs character varying(255)",
+        "channel: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (notification_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 2,
+        "supabase": 2
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_onboarding_dossiers",
+      "columnsLocalOnly": [
+        "revision",
+        "fields_json",
+        "consent_version",
+        "consent_signer",
+        "consent_at",
+        "duplicate_flags",
+        "review_note",
+        "client_reason"
+      ],
+      "columnsSupabaseOnly": [
+        "dossier_id",
+        "user_id",
+        "current_step",
+        "steps_data",
+        "irc_7216_consent",
+        "engagement_signed",
+        "submitted_at",
+        "created_at"
+      ],
+      "columnsSameName": 4,
+      "typeDifferences": [],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (client_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (dossier_id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_planning_scenarios",
+      "columnsLocalOnly": [
+        "scenario_id",
+        "client_id",
+        "tax_year",
+        "target_tax_year",
+        "title",
+        "description",
+        "category",
+        "advisory_basis",
+        "status",
+        "created_by"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "case_id",
+        "scenario_name",
+        "parameters"
+      ],
+      "columnsSameName": 3,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [
+        "projected_savings"
+      ],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (scenario_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 2
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 1
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_reassignment_requests",
+      "columnsLocalOnly": [
+        "decided_by"
+      ],
+      "columnsSupabaseOnly": [
+        "review_note",
+        "reviewed_by",
+        "reviewed_at",
+        "created_by",
+        "version"
+      ],
+      "columnsSameName": 7,
+      "typeDifferences": [
+        "request_id: text vs character varying(40)",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "reason: text vs character varying(2000)",
+        "preferred_specialization: text vs character varying(200)",
+        "status: text vs character varying(16)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (request_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (tenant_id, request_id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 7
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": [
+          "trg_taxguard_rar_guard"
+        ]
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_reconciliations",
+      "columnsLocalOnly": [
+        "reconciliation_id",
+        "client_id",
+        "engagement_id",
+        "tax_year",
+        "account_id",
+        "source_total",
+        "recorded_total",
+        "statement_balance",
+        "book_balance",
+        "variance",
+        "cleared_items",
+        "notes",
+        "finalized_by",
+        "finalized_at",
+        "row_version"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "case_id",
+        "discrepancies",
+        "reconciled_at"
+      ],
+      "columnsSameName": 5,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)",
+        "category: text vs character varying(64)",
+        "status: text vs character varying(32)",
+        "reconciled_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (reconciliation_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 2
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 1
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_sessions",
+      "columnsLocalOnly": [
+        "session_id",
+        "token_hash",
+        "identity_id",
+        "role",
+        "client_id",
+        "email",
+        "last_activity_at",
+        "idle_expires_at",
+        "absolute_expires_at",
+        "revoked_at",
+        "revoked_reason",
+        "ip_hash",
+        "user_agent"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "session_token_hash",
+        "uid",
+        "auth_time",
+        "expires_at",
+        "revoked",
+        "aal"
+      ],
+      "columnsSameName": 2,
+      "typeDifferences": [
+        "tenant_id: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (session_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 4,
+        "supabase": 4
+      },
+      "indexes": {
+        "local": 3,
+        "supabase": 4
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_signature_packages",
+      "columnsLocalOnly": [
+        "client_id",
+        "engagement_id",
+        "form_code",
+        "provider_status",
+        "signer_name",
+        "signer_email",
+        "released_at",
+        "signed_at",
+        "row_version",
+        "signature_request_id",
+        "envelope_id",
+        "provider_name",
+        "approval_id",
+        "signature_requested_at"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "case_id",
+        "return_version_id",
+        "return_hash",
+        "signers",
+        "provider",
+        "provider_envelope_id",
+        "completed_at",
+        "authorization",
+        "events",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "columnsSameName": 4,
+      "typeDifferences": [
+        "package_id: text vs character varying(128)",
+        "tenant_id: text vs character varying(128)",
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (package_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 3
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 3
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_staff_invitations",
+      "columnsLocalOnly": [],
+      "columnsSupabaseOnly": [
+        "accepted_uid",
+        "revoked_by",
+        "revoked_at"
+      ],
+      "columnsSameName": 12,
+      "typeDifferences": [
+        "id: text vs character varying(64)",
+        "tenant_id: text vs character varying(128)",
+        "email: text vs character varying(255)",
+        "legal_first_name: text vs character varying(128)",
+        "legal_last_name: text vs character varying(128)",
+        "role: text vs character varying(64)",
+        "token_hash: text vs character varying(64)",
+        "status: text vs character varying(16)",
+        "invited_by: text vs character varying(128)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 3,
+        "supabase": 6
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 5
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_tax_years",
+      "columnsLocalOnly": [
+        "locked_at",
+        "rollover_from_year"
+      ],
+      "columnsSupabaseOnly": [
+        "engagement_id",
+        "updated_at"
+      ],
+      "columnsSameName": 6,
+      "typeDifferences": [
+        "id: text vs uuid",
+        "tenant_id: text vs character varying(128)",
+        "client_id: text vs character varying(64)",
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 6,
+        "supabase": 4
+      },
+      "indexes": {
+        "local": 2,
+        "supabase": 2
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    },
+    {
+      "table": "taxguard_tenants",
+      "columnsLocalOnly": [
+        "tenant_id",
+        "legal_name",
+        "dba_name",
+        "domain",
+        "settings_json"
+      ],
+      "columnsSupabaseOnly": [
+        "id",
+        "name",
+        "updated_at"
+      ],
+      "columnsSameName": 2,
+      "typeDifferences": [
+        "status: text vs character varying(32)"
+      ],
+      "nullabilityDifferences": [],
+      "primaryKey": {
+        "local": [
+          "PRIMARY KEY (tenant_id)"
+        ],
+        "supabase": [
+          "PRIMARY KEY (id)"
+        ]
+      },
+      "constraints": {
+        "local": 1,
+        "supabase": 1
+      },
+      "indexes": {
+        "local": 1,
+        "supabase": 1
+      },
+      "triggers": {
+        "local": [],
+        "supabase": []
+      },
+      "rls": {
+        "local": false,
+        "supabase": true
+      }
+    }
+  ]
+}

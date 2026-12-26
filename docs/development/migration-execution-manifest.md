@@ -4,8 +4,8 @@
 > Do not edit by hand; `src/tests/migrationReadinessAudit.test.ts` fails when this file is stale.
 > Nothing here has been applied to any Supabase project. Every proposal still needs human review and approval.
 
-Execution order: explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority. 130 files (14 core, 115 proposals, 1 separate audit proposal);
-195 tables and 541 public functions (427 SECURITY DEFINER) after composition.
+Execution order: explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority. 140 files (14 core, 125 proposals, 1 separate audit proposal);
+198 tables and 553 public functions (435 SECURITY DEFINER) after composition.
 
 Functions executable by anon or authenticated after every file, with Supabase default privileges: —;
 without default privileges: —.
@@ -142,7 +142,17 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 | 127 | `20261205120000_taxguard_registration_lifecycle_diagnostics` | proposal | ok | 1 | 0 | — | — | 0 | — | — |
 | 128 | `20261205130000_taxguard_schema_readiness_probe` | proposal | ok | 0 | 1 | — | — | 0 | — | — |
 | 129 | `20261205180000_taxguard_registration_attempts_authority_hardening` | proposal | ok | 0 | 1 | — | 127 | 0 | — | — |
-| 130 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
+| 130 | `20261221090000_taxguard_shared_rate_limits` | proposal | ok | 1 | 2 | — | — | 0 | — | — |
+| 131 | `20261224090000_taxguard_assign_staff_authority` | proposal | ok | 0 | 0 | taxguard_assign_staff (from #6) | 1, 4 | 0 | — | — |
+| 132 | `20261224100000_taxguard_payment_provider_events` | proposal | ok | 1 | 3 | — | 1, 4, 28, 31 | 0 | — | — |
+| 133 | `20261224110000_taxguard_super_admin_inspection_audit` | proposal | ok | 0 | 1 | — | 1, 26 | 0 | — | — |
+| 134 | `20261224130000_taxguard_ledger_report_history` | proposal | ok | 1 | 6 | taxguard_ledger_event_year (from #77) | 1, 27, 77, 89 | 0 | — | — |
+| 135 | `20261224140000_taxguard_tax_draft_duplicates` | proposal | ok | 0 | 0 | taxguard_tax_form_rule_draft (from #101), taxguard_tax_return_template_draft (from #103), taxguard_tax_rule_set_draft (from #36) | 36, 101, 103, 104 | 0 | — | — |
+| 136 | `20261224150000_taxguard_ledger_import_duplicates` | proposal | ok | 0 | 0 | taxguard_ledger_ingest_transactions (from #27) | 27 | 0 | — | — |
+| 137 | `20261225100000_taxguard_draft_change_audit` | proposal | ok | 0 | 0 | taxguard_b2t_set_mapping (from #77), taxguard_ledger_set_cleared (from #77) | 27, 32, 77 | 0 | — | — |
+| 138 | `20261226090000_taxguard_internal_note_duplicates` | proposal | ok | 0 | 2 | — | 28, 29, 79, 80 | 0 | — | — |
+| 139 | `20261226100000_taxguard_repeated_drafts` | proposal | ok | 0 | 0 | taxguard_ledger_start_reconciliation (from #77), taxguard_tax_conclusion_propose (from #100), taxguard_tax_research_open (from #83) | 1, 27, 29, 36, 77, 79, 83, 100 | 0 | — | — |
+| 140 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
 
 ## Not re-runnable files
 
@@ -156,7 +166,7 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 - #16 `20261012020000_taxguard_staff_acceptance`: constraint "chk_taxguard_invitation_email_normalized" for relation "taxguard_staff_invitations" already exists
 - #21 `20261012070000_taxguard_client_intake_drafts`: relation "taxguard_client_intake_drafts" already exists
 - #24 `20261012100000_taxguard_mfa_recovery_requests`: relation "taxguard_mfa_recovery_requests" already exists
-- #130 `taxguard-audit-append-only.proposal`: function "taxguard_reject_audit_mutation" already exists with same argument types
+- #140 `taxguard-audit-append-only.proposal`: function "taxguard_reject_audit_mutation" already exists with same argument types
 
 ## Constraints added NOT VALID (validate after data review)
 

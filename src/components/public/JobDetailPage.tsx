@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { useApp } from '../../context/AppContext';
 import { InternationalPhoneInput } from '../common/InternationalPhoneInput';
 import { 
@@ -9,7 +10,6 @@ import {
   ArrowLeft, 
   Calendar, 
   ShieldCheck, 
-  UploadCloud, 
   CheckCircle2, 
   X,
   AlertCircle 
@@ -21,7 +21,6 @@ export const JobDetailPage: React.FC = () => {
   const [applicantName, setApplicantName] = useState('');
   const [applicantEmail, setApplicantEmail] = useState('');
   const [applicantPhone, setApplicantPhone] = useState('');
-  const [resumeName, setResumeName] = useState('');
   const [coverLetter, setCoverLetter] = useState('');
   const [submittedAppId, setSubmittedAppId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -77,7 +76,6 @@ export const JobDetailPage: React.FC = () => {
         fullName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone,
-        resumeFileName: resumeName || 'Candidate_Resume.pdf',
         coverLetter: coverLetter.trim(),
       });
 
@@ -218,9 +216,9 @@ export const JobDetailPage: React.FC = () => {
 
       {/* Application Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
+        <DialogLayer label={`Apply: ${selectedJob.title}`} onClose={() => setIsModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
-            <button
+            <button aria-label="Close"
               onClick={() => setIsModalOpen(false)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white"
             >
@@ -236,7 +234,7 @@ export const JobDetailPage: React.FC = () => {
                 </div>
 
                 {submitError && (
-                  <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5">
+                  <div role="alert" className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-400 mt-0.5" />
                     <span className="leading-relaxed">{submitError}</span>
                   </div>
@@ -244,8 +242,9 @@ export const JobDetailPage: React.FC = () => {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Full Legal Name *</label>
+                    <label htmlFor="job-applicant-name" className="block text-slate-300 font-semibold mb-1">Full Legal Name *</label>
                     <input
+                      id="job-applicant-name"
                       type="text"
                       required
                       value={applicantName}
@@ -256,8 +255,9 @@ export const JobDetailPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Email Address *</label>
+                    <label htmlFor="job-applicant-email" className="block text-slate-300 font-semibold mb-1">Email Address *</label>
                     <input
+                      id="job-applicant-email"
                       type="email"
                       required
                       value={applicantEmail}
@@ -280,25 +280,14 @@ export const JobDetailPage: React.FC = () => {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Resume File</label>
-                    <div className="p-3 border-2 border-dashed border-[#1E3A5F] rounded-xl text-center bg-[#07172B]">
-                      <input 
-                        type="file" 
-                        accept=".pdf,.doc,.docx"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files[0]) {
-                            setResumeName(e.target.files[0].name);
-                          }
-                        }}
-                        className="w-full text-xs text-slate-300"
-                      />
-                    </div>
-                  </div>
+                  <p className="rounded-xl border border-[#1E3A5F] bg-[#07172B] p-3 text-slate-300">
+                    This form cannot send a file. Please describe your experience in the cover note.
+                  </p>
 
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Cover Note (Optional)</label>
+                    <label htmlFor="job-applicant-note" className="block text-slate-300 font-semibold mb-1">Cover Note (Optional)</label>
                     <textarea
+                      id="job-applicant-note"
                       rows={3}
                       value={coverLetter}
                       onChange={(e) => setCoverLetter(e.target.value)}
@@ -337,7 +326,7 @@ export const JobDetailPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
+        </DialogLayer>
       )}
 
     </div>

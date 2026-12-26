@@ -1,0 +1,47 @@
+id,requirement,status,evidence_or_missing
+3,Running MR42 verification protected and finished; only interrupted suites repeated,VERIFIED,MR42-FINAL-VERIFICATION.md
+4,Everything we create is on drive D,VERIFIED,Report 1; drive C is almost full
+01.1,MR42 results matched to their exact commit,VERIFIED,MR42-FINAL-VERIFICATION.md
+01.2,15 repeats with a new database each and without retries,VERIFIED,Report 6: report 6
+02.1,Form mapping name with two matches,VERIFIED,D90; report 6
+02.2,"Changing screens, late AI answers, requests of a page that was left",VERIFIED,"D90, D92; report 6"
+02.3,Audit log screen answers,PARTIAL,Passed 15 of 15 times; the cause of one old stall is not proven (R23)
+02.4,Built website; account change; authenticator; expired session,VERIFIED,Report 6
+02.5,"Time limits kept, no retries",VERIFIED,No limit was raised
+03,Complete source audit with register,PARTIAL,"All server routes, database functions and screens were searched by pattern; not every line was read by a person"
+04.1,Client portal,PARTIAL,Report 7
+04.2,Accountant portal,PARTIAL,Report 7
+04.3,Reviewer portal,PARTIAL,Report 7
+04.4,Administrator portal,PARTIAL,Report 7
+04.5,Super administrator portal,BLOCKED_OWNER,Report 7; closed in production (R8)
+04.6,Public website,PARTIAL,"Report 7; R21, R25"
+04.7,AI workforce screens,PARTIAL,Report 7; no agent is switched on
+05.1,"Stages 1 to 8: conditions, approval, order, versions, return, history",VERIFIED,Report 8; local
+05.2,Stages 9 to 18 in production,BLOCKED_OWNER,"Report 8; refused on purpose until rules, providers and D13 are approved"
+05.3,Interruption and recovery of a case,VERIFIED,Report 8; versions and one transaction per change
+06.1,"Sign-in, authenticator, roles, sessions, separation of practices and clients",VERIFIED,Report 9; local
+06.2,Row security and privileged functions,VERIFIED,Report 11
+06.3,"SQL, scripts, forged requests, server calls, redirects, uploads, page policy, headers, limits, AI input",VERIFIED,Report 9
+06.4,Eight security repairs of MR40 still work,VERIFIED,Report 9: all eight tests are present and pass
+06.5,Exposed Google keys,BLOCKED_OWNER,Report 10; only the owner can revoke them
+06.6,Independent security review,BLOCKED_EXTERNAL,No reviewer appointed
+07.1,"Tables, keys, rights, functions, triggers, transactions",VERIFIED,Report 11
+07.2,"Migration order, repeat, rollback",VERIFIED,Report 12; 137 migrations
+07.3,"Backup, export, restart",VERIFIED,Report 13
+07.4,"D13, the official database",BLOCKED_OWNER,Not decided; nothing irreversible was built
+08.1,Calculation compared with an independent one,VERIFIED,"Report 14: 20,000 cases, 0 differences"
+08.2,"Rounding, large amounts, duplicates, balance, reconciliation",VERIFIED,Report 14
+08.3,Approval of company returns,VERIFIED,D93
+08.4,Tax rules confirmed,BLOCKED_EXTERNAL,Waits for a CPA (R7)
+08.5,"No filing, signature or payment without authorization",VERIFIED,Reports 14 and 16
+09.1,Real number of agents and their contracts,VERIFIED,"Report 15: 61 defined, 0 in use"
+09.2,"Limits, human approval, separation, secrets, refusal",VERIFIED,Report 15; with a stand-in model
+09.3,Real models,BLOCKED_EXTERNAL,No account; blocked
+10.1,"125, 126 and 127 together in a local branch",VERIFIED,Report 17
+10.2,Failed check of 126 explained; rollback of 127 corrected,VERIFIED,Report 17
+11,Stronger verify command,VERIFIED,Report 5; D94
+12,Hosted checks on the exact commit,VERIFIED,Report 18
+13.1,Staging package,VERIFIED,Report 20
+13.2,Staging itself,BLOCKED_OWNER,Does not exist
+18,23 reports,VERIFIED,docs/release/mr43
+19,Production release,BLOCKED_OWNER,Report 21: NO-GO

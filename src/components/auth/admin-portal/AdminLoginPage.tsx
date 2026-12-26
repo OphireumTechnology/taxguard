@@ -44,7 +44,12 @@ import { AdminPortalLoginLayout } from './AdminPortalLoginLayout';
  * - Password recovery updates credentials only and never assigns privileges or bypasses MFA.
  * - Credentials and authenticator codes are never logged to the browser console or persisted in storage.
  */
-export const AdminLoginPage: React.FC = () => {
+interface AdminLoginPageProps {
+  /** Tells the application shell to keep this form mounted for the whole of a sign-in attempt. */
+  onSignInActiveChange?: (active: boolean) => void;
+}
+
+export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onSignInActiveChange }) => {
   const fieldPrefix = React.useId();
   const { login, setCurrentPage, logout } = useApp();
 
@@ -153,6 +158,7 @@ export const AdminLoginPage: React.FC = () => {
     e.preventDefault();
     if (submittingRef.current) return;
     submittingRef.current = true;
+    onSignInActiveChange?.(true);
     setLoading(true);
     setError(null);
     setErrorReference(null);
@@ -209,6 +215,7 @@ export const AdminLoginPage: React.FC = () => {
       setErrorReference(result.reference || null);
     } finally {
       submittingRef.current = false;
+      onSignInActiveChange?.(false);
       setLoading(false);
     }
   };

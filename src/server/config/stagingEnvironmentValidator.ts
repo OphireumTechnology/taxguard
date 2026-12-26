@@ -6,6 +6,7 @@
  * reference to the protected production project, and any overlap between staging and production
  * are issues. Passing is NOT a release authorization (releaseAuthorized is always false).
  */
+import { DEVELOPMENT_ONLY_SETTINGS } from './environmentRegistry';
 import { assessStagingConfiguration } from './stagingConfiguration';
 import { PROTECTED_SUPABASE_PROJECT_REFS, mentionsProtectedProject } from '../../supabase/protectedDestination';
 
@@ -72,8 +73,7 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   // APP: an explicit staging identity on both server and client, and no development shortcuts.
   if (v('TAXGUARD_DEPLOYMENT_ENVIRONMENT') !== 'staging') add('APP', 'TAXGUARD_DEPLOYMENT_ENVIRONMENT', 'STAGING_IDENTITY_REQUIRED');
   if (v('VITE_APP_ENV') !== 'staging') add('APP', 'VITE_APP_ENV', 'STAGING_IDENTITY_REQUIRED');
-  for (const field of ['TAXGUARD_DEV_EXPOSE_RESET_TOKEN', 'TAXGUARD_STAFF_ACCESS_DEVELOPMENT_ENABLED', 'SEED_STAFF_PASSWORD', 'SEED_CLIENT_PASSWORD', 'TAXGUARD_ALLOW_FAKE_SCANNER',
-    'TAXGUARD_AI_GOVERNANCE_LOCAL_DATABASE_URL'])
+  for (const field of DEVELOPMENT_ONLY_SETTINGS)
     if (v(field)) add('APP', field, 'DEVELOPMENT_SHORTCUT_DENIED');
 
   // API_HOST: a dedicated https staging origin used by the browser build.
@@ -143,6 +143,18 @@ export function validateStagingEnvironment(values: Readonly<Record<string, strin
   const all = [...secrets, 'TAXGUARD_MALWARE_SCANNER_CALLBACK_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'STRIPE_WEBHOOK_SECRET'];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (clean(v(all[i])) && v(all[i]) === v(all[j])) add('SECRETS', all[j], 'SECRET_REUSED');
   if (v('TAXGUARD_MALWARE_SCANNER_CALLBACK_SECRET') && v('TAXGUARD_MALWARE_SCANNER_CALLBACK_SECRET')!.length < 32) add('SECRETS', 'TAXGUARD_MALWARE_SCANNER_CALLBACK_SECRET', 'SECRET_REQUIRED_32_CHARACTERS');
+
+  // MR34 settings: shared rate limits and the signature / e-file contracts.
+  const store = v('TAXGUARD_RATE_LIMIT_STORE');
+  if (store && store !== 'memory' && store !== 'database') add('SECRETS', 'TAXGUARD_RATE_LIMIT_STORE', 'RATE_LIMIT_STORE_UNKNOWN');
+  if (store === 'database' && (!clean(v('TAXGUARD_RATE_LIMIT_KEY_SECRET')) || v('TAXGUARD_RATE_LIMIT_KEY_SECRET')!.length < 32)) add('SECRETS', 'TAXGUARD_RATE_LIMIT_KEY_SECRET', 'SECRET_REQUIRED_32_CHARACTERS');
+  const mode = v('TAXGUARD_INTEGRATIONS_MODE');
+  // The local sandbox doubles are refused in production processes; staging must not be configured to rely on them.
+  if (mode === 'sandbox') add('INTEGRATIONS', 'TAXGUARD_INTEGRATIONS_MODE', 'LOCAL_TEST_DOUBLE_REFUSED');
+  else if (mode) add('INTEGRATIONS', 'TAXGUARD_INTEGRATIONS_MODE', 'INTEGRATIONS_MODE_UNKNOWN');
+  for (const field of ['TAXGUARD_SIGNATURE_CALLBACK_SECRET', 'TAXGUARD_FILING_CALLBACK_SECRET']) if (v(field) && v(field)!.length < 32) add('SECRETS', field, 'SECRET_REQUIRED_32_CHARACTERS');
+  const mr34 = [...all, 'TAXGUARD_RATE_LIMIT_KEY_SECRET', 'TAXGUARD_SIGNATURE_CALLBACK_SECRET', 'TAXGUARD_FILING_CALLBACK_SECRET'];
+  for (let i = 0; i < mr34.length; i++) for (let j = Math.max(i + 1, all.length); j < mr34.length; j++) if (clean(v(mr34[i])) && v(mr34[i]) === v(mr34[j])) add('SECRETS', mr34[j], 'SECRET_REUSED');
 
   // INTEGRATIONS: nothing third-party is commissioned.
   for (const field of UNCOMMISSIONED_SECRETS) if (v(field)) add(field === 'OPENAI_API_KEY' ? 'AI' : 'INTEGRATIONS', field, field === 'OPENAI_API_KEY' ? 'AI_PROVIDER_NOT_APPROVED' : 'INTEGRATION_NOT_COMMISSIONED');

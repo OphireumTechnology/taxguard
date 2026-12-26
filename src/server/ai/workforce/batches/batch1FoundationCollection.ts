@@ -442,18 +442,23 @@ export function runA10DuplicateIndicator(
   return {
     status: 'ADVISORY',
     summary: `Exact SHA-256 byte check inspected ${rows.length} document(s): ${report.duplicate_groups.length} duplicate group(s). Fraud not assessed.`,
-    findings: [
-      {
-        code: report.duplicate_groups.length ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE',
-        severity: report.duplicate_groups.length ? 'WARNING' : 'INFO',
-        summary: report.duplicate_groups.length
-          ? `${report.duplicate_groups.length} exact byte-duplicate group(s) detected; equal hashes indicate equal recorded bytes only.`
-          : 'No exact byte duplicates detected among selected authorized documents.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Inspect duplicate group in Stage 3; live disposition awaits owner approval of A10 reviewer role.',
-      },
-    ],
+    findings: report.duplicate_groups.length
+      ? report.duplicate_groups.map(group => ({
+          code: 'EXACT_BYTE_DUPLICATE_DETECTED',
+          severity: 'WARNING' as const,
+          summary: `Exact byte match across ${group.document_record_ids.length} distinct document records. Fraud was not assessed.`,
+          evidence_source_ids: rows.filter(row => row.source_hash === group.source_hash).map(row => row.source_id),
+          recommended_human_action: 'Compare these matching records independently and preserve the source history.',
+        }))
+      : [{
+          code: 'NO_EXACT_BYTE_DUPLICATE',
+          severity: 'INFO',
+          summary: 'No exact byte duplicates detected among selected authorized documents.',
+          evidence_source_ids: rows.map(row => row.source_id),
+          recommended_human_action: 'Review the selected documents and acknowledge the result.',
+        }],
     structured_data: {
+      duplicate_group_count: report.duplicate_groups.length,
       coverage: report.coverage,
       fraud_assessed: false,
       authoritative_mutation: false,
@@ -471,38 +476,57 @@ export function runA11EvidenceChain(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const facts = Array.isArray(payload.case_facts) ? payload.case_facts : [];
+  const facts = payload.case_facts === undefined ? [] : payload.case_facts;
+  if (!Array.isArray(facts)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
   const sourceById = new Map(ctx.evidence.map(e => [e.source_id, e]));
   const chain: Json[] = [];
   const unlinked: string[] = [];
+  const stale: string[] = [];
+  const seen = new Set<string>();
+  const linkedSources = new Set<string>();
 
-  for (const f of facts) {
-    if (!f || typeof f !== 'object') continue;
-    const fact = f as Record<string, unknown>;
-    const factId = typeof fact.fact_id === 'string' ? fact.fact_id : 'unknown';
-    const sourceId = typeof fact.source_id === 'string' ? fact.source_id : '';
+  for (const fact of facts) {
+    if (!fact || typeof fact.fact_id !== 'string' || !fact.fact_id.trim() ||
+        (fact.source_id !== undefined && typeof fact.source_id !== 'string') ||
+        (fact.document_version !== undefined && (!Number.isSafeInteger(fact.document_version) || fact.document_version < 1)) ||
+        (fact.source_hash !== undefined && (typeof fact.source_hash !== 'string' || !/^[a-f0-9]{64}$/i.test(fact.source_hash)))) {
+      throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    }
+    const factId = fact.fact_id.trim();
+    const sourceId = fact.source_id?.trim() ?? '';
+    const key = JSON.stringify([factId, sourceId]);
+    if (seen.has(key)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    seen.add(key);
     const src = sourceById.get(sourceId);
     if (!src) {
       unlinked.push(factId);
       continue;
     }
+    if ((fact.document_version !== undefined && fact.document_version !== src.document_version) ||
+        (fact.source_hash !== undefined && fact.source_hash.toLowerCase() !== src.source_hash.toLowerCase())) {
+      stale.push(factId);
+      continue;
+    }
+    linkedSources.add(sourceId);
     const linkHash = sha256Json({ fact_id: factId, source_id: src.source_id, source_hash: src.source_hash, version: src.document_version });
     chain.push({ fact_id: factId, source_id: src.source_id, document_version: src.document_version, link_hash: linkHash });
   }
 
+  const incomplete = !facts.length || !!unlinked.length || !!stale.length;
+  const summary = facts.length
+    ? `${chain.length} linked references, ${unlinked.length} missing sources, ${stale.length} stale references.`
+    : 'Provide case facts and their source references to build an evidence chain.';
   return {
-    status: unlinked.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: `Constructed ${chain.length} hash-linked evidence chain node(s); ${unlinked.length} fact(s) lack verified source linkage.`,
-    findings: [
-      {
-        code: unlinked.length ? 'UNLINKED_CASE_FACTS' : 'EVIDENCE_CHAIN_BUILT',
-        severity: unlinked.length ? 'WARNING' : 'INFO',
-        summary: unlinked.length ? `Unlinked fact IDs: ${unlinked.join(', ')}.` : `All ${chain.length} fact(s) linked to verified document versions.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer must verify source-to-fact lineage before return assembly.',
-      },
-    ],
-    structured_data: { chain, unlinked_fact_ids: unlinked },
+    status: incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: incomplete ? 'UNLINKED_CASE_FACTS' : 'EVIDENCE_CHAIN_BUILT',
+      severity: incomplete ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: [...linkedSources],
+      recommended_human_action: 'Preparer must resolve missing or stale references and verify lineage before return assembly.',
+    }],
+    structured_data: { chain, unlinked_fact_ids: unlinked, stale_fact_ids: stale },
   };
 }
 
