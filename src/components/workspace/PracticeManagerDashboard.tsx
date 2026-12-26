@@ -39,7 +39,7 @@ export function PracticeManagerDashboard(){
  {module==='Clients & Engagements'&&<><StaffMessageInboxPanel canArchive/><PracticeClientsPanel/></>}
  {module==='Case Workflow'&&<CaseWorkflowPanel/>}
  {module==='Tax Rules'&&<TaxRulesPanel/>}
- {module==='Document Review'&&<StaffDocumentReviewPanel/>}
+ {module==='Document Review'&&<StaffDocumentReviewPanel canRecordFact={false}/>}
  {module==='Document Requests'&&<StaffDocumentRequestsPanel/>}
  {module==='Billing'&&<BillingWorkspacePanel/>}
  {module==='Reassignment Requests'&&<section className="tg-manager-card"><ReassignmentRequestsPanel/></section>}

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { documentStatusText, vaultMessage, vaultService, type VaultDocument, type VaultExtraction } from '../../services/vaultService';
 
 /** Staff review queue: approve / reject / request replacement, and field-by-field verification of OCR proposals. */
-export function StaffDocumentReviewPanel() {
+export function StaffDocumentReviewPanel({ canRecordFact = true }: { canRecordFact?: boolean } = {}) {
   const [queue, setQueue] = useState<{ status: 'loading' | 'ready' | 'error'; items: VaultDocument[]; message?: string }>({ status: 'loading', items: [] });
   const [selected, setSelected] = useState<VaultDocument | null>(null);
   const [fields, setFields] = useState<VaultExtraction[]>([]);
@@ -60,7 +60,7 @@ export function StaffDocumentReviewPanel() {
       {fields.length === 0 ? <p>No OCR proposals for this version.</p> : <ul>{fields.map(f => <li key={f.fieldId}>
         <strong>{f.fieldKey}</strong>: {JSON.stringify(f.proposedValue)} <small>(confidence {Math.round(f.confidence * 100)}%, {f.provider})</small>
         {f.decision ? <><span> — {f.decision.toLowerCase()}{f.decision === 'CORRECTED' ? `: ${JSON.stringify(f.verifiedValue)}` : ''}</span>
-          {(f.decision === 'ACCEPTED' || f.decision === 'CORRECTED') && selected.status === 'VERIFIED' && selected.quarantineStatus === 'CLEAN' && (() => {
+          {(f.decision === 'ACCEPTED' || f.decision === 'CORRECTED') && selected.status === 'VERIFIED' && selected.quarantineStatus === 'CLEAN' && (canRecordFact ? (() => {
             const draft = factDrafts[f.fieldId] ?? { category: selected.category || 'income', subcategory: f.fieldKey, description: `${selected.fileName} — ${f.fieldKey}` };
             const updateDraft = (patch: Partial<typeof draft>) => setFactDrafts(d => ({ ...d, [f.fieldId]: { ...draft, ...patch } }));
             return <div role="group" aria-label={`Record ${f.fieldKey} as certified tax fact`}>
@@ -74,7 +74,7 @@ export function StaffDocumentReviewPanel() {
                   description: draft.description.trim(),
                 }), 'Certified tax fact recorded.', false)}>Record as tax fact</button>
             </div>;
-          })()}</> : <>
+          })() : <p role="status">Promoting this verified value to a certified tax fact requires an assigned accountant, reviewer, or administrator.</p>)}</> : <>
           <button type="button" disabled={busy} onClick={() => act(() => vaultService.verifyField(selected.clientId, f.fieldId, 'ACCEPTED'), 'Value accepted.', false)}>Accept</button>
           <label>Corrected value<input value={corrections[f.fieldId] ?? ''} onChange={e => setCorrections({ ...corrections, [f.fieldId]: e.target.value })} /></label>
           <button type="button" disabled={busy || !(corrections[f.fieldId] ?? '').trim()} onClick={() => act(() => vaultService.verifyField(selected.clientId, f.fieldId, 'CORRECTED', corrections[f.fieldId].trim()), 'Corrected value recorded.', false)}>Save correction</button>

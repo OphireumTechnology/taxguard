@@ -9,17 +9,34 @@ type Page = { items: AuditEvent[]; nextCursor: string | null };
 const DAY = 86_400_000;
 const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-async function read<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+export const AUDIT_READ_TIMEOUT_MS = 15_000;
+
+async function read<T>(path: string, params: Record<string, string>, signal?: AbortSignal, timeoutMs = AUDIT_READ_TIMEOUT_MS): Promise<T> {
   const token = getStoredToken();
   if (!token) throw Object.assign(new Error('AUTH_REQUIRED'), { code: 'AUTH_REQUIRED', status: 401 });
-  const response = await fetch(apiEndpoint('/api/audit-center' + path + '?' + new URLSearchParams(params)), { cache: 'no-store', credentials: 'omit', signal,
-    headers: { Authorization: `Bearer ${token}` } });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(data?.code || 'AUDIT_REQUEST_FAILED'), { code: data?.code, status: response.status });
-  return data as T;
+  const controller = new AbortController();
+  let timedOut = false;
+  const onParentAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', onParentAbort, { once: true });
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  try {
+    const response = await fetch(apiEndpoint('/api/audit-center' + path + '?' + new URLSearchParams(params)), { cache: 'no-store', credentials: 'omit', signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw Object.assign(new Error(data?.code || 'AUDIT_REQUEST_FAILED'), { code: data?.code, status: response.status });
+    return data as T;
+  } catch (error) {
+    if (timedOut) throw Object.assign(new Error('AUDIT_REQUEST_TIMEOUT'), { code: 'AUDIT_REQUEST_TIMEOUT', status: 504 });
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onParentAbort);
+  }
 }
 export function auditErrorText(error: unknown) {
   const e = error as { code?: string; status?: number };
+  if (e?.code === 'AUDIT_REQUEST_TIMEOUT') return 'The audit request timed out. Nothing is shown in its place; please retry.';
   if (e?.code === 'AUDIT_ADMIN_REQUIRED' || e?.status === 403) return 'The audit center is available to administrators only.';
   if (e?.code === 'AUDIT_STORE_UNAVAILABLE' || e?.status === 503) return 'The audit center is not available in this environment.';
   if (e?.code === 'AUDIT_RANGE_INVALID') return 'Choose a date range of at most 92 days.';

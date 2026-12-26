@@ -9597,6 +9597,17 @@
       ]
     },
     {
+      "file": "docs/release/antigravity-mr48-complete/MR54-implementation-summary.md",
+      "sha256": "a03c962f4b905fa582e24b834dd5557c2a349f5ed99fdb261acf59a61188ce5e",
+      "bytes": 2754,
+      "headings": [
+        "# MR54 Implementation Summary",
+        "## Real Source Changes Shipped",
+        "## Verification on Exact Code",
+        "## Metrics & Release Posture (Unchanged Denominators)"
+      ]
+    },
+    {
       "file": "docs/release/audit-dbb682fd-remediation.md",
       "sha256": "fc7a34333dd45de7f1b9974f89c404f73bb7759d8fb072180948ed5cb579fb1e",
       "bytes": 7167,
@@ -13112,7 +13123,7 @@
     "src/components/workspace/BookkeeperDashboard.tsx": "de799cd694b9c01ce53458d176ebecd110b894b0abf83e3427dfd99166dac90c",
     "src/components/workspace/ClientServiceDashboard.tsx": "0bec6d403a83ba75db047a46338d26b8f62ad6c24635c19967d23d5dbaf8540e",
     "src/components/workspace/ExternalReturnEvidencePanel.tsx": "eebaef7a32fff14dea15e5d005c06bb1ec0b688955a4b55fffb1ef34fc7843e5",
-    "src/components/workspace/PracticeManagerDashboard.tsx": "56c39a84828dfc3da81567f8d03f01db8560c851260e22f2c493c443d836fb0c",
+    "src/components/workspace/PracticeManagerDashboard.tsx": "76463bb1210b6248abb9f4169fdeffbab6827de017de5a8c2b01b6d0414e73e7",
     "src/components/workspace/ReviewerWorkspace.tsx": "f653069fcaa62da42502811a82cd8718dcc747446e21a45c3a003f8cca2925d9",
     "src/config/canonicalRouting.ts": "d093df26e441a8fbb0932dcfedd843dc8765a4dc0fe87705e7e232a38136333e",
     "src/config/environmentConfig.ts": "7c62ac225d598b88cabece75624f3152081877b300b5199999765d21bf030357",

@@ -89,7 +89,7 @@ export const SecurityReliabilityPanel: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 text-[10px] font-mono text-emerald-400">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>IRC § 7216 Protected &bull; IRS Authorized e-File</span>
+          <span>Role-Scoped Access &bull; Filing Gated Pending Authorization</span>
         </div>
       </div>
 

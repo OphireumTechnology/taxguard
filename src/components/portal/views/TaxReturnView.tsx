@@ -58,7 +58,7 @@ export const TaxReturnView: React.FC<TaxReturnViewProps> = ({
       title: 'Electronic Filing Transmission (IRS & SCDOR)',
       status: 'upcoming',
       date: 'Pending Form 8879 Signature',
-      assignedTo: 'IRS Authorized e-File Transmitter',
+      assignedTo: 'Authorized E-File Transmitter (Pending Authorization)',
       notes: 'Direct XML submission via MeF (Modernized e-File) gateway upon receipt of client signature.'
     }
   ];

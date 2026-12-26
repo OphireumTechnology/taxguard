@@ -86,7 +86,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             Tax Documents &amp; Compliance Vault
           </h2>
           <p className="text-xs text-slate-300 mt-1">
-            Encrypted file exchange compliant with IRS Circular 230 and FTC Safeguards.
+            Encrypted, role-scoped document exchange.
           </p>
         </div>
 

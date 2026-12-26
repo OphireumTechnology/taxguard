@@ -1,27 +1,25 @@
-# MR54 Implementation Summary
+# MR54 Implementation Summary (Antigravity — `antigravity/mr48-complete-system`)
 
-- **Branch:** `antigravity/mr48-complete-system` (parent `56c7ecee642e409d2adba6a862764a213021e797`)
-- **Workspace:** `D:\TaxGuard\Repository\taxguard-antigravity-04`
+- **Branch:** `antigravity/mr48-complete-system`
+- **Previous pushed HEAD:** `bfb741fad7a4560757b82d42b57cd4e75102c6e7`
+- **Release posture:** Development Review: GO (draft/review branches only) | Staging: NO-GO | Production: NO-GO | Live IRS Filing: NO-GO
 
-## Real Source Changes Shipped
-1. **CI Fix (`51988192013` root cause):** Removed trailing whitespace at `docs/release/antigravity-04-1/44-mr53-pr-reconciliation.md:6` (the sole failure in `Build and test` on `56c7ecee`).
-2. **`R20` Distributed Per-User Rate Limiting:**
-   - `src/server/security/userRequestLimit.ts`: Wired `userRequestWait` to `defaultSharedRateLimiter` (`taxguard_rate_limit_hit`, `onStoreFailure: 'local'`) when `TAXGUARD_RATE_LIMIT_STORE=database` is enabled, keeping bounded local `MemoryRateLimitStore` fallback on outage or default mode.
-   - `src/server/security/sharedRateLimitDefault.ts`: Added `setDefaultSharedRateLimiter` hook.
-   - `src/tests/userRequestLimit.test.ts`: Added multi-instance shared-count and DB-outage fallback tests (**5/5 PASS**).
-3. **Real Multi-Connection PostgreSQL Concurrency Verification (`AG-D020`–`AG-D023`):**
-   - `src/tests-db/r12Stage10Concurrency.db.test.ts`: Verified `AG-D020` (superseded v1 refusal), 8 parallel `recordFactFromExtraction` calls (`1` created / `7` `409 EXTRACTION_ALREADY_RECORDED`), and concurrent Stage 10 approval vs document rejection serialized by `taxguard_workflow_cases FOR UPDATE` (**3/3 PASS**).
-4. **`R25` Unsupported Compliance Claims Removed:**
-   - `src/components/layout/PortalLayout.tsx:122` → `"256-Bit TLS • Role-Scoped Access Controls"`
-   - `src/components/portal/modals/UploadModal.tsx:38` → `"Encrypted in transit & at rest • Role-scoped document intake"`
+## Source Code Changes Shipped in MR54
 
-## Verification on Exact Code
-- `typecheck`: **PASS** | `build`: **PASS** | `TRACE_BUILD` & `TRACE_VERIFY`: **PASS**
-- Unit/HTTP: `userRequestLimit` (`5/5`), `sharedRateLimit` (`12/12`), `mr53R12Stage10Hardening` (`3/3`), `r12RecordFactHttp` (`7/7`) — **27/27 PASS**
-- Real embedded PostgreSQL: `r12Stage10Concurrency.db.test.ts` (`3/3`), `sharedRateLimit.db.test.ts` (`5/5`), `devTaxCalculation.db.test.ts` (`5/5`) — **13/13 PASS**
-- `smoke:production-boundary`, `security:white-label` (`107/107`), `security:secrets` (`2,672` files, `0` findings): **PASS**
+### Commit `bfb741fa`
+1. **R20 — Distributed per-user rate limiter:** Wired `src/server/security/userRequestLimit.ts` to `defaultSharedRateLimiter` (`taxguard_rate_limit_hit`, `onStoreFailure: 'local'`) when `TAXGUARD_RATE_LIMIT_STORE=database` is enabled, keeping bounded local `MemoryRateLimitStore` fallback. Added `setDefaultSharedRateLimiter` in `src/server/security/sharedRateLimitDefault.ts` and multi-instance/outage tests in `src/tests/userRequestLimit.test.ts` (`5/5` PASS).
+2. **Real multi-connection PostgreSQL concurrency suite:** Added `src/tests-db/r12Stage10Concurrency.db.test.ts` (`3/3` PASS) verifying `AG-D020`, 8 parallel `recordFactFromExtraction` calls (`1` created / `7` `409 EXTRACTION_ALREADY_RECORDED`), and concurrent Stage 10 approval vs document rejection.
+3. **R25 (Batch 1) — Unsubstantiated claims removed:** Replaced `"IRS Circular 230 Compliant"` in `src/components/layout/PortalLayout.tsx:122` and `src/components/portal/modals/UploadModal.tsx:38`.
+4. **CI whitespace fix:** Removed trailing space in `docs/release/antigravity-04-1/44-mr53-pr-reconciliation.md:6` (caused CI `51988192013` failure).
 
-## Metrics & Release Posture (Unchanged Denominators)
-- Source: `130/230 (56.5%)` | Automated validation: `60/230 (26.1%)` | Permanent DB: `14/145 (9.7%)` | API: `59/235 (25.1%)` | Frontend: `19/47 (40.4%)`
-- **Development Review:** GO | **Staging:** NO-GO | **Production:** NO-GO | **Live IRS Filing:** NO-GO
-- Remaining owner/external blockers unchanged (`R1` P0 Google keys, `R2` D13, `R3`–`R7`, `R10`/`R11`/`R17`/`R18`/`R29`/`R30`/`R31`, `R32`/`R33` in MR49, `AG-D014`, `A09` stage conflict, `A39` reserved `503`).
+### This MR54 Batch (Post-`bfb741fa`)
+1. **AG-D024 — Least-privilege UI fix in `Document Review` (found by real Edge E2E):** `PracticeManagerDashboard.tsx` rendered `StaffDocumentReviewPanel`'s `"Record as tax fact"` form to `practice_manager`, even though `practiceManagerAccess.ts` properly returns `403`. Added `canRecordFact = true` prop to `src/components/documents/StaffDocumentReviewPanel.tsx` and passed `canRecordFact={false}` in `src/components/workspace/PracticeManagerDashboard.tsx`, showing a truthful role-scoped explanation instead.
+2. **AG-D025 — Durable-vault `recordFactFromExtraction` error truthfulness (found by real Edge E2E):** `server.ts` mounts `src/server/routes/vault.routes.ts` (proposal-027 Supabase RPCs) which does not expose `POST /api/vault/clients/:clientId/extractions/:fieldId/record` (only `vaultAndOperationsRoutes.ts` / `postgresApp.ts` implements it). Unmatched routes return `404 { code: 'API_ROUTE_NOT_FOUND' }`, which `vaultService.ts` previously rendered as `"You are not authorized for this document."` Updated `src/services/vaultService.ts` to remap unmounted `404`/`501` (`!code`, `NOT_FOUND`, `API_ROUTE_NOT_FOUND`) to `FACT_PROMOTION_UNAVAILABLE` with truthful messaging. Added `src/tests/vaultServiceFactPromotion.test.ts` (`2/2` PASS).
+3. **R23 — Audit center request timeout hardening:** Added `AUDIT_READ_TIMEOUT_MS = 15_000` with `AbortController` timer and listener/timer cleanup in `src/components/admin/AuditCenterPanel.tsx`, mapping `AUDIT_REQUEST_TIMEOUT` to a retryable error message. Added `src/tests/auditCenterPanelTimeout.test.ts` (`2/2` PASS).
+4. **R25 (Batch 2) — Remaining unsubstantiated compliance/e-file wording removed:** Updated `src/components/portal/StageOneIdentityWizard.tsx:786` (`PRODUCTION_FRONTEND`), `src/components/portal/dashboard/ClientWelcomePanel.tsx:75`, `src/components/portal/dashboard/SecurityReliabilityPanel.tsx:92`, `src/components/portal/views/TaxReturnView.tsx:61`, and `src/components/portal/views/DocumentsView.tsx:89`.
+5. **Real Microsoft Edge browser E2E test:** Added `src/tests-e2e/28-r12-facts-stage10.e2e.test.ts` (`2/2` PASS, `E2E28=0`) verifying both `AG-D024` and `AG-D025` end-to-end against real `server.ts` + embedded PostgreSQL + Microsoft Edge.
+
+## Canonical Defect Count
+- Total tracked Antigravity findings: **26** (`AG-D001`–`AG-D025` + `AG-H001`)
+  - Repaired locally: **25** (`AG-D025` UI error truthfulness fixed; durable `vault.routes.ts` route parity tracked under `R12`/owner schema decision)
+  - Pending owner policy activation: **1** (`AG-D014`)

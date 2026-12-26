@@ -51,14 +51,21 @@ export const vaultService = {
     const r = json({ decision, value });
     return request('POST', `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/verify`, r.body, r.headers);
   },
-  recordFactFromExtraction: (clientId: string, fieldId: string, input: { category: string; subcategory: string; description: string }) => {
+  recordFactFromExtraction: async (clientId: string, fieldId: string, input: { category: string; subcategory: string; description: string }) => {
     const r = json(input);
-    return request<{ record: { recordId: string; category: string; subcategory: string; description: string; normalizedValue: number } }>(
-      'POST',
-      `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/record`,
-      r.body,
-      r.headers,
-    );
+    try {
+      return await request<{ record: { recordId: string; category: string; subcategory: string; description: string; normalizedValue: number } }>(
+        'POST',
+        `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/record`,
+        r.body,
+        r.headers,
+      );
+    } catch (error) {
+      if (error instanceof VaultRequestError && (error.status === 404 || error.status === 501) && (!error.code || error.code === 'NOT_FOUND' || error.code === 'API_ROUTE_NOT_FOUND')) {
+        throw new VaultRequestError(error.status, 'FACT_PROMOTION_UNAVAILABLE');
+      }
+      throw error;
+    }
   },
 };
 const STATUS_TEXT: Record<string, string> = {
@@ -77,6 +84,7 @@ const MESSAGES: Record<string, string> = {
   EXTRACTION_ALREADY_RECORDED: 'This extracted value has already been recorded as a certified tax fact.',
   EXTRACTION_NOT_AN_AMOUNT: 'Only numeric monetary amounts can be recorded as certified tax facts.',
   SOURCE_DOCUMENT_NOT_ACCEPTED: 'Accept the clean source document before recording a certified tax fact.',
+  FACT_PROMOTION_UNAVAILABLE: 'Promoting extracted values to certified tax facts is not yet enabled on the durable vault backend.',
   RETURN_LOCKED: 'The return is locked past approval. Reopen the case before recording new facts.',
 };
 export function vaultMessage(error: unknown): string {
