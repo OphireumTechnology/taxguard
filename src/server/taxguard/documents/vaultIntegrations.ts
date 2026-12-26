@@ -13,7 +13,6 @@ export interface VaultStorage {
   put(path: string, bytes: Buffer, mimeType: string): Promise<void>;
   /** The stored bytes, never more than MAX_DOCUMENT_BYTES. */
   read(path: string): Promise<Buffer>;
-  signedUrl(path: string, ttlSeconds: number): Promise<string>;
 }
 export interface MalwareScanner { readonly name: string; scan(bytes: Buffer,context?:{requestId:string;issuedAt:number}): Promise<'CLEAN' | 'INFECTED'> }
 export interface OcrField { fieldKey: string; value: unknown; confidence: number; page?: number }
@@ -58,11 +57,5 @@ export class SupabaseVaultStorage implements VaultStorage {
     const { data, error } = await this.client.storage.from(this.bucket).download(path);
     if (error || !data || data.size > MAX_DOCUMENT_BYTES) throw new VaultIntegrationError('VAULT_STORAGE_READ_FAILED');
     return Buffer.from(await data.arrayBuffer());
-  }
-  async signedUrl(path: string, ttlSeconds: number) {
-    await this.assertPrivate();
-    const { data, error } = await this.client.storage.from(this.bucket).createSignedUrl(path, ttlSeconds);
-    if (error || !data?.signedUrl) throw new VaultIntegrationError('VAULT_STORAGE_SIGN_FAILED');
-    return data.signedUrl;
   }
 }

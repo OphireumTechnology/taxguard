@@ -68,12 +68,7 @@ export const billingApi = {
   },
 };
 export const ISSUED_INVOICE_STATUSES = ['ISSUED', 'PARTIALLY_PAID', 'PAID', 'PAST_DUE', 'VOID'];
-/** Saves a blob through a temporary object URL; the URL is revoked immediately afterwards. */
-export function saveBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  try { const a = document.createElement('a'); a.href = url; a.download = fileName; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
-  finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
-}
+export { saveBlob } from '../utils/saveBlob';
 const MESSAGES: Record<string, string> = {
   MAKER_CHECKER_VIOLATION: 'A different manager must approve this.', BILLING_MANAGER_REQUIRED: 'Only a practice manager or administrator can do this.',
   INVOICE_VERSION_CONFLICT: 'The invoice changed since it was loaded. Refresh and retry.', RATE_OVERRIDE_REASON_REQUIRED: 'Enter a reason for using a rate other than the catalog price.',

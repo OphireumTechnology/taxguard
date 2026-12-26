@@ -192,7 +192,7 @@ describe('document review concurrency', () => {
     await practice.setEngagementStatus('tenantA', 'dbDocs', 'db-mgr', eng, 'active', 1);
     await practice.assign('tenantA', 'dbDocs', 'db-mgr', 'db-doc-asg-1', { engagementId: eng, taxYear: 2025, role: 'reviewer', userId: 'db-rev', reason: 'Synthetic staffing' });
     const objects = new Map<string, Buffer>();
-    const storage: VaultStorage = { async put(p, b) { objects.set(p, b); }, async read(p) { return objects.get(p)!; }, async signedUrl(p) { return 'https://storage.invalid/' + encodeURIComponent(p); } };
+    const storage: VaultStorage = { async put(p, b) { objects.set(p, b); }, async read(p) { return objects.get(p)!; } };
     const scanner: MalwareScanner = { name: 'synthetic-clean', async scan() { return 'CLEAN'; } };
     const vault = (c: pg.Pool | pg.Client) => new DocumentVaultStore(pgRpc(c), storage, scanner);
     const up = await vault(db.pool).upload('tenantA', 'dbDocs', 'db-doc-client', { engagementId: eng, taxYear: 2025, category: 'income', fileName: 'synthetic.pdf',

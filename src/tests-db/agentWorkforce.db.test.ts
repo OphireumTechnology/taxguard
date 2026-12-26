@@ -42,7 +42,7 @@ beforeAll(async () => {
   await practice.setEngagementStatus(T, C, 'ag-mgr', engagement, 'active', 1);
   for (const [role, userId] of [['preparer', 'ag-prep'], ['reviewer', 'ag-rev'], ['bookkeeper', 'ag-books']]) await practice.assign(T, C, 'ag-mgr', 'agents-assign-' + role, { engagementId: engagement, taxYear: YEAR, role, userId, reason: 'Initial staffing' });
   scope = { tenant_id: T, client_id: C, tax_case_id: (await new CaseStore(rpc).create(T, C, 'ag-mgr', 'agents-case-1', { engagementId: engagement, taxYear: YEAR, returnFamily: '1040' })).caseId, tax_year: YEAR };
-  const vault = new DocumentVaultStore(rpc, { async put() {}, async signedUrl() { return 'https://storage.invalid'; } } as never, { name: 'synthetic', async scan() { return 'CLEAN'; } } as never);
+  const vault = new DocumentVaultStore(rpc, { async put() {} } as never, { name: 'synthetic', async scan() { return 'CLEAN'; } } as never);
   for (const text of ['one', 'two']) {
     const d = await vault.upload(T, C, 'owner-' + C, { engagementId: engagement, taxYear: YEAR, category: 'income', fileName: text + '.pdf', mimeType: 'application/pdf', idempotencyKey: 'agents-upload-' + text }, Buffer.from(`%PDF-1.4\n${text}\n%%EOF`));
     await vault.review(T, C, 'ag-mgr', d.documentId, 1, 'approve', 3, 'Synthetic note');

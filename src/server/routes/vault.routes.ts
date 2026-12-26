@@ -30,12 +30,10 @@ export function createVaultRouter(deps: { store?: () => DocumentVaultStore; requ
     if (!user?.tenantId || user.status !== 'active' || user.role === 'recruiter') return res.status(403).json({ code: 'DOCUMENT_ACCESS_DENIED' });
     next();
   });
+  const refuse = (res: Response, error: unknown) => error instanceof DocumentVaultError ? res.status(error.status).json({ code: error.code }) : res.status(503).json({ code: 'DOCUMENT_STORE_UNAVAILABLE' });
   const run = (handler: (req: AuthenticatedRequest) => Promise<unknown>, status = 200): RequestHandler => async (req, res: Response) => {
     try { return res.status(status).json(await handler(req as AuthenticatedRequest)); }
-    catch (error) {
-      if (error instanceof DocumentVaultError) return res.status(error.status).json({ code: error.code });
-      return res.status(503).json({ code: 'DOCUMENT_STORE_UNAVAILABLE' });
-    }
+    catch (error) { return refuse(res, error); }
   };
   const t = (req: AuthenticatedRequest) => req.user!.tenantId!, u = (req: AuthenticatedRequest) => req.user!.id;
   const str = (v: unknown, max = 200) => typeof v === 'string' && v.length <= max ? v : undefined;
@@ -69,7 +67,14 @@ export function createVaultRouter(deps: { store?: () => DocumentVaultStore; requ
   }));
   router.post('/clients/:clientId/documents/:documentId/versions/:version/review', express.json(), run(async req => store().review(t(req), client(req), u(req),
     req.params.documentId, int(req.params.version), req.body?.decision, int(req.body?.rowVersion), str(req.body?.note, 500), req.body?.clientReason)));
-  router.post('/clients/:clientId/documents/:documentId/versions/:version/download', run(async req => store().downloadUrl(t(req), client(req), u(req), req.params.documentId, int(req.params.version))));
+  router.post('/clients/:clientId/documents/:documentId/versions/:version/download', async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const file = await store().download(t(req), client(req), u(req), req.params.documentId, int(req.params.version));
+      // Always a file to save, never a page of this site.
+      res.attachment(file.fileName);
+      return res.type((ALLOWED_DOCUMENT_TYPES as readonly string[]).includes(file.mimeType) ? file.mimeType : 'application/octet-stream').setHeader('X-Content-Type-Options', 'nosniff').send(file.bytes);
+    } catch (error) { return refuse(res, error); }
+  });
   router.post('/clients/:clientId/extractions/:fieldId/verify', express.json(), run(async req => store().verifyExtraction(t(req), client(req), u(req), req.params.fieldId,
     req.body?.decision, req.body?.value)));
   // Document requests and checklists (proposal 031).

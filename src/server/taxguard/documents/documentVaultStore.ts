@@ -18,7 +18,6 @@ const STATUS: Record<string, number> = { DOCUMENT_ACCESS_DENIED: 403, DOCUMENT_R
   DOCUMENT_VERSION_CONFLICT: 409, DOCUMENT_IDEMPOTENCY_CONFLICT: 409, DOCUMENT_VERSION_IN_PROGRESS: 409, EXTRACTION_ALREADY_VERIFIED: 409,
   DOCUMENT_TOO_LARGE: 413, DOCUMENT_TYPE_NOT_ALLOWED: 415, DOCUMENT_CONTENT_MISMATCH: 415, DOCUMENT_INTEGRITY_MISMATCH: 422 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
-export const DOWNLOAD_URL_TTL_SECONDS = 60;
 
 export interface UploadInput { engagementId: string; taxYear: number; caseId?: string; category: string; fileName: string; mimeType: string; documentId?: string; idempotencyKey: string }
 
@@ -104,18 +103,18 @@ export class DocumentVaultStore {
       p_value: value === undefined ? null : { value } });
   }
   /**
-   * Authorizes (and audits) the download in the database, compares the stored bytes with the checksum of the upload, then
-   * signs a short-lived private URL. The link reads the file again, so a change within its 60 seconds is not seen here.
+   * Authorizes (and audits) the download in the database, reads the stored file once, compares it with the checksum of the
+   * upload and returns those same bytes. The file is not read again, so nobody receives bytes that were not compared.
    */
-  async downloadUrl(tenantId: string, clientId: string, actor: string, documentId: string, version: number) {
+  async download(tenantId: string, clientId: string, actor: string, documentId: string, version: number) {
     const grant = await this.call<{ storagePath: string; fileName: string; mimeType: string }>('taxguard_doc_authorize_download', { p_tenant: tenantId, p_client: clientId,
       p_actor: actor, p_document_id: documentId, p_version: version });
-    let observed: string;
-    try { observed = createHash('sha256').update(await this.storage.read(grant.storagePath)).digest('hex'); }
+    let bytes: Buffer;
+    try { bytes = Buffer.from(await this.storage.read(grant.storagePath)); }
     catch (e) { throw new DocumentVaultError(e instanceof VaultIntegrationError ? e.code : 'VAULT_STORAGE_UNAVAILABLE', 503); }
-    const answer = await this.call<{ matches?: boolean } | null>('taxguard_doc_confirm_bytes', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_document_id: documentId, p_version: version, p_observed: observed });
+    const answer = await this.call<{ matches?: boolean } | null>('taxguard_doc_confirm_bytes', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_document_id: documentId, p_version: version,
+      p_observed: createHash('sha256').update(bytes).digest('hex') });
     if (answer?.matches !== true) throw new DocumentVaultError('DOCUMENT_INTEGRITY_MISMATCH', 422);
-    try { return { url: await this.storage.signedUrl(grant.storagePath, DOWNLOAD_URL_TTL_SECONDS), expiresInSeconds: DOWNLOAD_URL_TTL_SECONDS, fileName: grant.fileName }; }
-    catch (e) { throw new DocumentVaultError(e instanceof VaultIntegrationError ? e.code : 'VAULT_STORAGE_UNAVAILABLE', 503); }
+    return { bytes, fileName: grant.fileName, mimeType: grant.mimeType };
   }
 }

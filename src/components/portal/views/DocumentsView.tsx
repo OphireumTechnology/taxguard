@@ -15,8 +15,8 @@ import {
   Lock 
 } from 'lucide-react';
 import { DocumentItem, RequiredDocumentChecklistItem } from '../../../types';
-import { getSecureDownloadUrl } from '../../../supabase/storage';
-import { vaultMessage } from '../../../services/vaultService';
+import { saveBlob } from '../../../utils/saveBlob';
+import { vaultMessage, vaultService } from '../../../services/vaultService';
 
 interface DocumentsViewProps {
   documents: DocumentItem[];
@@ -47,13 +47,12 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  // The server vault authorizes every download and returns a short-lived signed URL. When it refuses (not yet scanned,
+  // The server vault authorizes every download and answers with the file it has checked. When it refuses (not yet scanned,
   // not authorized, unavailable), the client is told so; no substitute file is generated.
   const handleDownload = async (docItem: DocumentItem) => {
     setDownloadError(null);
     try {
-      const url = await getSecureDownloadUrl(docItem);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      saveBlob(await vaultService.download(docItem.clientId, docItem.id, docItem.version), docItem.fileName);
     } catch (error) {
       setDownloadError(`${docItem.fileName}: ${vaultMessage(error)}`);
     }

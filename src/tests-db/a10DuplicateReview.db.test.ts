@@ -64,7 +64,7 @@ beforeAll(async () => {
     INSERT INTO taxguard_clients(tenant_id, client_id, owner_uid, name, status) VALUES ('${T}', '${C}', 'owner-${C}', 'Synthetic Client', 'active'), ('${T}', '${C2}', 'owner-${C2}', 'Second Synthetic Client', 'active'), ('${T2}', '${C}', 'owner-${C}', 'Foreign Synthetic Client', 'active');
     INSERT INTO taxguard_members(tenant_id, uid, role, status, client_id) VALUES ${members(T)}, ${members(T2)}, ('${T}', 'owner-${C}', 'client', 'active', '${C}'), ('${T}', 'owner-${C2}', 'client', 'active', '${C2}'), ('${T2}', 'owner-${C}', 'client', 'active', '${C}')`);
   const rpc = pgRpc(db.pool); practice = new PracticeStore(rpc); cases = new CaseStore(rpc);
-  vault = new DocumentVaultStore(rpc, { async put() {}, async signedUrl() { return 'https://storage.invalid'; } } as never, { name: 'synthetic-a10', async scan() { return 'CLEAN'; } } as never);
+  vault = new DocumentVaultStore(rpc, { async put() {} } as never, { name: 'synthetic-a10', async scan() { return 'CLEAN'; } } as never);
   database = new PgGovernanceDatabase(db.pool); a10 = service(database);
   for (const [label, tenant, client] of [['one', T, C], ['two', T, C2], ['foreign', T2, C], ['list', T, C2]]) await openCase(label, tenant, client);
 }, 240_000);
