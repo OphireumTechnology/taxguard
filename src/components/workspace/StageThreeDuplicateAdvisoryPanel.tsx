@@ -1,3 +1,4 @@
+import { prepareA10Rationale } from '../../shared/a10ReviewHistory';
 import { formatA10ReviewTime } from '../../shared/a10ReviewTime';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -211,9 +212,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     const draftKey = a10DraftKey(item.advisory);
     const decision = selectedA10Disposition(options, selectedDecision[draftKey]);
     if (!decision) return;
-    const rationale = (rationales[draftKey] ?? '').trim();
-    if (rationale.length < 10 || rationale.length > MAX_RATIONALE_LENGTH) {
-      setNotice({ error: true, text: 'Enter a review rationale between 10 and 2,000 characters.' });
+    const rationale = prepareA10Rationale(rationales[draftKey]);
+    if (rationale === null) {
+      setNotice({ error: true, text: 'Enter 10 to 2,000 readable characters including a letter or number.' });
       return;
     }
 
@@ -365,13 +366,15 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
           const choice = selectedA10Disposition(options, selectedDecision[draftKey]);
+          const draft = rationales[draftKey] ?? '';
+          const invalidDraft = prepareA10Rationale(draft) === null;
           const decisionDisabled =
             busy || activeStage !== 3 || groups === null ||
             alreadyDecided ||
             !choice ||
             item.stale_evidence ||
             !item.live_decision_available ||
-            (rationales[draftKey] ?? '').trim().length < 10;
+            invalidDraft;
 
           return (
             <article
@@ -459,12 +462,19 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                     <input
                       type="text"
                       maxLength={MAX_RATIONALE_LENGTH}
-                      value={rationales[draftKey] ?? ''}
+                      value={draft}
+                      aria-label="Independent reviewer rationale"
+                      aria-invalid={draft.length > 0 && invalidDraft}
                       onChange={e => setRationales(prev => ({ ...prev, [draftKey]: e.target.value }))}
                       disabled={busy || !item.live_decision_available || item.stale_evidence}
                       placeholder="Independent reviewer rationale (min 10 chars)"
                       className="flex-1 min-w-[220px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                     />
+                    {draft.length > 0 && invalidDraft && (
+                      <span role="status" className="text-amber-200">
+                        Include a letter or number and at least 10 readable characters. Repeated spaces count once.
+                      </span>
+                    )}
                     <button
                       type="button"
                       disabled={decisionDisabled}
