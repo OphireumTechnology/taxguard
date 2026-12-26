@@ -88,11 +88,14 @@ export class WorkforceDispatcher {
     if (!rawInput || typeof rawInput !== 'object') {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
     }
-    if (typeof rawInput.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
+    // Keep the validated stage and audit identity stable across authorization and retries.
+    const { request_id, workflow_stage, idempotency_key } = rawInput;
+    const intent = { request_id, workflow_stage, idempotency_key };
+    if (typeof intent.request_id !== 'string' || !intent.request_id.trim() || intent.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
     }
 
-    if (!Number.isInteger(rawInput.workflow_stage) || rawInput.workflow_stage < 1 || rawInput.workflow_stage > 18) {
+    if (!Number.isInteger(intent.workflow_stage) || intent.workflow_stage < 1 || intent.workflow_stage > 18) {
       throw new WorkforceError('WORKFORCE_INVALID_STAGE', 400);
     }
     if (!Array.isArray(rawInput.evidence_source_ids)) {
@@ -127,7 +130,7 @@ export class WorkforceDispatcher {
     assertRoleAllowed(actor, spec.allowed_roles);
 
     const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
-    assertKillSwitchClear(killSwitches, spec.agent_id, rawInput.workflow_stage, spec.authorized_tools);
+    assertKillSwitchClear(killSwitches, spec.agent_id, intent.workflow_stage, spec.authorized_tools);
 
     let caseRecord = null;
     if (spec.requires_case_scope) {
@@ -161,15 +164,15 @@ export class WorkforceDispatcher {
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
 
-    const effectiveStage = caseRecord?.active_stage ?? rawInput.workflow_stage;
-    const claim = await this.claimIdempotentExecution(rawInput.idempotency_key, {
+    const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
+    const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
       spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload, effectiveFingerprint,
     });
     if (claim !== null && typeof claim === 'object') return claim.replay;
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
-      return await this.runAndPersist(spec, actor, scope, caseRecord, rawInput, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
+      return await this.runAndPersist(spec, actor, scope, caseRecord, intent, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
     } catch (error) {
       if (jobId) {
         const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_EXECUTION_FAILED';
@@ -252,7 +255,7 @@ export class WorkforceDispatcher {
     actor: import('./contracts').WorkforceActor,
     scope: import('../../../ai/types').AICaseScope,
     caseRecord: import('./contracts').WorkforceCaseRecord | null,
-    rawInput: WorkforceExecutionInput,
+    intent: Pick<WorkforceExecutionInput, 'request_id' | 'workflow_stage'>,
     verifiedEvidence: readonly import('./contracts').AuthorizedDocumentEvidence[],
     safePayload: Readonly<Record<string, unknown>>,
     pins: WorkforceAdvisoryOutput['evidence_pins'],
@@ -265,8 +268,8 @@ export class WorkforceDispatcher {
         caseRecord,
         evidence: verifiedEvidence,
         scope,
-        workflow_stage: caseRecord?.active_stage ?? rawInput.workflow_stage,
-        request_id: rawInput.request_id,
+        workflow_stage: caseRecord?.active_stage ?? intent.workflow_stage,
+        request_id: intent.request_id,
         ocrConfig: this.env.getOcrProviderConfig(),
         gatewayConfigured: this.env.isLlmGatewayConfigured(),
       },
@@ -279,7 +282,7 @@ export class WorkforceDispatcher {
       agent_id: spec.agent_id,
       agent_name: spec.overview_name,
       batch_id: spec.batch_id,
-      workflow_stage: caseRecord?.active_stage ?? rawInput.workflow_stage,
+      workflow_stage: caseRecord?.active_stage ?? intent.workflow_stage,
       scope,
       status: domainResult.status,
       summary: domainResult.summary,
