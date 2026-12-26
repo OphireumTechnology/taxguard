@@ -100,6 +100,42 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
     });
   }
 
+  async loadCollectionManifest(record: WorkforceCaseRecord) {
+    return this.db.transaction(async sql => {
+      const { rows } = await sql.query<{
+        requirement_id: string; required: boolean; status: string; revision: string;
+      }>(
+        `SELECT r.requirement_id, r.required, r.status,
+                floor(extract(epoch FROM r.updated_at) * 1000)::bigint AS revision
+         FROM taxguard_cases c
+         LEFT JOIN taxguard_document_requirements r ON c.tenant_id = r.tenant_id AND c.client_id = r.client_id
+           AND c.case_id = r.case_id AND c.tax_year = r.tax_year
+         WHERE c.tenant_id = $1 AND c.client_id = $2 AND c.case_id = $3 AND c.tax_year = $4
+           AND c.id = $5 AND c.engagement_id = $6 AND c.active_stage = 2
+         ORDER BY r.requirement_id LIMIT 501`,
+        [record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.case_record_id, record.engagement_id],
+      );
+      // Empty collections require review. The dispatcher also fingerprints all rows.
+      let manifestVersion = 1;
+      if (!rows.length || rows.length > 500) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+      const requirements = rows.filter(row => row.requirement_id !== null).map(row => {
+        const revision = Number(row.revision);
+        if (!Number.isSafeInteger(revision) || revision < 1 || typeof row.required !== 'boolean')
+          throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+        manifestVersion = Math.max(manifestVersion, revision);
+        return {
+          requirementId: row.requirement_id, engagementId: record.engagement_id, taxYear: record.tax_year,
+          requirementLevel: row.required ? 'REQUIRED' : 'OPTIONAL',
+          status: row.status === 'VERIFIED' ? 'SATISFIED'
+            : row.status === 'ACCEPTED' ? 'COLLECTION_ACCEPTED' : row.status,
+        };
+      });
+      return { manifestId: 'collection-' + record.case_record_id, manifestVersion,
+        engagementId: record.engagement_id, clientId: record.client_id, taxYear: record.tax_year, requirements };
+    });
+  }
+
   async isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean> {
     return this.db.transaction(async sql => {
       const caseRole =
