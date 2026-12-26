@@ -67,6 +67,9 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
       throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
     }
     if (result?.output?.capability_id !== 'document.read' ||
+        Object.keys(result.output).sort().join(',') !== 'capability_id,evidence' ||
+        // This direct read has no model gateway correlation. Older receipts omit both IDs.
+        result.provenance?.run_id != null || result.provenance?.attempt_id != null ||
         result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
         result.provenance.capability_version !== '1' ||
         result.provenance.input_hash !== inputHash ||
