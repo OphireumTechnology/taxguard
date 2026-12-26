@@ -35,9 +35,9 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   const caseAgents = useMemo(
     () =>
       buildWorkforceMatrix().filter(
-        r => r.batchId !== 'BATCH_6_ADMIN_GOVERNANCE' && r.agentId !== 'A10',
+        r => r.batchId !== 'BATCH_6_ADMIN_GOVERNANCE' && r.agentId !== 'A10' && (r.agentId !== 'A09' || activeStage === 2),
       ),
-    [],
+    [activeStage],
   );
 
   const [selectedAgent, setSelectedAgent] = useState<AgentId>('A00');
