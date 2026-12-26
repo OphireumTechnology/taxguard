@@ -10,20 +10,26 @@ function integer(raw: string | undefined, fallback: number, maximum: number): nu
   return value;
 }
 
-/** Server-only configuration; never log the connection string. */
+/**
+ * Server-only configuration; never log the connection string.
+ *
+ * The driver lets the query of an address override host, encryption and certificate check. So one selector is taken,
+ * sslmode=require or verify-full, and it is cut off: the certificate is always verified, with the own authority if one is set.
+ */
 export function postgresPoolConfig(env: NodeJS.ProcessEnv): PoolConfig {
   const connectionString = env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is required');
   let url: URL;
   try { url = new URL(connectionString); } catch { throw new Error('Invalid database URL'); }
-  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !url.username || !url.password || url.pathname.length < 2 || url.search || url.hash) {
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !url.username || !url.password || url.pathname.length < 2 || !['', '?sslmode=require', '?sslmode=verify-full'].includes(url.search) || url.hash) {
     throw new Error('Invalid database URL; use a PostgreSQL URL without query overrides');
   }
   if (env.NODE_ENV !== 'production' && isProtectedIdentityDestination(connectionString)) {
     throw new Error('PROTECTED_PRODUCTION_DATABASE_REFUSED');
   }
+  url.search = '';
   return {
-    connectionString,
+    connectionString: url.toString(),
     ssl: { rejectUnauthorized: true, ...(env.DB_CA_CERT ? { ca: env.DB_CA_CERT } : {}) },
     max: integer(env.DB_POOL_MAX, 5, 30),
     connectionTimeoutMillis: integer(env.DB_CONNECTION_TIMEOUT_MS, 5000, 30000),

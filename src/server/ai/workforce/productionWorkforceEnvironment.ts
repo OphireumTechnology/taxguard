@@ -41,9 +41,10 @@ export function createWorkforcePool(env: NodeJS.ProcessEnv = process.env): Pool 
   try {
     // Outside production the local database of the governance settings serves the agents too, so that both use the same one.
     const url = env.DATABASE_URL ?? (env.NODE_ENV === 'production' ? undefined : governanceDatabaseTarget(env)?.url);
-    const local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url ?? '').hostname);
-    const { ssl, ...limits } = postgresPoolConfig(local ? { ...env, DATABASE_URL: 'postgresql://local:local@localhost/local' } : env);
-    config = { ...limits, connectionString: url, ssl: local ? false : ssl, max: 10, application_name: 'taxguard-workforce' };
+    const address = new URL(url ?? ''), local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(address.hostname);
+    if (local && address.search) throw new Error('The query of a local address could lead to another computer');
+    const { ssl, connectionString, ...limits } = postgresPoolConfig(local ? { ...env, DATABASE_URL: 'postgresql://local:local@localhost/local' } : env);
+    config = { ...limits, connectionString: local ? url : connectionString, ssl: local ? false : ssl, max: 10, application_name: 'taxguard-workforce' };
   } catch { throw new WorkforceError('WORKFORCE_DATABASE_UNAVAILABLE', 503); }
   const pool = new Pool(config);
   // Without a listener, the loss of one idle connection would stop the whole server.
