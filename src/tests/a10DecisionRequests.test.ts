@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { a10DraftKey, selectedA10Disposition, createA10DecisionRequests } from '../services/aiWorkforceService';
+import { retainA10Drafts, a10DraftKey, selectedA10Disposition, createA10DecisionRequests } from '../services/aiWorkforceService';
 
 it('preserves a pending A10 request across retries and interleaved advisories', () => {
   let seq = 0;
@@ -29,4 +29,25 @@ it('keeps drafts only for the same advisory, evidence, requester and decision se
   expect(selectedA10Disposition(review.permitted_decisions, undefined)).toBe(undefined);
   expect(selectedA10Disposition(['DISMISS'], 'ESCALATE')).toBe(undefined);
   expect(selectedA10Disposition(review.permitted_decisions, 'ESCALATE')).toBe('ESCALATE');
+});
+
+it('retires closed and replaced review attempts while preserving unchanged retries', () => {
+  let seq = 0;
+  const requests = createA10DecisionRequests(() => String(++seq));
+  const retry = (id: string) => requests.requestId(id, 'v1', 'ESCALATE', 'Check both uploads');
+  const ids = ['open', 'closed', 'changed'].map(retry);
+  requests.retainSnapshots(new Map([['open', 'v1'], ['changed', 'v2']]));
+  expect(retry('open')).toBe(ids[0]);
+  expect(retry('closed') === ids[1]).toBe(false);
+  expect(retry('changed') === ids[2]).toBe(false);
+});
+
+it('removes retired reviewer notes and choices without mutating prior state', () => {
+  const drafts = { open: 'Review both documents', closed: 'DISMISS' };
+  const retained = retainA10Drafts(drafts, new Set(['open']));
+  expect(retained.open).toBe(drafts.open);
+  expect(retained.closed).toBe(undefined);
+  expect(drafts.closed).toBe('DISMISS');
+  expect(retainA10Drafts(retained, new Set(['open']))).toBe(retained);
+  expect(Object.keys(retainA10Drafts(retained, new Set())).length).toBe(0);
 });
