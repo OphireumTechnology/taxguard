@@ -10,6 +10,32 @@ import { isReviewerRole, isStaffRole, newId, sanitizeText, sha256Hex } from '../
 import { assignedClientFilter, canAssignCases, scopeUid } from '../security/clientScope';
 
 const refuse = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code });
+const ALLOWED_THREAD_STATUSES = new Set(['OPEN', 'ACTIVE', 'RESOLVED', 'CLOSED', 'ARCHIVED']);
+
+function safeFileName(raw: string): string {
+  const base = sanitizeText(raw, 180).replace(/[\\/]+/g, '_').replace(/\.\.+/g, '.').replace(/["\r\n]/g, '').trim();
+  return base && base !== '.' ? base : 'document.pdf';
+}
+
+function parsePositiveInt(value: unknown, fallback: number | null, code: string, max = 1_000_000): number | null {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (typeof value !== 'string' && typeof value !== 'number') throw refuse(400, code, 'A positive integer is required.');
+  const raw = String(value).trim();
+  if (!/^[1-9]\d*$/.test(raw)) throw refuse(400, code, 'A positive integer is required.');
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed > max) throw refuse(400, code, 'A positive integer is required.');
+  return parsed;
+}
+
+function parseNonNegativeInt(value: unknown, fallback: number, code: string, max = 10_000): number {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (typeof value !== 'string' && typeof value !== 'number') throw refuse(400, code, 'A non-negative integer is required.');
+  const raw = String(value).trim();
+  if (!/^(0|[1-9]\d*)$/.test(raw)) throw refuse(400, code, 'A non-negative integer is required.');
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed > max) throw refuse(400, code, 'A non-negative integer is required.');
+  return parsed;
+}
 
 function matchesDeclaredType(mimeType: string, buf: Buffer): boolean {
   const starts = (hex: string) => buf.subarray(0, hex.length / 2).toString('hex') === hex;
@@ -56,7 +82,7 @@ function parseMultipartFormData(raw: Buffer, contentType: string): {
 
     if (filenameMatch) {
       file = {
-        fileName: sanitizeText(filenameMatch[1] || 'document.pdf', 180),
+        fileName: safeFileName(filenameMatch[1] || 'document.pdf'),
         mimeType: sanitizeText(mimeMatch?.[1] || 'application/octet-stream', 120).toLowerCase(),
         buffer: Buffer.from(bodyLatin1, 'latin1'),
       };
@@ -126,7 +152,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.get('/documents', authGuard, async (req, res) => {
     const clientId = String(req.query.clientId || req.postgresAuth!.clientId || '');
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const taxYear = req.query.taxYear ? Number(req.query.taxYear) : null;
+    const taxYear = req.query.taxYear !== undefined && req.query.taxYear !== '' ? taxYearFrom(req.query.taxYear) : null;
     const rows = await db.query(
       taxYear
         ? `SELECT document_id AS "documentId", file_name AS "fileName", category, tax_year AS "taxYear", status, version, created_at::text AS "createdAt"
@@ -159,7 +185,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       if (!(await assertClientAccess(db, req, res, clientId))) return;
 
       const contentType = String(req.headers['content-type'] || '');
-      let fileName = sanitizeText(req.body?.fileName || 'tax_document.pdf', 180);
+      let fileName = safeFileName(req.body?.fileName || 'tax_document.pdf');
       let mimeType = sanitizeText(req.body?.mimeType || 'application/pdf', 120).toLowerCase();
       let category = sanitizeText(req.body?.category || 'income', 50);
       // Checked below: a multipart upload carries its year in the form fields.
@@ -228,6 +254,31 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
             `UPDATE taxguard_documents SET status = 'SUPERSEDED', row_version = row_version + 1 WHERE document_id = $1 AND version < $2 AND tenant_id = $3 AND client_id = $4`,
             [docId, nextVersion, req.postgresAuth!.tenantId, clientId],
           );
+          const invalidated = await tx.query<{ record_id: string }>(
+            `UPDATE taxguard_reviewed_facts
+             SET status = 'DISPUTED', row_version = row_version + 1
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND source_document_id = $4 AND status = 'RECORDED'
+             RETURNING record_id`,
+            [req.postgresAuth!.tenantId, clientId, taxYear, docId],
+          );
+          if (invalidated.rows.length > 0) {
+            await tx.query(
+              `UPDATE taxguard_tax_calculations
+               SET calculation_status = 'PROVISIONAL', row_version = row_version + 1
+               WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND calculation_status IN ('CALCULATED','LOCKED')`,
+              [req.postgresAuth!.tenantId, clientId, taxYear],
+            );
+            await appendAuditLog(tx, {
+              tenantId: req.postgresAuth!.tenantId,
+              category: 'EVIDENCE',
+              action: 'DOCUMENT_INVALIDATED_FACTS',
+              actorUid: req.postgresAuth!.identityId,
+              actorRole: req.postgresAuth!.role,
+              clientId,
+              targetId: docId,
+              details: { reason: 'SUPERSEDED_BY_NEW_VERSION', newVersion: nextVersion, invalidatedFactCount: invalidated.rows.length },
+            });
+          }
         }
         await tx.query(
           `INSERT INTO taxguard_documents (
@@ -323,7 +374,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.get('/vault/clients/:clientId/documents/:documentId/download', authGuard, async (req, res) => {
     const { clientId, documentId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const version = Number(req.query.version || 1);
+    const version = parsePositiveInt(req.query.version, 1, 'INVALID_VERSION')!;
     const docRes = await db.query<{ status: string; quarantine_status: string; file_name: string }>(
       `SELECT status, quarantine_status, file_name FROM taxguard_documents
        WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3 AND version = $4 LIMIT 1`,
@@ -338,6 +389,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.get('/documents/:documentId', authGuard, async (req, res) => {
     const { documentId } = req.params;
+    const version = parsePositiveInt(req.query.version, null, 'INVALID_VERSION');
     const docRes = await db.query<{
       client_id: string;
       file_name: string;
@@ -351,7 +403,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
        FROM taxguard_documents WHERE tenant_id = $1 AND document_id = $2
          AND ($3::integer IS NULL OR version = $3) AND ($4::text IS NULL OR client_id = $4)
        ORDER BY version DESC LIMIT 1`,
-      [req.postgresAuth!.tenantId, documentId, req.query.version ?? null, req.query.clientId ?? null],
+      [req.postgresAuth!.tenantId, documentId, version, req.query.clientId ?? null],
     );
     if (docRes.rows.length === 0) return res.status(404).json({ error: 'Document not found.' });
     const d = docRes.rows[0];
@@ -441,6 +493,35 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
          WHERE document_id = $1 AND version = $2 AND tenant_id = $3 AND client_id = $4`,
         [documentId, Number(version), req.postgresAuth!.tenantId, clientId, nextStatus, clientReason ? sanitizeText(clientReason, 500) : null, req.postgresAuth!.identityId],
       );
+      if (nextStatus === 'REJECTED' || nextStatus === 'REPLACEMENT_REQUESTED') {
+        const invalidated = await tx.query<{ record_id: string }>(
+          `UPDATE taxguard_reviewed_facts
+           SET status = 'DISPUTED', row_version = row_version + 1
+           WHERE tenant_id = $1 AND client_id = $2 AND source_document_id = $3 AND status = 'RECORDED'
+             AND tax_year = (SELECT tax_year FROM taxguard_documents WHERE document_id = $3 AND version = $4 AND tenant_id = $1 AND client_id = $2)
+           RETURNING record_id`,
+          [req.postgresAuth!.tenantId, clientId, documentId, Number(version)],
+        );
+        if (invalidated.rows.length > 0) {
+          await tx.query(
+            `UPDATE taxguard_tax_calculations
+             SET calculation_status = 'PROVISIONAL', row_version = row_version + 1
+             WHERE tenant_id = $1 AND client_id = $2 AND calculation_status IN ('CALCULATED','LOCKED')
+               AND tax_year = (SELECT tax_year FROM taxguard_documents WHERE document_id = $3 AND version = $4 AND tenant_id = $1 AND client_id = $2)`,
+            [req.postgresAuth!.tenantId, clientId, documentId, Number(version)],
+          );
+          await appendAuditLog(tx, {
+            tenantId: req.postgresAuth!.tenantId,
+            category: 'EVIDENCE',
+            action: 'DOCUMENT_INVALIDATED_FACTS',
+            actorUid: req.postgresAuth!.identityId,
+            actorRole: req.postgresAuth!.role,
+            clientId,
+            targetId: documentId,
+            details: { reason: `DOCUMENT_${nextStatus}`, version: Number(version), invalidatedFactCount: invalidated.rows.length },
+          });
+        }
+      }
       await appendAuditLog(tx, {
         tenantId: req.postgresAuth!.tenantId,
         category: 'DOCUMENT',
@@ -459,7 +540,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   // 2. Document Requests & Client Notifications
   // ===========================================================================
   router.get('/document-requests/missing', authGuard, staffGuard, async (req, res) => {
-    const taxYear = req.query.taxYear ? Number(req.query.taxYear) : null;
+    const taxYear = req.query.taxYear !== undefined && req.query.taxYear !== '' ? taxYearFrom(req.query.taxYear) : null;
     const rows = await db.query(
       taxYear
         ? `SELECT r.request_id AS "requestId", r.client_id AS "clientId", c.legal_name AS "clientName",
@@ -773,8 +854,12 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.post('/communications/clients/:clientId/threads/:threadId/status', authGuard, staffGuard, async (req, res) => {
     if (!(await assertClientAccess(db, req, res, req.params.clientId))) return;
-    await audited(req, { category: 'COMMUNICATIONS', action: 'THREAD_STATUS_CHANGED', clientId: req.params.clientId, targetId: req.params.threadId, details: { status: sanitizeText(req.body?.status || 'CLOSED', 32) } }, tx => tx.query(`UPDATE taxguard_comm_threads SET status = $2 WHERE thread_id = $1 AND tenant_id = $3 AND client_id = $4 RETURNING thread_id`,
-      [req.params.threadId, sanitizeText(req.body?.status || 'CLOSED', 32), req.postgresAuth!.tenantId, req.params.clientId]), refuse(404, 'THREAD_NOT_FOUND', 'Thread not found.'));
+    const nextStatus = sanitizeText(req.body?.status || 'CLOSED', 32).toUpperCase();
+    if (!ALLOWED_THREAD_STATUSES.has(nextStatus)) {
+      return res.status(400).json({ error: 'Thread status must be OPEN, ACTIVE, RESOLVED, CLOSED or ARCHIVED.', code: 'INVALID_THREAD_STATUS' });
+    }
+    await audited(req, { category: 'COMMUNICATIONS', action: 'THREAD_STATUS_CHANGED', clientId: req.params.clientId, targetId: req.params.threadId, details: { status: nextStatus } }, tx => tx.query(`UPDATE taxguard_comm_threads SET status = $2 WHERE thread_id = $1 AND tenant_id = $3 AND client_id = $4 RETURNING thread_id`,
+      [req.params.threadId, nextStatus, req.postgresAuth!.tenantId, req.params.clientId]), refuse(404, 'THREAD_NOT_FOUND', 'Thread not found.'));
     res.json({ updated: true });
   });
 
@@ -917,7 +1002,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
   router.get('/monitoring/items', authGuard, async (req, res) => {
     const clientId = req.postgresAuth!.role === 'client' ? (req.postgresAuth!.clientId || undefined) : (req.query.clientId as string | undefined);
     if (req.postgresAuth!.role === 'client' && !clientId) return res.json({ items: [] });
-    const items = await monitorService.listMonitoringItems(req.postgresAuth!.tenantId, clientId, req.query.taxYear ? Number(req.query.taxYear) : undefined,
+    const items = await monitorService.listMonitoringItems(req.postgresAuth!.tenantId, clientId, req.query.taxYear !== undefined && req.query.taxYear !== '' ? taxYearFrom(req.query.taxYear) : undefined,
       isStaffRole(req.postgresAuth!.role) ? scopeUid(req.postgresAuth!) : null);
     res.json({ items });
   });
@@ -959,8 +1044,9 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
   router.get('/jobs', authGuard, staffGuard, async (req, res) => {
     const status = req.query.status ? String(req.query.status) : null;
-    const limit = Math.min(100, Number(req.query.limit || 25));
-    const offset = Math.max(0, Number(req.query.offset || 0));
+    const parsedLimit = parsePositiveInt(req.query.limit, 25, 'INVALID_LIMIT', 1_000_000)!;
+    const limit = Math.min(100, parsedLimit);
+    const offset = parseNonNegativeInt(req.query.offset, 0, 'INVALID_OFFSET', 10_000);
     const countRes = await db.query<{ cnt: string }>(
       status
         ? `SELECT COUNT(*)::text AS cnt FROM taxguard_durable_jobs WHERE tenant_id = $1 AND ${assignedClientFilter('client_id', 2)} AND status = $3`

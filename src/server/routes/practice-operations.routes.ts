@@ -357,8 +357,8 @@ practiceOperationsRouter.post('/tasks', requireRole('accountant', 'senior_review
 });
 
 practiceOperationsRouter.patch('/tasks/:id/status', async (req: AuthenticatedRequest, res: Response) => {
-  const existingTask = globalPracticeTaskService.queryTasks({ tenantId: getTenantId(req), limit: 1000 })
-    .tasks.find(task => task.id === req.params.id);
+  const candidateTask = globalPracticeTaskService.getTask(req.params.id);
+  const existingTask = candidateTask && candidateTask.tenantId === getTenantId(req) ? candidateTask : undefined;
   if (!existingTask) return res.status(404).json({ error: 'Task not found.' });
   if (!resolveRouteClientContext(req, res, 'task_status', existingTask.clientId)) return;
   try {
@@ -374,8 +374,8 @@ practiceOperationsRouter.patch('/tasks/:id/status', async (req: AuthenticatedReq
 });
 
 practiceOperationsRouter.patch('/tasks/:id/reassign', requireRole('accountant', 'senior_reviewer', 'admin', 'super_admin'), async (req: AuthenticatedRequest, res: Response) => {
-  const existingTask = globalPracticeTaskService.queryTasks({ tenantId: getTenantId(req), limit: 1000 })
-    .tasks.find(task => task.id === req.params.id);
+  const candidateTask = globalPracticeTaskService.getTask(req.params.id);
+  const existingTask = candidateTask && candidateTask.tenantId === getTenantId(req) ? candidateTask : undefined;
   if (!existingTask) return res.status(404).json({ error: 'Task not found.' });
   if (!resolveRouteClientContext(req, res, 'task_reassign', existingTask.clientId)) return;
   try {
@@ -966,9 +966,11 @@ practiceOperationsRouter.post('/archive/verify', requireRole('accountant', 'seni
 });
 
 practiceOperationsRouter.post('/rollover', requireRole('admin', 'super_admin'), (req: AuthenticatedRequest, res: Response) => {
+  const context = resolveRouteClientContext(req, res, 'annual_rollover', req.body?.clientId);
+  if (!context) return;
   try {
     const result = globalDataRetentionRecoveryService.executeAnnualRollover({
-      clientId: req.body.clientId,
+      clientId: context.clientId,
       sourceTaxYear: Number(req.body.sourceTaxYear),
       targetTaxYear: Number(req.body.targetTaxYear),
       actorId: req.user!.id,

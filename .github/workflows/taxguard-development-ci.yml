@@ -23,6 +23,7 @@ on:
       - 'aistudio/**'
       - 'claude/**'
       - 'chatgpt/**'
+      - 'antigravity/**'
       - 'recovery/qa-pr92-validation'
       - 'recovery/**'
       - 'integration/**'

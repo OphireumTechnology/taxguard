@@ -5,6 +5,7 @@
  */
 
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../tax/federalStandardDeduction';
+import { getTaxYearRulePack } from '../tax/taxYearRuleRegistry';
 import { computeProgressiveFederalTax, type FilingStatus } from '../tax/taxCalculationEngine';
 import crypto from 'crypto';
 import { Router, type Request, type Response } from 'express';
@@ -939,9 +940,14 @@ export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
         res.status(400).json({ code: 'INVALID_CALC_INPUT', error: 'caseId and clientId are required.' });
         return;
       }
-      // Only the 2025 rules exist here: another year or an unknown filing status is refused, not calculated with the wrong ones.
-      if (taxYear !== 2025 || !Object.hasOwn(STANDARD_DEDUCTION_2025_CENTS, filingStatus)) {
-        res.status(400).json({ code: 'UNSUPPORTED_CALC_RULES', error: 'This calculation supports tax year 2025 and the four main filing statuses.' });
+      // Only the 2025 provisional rules exist here: enforced through taxYearRuleRegistry (R7/R30).
+      const rulePack = getTaxYearRulePack(taxYear);
+      if (taxYear !== 2025 || !rulePack?.hasStandardDeductionReference || !Object.hasOwn(STANDARD_DEDUCTION_2025_CENTS, filingStatus)) {
+        res.status(400).json({
+          code: 'UNSUPPORTED_CALC_RULES',
+          blockingGapId: rulePack?.blockingGapId ?? 'R30',
+          error: 'This calculation supports tax year 2025 and the four main filing statuses.',
+        });
         return;
       }
 

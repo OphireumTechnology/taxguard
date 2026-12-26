@@ -134,22 +134,49 @@ export class LiveWorkflowRepository {
         [caseId, tenantId, clientId, engId, taxYear, assigned.assigned_accountant_uid, assigned.assigned_reviewer_uid],
       );
 
+      // Re-read inside the transaction so a concurrent insert never returns a stale default record.
+      const saved = await tx.query<{
+        case_id: string;
+        tenant_id: string;
+        client_id: string;
+        engagement_id: string;
+        tax_year: number;
+        active_stage: number;
+        case_status: string;
+        stage_statuses: Record<string, string>;
+        questionnaire_answers: Record<string, unknown>;
+        questionnaire_version: number;
+        preparer_uid: string | null;
+        reviewer_uid: string | null;
+        hold_reason: string | null;
+        row_version: number;
+        updated_at: string;
+      }>(
+        `SELECT case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, case_status,
+                stage_statuses, questionnaire_answers, questionnaire_version, preparer_uid, reviewer_uid,
+                hold_reason, row_version, updated_at::text
+         FROM taxguard_workflow_cases
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
+         LIMIT 1`,
+        [tenantId, clientId, taxYear],
+      );
+      const r = saved.rows[0];
       return {
-        caseId,
-        tenantId,
-        clientId,
-        engagementId: engId,
-        taxYear,
-        activeStage: 1,
-        caseStatus: 'ACTIVE',
-        stageStatuses: { '1': 'IN_PROGRESS' },
-        questionnaireAnswers: {},
-        questionnaireVersion: 1,
-        preparerUid: assigned.assigned_accountant_uid,
-        reviewerUid: assigned.assigned_reviewer_uid,
-        holdReason: null,
-        rowVersion: 1,
-        updatedAt: new Date().toISOString(),
+        caseId: r.case_id,
+        tenantId: r.tenant_id,
+        clientId: r.client_id,
+        engagementId: r.engagement_id,
+        taxYear: r.tax_year,
+        activeStage: r.active_stage as StageNumber,
+        caseStatus: r.case_status,
+        stageStatuses: r.stage_statuses || {},
+        questionnaireAnswers: r.questionnaire_answers || {},
+        questionnaireVersion: r.questionnaire_version,
+        preparerUid: r.preparer_uid,
+        reviewerUid: r.reviewer_uid,
+        holdReason: r.hold_reason,
+        rowVersion: r.row_version,
+        updatedAt: r.updated_at,
       };
     });
   }
@@ -412,8 +439,17 @@ export class LiveWorkflowRepository {
   async recordFactFromExtraction(input: Omit<CertifiedFactInput, 'taxYear' | 'amount' | 'sourceDocumentId'> & { extractionId: string }) {
     const refuse = (status: number, code: string, message: string) => Object.assign(new Error(message), { code, status });
     return this.db.withTransaction(async (tx) => {
-      const found = (await tx.query<{ document_id: string; decision: string | null; verified_value: unknown; tax_year: number | null }>(
-        `SELECT e.document_id, e.decision, e.verified_value, d.tax_year
+      const found = (await tx.query<{
+        document_id: string;
+        doc_version: number;
+        decision: string | null;
+        verified_value: unknown;
+        tax_year: number | null;
+        doc_status: string | null;
+        quarantine_status: string | null;
+      }>(
+        `SELECT e.document_id, e.doc_version, e.decision, e.verified_value,
+                d.tax_year, d.status AS doc_status, d.quarantine_status
          FROM taxguard_evidence_extractions e
          LEFT JOIN taxguard_documents d ON d.tenant_id = e.tenant_id AND d.client_id = e.client_id
            AND d.document_id = e.document_id AND d.version = e.doc_version
@@ -424,9 +460,16 @@ export class LiveWorkflowRepository {
         throw refuse(409, 'EXTRACTION_NOT_VERIFIED', 'Review this value before recording it.');
       }
       const value = found.verified_value;
-      const amount = typeof value === 'number' ? value : typeof value === 'string' && /^-?\d+(\.\d{1,2})?$/.test(value) ? Number(value) : NaN;
+      const trimmedValue = typeof value === 'string' ? value.trim() : value;
+      const amount = typeof trimmedValue === 'number'
+        ? trimmedValue
+        : typeof trimmedValue === 'string' && /^-?\d+(\.\d{1,2})?$/.test(trimmedValue)
+          ? Number(trimmedValue)
+          : NaN;
       if (!Number.isFinite(amount) || Math.abs(amount) >= 1e12) throw refuse(409, 'EXTRACTION_NOT_AN_AMOUNT', 'This value is not an amount.');
-      if (found.tax_year === null) throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
+      if (found.tax_year === null || found.doc_status !== 'VERIFIED' || found.quarantine_status !== 'CLEAN') {
+        throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
+      }
       const recordId = `fact_ext_${sha256Hex(`${input.tenantId}:${input.extractionId}`).slice(0, 32)}`;
       if ((await tx.query('SELECT 1 FROM taxguard_reviewed_facts WHERE record_id = $1', [recordId])).rows.length) {
         throw refuse(409, 'EXTRACTION_ALREADY_RECORDED', 'This value is already a certified fact.');

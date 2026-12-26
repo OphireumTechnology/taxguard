@@ -4,6 +4,7 @@ import { appendAuditLog } from '../audit/auditService';
 import { newId } from '../security/authSecurity';
 import { requireReturnOpen } from '../taxguard/postgresStageEvidence';
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from './federalStandardDeduction';
+import { getTaxYearRulePack } from './taxYearRuleRegistry';
 
 export type FilingStatus =
   | 'SINGLE'
@@ -185,6 +186,7 @@ export class TaxCalculationEngine {
       const typedIncome = input.businessIncome ?? null;
       const ordinaryBusinessIncome = round2(typedIncome ?? grossReceipts - totalExpenses);
       const entityStatus: 'PROVISIONAL' | 'CALCULATED' = typedIncome === null ? 'CALCULATED' : 'PROVISIONAL';
+      const rulePack = getTaxYearRulePack(input.taxYear);
       const payload = {
         taxYear: input.taxYear,
         formType,
@@ -194,6 +196,9 @@ export class TaxCalculationEngine {
         qbiEligibleIncome: Math.max(0, ordinaryBusinessIncome),
         scheduleK1OrdinaryIncome: ordinaryBusinessIncome,
         calculationStatus: entityStatus,
+        rulePackStatus: rulePack?.approvalStatus ?? 'RULE_SLOT_UNAPPROVED_PENDING_CPA',
+        cpaApproved: Boolean(rulePack?.cpaApproved),
+        blockingGapId: rulePack?.blockingGapId ?? 'R30',
         calculatedAt: new Date().toISOString(),
       };
       const schedules = { scheduleK: { ordinaryBusinessIncome }, scheduleM1: { bookIncome: ordinaryBusinessIncome, taxIncome: ordinaryBusinessIncome } };
@@ -202,9 +207,14 @@ export class TaxCalculationEngine {
       return { calculationId, formType, calculation: payload, sourceLineage: lineage };
     }
 
-    // Federal Form 1040 Calculation. Brackets, the wage base and thresholds below are those of 2025 only.
-    if (input.taxYear !== 2025) {
-      throw Object.assign(new Error(`No verified Form 1040 rules for tax year ${input.taxYear}.`), { code: 'TAX_YEAR_UNSUPPORTED', status: 422 });
+    // Federal Form 1040 Calculation. Enforced through taxYearRuleRegistry: only 2025 has provisional rules (R7); 2026+ remain unapproved (R30).
+    const rulePack = getTaxYearRulePack(input.taxYear);
+    if (input.taxYear !== 2025 || !rulePack?.hasStandardDeductionReference) {
+      throw Object.assign(new Error(`No verified Form 1040 rules for tax year ${input.taxYear}.`), {
+        code: 'TAX_YEAR_UNSUPPORTED',
+        status: 422,
+        blockingGapId: rulePack?.blockingGapId ?? 'R30',
+      });
     }
     // There is no default filing status: it changes the brackets and the deduction.
     if (!filingStatus) throw Object.assign(new Error('A filing status is required.'), { code: 'FILING_STATUS_REQUIRED', status: 400 });
@@ -294,6 +304,9 @@ export class TaxCalculationEngine {
       provisionalReasons,
       unusedCategories,
       calculationStatus,
+      rulePackStatus: rulePack.approvalStatus,
+      cpaApproved: rulePack.cpaApproved,
+      blockingGapId: rulePack.blockingGapId,
       calculatedAt: new Date().toISOString(),
     };
 

@@ -59,8 +59,8 @@ export class PracticeAnalyticsService {
    * Aggregate operational analytics across all live entities
    */
   getPracticeAnalytics(tenantId: string): PracticeAnalyticsSummary {
-    const clients = Array.from(db.users.values()).filter((u) => u.role === 'client');
-    const tasks = globalPracticeTaskService.queryTasks({ tenantId, limit: 1000 }).tasks;
+    const clients = Array.from(db.users.values()).filter((u) => u.role === 'client' && u.tenantId === tenantId);
+    const tasks = globalPracticeTaskService.queryTasks({ tenantId, limit: Number.MAX_SAFE_INTEGER }).tasks;
     const requests = globalClientRequestService.queryRequests({
       tenantId,
       callerRole: 'admin',
@@ -126,11 +126,11 @@ export class PracticeAnalyticsService {
    */
   getCaseCommandCenter(tenantId: string, clientId: string): CaseCommandCenterSummary {
     const client = Array.from(db.users.values()).find(
-      (u) => (u.clientId === clientId || u.id === clientId) && u.role === 'client'
+      (u) => (u.clientId === clientId || u.id === clientId) && u.role === 'client' && u.tenantId === tenantId
     );
     const clientName = client?.name || 'Verified Client';
 
-    const tasks = globalPracticeTaskService.queryTasks({ tenantId, clientId, limit: 100 }).tasks;
+    const tasks = globalPracticeTaskService.queryTasks({ tenantId, clientId, limit: Number.MAX_SAFE_INTEGER }).tasks;
     const requests = globalClientRequestService.queryRequests({
       tenantId,
       clientId,
