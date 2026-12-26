@@ -215,17 +215,16 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
 
       const scan = scanUploadBuffer(fileName, mimeType, fileBuffer);
       const docId = documentId || newId('doc');
-      // A new version is only added to a document this client already owns.
-      const verRes = await db.query<{ max_ver: number }>(
-        `SELECT COALESCE(MAX(version), 0)::integer AS max_ver FROM taxguard_documents WHERE document_id = $1 AND tenant_id = $2 AND client_id = $3`,
-        [docId, req.postgresAuth!.tenantId, clientId],
-      );
-      const nextVersion = Number(verRes.rows[0]?.max_ver || 0) + 1;
-      if (documentId && nextVersion === 1) return res.status(404).json({ error: 'Document not found.', code: 'DOCUMENT_NOT_FOUND' });
       const sha = sha256Hex(fileBuffer);
-      const storageKey = `vault/${req.postgresAuth!.tenantId}/${clientId}/${taxYear}/${docId}/v${nextVersion}/${fileName}`;
 
       if (!scan.clean) {
+        const verRes = await db.query<{ max_ver: number }>(
+          `SELECT COALESCE(MAX(version), 0)::integer AS max_ver FROM taxguard_documents WHERE document_id = $1 AND tenant_id = $2 AND client_id = $3`,
+          [docId, req.postgresAuth!.tenantId, clientId],
+        );
+        const quarantineVersion = Number(verRes.rows[0]?.max_ver || 0) + 1;
+        if (documentId && quarantineVersion === 1) return res.status(404).json({ error: 'Document not found.', code: 'DOCUMENT_NOT_FOUND' });
+        const quarantineKey = `vault/${req.postgresAuth!.tenantId}/${clientId}/${taxYear}/${docId}/v${quarantineVersion}/${fileName}`;
         await db.query(
           `INSERT INTO taxguard_documents (
              document_id, version, tenant_id, client_id, engagement_id, tax_year, category,
@@ -234,8 +233,8 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
            )
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'REJECTED_MALWARE', 'QUARANTINED', $13, $13, $14, $15)`,
           [
-            docId, nextVersion, req.postgresAuth!.tenantId, clientId, engagementId, taxYear, category,
-            fileName, mimeType, fileBuffer.byteLength, sha, storageKey, scan.reason, req.postgresAuth!.identityId, req.postgresAuth!.role,
+            docId, quarantineVersion, req.postgresAuth!.tenantId, clientId, engagementId, taxYear, category,
+            fileName, mimeType, fileBuffer.byteLength, sha, quarantineKey, scan.reason, req.postgresAuth!.identityId, req.postgresAuth!.role,
           ],
         );
         await recordSecurityEvent(db, {
@@ -248,23 +247,36 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         return res.status(400).json({ error: scan.reason, code: 'UPLOAD_QUARANTINED', status: 'REJECTED_MALWARE' });
       }
 
+      let nextVersion = 1;
       await db.withTransaction(async (tx) => {
+        // Canonical lock order (MR55 Section 5):
+        // taxguard_workflow_cases -> taxguard_documents -> taxguard_reviewed_facts -> taxguard_tax_calculations.
+        await tx.query(
+          `SELECT case_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
+          [req.postgresAuth!.tenantId, clientId, taxYear],
+        );
+        const existingVersions = await tx.query<{ version: number }>(
+          `SELECT version FROM taxguard_documents WHERE document_id = $1 AND tenant_id = $2 AND client_id = $3 ORDER BY version ASC FOR UPDATE`,
+          [docId, req.postgresAuth!.tenantId, clientId],
+        );
+        const maxVer = existingVersions.rows.reduce((m, r) => Math.max(m, Number(r.version)), 0);
+        nextVersion = maxVer + 1;
+        if (documentId && nextVersion === 1) throw refuse(404, 'DOCUMENT_NOT_FOUND', 'Document not found.');
+        const storageKey = `vault/${req.postgresAuth!.tenantId}/${clientId}/${taxYear}/${docId}/v${nextVersion}/${fileName}`;
+
         if (nextVersion > 1) {
-          // AG-D023: Serialize with Stage 10 approval using the same workflow-case row lock.
-          await tx.query(
-            `SELECT case_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
-            [req.postgresAuth!.tenantId, clientId, taxYear],
-          );
           await tx.query(
             `UPDATE taxguard_documents SET status = 'SUPERSEDED', row_version = row_version + 1 WHERE document_id = $1 AND version < $2 AND tenant_id = $3 AND client_id = $4`,
             [docId, nextVersion, req.postgresAuth!.tenantId, clientId],
           );
           const invalidated = await tx.query<{ record_id: string }>(
             `UPDATE taxguard_reviewed_facts
-             SET status = 'DISPUTED', row_version = row_version + 1
-             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND source_document_id = $4 AND status = 'RECORDED'
+             SET status = 'DISPUTED', invalidation_reason = 'SUPERSEDED_BY_NEW_VERSION',
+                 invalidated_at = NOW(), invalidated_by = $5, row_version = row_version + 1
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND source_document_id = $4
+               AND (source_document_version IS NULL OR source_document_version < $6) AND status = 'RECORDED'
              RETURNING record_id`,
-            [req.postgresAuth!.tenantId, clientId, taxYear, docId],
+            [req.postgresAuth!.tenantId, clientId, taxYear, docId, req.postgresAuth!.identityId, nextVersion],
           );
           if (invalidated.rows.length > 0) {
             const approvedCheck = await tx.query<{ cnt: string }>(
@@ -286,7 +298,7 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
               actorRole: req.postgresAuth!.role,
               clientId,
               targetId: docId,
-              details: { reason: 'SUPERSEDED_BY_NEW_VERSION', newVersion: nextVersion, invalidatedFactCount: invalidated.rows.length },
+              details: { reason: 'SUPERSEDED_BY_NEW_VERSION', taxYear, newVersion: nextVersion, invalidatedFactCount: invalidated.rows.length },
             });
           }
         }
@@ -454,15 +466,46 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
     res.json({ fieldId, decision });
   });
 
-  // Stage 03 to Stage 04: a value a person has reviewed becomes a certified tax fact, with its document as evidence.
+  // Stage 03 to Stage 04: a value a person has reviewed becomes a certified tax fact, with exact version lineage.
+  router.get('/vault/clients/:clientId/facts', authGuard, staffGuard, async (req, res) => {
+    const { clientId } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const taxYear = req.query.taxYear ? Number(req.query.taxYear) : null;
+    const statusFilter = typeof req.query.status === 'string' && ['PROPOSED', 'RECORDED', 'DISPUTED', 'SUPERSEDED'].includes(req.query.status)
+      ? req.query.status
+      : null;
+    const params: unknown[] = [req.postgresAuth!.tenantId, clientId];
+    const clauses = ['tenant_id = $1', 'client_id = $2'];
+    if (taxYear !== null && Number.isInteger(taxYear)) { params.push(taxYear); clauses.push(`tax_year = $${params.length}`); }
+    if (statusFilter) { params.push(statusFilter); clauses.push(`status = $${params.length}`); }
+    const rows = await db.query(
+      `SELECT record_id AS "recordId", tax_year AS "taxYear", category, subcategory, description,
+              source_document_id AS "sourceDocumentId", source_document_name AS "sourceDocumentName",
+              source_document_version AS "sourceDocumentVersion", source_document_sha256 AS "sourceDocumentSha256",
+              source_extraction_id AS "sourceExtractionId", supersedes_record_id AS "supersedesRecordId",
+              invalidation_reason AS "invalidationReason", invalidated_at::text AS "invalidatedAt",
+              invalidated_by AS "invalidatedBy", normalized_value::float8 AS "normalizedValue",
+              status, certified_by AS "certifiedBy", certified_at::text AS "certifiedAt", row_version AS "rowVersion"
+       FROM taxguard_reviewed_facts
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY created_at DESC, record_id DESC`,
+      params,
+    );
+    res.json({ facts: rows.rows });
+  });
+
   router.post('/vault/clients/:clientId/extractions/:fieldId/record', authGuard, staffGuard, async (req, res) => {
     const { clientId, fieldId } = req.params;
     if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const supersedesRecordId = typeof req.body?.supersedesRecordId === 'string' && req.body.supersedesRecordId.trim()
+      ? req.body.supersedesRecordId.trim()
+      : undefined;
     const record = await workflowRepo.recordFactFromExtraction({
       tenantId: req.postgresAuth!.tenantId, clientId, extractionId: fieldId,
       category: requiredText(req.body?.category, 'category', 50),
       subcategory: requiredText(req.body?.subcategory, 'subcategory', 80),
       description: requiredText(req.body?.description, 'description', 240),
+      supersedesRecordId,
       actorUid: req.postgresAuth!.identityId, actorRole: req.postgresAuth!.role,
     });
     res.status(201).json({ record });
@@ -482,8 +525,20 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
       return res.status(400).json({ error: 'An explicit review decision and version are required.', code: 'INVALID_DOCUMENT_DECISION' });
     }
     await db.withTransaction(async (tx) => {
-      const cur = await tx.query<{ row_version: number; uploaded_by: string; status: string; quarantine_status: string }>(
-        `SELECT row_version, uploaded_by, status, quarantine_status FROM taxguard_documents
+      // Read tax_year first (non-locking) so we always acquire locks in canonical order:
+      // taxguard_workflow_cases -> taxguard_documents -> taxguard_reviewed_facts -> taxguard_tax_calculations.
+      const meta = (await tx.query<{ tax_year: number }>(
+        `SELECT tax_year FROM taxguard_documents
+         WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3 AND version = $4`,
+        [req.postgresAuth!.tenantId, clientId, documentId, Number(version)],
+      )).rows[0];
+      if (!meta) throw refuse(404, 'DOCUMENT_NOT_FOUND', 'Document version not found.');
+      await tx.query(
+        `SELECT case_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
+        [req.postgresAuth!.tenantId, clientId, meta.tax_year],
+      );
+      const cur = await tx.query<{ row_version: number; uploaded_by: string; status: string; quarantine_status: string; tax_year: number }>(
+        `SELECT row_version, uploaded_by, status, quarantine_status, tax_year FROM taxguard_documents
          WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3 AND version = $4 FOR UPDATE`,
         [req.postgresAuth!.tenantId, clientId, documentId, Number(version)],
       );
@@ -504,47 +559,37 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
         [documentId, Number(version), req.postgresAuth!.tenantId, clientId, nextStatus, clientReason ? sanitizeText(clientReason, 500) : null, req.postgresAuth!.identityId],
       );
       if (nextStatus === 'REJECTED' || nextStatus === 'REPLACEMENT_REQUESTED') {
-        const docYearRes = await tx.query<{ tax_year: number }>(
-          `SELECT tax_year FROM taxguard_documents WHERE document_id = $1 AND version = $2 AND tenant_id = $3 AND client_id = $4`,
-          [documentId, Number(version), req.postgresAuth!.tenantId, clientId],
+        const invalidated = await tx.query<{ record_id: string }>(
+          `UPDATE taxguard_reviewed_facts
+           SET status = 'DISPUTED', invalidation_reason = $5, invalidated_at = NOW(), invalidated_by = $6,
+               row_version = row_version + 1
+           WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND source_document_id = $4
+             AND (source_document_version IS NULL OR source_document_version = $7) AND status = 'RECORDED'
+           RETURNING record_id`,
+          [req.postgresAuth!.tenantId, clientId, doc.tax_year, documentId, `DOCUMENT_${nextStatus}`, req.postgresAuth!.identityId, Number(version)],
         );
-        const docTaxYear = docYearRes.rows[0]?.tax_year;
-        if (docTaxYear !== undefined) {
-          // AG-D023: Serialize with Stage 10 approval using the same workflow-case row lock.
+        if (invalidated.rows.length > 0) {
+          const approvedCheck = await tx.query<{ cnt: string }>(
+            `SELECT COUNT(*)::text AS cnt FROM taxguard_tax_calculations
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND calculation_status = 'APPROVED'`,
+            [req.postgresAuth!.tenantId, clientId, doc.tax_year],
+          );
           await tx.query(
-            `SELECT case_id FROM taxguard_workflow_cases WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 FOR UPDATE`,
-            [req.postgresAuth!.tenantId, clientId, docTaxYear],
+            `UPDATE taxguard_tax_calculations
+             SET calculation_status = 'PROVISIONAL', row_version = row_version + 1
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND calculation_status IN ('CALCULATED','LOCKED')`,
+            [req.postgresAuth!.tenantId, clientId, doc.tax_year],
           );
-          const invalidated = await tx.query<{ record_id: string }>(
-            `UPDATE taxguard_reviewed_facts
-             SET status = 'DISPUTED', row_version = row_version + 1
-             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND source_document_id = $4 AND status = 'RECORDED'
-             RETURNING record_id`,
-            [req.postgresAuth!.tenantId, clientId, docTaxYear, documentId],
-          );
-          if (invalidated.rows.length > 0) {
-            const approvedCheck = await tx.query<{ cnt: string }>(
-              `SELECT COUNT(*)::text AS cnt FROM taxguard_tax_calculations
-               WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND calculation_status = 'APPROVED'`,
-              [req.postgresAuth!.tenantId, clientId, docTaxYear],
-            );
-            await tx.query(
-              `UPDATE taxguard_tax_calculations
-               SET calculation_status = 'PROVISIONAL', row_version = row_version + 1
-               WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND calculation_status IN ('CALCULATED','LOCKED')`,
-              [req.postgresAuth!.tenantId, clientId, docTaxYear],
-            );
-            await appendAuditLog(tx, {
-              tenantId: req.postgresAuth!.tenantId,
-              category: 'EVIDENCE',
-              action: Number(approvedCheck.rows[0]?.cnt || 0) > 0 ? 'DOCUMENT_CHANGED_AFTER_APPROVAL' : 'DOCUMENT_INVALIDATED_FACTS',
-              actorUid: req.postgresAuth!.identityId,
-              actorRole: req.postgresAuth!.role,
-              clientId,
-              targetId: documentId,
-              details: { reason: `DOCUMENT_${nextStatus}`, version: Number(version), invalidatedFactCount: invalidated.rows.length },
-            });
-          }
+          await appendAuditLog(tx, {
+            tenantId: req.postgresAuth!.tenantId,
+            category: 'EVIDENCE',
+            action: Number(approvedCheck.rows[0]?.cnt || 0) > 0 ? 'DOCUMENT_CHANGED_AFTER_APPROVAL' : 'DOCUMENT_INVALIDATED_FACTS',
+            actorUid: req.postgresAuth!.identityId,
+            actorRole: req.postgresAuth!.role,
+            clientId,
+            targetId: documentId,
+            details: { reason: `DOCUMENT_${nextStatus}`, taxYear: doc.tax_year, version: Number(version), invalidatedFactCount: invalidated.rows.length },
+          });
         }
       }
       await appendAuditLog(tx, {

@@ -1,5 +1,5 @@
 import type { DbTransaction } from '../db/postgres';
-import { sha256Hex } from '../security/authSecurity';
+import { requireStage10ApprovalEligible } from './approvalEligibility';
 
 // Minimum persisted prerequisites for manual movement. No browser claims, provider calls or signatures.
 const scoped = 'tenant_id = $1 AND client_id = $2 AND tax_year = $3';
@@ -72,22 +72,8 @@ export async function requireReturnOpen(tx: DbTransaction, tenant: string, clien
 export async function requireStageEvidence(tx: DbTransaction, stage: number, tenant: string, client: string, year: number) {
   const args = [tenant, client, year];
   if (stage === 10) {
-    const result = await tx.query(
-      `SELECT a.approval_id, a.hash_seal, c.payload_json FROM taxguard_approvals a
-       JOIN taxguard_tax_calculations c USING (tenant_id, client_id, tax_year)
-       JOIN taxguard_workflow_cases w USING (tenant_id, client_id, tax_year)
-       JOIN LATERAL (SELECT * FROM taxguard_professional_reviews
-         WHERE ${scoped} AND case_id = w.case_id ORDER BY created_at DESC, review_id DESC LIMIT 1) r ON true
-       WHERE a.tenant_id = $1 AND a.client_id = $2 AND a.tax_year = $3 AND a.status = 'APPROVED'
-         AND a.approval_type = 'STAGE_10_FINAL_RETURN' AND a.engagement_id = w.engagement_id
-         AND a.preparer_uid = w.preparer_uid AND a.reviewer_uid = w.reviewer_uid
-         AND r.reviewer_uid = a.reviewer_uid AND r.preparer_uid = a.preparer_uid AND r.signed_off_by = r.reviewer_uid
-         AND r.review_status = 'APPROVED' AND r.signed_off_at BETWEEN c.calculated_at AND a.approved_at
-         AND c.form_type = '1040' AND c.calculation_status = 'APPROVED' AND ${noNewerFact}
-       ORDER BY a.approved_at DESC LIMIT 1 FOR SHARE OF c, a`, args);
-    const seal = result.rows[0];
-    if (seal && seal.hash_seal === sha256Hex(`${seal.approval_id}:${client}:${year}:${JSON.stringify(seal.payload_json)}`)) return;
-    throw Object.assign(new Error('A current, independently reviewed return seal is required.'), { code: 'APPROVAL_GATE_REQUIRED', status: 409 });
+    await requireStage10ApprovalEligible(tx, { tenantId: tenant, clientId: client, taxYear: year, lockRows: true });
+    return;
   }
   const sql = predicates[stage];
   const ready = Boolean(sql) && (await tx.query(`SELECT (${sql}) AS ready`, args)).rows[0]?.ready === true;

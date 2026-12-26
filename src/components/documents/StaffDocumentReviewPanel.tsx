@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { documentStatusText, vaultMessage, vaultService, type VaultDocument, type VaultExtraction } from '../../services/vaultService';
 
 /** Staff review queue: approve / reject / request replacement, and field-by-field verification of OCR proposals. */
-export function StaffDocumentReviewPanel({ canRecordFact = true }: { canRecordFact?: boolean } = {}) {
+export function StaffDocumentReviewPanel({ canRecordFact = false }: { canRecordFact?: boolean } = {}) {
   const [queue, setQueue] = useState<{ status: 'loading' | 'ready' | 'error'; items: VaultDocument[]; message?: string }>({ status: 'loading', items: [] });
   const [selected, setSelected] = useState<VaultDocument | null>(null);
   const [fields, setFields] = useState<VaultExtraction[]>([]);

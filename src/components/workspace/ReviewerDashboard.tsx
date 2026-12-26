@@ -68,7 +68,7 @@ export function ReviewerDashboard() {
       {!inspecting && <FinalAuthorizationQueuePanel />}
       {/* Durable case workflow and document review: the server limits both to cases and clients assigned to this reviewer. */}
       {!inspecting && <CaseWorkflowPanel />}
-      {!inspecting && <StaffDocumentReviewPanel />}
+      {!inspecting && <StaffDocumentReviewPanel canRecordFact />}
       {/* Reviewers verify sources and decide on rule sets; the server enforces maker-checker and test gates. */}
       {!inspecting && <TaxRulesPanel />}
       {/* Reviewers are the checker for ledger entries and book-to-tax work; the server enforces role, assignment and maker-checker. */}

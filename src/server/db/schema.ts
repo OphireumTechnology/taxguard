@@ -259,13 +259,31 @@ CREATE TABLE IF NOT EXISTS taxguard_reviewed_facts (
   description TEXT NOT NULL,
   source_document_id TEXT,
   source_document_name TEXT,
+  source_document_version INTEGER,
+  source_document_sha256 TEXT,
+  source_extraction_id TEXT,
+  supersedes_record_id TEXT,
+  invalidation_reason TEXT,
+  invalidated_at TIMESTAMPTZ,
+  invalidated_by TEXT,
   normalized_value NUMERIC(14,2) NOT NULL DEFAULT 0.00,
-  status TEXT NOT NULL DEFAULT 'RECORDED' CHECK (status IN ('PROPOSED','RECORDED','DISPUTED')),
+  status TEXT NOT NULL DEFAULT 'RECORDED' CHECK (status IN ('PROPOSED','RECORDED','DISPUTED','SUPERSEDED')),
   certified_by TEXT,
   certified_at TIMESTAMPTZ,
   row_version INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Additive MR55 exact document-version lineage columns for existing dev databases.
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS source_document_version INTEGER;
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS source_document_sha256 TEXT;
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS source_extraction_id TEXT;
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS supersedes_record_id TEXT;
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS invalidation_reason TEXT;
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS invalidated_at TIMESTAMPTZ;
+ALTER TABLE taxguard_reviewed_facts ADD COLUMN IF NOT EXISTS invalidated_by TEXT;
+ALTER TABLE taxguard_reviewed_facts DROP CONSTRAINT IF EXISTS taxguard_reviewed_facts_status_check;
+ALTER TABLE taxguard_reviewed_facts ADD CONSTRAINT taxguard_reviewed_facts_status_check CHECK (status IN ('PROPOSED','RECORDED','DISPUTED','SUPERSEDED'));
 
 -- 10. Accounting Authority
 CREATE TABLE IF NOT EXISTS taxguard_coa_accounts (

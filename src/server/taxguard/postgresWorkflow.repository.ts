@@ -32,7 +32,10 @@ export interface CertifiedFactInput {
   description: string;
   amount: number;
   sourceDocumentId?: string;
+  sourceDocumentVersion?: number;
+  sourceDocumentSha256?: string;
   extractionId?: string;
+  supersedesRecordId?: string;
   actorUid: string;
   actorRole: string;
 }
@@ -436,24 +439,44 @@ export class LiveWorkflowRepository {
    * Turns one extracted value that a person accepted or corrected into a certified fact. The record id is derived from
    * the extraction, so the same value can never be counted twice.
    */
-  async recordFactFromExtraction(input: Omit<CertifiedFactInput, 'taxYear' | 'amount' | 'sourceDocumentId'> & { extractionId: string }) {
+  async recordFactFromExtraction(input: Omit<CertifiedFactInput, 'taxYear' | 'amount' | 'sourceDocumentId' | 'sourceDocumentVersion' | 'sourceDocumentSha256'> & { extractionId: string }) {
     const refuse = (status: number, code: string, message: string) => Object.assign(new Error(message), { code, status });
     return this.db.withTransaction(async (tx) => {
+      // Read scope keys first (non-locking) so we always acquire locks in canonical order:
+      // taxguard_workflow_cases -> taxguard_documents -> taxguard_evidence_extractions -> taxguard_reviewed_facts.
+      const meta = (await tx.query<{ document_id: string; doc_version: number; tax_year: number | null }>(
+        `SELECT e.document_id, e.doc_version, d.tax_year
+         FROM taxguard_evidence_extractions e
+         LEFT JOIN taxguard_documents d ON d.tenant_id = e.tenant_id AND d.client_id = e.client_id
+           AND d.document_id = e.document_id AND d.version = e.doc_version
+         WHERE e.tenant_id = $1 AND e.client_id = $2 AND e.field_id = $3`,
+        [input.tenantId, input.clientId, input.extractionId])).rows[0];
+      if (!meta) throw refuse(404, 'EXTRACTION_NOT_FOUND', 'Extraction not found.');
+      if (meta.tax_year !== null) {
+        await requireReturnOpen(tx, input.tenantId, input.clientId, meta.tax_year);
+      }
+      const docLocked = (await tx.query<{
+        tax_year: number;
+        file_name: string;
+        sha256_hash: string;
+        status: string;
+        quarantine_status: string;
+      }>(
+        `SELECT tax_year, file_name, sha256_hash, status, quarantine_status
+         FROM taxguard_documents
+         WHERE tenant_id = $1 AND client_id = $2 AND document_id = $3 AND version = $4
+         FOR UPDATE`,
+        [input.tenantId, input.clientId, meta.document_id, meta.doc_version])).rows[0];
       const found = (await tx.query<{
         document_id: string;
         doc_version: number;
         decision: string | null;
         verified_value: unknown;
-        tax_year: number | null;
-        doc_status: string | null;
-        quarantine_status: string | null;
       }>(
-        `SELECT e.document_id, e.doc_version, e.decision, e.verified_value,
-                d.tax_year, d.status AS doc_status, d.quarantine_status
-         FROM taxguard_evidence_extractions e
-         LEFT JOIN taxguard_documents d ON d.tenant_id = e.tenant_id AND d.client_id = e.client_id
-           AND d.document_id = e.document_id AND d.version = e.doc_version
-         WHERE e.tenant_id = $1 AND e.client_id = $2 AND e.field_id = $3 FOR UPDATE OF e`,
+        `SELECT document_id, doc_version, decision, verified_value
+         FROM taxguard_evidence_extractions
+         WHERE tenant_id = $1 AND client_id = $2 AND field_id = $3
+         FOR UPDATE`,
         [input.tenantId, input.clientId, input.extractionId])).rows[0];
       if (!found) throw refuse(404, 'EXTRACTION_NOT_FOUND', 'Extraction not found.');
       if (found.decision !== 'ACCEPTED' && found.decision !== 'CORRECTED') {
@@ -467,54 +490,102 @@ export class LiveWorkflowRepository {
           ? Number(trimmedValue)
           : NaN;
       if (!Number.isFinite(amount) || Math.abs(amount) >= 1e12) throw refuse(409, 'EXTRACTION_NOT_AN_AMOUNT', 'This value is not an amount.');
-      if (found.tax_year === null || found.doc_status !== 'VERIFIED' || found.quarantine_status !== 'CLEAN') {
+      if (!docLocked || docLocked.status !== 'VERIFIED' || docLocked.quarantine_status !== 'CLEAN') {
         throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
       }
       const recordId = `fact_ext_${sha256Hex(`${input.tenantId}:${input.extractionId}`).slice(0, 32)}`;
       if ((await tx.query('SELECT 1 FROM taxguard_reviewed_facts WHERE record_id = $1', [recordId])).rows.length) {
         throw refuse(409, 'EXTRACTION_ALREADY_RECORDED', 'This value is already a certified fact.');
       }
-      return this.insertCertifiedFact(tx, { ...input, taxYear: found.tax_year, amount, sourceDocumentId: found.document_id }, recordId);
+      return this.insertCertifiedFact(tx, {
+        ...input,
+        taxYear: docLocked.tax_year,
+        amount,
+        sourceDocumentId: found.document_id,
+        sourceDocumentVersion: found.doc_version,
+        sourceDocumentSha256: docLocked.sha256_hash,
+      }, recordId);
     });
   }
 
   private async insertCertifiedFact(tx: DbTransaction, input: CertifiedFactInput, recordId: string) {
     await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
     let sourceDocumentName: string | null = null;
+    let resolvedVersion: number | null = input.sourceDocumentVersion ?? null;
+    let resolvedSha256: string | null = input.sourceDocumentSha256 ?? null;
     if (input.sourceDocumentId) {
-      // Evidence is a document of this client and year that a person accepted; its name comes from the vault.
-      const source = await tx.query<{ file_name: string }>(
-        `SELECT file_name FROM taxguard_documents WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND document_id = $4
-           AND status = 'VERIFIED' AND quarantine_status = 'CLEAN' ORDER BY version DESC LIMIT 1`,
-        [input.tenantId, input.clientId, input.taxYear, input.sourceDocumentId]);
+      // Evidence is validated strictly against the exact version when provided (never latest-version fallback).
+      const source = input.sourceDocumentVersion !== undefined
+        ? await tx.query<{ file_name: string; version: number; sha256_hash: string }>(
+            `SELECT file_name, version, sha256_hash FROM taxguard_documents
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND document_id = $4 AND version = $5
+               AND status = 'VERIFIED' AND quarantine_status = 'CLEAN'`,
+            [input.tenantId, input.clientId, input.taxYear, input.sourceDocumentId, input.sourceDocumentVersion],
+          )
+        : await tx.query<{ file_name: string; version: number; sha256_hash: string }>(
+            `SELECT file_name, version, sha256_hash FROM taxguard_documents
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND document_id = $4
+               AND status = 'VERIFIED' AND quarantine_status = 'CLEAN' ORDER BY version DESC LIMIT 1`,
+            [input.tenantId, input.clientId, input.taxYear, input.sourceDocumentId],
+          );
       if (!source.rows.length) {
         throw Object.assign(new Error('The source document is not accepted for this client and tax year.'), { code: 'SOURCE_DOCUMENT_NOT_ACCEPTED', status: 409 });
       }
       sourceDocumentName = source.rows[0].file_name;
+      resolvedVersion = source.rows[0].version;
+      resolvedSha256 = source.rows[0].sha256_hash;
+    }
+    if (input.supersedesRecordId) {
+      const prior = await tx.query<{ status: string }>(
+        `SELECT status FROM taxguard_reviewed_facts
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND record_id = $4 FOR UPDATE`,
+        [input.tenantId, input.clientId, input.taxYear, input.supersedesRecordId],
+      );
+      if (!prior.rows.length) {
+        throw Object.assign(new Error('Superseded fact record not found.'), { code: 'SUPERSEDED_FACT_NOT_FOUND', status: 404 });
+      }
+      if (prior.rows[0].status !== 'DISPUTED') {
+        throw Object.assign(new Error('Only disputed facts may be superseded by a corrected certification.'), { code: 'FACT_NOT_DISPUTED', status: 409 });
+      }
+      await tx.query(
+        `UPDATE taxguard_reviewed_facts
+         SET status = 'SUPERSEDED', invalidated_at = COALESCE(invalidated_at, NOW()), invalidated_by = COALESCE(invalidated_by, $2),
+             row_version = row_version + 1
+         WHERE tenant_id = $1 AND record_id = $3`,
+        [input.tenantId, input.actorUid, input.supersedesRecordId],
+      );
     }
     const description = input.description.trim();
     await tx.query(
       `INSERT INTO taxguard_reviewed_facts (
          record_id, tenant_id, client_id, engagement_id, tax_year, category, subcategory,
-         description, source_document_id, source_document_name, normalized_value, status,
+         description, source_document_id, source_document_name, source_document_version, source_document_sha256,
+         source_extraction_id, supersedes_record_id, normalized_value, status,
          certified_by, certified_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'RECORDED', $12, clock_timestamp())`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'RECORDED', $16, clock_timestamp())`,
       [
         recordId, input.tenantId, input.clientId, `eng_${input.taxYear}_${input.clientId}`, input.taxYear,
         input.category, input.subcategory, description, input.sourceDocumentId ?? null, sourceDocumentName,
+        resolvedVersion, resolvedSha256, input.extractionId ?? null, input.supersedesRecordId ?? null,
         Number(input.amount).toFixed(2), input.actorUid,
       ],
     );
     await appendAuditLog(tx, {
       tenantId: input.tenantId,
       category: 'EVIDENCE',
-      action: 'TAX_FACT_CERTIFIED',
+      action: input.supersedesRecordId ? 'TAX_FACT_SUPERSEDED' : 'TAX_FACT_CERTIFIED',
       actorUid: input.actorUid,
       actorRole: input.actorRole,
       clientId: input.clientId,
       targetId: recordId,
-      details: { category: input.category, amount: Number(input.amount).toFixed(2), ...(input.extractionId ? { extractionId: input.extractionId } : {}) },
+      details: {
+        category: input.category,
+        amount: Number(input.amount).toFixed(2),
+        ...(resolvedVersion !== null ? { sourceDocumentVersion: resolvedVersion } : {}),
+        ...(input.extractionId ? { extractionId: input.extractionId } : {}),
+        ...(input.supersedesRecordId ? { supersedesRecordId: input.supersedesRecordId } : {}),
+      },
     });
     return {
       recordId,
@@ -524,8 +595,11 @@ export class LiveWorkflowRepository {
       normalizedValue: Number(input.amount),
       status: 'RECORDED',
       sourceDocumentId: input.sourceDocumentId,
+      sourceDocumentVersion: resolvedVersion ?? undefined,
+      sourceDocumentSha256: resolvedSha256 ?? undefined,
       sourceDocumentName: sourceDocumentName ?? undefined,
       ...(input.extractionId ? { extractionId: input.extractionId } : {}),
+      ...(input.supersedesRecordId ? { supersedesRecordId: input.supersedesRecordId } : {}),
     };
   }
 
@@ -645,6 +719,15 @@ export class LiveWorkflowRepository {
       if (!input.attestationText?.trim()) {
         throw Object.assign(new Error('Explicit attestation required.'), { code: 'ATTESTATION_REQUIRED', status: 400 });
       }
+      // AG-D022: Report disputed facts before stale-review errors so operators get the root-cause refusal code.
+      const disputed = await tx.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt FROM taxguard_reviewed_facts
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'DISPUTED'`,
+        [input.tenantId, input.clientId, input.taxYear],
+      );
+      if (Number(disputed.rows[0]?.cnt || 0) > 0) {
+        throw Object.assign(new Error('Resolve disputed tax facts before final return approval.'), { code: 'DISPUTED_FACTS_EXIST', status: 409 });
+      }
       const review = await tx.query<{ reviewer_uid: string }>(
         `SELECT r.reviewer_uid FROM (
            SELECT * FROM taxguard_professional_reviews
@@ -655,22 +738,13 @@ export class LiveWorkflowRepository {
          WHERE c.form_type = '1040' AND c.calculation_status <> 'PROVISIONAL'
            AND r.review_status = 'APPROVED' AND r.signed_off_by = r.reviewer_uid
            AND r.preparer_uid = $5 AND r.reviewer_uid = $6 AND r.signed_off_at >= c.calculated_at
+           AND r.signed_off_at <= NOW()
            AND NOT EXISTS (SELECT 1 FROM taxguard_reviewed_facts f WHERE f.tenant_id = c.tenant_id AND f.client_id = c.client_id
-             AND f.tax_year = c.tax_year AND f.certified_at > c.calculated_at)`,
+             AND f.tax_year = c.tax_year AND f.status = 'RECORDED' AND f.certified_at > c.calculated_at)`,
         [input.tenantId, input.clientId, input.taxYear, current.case_id, preparerUid, current.reviewer_uid],
       );
       if (!review.rows.length) {
         throw Object.assign(new Error('Current independent review required.'), { code: 'CURRENT_REVIEW_REQUIRED', status: 409 });
-      }
-      // AG-D022: Block Stage 10 approval if any fact for this case/year is DISPUTED
-      // or cites a source document without a current VERIFIED+CLEAN version.
-      const disputed = await tx.query<{ cnt: string }>(
-        `SELECT COUNT(*)::text AS cnt FROM taxguard_reviewed_facts
-         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'DISPUTED'`,
-        [input.tenantId, input.clientId, input.taxYear],
-      );
-      if (Number(disputed.rows[0]?.cnt || 0) > 0) {
-        throw Object.assign(new Error('Resolve disputed tax facts before final return approval.'), { code: 'DISPUTED_FACTS_EXIST', status: 409 });
       }
       const unacceptedSources = await tx.query<{ cnt: string }>(
         `SELECT COUNT(*)::text AS cnt
@@ -681,6 +755,7 @@ export class LiveWorkflowRepository {
              SELECT 1 FROM taxguard_documents d
              WHERE d.tenant_id = f.tenant_id AND d.client_id = f.client_id
                AND d.tax_year = f.tax_year AND d.document_id = f.source_document_id
+               AND (f.source_document_version IS NULL OR d.version = f.source_document_version)
                AND d.status = 'VERIFIED' AND d.quarantine_status = 'CLEAN'
            )`,
         [input.tenantId, input.clientId, input.taxYear],

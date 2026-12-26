@@ -153,7 +153,7 @@ export function AccountantDashboard() {
       {!inspecting && <PracticeOperationsPanel />}
       {/* Durable case workflow and document review, limited by the server to this preparer's assignments. */}
       {!inspecting && <CaseWorkflowPanel />}
-      {!inspecting && <StaffDocumentReviewPanel />}
+      {!inspecting && <StaffDocumentReviewPanel canRecordFact />}
       {!inspecting && <StaffMessageInboxPanel />}
       {!inspecting && <AppointmentsPanel mode={{ kind: 'staff' }} actorId={currentUser?.id} />}
       <section className="tg-acct-kpis" aria-label="Key metrics">

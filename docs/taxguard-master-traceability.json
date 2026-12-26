@@ -7644,6 +7644,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
+      "sha256": "315610dd58e175516024144b88acca601c12dbc90f365d4076793624cb343c68",
+      "bytes": 10194,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261012000000_taxguard_staff_session_assurance.rollback.sql",
       "sha256": "720957fd5b96011df4abbb6c9adc5116d24447cdd46fc9e16a0db64cbeccfdaf",
       "bytes": 1073,
@@ -8433,6 +8439,12 @@
       "file": "docs/proposed-migrations/rollback/20261226150000_taxguard_case_file_seals.rollback.sql",
       "sha256": "4078acb3777c8860d6a9ba90b281476c0333bc332fa4995a0fa11975f4cdc9ba",
       "bytes": 1493,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollback/20261227090000_taxguard_reviewed_facts_lineage.rollback.sql",
+      "sha256": "992bc6b6e25e9b892e136d51c20aa094b941df24b27ce8b50052d1da335f97d0",
+      "bytes": 462,
       "headings": []
     },
     {
@@ -9597,14 +9609,59 @@
       ]
     },
     {
-      "file": "docs/release/antigravity-mr48-complete/MR54-implementation-summary.md",
-      "sha256": "a03c962f4b905fa582e24b834dd5557c2a349f5ed99fdb261acf59a61188ce5e",
-      "bytes": 2754,
+      "file": "docs/release/antigravity-mr48-complete/MR54-blockers.md",
+      "sha256": "72ead76e76e3c8e8cf791f1e9f34008c1f18816f0a3fac190c1479bb194fed30",
+      "bytes": 1743,
       "headings": [
-        "# MR54 Implementation Summary",
-        "## Real Source Changes Shipped",
-        "## Verification on Exact Code",
-        "## Metrics & Release Posture (Unchanged Denominators)"
+        "# MR54 Open Blockers and Owner Decisions"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/MR54-implementation-summary.md",
+      "sha256": "661e24f570ee47227ce15e5c981959cb1efc9e2456d89b3b131f27aeb8a4c2c5",
+      "bytes": 4100,
+      "headings": [
+        "# MR54 Implementation Summary (Antigravity — `antigravity/mr48-complete-system`)",
+        "## Source Code Changes Shipped in MR54",
+        "### Commit `bfb741fa`",
+        "### This MR54 Batch (Post-`bfb741fa`)",
+        "## Canonical Defect Count"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/MR55-handover.md",
+      "sha256": "3b4b2e7b3837284b262b54a9b738eb1c728f5633dcd6d246b1f7195b8351939a",
+      "bytes": 1391,
+      "headings": [
+        "# MR55 Handover — TaxGuard Antigravity",
+        "## Recommended Next Actions (MR55)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr55/01-mr55-implementation-summary.md",
+      "sha256": "0a6353caa1d7ffb8014530db4ab037d8b1a97f0ac10c22618d1cd0fb74a3bcb2",
+      "bytes": 5639,
+      "headings": [
+        "# MR55 Implementation Summary — Durable R12, Lock Safety, Stage 10 Authority & Positive Edge E2E",
+        "## Functional Modules Completed in MR55",
+        "## Upstream Branch Check (Read-Only — Untouched)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr55/05-mr55-release-blockers.md",
+      "sha256": "ece1ab053e95e066b8df99546fc67850099a79fb74a73dbc122d0074160a6173",
+      "bytes": 1558,
+      "headings": [
+        "# MR55 Release Blockers and Owner Decisions"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr55/06-mr56-handover.md",
+      "sha256": "4230fc164f541a5ceb1099b513261ab9040704cb0f03dba67be012c1f7f52150",
+      "bytes": 1425,
+      "headings": [
+        "# MR56 Handover — TaxGuard Antigravity",
+        "## Recommended MR56 Next Steps"
       ]
     },
     {
@@ -13118,7 +13175,7 @@
     "src/components/portal/dashboard/ClientNotificationsPanel.tsx": "873fdc578ab2eea2b5df6e2cf7c066ce9d9fab983e2c214d1eb0c9be1e82d4df",
     "src/components/public/PlanRequestDialog.tsx": "2cdf4e7c8c0dd70941a96a90f55aec3e1c76cdb89b2bb2e537c3ef7fd6c64943",
     "src/components/workflow/LiveClientWorkflowRouter.tsx": "db63bd70f2400b2c28a93e3b4a12475925b6bd0fa4aa41b45606c040d1c95aca",
-    "src/components/workspace/AccountantDashboard.tsx": "4a35a3581b7142210d04188590c19c42bf3715b444e44964bac8a8d282b23b1b",
+    "src/components/workspace/AccountantDashboard.tsx": "5857fc20fdcc28586806c8430e22b00c1cdd6c64d0d6071e04393dbfe3540651",
     "src/components/workspace/AccountantWorkspace.tsx": "b79b8cd398e25a03e49630f67ab38e05662f8370c3a1e5f0cf3e2f0d686fefee",
     "src/components/workspace/BookkeeperDashboard.tsx": "de799cd694b9c01ce53458d176ebecd110b894b0abf83e3427dfd99166dac90c",
     "src/components/workspace/ClientServiceDashboard.tsx": "0bec6d403a83ba75db047a46338d26b8f62ad6c24635c19967d23d5dbaf8540e",

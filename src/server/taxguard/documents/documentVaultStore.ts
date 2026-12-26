@@ -14,8 +14,9 @@ import type { ScanCoordinator } from './malwareScanning';
 export class DocumentVaultError extends Error {
   constructor(public readonly code: string, public readonly status: number) { super(code); }
 }
-const STATUS: Record<string, number> = { DOCUMENT_ACCESS_DENIED: 403, DOCUMENT_REVIEW_REQUIRES_STAFF: 403, MAKER_CHECKER_VIOLATION: 403, DOCUMENT_NOT_AVAILABLE: 403,
+const STATUS: Record<string, number> = { DOCUMENT_ACCESS_DENIED: 403, DOCUMENT_REVIEW_REQUIRES_STAFF: 403, FACT_PROMOTION_FORBIDDEN: 403, MAKER_CHECKER_VIOLATION: 403, DOCUMENT_NOT_AVAILABLE: 403,
   DOCUMENT_VERSION_CONFLICT: 409, DOCUMENT_IDEMPOTENCY_CONFLICT: 409, DOCUMENT_VERSION_IN_PROGRESS: 409, EXTRACTION_ALREADY_VERIFIED: 409,
+  EXTRACTION_NOT_VERIFIED: 409, EXTRACTION_ALREADY_RECORDED: 409, EXTRACTION_NOT_AN_AMOUNT: 409, SOURCE_DOCUMENT_NOT_ACCEPTED: 409, FACT_NOT_DISPUTED: 409,
   DOCUMENT_TOO_LARGE: 413, DOCUMENT_TYPE_NOT_ALLOWED: 415, DOCUMENT_CONTENT_MISMATCH: 415, DOCUMENT_INTEGRITY_MISMATCH: 422 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
 export const DOWNLOAD_URL_TTL_SECONDS = 60;
@@ -102,6 +103,27 @@ export class DocumentVaultStore {
   verifyExtraction(tenantId: string, clientId: string, actor: string, fieldId: string, decision: string, value?: unknown) {
     return this.call('taxguard_doc_verify_extraction', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_field: fieldId, p_decision: decision,
       p_value: value === undefined ? null : { value } });
+  }
+  recordFact(tenantId: string, clientId: string, actor: string, fieldId: string, input: { category: string; subcategory: string; description: string; supersedesRecordId?: string }) {
+    return this.call('taxguard_doc_record_fact', {
+      p_tenant: tenantId,
+      p_client: clientId,
+      p_actor: actor,
+      p_field: fieldId,
+      p_category: input.category,
+      p_subcategory: input.subcategory,
+      p_description: input.description,
+      p_supersedes: input.supersedesRecordId ?? null,
+    });
+  }
+  listFacts(tenantId: string, clientId: string, actor: string, filter: { taxYear?: number; status?: string } = {}) {
+    return this.call<any[]>('taxguard_doc_list_facts', {
+      p_tenant: tenantId,
+      p_client: clientId,
+      p_actor: actor,
+      p_tax_year: filter.taxYear ?? null,
+      p_status: filter.status ?? null,
+    });
   }
   /** Authorizes (and audits) the download in the database, then signs a short-lived private URL. */
   async downloadUrl(tenantId: string, clientId: string, actor: string, documentId: string, version: number) {

@@ -165,6 +165,10 @@ describe('R12 Document Review least-privilege and durable-vault contract (browse
     })).status).toBe(200);
 
     const { page } = acct;
+    // Simulate an unmigrated backend returning API_ROUTE_NOT_FOUND so the negative AG-D025 UX contract stays covered.
+    await page.route('**/api/vault/clients/*/extractions/*/record', (route) =>
+      route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ code: 'API_ROUTE_NOT_FOUND' }) }),
+    );
     await page.reload();
     await loaded(acct);
     await page.getByRole('row', { name: /synthetic-r12-acct-w2\.pdf/ }).getByRole('button', { name: 'Review' }).click();
@@ -185,6 +189,7 @@ describe('R12 Document Review least-privilege and durable-vault contract (browse
     await alert.filter({ hasText: 'Promoting extracted values to certified tax facts is not yet enabled on the durable vault backend.' }).waitFor();
     expect(await page.getByText('Certified tax fact recorded.').count()).toBe(0);
     expect(await page.getByText('You are not authorized for this document.').count()).toBe(0);
+    await page.unroute('**/api/vault/clients/*/extractions/*/record');
 
     // Reload persistence: no stale banner, no page errors
     await page.reload();
