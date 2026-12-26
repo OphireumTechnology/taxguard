@@ -49,3 +49,12 @@ export function validA10Actions(value: unknown): value is readonly (typeof A10_R
 export function validA10ActiveError(code: unknown): boolean {
   return code === null || code === 'WORKFORCE_EVIDENCE_UNAVAILABLE';
 }
+
+// Count readable text without changing the exact rationale bound to the receipt.
+export function validA10Rationale(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 2000) return false;
+  if (/[\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(value) ||
+      /\p{Cc}/u.test(value.replace(/[\r\n\t]/g, ''))) return false;
+  const visible = value.replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\s+/gu, ' ').trim();
+  return Array.from(visible).length >= 10 && /[\p{L}\p{N}]/u.test(visible);
+}
