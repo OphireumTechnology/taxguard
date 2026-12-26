@@ -22,7 +22,9 @@ import {
 } from './authority';
 import {
   WorkforceError,
+  type WorkforceActor,
   type WorkforceAdvisoryOutput,
+  type WorkforceCaseRecord,
   type WorkforceAgentSpec,
   type WorkforceEnvironment,
   type WorkforceExecutionInput,
@@ -59,6 +61,17 @@ export function getWorkforceAgentSpec(agentId: string): WorkforceAgentSpec {
   const spec = SPEC_BY_ID.get(canonical.agent_id);
   if (!spec) throw new WorkforceError('WORKFORCE_AGENT_SPEC_MISSING', 503);
   return spec;
+}
+
+/** Asked again after an agent has worked and before its result is stored. */
+export async function assertStillAuthorized(env: WorkforceEnvironment, token: string, actor: WorkforceActor, spec: Pick<WorkforceAgentSpec, 'agent_id' | 'allowed_roles' | 'authorized_tools'>,
+  caseRecord: WorkforceCaseRecord | null, requestedStage: number): Promise<void> {
+  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), spec.agent_id, caseRecord?.active_stage ?? requestedStage, spec.authorized_tools);
+  const now = await env.verifyActor(token);
+  assertActiveActor(now);
+  if (now.uid !== actor.uid || now.tenant_id !== actor.tenant_id) throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+  assertRoleAllowed(now, spec.allowed_roles);
+  if (caseRecord && !await env.isStaffAssigned(now, caseRecord)) throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
 }
 
 /**
@@ -165,7 +178,7 @@ export class WorkforceDispatcher {
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
-      return await this.runAndPersist(spec, actor, scope, caseRecord, rawInput, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
+      return await this.runAndPersist(spec, token, actor, scope, caseRecord, rawInput, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
     } catch (error) {
       if (jobId) {
         const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_EXECUTION_FAILED';
@@ -266,6 +279,7 @@ export class WorkforceDispatcher {
 
   private async runAndPersist(
     spec: WorkforceAgentSpec,
+    token: string,
     actor: import('./contracts').WorkforceActor,
     scope: import('../../../ai/types').AICaseScope,
     caseRecord: import('./contracts').WorkforceCaseRecord | null,
@@ -289,6 +303,9 @@ export class WorkforceDispatcher {
       },
       safePayload,
     );
+
+    // An emergency stop, an ended session or a withdrawn assignment during the work: nothing is kept.
+    await assertStillAuthorized(this.env, token, actor, spec, caseRecord, rawInput.workflow_stage);
 
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'

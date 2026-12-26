@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
@@ -90,6 +91,45 @@ describe('every agent with its real people, documents and tables', () => {
 
   it('refuses staff whose role a practice cannot assign to a case', async () => {
     await stage(3); for (const uid of ['ag-ops', 'ag-books', 'ag-mgr', 'ag-admin']) expect(await code(on(database).executeAgent(uid, input('A00'))), uid).toBe('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED');
+  });
+});
+
+describe('each agent, one question at a time', () => {
+  const facts: Record<string, Record<string, unknown>> = {}, keep = (id: string, name: string, value: unknown) => { (facts[id] ??= {})[name] = value; };
+  const stop = (id: string) => db.pool.query(`INSERT INTO ai_kill_switches(tenant_id, scope, target, agent_id, reason, activated_by) VALUES ($1, 'AGENT', $2, $2, 'Synthetic emergency stop', 'ag-admin') ON CONFLICT (tenant_id, scope, target) DO UPDATE SET enabled = true, deactivated_by = NULL, deactivated_at = NULL`, [T, id]);
+  const resume = (id: string) => db.pool.query(`UPDATE ai_kill_switches SET enabled = false, deactivated_by = 'ag-admin', deactivated_at = now() WHERE tenant_id = $1 AND target = $2`, [T, id]);
+  const stored = (id: string) => count('ai_workforce_advisories WHERE agent_id = $1', [id]);
+  afterAll(() => { if (process.env.AGENT_DEEP_OUT) fs.writeFileSync(process.env.AGENT_DEEP_OUT, JSON.stringify(ACTIVE.map(s => ({ agent: s.agent_id, stages: s.workflow_stages, needsCase: s.requires_case_scope, readsDocuments: s.requires_evidence, ...facts[s.agent_id] })), null, 1) + '\n'); });
+
+  it.each(ACTIVE.map(s => s.agent_id))('%s keeps to its case, year and practice, stores one result of many starts, and obeys the emergency stop', async id => {
+    const spec = ACTIVE.find(s => s.agent_id === id)!, who = people(id), before = await stored(id); if (spec.requires_case_scope) await stage(spec.workflow_stages[0]);
+    const other = async (over: Record<string, unknown>) => code(on(database).executeAgent(who.runs, input(id, { scope: { ...scope, ...over } })));
+    expect(await other({ tenant_id: 'tenantElsewhere' })).not.toBe('OK'); keep(id, 'otherPracticeRefused', true);
+    if (spec.requires_case_scope) {
+      expect(await other({ tax_year: YEAR - 1 })).not.toBe('OK'); expect(await other({ client_id: 'another-client' })).not.toBe('OK'); expect(await other({ tax_case_id: 'another-case' })).not.toBe('OK');
+      expect(await code(on(database).executeAgent('ag-mgr', input(id)))).not.toBe('OK');
+      const wrong = Array.from({ length: 18 }, (_, i) => i + 1).find(v => !spec.workflow_stages.includes(v)); if (wrong) { await stage(wrong); expect(await code(on(database).executeAgent(who.runs, input(id)))).toBe('WORKFORCE_STAGE_MISMATCH'); await stage(spec.workflow_stages[0]); }
+      keep(id, 'otherYearClientCaseStageRefused', true);
+    }
+    expect(await stored(id)).toBe(before);
+    const same = input(id), answers = await Promise.all(Array.from({ length: 5 }, () => on(database).executeAgent(who.runs, same).then(a => a.advisory_id, (e: { code?: string }) => e.code)));
+    const ids = new Set(answers.filter(a => /^[0-9a-f-]{36}$/.test(String(a)))); expect(ids.size, JSON.stringify(answers)).toBe(1); expect(await stored(id)).toBe(before + 1); keep(id, 'fiveStartsAtOnce', '1 result');
+    await stop(id); try { expect(await code(on(database).executeAgent(who.runs, input(id)))).toBe('WORKFORCE_KILL_SWITCH_ACTIVE'); } finally { await resume(id); }
+    // The stop comes while the agent is at work: nothing is kept.
+    const real = new PgWorkforceEnvironment(database, session); let asked = 0; const late = Object.create(real); late.getKillSwitches = async (t: string) => { const state = await real.getKillSwitches(t); if (++asked === 1) await stop(id); return state; };
+    try { expect(await code(new WorkforceDispatcher(late, new SqlWorkforceStore(database)).executeAgent(who.runs, input(id)))).toBe('WORKFORCE_KILL_SWITCH_ACTIVE'); } finally { await resume(id); }
+    expect(await stored(id)).toBe(before + 1); keep(id, 'emergencyStop', 'before and during the work');
+    expect(await code(on(database).executeAgent(who.runs, input(id)))).toBe('OK');
+  });
+
+  it.each(ACTIVE.filter(s => s.requires_case_scope).map(s => s.agent_id))('%s keeps nothing when the assignment ends during the work', async id => {
+    const spec = ACTIVE.find(s => s.agent_id === id)!, who = people(id), before = await stored(id); await stage(spec.workflow_stages[0]);
+    const real = new PgWorkforceEnvironment(database, session); let asked = 0; const ends = Object.create(real); ends.isStaffAssigned = async (a: never, c: never) => (++asked === 1 ? real.isStaffAssigned(a, c) : false);
+    expect(await code(new WorkforceDispatcher(ends, new SqlWorkforceStore(database)).executeAgent(who.runs, input(id)))).toBe('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED'); expect(await stored(id)).toBe(before); keep(id, 'assignmentEndsDuringWork', 'nothing kept');
+  });
+
+  it('A39 stays reserved and refuses everybody', async () => {
+    expect(await code(on(database).executeAgent('ag-admin', { request_id: 'agents-39', agent_id: 'A39', scope, workflow_stage: 13, evidence_source_ids: [], payload: {} } as never))).toBe('AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION'); expect(await stored('A39')).toBe(0);
   });
 });
 
