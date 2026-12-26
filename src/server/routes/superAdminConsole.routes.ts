@@ -27,7 +27,7 @@ export function createSuperAdminConsoleRouter(deps: { client?: () => SupabaseCli
   router.use((req: AuthenticatedRequest, res, next) => {
     if (!req.user || req.user.status !== 'active' || !isSuperAdministratorRole(req.user.role)) return res.status(403).json({ code: 'SUPER_ADMIN_REQUIRED' });
     if (!req.user.tenantId) return res.status(403).json({ code: 'TENANT_REQUIRED' });
-    if (!req.token || !/^tg_live_[a-f0-9]{64}$/.test(req.token)) return res.status(401).json({ code: 'AUTH_REQUIRED' });
+    if (!req.token || !/^tg_live_[a-f0-9]{64}$/.test(req.token)) return res.status(403).json({ code: 'STORED_SESSION_REQUIRED' });
     next();
   });
   const run = (handler: (req: AuthenticatedRequest) => Promise<unknown>, status = 200): RequestHandler => async (req, res) => {

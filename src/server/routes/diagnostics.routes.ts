@@ -59,7 +59,7 @@ export function createDiagnosticsRouter(deps: DiagnosticsRouterDeps) {
     next();
   });
   router.use(deps.authenticate ?? authenticateToken, requireOperationalAdministrator as RequestHandler, (req: AuthenticatedRequest, res, next) =>
-    req.token && /^tg_live_[a-f0-9]{64}$/.test(req.token) ? next() : res.status(401).json({ code: 'AUTH_REQUIRED' }));
+    req.token && /^tg_live_[a-f0-9]{64}$/.test(req.token) ? next() : res.status(403).json({ code: 'STORED_SESSION_REQUIRED' })); // not 401: the session is valid, only not stored
 
   const call = async <T>(req: AuthenticatedRequest, name: string, args: Record<string, unknown> = {}): Promise<T> => {
     let response;
