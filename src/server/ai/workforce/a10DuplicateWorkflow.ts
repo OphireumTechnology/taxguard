@@ -13,7 +13,7 @@ import {
   assertCaseScopeMatch,
   assertDecisionAuthority,
   permitsSyntheticReviewer,
-  sameWorkforcePrincipal,
+  a10ReviewConflict,
   assertKillSwitchClear,
   assertRoleAllowed,
   assertTenantScope,
@@ -931,7 +931,7 @@ export class A10DuplicateWorkflowService {
         decision?.advisory_id === advisory.advisory_id &&
         decision.agent_id === 'A10' &&
         permitsSyntheticReviewer(decision.reviewer_role, staging) &&
-        !sameWorkforcePrincipal(decision.reviewer_uid, advisory.requested_by) &&
+        !a10ReviewConflict(decision.reviewer_uid, advisory.requested_by) &&
         validA10Principal(decision.reviewer_uid) &&
         typeof decision.decision_id === 'string' && decision.decision_id.trim().length > 0 &&
         A10_PERMITTED_DECISIONS.includes(decision.decision) &&
