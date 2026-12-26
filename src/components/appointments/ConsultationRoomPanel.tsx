@@ -69,10 +69,10 @@ export function RoomBody({ room: r, busy, loading, onRecord, onRefresh }: { room
 
 /** Page for the 'virtual_consultation_room' route: the durable room for one appointment, or guidance. */
 export function ConsultationRoomPage({ clientId, appointmentId, onExit }: { clientId?: string; appointmentId?: string; onExit: () => void }) {
-  return <main id="main-content" aria-labelledby="consultation-room-heading" className="max-w-3xl mx-auto py-10 px-4 space-y-4">
+  return <section aria-labelledby="consultation-room-heading" className="max-w-3xl mx-auto py-10 px-4 space-y-4">
     <h1 id="consultation-room-heading" className="text-2xl font-bold">Consultation room</h1>
     {clientId && appointmentId ? <ConsultationRoomPanel clientId={clientId} appointmentId={appointmentId} />
       : <p role="status">Open a video appointment from your appointments list to see its room.</p>}
     <button type="button" onClick={onExit}>Back</button>
-  </main>;
+  </section>;
 }

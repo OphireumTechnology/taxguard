@@ -20,7 +20,7 @@ describe('shared live application chrome', () => {
   it('renders one shared header and preserves module and toolbar slots', () => {
     const html = renderToStaticMarkup(<DashboardApplicationShell workspace="accountant"
       navigation={<button>Assigned Cases</button>} headerTools={<span>TY 2025</span>}>
-      <main>Authorized case workspace</main>
+      <div>Authorized case workspace</div>
     </DashboardApplicationShell>);
     expect(html.match(/<header\b/g)).toHaveLength(1);
     expect(html).toContain('TAXGUARD');
@@ -40,7 +40,7 @@ describe('shared live application chrome', () => {
     const renderShell = (mobileOpen: boolean) => renderToStaticMarkup(
       <DashboardApplicationShell workspace="accountant" mobileOpen={mobileOpen}
         navigation={<button>Assigned Cases</button>}>
-        <main><button>Open case</button></main>
+        <div><button>Open case</button></div>
       </DashboardApplicationShell>,
     );
     const open = renderShell(true);
@@ -62,7 +62,7 @@ describe('shared live application chrome', () => {
     ['bookkeeper', 'bookkeeper'], ['operations', 'operations'], ['admin', 'admin'], ['super_admin', 'admin'],
   ] as const)('offers account security to active %s staff', (role, workspace) => {
     session.user.role = role;
-    const html = renderToStaticMarkup(<DashboardApplicationShell workspace={workspace} navigation={null}><main>Workspace</main></DashboardApplicationShell>);
+    const html = renderToStaticMarkup(<DashboardApplicationShell workspace={workspace} navigation={null}><div>Workspace</div></DashboardApplicationShell>);
     expect(html).toContain('href="/staff/account-security"');
     expect(html).toContain('aria-label="Account security and sessions"');
   });
@@ -70,7 +70,7 @@ describe('shared live application chrome', () => {
   it('denies content and navigation to a client requesting staff chrome', () => {
     session.user.role = 'client';
     const html = renderToStaticMarkup(<DashboardApplicationShell workspace="accountant" navigation={<button>Staff-only module</button>}>
-      <main>Restricted taxpayer record</main>
+      <div>Restricted taxpayer record</div>
     </DashboardApplicationShell>);
     expect(html).toContain('authorized active session');
     expect(html).not.toContain('Staff-only module');
@@ -83,7 +83,7 @@ describe('shared live application chrome', () => {
     session.user.role = 'client';
     const html = renderToStaticMarkup(<DashboardApplicationShell workspace="client" navigation={<button>My Documents</button>}
       onSearch={() => {}} notifications={<button>Client notifications</button>}>
-      <main>Client workspace</main>
+      <div>Client workspace</div>
     </DashboardApplicationShell>);
     expect(html).toContain('Search documents, messages, tax years');
     expect(html).toContain('Client notifications');

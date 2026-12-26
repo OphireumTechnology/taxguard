@@ -43,9 +43,9 @@ beforeAll(async () => {
     VALUES ('pd-wide-1', '${T}', '${C}', NULL, NULL, 'reviewer', 'pd-wide', 'pd-mgr', 'ACTIVE', now() - interval '1 day')`);
   caseIds.E1 = (await cases.create(T, C, 'pd-mgr', 'pd-case-key-e1', { engagementId: E1, taxYear: 2025, returnFamily: '1040' }) as any).caseId;
   caseIds.E2 = (await cases.create(T, C, 'pd-mgr', 'pd-case-key-e2', { engagementId: E2, taxYear: 2025, returnFamily: '1040' }) as any).caseId;
-  await practice.addNote(T, C, 'pd-mgr', 'NOTE-E1 synthetic engagement note', E1);
-  await practice.addNote(T, C, 'pd-mgr', 'NOTE-E2 synthetic engagement note', E2);
-  await practice.addNote(T, C, 'pd-mgr', 'NOTE-CLIENT synthetic client note');
+  await practice.addNote(T, C, 'pd-mgr', 'pd-note-key-1', 'NOTE-E1 synthetic engagement note', E1);
+  await practice.addNote(T, C, 'pd-mgr', 'pd-note-key-2', 'NOTE-E2 synthetic engagement note', E2);
+  await practice.addNote(T, C, 'pd-mgr', 'pd-note-key-3', 'NOTE-CLIENT synthetic client note');
   const task = (key: string, title: string, body: Record<string, unknown>) => practice.createTask(T, C, 'pd-mgr', key, { title, ...body });
   await task('pd-task-e1-2025', 'TASK-E1-2025 synthetic', { engagementId: E1, taxYear: 2025 });
   await task('pd-task-e1-2024', 'TASK-E1-2024 synthetic', { engagementId: E1, taxYear: 2024 });
@@ -108,9 +108,9 @@ describe('practice client detail: an engagement-year assignee sees only its enga
 
 describe('practice writes: an engagement-year assignee changes only its engagement and year', () => {
   it('adds notes, tasks and deadlines only in scope', async () => {
-    expect(await code(practice.addNote(T, C, 'pd-prep', 'Synthetic out-of-scope note', E2))).toBe('ENGAGEMENT_NOT_FOUND');
-    expect(await code(practice.addNote(T, C, 'pd-prep', 'Synthetic client-level note'))).toBe('ENGAGEMENT_NOT_FOUND');
-    expect(await code(practice.addNote(T, C, 'pd-prep', 'Synthetic in-scope note', E1))).toBe('OK');
+    expect(await code(practice.addNote(T, C, 'pd-prep', 'pd-note-key-4', 'Synthetic out-of-scope note', E2))).toBe('ENGAGEMENT_NOT_FOUND');
+    expect(await code(practice.addNote(T, C, 'pd-prep', 'pd-note-key-5', 'Synthetic client-level note'))).toBe('ENGAGEMENT_NOT_FOUND');
+    expect(await code(practice.addNote(T, C, 'pd-prep', 'pd-note-key-6', 'Synthetic in-scope note', E1))).toBe('OK');
     const task = (key: string, body: Record<string, unknown>) => code(practice.createTask(T, C, 'pd-prep', key, { title: 'Synthetic scoped task', ...body }));
     expect(await task('pd-prep-task-e2', { engagementId: E2, taxYear: 2025 })).toBe('ENGAGEMENT_NOT_FOUND');
     expect(await task('pd-prep-task-2024', { engagementId: E1, taxYear: 2024 })).toBe('ENGAGEMENT_NOT_FOUND');
@@ -132,7 +132,7 @@ describe('practice writes: an engagement-year assignee changes only its engageme
         (SELECT count(*) FROM taxguard_practice_tasks WHERE tenant_id = $1 AND client_id = $2)::int AS tasks,
         (SELECT count(*) FROM taxguard_deadlines WHERE tenant_id = $1 AND client_id = $2)::int AS deadlines`, [T, C])).rows[0];
     const before = await counts();
-    expect(await code(practice.addNote(T, C, 'pd-prep', 'Synthetic refused note', E2))).toBe('ENGAGEMENT_NOT_FOUND');
+    expect(await code(practice.addNote(T, C, 'pd-prep', 'pd-note-key-7', 'Synthetic refused note', E2))).toBe('ENGAGEMENT_NOT_FOUND');
     expect(await code(practice.createTask(T, C, 'pd-prep', 'pd-refused-task', { title: 'Synthetic refused task', engagementId: E2, taxYear: 2025 }))).toBe('ENGAGEMENT_NOT_FOUND');
     expect(await code(practice.addDeadline(T, C, 'pd-prep', 'pd-refused-ddl', { title: 'Synthetic refused deadline', category: 'internal_prep',
       dueDate: '2026-04-15T00:00:00Z', taxYear: 2024 }))).toBe('ENGAGEMENT_NOT_FOUND');

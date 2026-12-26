@@ -188,6 +188,8 @@ export interface AuthenticatedClientDashboardProps {
   clientId: string;
   selectedTaxYear: number;
   onTaxYearChange?: (year: number) => void;
+  /** The years of the client's engagements, once they are known. */
+  onEngagementYears?: (years: number[]) => void;
   onEnterStageTwo?: () => void;
   onReviewStageOne?: () => void;
   initialNav?: string;
@@ -199,6 +201,7 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
   clientId,
   selectedTaxYear,
   onTaxYearChange,
+  onEngagementYears,
   onEnterStageTwo,
   onReviewStageOne,
   initialNav = 'home',
@@ -210,6 +213,8 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
   useClientPanelSession(clientId);
   const [dashboardRefresh, setDashboardRefresh] = useState(0);
   const dashboardData = useClientDashboardData(currentUser, authLifecycleState, clientId, selectedTaxYear, dashboardRefresh);
+  const engagementYears = dashboardData.engagements.status === 'ready' ? (dashboardData.engagements.data || []).map(record => record.taxYear) : null;
+  useEffect(() => { if (engagementYears) onEngagementYears?.(engagementYears); }, [engagementYears === null]);
   const dashboardScope = { userId: currentUser?.id || "", tenantId: currentUser?.tenantId || "", clientId, taxYear: selectedTaxYear };
 
   // Authoritative workflow authority
@@ -789,9 +794,9 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
             </select>
           </div>)}
     >
-      <main className="flex-1 overflow-y-auto bg-[#06182B]" id="main-workspace-content">
+      <div className="tg-shell-page flex-1 overflow-y-auto bg-[#06182B]" id="main-workspace-content">
         {renderMainWorkspace()}
-      </main>
+      </div>
       {/* Client Search Modal */}
       <ClientSearchModal
         isOpen={searchModalOpen}

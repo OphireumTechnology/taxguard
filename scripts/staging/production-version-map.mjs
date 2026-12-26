@@ -48,7 +48,7 @@ const entries = manifest.entries.map((entry, index) => {
 const versions = entries.map(e => e.proposedVersion);
 if (new Set(versions).size !== versions.length || versions.some((v, i) => i && v <= versions[i - 1])) throw new Error('VERSION_MAP_NOT_STRICTLY_INCREASING');
 const result = { schemaVersion: 1, executionAllowed: false, manifestExecutionPlanSha256: manifest.executionPlanSha256,
-  note: 'Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. Applying anything to production requires owner approval.',
+  note: 'Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. The server looks for originalVersion in the migration history, so proposedVersion must not be recorded there: follow docs/production/MIGRATION-INSTRUCTIONS.md. Applying anything to production requires owner approval.',
   counts: { total: entries.length, core: entries.filter(e => e.kind === 'core').length, proposals: entries.filter(e => e.kind !== 'core').length,
     remapped: entries.filter(e => e.remapped).length, invalidTimestamp: entries.filter(e => e.reason === 'INVALID_TIMESTAMP').length,
     outOfOrder: entries.filter(e => e.reason === 'OUT_OF_DAG_ORDER').length },

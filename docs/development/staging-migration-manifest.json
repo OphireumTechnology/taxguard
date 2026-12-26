@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "3fecb1035813dfa6be4d734135be31e42ade359d4d9b90b61fe484eac594eaf6",
+  "executionPlanSha256": "d2d9cdf6f2a1bd2c7538491b4e6f783794a16ad9d00c84365a39fe48e4321b2e",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7495,6 +7495,122 @@
         "-- Two changes to unfinished work left no audit entry: the tax category given to an account, and a bank transaction ticked",
         "-- or unticked on a statement. Each change now writes one entry in the same",
         "-- transaction; a repeated request that changes nothing writes none. Checks, results and rights of the functions stay as they are."
+      ]
+    },
+    {
+      "order": 138,
+      "file": "docs/proposed-migrations/20261226090000_taxguard_internal_note_duplicates.sql",
+      "kind": "proposal",
+      "version": "20261226090000",
+      "sha256": "4a8ce31cdeaaaf699cca79371b9aad619e86bb157d563105e59e35d0e0e21a81",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_practice_add_note",
+        "taxguard_case_add_note"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_practice_add_note",
+          "previousFile": "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_case_add_note",
+          "previousFile": "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_practice_add_note(text, text, text, text, text, uuid), public.taxguard_case_add_note(text, text, text, text, uuid)",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_practice_add_note(text, text, text, text, text, uuid), public.taxguard_case_add_note(text, text, text, text, uuid) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261018100000 (practice client scope) and 20261012260000 (case workflow).",
+        "-- An internal note that was sent again, because its answer was lost, was stored twice. The server now gives each note its",
+        "-- number, derived from the key of the request, so the primary key (tenant, client, note) admits one copy. A repeated",
+        "-- request gives the first result again and writes no second audit entry; another text under the same number is refused.",
+        "-- No table changes. The versions without a number are removed, so that no unprotected way stays open.",
+        "-- Current definition: 20261018100000. Added: p_note.",
+        "-- Current definition: 20261012260000. Added: p_note."
+      ]
+    },
+    {
+      "order": 139,
+      "file": "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+      "kind": "proposal",
+      "version": "20261226100000",
+      "sha256": "88b4d679eede79081137193d9f63fdbc22b0fc8827eb027e7e3e1bd8b955bfea",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_ledger_start_reconciliation",
+        "taxguard_tax_research_open",
+        "taxguard_tax_conclusion_propose"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_ledger_start_reconciliation",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_tax_research_open",
+          "previousFile": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_tax_conclusion_propose",
+          "previousFile": "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 3,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261018070000 (ledger year scope), 20261018150000 (tax research) and 20261019100000 (tax conclusions).",
+        "-- A bank reconciliation, a research memo or a tax conclusion that was sent again, because its answer was lost, was stored",
+        "-- twice, and each open one keeps the case from going on. The second reconciliation could not even be finished, because",
+        "-- its transactions belong to the first. An identical request now gives the open one again and writes nothing. A",
+        "-- reconciliation that is already finalized cannot be opened again with the same figures. Nothing else changes; the",
+        "-- rights of the functions stay as they are.",
+        "-- Current definition: 20261018070000. Added: the lock and the check for an identical one.",
+        "-- Current definition: 20261018150000. Added: the lock and the check for an identical draft of the same person.",
+        "-- Current definition: 20261019100000. Added: the lock and the check for an identical draft of the same person."
       ]
     }
   ]

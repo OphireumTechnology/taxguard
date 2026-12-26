@@ -1,4 +1,5 @@
 import { StageOneIdentityWizard } from '../portal/StageOneIdentityWizard';
+import { openingYear } from '../../utils/taxYear';
 import { DashboardApplicationShell } from '../layout/DashboardApplicationShell';
 import { AuthenticatedClientDashboard } from '../portal/AuthenticatedClientDashboard';
 import { ClientProfileView } from '../portal/views/ClientProfileView';
@@ -69,11 +70,20 @@ React.FC<LiveClientWorkflowRouterProps> = ({
     return 'dashboard';
   });
 
+  const yearOpened = React.useRef(false);
   const handleTaxYearChange =
       (year: number) => {
+        yearOpened.current = true;
         setSelectedTaxYear(year);
         externalTaxYearChange?.(year);
       };
+  // Once, when the client's engagements are known: never after the client chose a year.
+  const openYear = (years: number[]) => {
+    if (yearOpened.current) return;
+    yearOpened.current = true;
+    const year = openingYear(selectedTaxYear, years);
+    if (year !== selectedTaxYear) handleTaxYearChange(year);
+  };
 
   const authority =
     useLiveWorkflowAuthority(
@@ -258,6 +268,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={refreshAuthority}
           onReviewStageOne={refreshAuthority}
           initialNav="home"
@@ -354,6 +365,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={() => setViewMode('workspace')}
           onReviewStageOne={() => setViewMode('review_stage1')}
           initialNav="home"
@@ -416,6 +428,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={() => setViewMode('workspace')}
           onReviewStageOne={() => setViewMode('review_stage1')}
           initialNav="stage_01"
@@ -431,6 +444,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={() => setViewMode('workspace')}
           onReviewStageOne={() => setViewMode('review_stage1')}
           initialNav="stage_02"
@@ -446,6 +460,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
         clientId={clientId}
         selectedTaxYear={selectedTaxYear}
         onTaxYearChange={handleTaxYearChange}
+        onEngagementYears={openYear}
         onEnterStageTwo={() => setViewMode('workspace')}
         onReviewStageOne={() => setViewMode('review_stage1')}
         initialNav="home"
@@ -492,6 +507,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
         clientId={clientId}
         selectedTaxYear={selectedTaxYear}
         onTaxYearChange={handleTaxYearChange}
+        onEngagementYears={openYear}
         onEnterStageTwo={() => setViewMode('workspace')}
         onReviewStageOne={() => setViewMode('review_stage1')}
         initialNav="stage_03"
@@ -514,6 +530,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
         clientId={clientId}
         selectedTaxYear={selectedTaxYear}
         onTaxYearChange={handleTaxYearChange}
+        onEngagementYears={openYear}
         onEnterStageTwo={() => setViewMode('workspace')}
         onReviewStageOne={() => setViewMode('review_stage1')}
         initialNav={`stage_${stageNumStr}`}

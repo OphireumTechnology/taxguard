@@ -65,7 +65,7 @@ export const practiceService = {
     request('POST', c(clientId) + '/engagements/' + encodeURIComponent(engagementId) + '/status', { status, version, reason }),
   assign: (clientId: string, engagementId: string, input: { taxYear: number; role: string; userId: string; reason: string }, key: string) =>
     request('POST', c(clientId) + '/engagements/' + encodeURIComponent(engagementId) + '/team', input, key),
-  addNote: (clientId: string, body: string, engagementId?: string) => request('POST', c(clientId) + '/notes', { body, engagementId }),
+  addNote: (clientId: string, body: string, key: string, engagementId?: string) => request<{ noteId: string; created: boolean }>('POST', c(clientId) + '/notes', { body, engagementId }, key),
   createTask: (clientId: string, task: { title: string; assignedUserId?: string; dueDate?: string; engagementId?: string; priority?: string }, key: string) =>
     request('POST', c(clientId) + '/tasks', task, key),
   setTaskStatus: (clientId: string, taskId: string, status: string, version: number) => request('POST', c(clientId) + '/tasks/' + encodeURIComponent(taskId) + '/status', { status, version }),

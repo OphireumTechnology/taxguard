@@ -111,7 +111,7 @@ export function TaxFormsLibrary({ catalog: provided }: { catalog?: LibraryCatalo
           </ul>
         </nav>
 
-        <main className="tg-forms-main" aria-labelledby={`${idp}-title`}>
+        <section className="tg-forms-main" aria-labelledby={`${idp}-title`}>
           <h2 id={`${idp}-title`} className="tg-forms-section-title">{groupLabel || 'Loading library…'}</h2>
           {core && <section className="tg-forms-card tg-forms-core" aria-label="Category scope"><h3>{core.title}</h3><p>{core.scope}</p></section>}
 
@@ -200,7 +200,7 @@ export function TaxFormsLibrary({ catalog: provided }: { catalog?: LibraryCatalo
                 <tbody>{catalog.preparationPipeline.map(p => <tr key={p.id}><td>{p.label}</td><td>{p.workflowStages.map(s => String(s).padStart(2, '0')).join(', ')}</td><td><span className={`tg-forms-badge tg-forms-pipe--${p.status}`}>{p.status.replace('_', ' ')}</span></td><td>{p.evidence}</td></tr>)}</tbody></table></div>
             </section>
           </>}
-        </main>
+        </section>
       </div>
     </div>
   );

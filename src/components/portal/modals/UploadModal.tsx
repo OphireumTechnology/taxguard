@@ -2,6 +2,7 @@ import React from 'react';
 import { DialogLayer } from '../../common/DialogLayer';
 import { X, UploadCloud, ShieldCheck } from 'lucide-react';
 import { DocumentUpload } from '../DocumentUpload';
+import { filingYear } from '../../../utils/taxYear';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   isOpen,
   onClose,
   defaultCategory = 'w2',
-  defaultTaxYear = 2025,
+  defaultTaxYear = filingYear(),
   onUploadSuccess
 }) => {
   if (!isOpen) return null;

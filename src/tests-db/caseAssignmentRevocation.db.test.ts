@@ -1,4 +1,5 @@
 import express from 'express';
+import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,7 +28,7 @@ const assignmentId = async (user: string, role: string, engagement = E, year = 2
 const queueIds = async (actor: string) => (await cases.queue(T, actor)).items.map((c: any) => c.caseId);
 const counted = async (actor: string) => Object.values((await cases.statusReport(T, actor) as any).byStatus as Record<string, number>).reduce((n, v) => n + Number(v), 0);
 const runs = (actor: string) => rpc('taxguard_tax_run_list', { p_tenant: T, p_actor: actor, p_case: caseId });
-const reach = async (actor: string) => ({ detail: await code(cases.detail(T, caseId, actor)), note: await code(cases.addNote(T, caseId, actor, 'Synthetic case note text')),
+const reach = async (actor: string) => ({ detail: await code(cases.detail(T, caseId, actor)), note: await code(cases.addNote(T, caseId, actor, randomUUID(), 'Synthetic case note text')),
   runs: await code(runs(actor)), queued: (await queueIds(actor)).includes(caseId), counted: (await counted(actor)) > 0,
   dashboard: JSON.stringify(await practice.myWork(T, actor)).includes(caseId) });
 const full = { detail: 'OK', note: 'OK', runs: 'OK', queued: true, counted: true, dashboard: true };
@@ -57,7 +58,7 @@ beforeAll(async () => {
   await practice.assign(T, C, 'cr-mgr', 'cr-assign-reviewer', { engagementId: E, taxYear: 2025, role: 'reviewer', userId: 'cr-rev', reason: 'Initial staffing' });
   await practice.assign(T, C2, 'cr-mgr', 'cr-assign-other', { engagementId: E3, taxYear: 2025, role: 'preparer', userId: 'cr-other', reason: 'Synthetic staffing' });
   caseId = (await cases.create(T, C, 'cr-mgr', 'cr-case-key-1', { engagementId: E, taxYear: 2025, returnFamily: '1040' }) as any).caseId;
-  await cases.addNote(T, caseId, 'cr-rev', 'Synthetic reviewer note recorded before revocation');
+  await cases.addNote(T, caseId, 'cr-rev', 'cr-note-key-1', 'Synthetic reviewer note recorded before revocation');
   // A synthetic computed tax run awaiting the reviewer, and a case document (attachment).
   const ruleSet = (await db.pool.query(`INSERT INTO taxguard_tax_rule_sets(tenant_id, jurisdiction, jurisdiction_code, return_family, tax_year, version, definition, content_sha256,
       source_ids, synthetic, prepared_by) VALUES ($1, 'federal', 'US', '1040', 2025, 1, '{}'::jsonb, repeat('a', 64), '{}', true, 'cr-mgr') RETURNING rule_set_id`, [T])).rows[0].rule_set_id;

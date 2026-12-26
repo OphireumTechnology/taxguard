@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CaseResearchPanel } from './CaseResearchPanel';
 import { CaseReadinessPanel } from './CaseReadinessPanel';
 import { caseMessage, caseService, checkLabel, dependencyLabel, restaffCandidates, stageLabel, type CaseDetail, type CaseQueueItem } from '../../services/caseService';
-import { practiceService, type PracticeClientDetail } from '../../services/practiceService';
+import { newPracticeKey, practiceService, type PracticeClientDetail } from '../../services/practiceService';
 import { taxEngineMessage, taxEngineService, type CalculationRun } from '../../services/taxEngineService';
 import { RunEvidence } from './RunEvidence';
 import { StartCalculationForm } from './StartCalculationForm';
@@ -27,7 +27,7 @@ export function CaseWorkflowPanel() {
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [statement, setStatement] = useState('');
   const [reason, setReason] = useState('');
-  const [caseNote, setCaseNote] = useState({ caseId: '', body: '' });
+  const [caseNote, setCaseNote] = useState({ caseId: '', body: '', key: '' });
   const [returnStage, setReturnStage] = useState('');
   const [teamRole, setTeamRole] = useState<'preparer' | 'reviewer'>('reviewer');
   const [teamUser, setTeamUser] = useState('');
@@ -56,7 +56,13 @@ export function CaseWorkflowPanel() {
     const caseId = selected;
     setBusy(true); setNotice(null);
     try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); } reloadQueue(); return true; }
-    catch (e) { if (selectedRef.current === caseId) setNotice({ error: true, text: caseMessage(e) }); return false; }
+    catch (e) {
+      // An earlier note, whose answer was lost, was saved with another text: show it, and let the next attempt be a new one.
+      const recorded = (e as { code?: string })?.code === 'PRACTICE_IDEMPOTENCY_CONFLICT';
+      if (recorded) setCaseNote(n => n.caseId === caseId ? { ...n, key: newPracticeKey() } : n);
+      if (selectedRef.current === caseId) { setNotice({ error: true, text: caseMessage(e) }); if (recorded) loadDetail(caseId); }
+      return false;
+    }
     finally { setBusy(false); }
   };
   const c = detail?.case; const policy = detail?.stagePolicy;
@@ -181,8 +187,8 @@ export function CaseWorkflowPanel() {
           <h4 id="case-notes-heading">Internal notes</h4>
           <p>Seen by the case team only, never by the client. A note cannot be changed or deleted.</p>
           {detail!.notes.length === 0 ? <p>No notes yet.</p> : <ul>{detail!.notes.map(n => <li key={n.noteId}>{n.body} — {n.authorUid}, {n.createdAt.slice(0, 16).replace('T', ' ')}</li>)}</ul>}
-          <form aria-label="Add a case note" onSubmit={e => { e.preventDefault(); void run(() => caseService.addNote(c.caseId, noteText.trim()), 'Note added.').then(saved => { if (saved) setCaseNote({ caseId: '', body: '' }); }); }}>
-            <label>New note<textarea value={noteText} maxLength={4000} onChange={e => setCaseNote({ caseId: c.caseId, body: e.target.value })} /></label>
+          <form aria-label="Add a case note" onSubmit={e => { e.preventDefault(); void run(() => caseService.addNote(c.caseId, noteText.trim(), caseNote.key), 'Note added.').then(saved => { if (saved) setCaseNote(n => n.key === caseNote.key ? { caseId: '', body: '', key: '' } : n); }); }}>
+            <label>New note<textarea value={noteText} maxLength={4000} onChange={e => setCaseNote(n => ({ caseId: c.caseId, body: e.target.value, key: n.caseId === c.caseId ? n.key : newPracticeKey() }))} /></label>
             <button disabled={busy || !noteText.trim()}>Add note</button>
           </form>
         </section>

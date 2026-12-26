@@ -49,6 +49,7 @@ import { LiveWorkflowApi } from '../services/liveWorkflowApi';
 import { normalizeLegacyUrl } from '../config/canonicalRouting';
 import { attemptLocalServerLogin, checkLocalLoginAvailable, isLocalServerLoginBuild } from './localServerLogin';
 import { broadcastSessionEvent } from '../utils/sessionInactivityPolicy';
+import { filingYear } from '../utils/taxYear';
 
 export { isLocalServerLoginBuild } from './localServerLogin';
 
@@ -632,7 +633,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (sessionUser.role === 'client' && sessionUser.clientId) {
         if (LiveWorkflowAuthority.getSnapshot().status !== 'ready') {
-          await LiveWorkflowAuthority.hydrate(2025).catch(() => {});
+          await LiveWorkflowAuthority.hydrate(filingYear()).catch(() => {});
         }
         const snap = LiveWorkflowAuthority.getSnapshot();
         if (
@@ -758,7 +759,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Durable sessions report the legacy case provisioner as unavailable (it answers 503 by design);
       // the client continues without a fabricated onboarding case instead of failing sign-in.
       try {
-        const bundle = await LiveWorkflowApi.provisionClientOnboarding(2025);
+        const bundle = await LiveWorkflowApi.provisionClientOnboarding(filingYear());
         if (bundle?.workflow && bundle?.eligibility) {
           LiveWorkflowAuthority.seedFromServerBundle(bundle.workflow, bundle.eligibility);
           setProvisionedOnboarding({

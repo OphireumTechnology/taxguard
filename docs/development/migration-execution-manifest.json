@@ -2,9 +2,9 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 138,
+    "files": 140,
     "core": 14,
-    "proposals": 123,
+    "proposals": 125,
     "tables": 198,
     "functions": 553,
     "securityDefinerFunctions": 435,
@@ -5461,6 +5461,81 @@
     },
     {
       "order": 138,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261226090000_taxguard_internal_note_duplicates.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [
+        "taxguard_case_add_note",
+        "taxguard_practice_add_note"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [
+        "taxguard_case_add_note",
+        "taxguard_practice_add_note"
+      ],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        28,
+        29,
+        79,
+        80
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 139,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [
+        {
+          "function": "taxguard_ledger_start_reconciliation",
+          "previous": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+        },
+        {
+          "function": "taxguard_tax_conclusion_propose",
+          "previous": "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql"
+        },
+        {
+          "function": "taxguard_tax_research_open",
+          "previous": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        27,
+        29,
+        36,
+        77,
+        79,
+        83,
+        100
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 140,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

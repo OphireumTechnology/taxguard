@@ -28,10 +28,7 @@
 
 ### 2.1 Supabase Relational Database & Authentication
 1. Provision Supabase production project in preferred region (US East / AWS N. Virginia).
-2. Execute migration chain:
-   ```bash
-   supabase db push
-   ```
+2. Apply the migrations as [MIGRATION-INSTRUCTIONS.md](production/MIGRATION-INSTRUCTIONS.md) describes, after the owner has approved it. Never use `supabase db push`.
 3. Set environment variables on host:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`

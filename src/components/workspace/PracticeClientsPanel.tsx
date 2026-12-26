@@ -188,7 +188,7 @@ export function PracticeClientsPanel() {
           <button disabled={busy || !deadlineForm.dueDate || (deadlineForm.authorityType === 'STATUTORY' && deadlineForm.sourceCitation.trim().length < 5)}>Add deadline</button>
         </form>
         <h4>Notes</h4>
-        <form onSubmit={e => { e.preventDefault(); void run('note', () => practiceService.addNote(d.client.clientId, noteBody), 'Note added.').then(ok => { if (ok) setNoteBody(''); }); }}>
+        <form onSubmit={e => { e.preventDefault(); void run('note', () => practiceService.addNote(d.client.clientId, noteBody, keyFor('note')), 'Note added.').then(ok => { if (ok) setNoteBody(''); }); }}>
           <label>Internal note (staff only, cannot be edited)<textarea required maxLength={4000} value={noteBody} onChange={e => setNoteBody(e.target.value)} /></label>
           <button disabled={busy || !noteBody.trim()}>Add note</button>
         </form>

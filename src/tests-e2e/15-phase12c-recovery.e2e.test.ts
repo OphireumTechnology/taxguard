@@ -227,6 +227,7 @@ describe('staff navigation and automated accessibility audit', () => {
     for (const ratio of contrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
     // Keyboard skip navigation focuses the workspace without replacing the current view.
     const skip = s.page.getByRole('link', { name: 'Skip to workspace' });
+    expect(await s.page.getByRole('main').count()).toBe(1);
     await skip.focus(); await skip.press('Enter');
     expect(await s.page.locator('.tg-shell-content').evaluate(node => node === document.activeElement)).toBe(true);
     await sees(s.page, title);

@@ -21,6 +21,11 @@ export function derivedId(prefix: string, tenantId: string, clientId: string, ke
   if (typeof key !== 'string' || !/^[A-Za-z0-9_.:-]{8,128}$/.test(key)) throw new PracticeStoreError('IDEMPOTENCY_KEY_REQUIRED', 400);
   return `${prefix}_${createHash('sha256').update([tenantId, clientId, prefix, key].join('|')).digest('hex').slice(0, 32)}`;
 }
+/** The number of an internal note, from the key of its request: sent again it is the same note. Two authors never share one. */
+export function derivedNoteId(tenantId: string, scopeId: string, actor: string, key: string) {
+  const h = derivedId('note', tenantId, scopeId + '|' + actor, key).slice('note_'.length);
+  return [h.slice(0, 8), h.slice(8, 12), '8' + h.slice(13, 16), '8' + h.slice(17, 20), h.slice(20)].join('-');
+}
 
 export interface ClientListFilter { q?: string; status?: 'active' | 'archived'; clientType?: string; after?: string; limit?: number }
 
@@ -78,8 +83,9 @@ export class PracticeStore {
   unassign(tenantId: string, clientId: string, actor: string, assignmentId: string, reason: string) {
     return this.call('taxguard_practice_unassign', { ...this.base(tenantId, clientId, actor), p_assignment: assignmentId, p_reason: reason });
   }
-  addNote(tenantId: string, clientId: string, actor: string, body: string, engagementId?: string) {
-    return this.call<{ noteId: string }>('taxguard_practice_add_note', { ...this.base(tenantId, clientId, actor), p_engagement: engagementId ?? null, p_body: body });
+  addNote(tenantId: string, clientId: string, actor: string, key: string, body: string, engagementId?: string) {
+    return this.call<{ noteId: string; created: boolean }>('taxguard_practice_add_note', { ...this.base(tenantId, clientId, actor), p_engagement: engagementId ?? null, p_body: body,
+      p_note: derivedNoteId(tenantId, clientId, actor, key) });
   }
   createTask(tenantId: string, clientId: string, actor: string, key: string, task: Record<string, unknown>) {
     return this.call<{ taskId: string; created: boolean }>('taxguard_practice_create_task', { ...this.base(tenantId, clientId, actor), p_task: derivedId('task', tenantId, clientId, key), p_body: task });
