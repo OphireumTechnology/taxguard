@@ -132,6 +132,19 @@ function computeEvidenceFingerprint(input: {
     .digest('hex');
 }
 
+// Local accounts use a few other names for the same staff roles than the agents do.
+const AGENT_ROLE_NAMES: Record<string, string> = {
+  preparer: 'accountant', administrator: 'admin', super_administrator: 'super_admin', founder: 'super_admin',
+};
+
+// Agents refuse incomplete input or a wrong role with a plain coded error. Without this it would read as a server fault.
+function agentRefusal(error: unknown): unknown {
+  if (!(error instanceof Error) || 'status' in error || !/^[A-Z][A-Z0-9_]{2,79}$/.test(error.message)) return error;
+  return error.message.endsWith('_DENIED')
+    ? new WorkforceError(403, error.message, 'Your role or this case does not permit this agent to run.')
+    : new WorkforceError(400, error.message, 'The agent needs complete and valid input. Check the entered details and try again.');
+}
+
 function runSpecializedAgentHandler(
   row: WorkforceMatrixRow,
   actor: AuthenticatedActor,
@@ -145,7 +158,8 @@ function runSpecializedAgentHandler(
   authorityCitations: string[];
   riskLevel: string;
 } {
-  const specialized = dispatchSpecializedAgent({
+  let specialized: ReturnType<typeof dispatchSpecializedAgent>;
+  try { specialized = dispatchSpecializedAgent({
     agentId: row.agentId as AgentId,
     tenantId: scope.tenant_id,
     clientId: scope.client_id,
@@ -153,9 +167,9 @@ function runSpecializedAgentHandler(
     taxYear: scope.tax_year,
     workflowStage,
     actorUid: actor.userId,
-    actorRole: actor.role,
+    actorRole: AGENT_ROLE_NAMES[actor.role] ?? actor.role,
     payload: payload as Record<string, any>,
-  });
+  }); } catch (error) { throw agentRefusal(error); }
 
   const findings: Record<string, unknown>[] = specialized.findings.map((f) => ({
     code: f.code,

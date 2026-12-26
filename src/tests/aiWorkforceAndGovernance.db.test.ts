@@ -157,8 +157,23 @@ describe('AI Workforce Engine & PostgreSQL Durability', () => {
     const govRun = await executeWorkforceAgent(db, adminA, 'A56', {
       scope: scopeA,
       workflow_stage: 12,
+      payload: { active_kill_switches: 0, unapproved_model_attempts: 0, budget_breaches: 0 },
     });
     expect(govRun.advisory.batch_id).toBe('BATCH_6_ADMIN_GOVERNANCE');
+  });
+
+  it('lets a preparer draft an invoice and answers a refused or incomplete request with a clear error', async () => {
+    const draft = await executeWorkforceAgent(db, preparerA, 'A47', {
+      scope: scopeA, workflow_stage: 16, payload: { line_items: [{ description: 'Tax preparation', amount_cents: 45000 }] },
+    });
+    expect(draft.advisory.agent_id).toBe('A47');
+    await expect(executeWorkforceAgent(db, adminA, 'A56', { scope: scopeA, workflow_stage: 12 }))
+      .rejects.toMatchObject({ status: 400, code: 'GOVERNANCE_INVALID_INPUT' });
+    await expect(executeWorkforceAgent(db, reviewerA, 'A47', {
+      scope: scopeA, workflow_stage: 16, payload: { line_items: [{ description: 'Tax preparation', amount_cents: 45000 }] },
+    })).rejects.toMatchObject({ status: 403, code: 'BILLING_SCOPE_DENIED' });
+    const stored = await db.query('SELECT agent_id FROM taxguard_ai_workforce_advisories WHERE tenant_id = $1', [TENANT_A]);
+    expect(stored.rows).toEqual([{ agent_id: 'A47' }]);
   });
 
   it('rejects cross-tenant attempts with CRITICAL security event and blocks raw SSN payloads', async () => {

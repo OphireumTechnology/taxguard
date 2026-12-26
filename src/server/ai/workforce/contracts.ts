@@ -85,6 +85,12 @@ export interface WorkforceActor {
 }
 
 export interface WorkforceCaseRecord extends AICaseScope {
+  // Server-loaded projection only. Never hydrate from the job payload.
+  readonly stageTwoManifest?: {
+    manifestId: string; manifestVersion: number; engagementId: string; clientId: string; taxYear: number;
+    requirements: readonly { requirementId: string; engagementId: string; taxYear: number;
+      requirementLevel: string; status: string }[];
+  };
   readonly case_record_id: string;
   readonly engagement_id: string;
   readonly active_stage: number;
