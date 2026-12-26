@@ -116,6 +116,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
   const handlePrintMessage = (text: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
+    printWindow.opener = null;
     printWindow.document.write(`
       <html>
         <head>

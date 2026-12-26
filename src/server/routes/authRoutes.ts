@@ -2,6 +2,7 @@ import type { Router } from 'express';
 import { createSafeRouter, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import {
+  MAX_PASSWORD_LENGTH,
   checkRateLimit,
   generateSessionToken,
   hashPassword,
@@ -198,6 +199,9 @@ export function createAuthRouter(db: DbClient): Router {
     }
     if (password.length < 8) {
       return res.status(400).json({ error: 'Password must be at least 8 characters.', code: 'WEAK_PASSWORD' });
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: 'Password exceeds maximum allowed length.', code: 'PASSWORD_TOO_LONG' });
     }
 
     const passwordHash = hashPassword(password);

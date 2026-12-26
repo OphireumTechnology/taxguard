@@ -42,6 +42,6 @@ export function withReadTimeLimit(send: typeof fetch, limitMs = READ_LIMIT_MS, c
       return response;
     } catch (error) {
       throw late ? tooLate() : error;
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); caller?.removeEventListener('abort', give); }
   };
 }

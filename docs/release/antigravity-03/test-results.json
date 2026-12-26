@@ -1,0 +1,25 @@
+{
+  "branch": "antigravity/independent-audit-integration-03",
+  "baseCommit": "c06bd13e735e5d09b953c752498cccd51cfa52ca",
+  "preservedPriorCheckpoint": "8cf069504f836d1e3927416cfee64f1cf3757b5b",
+  "checks": [
+    { "name": "typecheck", "status": "PASS", "exitCode": 0, "scope": "integration-head" },
+    { "name": "build", "status": "PASS", "exitCode": 0, "scope": "integration-head" },
+    { "name": "auditRepairMr46.test.ts", "status": "PASS", "exitCode": 0, "passed": 12, "failed": 0, "skipped": 0, "scope": "integration-head" },
+    { "name": "smoke:production-boundary", "status": "PASS", "exitCode": 0, "scope": "integration-head" },
+    { "name": "security:white-label", "status": "PASS", "exitCode": 0, "scanned": 107, "findings": 0, "scope": "integration-head" },
+    { "name": "verify-branding.mjs", "status": "PASS", "exitCode": 0, "passed": 48, "failed": 0, "scope": "integration-head" },
+    { "name": "verify-local-traceability.mjs", "status": "PASS", "exitCode": 0, "requirements": 230, "agents": 61, "stages": 18, "scope": "integration-head" },
+    { "name": "staging:manifest", "status": "PASS", "exitCode": 0, "scope": "integration-head" },
+    { "name": "migration-review-bundle.mjs", "status": "PASS", "exitCode": 0, "files": 139, "scope": "integration-head" },
+    { "name": "test:db:functions", "status": "PASS", "exitCode": 0, "files": 22, "passed": 223, "failed": 0, "skipped": 0, "durationSeconds": 144.14, "scope": "integration-head" },
+    { "name": "test:e2e (superadmin)", "status": "PASS", "exitCode": 0, "files": 1, "passed": 30, "failed": 0, "skipped": 0, "durationSeconds": 47.17, "scope": "integration-head" },
+    { "name": "test:e2e (audit)", "status": "PASS", "exitCode": 0, "files": 3, "passed": 21, "failed": 0, "skipped": 0, "durationSeconds": 424.33, "scope": "integration-head" },
+    { "name": "test (full unit/HTTP)", "status": "PASS", "exitCode": 0, "files": 260, "passed": 5168, "failed": 0, "skipped": 1, "scope": "prior-checkpoint-8cf06950" },
+    { "name": "test:db (PostgreSQL)", "status": "PASS", "exitCode": 0, "files": 96, "passed": 586, "failed": 0, "skipped": 0, "scope": "prior-checkpoint-8cf06950" },
+    { "name": "production-dependency-smoke.mjs", "status": "PASS", "exitCode": 0, "vulnerabilities": 0, "scope": "prior-checkpoint-8cf06950" },
+    { "name": "staging:migration:release-candidate", "status": "PASS", "exitCode": 0, "entries": 139, "replaySafeProposals": 43, "scope": "baseline-b633a7a2" },
+    { "name": "staging:recovery:local", "status": "PASS", "exitCode": 0, "tables": 198, "rows": 7219, "scope": "baseline-b633a7a2" },
+    { "name": "test:e2e (default, provider, workforce)", "status": "PENDING_HOSTED_CI", "scope": "draft-pr" }
+  ]
+}

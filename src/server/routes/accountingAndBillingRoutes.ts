@@ -459,7 +459,7 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
       [serviceCode ?? null, req.postgresAuth!.tenantId],
     );
     if (cat.rows.length === 0) return res.status(400).json({ error: 'Unknown billing service code.' });
-    const qty = Number(quantity || 1);
+    const qty = quantity === undefined || quantity === null || quantity === '' ? 1 : Number(quantity);
     const rateCents = unitRate !== undefined && unitRate !== '' ? toCents(unitRate) : toCents(cat.rows[0].base_fee);
     if (unitRate !== undefined && unitRate !== '' && (!overrideReason || String(overrideReason).trim().length < 5)) {
       return res.status(400).json({ error: 'Rate override reason (min 5 chars) is required.' });
@@ -641,7 +641,22 @@ export function createAccountingAndBillingRouter(db: DbClient): Router {
     if (!(await assertClientAccess(db, req, res, clientId))) return;
     const inv = await loadInvoiceFull({ tenantId: req.postgresAuth!.tenantId, clientId, invoiceId });
     if (!inv) return res.status(404).json({ error: 'Invoice not found.' });
-    const pdfContent = `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n4 0 obj << /Length 120 >> stream\nBT /F1 12 Tf 72 720 Td (DESTRIA TAX SERVICES LLC - INVOICE ${inv.invoiceNumber} TOTAL $${inv.total} BALANCE $${inv.balanceDue}) Tj ET\nendstream endobj\ntrailer << /Root 1 0 R >>\n%%EOF`;
+    const pdfText = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').replace(/[\r\n]/g, ' ');
+    const stream = `BT /F1 12 Tf 72 720 Td (DESTRIA TAX SERVICES LLC - INVOICE ${pdfText(inv.invoiceNumber)} TOTAL $${pdfText(inv.total)} BALANCE $${pdfText(inv.balanceDue)}) Tj ET`;
+    const objs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj\n',
+      `4 0 obj << /Length ${Buffer.byteLength(stream, 'utf8')} >> stream\n${stream}\nendstream endobj\n`,
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+    ];
+    let pdfContent = '%PDF-1.4\n';
+    const offsets = [0];
+    for (const obj of objs) { offsets.push(Buffer.byteLength(pdfContent, 'utf8')); pdfContent += obj; }
+    const xrefOffset = Buffer.byteLength(pdfContent, 'utf8');
+    pdfContent += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+    for (let i = 1; i < offsets.length; i++) pdfContent += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    pdfContent += `trailer << /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="invoice-${inv.invoiceNumber}.pdf"`);
     res.send(Buffer.from(pdfContent, 'utf8'));

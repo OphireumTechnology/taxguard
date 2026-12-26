@@ -176,13 +176,19 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
  */
 export const MAX_FAILED_ATTEMPTS_PER_ACCOUNT = 15;
 
+export const MAX_PASSWORD_LENGTH = 1024;
+
 export function hashPassword(password: string): string {
+  if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) {
+    throw Object.assign(new Error('Password exceeds maximum allowed length.'), { code: 'PASSWORD_TOO_LONG', status: 400 });
+  }
   const salt = randomBytes(SALT_LENGTH).toString('hex');
   const hash = pbkdf2Sync(password, salt, ITERATIONS, KEY_LENGTH, DIGEST).toString('hex');
   return `${salt}:${hash}`;
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!password || typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) return false;
   try {
     const [salt, originalHash] = storedHash.split(':');
     if (!salt || !originalHash) return false;

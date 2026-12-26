@@ -1,0 +1,9 @@
+item,antigravity_id,upstream_ref,conflict_type,resolution,notes
+Claude D122-D128 vs AG original D122-D128,AG-D001..AG-D007,MR47 (b633a7a2),IDENTIFIER_COLLISION,RENAMED_TO_AG_PREFIX,"No code overlap; completely distinct defects. Renamed all Antigravity defects to AG-D001..AG-D014 and AG-H001."
+PR #126 (MR38) signatureAndFiling.ts / postgresStageEvidence.ts,N/A (Deferred),PR #126 (1aaff269),DEFERRED_TO_PR126,NOT_MODIFIED_HERE,"PR #126 keeps ambiguous signature reservations durable and blocks reapproval while reserved; intentionally untouched here to avoid conflict with #126."
+PR #126 (MR38) production startup config,N/A (R14),PR #126 (1aaff269),UPSTREAM_PR_OPEN,AWAITING_OWNER_MERGE,"PR #126 has 1 CI failure (durableEngagementRepository.db.test.ts:72) on older base; passes 8/8 on PR #125 base."
+PR #127 (MR39) canonical external evidence,N/A,PR #127 (915bb7e7),UPSTREAM_PR_OPEN,AWAITING_D13_AND_MERGE,"Stacked on PR #126; requires D13 approval before hosted migration."
+PR #128 stage05 blocking evidence,N/A,PR #128 (e93bdc83),SUPERSEDED_UPSTREAM,NOT_MERGED,"All 18 stage gates on PR #125 already use suppliedBlockingReasons()."
+PR #129 durableTaxYearTenantIsolation.db.test.ts,N/A,PR #129 (1d3004e0),TEST_ONLY_PR_OPEN,INDEPENDENT,"Clean test-only PR against claude/mr33-integration."
+Branch review/a09-verified-collection-20261226,N/A,c3b27b85 (146 files),LARGE_PARALLEL_WORKSTREAM,NOT_MERGED_DOCUMENTED,"Contains A09-A60 specialist modules and 80+ unit tests; must be reviewed separately by owner/Claude."
+Branch claude/mr48-integration and MR49,N/A,UNAVAILABLE,NOT_ON_GITHUB,CLASSIFIED_UNAVAILABLE,"Neither branch exists on origin after git fetch --all --prune."
