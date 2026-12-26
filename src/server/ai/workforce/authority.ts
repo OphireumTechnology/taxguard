@@ -1,5 +1,5 @@
 import { workforceStaffRoles } from '../../../shared/workforceStaffRoles';
-import { validA10Principal } from '../../../shared/a10ReviewHistory';
+import { a10ComparisonKey, validA10Principal } from '../../../shared/a10ReviewHistory';
 import { createHash } from 'node:crypto';
 import type { AgentId, AICaseScope, Json } from '../../../ai/types';
 import {
@@ -370,7 +370,7 @@ export function sameWorkforcePrincipal(a: unknown, b: unknown): boolean {
 // A10 rejects ambiguous identities for separation of duties only.
 // This comparison must never grant an assignment or tenant access.
 export function a10ReviewConflict(a: unknown, b: unknown): boolean {
-  return validA10Principal(a) && validA10Principal(b) && a.toLowerCase() === b.toLowerCase();
+  return validA10Principal(a) && validA10Principal(b) && a10ComparisonKey(a) === a10ComparisonKey(b);
 }
 
 const staffRoles: readonly WorkforceStaffRole[] = workforceStaffRoles;
