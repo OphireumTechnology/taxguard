@@ -134,6 +134,10 @@ export class WorkforceDispatcher {
       if (!assigned) {
         throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
       }
+      if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
+        if (caseRecord.active_stage !== 2) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 403);
+        caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
+      }
     }
 
     const sourceIds = rawInput.evidence_source_ids;
@@ -347,6 +351,10 @@ export class WorkforceDispatcher {
       assertCaseScopeMatch(caseRecord, scope);
       const assigned = await this.env.isStaffAssigned(actor, caseRecord);
       if (!assigned) throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+      if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
+        if (caseRecord.active_stage !== 2) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 403);
+        caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
+      }
     }
 
     if (spec.agent_id === 'A09' && sha256Json(advisory.structured_data.collection_snapshot ?? null) !==
