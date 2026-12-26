@@ -1007,6 +1007,13 @@
         "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
         "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261226140000_taxguard_repeated_citations.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql"
+      ]
     }
   ]
 }

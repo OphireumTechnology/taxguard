@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "34897a8db793f414282dbbc3e9d13892071f7b4a2ccf304c05aed8121826d71e",
+  "executionPlanSha256": "6a097f6246ca232451ef1cd7976e3f946a5e3f99ded8210d30ab6bfd9fdd8014",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7810,6 +7810,57 @@
         "-- down every write. No data and no rule changes.",
         "-- Building an index stops writes to that table for its duration. On a large live table, build it beforehand with",
         "-- CREATE INDEX CONCURRENTLY under the same name; IF NOT EXISTS then skips it here."
+      ]
+    },
+    {
+      "order": 144,
+      "file": "docs/proposed-migrations/20261226140000_taxguard_repeated_citations.sql",
+      "kind": "proposal",
+      "version": "20261226140000",
+      "sha256": "fe304fbc01d3ab5ba4eb6b4421bc58487149187ddfc973875e46c5ded1605983",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_research_cite",
+        "taxguard_b2t_generate_workpaper"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_tax_research_cite",
+          "previousFile": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_b2t_generate_workpaper",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261018070000 (ledger year scope) and 20261018150000 (tax research).",
+        "-- A citation or a book-to-tax workpaper that was sent again, because its answer was lost, was stored twice. An identical",
+        "-- request now gives the one that exists. Two people's citations at the same moment also no longer want the same number.",
+        "-- Nothing else changes; the rights of the functions stay as they are.",
+        "-- Current definition: 20261018150000. Added: the lock and the check for an identical one.",
+        "-- Current definition: 20261018070000. Added: the lock and the check for an identical open one."
       ]
     }
   ]

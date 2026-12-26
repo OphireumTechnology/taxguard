@@ -4,6 +4,7 @@ import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
 import { SqlLedgerStore } from '../server/taxguard/bookkeeping/sqlLedgerStore';
+import { BookToTaxStore } from '../server/taxguard/bookkeeping/bookToTaxStore';
 import { TaxEngineStore } from '../server/taxguard/taxEngine/taxEngineStore';
 
 // Proposal 20261226100000: a bank reconciliation, a research memo or a tax conclusion that is sent again, because its answer
@@ -71,5 +72,36 @@ describe('proposing a conclusion', () => {
   it('a body that is not valid is still refused', async () => {
     for (const change of [{ links: null }, { links: 'x' }, { links: ['x'] }, { links: [] }, { links: [body.links[0], body.links[0]] }, { type: 'NONE' }]) expect(await code(propose(pgRpc(db.pool), change))).toBe('TAX_CONCLUSION_INPUT_INVALID');
     expect(await count('taxguard_tax_conclusions')).toBe(4);
+  });
+});
+
+// Proposal 20261226140000.
+describe('adding a citation to a research memo', () => {
+  const cite = (rpc: ReturnType<typeof pgRpc>, memo: string, change: object = {}) => new TaxEngineStore(rpc).citeResearch(T, 'rd-prep', memo, { authorityLevel: 'SECONDARY', reference: 'Synthetic handbook, page 4', note: 'Supports the synthetic answer', ...change }) as Promise<any>;
+  it('sent again it is one citation, also at the same moment; another note, reference or level is another', async () => {
+    const memo = (await new TaxEngineStore(pgRpc(db.pool)).openResearch(T, 'rd-prep', caseId, 'Is a synthetic citation stored once?') as any).memo_id as string;
+    const stored = async () => (await db.pool.query('SELECT citation_no AS n FROM taxguard_tax_research_citations WHERE memo_id = $1 ORDER BY 1', [memo])).rows.map(r => r.n);
+    const all = await Promise.all(connections.map(c => code(cite(pgRpc(c), memo)))); expect(new Set(all)).toEqual(new Set(['OK'])); await cite(pgRpc(db.pool), memo, { note: '  Supports the synthetic answer ' });
+    expect(await stored()).toEqual([1]);
+    for (const change of [{ note: 'Another synthetic note' }, { reference: 'Synthetic handbook, page 5' }, { authorityLevel: 'INTERNAL_GUIDANCE' }]) await cite(pgRpc(db.pool), memo, change);
+    // Different ones at the same moment all get their own number.
+    expect(await Promise.all(connections.map((c, i) => code(cite(pgRpc(c), memo, { note: `Synthetic parallel note ${i}` }))))).toEqual(connections.map(() => 'OK'));
+    expect(await stored()).toEqual(Array.from({ length: 4 + N }, (_, i) => i + 1));
+  });
+});
+
+describe('making a book-to-tax workpaper', () => {
+  const make = (rpc: ReturnType<typeof pgRpc>, forCase: string | null = caseId, actor = 'rd-prep') => new BookToTaxStore(rpc).generateWorkpaper(T, C, actor, 2025, '1040', forCase ?? undefined) as Promise<any>;
+  it('with the same figures it is the same open workpaper; new figures, another case or another person make a new one', async () => {
+    await db.pool.query(`INSERT INTO taxguard_b2t_mapping_sets(tenant_id, client_id, tax_year, return_family, version, status, prepared_by, reviewed_by, reviewed_at) VALUES ($1, $2, 2025, '1040', 1, 'APPROVED', 'rd-prep', 'rd-rev', now())`, [T, C]);
+    const all = await Promise.all(connections.map(c => make(pgRpc(c)))); all.push(await make(pgRpc(db.pool)));
+    expect(new Set(all.map(w => w.workpaperId)).size).toBe(1); expect(await count('taxguard_b2t_workpapers')).toBe(1); expect(await audits('B2T_WORKPAPER_GENERATED')).toBe(1);
+    await make(pgRpc(db.pool), null); await make(pgRpc(db.pool), caseId, 'rd-admin'); expect(await count('taxguard_b2t_workpapers')).toBe(3);
+    await new SqlLedgerStore(pgRpc(db.pool)).postEntry(S, 'rd-admin', { idempotencyKey: 'rd-entry-1', taxYear: 2025, postingDate: '2025-05-01', description: 'Synthetic transfer', lines: [{ accountId: bank, debit: 10, credit: 0 }, { accountId: second, debit: 0, credit: 10 }] } as any);
+    expect((await make(pgRpc(db.pool))).workpaperId).not.toBe(all[0].workpaperId); expect(await count('taxguard_b2t_workpapers')).toBe(4);
+  });
+  it('one that was already reviewed does not come back: the same figures are a new workpaper', async () => {
+    const first = await make(pgRpc(db.pool)); await db.pool.query(`UPDATE taxguard_b2t_workpapers SET status = 'REJECTED', reviewed_by = 'rd-rev', reviewed_at = now() WHERE workpaper_id = $1`, [first.workpaperId]);
+    expect((await make(pgRpc(db.pool))).workpaperId).not.toBe(first.workpaperId);
   });
 });

@@ -2,9 +2,9 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 144,
+    "files": 145,
     "core": 14,
-    "proposals": 129,
+    "proposals": 130,
     "tables": 205,
     "functions": 569,
     "securityDefinerFunctions": 450,
@@ -5677,6 +5677,43 @@
     },
     {
       "order": 144,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261226140000_taxguard_repeated_citations.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [
+        {
+          "function": "taxguard_b2t_generate_workpaper",
+          "previous": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+        },
+        {
+          "function": "taxguard_tax_research_cite",
+          "previous": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        27,
+        32,
+        36,
+        77,
+        83
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 145,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,
