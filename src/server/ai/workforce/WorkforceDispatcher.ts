@@ -1,3 +1,4 @@
+import { recheckCollectionAssignment } from './collectionAssignment';
 import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
 import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
@@ -387,6 +388,13 @@ export class WorkforceDispatcher {
     assertActiveActor(freshActor);
     if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+
+    if (spec.agent_id === 'A09') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role) {
+        throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      }
+      await recheckCollectionAssignment(this.env, actor, freshActor, caseRecord);
     }
 
     return this.store.recordDecisionAtomic({
