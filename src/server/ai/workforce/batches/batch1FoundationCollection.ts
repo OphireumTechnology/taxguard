@@ -24,7 +24,7 @@ export function runA00SupervisorOrchestrator(
 ): WorkforceDomainHandlerResult {
   const requestedAgents = strArray(payload.target_agents);
   const stage = ctx.caseRecord?.active_stage ?? ctx.workflow_stage;
-  const recommended =
+  const candidates =
     requestedAgents.length > 0
       ? requestedAgents.filter(id => /^A(?:[0-5][0-9]|60)$/.test(id) && id !== 'A39')
       : stage <= 3
@@ -35,6 +35,7 @@ export function runA00SupervisorOrchestrator(
             ? ['A18', 'A28', 'A30', 'A31']
             : ['A32', 'A34', 'A35', 'A36', 'A37'];
 
+  const recommended = candidates.filter(id => id !== 'A09' || stage === 2);
   const blockedReserved = requestedAgents.includes('A39');
   const findings: WorkforceFinding[] = [
     {
@@ -47,6 +48,15 @@ export function runA00SupervisorOrchestrator(
       recommended_human_action: 'Confirm stage routing plan before launching individual bounded advisories.',
     },
   ];
+
+  if (requestedAgents.includes('A09') && stage !== 2) {
+    findings.push({
+      code: 'A09_COLLECTION_STAGE_REQUIRED', severity: 'WARNING',
+      summary: 'The missing document check requires Stage Two.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Review the current case stage before requesting a collection check.',
+    });
+  }
 
   return {
     status: 'ADVISORY',
@@ -660,7 +670,7 @@ export const BATCH_1_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A09', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', category: 'DOCUMENT_INTELLIGENCE',
-    overview_name: 'Missing Document Agent', workflow_stages: [3, 4],
+    overview_name: 'Missing Document Agent', workflow_stages: [2],
     allowed_roles: ['accountant', 'bookkeeper', 'operations', 'reviewer', 'senior_reviewer'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'DISMISS', 'RETURN_FOR_CORRECTION'],
     authorized_inputs: ['scope', 'expected_document_types', 'received_document_types', 'evidence_source_ids'], authorized_tools: ['document.read', 'workflow.read'],
