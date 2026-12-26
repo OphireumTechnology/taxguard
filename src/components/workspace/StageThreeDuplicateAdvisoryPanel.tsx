@@ -1,5 +1,6 @@
 import { prepareA10Rationale } from '../../shared/a10ReviewHistory';
 import { formatA10ReviewTime } from '../../shared/a10ReviewTime';
+import { CaseDocumentChoices } from './CaseDocumentChoices';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
@@ -386,6 +387,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       )}
 
       <form onSubmit={handleRunDuplicateCheck} className="space-y-2">
+        <CaseDocumentChoices scope={scope} value={sourceIdsInput} onChange={setSourceIdsInput} max={10} disabled={busy} />
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">
             Authorized clean evidence source IDs (1–10 UUIDs, comma or newline separated)

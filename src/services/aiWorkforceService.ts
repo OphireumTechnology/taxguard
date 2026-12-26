@@ -77,6 +77,8 @@ export interface ClientWorkforceDecision {
   recorded_at: string;
 }
 
+export interface ClientCaseDocument { source_id: string; document_id: string; document_version: number; file_name: string; category: string | null }
+
 export interface ClientA10InspectionItem {
   advisory: ClientWorkforceAdvisory;
   decisions: ClientWorkforceDecision[];
@@ -186,6 +188,14 @@ export const aiWorkforceService = {
       '/cases/' + encodeURIComponent(scope.tax_case_id) + '/advisories?' + qs,
     );
   },
+
+  listCaseDocuments: (scope: ClientWorkforceScope) =>
+    request<{ items: ClientCaseDocument[] }>('POST', '/case-documents', { scope }).then(result => {
+      if (!Array.isArray(result?.items) || result.items.some(d => typeof d?.source_id !== 'string' || typeof d.file_name !== 'string' || !Number.isSafeInteger(d.document_version))) {
+        throw new AiWorkforceRequestError(503, 'AI_WORKFORCE_UNAVAILABLE');
+      }
+      return result.items;
+    }),
 
   listCaseAdvisories: (scope: ClientWorkforceScope, agentId?: AgentId) => {
     const params: Record<string, string> = {

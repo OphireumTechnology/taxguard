@@ -145,6 +145,18 @@ if (PROVIDER_PROFILE) {
     INSERT INTO taxguard_case_assignments(case_id,tenant_id,uid,role) VALUES('e2e-ai-case','${E2E.tenant}','d0000000-0000-4000-8000-000000000002','preparer');
     INSERT INTO taxguard_staff_assignments(id,tenant_id,client_id,engagement_id,tax_year,role,user_id,assigned_by,status,effective_from)
       VALUES('e2e-ai-asg-1','${E2E.tenant}','E2EAIC1','e2e-ai-engagement',2025,'preparer','d0000000-0000-4000-8000-000000000002','e2e-seed','ACTIVE',now()-interval '1 day');
+    -- Documents for the agents (provider suite 18): a case of its own with an independent reviewer.
+    INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name,status) VALUES('${E2E.tenant}','E2EAID1','e2e-aid-client-owner','Synthetic Agent Documents Client','active');
+    INSERT INTO taxguard_engagements(tenant_id,client_id,engagement_id,type,status) VALUES('${E2E.tenant}','E2EAID1','e2e-aid-engagement','tax_preparation','active');
+    INSERT INTO taxguard_tax_years(tenant_id,client_id,engagement_id,tax_year,status) VALUES('${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,'active');
+    INSERT INTO taxguard_cases(case_id,tenant_id,client_id,engagement_id,tax_year,active_stage,client_uid,preparer_uid,reviewer_uid,created_by,updated_by)
+      VALUES('e2e-aid-case','${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,3,'e2e-aid-client-owner','d0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-0000000000a5','e2e-seed','e2e-seed');
+    INSERT INTO taxguard_stage_states(case_id,tenant_id,stage_number,status) SELECT 'e2e-aid-case','${E2E.tenant}',n,CASE WHEN n<3 THEN 'COMPLETED' WHEN n=3 THEN 'IN_PROGRESS' ELSE 'LOCKED' END FROM generate_series(1,18) n;
+    INSERT INTO taxguard_case_assignments(case_id,tenant_id,uid,role) VALUES('e2e-aid-case','${E2E.tenant}','d0000000-0000-4000-8000-000000000002','preparer'),
+      ('e2e-aid-case','${E2E.tenant}','d0000000-0000-4000-8000-0000000000a5','reviewer');
+    INSERT INTO taxguard_staff_assignments(id,tenant_id,client_id,engagement_id,tax_year,role,user_id,assigned_by,status,effective_from)
+      VALUES('e2e-aid-asg-1','${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,'preparer','d0000000-0000-4000-8000-000000000002','e2e-seed','ACTIVE',now()-interval '1 day'),
+        ('e2e-aid-asg-2','${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,'reviewer','d0000000-0000-4000-8000-0000000000a5','e2e-seed','ACTIVE',now()-interval '1 day');
     -- Journey B (provider suite 14): a durable practice manager used by no other suite. The new client
     -- itself is NOT seeded; it is provisioned by the server on its first verified sign-in.
     INSERT INTO taxguard_members(tenant_id,uid,role,status) VALUES('${E2E.tenant}','d0000000-0000-4000-8000-0000000000d1','practice_manager','active'),

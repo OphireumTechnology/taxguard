@@ -8,6 +8,7 @@ import { PgGovernanceDatabase, type TransactionalSql } from '../server/ai/govern
 import { PgWorkforceEnvironment } from '../server/ai/workforce/productionWorkforceEnvironment';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { listAuthorizedCaseDocuments } from '../server/ai/workforce/caseDocuments';
 import { WorkforceDispatcher } from '../server/ai/workforce/WorkforceDispatcher';
 
 // A10 on the real schema: PostgreSQL itself reads its SQL here, which the simulated connections of the unit tests do not. Synthetic data only.
@@ -34,15 +35,14 @@ async function openCase(label: string, tenant: string, client: string) {
   caseOf[label] = (await cases.create(tenant, client, 'a10-mgr', 'a10-case-' + label, { engagementId: engagement, taxYear: YEAR, returnFamily: '1040' })).caseId;
   await db.pool.query('UPDATE taxguard_cases SET active_stage = 3 WHERE tenant_id = $1 AND case_id = $2', [tenant, caseOf[label]]);
 }
-/** A checked document with this text, known to the AI as a source of the case. */
+/** Uploaded as the pages do it: the document names its engagement and year, not its case. */
 async function source(label: string, text: string) {
   const [t, c] = [tenantOf[label], clientOf[label]];
-  const d = await vault.upload(t, c, 'owner-' + c, { engagementId: engagementOf[label], taxYear: YEAR, caseId: caseOf[label], category: 'income', fileName: 'synthetic.pdf', mimeType: 'application/pdf', idempotencyKey: 'a10-upload-' + ++n }, Buffer.from('%PDF-1.4\n' + text + '\n%%EOF'));
+  const d = await vault.upload(t, c, 'owner-' + c, { engagementId: engagementOf[label], taxYear: YEAR, category: 'income', fileName: 'synthetic.pdf', mimeType: 'application/pdf', idempotencyKey: 'a10-upload-' + ++n }, Buffer.from('%PDF-1.4\n' + text + '\n%%EOF'));
   await vault.review(t, c, 'a10-mgr', d.documentId, 1, 'approve', 3, 'Synthetic note');
-  const row = await db.pool.query(`INSERT INTO ai_evidence_sources(tenant_id, client_id, tax_case_id, tax_year, case_record_id, evidence_type, document_record_id, document_version, source_reference, source_hash)
-    SELECT d.tenant_id, d.client_id, d.case_id, d.tax_year, c.id, 'DOCUMENT', d.id, d.version, d.document_id, d.hash FROM taxguard_documents d JOIN taxguard_cases c ON c.tenant_id = d.tenant_id AND c.case_id = d.case_id
-    WHERE d.tenant_id = $1 AND d.document_id = $2 RETURNING source_id, document_record_id`, [t, d.documentId]);
-  return row.rows[0] as { source_id: string; document_record_id: string };
+  const listed = await listAuthorizedCaseDocuments(new PgWorkforceEnvironment(database, session), token(label, 'a10-prep'), scope(label));
+  const { source_id } = listed.find(x => x.document_id === d.documentId)!;
+  return (await db.pool.query('SELECT source_id, document_record_id FROM ai_evidence_sources WHERE source_id = $1', [source_id])).rows[0] as { source_id: string; document_record_id: string };
 }
 const submit = (label: string, sources: { source_id: string }[], uid = 'a10-prep', over: Record<string, unknown> = {}, on = a10) =>
   on.submitDuplicateCheckJob(token(label, uid), { request_id: 'a10-request-' + ++n, scope: scope(label), evidence_source_ids: sources.map(s => s.source_id), ...over });
@@ -66,9 +66,39 @@ beforeAll(async () => {
   const rpc = pgRpc(db.pool); practice = new PracticeStore(rpc); cases = new CaseStore(rpc);
   vault = new DocumentVaultStore(rpc, { async put() {}, async signedUrl() { return 'https://storage.invalid'; } } as never, { name: 'synthetic-a10', async scan() { return 'CLEAN'; } } as never);
   database = new PgGovernanceDatabase(db.pool); a10 = service(database);
-  for (const [label, tenant, client] of [['one', T, C], ['two', T, C2], ['foreign', T2, C]]) await openCase(label, tenant, client);
+  for (const [label, tenant, client] of [['one', T, C], ['two', T, C2], ['foreign', T2, C], ['list', T, C2]]) await openCase(label, tenant, client);
 }, 240_000);
 afterAll(async () => { if (flag === undefined) delete process.env[FLAG]; else process.env[FLAG] = flag; await db?.stop(); });
+
+describe('the documents to choose from', () => {
+  const list = (label: string, uid = 'a10-prep', over = {}) => listAuthorizedCaseDocuments(new PgWorkforceEnvironment(database, session), token(label, uid), { ...scope(label), ...over });
+  const pending = async (label: string) => (await vault.upload(tenantOf[label], clientOf[label], 'owner-' + clientOf[label], { engagementId: engagementOf[label], taxYear: YEAR, category: 'income', fileName: 'waiting.pdf', mimeType: 'application/pdf', idempotencyKey: 'a10-upload-' + ++n }, Buffer.from('%PDF-1.4\nwaiting ' + n + '\n%%EOF'))).documentId as string;
+
+  it('lists each checked document once, also when many people open the list at the same moment', async () => {
+    const waiting = await pending('list'), ready = await pending('list'); await vault.review(T, C2, 'a10-mgr', ready, 1, 'approve', 3, 'Synthetic note');
+    const answers = await Promise.all(Array.from({ length: 6 }, () => list('list')));
+    for (const a of answers) expect(a).toEqual(answers[0]);
+    expect(answers[0]).toMatchObject([{ document_id: ready, document_version: 1, file_name: 'waiting.pdf', category: 'income' }]);
+    expect(await count('ai_evidence_sources', 'tax_case_id = $1', [caseOf.list])).toBe(1); expect(JSON.stringify(answers[0])).not.toContain(waiting);
+    expect(Object.keys(answers[0][0]).sort()).toEqual(['category', 'document_id', 'document_version', 'file_name', 'source_id']);
+    await db.pool.query(`UPDATE taxguard_documents SET quarantine_status = 'QUARANTINED' WHERE tenant_id = $1 AND document_id = $2`, [T, ready]); expect(await list('list')).toEqual([]);
+  });
+
+  it('is closed to unassigned staff, clients, other practices and ended sessions', async () => {
+    expect(await code(list('one', 'a10-out'))).toBe('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED');
+    expect(await code(list('one', 'owner-' + C))).not.toBe('OK');
+    expect(await code(list('one', 'a10-prep', { tenant_id: T2 }))).toBe('WORKFORCE_CROSS_TENANT_DENIED');
+    expect(await code(list('one', 'a10-prep', { client_id: C2 }))).toBe('WORKFORCE_CASE_NOT_FOUND');
+    revoked.add(token('one', 'a10-prep')); const out = await code(list('one')); revoked.delete(token('one', 'a10-prep')); expect(out).toBe('WORKFORCE_AUTH_REQUIRED');
+  });
+
+  it('is protected by the database too: a document of another engagement or case is refused', async () => {
+    const other = await pending('two'), enter = (label: string) => db.pool.query(`INSERT INTO ai_evidence_sources(tenant_id, client_id, tax_case_id, tax_year, case_record_id, evidence_type, document_record_id, document_version, source_reference, source_hash)
+      SELECT c.tenant_id, c.client_id, c.case_id, c.tax_year, c.id, 'DOCUMENT', d.id, d.version, 'x', d.hash FROM taxguard_cases c, taxguard_documents d WHERE c.case_id = $1 AND d.document_id = $2`, [caseOf[label], other]).then(() => 'OK', (e: Error) => e.message);
+    for (const label of ['one', 'list', 'foreign']) expect(await enter(label), label).toBe('AI_DOCUMENT_SCOPE_MISMATCH');
+    await db.pool.query('UPDATE taxguard_documents SET case_id = $1 WHERE document_id = $2', [caseOf.list, other]); expect(await enter('two')).toBe('AI_DOCUMENT_SCOPE_MISMATCH');
+  });
+});
 
 describe('finding copies', () => {
   it('names every copy and leaves documents with other content out, whatever the order', async () => {

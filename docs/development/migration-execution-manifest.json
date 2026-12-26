@@ -2,9 +2,9 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 148,
+    "files": 149,
     "core": 14,
-    "proposals": 133,
+    "proposals": 134,
     "tables": 209,
     "functions": 584,
     "securityDefinerFunctions": 462,
@@ -5820,6 +5820,35 @@
     },
     {
       "order": 148,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261227100000_taxguard_ai_case_documents.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [
+        {
+          "function": "ai_validate_case_scope",
+          "previous": "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 1,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        7
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 149,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

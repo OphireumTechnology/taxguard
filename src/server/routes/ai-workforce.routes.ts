@@ -6,6 +6,7 @@ import { buildWorkforceMatrix, workforceMatrixTotals } from '../../ai/workforceM
 import { WorkforceDispatcher } from '../ai/workforce/WorkforceDispatcher';
 import { A10DuplicateWorkflowService } from '../ai/workforce/a10DuplicateWorkflow';
 import { createProductionWorkforceRuntime } from '../ai/workforce/productionWorkforceEnvironment';
+import { listAuthorizedCaseDocuments } from '../ai/workforce/caseDocuments';
 import { validateScope } from '../ai/workforce/authority';
 import { WorkforceError, type WorkforceEnvironment, type WorkforceStore } from '../ai/workforce/contracts';
 
@@ -91,6 +92,7 @@ function bearerToken(req: AuthenticatedRequest): string {
  * - POST /agents/:agentId/execute         — Execute bounded domain agent advisory (A00–A60; A39 fail-closed)
  * - POST /a10/jobs                        — Stage Three A10 duplicate check job submission (idempotent)
  * - POST /a10/jobs/:jobId/process         — Stage Three A10 worker processing
+ * - POST /case-documents                 — Checked documents of a case that an agent may read
  * - GET  /cases/:caseId/advisories        — Case-scoped advisories + live stale-evidence inspection
  * - POST /advisories/:advisoryId/decisions — Human review decision bound to advisory + evidence version
  */
@@ -178,6 +180,14 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
       }
       const result = await a10.processDuplicateCheckJob(bearerToken(req), tenantId, req.params.jobId);
       res.status(200).json(result);
+    } catch (error) {
+      sendError(res, error);
+    }
+  });
+
+  router.post('/case-documents', auth, async (req: AuthenticatedRequest, res) => {
+    try {
+      res.json({ items: await listAuthorizedCaseDocuments(resolveRuntime().env, bearerToken(req), req.body?.scope) });
     } catch (error) {
       sendError(res, error);
     }

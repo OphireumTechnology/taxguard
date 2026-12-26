@@ -6026,7 +6026,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "d28f492509e6d70c6393864150e083939e69fd5a170d8901c609c0f145053b08",
+      "sha256": "2bfafedb29bdb5868dc4a7e7a868c9a49ba44c065e86f2641261882c1e104878",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9081,7 +9081,7 @@
     "qa/synthetic-shell/main.tsx": "fd0bd6fb7330b8cc3a86d562e55f85ca023e18f79ccc8e85f6c5c43a52f61a38",
     "qa/synthetic-shell/qa.css": "ec0e789c2e34bcbe64abac4008eae3ff2260d09c1f86d4383274d09f725c5735",
     "scripts/backup/logical-backup.mjs": "d43b32114ecd5ea781df3100ebaf1ae1b436b46a274f0bc7008d32a8ae005163",
-    "scripts/e2e/e2e-server.ts": "e360352ead476e44e7f4ac9238202b2ed01413977a1260d70c18a52f0b69a021",
+    "scripts/e2e/e2e-server.ts": "e5545b579d1fe731be7994be1258d8b31025c8dc8965fafe3728c59078303ed8",
     "scripts/frontend/reachability-audit.mjs": "a4f32a935ecb879bc774d3b4a8d35c9466da08b33d1abad566591e0f7bae6481",
     "scripts/local-browser-prerequisites.mjs": "ac57470de4bb6390186bdac8718f46736e8892427216836126bb1e7e10ebc0ba",
     "scripts/migrations/migration-audit.mjs": "0fdde903233b5fd7c836b45da7e80e7d86aba205796d0e7de97032d92816df22",
@@ -9120,7 +9120,7 @@
     "src/hooks/useClientPanelSession.ts": "46c864f013080f2cbd9e684a7ac5bf6738d1e0f6e3a185f5d3207a2d4c36d560",
     "src/hooks/useHashView.ts": "9437b37bbceef578cd7b9c5cfd21f23e48574d2957ad23aebd2d246b25ea1009",
     "src/server/ai/capabilities/GovernedCapabilityExecutor.ts": "7d9ed0170cd95372555e2398e44a41427fe5c1292f2256c64353afa1aa1d23c1",
-    "src/server/ai/capabilities/ScopedReadRepository.ts": "c4c738163414daf292c20d13b395ea0e43c6ea2a822bea18c677faefe7f80f40",
+    "src/server/ai/capabilities/ScopedReadRepository.ts": "430fea9b712617dfc468016a2a3882ff9fdd669a7fe01a069e3439a5b4acc805",
     "src/server/ai/documents/DocumentDuplicateAdvisory.ts": "be9a43699eff364615f12983316759543b3d6ae5a146e749606b18fb6598263c",
     "src/server/ai/gateway/GovernedAIGateway.ts": "209d728c440e41cb357bce3cb0c4f79ee9cbcaed4f6d94a5cf653bb7d9b8860b",
     "src/server/ai/gateway/structuredOutput.ts": "843474d91d33fd46c35f5611db6238857609e79a4460345c3bd052a71d5e3efa",

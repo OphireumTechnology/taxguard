@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "26b3660f3a6b63067ff8690b1a79e1b0fb92672fc0070b1c3bd246970ed04f96",
+  "executionPlanSha256": "243cd15efb7ac73099048b29195a741cd7221abc8c1a7d432ee9b24dabb9027f",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8017,6 +8017,53 @@
         "--   because an error would take the audit entry back. Whether the person may download at all is decided before, by",
         "--   taxguard_doc_authorize_download; this function repeats its engagement check and gives no path, name or checksum.",
         "-- Rollback: docs/proposed-migrations/rollback/20261226170000_taxguard_document_bytes.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 148,
+      "file": "docs/proposed-migrations/20261227100000_taxguard_ai_case_documents.sql",
+      "kind": "proposal",
+      "version": "20261227100000",
+      "sha256": "ccb21a681725897a5d75e3e1a2bfe8371944311ec7a55d6b017532d8f80af7b6",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql"
+      ],
+      "declaredObjects": [
+        "ai_validate_case_scope"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "ai_validate_case_scope",
+          "previousFile": "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227100000_taxguard_ai_case_documents.rollback.sql"
+      ],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (AI agents can reach the documents of a case)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   Agents may read only documents listed in ai_evidence_sources. Nothing in the product ever filled that list, and its",
+        "--   check asked for a document that names its case, which uploads never do. So no agent could reach a real document.",
+        "--   1. The check also accepts a document without a case if engagement and tax year are those of the case. There is",
+        "--      exactly one such case. A document that names another case is still refused.",
+        "--   2. Each version of a document is listed once per case, also when two people open the list at the same moment.",
+        "--   The server enters only checked, clean documents, after it has checked the staff member's assignment to the case.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227100000_taxguard_ai_case_documents.rollback.sql",
         "-- ============================================================================"
       ]
     }

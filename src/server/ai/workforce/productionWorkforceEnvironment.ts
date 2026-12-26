@@ -1,4 +1,5 @@
 import type { AICaseScope } from '../../../ai/types';
+import { governanceDatabaseTarget } from '../governance/productionGovernance';
 import { PgGovernanceDatabase, type TransactionalSql } from '../governance/SqlGovernanceStore';
 import { Pool, type PoolConfig } from 'pg';
 import { postgresPoolConfig } from '../../taxguard/postgresPool';
@@ -10,6 +11,7 @@ import {
   type OcrProviderConfig,
   type SyntheticStagingPermissionConfig,
   type WorkforceActor,
+  type CaseDocumentChoice,
   type WorkforceCaseRecord,
   type WorkforceEnvironment,
   type WorkforceStaffRole,
@@ -37,9 +39,11 @@ const VALID_ROLES = new Set<WorkforceStaffRole>([
 export function createWorkforcePool(env: NodeJS.ProcessEnv = process.env): Pool {
   let config: PoolConfig;
   try {
-    const local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(env.DATABASE_URL ?? '').hostname);
+    // Outside production the local database of the governance settings serves the agents too, so that both use the same one.
+    const url = env.DATABASE_URL ?? (env.NODE_ENV === 'production' ? undefined : governanceDatabaseTarget(env)?.url);
+    const local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url ?? '').hostname);
     const { ssl, ...limits } = postgresPoolConfig(local ? { ...env, DATABASE_URL: 'postgresql://local:local@localhost/local' } : env);
-    config = { ...limits, connectionString: env.DATABASE_URL, ssl: local ? false : ssl, max: 10, application_name: 'taxguard-workforce' };
+    config = { ...limits, connectionString: url, ssl: local ? false : ssl, max: 10, application_name: 'taxguard-workforce' };
   } catch { throw new WorkforceError('WORKFORCE_DATABASE_UNAVAILABLE', 503); }
   const pool = new Pool(config);
   // Without a listener, the loss of one idle connection would stop the whole server.
@@ -166,6 +170,33 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
     });
   }
 
+  async listCaseDocuments(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]> {
+    const eligible = `FROM taxguard_cases c
+      JOIN taxguard_documents d ON d.tenant_id = c.tenant_id AND d.client_id = c.client_id AND d.tax_year = c.tax_year
+        AND (d.case_id = c.case_id OR (d.case_id IS NULL AND d.engagement_id = c.engagement_id))
+      WHERE c.id = $1 AND c.tenant_id = $2 AND c.client_id = $3 AND c.case_id = $4 AND c.tax_year = $5
+        AND d.status IN ('VERIFIED','RELEASED') AND d.quarantine_status = 'CLEAN' AND d.hash ~ '^[0-9a-f]{64}$'`;
+    const values = [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year];
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.db.transaction(async sql => {
+          await sql.query(
+            `INSERT INTO ai_evidence_sources (tenant_id, client_id, tax_case_id, tax_year, case_record_id, evidence_type,
+               document_record_id, document_version, source_reference, source_hash)
+             SELECT c.tenant_id, c.client_id, c.case_id, c.tax_year, c.id, 'DOCUMENT', d.id, d.version, d.document_id, d.hash ${eligible}
+             ON CONFLICT (case_record_id, document_record_id, document_version) WHERE evidence_type = 'DOCUMENT' DO NOTHING`, values);
+          return (await sql.query<CaseDocumentChoice>(
+            `SELECT e.source_id, d.document_id, d.version AS document_version, COALESCE(d.file_name, d.document_id) AS file_name, d.category
+             ${eligible.replace('WHERE c.id', "JOIN ai_evidence_sources e ON e.case_record_id = c.id AND e.document_record_id = d.id AND e.document_version = d.version WHERE c.id")}
+             ORDER BY d.created_at, d.document_id, d.version LIMIT 200`, values)).rows;
+        });
+      } catch (error) {
+        // Somebody opened the same list at the same moment. The transaction left nothing behind.
+        if ((error as { code?: string })?.code !== '40001' || attempt === 3) throw error;
+      }
+    }
+  }
+
   async isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean> {
     return this.db.transaction(async sql => {
       const caseRole =
@@ -215,13 +246,14 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
         await sql.query<any>(
           `SELECT e.source_id, e.document_record_id, d.version AS document_version,
                   d.hash AS source_hash, d.status AS document_status, d.quarantine_status,
-                  d.tenant_id, d.client_id, d.case_id AS tax_case_id, d.tax_year
+                  d.tenant_id, d.client_id, c.case_id AS tax_case_id, d.tax_year
            FROM ai_evidence_sources e
            JOIN taxguard_documents d ON d.id = e.document_record_id
+           JOIN taxguard_cases c ON c.id = e.case_record_id AND c.tenant_id = e.tenant_id AND c.case_id = e.tax_case_id
            WHERE e.source_id = ANY($1::uuid[])
              AND e.tenant_id = $2 AND e.client_id = $3 AND e.tax_case_id = $4 AND e.tax_year = $5
              AND d.tenant_id = e.tenant_id AND d.client_id = e.client_id
-             AND d.case_id = e.tax_case_id AND d.tax_year = e.tax_year
+             AND (d.case_id = c.case_id OR (d.case_id IS NULL AND d.engagement_id = c.engagement_id)) AND d.tax_year = e.tax_year
            ORDER BY e.source_id LIMIT 50`,
           [sourceIds, tenantId, scope.client_id, scope.tax_case_id, scope.tax_year],
         )

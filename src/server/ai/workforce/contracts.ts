@@ -312,10 +312,20 @@ export interface WorkforceStore {
   listAdvisoryDecisions(tenantId: string, advisoryId: string): Promise<readonly WorkforceHumanDecisionRecord[]>;
 }
 
+export interface CaseDocumentChoice {
+  source_id: string;
+  document_id: string;
+  document_version: number;
+  file_name: string;
+  category: string | null;
+}
+
 export interface WorkforceEnvironment {
   verifyActor(token: string): Promise<WorkforceActor | null>;
   /** The recorded document requests of the case. Without it, A09 can only compare what the caller names. */
   loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
+  /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
+  listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;
   isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean>;
   loadEvidence(

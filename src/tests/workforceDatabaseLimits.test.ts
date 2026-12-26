@@ -33,6 +33,12 @@ describe('database of the agents', () => {
     expect(ssl({ DATABASE_URL: 'postgresql://synthetic:synthetic@db.example.test:5432/synthetic' })).toMatchObject({ rejectUnauthorized: true });
     expect(ssl({ DATABASE_URL: 'postgresql://synthetic@localhost/synthetic' })).toBe(false);
   });
+  it('outside production, falls back to the local database of the governance settings and never to another computer', () => {
+    const governance = 'postgresql://synthetic:synthetic@127.0.0.1:1/governance', pool = createWorkforcePool({ TAXGUARD_AI_GOVERNANCE_LOCAL_DATABASE_URL: governance }); open.push(pool);
+    expect((pool as any).options).toMatchObject({ connectionString: governance, ssl: false });
+    for (const env of [{ NODE_ENV: 'production', TAXGUARD_AI_GOVERNANCE_LOCAL_DATABASE_URL: governance }, { TAXGUARD_AI_GOVERNANCE_LOCAL_DATABASE_URL: 'postgresql://synthetic:synthetic@db.example.test/synthetic' }])
+      expect(() => createWorkforcePool(env)).toThrow(expect.objectContaining({ code: 'WORKFORCE_DATABASE_UNAVAILABLE' }));
+  });
   it.each([{}, { DATABASE_URL: '' }, { DATABASE_URL: 'not a url' }, { NODE_ENV: 'production', DATABASE_URL: 'postgresql://synthetic:synthetic@db.example.test/synthetic?sslmode=disable' }])('answers "unavailable" for unusable settings', env => {
     expect(() => createWorkforcePool(env as Record<string, string>)).toThrow(expect.objectContaining({ code: 'WORKFORCE_DATABASE_UNAVAILABLE', status: 503 }));
   });

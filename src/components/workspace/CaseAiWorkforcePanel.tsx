@@ -12,6 +12,8 @@ import {
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
 
+import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
+
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
   clientId: string;
@@ -219,6 +221,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           </div>
         </div>
 
+        <CaseDocumentChoices scope={scope} value={sources} onChange={setSources} max={50} disabled={busy} />
         <label className="block space-y-1">
           <span>Authorized evidence source IDs (up to 50 UUIDs, separated by commas or spaces)</span>
           <input value={sources} disabled={busy} maxLength={2048} onChange={e => setSources(e.target.value)}
@@ -404,6 +407,10 @@ function EvidenceLinkForm({ scope }: { scope: ClientWorkforceScope }) {
     <summary>A11 · Link a fact to a workpaper</summary>
     <form autoComplete="off" onSubmit={submit} onChange={() => setResult(null)}>
       <fieldset disabled={busy} className="grid gap-2 py-3 sm:grid-cols-2">
+        <CaseDocumentSelect scope={scope} onSelect={(form, item) => {
+          (form.elements.namedItem('sourceId') as HTMLInputElement).value = item?.source_id ?? '';
+          (form.elements.namedItem('sourceVersion') as HTMLInputElement).value = item ? String(item.document_version) : '';
+        }} />
         {Object.entries({ sourceId: 'Evidence source ID', sourceVersion: 'Document version',
           requirementId: 'Requirement ID', workpaperId: 'Workpaper ID',
           factKey: 'Fact key', value: 'Fact value (text)' }).map(([name, label]) =>
