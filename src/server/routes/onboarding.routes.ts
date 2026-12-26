@@ -5,6 +5,7 @@
  * 2. Staff (Accountant, Consultant, Reviewer) Onboarding via Admin Invitation (Part 3)
  */
 
+import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import { Router, Response } from 'express';
 import { randomUUID, createHash } from 'crypto';
 import { db } from '../db';
@@ -568,6 +569,9 @@ onboardingRouter.post('/staff/accept-invitation', async (req, res) => {
   const { token, password, mobileNumber, timeZone } = req.body;
   if (!token || !password) {
     return res.status(400).json({ error: 'Invitation token and secure password are required.' });
+  }
+  if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.`, code: 'PASSWORD_TOO_LONG' });
   }
 
   const tokenHash = createHash('sha256').update(token).digest('hex');

@@ -4,12 +4,30 @@ import { isReviewerRole, newId } from '../security/authSecurity';
 
 const refuse = (message: string, code: string, status: number) => Object.assign(new Error(message), { code, status });
 
+const notMoney = () => refuse('Enter a valid amount in dollars and cents (INVALID_MONETARY_AMOUNT).', 'INVALID_MONETARY_AMOUNT', 400);
+
 export function toCents(amount: string | number): number {
-  const num = typeof amount === 'number' ? amount : Number(String(amount).trim());
-  if (!Number.isFinite(num)) {
-    throw new Error('INVALID_MONETARY_AMOUNT');
+  if (typeof amount !== 'number' && typeof amount !== 'string') {
+    throw notMoney();
   }
-  return Math.round(num * 100);
+  const raw = typeof amount === 'number' ? String(amount) : amount.trim();
+  if (!raw || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) {
+    throw notMoney();
+  }
+  if (typeof amount === 'number' && !Number.isFinite(amount)) {
+    throw notMoney();
+  }
+  const sign = raw.startsWith('-') ? -1 : 1;
+  const unsigned = raw.replace(/^[+-]/, '');
+  const [wholePart, fracPart = ''] = unsigned.split('.');
+  const fracPadded = `${fracPart}000`;
+  let cents = Number(wholePart) * 100 + Number(fracPadded.slice(0, 2));
+  if (Number(fracPadded[2]) >= 5) cents += 1;
+  cents *= sign;
+  if (!Number.isSafeInteger(cents)) {
+    throw notMoney();
+  }
+  return Object.is(cents, -0) ? 0 : cents;
 }
 
 export function fromCents(cents: number): string {

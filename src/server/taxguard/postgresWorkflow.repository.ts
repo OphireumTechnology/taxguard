@@ -134,22 +134,49 @@ export class LiveWorkflowRepository {
         [caseId, tenantId, clientId, engId, taxYear, assigned.assigned_accountant_uid, assigned.assigned_reviewer_uid],
       );
 
+      // Re-read inside the transaction so a concurrent insert never returns a stale default record.
+      const saved = await tx.query<{
+        case_id: string;
+        tenant_id: string;
+        client_id: string;
+        engagement_id: string;
+        tax_year: number;
+        active_stage: number;
+        case_status: string;
+        stage_statuses: Record<string, string>;
+        questionnaire_answers: Record<string, unknown>;
+        questionnaire_version: number;
+        preparer_uid: string | null;
+        reviewer_uid: string | null;
+        hold_reason: string | null;
+        row_version: number;
+        updated_at: string;
+      }>(
+        `SELECT case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, case_status,
+                stage_statuses, questionnaire_answers, questionnaire_version, preparer_uid, reviewer_uid,
+                hold_reason, row_version, updated_at::text
+         FROM taxguard_workflow_cases
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
+         LIMIT 1`,
+        [tenantId, clientId, taxYear],
+      );
+      const r = saved.rows[0];
       return {
-        caseId,
-        tenantId,
-        clientId,
-        engagementId: engId,
-        taxYear,
-        activeStage: 1,
-        caseStatus: 'ACTIVE',
-        stageStatuses: { '1': 'IN_PROGRESS' },
-        questionnaireAnswers: {},
-        questionnaireVersion: 1,
-        preparerUid: assigned.assigned_accountant_uid,
-        reviewerUid: assigned.assigned_reviewer_uid,
-        holdReason: null,
-        rowVersion: 1,
-        updatedAt: new Date().toISOString(),
+        caseId: r.case_id,
+        tenantId: r.tenant_id,
+        clientId: r.client_id,
+        engagementId: r.engagement_id,
+        taxYear: r.tax_year,
+        activeStage: r.active_stage as StageNumber,
+        caseStatus: r.case_status,
+        stageStatuses: r.stage_statuses || {},
+        questionnaireAnswers: r.questionnaire_answers || {},
+        questionnaireVersion: r.questionnaire_version,
+        preparerUid: r.preparer_uid,
+        reviewerUid: r.reviewer_uid,
+        holdReason: r.hold_reason,
+        rowVersion: r.row_version,
+        updatedAt: r.updated_at,
       };
     });
   }

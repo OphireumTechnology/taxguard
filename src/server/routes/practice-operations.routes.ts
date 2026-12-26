@@ -966,9 +966,11 @@ practiceOperationsRouter.post('/archive/verify', requireRole('accountant', 'seni
 });
 
 practiceOperationsRouter.post('/rollover', requireRole('admin', 'super_admin'), (req: AuthenticatedRequest, res: Response) => {
+  const context = resolveRouteClientContext(req, res, 'annual_rollover', req.body?.clientId);
+  if (!context) return;
   try {
     const result = globalDataRetentionRecoveryService.executeAnnualRollover({
-      clientId: req.body.clientId,
+      clientId: context.clientId,
       sourceTaxYear: Number(req.body.sourceTaxYear),
       targetTaxYear: Number(req.body.targetTaxYear),
       actorId: req.user!.id,
