@@ -4,10 +4,10 @@ import { digest } from '../server/ai/gateway/ModelPromptResolver';
 import { createDocumentDuplicateHandler } from '../server/ai/documents/DocumentDuplicateAdvisory';
 
 const source_id = 'aaaaaaaa-aaaa-4000-8000-aaaaaaaaaaaa';
-async function inspect(change: Record<string, unknown>, version = 1, duringRead?: (caller: any, read: any) => void) {
+async function inspect(change: Record<string, unknown>, version = 1, duringRead?: (caller: any, read: any) => void, extraOutput: Record<string, unknown> = {}) {
   const row = { source_id, document_record_id: 'bbbbbbbb-bbbb-4000-8000-bbbbbbbbbbbb',
     document_status: 'RELEASED', quarantine_status: 'CLEAN', document_version: 1, source_hash: 'a'.repeat(64) };
-  const output = { capability_id: 'document.read', evidence: [row] };
+  const output = { capability_id: 'document.read', evidence: [row], ...extraOutput };
   const provenance = { root_id: 'root', operation_id: 'op', capability_version: '1', evidence: [row],
     input_hash: digest({ source_ids: [source_id] }), output_hash: digest(output), ...change };
   row.document_version = version;
@@ -49,4 +49,14 @@ test('A10 isolates executor scope and rejects changed tenant', async () => {
 });
 test('A10 rejects selection drift even with a matching output digest', async () => {
   await assert.rejects(inspect({}, 1, caller => { caller.evidence_source_ids.length = 0; }));
+});
+
+test('A10 rejects extra document content even when the digest matches', async () => {
+  await assert.rejects(inspect({}, 1, undefined, { document_text: 'synthetic' }), /AI_INVALID_STRUCTURED_OUTPUT/);
+});
+test('A10 accepts direct read correlation and rejects foreign gateway identifiers', async () => {
+  assert.equal((await inspect({ run_id: null, attempt_id: null }) as any).status, 'ADVISORY');
+  for (const change of [{ run_id: 'foreign' }, { attempt_id: 'foreign' }, { run_id: '', attempt_id: '' }]) {
+    await assert.rejects(inspect(change), /AI_INVALID_STRUCTURED_OUTPUT/);
+  }
 });
