@@ -395,30 +395,53 @@ export function runA09MissingDocument(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const expected = strArray(payload.expected_document_types).map(s => s.toUpperCase());
-  const received = new Set(
-    [
-      ...ctx.evidence.map(e => (e.document_type ?? '').toUpperCase()),
-      ...strArray(payload.received_document_types).map(s => s.toUpperCase()),
-    ].filter(Boolean),
-  );
-  const missing = expected.filter(docType => !received.has(docType));
-
+  function types(value: unknown): string[] {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > 100) throw new WorkforceError('INVALID_DOCUMENT_TYPES', 400);
+    const result = new Set<string>();
+    for (const type of value) {
+      if (typeof type !== 'string' || !type.trim() || type.length > 100 || /[\p{Cc}\p{Cf}]/u.test(type))
+        throw new WorkforceError('INVALID_DOCUMENT_TYPES', 400);
+      result.add(type.trim().toUpperCase());
+    }
+    return [...result];
+  }
+  const expected = types(payload.expected_document_types);
+  // Caller reports can guide follow-up but cannot establish receipt.
+  const reported = new Set(types(payload.received_document_types));
+  const verified = new Set<string>();
+  const sources = new Set<string>();
+  const scope = ctx.scope;
+  for (const row of ctx.evidence) {
+    if (!scope || row.tenant_id !== scope.tenant_id || row.client_id !== scope.client_id ||
+        row.tax_case_id !== scope.tax_case_id || row.tax_year !== scope.tax_year ||
+        row.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(row.document_version) ||
+        row.document_version < 1 || !row.source_id?.trim() || !row.document_type?.trim()) continue;
+    const type = row.document_type.trim().toUpperCase();
+    if (!expected.includes(type)) continue;
+    if (row.document_status === 'VERIFIED') verified.add(type);
+    else if (row.document_status === 'RELEASED') reported.add(type);
+    else continue;
+    sources.add(row.source_id);
+  }
+  const missing = expected.filter(type => !verified.has(type));
+  const pending = missing.filter(type => reported.has(type));
+  const absent = missing.filter(type => !reported.has(type));
+  const summary = !expected.length ? 'Confirm the expected document list before assessing completeness.'
+    : missing.length ? missing.length + ' expected type(s) lack verification, including ' + pending.length + ' pending review.'
+    : 'All expected document types are represented in verified case evidence.';
   return {
-    status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: missing.length
-      ? `Identified ${missing.length} missing expected document type(s): ${missing.join(', ')}.`
-      : 'All expected document types are represented in verified case evidence.',
-    findings: [
-      {
-        code: missing.length ? 'MISSING_EVIDENCE_IDENTIFIED' : 'EXPECTED_DOCUMENTS_PRESENT',
-        severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'No expected documents missing.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Review missing document list before issuing a client document request.',
-      },
-    ],
-    structured_data: { expected_documents: expected, missing_documents: missing },
+    status: !expected.length ? 'REVIEW_REQUIRED' : missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: !expected.length ? 'EXPECTED_DOCUMENTS_UNKNOWN' : missing.length ? 'MISSING_EVIDENCE_IDENTIFIED' : 'EXPECTED_DOCUMENTS_PRESENT',
+      severity: !expected.length || missing.length ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: [...sources],
+      recommended_human_action: 'Check pending uploads and confirm missing types before requesting documents.',
+    }],
+    structured_data: { expected_documents: expected, missing_documents: missing,
+      pending_review_documents: pending, unreported_documents: absent },
   };
 }
 
