@@ -1,11 +1,13 @@
 import type pg from 'pg';
+import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
 import { CaseFollowUpStore, type NoticeInput } from '../server/taxguard/practice/caseFollowUpStore';
+import { VaultIntegrationError } from '../server/taxguard/documents/vaultIntegrations';
 
-// Proposals 20261226110000 (official notices) and 20261226120000 (yearly renewal), 20261226150000 (case file seal). Synthetic data only.
+// Proposals 20261226110000 (official notices) and 20261226120000 (yearly renewal), 20261226150000 (case file seal), 20261227115000 (stored files). Synthetic data only.
 const T = 'tenantFollow', T2 = 'tenantFollowOther', C = 'fuClient', C2 = 'fuClient2', N = 8;
 let db: TestDatabase, connections: pg.Client[] = [], follow: CaseFollowUpStore, practice: PracticeStore, cases: CaseStore;
 const caseOf: Record<string, string> = {}, engagementOf: Record<string, string> = {};
@@ -165,11 +167,50 @@ describe('sealing the case file', () => {
   });
 });
 
+describe('comparing the stored files of a case', () => {
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex'), files = new Map<string, string>(), reads: string[] = [];
+  const reader = async (path: string) => { reads.push(path); const text = files.get(path); if (text === undefined) throw new VaultIntegrationError('VAULT_STORAGE_READ_FAILED'); return Buffer.from(text); };
+  const store = (c: pg.Pool | pg.Client = db.pool, read = reader) => new CaseFollowUpStore(pgRpc(c), read);
+  const doc = async (id: string, text: string, quarantine = 'CLEAN') => { files.set('vault/' + id, text); await db.pool.query(`INSERT INTO taxguard_documents(document_id, tenant_id, client_id, engagement_id, tax_year, case_id, version, hash, mime_type, quarantine_status, created_by, storage_path)
+    VALUES ($1::varchar, '${T}', '${C}', $2, ${new Date().getUTCFullYear()}, $3, 1, $4, 'application/pdf', $5, 'fu-prep', 'vault/' || $1::varchar)`, [id, engagementOf.current, caseOf.current, sha(text), quarantine]); };
+  it('names a changed and a lost file, reads each file once and tells nobody a path or a checksum', async () => {
+    await doc('fb-good', 'synthetic good'); await doc('fb-changed', 'synthetic original'); await doc('fb-lost', 'synthetic lost'); await doc('fb-waiting', 'synthetic waiting', 'QUARANTINED');
+    expect(await store().fileBytes(T, caseOf.current, 'fu-prep')).toEqual({ documents: 3, matches: 0, neverChecked: 3, oldestCheck: null, problems: [] });
+    files.set('vault/fb-changed', 'synthetic 0riginal'); files.delete('vault/fb-lost'); const seal = await store().sealFile(T, caseOf.current, 'fu-rev');
+    expect(await store().checkSeal(T, caseOf.current, 'fu-rev', seal.sealId)).toMatchObject({ intact: true }); // the recorded checksums alone do not show it
+    expect(await store().compareFiles(T, caseOf.current, 'fu-rev')).toMatchObject({ checked: 3, remaining: 0 }); expect([...reads].sort()).toEqual(['vault/fb-changed', 'vault/fb-good', 'vault/fb-lost']);
+    const state = await store().fileBytes(T, caseOf.current, 'fu-prep');
+    expect(state).toMatchObject({ documents: 3, matches: 1, neverChecked: 0, problems: [{ id: 'fb-changed', version: 1, outcome: 'DIFFERS' }, { id: 'fb-lost', version: 1, outcome: 'UNREADABLE' }] });
+    expect(JSON.stringify(state)).not.toMatch(/vault\/|[0-9a-f]{64}/); expect(await audit('DOCUMENT_INTEGRITY_FAILED', 'fb-changed')).toBe(1); expect(await audit('DOCUMENT_INTEGRITY_FAILED', 'fb-lost')).toBe(0);
+    files.set('vault/fb-changed', 'synthetic original'); files.set('vault/fb-lost', 'synthetic lost'); await store().compareFiles(T, caseOf.current, 'fu-mgr');
+    expect(await store().fileBytes(T, caseOf.current, 'fu-prep')).toMatchObject({ matches: 3, problems: [] });
+  });
+  it('goes through a large case in parts and ends, also when two people do it at once', async () => {
+    for (let k = 0; k < 24; k++) await doc(`fb-many-${k}`, 'synthetic ' + k);
+    const whole = async (actor: string, c: pg.Client) => { let since: string | undefined, parts = 0; for (;;) { const part = await store(c).compareFiles(T, caseOf.current, actor, since); parts++; since = part.since; if (!part.remaining || parts > 9) return parts; } };
+    expect(await Promise.all([whole('fu-rev', connections[0]), whole('fu-mgr', connections[1])])).toEqual([2, 2]);
+    expect(await store().fileBytes(T, caseOf.current, 'fu-rev')).toMatchObject({ documents: 27, matches: 27, neverChecked: 0 });
+  });
+  it('a store that does not answer at all is an outage, not a lost file', async () => {
+    const count = async () => (await db.pool.query('SELECT count(*)::int AS n FROM taxguard_document_byte_checks')).rows[0].n, before = await count();
+    expect(await code(store(db.pool, async () => { throw new VaultIntegrationError('VAULT_STORAGE_UNAVAILABLE'); }).compareFiles(T, caseOf.current, 'fu-rev'))).toBe('VAULT_STORAGE_UNAVAILABLE');
+    expect(await code(new CaseFollowUpStore(pgRpc(db.pool)).compareFiles(T, caseOf.current, 'fu-rev'))).toBe('VAULT_STORAGE_UNAVAILABLE'); expect(await count()).toBe(before);
+  });
+  it('is for the reviewer and managers of this case; the database accepts only files of the case and real checksums', async () => {
+    expect(await code(store().compareFiles(T, caseOf.current, 'fu-prep'))).toBe('CASE_FILE_SEAL_DENIED'); for (const f of ['fileBytes', 'compareFiles'] as const) { expect(await code(store()[f](T, caseOf.current, 'fu-out'))).toBe('CASE_NOT_FOUND'); expect(await code(store()[f](T2, caseOf.current, 'fu-mgr'))).toBe('CASE_NOT_FOUND'); }
+    const record = async (actor: string, observed: unknown, on = caseOf.current) => (await pgRpc(db.pool).rpc('taxguard_case_file_bytes_record', { p_tenant: T, p_case: on, p_actor: actor, p_since: new Date().toISOString(), p_observed: observed })).error?.message;
+    expect(await record('fu-prep', [{ documentId: 'fb-good', version: 1, sha256: sha('synthetic good') }])).toBe('CASE_FILE_SEAL_DENIED'); expect(await record('fu-mgr', [{ documentId: 'fb-good', version: 1, sha256: null }], caseOf.two)).toBe('CASE_DOCUMENT_NOT_FOUND');
+    for (const bad of [[], {}, [{ documentId: 'fb-good', version: 1 }], [{ documentId: 'fb-good', version: 1, sha256: 'abc' }], [{ documentId: 'fb-good', version: '1', sha256: null }], [{}]]) expect(await record('fu-rev', bad), JSON.stringify(bad)).toBe('CASE_INPUT_INVALID');
+    for (const since of ['yesterday', '2020-01-01T00:00:00Z', '2199-01-01T00:00:00Z']) expect(await code(store().compareFiles(T, caseOf.current, 'fu-rev', since)), since).toMatch(/INPUT_INVALID$/);
+    for (const sql of [`UPDATE taxguard_document_byte_checks SET outcome = 'MATCHES'`, 'DELETE FROM taxguard_document_byte_checks', 'TRUNCATE taxguard_document_byte_checks']) await expect(db.pool.query(sql)).rejects.toThrow('DOCUMENT_CHECK_IMMUTABLE');
+  });
+});
+
 it('browser roles reach neither the tables nor the functions; confirmed history cannot be rewritten', async () => {
   const f = await db.pool.query(`SELECT proname, has_function_privilege('anon', oid, 'EXECUTE') OR has_function_privilege('authenticated', oid, 'EXECUTE') AS browser, has_function_privilege('service_role', oid, 'EXECUTE') AS server
-    FROM pg_proc WHERE proname IN ('taxguard_notice_record','taxguard_notice_move','taxguard_notice_list','taxguard_case_renew','taxguard_renewal_item_propose','taxguard_renewal_item_decide','taxguard_renewal_get','taxguard_case_file_seal','taxguard_case_file_seals_list','taxguard_case_file_check') ORDER BY 1`);
-  expect(f.rows).toHaveLength(10); expect(f.rows.every(r => !r.browser && r.server)).toBe(true);
+    FROM pg_proc WHERE proname IN ('taxguard_notice_record','taxguard_notice_move','taxguard_notice_list','taxguard_case_renew','taxguard_renewal_item_propose','taxguard_renewal_item_decide','taxguard_renewal_get','taxguard_case_file_seal','taxguard_case_file_seals_list','taxguard_case_file_check','taxguard_case_file_bytes_state','taxguard_case_file_bytes_next','taxguard_case_file_bytes_record') ORDER BY 1`);
+  expect(f.rows).toHaveLength(13); expect(f.rows.every(r => !r.browser && r.server)).toBe(true);
   const t = await db.pool.query(`SELECT relname, relrowsecurity, has_table_privilege('authenticated', oid, 'SELECT') OR has_table_privilege('anon', oid, 'SELECT') OR has_table_privilege('service_role', oid, 'INSERT') AS open
-    FROM pg_class WHERE relname IN ('taxguard_official_notices','taxguard_case_renewals','taxguard_case_renewal_items','taxguard_case_file_seals') ORDER BY 1`);
-  expect(t.rows).toEqual(['taxguard_case_file_seals', 'taxguard_case_renewal_items', 'taxguard_case_renewals', 'taxguard_official_notices'].map(relname => ({ relname, relrowsecurity: true, open: false })));
+    FROM pg_class WHERE relname IN ('taxguard_official_notices','taxguard_case_renewals','taxguard_case_renewal_items','taxguard_case_file_seals','taxguard_document_byte_checks') ORDER BY 1`);
+  expect(t.rows).toEqual(['taxguard_case_file_seals', 'taxguard_case_renewal_items', 'taxguard_case_renewals', 'taxguard_document_byte_checks', 'taxguard_official_notices'].map(relname => ({ relname, relrowsecurity: true, open: false })));
 });

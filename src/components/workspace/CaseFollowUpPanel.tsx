@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { caseMessage, caseService, type CaseFileCheck, type CaseFileSeal, type CaseNotice, type CaseRenewal } from '../../services/caseService';
+import { caseMessage, caseService, type CaseFileBytes, type CaseFileCheck, type CaseFileSeal, type CaseNotice, type CaseRenewal } from '../../services/caseService';
 import { newPracticeKey } from '../../services/practiceService';
 
 /**
@@ -20,7 +20,7 @@ const NO_NOTICE = { agency: 'IRS', jurisdiction: '', noticeCode: '', noticeDate:
 const NO_ITEM = { category: 'CAPITAL_LOSS', description: '', amount: '' };
 
 export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managing: boolean }) {
-  const [data, setData] = useState<{ status: 'loading' | 'ready' | 'error'; notices: CaseNotice[]; renewal: CaseRenewal | null; seals: CaseFileSeal[]; message?: string }>({ status: 'loading', notices: [], renewal: null, seals: [] });
+  const [data, setData] = useState<{ status: 'loading' | 'ready' | 'error'; notices: CaseNotice[]; renewal: CaseRenewal | null; seals: CaseFileSeal[]; bytes: CaseFileBytes | null; message?: string }>({ status: 'loading', notices: [], renewal: null, seals: [], bytes: null });
   const [notice, setNotice] = useState(NO_NOTICE);
   const [item, setItem] = useState(NO_ITEM);
   // One key for each new entry: pressed twice, or sent again after a lost answer, it is stored once.
@@ -34,8 +34,8 @@ export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managi
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const load = useCallback(async () => {
     const mine = ++asked.current, wanted = () => mounted.current && asked.current === mine;
-    try { const [notices, renewal, seals] = await Promise.all([caseService.notices(caseId), caseService.renewal(caseId), caseService.fileSeals(caseId)]); if (wanted()) setData({ status: 'ready', notices, renewal, seals }); }
-    catch (e) { if (wanted()) setData({ status: 'error', notices: [], renewal: null, seals: [], message: caseMessage(e) }); }
+    try { const [notices, renewal, seals, bytes] = await Promise.all([caseService.notices(caseId), caseService.renewal(caseId), caseService.fileSeals(caseId), caseService.fileBytes(caseId)]); if (wanted()) setData({ status: 'ready', notices, renewal, seals, bytes }); }
+    catch (e) { if (wanted()) setData({ status: 'error', notices: [], renewal: null, seals: [], bytes: null, message: caseMessage(e) }); }
   }, [caseId]);
   useEffect(() => { void load(); }, [load]);
   const run = async (op: () => Promise<unknown>, success: string, after?: () => void) => {
@@ -113,5 +113,12 @@ export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managi
           .map(k => ` ${k === 'added' ? 'Added since' : k === 'changed' ? 'Changed' : 'Missing'}: ${check.result[k].map(f => `${words(f.kind)} ${f.id} (version ${f.version})`).join(', ')}.`)}</p>}</li>)}</ul>}
       <button type="button" disabled={busy} onClick={() => run(() => caseService.sealFile(caseId), 'The current case file is sealed.', () => setCheck(null))}>Seal the current case file</button>
     </section>
+    {data.bytes && <section aria-labelledby="case-bytes-heading">
+      <h4 id="case-bytes-heading">Stored files</h4>
+      <p>Reads every stored document of this case and compares it with the checksum of its upload. It proves nothing about a backup.</p>
+      {data.bytes.documents === 0 ? <p>This case has no checked documents.</p> : <><p>{data.bytes.matches} of {data.bytes.documents} files were the same as uploaded when they were last compared{data.bytes.oldestCheck ? ` (oldest comparison ${data.bytes.oldestCheck.slice(0, 16).replace('T', ' ')})` : ''}. Never compared: {data.bytes.neverChecked}.</p>
+        {data.bytes.problems.length > 0 && <ul aria-label="Files with a problem">{data.bytes.problems.map(p => <li key={p.id + p.version}>{p.id} (version {p.version}): {p.outcome === 'DIFFERS' ? 'not the file that was uploaded' : 'could not be read'}</li>)}</ul>}
+        <button type="button" disabled={busy} onClick={() => run(() => caseService.compareFiles(caseId, () => mounted.current), 'Every stored file was compared. The result is shown below.')}>Compare the stored files</button></>}
+    </section>}
   </>;
 }

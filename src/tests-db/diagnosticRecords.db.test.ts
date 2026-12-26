@@ -105,6 +105,14 @@ describe('documents', () => {
     expect(await rpc('taxguard_doc_confirm_bytes', { p_tenant: T, p_client: 'c1', p_actor: 'adm1', p_document_id: 'd-diff', p_version: 1, p_observed: 'b'.repeat(64) })).toEqual({ matches: false });
     expect((await answer('DAG05-07')).subjects).toEqual([{ subject: 'd-diff version 1', detail: 'The stored file differed from its upload' }, { subject: 'd-none version 1', detail: 'No usable checksum is recorded' }]);
     await doc('d-diff', 2, SHA); expect((await answer('DAG05-07')).subjects.map((s: any) => s.subject)).toEqual(['d-none version 1']);
+    // Sealed, but its files were never read. Then one is lost, one damaged and restored.
+    await db.pool.query(`UPDATE taxguard_documents SET case_id = 'case-open' WHERE tenant_id = '${T}' AND document_id IN ('d-good', 'd-diff')`); expect((await answer('DAG05-08')).outcome).toBe('PASS');
+    await db.pool.query(`INSERT INTO taxguard_case_file_seals(tenant_id, case_id, seal_no, contents, contents_sha256, item_count, sealed_by) VALUES ($1, 'case-open', 1, '[{}]', $2, 1, 'rev')`, [T, SHA]);
+    expect((await answer('DAG05-08')).subjects).toEqual([{ subject: 'case-open', detail: '3 stored files were never compared' }]);
+    const compared = async (good: string | null) => { const r = await rpc('taxguard_case_file_bytes_record', { p_tenant: T, p_case: 'case-open', p_actor: 'adm1', p_since: new Date().toISOString(), p_observed: [['d-good', 1, good], ['d-diff', 1, SHA], ['d-diff', 2, SHA]].map(([documentId, version, sha256]) => ({ documentId, version, sha256 })) }); expect(r.code).toBeUndefined(); };
+    await compared(null); expect((await answer('DAG05-08')).outcome).toBe('PASS'); expect((await answer('DAG05-07')).subjects[0]).toEqual({ subject: 'd-good version 1', detail: 'The stored file could not be read' });
+    await compared('b'.repeat(64)); expect((await answer('DAG05-07')).subjects[0]).toEqual({ subject: 'd-good version 1', detail: 'The stored file differed from its upload' });
+    await compared(SHA); expect((await answer('DAG05-07')).subjects.map((s: any) => s.subject)).toEqual(['d-none version 1']);
     expect(JSON.stringify(await answer('DAG05-07'))).not.toMatch(/vault|synthetic\.pdf|[ab]{64}/);
   });
 });

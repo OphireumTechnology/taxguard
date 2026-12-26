@@ -43,6 +43,6 @@ it('a manager may call every address of the case router, and nothing that merely
     const routes = (createCasesRouter() as any).stack.filter((l: any) => l.route).flatMap((l: any) => Object.keys(l.route.methods).map(m => ({ method: m.toUpperCase(), path: '/api/cases' + l.route.path.replace(/:[A-Za-z]+/g, 'id_1') })));
     expect(routes.length).toBeGreaterThan(15);
     expect(routes.filter((r: any) => !practiceManagerRequestAllowed('practice_manager', r.method, r.path))).toEqual([]);
-    for (const [method, path] of [['DELETE', '/api/cases/id_1/notices'], ['GET', '/api/cases/id_1/notices/extra/more'], ['POST', '/api/cases/id_1/file-seals/id_1/check'], ['POST', '/api/cases/id_1/renewal/items/id_1']]) expect(practiceManagerRequestAllowed('practice_manager', method, path)).toBe(false);
+    for (const [method, path] of [['DELETE', '/api/cases/id_1/notices'], ['GET', '/api/cases/id_1/notices/extra/more'], ['POST', '/api/cases/id_1/file-seals/id_1/check'], ['DELETE', '/api/cases/id_1/file-bytes'], ['POST', '/api/cases/id_1/file-bytes/id_1'], ['POST', '/api/cases/id_1/renewal/items/id_1']]) expect(practiceManagerRequestAllowed('practice_manager', method, path)).toBe(false);
   } finally { vi.unstubAllEnvs(); }
 });

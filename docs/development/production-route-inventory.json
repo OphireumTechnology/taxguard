@@ -373,7 +373,7 @@
         "POST /api/cases/:caseId/file-seals",
         "GET /api/cases/:caseId/file-seals/:sealId/check"
       ],
-      "gap": "The seal lists the files of a case with checksums and shows later changes. Archiving and deletion need the owner's retention policy. Report generation and artifact retrieval have no durable route.",
+      "gap": "The seal lists the files of a case with checksums and shows later changes; GET and POST /api/cases/:caseId/file-bytes compare the stored files themselves. Archiving and deletion need the owner's retention policy. Report generation and artifact retrieval have no durable route.",
       "reason": "Archive manifests, artifacts and reports on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/archive/manifest/:id",

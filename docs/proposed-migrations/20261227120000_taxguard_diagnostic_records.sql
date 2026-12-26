@@ -1,6 +1,6 @@
 -- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.
 -- Depends on 20261226160000 (diagnostics), 20261012240000 (ledger), 20261012280000 (billing), 20261012270000 (documents), 20261226170000 (bytes of
--- a document) and the core migration 20261122120000 (AI workforce).
+-- a document), 20261227115000 (stored files of a case) and the core migration 20261122120000 (AI workforce).
 -- More diagnostic checks, of records that must agree with each other: open cases and the people assigned to them, journal
 -- entries, invoices with their lines, credits and payments, and stored documents. They only read. A result holds
 -- identifiers, never amounts, names, paths or checksums. Also: a finding names the version and environment of its last
@@ -32,14 +32,21 @@ BEGIN
         WHEN i.amount_paid <> COALESCE((SELECT sum(p.amount - p.refunded_amount) FROM public.taxguard_invoice_payments p WHERE p.invoice_id = i.id AND p.status IN ('SETTLED','REFUNDED')), 0) THEN 'Differs from its payments' END AS why
       FROM public.taxguard_invoices i WHERE i.tenant_id = p_tenant AND i.status <> 'VOID') x WHERE x.why IS NOT NULL;
   answers := answers || public.taxguard_diagnostic_answer('DAG05-06', found);
-  -- What the bytes were at the last download is known only from the audit entry. A newer version replaces the damaged one.
+  -- What the bytes were is known from the audit entry of a refused download and from the last comparison of the case. A file
+  -- that was restored and compared again is good, and a newer version replaces a damaged one.
   SELECT COALESCE(jsonb_agg(jsonb_build_object('subject', left(x.document_id || ' version ' || x.version, 200), 'detail', x.why)), '[]') INTO found FROM (
     SELECT d.document_id, d.version, CASE WHEN d.hash !~ '^[0-9a-f]{64}$' THEN 'No usable checksum is recorded'
         WHEN EXISTS (SELECT 1 FROM public.taxguard_audit_log a WHERE a.tenant_id = p_tenant AND a.action = 'DOCUMENT_INTEGRITY_FAILED' AND a.metadata->>'documentId' = d.document_id
-          AND a.metadata->>'clientId' = d.client_id AND a.metadata->>'version' = d.version::text) THEN 'The stored file differed from its upload' END AS why
+          AND a.metadata->>'clientId' = d.client_id AND a.metadata->>'version' = d.version::text
+          AND NOT EXISTS (SELECT 1 FROM public.taxguard_document_byte_checks b WHERE b.tenant_id = p_tenant AND b.case_id = d.case_id AND b.document_id = d.document_id AND b.version = d.version AND b.outcome = 'MATCHES' AND b.checked_at > a.timestamp)) THEN 'The stored file differed from its upload'
+        WHEN (SELECT b.outcome FROM public.taxguard_document_byte_checks b WHERE b.tenant_id = p_tenant AND b.case_id = d.case_id AND b.document_id = d.document_id AND b.version = d.version ORDER BY b.check_no DESC LIMIT 1) = 'UNREADABLE' THEN 'The stored file could not be read' END AS why
       FROM public.taxguard_documents d WHERE d.tenant_id = p_tenant AND d.quarantine_status = 'CLEAN'
         AND NOT EXISTS (SELECT 1 FROM public.taxguard_documents newer WHERE newer.tenant_id = p_tenant AND newer.client_id = d.client_id AND newer.document_id = d.document_id AND newer.version > d.version AND newer.quarantine_status = 'CLEAN')) x WHERE x.why IS NOT NULL;
-  RETURN answers || public.taxguard_diagnostic_answer('DAG05-07', found);
+  answers := answers || public.taxguard_diagnostic_answer('DAG05-07', found);
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('subject', x.case_id, 'detail', x.n || ' stored files were never compared')), '[]') INTO found FROM (
+    SELECT c.case_id, (SELECT count(*) FROM public.taxguard_case_file_bytes_now(p_tenant, c.client_id, c.case_id) f WHERE f.outcome IS NULL) AS n FROM public.taxguard_cases c
+      WHERE c.tenant_id = p_tenant AND EXISTS (SELECT 1 FROM public.taxguard_case_file_seals s WHERE s.tenant_id = p_tenant AND s.case_id = c.case_id)) x WHERE x.n > 0;
+  RETURN answers || public.taxguard_diagnostic_answer('DAG05-08', found);
 END $$;
 
 -- As in 20261226160000. Added: the version and the environment of the last measurement.

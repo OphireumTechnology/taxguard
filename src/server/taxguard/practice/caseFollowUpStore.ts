@@ -3,6 +3,8 @@
  * year (proposal 20261226120000). Every rule is checked in the database. Nothing here contacts a tax office.
  */
 import { isDatabaseInputError } from '../../databaseInputError';
+import { createHash } from 'node:crypto';
+import { VaultIntegrationError } from '../documents/vaultIntegrations';
 import { derivedNoteId, PracticeStoreError, type PracticeRpcClient } from './practiceStore';
 
 export interface NoticeInput { agency: string; jurisdiction?: string; noticeCode: string; noticeDate: string; receivedDate: string; responseDue?: string | null;
@@ -12,6 +14,10 @@ export interface NoticeRecord extends NoticeInput { noticeId: string; status: st
 export interface RenewalResult { renewalId: string; engagementId: string; fromYear: number; toYear: number; created: boolean }
 
 export interface SealItem { kind: string; id: string; version: number; sha256: string }
+/** What the last comparison of the stored files with their checksums showed. */
+export interface CaseFileBytes { documents: number; matches: number; neverChecked: number; oldestCheck: string | null; problems: Array<{ id: string; version: number; outcome: 'DIFFERS' | 'UNREADABLE'; at: string }> }
+/** Files read in one request: at most 20 of 25 MB, one after the other. */
+const FILES_AT_ONCE = 20;
 export interface CaseFileSeal { sealId: string; sha256: string; itemCount: number; sealedBy: string; sealedAt: string }
 
 const FORBIDDEN = new Set(['CASE_FILE_SEAL_DENIED', 'NOTICE_REVIEWER_REQUIRED', 'RENEWAL_REVIEWER_REQUIRED', 'PRACTICE_ACCESS_DENIED', 'PRACTICE_MANAGER_REQUIRED']);
@@ -20,7 +26,8 @@ const CONFLICT = new Set(['CASE_FILE_EMPTY', 'NOTICE_CONFLICT', 'NOTICE_ALREADY_
 const statusOf = (code: string) => FORBIDDEN.has(code) ? 403 : CONFLICT.has(code) ? 409 : code.endsWith('_NOT_FOUND') ? 404 : 400;
 
 export class CaseFollowUpStore {
-  constructor(private readonly client: PracticeRpcClient) {}
+  /** `readFile` gives the stored bytes of a private path; without it no file can be compared. */
+  constructor(private readonly client: PracticeRpcClient, private readonly readFile?: (path: string) => Promise<Buffer>) {}
   private async call<T>(name: string, args: Record<string, unknown>): Promise<T> {
     let response;
     try { response = await this.client.rpc(name, args); } catch { throw new PracticeStoreError('CASE_FOLLOW_UP_UNAVAILABLE', 503); }
@@ -67,5 +74,26 @@ export class CaseFollowUpStore {
   }
   checkSeal(tenantId: string, caseId: string, actor: string, sealId: string) {
     return this.call<{ intact: boolean; changed: SealItem[]; missing: SealItem[]; added: SealItem[] }>('taxguard_case_file_check', { p_tenant: tenantId, p_case: caseId, p_actor: actor, p_seal: sealId });
+  }
+  fileBytes(tenantId: string, caseId: string, actor: string) {
+    return this.call<CaseFileBytes>('taxguard_case_file_bytes_state', { p_tenant: tenantId, p_case: caseId, p_actor: actor });
+  }
+  /**
+   * Reads the next stored files of the case and lets the database compare them. Asked again with the same `since` until
+   * nothing remains. One file that cannot be read is a result; a store that does not answer is an outage and records nothing.
+   */
+  async compareFiles(tenantId: string, caseId: string, actor: string, since?: string) {
+    const who = { p_tenant: tenantId, p_case: caseId, p_actor: actor };
+    const next = await this.call<{ since: string; files: Array<{ documentId: string; version: number; storagePath: string | null }> }>('taxguard_case_file_bytes_next', { ...who, p_since: since ?? null, p_limit: FILES_AT_ONCE });
+    if (!next.files.length) return { since: next.since, checked: 0, remaining: 0 };
+    if (!this.readFile) throw new PracticeStoreError('VAULT_STORAGE_UNAVAILABLE', 503);
+    const observed: Array<{ documentId: string; version: number; sha256: string | null }> = [];
+    for (const f of next.files) {
+      let sha256: string | null = null;
+      try { if (f.storagePath) sha256 = createHash('sha256').update(await this.readFile(f.storagePath)).digest('hex'); }
+      catch (e) { if (!(e instanceof VaultIntegrationError) || e.code !== 'VAULT_STORAGE_READ_FAILED') throw new PracticeStoreError('VAULT_STORAGE_UNAVAILABLE', 503); }
+      observed.push({ documentId: f.documentId, version: f.version, sha256 });
+    }
+    return { since: next.since, ...await this.call<{ checked: number; remaining: number }>('taxguard_case_file_bytes_record', { ...who, p_since: next.since, p_observed: observed }) };
   }
 }

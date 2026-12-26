@@ -124,6 +124,7 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
 //   GET  /storage/v1/bucket/<vault>       -> a PRIVATE bucket (public: false)
 //   POST /storage/v1/object/<vault>/<p>   -> write-once object store held in memory
 //   GET  /storage/v1/object/<vault>/<p>   -> the stored bytes
+//   POST /e2e/stored-file                 -> other bytes (or none) for one stored file, to test the checks
 //   POST /e2e/scan                        -> the external malware scanner's verdict, recorded
 //                                            through one-use job/verdict RPCs (fake detection only)
 // Everything else is 404, so any unexpected provider call fails closed.
@@ -261,6 +262,14 @@ const shim = http.createServer((req, res) => {
       const job=await rpc.rpc('taxguard_doc_scan_request',{p_tenant:b.tenant,p_client:b.client,p_document_id:b.documentId,p_version:b.version,p_provider:'e2e-synthetic-scanner',p_ttl_seconds:60});if(job.error)return send(400,{code:job.error.message});
       const r = await rpc.rpc('taxguard_doc_scan_complete', {p_tenant:b.tenant,p_scan_id:job.data.scanId,p_provider:'e2e-synthetic-scanner',p_verdict:b.result});
       return r.error ? send(400, { code: r.error.message }) : send(200, r.data);
+    }
+    // Damage or loss in the file store that no request of the product can cause: other bytes, or none, under the same name.
+    if (req.method === 'POST' && path === '/e2e/stored-file') {
+      const b = json() || {}, names = [...objects.keys()].filter(name => name.includes(`/docs/${b.documentId}_v`));
+      if (names.length !== 1) return send(400, { code: 'STORED_FILE_NOT_FOUND' });
+      const before = objects.get(names[0])!.toString('base64');
+      if (typeof b.base64 === 'string') objects.set(names[0], Buffer.from(b.base64, 'base64')); else objects.delete(names[0]);
+      return send(200, { before });
     }
     // Stand-in for an external OCR provider's output: SYNTHETIC field proposals recorded through the same RPC the vault
     // uses after a clean scan. The database refuses documents that are not clean; proposals are never verified values.

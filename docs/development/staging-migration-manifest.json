@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "9a66cafe36bb9bad4dd8abde14067bc1ba26a1496dd1812a44b9a4f39e317578",
+  "executionPlanSha256": "6b27bdad652dac7a8b10899b3a34c2eb13bb56dd5cd7d8e2721da20532ddc8c6",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8106,14 +8106,69 @@
     },
     {
       "order": 150,
-      "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
+      "file": "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
       "kind": "proposal",
-      "version": "20261227120000",
-      "sha256": "b8fddfe405e53052e239849893db736fd3cf0c6d1b81e6649132a0378af40985",
+      "version": "20261227115000",
+      "sha256": "e907687d6ec6074caf284bd0543525d10994f62cafb5f9c17309c110610b8986",
       "validTimestamp": true,
       "requiresOwnerReview": true,
       "externalApplicationStatus": "NOT_VERIFIED",
       "dependsOn": [
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_document_byte_checks",
+        "taxguard_document_byte_checks_guard",
+        "taxguard_case_file_bytes_now",
+        "taxguard_case_file_bytes_state",
+        "taxguard_case_file_bytes_next",
+        "taxguard_case_file_bytes_record"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227115000_taxguard_document_byte_checks.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_document_byte_checks FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_document_byte_checks_guard(), public.taxguard_case_file_bytes_now(text, text, text), public.taxguard_case_file_bytes_state(text, text, text),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_file_bytes_state(text, text, text), public.taxguard_case_file_bytes_next(text, text, text, timestamptz, integer),"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261226150000 (seal of the case file), 20261018090000 (case access) and 20261012270000 (documents).",
+        "-- A seal compares recorded checksums with each other. It does not know whether the stored files are still there and",
+        "-- unchanged. Here the server reads the stored files of a case, a few at a time, and sends the checksum of what it read.",
+        "-- The database compares, writes DOCUMENT_INTEGRITY_FAILED for a file that differs, and keeps every result. It reads no",
+        "-- file itself, repairs nothing, and proves nothing about a backup.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227115000_taxguard_document_byte_checks.rollback.sql",
+        "-- Internal: the documents of a case file, as in its seal, each with the result of its last comparison.",
+        "-- Identifiers and results only: no path and no checksum.",
+        "-- The next files to compare: those without a result since the given time. Only for the server, which reads the files.",
+        "-- The server says what it read; the database decides. A null checksum means that the file could not be read."
+      ]
+    },
+    {
+      "order": 151,
+      "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
+      "kind": "proposal",
+      "version": "20261227120000",
+      "sha256": "63db1d28e0571cea1d294df8e4a4cd64f954c405367244fe3b19d16249c9b8a0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
         "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
         "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
         "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
@@ -8126,6 +8181,8 @@
         "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
         "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
         "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
         "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
       ],
       "declaredObjects": [
@@ -8152,7 +8209,7 @@
       "header": [
         "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
         "-- Depends on 20261226160000 (diagnostics), 20261012240000 (ledger), 20261012280000 (billing), 20261012270000 (documents), 20261226170000 (bytes of",
-        "-- a document) and the core migration 20261122120000 (AI workforce).",
+        "-- a document), 20261227115000 (stored files of a case) and the core migration 20261122120000 (AI workforce).",
         "-- More diagnostic checks, of records that must agree with each other: open cases and the people assigned to them, journal",
         "-- entries, invoices with their lines, credits and payments, and stored documents. They only read. A result holds",
         "-- identifiers, never amounts, names, paths or checksums. Also: a finding names the version and environment of its last",

@@ -13,7 +13,7 @@ const TOKEN = 'tg_live_' + 'a'.repeat(64), COMMIT = 'c'.repeat(40);
 let server: Server, base = '', user: any, calls: Array<{ name: string; args: any }>, answers: Record<string, any>, evidenceFile: string | undefined, dir: string, commit: string | null;
 const probes = { database: async () => ({ state: 'OK' as const, schema: 'DATABASE_READY' }), identity: () => 'OK' as const, storage: () => 'OK' as const, scanner: async () => ({ state: 'OK' }),
   ai: () => ({ state: 'NOT_CONFIGURED', materialActions: 'BLOCKED' as const, providerCommissioned: false as const }), securityEvents: () => ({ mode: 'DURABLE', failed: 0, dropped: 0 }), environment: () => ({ nodeEnv: 'test', deployment: 'local', durableStore: true }) };
-const DB_CHECKS = DIAGNOSTIC_CHECKS.filter(c => c.source === 'DATABASE'), RECORDS = ['DAG03-06', 'DAG05-05', 'DAG05-06', 'DAG05-07'];
+const DB_CHECKS = DIAGNOSTIC_CHECKS.filter(c => c.source === 'DATABASE'), RECORDS = ['DAG03-06', 'DAG05-05', 'DAG05-06', 'DAG05-07', 'DAG05-08'];
 const passed = (records: boolean) => ({ data: DB_CHECKS.filter(c => RECORDS.includes(c.id) === records).map(c => ({ checkId: c.id, outcome: 'PASS' })), error: null });
 const WORK = { waiting: { corrections: 1 }, steps: [] };
 const request = async (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) => {
@@ -59,7 +59,7 @@ describe('a diagnosis', () => {
     const results = recorded().p_results; expect(results.map((r: any) => r.checkId).sort()).toEqual(DIAGNOSTIC_CHECKS.map(c => c.id).sort());
     for (const c of DIAGNOSTIC_CHECKS) { const r = results.find((x: any) => x.checkId === c.id); expect(r).toMatchObject({ severity: c.severity, repair: c.repair }); if (c.source === 'REPOSITORY') expect(r, c.id).toMatchObject({ outcome: 'NOT_MEASURED' }); }
     expect(recorded().p_commit).toBe(COMMIT); expect(results.every((r: any) => r.environment === 'local')).toBe(true);
-    expect(results.filter((r: any) => RECORDS.includes(r.checkId)).map((r: any) => r.outcome)).toEqual(['PASS', 'PASS', 'PASS', 'PASS']);
+    expect(results.filter((r: any) => RECORDS.includes(r.checkId)).map((r: any) => r.outcome)).toEqual(Array(5).fill('PASS'));
   });
   it('shows what waits for a person beside the last diagnosis', async () => { expect((await request('GET', '/')).body.work).toEqual(WORK); });
   it('uses the evidence of the running version only', async () => {

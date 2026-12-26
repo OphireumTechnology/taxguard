@@ -3,6 +3,7 @@
  * applied: answers only with an injected store or TAXGUARD_PRACTICE_STORE=durable against a
  * non-production project; not mounted in createProductionApp.
  */
+import { SupabaseVaultStorage } from '../taxguard/documents/vaultIntegrations';
 import { Router, type RequestHandler, type Response } from 'express';
 import { authenticateToken, type AuthenticatedRequest } from '../auth';
 import { getSupabaseAdmin } from '../supabase';
@@ -16,7 +17,7 @@ export function createCasesRouter(deps: { store?: () => CaseStore; followUp?: ()
   let cached: CaseStore | null = null;
   const store = () => deps.store?.() ?? (cached ??= new CaseStore(getSupabaseAdmin() as any));
   let cachedFollowUp: CaseFollowUpStore | null = null;
-  const followUp = () => deps.followUp?.() ?? (cachedFollowUp ??= new CaseFollowUpStore(getSupabaseAdmin() as any));
+  const followUp = () => deps.followUp?.() ?? (cachedFollowUp ??= new CaseFollowUpStore(getSupabaseAdmin() as any, path => new SupabaseVaultStorage(getSupabaseAdmin()).read(path)));
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!deps.store && !practiceStoreConfigured()) return res.status(503).json({ code: 'CASE_STORE_UNAVAILABLE' });
@@ -67,5 +68,12 @@ export function createCasesRouter(deps: { store?: () => CaseStore; followUp?: ()
   router.get('/:caseId/file-seals', run(async req => ({ items: await followUp().seals(t(req), req.params.caseId, u(req)) })));
   router.post('/:caseId/file-seals', run(req => followUp().sealFile(t(req), req.params.caseId, u(req)), 201));
   router.get('/:caseId/file-seals/:sealId/check', run(req => followUp().checkSeal(t(req), req.params.caseId, u(req), req.params.sealId)));
+  // The stored files themselves, beside the recorded checksums of a seal.
+  router.get('/:caseId/file-bytes', run(req => followUp().fileBytes(t(req), req.params.caseId, u(req))));
+  router.post('/:caseId/file-bytes', run(req => {
+    const since = req.body?.since;
+    if (since !== undefined && (typeof since !== 'string' || !/^\d{4}-\d\d-\d\dT[0-9:.]{8,15}(Z|[+-]\d\d:\d\d)$/.test(since))) throw new PracticeStoreError('CASE_INPUT_INVALID', 400);
+    return followUp().compareFiles(t(req), req.params.caseId, u(req), since);
+  }));
   return router;
 }

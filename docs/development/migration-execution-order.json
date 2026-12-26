@@ -1057,8 +1057,17 @@
       ]
     },
     {
+      "file": "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ]
+    },
+    {
       "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
       "dependsOn": [
+        "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
         "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
         "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
         "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",

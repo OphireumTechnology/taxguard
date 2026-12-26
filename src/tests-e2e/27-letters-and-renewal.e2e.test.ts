@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { api, C, closeBrowser, dumpOnFailure, openModule, sees, staffLogin, type Session } from './helpers';
+import { api, C, closeBrowser, control, dumpOnFailure, openModule, ORIGIN, sees, staffLogin, type Session } from './helpers';
 
 // Letters from tax offices and the next tax year in the browser, against the real server. Synthetic data only.
 let mgr: Session, token = '', caseId = '';
@@ -63,4 +63,20 @@ it('the case file is sealed and compared; a case without files says so', async (
   const seals = (await api(token, 'GET', `/api/cases/${caseId}/file-seals`)).body.items;
   if (seals.length) { await seal.getByRole('button', { name: /^Compare with the seal/ }).first().click(); await sees(page, 'Every sealed file is unchanged.'); }
   else expect(before).toBe(0);
+});
+
+it('the stored files are compared with their checksums: a changed or lost file is named, a restored one is good again', async () => {
+  const { page } = mgr, stored = page.getByRole('region', { name: 'Stored files' }), detail = (await api(token, 'GET', `/api/cases/${caseId}`)).body;
+  const { engagementId, taxYear } = detail.case ?? detail, query = new URLSearchParams({ engagementId, taxYear: String(taxYear), caseId, category: 'income', fileName: 'stored-check.pdf' });
+  const uploaded = await fetch(`${ORIGIN}/api/vault/clients/${C}/documents?${query}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/pdf', 'Idempotency-Key': 'stored-files-e2e' }, body: Buffer.from('%PDF-1.4\nSynthetic stored file\n%%EOF') });
+  expect(uploaded.status).toBe(201); const { documentId } = await uploaded.json() as { documentId: string }, c = control();
+  const act = async (path: string, body: unknown) => { const r = await fetch(c.origin + path, { method: 'POST', headers: { apikey: c.key, 'content-type': 'application/json' }, body: JSON.stringify(body) }); expect(r.status, path).toBe(200); return r.json() as Promise<any>; };
+  await act('/e2e/scan', { tenant: 'tenantE2E', client: C, documentId, version: 1, result: 'CLEAN' });
+  const compare = async () => { await stored.getByRole('button', { name: 'Compare the stored files' }).click(); await sees(page, 'Every stored file was compared. The result is shown below.'); return stored.innerText(); };
+  const reload = async () => { await page.reload(); await openModule(page, 'Case Workflow'); await page.getByRole('button', { name: caseId.slice(0, 16) }).first().click(); await stored.waitFor(); };
+  await reload(); expect(await compare()).toContain('Never compared: 0'); expect(await stored.innerText()).not.toContain(documentId);
+  const { before } = await act('/e2e/stored-file', { documentId, base64: Buffer.from('%PDF-1.4\nSynthetic other file\n%%EOF').toString('base64') });
+  await reload(); expect(await compare()).toContain(`${documentId} (version 1): not the file that was uploaded`);
+  await act('/e2e/stored-file', { documentId, base64: before }); await reload(); expect(await compare()).not.toContain(documentId);
+  await act('/e2e/stored-file', { documentId }); await reload(); expect(await compare()).toContain(`${documentId} (version 1): could not be read`);
 });
