@@ -11,6 +11,8 @@ export const ALLOWED_DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/p
 
 export interface VaultStorage {
   put(path: string, bytes: Buffer, mimeType: string): Promise<void>;
+  /** The stored bytes, never more than MAX_DOCUMENT_BYTES. */
+  read(path: string): Promise<Buffer>;
   signedUrl(path: string, ttlSeconds: number): Promise<string>;
 }
 export interface MalwareScanner { readonly name: string; scan(bytes: Buffer,context?:{requestId:string;issuedAt:number}): Promise<'CLEAN' | 'INFECTED'> }
@@ -50,6 +52,12 @@ export class SupabaseVaultStorage implements VaultStorage {
     await this.assertPrivate();
     const { error } = await this.client.storage.from(this.bucket).upload(path, bytes, { contentType: mimeType, upsert: false });
     if (error) throw new VaultIntegrationError('VAULT_STORAGE_WRITE_FAILED');
+  }
+  async read(path: string) {
+    await this.assertPrivate();
+    const { data, error } = await this.client.storage.from(this.bucket).download(path);
+    if (error || !data || data.size > MAX_DOCUMENT_BYTES) throw new VaultIntegrationError('VAULT_STORAGE_READ_FAILED');
+    return Buffer.from(await data.arrayBuffer());
   }
   async signedUrl(path: string, ttlSeconds: number) {
     await this.assertPrivate();

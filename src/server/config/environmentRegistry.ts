@@ -47,10 +47,12 @@ export const ENVIRONMENT_SETTINGS: readonly EnvironmentSetting[] = Object.freeze
   }),
   ...define('optional', false, {
     APP_PORT: 'Port of the local server when PORT is not set.',
+    TAXGUARD_DIAGNOSTIC_EVIDENCE_FILE: 'File made by "npm run diagnostics:collect". Without it, the checks of code and tests say NOT_MEASURED.',
     DATABASE_URL: 'Direct PostgreSQL connection. TLS is required outside loopback.',
     SUPABASE_DATABASE_URL: 'Direct PostgreSQL connection of the Supabase project.',
     DB_CA_CERT: 'Certificate authority for the PostgreSQL connection (PEM text).',
     DB_CONNECTION_TIMEOUT_MS: 'PostgreSQL connection timeout. Default 5000, at most 30000.',
+    DB_QUERY_TIMEOUT_MS: 'Longest wait for an answer of PostgreSQL. Default 15000, at most 60000.',
     DB_POOL_MAX: 'PostgreSQL pool size of the hosted connection. Default 5, at most 30.',
     PG_POOL_MAX: 'PostgreSQL pool size of the local application. Default 15.',
     AI_KNOWLEDGE_STATUS_FILE: 'Path of the knowledge status file shown in the AI command center.',

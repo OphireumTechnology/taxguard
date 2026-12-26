@@ -248,6 +248,7 @@ export function workforceErrorMessage(error: unknown): string {
         'Your access or the case assignment changed during review. Refresh the case before trying again.',
       WORKFORCE_STAFF_ASSIGNMENT_REQUIRED:
         'You must hold an active staff assignment on this client, engagement, and tax year.',
+      PRACTICE_MANAGER_CAPABILITY_DENIED: 'AI advice is not open to practice managers. The rest of the case works as usual.',
       WORKFORCE_DATABASE_UNAVAILABLE:
         'The AI workforce database store is not configured in this environment.',
     };

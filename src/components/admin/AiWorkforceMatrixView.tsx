@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   buildWorkforceMatrix,
   workforceMatrixTotals,
   type MatrixBatchId,
 } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
+import { repeatedRequestKey } from '../../hooks/repeatedRequestKey';
 import { aiWorkforceService, workforceErrorMessage, type ClientWorkforceAdvisory } from '../../services/aiWorkforceService';
 import { useApp } from '../../context/AppContext';
 
@@ -48,6 +49,8 @@ export const AiWorkforceMatrixView: React.FC = () => {
   const [adminNotice, setAdminNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [figures, setFigures] = useState('{}');
+  // The same check keeps its key until the server confirms it, so that a repeated click after a lost answer is one advice.
+  const requestKey = useRef(repeatedRequestKey()).current;
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -83,6 +86,7 @@ export const AiWorkforceMatrixView: React.FC = () => {
       const tenantId = (currentUser as { tenantId?: string } | null)?.tenantId || 'tenant_default';
       const res = await aiWorkforceService.executeAgent(adminAgent, {
         request_id: `admin-${adminAgent}-${Date.now()}`,
+        idempotency_key: requestKey.keyFor([adminAgent, tenantId, payload]),
         scope: {
           tenant_id: tenantId,
           client_id: 'TENANT_ADMIN_SCOPE',
@@ -92,9 +96,11 @@ export const AiWorkforceMatrixView: React.FC = () => {
         workflow_stage: 1,
         payload,
       });
+      requestKey.confirmed();
       setAdminResult(res.advisory);
       setAdminNotice({ error: false, text: `${adminAgent} governance advisory generated (advisory only).` });
     } catch (error) {
+      requestKey.failed(error);
       setAdminNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
       setBusy(false);

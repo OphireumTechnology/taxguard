@@ -1,7 +1,9 @@
 import { depreciationComparison } from '../../ai/depreciationReview';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
+import { AGENT_INPUT_FIELDS } from '../../ai/agentInputFields';
+import { repeatedRequestKey } from '../../hooks/repeatedRequestKey';
 import {
   aiWorkforceService, reviewA11Link,
   workforceErrorMessage,
@@ -48,6 +50,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [decisionNote, setDecisionNote] = useState<Record<string, string>>({});
+  // The same request keeps its key until the server confirms it, so that a repeated click after a lost answer is one advice.
+  const requestKey = useRef(repeatedRequestKey()).current;
 
   const scope: ClientWorkforceScope = {
     tenant_id: tenantId,
@@ -101,18 +105,21 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
     setNotice(null);
     try {
       const res = await aiWorkforceService.executeAgent(selectedAgent, {
+        idempotency_key: requestKey.keyFor([selectedAgent, scope, activeStage, ids, parsedPayload]),
         request_id: `wf-${selectedAgent}-${Date.now()}`,
         scope,
         workflow_stage: activeStage,
         evidence_source_ids: ids,
         payload: parsedPayload,
       });
+      requestKey.confirmed();
       setNotice({
         error: false,
         text: `${res.advisory.agent_id} (${res.advisory.agent_name}) advisory recorded. Human review required.`,
       });
       await load();
     } catch (error) {
+      requestKey.failed(error);
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
       setBusy(false);
@@ -218,6 +225,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         </label>
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
+          <span className="block text-slate-300">{selectedAgent} {AGENT_INPUT_FIELDS[selectedAgent]?.length ? `accepts: ${AGENT_INPUT_FIELDS[selectedAgent]!.join(', ')}.` : 'needs no parameters.'} Amounts are whole cents.</span>
           {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. Verify dates separately.</span>}
           {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Omit unavailable periods.</span>}
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out.</span>}

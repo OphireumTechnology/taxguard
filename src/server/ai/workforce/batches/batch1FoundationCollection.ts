@@ -683,7 +683,7 @@ export const BATCH_1_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'],
     authorized_inputs: ['scope', 'evidence_source_ids'], authorized_tools: ['document.read'],
     data_classes: ['INTERNAL'], output_audience: 'STAFF_REVIEWER', risk_level: 'MATERIAL',
-    requires_case_scope: true, requires_evidence: true, source_path: 'src/server/ai/workforce/a10DuplicateWorkflow.ts', handler_name: 'runA10DuplicateIndicator',
+    requires_case_scope: true, requires_evidence: true, source_path: 'src/server/ai/workforce/batches/batch1FoundationCollection.ts', handler_name: 'runA10DuplicateIndicator',
     handler: runA10DuplicateIndicator,
   },
   {

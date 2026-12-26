@@ -61,6 +61,7 @@ const MESSAGES: Record<string, string> = {
   DOCUMENT_TYPE_NOT_ALLOWED: 'Upload a PDF, JPEG, PNG, XLSX or CSV file.', DOCUMENT_TOO_LARGE: 'Files must be 25 MB or smaller.',
   DOCUMENT_CONTENT_MISMATCH: 'The file content does not match its type, or a CSV contains formulas. Export the file again and retry.',
   DOCUMENT_NOT_AVAILABLE: 'This document is not available for download yet (it may still be awaiting its security scan).',
+  DOCUMENT_INTEGRITY_MISMATCH: 'The stored file is not the file that was uploaded. It cannot be opened. The practice administrator can see this in the audit log.',
   MAKER_CHECKER_VIOLATION: 'A different staff member must review a document you uploaded.', DOCUMENT_VERSION_CONFLICT: 'The document changed since it was loaded. Refresh and retry.',
   DOCUMENT_VERSION_IN_PROGRESS: 'The previous version is still being processed.', DOCUMENT_VAULT_UNAVAILABLE: 'Secure document storage is not enabled in this environment.',
   ENGAGEMENT_YEAR_NOT_FOUND: 'Select an open engagement and tax year.', DOCUMENT_INPUT_INVALID: 'Check the file name, category and note, then retry.',

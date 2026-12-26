@@ -123,6 +123,7 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
 //   POST /rest/v1/rpc/<taxguard_*>        -> the database RPC (PostgREST semantics)
 //   GET  /storage/v1/bucket/<vault>       -> a PRIVATE bucket (public: false)
 //   POST /storage/v1/object/<vault>/<p>   -> write-once object store held in memory
+//   GET  /storage/v1/object/<vault>/<p>   -> the stored bytes
 //   POST /storage/v1/object/sign/<vault>/<p> -> a signed URL on an .invalid host (never fetched)
 //   POST /e2e/scan                        -> the external malware scanner's verdict, recorded
 //                                            through one-use job/verdict RPCs (fake detection only)
@@ -198,6 +199,11 @@ const shim = http.createServer((req, res) => {
     }
     if (req.method === 'GET' && (m = /^\/storage\/v1\/bucket\/([a-z0-9_-]+)$/.exec(path)))
       return send(200, { id: m[1], name: m[1], owner: '', public: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    if (req.method === 'GET' && (m = /^\/storage\/v1\/object\/([a-z0-9_-]+)\/(.+)$/.exec(path))) {
+      const bytes = objects.get(m[1] + '/' + decodeURIComponent(m[2]));
+      if (!bytes) return send(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': bytes.length }); return void res.end(bytes);
+    }
     if (req.method === 'POST' && (m = /^\/storage\/v1\/object\/sign\/([a-z0-9_-]+)\/(.+)$/.exec(path))) {
       if (!objects.has(m[1] + '/' + decodeURIComponent(m[2]))) return send(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
       return send(200, { signedURL: '/object/sign/' + m[1] + '/' + m[2] + '?token=e2e-synthetic' });

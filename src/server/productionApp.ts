@@ -45,6 +45,7 @@ import { createTaxEngineRouter } from './routes/taxEngine.routes';
 import { createCommunicationsRouter } from './routes/communications.routes';
 import { createSchedulingRouter } from './routes/appointments-durable.routes';
 import { createJobsRouter } from './routes/jobs-durable.routes';
+import { createDiagnosticsRouter } from './routes/diagnostics.routes';
 import { createLegalMattersRouter } from './routes/legal-durable.routes';
 import { createAuditCenterRouter } from './routes/audit-center.routes';
 import { assertSharedRateLimitConfig } from './security/sharedRateLimitDefault';
@@ -70,6 +71,7 @@ export const CUTOVER_ROUTER_FACTORIES: Readonly<Record<string, () => RequestHand
   'legal-matters': () => createLegalMattersRouter(), 'audit-center': () => createAuditCenterRouter(), consultations: () => createConsultationReviewRouter(),
   'client-portal': () => createClientPortalRouter(), 'client-signatures': () => createClientSignaturesRouter(), reassignment: () => createReassignmentRouter(),
   'staff-access': () => createStaffAccessRouter(), 'super-admin': () => createSuperAdminConsoleRouter(),
+  diagnostics: () => createDiagnosticsRouter({ probes: () => runtimeProbes() }),
   'payment-events': () => createPaymentEventsRouter(), jobs: () => createJobsRouter(), 'public-consultations': () => createPublicConsultationRouter(),
 });
 
@@ -206,7 +208,8 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
   // every required proposal is owner-approved, and the read-only schema probe verifies the connected database.
   // Today no proposal is approved, so none is mounted and no probe runs.
   const cutoverPlan = planCutover(process.env.TAXGUARD_PRODUCTION_ROUTE_CUTOVER);
-  const cutover = mountCutoverRoutes(app, cutoverPlan, CUTOVER_ROUTER_FACTORIES,
+  const cutover = mountCutoverRoutes(app, cutoverPlan, { ...CUTOVER_ROUTER_FACTORIES,
+    diagnostics: () => createDiagnosticsRouter({ probes: () => runtimeProbes(), serverErrors: () => operationalMetrics.snapshot().statusClasses['5xx'] }) },
     databaseRouteVerifier(cutoverPlan.eligible.length && isSupabaseServerConfigured() ? getSupabaseAdmin() as unknown as ReadinessRpcClient : null));
   // Production practice store: closed unless the owner activates it and the schema probe verifies the database
   // (src/server/taxguard/practice/practiceStoreConfig.ts). Verification is read-only and runs once at startup.

@@ -103,10 +103,18 @@ export class DocumentVaultStore {
     return this.call('taxguard_doc_verify_extraction', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_field: fieldId, p_decision: decision,
       p_value: value === undefined ? null : { value } });
   }
-  /** Authorizes (and audits) the download in the database, then signs a short-lived private URL. */
+  /**
+   * Authorizes (and audits) the download in the database, compares the stored bytes with the checksum of the upload, then
+   * signs a short-lived private URL. The link reads the file again, so a change within its 60 seconds is not seen here.
+   */
   async downloadUrl(tenantId: string, clientId: string, actor: string, documentId: string, version: number) {
     const grant = await this.call<{ storagePath: string; fileName: string; mimeType: string }>('taxguard_doc_authorize_download', { p_tenant: tenantId, p_client: clientId,
       p_actor: actor, p_document_id: documentId, p_version: version });
+    let observed: string;
+    try { observed = createHash('sha256').update(await this.storage.read(grant.storagePath)).digest('hex'); }
+    catch (e) { throw new DocumentVaultError(e instanceof VaultIntegrationError ? e.code : 'VAULT_STORAGE_UNAVAILABLE', 503); }
+    const answer = await this.call<{ matches?: boolean } | null>('taxguard_doc_confirm_bytes', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_document_id: documentId, p_version: version, p_observed: observed });
+    if (answer?.matches !== true) throw new DocumentVaultError('DOCUMENT_INTEGRITY_MISMATCH', 422);
     try { return { url: await this.storage.signedUrl(grant.storagePath, DOWNLOAD_URL_TTL_SECONDS), expiresInSeconds: DOWNLOAD_URL_TTL_SECONDS, fileName: grant.fileName }; }
     catch (e) { throw new DocumentVaultError(e instanceof VaultIntegrationError ? e.code : 'VAULT_STORAGE_UNAVAILABLE', 503); }
   }
