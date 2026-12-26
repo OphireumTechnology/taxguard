@@ -6,6 +6,9 @@ import { seedDatabase } from '../server/db/seed';
 import { createTaxGuardApp } from '../server/postgresApp';
 import { findSensitive } from '../server/ai/sensitiveContent';
 import { MAX_PASSWORD_LENGTH, hashPassword, verifyPassword } from '../server/security/authSecurity';
+import { hashPassword as hashPasswordPbkdf2, verifyPassword as verifyPasswordPbkdf2 } from '../server/auth';
+import { hashPasswordScrypt, verifyPasswordScrypt } from '../server/middleware/auth';
+import { LiveWorkflowRepository } from '../server/taxguard/postgresWorkflow.repository';
 import { toCents } from '../server/accounting/ledgerService';
 import { withReadTimeLimit } from '../utils/readTimeLimit';
 import { authenticateRequest } from '../server/middleware/authMiddleware';
@@ -270,6 +273,30 @@ describe('Antigravity Audit & Repair (D122–D132)', () => {
     expect(events.rows.length).toBeGreaterThan(0);
     for (const row of events.rows) {
       expect(JSON.stringify(row.details)).not.toContain('shouldNotAppear');
+    }
+  });
+
+  it('AG-D012: enforces MAX_PASSWORD_LENGTH across pbkdf2 (auth.ts) and scrypt (middleware/auth.ts) helpers', () => {
+    const huge = 'B'.repeat(MAX_PASSWORD_LENGTH + 1);
+    expect(() => hashPasswordPbkdf2(huge)).toThrow('Password exceeds maximum allowed length.');
+    expect(verifyPasswordPbkdf2(huge, hashPasswordPbkdf2('ValidPass123!'))).toBe(false);
+    expect(() => hashPasswordScrypt(huge)).toThrow('Password exceeds maximum allowed length.');
+    expect(verifyPasswordScrypt(huge, hashPasswordScrypt('ValidPass123!'))).toBe(false);
+  });
+
+  it('AG-D013: getOrCreateCase re-reads persisted state instead of returning stale defaults on conflict', async () => {
+    const repo = new LiveWorkflowRepository(db);
+    const created = await repo.getOrCreateCase('tenant_destria_default', 'cli_unassigned_audit', 2025);
+    await db.query(`UPDATE taxguard_workflow_cases SET active_stage = 4, row_version = 7 WHERE case_id = $1`, [created.caseId]);
+    // Simulate a race where findCase initially returns null while the row already exists at stage 4.
+    const origFind = repo.findCase.bind(repo);
+    repo.findCase = async () => null;
+    try {
+      const raced = await repo.getOrCreateCase('tenant_destria_default', 'cli_unassigned_audit', 2025);
+      expect(raced.activeStage).toBe(4);
+      expect(raced.rowVersion).toBe(7);
+    } finally {
+      repo.findCase = origFind;
     }
   });
 });

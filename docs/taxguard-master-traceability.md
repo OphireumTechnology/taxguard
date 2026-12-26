@@ -7,8 +7,8 @@ Generated offline by `node scripts/build-local-traceability.mjs`. Current eviden
 | Dimension | Percent | Basis |
 | --- | --- | --- |
 | source_implementation | 56.5% (130/230) | Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows. |
-| permanent_database_implementation | 10.9% (14/129) | Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc. |
-| api_integration | 24.8% (57/230) | Production-answering routes (DURABLE=40, STATELESS=3, DIAGNOSTIC=14) out of 230 non-retired routes (145 VOLATILE_REFUSED, 27 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed). |
+| permanent_database_implementation | 10.1% (14/139) | Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc. |
+| api_integration | 24.5% (57/233) | Production-answering routes (DURABLE=40, STATELESS=3, DIAGNOSTIC=14) out of 233 non-retired routes (145 VOLATILE_REFUSED, 30 DURABLE_GATED, 1 PROVIDER_REFUSED remain closed). |
 | frontend_integration | 40.4% (19/47) | Bounded role shells, frontend contract controls, and stage product rows implemented locally out of all tracked frontend/role/stage-product rows. |
 | automated_validation | 26.1% (60/230) | Canonical rows achieving IMPLEMENTED AND VALIDATED via local automated tests (unit/integration/PGlite); non-root PostgreSQL test:db and hosted provider tests remain separate. |
 | browser_acceptance | 0% (0/230) | Independent real-browser acceptance remains NOT VERIFIED across all 230 canonical rows. |
