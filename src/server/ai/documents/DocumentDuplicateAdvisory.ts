@@ -1,3 +1,4 @@
+import { snapshotA10Selection } from '../../../shared/a10Selection';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from '../gateway/ModelPromptResolver';
 import { GovernanceError } from '../governance/contracts';
@@ -63,12 +64,8 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     const {root_id, operation_id} = context;
     if (!root_id || !operation_id) throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
     if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
-    const ids = context.evidence_source_ids;
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10) {
-      throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
-    }
-    const selected = [...ids];
-    if (!selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    const selected = snapshotA10Selection(context.evidence_source_ids);
+    if (!selected || !selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const requested = new Set(selected.map(id => id.toLowerCase()));
     if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const inputHash = digest({ source_ids: selected });
@@ -126,6 +123,6 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     }
     if (pending.size) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     return {operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
-      evidence_source_ids:selected,finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
+      evidence_source_ids:[...selected],finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
   };
 }
