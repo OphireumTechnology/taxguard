@@ -81,7 +81,7 @@ Never run half of a file, and never remove one of its limits.
 `back/` holds the way back for 127 files. It is for a fault that cannot be repaired forwards.
 
 - It needs its own approval and a fresh backup. A way back can remove data that was entered since.
-- Newest first, one by one: `back/139_….back.sql`, then `back/138_….back.sql`. Any other order is refused with `NEWER_MIGRATION_STILL_APPLIED`.
+- Newest first, one by one: `back/140_….back.sql`, then `back/139_….back.sql`. Any other order is refused with `NEWER_MIGRATION_STILL_APPLIED`.
 - `docs/release/mr47/migration-rollback-verification.csv` says for each file whether its way back was tested with data or for the structure only.
 - The first 13 files have no way back. For these, restore the backup.
 - Put the matching version of the application back as well.
