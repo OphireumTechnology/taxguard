@@ -21,6 +21,15 @@ function exactDataFields(value: unknown, fields: readonly string[]): boolean {
 /** Equal hashes indicate equal recorded bytes, never fraud, classification or verified tax facts. */
 export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMetadata[]) {
   if(!Array.isArray(evidence)||!evidence.length||evidence.length>10)throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+  // Reject sparse, accessor-backed or custom collections before iteration or hashing.
+  if (Object.getPrototypeOf(evidence) !== Array.prototype ||
+      Reflect.ownKeys(evidence).length !== evidence.length + 1) {
+    throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+  }
+  for (let i = 0; i < evidence.length; i++) {
+    const slot = Object.getOwnPropertyDescriptor(evidence, i);
+    if (!slot?.enumerable || !('value' in slot)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+  }
   const groups = new Map<string, Set<string>>();
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceMetadata>();
@@ -84,12 +93,15 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
         result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
         result.provenance.capability_version !== '1' ||
         result.provenance.input_hash !== inputHash ||
-        result.provenance.output_hash !== digest(result.output) ||
         result.status !== 'ADVISORY' || result.human_review_required !== true ||
         result.authoritative_mutation !== false || result.provider_export_allowed !== false) {
       throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     }
     const report=inspectSelectedDocumentDuplicates(result.output.evidence);
+    // Hash only bounded, validated metadata. Serialization must never invoke evidence getters.
+    if (result.provenance.output_hash !== digest(result.output)) {
+      throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    }
     // Metadata validation above enforces distinct returned sources. Order is immaterial.
     const returned = result.output.evidence;
     if (returned.length !== requested.size || returned.some(row => !requested.has(row.source_id.toLowerCase()))) {
