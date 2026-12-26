@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual } from 'node:assert';
-import { validA10Rationale } from '../shared/a10ReviewHistory';
+import { prepareA10Rationale, validA10Rationale } from '../shared/a10ReviewHistory';
 
 it('rejects invisible padding, repeated whitespace and symbol-only explanations', () => {
   for (const value of ['OK' + '\u200b'.repeat(12), 'OK          yes', '..........', '😀😀😀😀😀A', null, 42]) {
@@ -21,4 +21,17 @@ it('accepts multiline and multilingual review text within raw storage limits', (
   strictEqual(validA10Rationale('a'.repeat(9)), false);
   strictEqual(validA10Rationale('a'.repeat(2000)), true);
   strictEqual(validA10Rationale('a'.repeat(2000) + ' '), false);
+});
+
+it('keeps the submitted draft stable across retries without rewriting internal whitespace', () => {
+  const draft = '  Evidence  matches document 42  ';
+  const submitted = prepareA10Rationale(draft);
+  strictEqual(submitted, 'Evidence  matches document 42');
+  strictEqual(prepareA10Rationale(submitted), submitted);
+});
+
+it('blocks unusable drafts before allocating a decision request', () => {
+  for (const draft of [undefined, '', 'OK' + '\u200b'.repeat(12), 'OK          yes', 'a'.repeat(2000) + ' ']) {
+    strictEqual(prepareA10Rationale(draft), null);
+  }
 });
