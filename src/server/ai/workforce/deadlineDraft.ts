@@ -31,13 +31,13 @@ export function deadlineDraft(p: Readonly<Record<string, unknown>>, year: number
     source = c.source_id;
     jurisdiction = c.jurisdiction;
   }
-  function alert(kind: string, due: string) {
+  function deadline(kind: string, due: string) {
     const days = (Date.parse(due) - Date.parse(asOf)) / 86400000;
     return { kind, due, days, state: days < 0 ? 'OVERDUE' : days === 0 ? 'DUE_TODAY' :
       days <= 14 ? 'DUE_SOON' : 'UPCOMING' };
   }
-  const alerts = [alert('FILING', primary)];
-  if (payment) alerts.push(alert('PAYMENT', payment));
+  const alerts = [deadline('FILING', primary)];
+  if (payment) alerts.push(deadline('PAYMENT', payment));
   alerts.sort((a, b) => a.days - b.days);
   const first = alerts[0]!;
   const urgency = first.days <= 7 ? 'CRITICAL' : first.days <= 21 ? 'HIGH' : 'LOW';

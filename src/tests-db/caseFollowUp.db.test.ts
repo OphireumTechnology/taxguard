@@ -131,6 +131,10 @@ describe('yearly renewal', () => {
     const both = await Promise.all([code(next(pgRpc(connections[0])).decideItem(T, caseOf.one, 'fu-rev', item.itemId, 'CONFIRMED', 'Agrees with the return')), code(next(pgRpc(connections[1])).decideItem(T, caseOf.one, 'fu-rev', item.itemId, 'REJECTED', 'Does not agree'))]);
     expect(both.sort()).toEqual(['OK', 'RENEWAL_ITEM_DECIDED']);
     expect(await next().renewal(T, caseOf.one, 'fu-prep')).toMatchObject({ renewalId, engagementId: nextEngagement, items: [{ itemId: item.itemId, proposedBy: 'fu-prep', decidedBy: 'fu-rev' }] });
+    // Through the shared pool, so that the recorder of simultaneous requests (npm run test:db:races) also follows this function.
+    const second = await next().proposeItem(T, caseOf.one, 'fu-prep', 'fu-item-key-2', { category: 'CREDIT', description: 'Synthetic unused credit', amountCents: 5000 });
+    expect(await next().decideItem(T, caseOf.one, 'fu-rev', second.itemId, 'REJECTED', 'Already used in the return')).toEqual({ itemId: second.itemId, status: 'REJECTED' });
+    expect(await audit('CASE_RENEWAL_ITEM_DECIDED', second.itemId)).toBe(1);
   });
   it('without a renewal there is nothing to add to, and the answer says so', async () => {
     expect(await next().renewal(T, caseOf.three, 'fu-prep')).toBeNull();

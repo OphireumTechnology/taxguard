@@ -373,7 +373,7 @@ function EvidenceLinkForm({ scope }: { scope: ClientWorkforceScope }) {
           factKey: 'Fact key', value: 'Fact value (text)' }).map(([name, label]) =>
           <label key={name}>{label}
             <input className="block w-full rounded bg-white p-2 text-slate-900" required name={name}
-              type={name === 'sourceVersion' ? 'number' : 'text'} min={1} maxLength={256} pattern=".*\\S.*" />
+              type={name === 'sourceVersion' ? 'number' : 'text'} min={1} maxLength={256} pattern={String.raw`.*\S.*`} />
           </label>)}
       </fieldset>
       <p role="status">{result?.message}</p>

@@ -124,10 +124,10 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
         if (!admin) {
           if (!pilot)
             await page
-              .locator('form input')
+              .locator('form:has(textarea) input')
               .fill(id === 'A14' || id === 'A20' ? DOC_1 : h.input().evidence_source_ids.join(','));
           await page
-            .locator('form textarea')
+            .locator('form:has(textarea) textarea')
             .fill(
               pilot
                 ? [DOC_1, DOC_2].join(',')
@@ -171,11 +171,29 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                   } : h.input().payload),
             );
         }
+        else {
+          const figures = page.getByLabel('Figures for the check', { exact: false });
+          await figures.fill('not json');
+          await page.locator('button').first().click();
+          await page.getByRole('alert').filter({ hasText: 'JSON object' }).waitFor();
+          expect(h.store.advisories.size, id).toBe(0);
+          await figures.fill(JSON.stringify(h.input().payload ?? {}));
+        }
+        if (id === 'A11') {
+          // The browser itself refuses blank text, and accepts ordinary text.
+          await page.getByText('A11 · Link a fact to a workpaper').click();
+          const link = page.locator('form').filter({ has: page.locator('input[name=factKey]') });
+          for (const [name, value] of Object.entries({ sourceId: DOC_1, sourceVersion: '1', requirementId: 'req-1', workpaperId: 'wp-1', factKey: 'wages', value: '100' }))
+            await link.locator(`input[name=${name}]`).fill(value);
+          expect(await link.evaluate((f: HTMLFormElement) => f.checkValidity())).toBe(true);
+          await link.locator('input[name=factKey]').fill('   ');
+          expect(await link.evaluate((f: HTMLFormElement) => f.checkValidity())).toBe(false);
+        }
         await page
-          .locator(admin ? 'button' : 'form button[type=submit]')
+          .locator(admin ? 'button' : 'form:has(textarea) button[type=submit]')
           .first()
           .click();
-        await page.locator('[role=status]').first().waitFor();
+        await page.locator('[role=status]').filter({ hasText: /\S/ }).first().waitFor();
         expect([...h.store.advisories.values()], id).toMatchObject([
           {
             agent_id: id,

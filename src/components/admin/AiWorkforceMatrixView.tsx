@@ -18,6 +18,20 @@ const BATCH_LABELS: ReadonlyArray<readonly [MatrixBatchId | 'ALL', string]> = [
   ['BATCH_6_ADMIN_GOVERNANCE', 'Batch 6 · Admin & Governance (A51–A60)'],
 ];
 
+/** What each governance agent needs. They refuse an empty check, so that a missing figure never reads as "nothing found". */
+export const FIGURES: Partial<Record<AgentId, string>> = {
+  A51: 'audit_event_count, events_missing_correlation, unlinked_decision_count',
+  A52: 'maker_checker_violations, skipped_stage_gates, unreviewed_disclosures',
+  A53: 'unmasked_pii_field_names, unencrypted_export_attempts',
+  A54: 'cross_tenant_probes_24h, prompt_injections_24h, auth_denials_24h',
+  A55: 'expired_credentials, orphaned_assignments',
+  A56: 'active_kill_switches, unapproved_model_attempts, budget_breaches',
+  A57: 'claims: a list with claim_id and text',
+  A58: 'database_ready, auth_ready, failed_jobs_count, http_5xx_count_1h, queue_age_seconds',
+  A59: 'providers: a list with the readiness of each provider',
+  A60: 'cases_by_stage: the number of cases for each stage',
+};
+
 /**
  * Single repository-tracked 61-row AI Workforce Matrix (A00–A60) plus bounded Batch 6
  * Administration & Governance advisory runner (A51–A60) inside the AI Control Center.
@@ -33,6 +47,7 @@ export const AiWorkforceMatrixView: React.FC = () => {
   const [adminResult, setAdminResult] = useState<ClientWorkforceAdvisory | null>(null);
   const [adminNotice, setAdminNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [figures, setFigures] = useState('{}');
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -52,6 +67,16 @@ export const AiWorkforceMatrixView: React.FC = () => {
 
   const handleRunAdminAgent = async () => {
     if (busy) return;
+    setAdminResult(null);
+    let payload: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(figures.trim() || '{}');
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Object required');
+      payload = parsed as Record<string, unknown>;
+    } catch {
+      setAdminNotice({ error: true, text: 'The figures must be a valid JSON object, without personal data or secrets.' });
+      return;
+    }
     setBusy(true);
     setAdminNotice(null);
     try {
@@ -65,7 +90,7 @@ export const AiWorkforceMatrixView: React.FC = () => {
           tax_year: new Date().getUTCFullYear(),
         },
         workflow_stage: 1,
-        payload: {},
+        payload,
       });
       setAdminResult(res.advisory);
       setAdminNotice({ error: false, text: `${adminAgent} governance advisory generated (advisory only).` });
@@ -106,7 +131,8 @@ export const AiWorkforceMatrixView: React.FC = () => {
           <select
             aria-label="Select governance agent"
             value={adminAgent}
-            onChange={e => setAdminAgent(e.target.value as AgentId)}
+            disabled={busy}
+            onChange={e => { setAdminAgent(e.target.value as AgentId); setFigures('{}'); setAdminResult(null); setAdminNotice(null); }}
             className="rounded-lg border border-slate-600 bg-[#06182B] px-2.5 py-1.5 text-white"
           >
             {batch6Agents.map(a => (
@@ -124,6 +150,12 @@ export const AiWorkforceMatrixView: React.FC = () => {
             {busy ? 'Running…' : `Run ${adminAgent} Governance Check`}
           </button>
         </div>
+        <label className="block space-y-1">
+          <span className="text-slate-300">Figures for the check (JSON, no personal data or secrets)</span>
+          <span className="block text-slate-300">{adminAgent} uses: {FIGURES[adminAgent]}. The agent judges the figures you enter. It does not read them from the system.</span>
+          <textarea rows={3} value={figures} disabled={busy} onChange={e => setFigures(e.target.value)} maxLength={20000}
+            className="w-full rounded-lg border border-slate-600 bg-[#06182B] p-2 font-mono text-xs text-white" />
+        </label>
         {adminNotice && (
           <p role={adminNotice.error ? 'alert' : 'status'} className={adminNotice.error ? 'text-amber-300' : 'text-emerald-300'}>
             {adminNotice.text}

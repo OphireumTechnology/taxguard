@@ -5,10 +5,12 @@ import { api, C, closeBrowser, dumpOnFailure, openModule, sees, staffLogin, type
 let mgr: Session, token = '', caseId = '';
 beforeAll(async () => {
   mgr = await staffLogin('e2e-mgr'); token = (await mgr.page.evaluate(() => localStorage.getItem('artax_session_token')))!;
-  const find = async () => ((await api(token, 'GET', '/api/cases')).body.items as Array<{ caseId: string; clientId: string }>).find(c => c.clientId === C)?.caseId;
+  // A year that has ended: the next year of a running or future one cannot be opened yet, and earlier suites make such cases.
+  const find = async () => ((await api(token, 'GET', '/api/cases')).body.items as Array<{ caseId: string; clientId: string; taxYear: number }>).find(c => c.clientId === C && c.taxYear < new Date().getFullYear())?.caseId;
   if (!(await find())) { // this file on its own: no earlier suite has made a case
-    const engagement = (await api(token, 'GET', `/api/practice/clients/${C}`)).body.engagements.find((e: any) => e.status === 'active');
-    expect((await api(token, 'POST', '/api/cases', { clientId: C, engagementId: engagement.engagementId, taxYear: engagement.taxYears[0].taxYear, returnFamily: '1040' })).status).toBeLessThan(300);
+    const past = (y: any) => y.taxYear < new Date().getFullYear();
+    const engagement = (await api(token, 'GET', `/api/practice/clients/${C}`)).body.engagements.find((e: any) => e.status === 'active' && e.taxYears.some(past));
+    expect((await api(token, 'POST', '/api/cases', { clientId: C, engagementId: engagement.engagementId, taxYear: engagement.taxYears.find(past).taxYear, returnFamily: '1040' })).status).toBeLessThan(300);
   }
   caseId = (await find())!;
 });

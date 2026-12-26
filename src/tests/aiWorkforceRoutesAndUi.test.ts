@@ -1,4 +1,5 @@
 import express from 'express';
+import { BATCH_6_AGENT_SPECS } from '../server/ai/workforce/batches/batch6AdminGovernance';
 import http from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAiWorkforceRouter } from '../server/routes/ai-workforce.routes';
@@ -16,7 +17,7 @@ import {
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
 import { AiWorkforceRequestError, aiWorkforceService, matchesExecutionReceipt, matchesA10AdvisoryEvidence, matchesA10DecisionReceipt, parseA10EvidenceSelection, workforceErrorMessage } from '../services/aiWorkforceService';
-import { AiWorkforceMatrixView } from '../components/admin/AiWorkforceMatrixView';
+import { AiWorkforceMatrixView, FIGURES } from '../components/admin/AiWorkforceMatrixView';
 import { StageThreeDuplicateAdvisoryPanel } from '../components/workspace/StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from '../components/workspace/CaseAiWorkforcePanel';
 
@@ -507,4 +508,12 @@ it('requires an A10 decision receipt to match the case and pinned evidence', () 
   expect(matchesA10DecisionReceipt({ ...receipt, rationale: submitted.rationale }, submitted)).toBe(true);
   expect(matchesA10DecisionReceipt({ ...receipt, tenant_id: 'other' }, expected)).toBe(false);
   expect(matchesA10DecisionReceipt({ ...receipt, bound_evidence_fingerprint: 'old' }, expected)).toBe(false);
+});
+
+it('names, for each governance agent, only figures that the agent accepts', () => {
+  expect(Object.keys(FIGURES).sort()).toEqual(BATCH_6_AGENT_SPECS.map(a => a.agent_id).sort());
+  for (const spec of BATCH_6_AGENT_SPECS) {
+    const named = FIGURES[spec.agent_id]!.split(':')[0].split(',').map(n => n.trim());
+    for (const name of named) expect(spec.authorized_inputs, `${spec.agent_id} ${name}`).toContain(name);
+  }
 });
