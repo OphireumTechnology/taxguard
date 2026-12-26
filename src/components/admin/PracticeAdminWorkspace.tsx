@@ -3,6 +3,7 @@ import { StaffAccessManagementPanel } from './StaffAccessManagementPanel';
 import { DashboardApplicationShell } from '../layout/DashboardApplicationShell';
 import { useAdminProviderReadiness } from '../../hooks/useAdminProviderReadiness';
 import { AdminOperationalPanel } from './AdminOperationalPanel';
+import { BookToTaxCategoriesPanel } from '../workspace/BookToTaxCategoriesPanel';
 import { AuditCenterPanel } from './AuditCenterPanel';
 import { AdminJobQueuePanel } from './AdminJobQueuePanel';
 import { AdminPracticeSearchPanel } from './AdminPracticeSearchPanel';
@@ -31,7 +32,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
-export const ADMIN_TABS = ['providers', 'dev_control', 'users', 'workload', 'billing', 'jobs', 'search', 'retention', 'audit', 'ai_stop', 'ai_control'] as const;
+export const ADMIN_TABS = ['providers', 'dev_control', 'users', 'workload', 'billing', 'jobs', 'search', 'retention', 'audit', 'ai_stop', 'ai_control', 'b2t_categories'] as const;
 type AdminTab = typeof ADMIN_TABS[number];
 
 export const PracticeAdminWorkspace: React.FC = () => {
@@ -138,6 +139,17 @@ export const PracticeAdminWorkspace: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setActiveTab('b2t_categories')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-left ${
+                activeTab === 'b2t_categories' ? 'bg-[#D4A843] text-[#06182B] font-bold shadow-md' : 'text-slate-300 hover:bg-[#0D2745]'
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              <span>Workpaper Categories</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('audit')}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-left ${
                 activeTab === 'audit' ? 'bg-[#D4A843] text-[#06182B] font-bold shadow-md' : 'text-slate-300 hover:bg-[#0D2745]'
@@ -175,9 +187,9 @@ export const PracticeAdminWorkspace: React.FC = () => {
             <div>Postgres / Supabase: <span className="text-slate-300">Not verified by this workspace</span></div>
           </div>
         </aside>)} >
-      <main className="flex-1 overflow-y-auto p-6 space-y-6">{activeTab === 'dev_control' ? <DevelopmentControlCenterPanel /> : activeTab === 'users' ? <StaffAccessManagementPanel user={currentUser} authStatus={authLifecycleState} refresh={refresh} /> : activeTab === 'audit' ? <AuditCenterPanel /> : activeTab === 'jobs' ? <AdminJobQueuePanel /> : activeTab === 'workload' ? <AdminWorkloadPanel /> : activeTab === 'search' ? <AdminPracticeSearchPanel /> : activeTab === 'ai_control' ? <AiControlCenterPanel /> : activeTab === 'ai_stop'
+      <div className="tg-shell-page flex-1 overflow-y-auto p-6 space-y-6">{activeTab === 'dev_control' ? <DevelopmentControlCenterPanel /> : activeTab === 'users' ? <StaffAccessManagementPanel user={currentUser} authStatus={authLifecycleState} refresh={refresh} /> : activeTab === 'audit' ? <AuditCenterPanel /> : activeTab === 'b2t_categories' ? <BookToTaxCategoriesPanel /> : activeTab === 'jobs' ? <AdminJobQueuePanel /> : activeTab === 'workload' ? <AdminWorkloadPanel /> : activeTab === 'search' ? <AdminPracticeSearchPanel /> : activeTab === 'ai_control' ? <AiControlCenterPanel /> : activeTab === 'ai_stop'
         ? <AiEmergencyStopPanel />
-        : <AdminOperationalPanel tab={activeTab} status={readiness.status} providers={readiness.providers} onRefresh={() => setRefresh(value => value + 1)}/>}</main>
+        : <AdminOperationalPanel tab={activeTab} status={readiness.status} providers={readiness.providers} onRefresh={() => setRefresh(value => value + 1)}/>}</div>
 
     </DashboardApplicationShell>
   );

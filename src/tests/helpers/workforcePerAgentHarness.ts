@@ -64,6 +64,18 @@ export const PAYLOAD_BY_AGENT: Partial<Record<AgentId, Record<string, unknown>>>
   A45: { task_title: 'Verify Schedule K-1 basis carryforward' },
   A47: { line_items: [{ description: 'Form 1040 Preparation', amount_cents: 75000 }] },
   A48: { invoice_total_cents: 75000, payments_received_cents: 75000 },
+  // These agents refuse an empty input, so that a missing count can never read as "nothing found".
+  A32: { exceptions: [{ code: 'W2_VARIANCE', severity: 'HIGH' }] },
+  A34: { workpapers_complete: true, unresolved_diagnostics: 0 },
+  A35: { second_level_review_signed: true, critical_diagnostics: 0, reconciliations_tied: true, citations_verified: true, open_exceptions: 0 },
+  A51: { audit_event_count: 12, events_missing_correlation: 0, unlinked_decision_count: 0 },
+  A52: { skipped_stage_gates: 0 },
+  A53: { unencrypted_export_attempts: 0 },
+  A54: { auth_denials_24h: 3 },
+  A55: { orphaned_assignments: 0 },
+  A56: { active_kill_switches: 0, unapproved_model_attempts: 0, budget_breaches: 0 },
+  A57: { claims: [{ claim_id: 'claim-1', text: 'Synthetic wages agree with the source document' }] },
+  A60: { cases_by_stage: { intake: 3, review: 1 } },
 };
 
 /** Records every store call so tests can prove no write happens other than the advisory/decision. */
@@ -98,6 +110,14 @@ export class RecordingWorkforceStore implements WorkforceStore {
     }
     throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
   }
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
+    const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
+      advisory_id: advisory.advisory_id, error_code: null,
+    });
+    await this.saveAdvisory(advisory);
+    return updated;
+  }
+
   async saveAdvisory(advisory: WorkforceAdvisoryOutput) {
     this.calls.push('saveAdvisory');
     this.advisories.set(advisory.advisory_id, advisory);
@@ -141,6 +161,11 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
 
   const execRole = spec.allowed_roles[0] ?? 'cpa';
   const unauthorizedRole = ALL_STAFF_ROLES.find(r => !spec.allowed_roles.includes(r)) ?? null;
+  // Review support and quality control may be run only by somebody other than the preparer,
+  // so for these two the person who runs the agent is the assigned reviewer of the case.
+  const runByReviewer = spec.agent_id === 'A34' || spec.agent_id === 'A35';
+  const casePreparer = runByReviewer ? 'synthetic_case_preparer' : PREPARER_UID;
+  const caseReviewer = runByReviewer ? PREPARER_UID : REVIEWER_UID;
   const assigned = [SCOPE.tax_case_id];
   const actors: Record<string, WorkforceActor> = {
     executor: { uid: PREPARER_UID, tenant_id: SCOPE.tenant_id, role: execRole, status: 'active', assigned_case_ids: assigned },
@@ -158,7 +183,7 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
     async loadCase(tenantId, scope): Promise<WorkforceCaseRecord | null> {
       if (overrides.providerFailure === 'case') unavailable();
       if (tenantId !== SCOPE.tenant_id || scope.tax_case_id !== SCOPE.tax_case_id) return null;
-      return { ...SCOPE, case_record_id: 'case_rec_synthetic', engagement_id: 'eng_synthetic', active_stage: stage, status: 'ACTIVE', preparer_uid: PREPARER_UID, reviewer_uid: REVIEWER_UID, client_uid: SCOPE.client_id };
+      return { ...SCOPE, case_record_id: 'case_rec_synthetic', engagement_id: 'eng_synthetic', active_stage: stage, status: 'ACTIVE', preparer_uid: casePreparer, reviewer_uid: caseReviewer, client_uid: SCOPE.client_id };
     },
     async isStaffAssigned(actor, c) { return Boolean(actor.assigned_case_ids?.includes(c.tax_case_id)); },
     async loadEvidence(tenantId, _scope, sourceIds) {
@@ -185,6 +210,7 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
   });
 
   return {
+    env,
     dispatcher: new WorkforceDispatcher(env, store),
     store,
     stage,

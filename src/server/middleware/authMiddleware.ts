@@ -9,6 +9,7 @@ import {
   verifySignedSessionTokenFormat,
 } from '../security/authSecurity';
 import { recordSecurityEvent } from '../audit/auditService';
+import { isAssignedToClient } from '../security/clientScope';
 
 export interface AuthContext {
   sessionId: string;
@@ -232,7 +233,16 @@ export async function assertClientAccess(
   }
 
   if (isStaffRole(req.postgresAuth.role)) {
-    return true;
+    if (await isAssignedToClient(db, req.postgresAuth, targetClientId)) return true;
+    await recordSecurityEvent(db, {
+      tenantId: req.postgresAuth.tenantId,
+      eventType: 'UNASSIGNED_CLIENT_ATTEMPT',
+      severity: 'HIGH',
+      actorUid: req.postgresAuth.identityId,
+      details: { targetClientId, role: req.postgresAuth.role, path: req.path },
+    });
+    res.status(403).json({ error: 'You are not assigned to this client.', code: 'CLIENT_NOT_ASSIGNED' });
+    return false;
   }
 
   if (req.postgresAuth.clientId !== targetClientId) {

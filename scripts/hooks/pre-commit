@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a commit that would add a credential. Switch it on once per clone: npm run hooks:install
+exec node scripts/staging/scan-secrets.mjs --staged

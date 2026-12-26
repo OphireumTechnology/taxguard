@@ -1,0 +1,235 @@
+{
+ "commit": "85c1825a86e99e74ee9a2d2c8cad096b286c8ee8",
+ "checks": [
+  {
+   "name": "manifest",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:44Z",
+   "seconds": 0
+  },
+  {
+   "name": "trace",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:45Z",
+   "seconds": 1
+  },
+  {
+   "name": "guard",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:44Z",
+   "seconds": 1
+  },
+  {
+   "name": "branding",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:46Z",
+   "seconds": 2
+  },
+  {
+   "name": "audit",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:47Z",
+   "seconds": 3
+  },
+  {
+   "name": "secrets",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:48Z",
+   "seconds": 4
+  },
+  {
+   "name": "build",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:46:58Z",
+   "seconds": 14
+  },
+  {
+   "name": "typecheck",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:44Z",
+   "finishedUtc": "2026-12-24T05:47:28Z",
+   "seconds": 44
+  },
+  {
+   "name": "whitelabel",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:47:28Z",
+   "finishedUtc": "2026-12-24T05:47:29Z",
+   "seconds": 2
+  },
+  {
+   "name": "boundary",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:47:28Z",
+   "finishedUtc": "2026-12-24T05:47:33Z",
+   "seconds": 5
+  },
+  {
+   "name": "controls",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:47:28Z",
+   "finishedUtc": "2026-12-24T05:48:45Z",
+   "seconds": 77
+  },
+  {
+   "name": "unit",
+   "commit": "f4d952a9",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:33:32Z",
+   "finishedUtc": "2026-12-24T05:37:58Z",
+   "seconds": 266,
+   "passed": 4666,
+   "failed": 0,
+   "skipped": 1
+  },
+  {
+   "name": "db2",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:38:07Z",
+   "finishedUtc": "2026-12-24T05:44:23Z",
+   "seconds": 375,
+   "passed": 153,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "db1",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:38:07Z",
+   "finishedUtc": "2026-12-24T05:44:35Z",
+   "seconds": 387,
+   "passed": 179,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "db3",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:38:07Z",
+   "finishedUtc": "2026-12-24T05:45:31Z",
+   "seconds": 443,
+   "passed": 168,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "relcand",
+   "commit": "85c1825a",
+   "exit": 0,
+   "startedUtc": "2026-12-24T04:07:46Z",
+   "finishedUtc": "2026-12-24T04:08:17Z",
+   "seconds": 31
+  },
+  {
+   "name": "functions",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:45:31Z",
+   "finishedUtc": "2026-12-24T05:46:39Z",
+   "seconds": 68,
+   "passed": 159,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "backup",
+   "commit": "a67408d1",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:51:48Z",
+   "finishedUtc": "2026-12-24T05:52:50Z",
+   "seconds": 62
+  },
+  {
+   "name": "workforce",
+   "commit": "85c1825a",
+   "exit": 0,
+   "startedUtc": "2026-12-24T04:09:20Z",
+   "finishedUtc": "2026-12-24T04:09:34Z",
+   "seconds": 14,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-provider",
+   "commit": "d9cc1ef9",
+   "exit": 0,
+   "startedUtc": "2026-12-24T04:39:15Z",
+   "finishedUtc": "2026-12-24T04:50:33Z",
+   "seconds": 679,
+   "passed": 68,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-superadmin",
+   "commit": "85c1825a",
+   "exit": 0,
+   "startedUtc": "2026-12-24T04:20:03Z",
+   "finishedUtc": "2026-12-24T04:20:57Z",
+   "seconds": 54,
+   "passed": 30,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-audit",
+   "commit": "85c1825a",
+   "exit": 0,
+   "startedUtc": "2026-12-24T04:20:57Z",
+   "finishedUtc": "2026-12-24T04:25:53Z",
+   "seconds": 296,
+   "passed": 19,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-default",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:41Z",
+   "finishedUtc": "2026-12-24T06:21:32Z",
+   "seconds": 2091,
+   "passed": 168,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "authorization",
+   "commit": "85c1825a",
+   "exit": 0,
+   "startedUtc": "2026-12-24T04:44:33Z",
+   "finishedUtc": "2026-12-24T04:57:00Z",
+   "seconds": 747
+  },
+  {
+   "name": "races",
+   "commit": "b2f1622b",
+   "exit": 0,
+   "startedUtc": "2026-12-24T05:46:39Z",
+   "finishedUtc": "2026-12-24T05:46:40Z",
+   "seconds": 1
+  }
+ ]
+}

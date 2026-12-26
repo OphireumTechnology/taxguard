@@ -7,6 +7,15 @@ export class ReportAmountError extends Error {
   constructor() { super('LEDGER_REPORT_AMOUNT_OUT_OF_RANGE'); }
 }
 
+/**
+ * Whole cents of a dollar amount, or null when it has a fraction of a cent. Compared as decimal text: multiplying by
+ * 100 first is inexact, and refused about one valid amount in ten near one billion dollars.
+ */
+export function wholeCents(dollars: number): number | null {
+  if (!Number.isFinite(dollars) || Math.abs(dollars) > 1e12 || Number(dollars.toFixed(2)) !== dollars) return null;
+  return Number(dollars.toFixed(2).replace('.', ''));
+}
+
 export function exactReportCents(value: ReportCents): bigint {
   if (typeof value === 'bigint') return value;
   if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);

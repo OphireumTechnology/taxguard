@@ -5,6 +5,7 @@
  * book-to-tax mapping, and upstream invalidation.
  */
 
+import { wholeCents } from './reportMoney';
 import { randomUUID } from 'node:crypto';
 import {
   AccountingPeriod,
@@ -33,8 +34,8 @@ const isoDate = (value: unknown): value is string =>
 /** Money is validated as non-negative with at most two decimals and summed in integer cents. */
 function cents(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e12) throw new Error('INVALID_AMOUNT: Amounts must be finite, non-negative numbers.');
-  const scaled = Math.round(value * 100);
-  if (Math.abs(scaled - value * 100) > 1e-6) throw new Error('INVALID_AMOUNT: Amounts are limited to whole cents.');
+  const scaled = wholeCents(value);
+  if (scaled === null) throw new Error('INVALID_AMOUNT: Amounts are limited to whole cents.');
   return scaled;
 }
 

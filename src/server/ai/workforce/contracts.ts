@@ -85,6 +85,12 @@ export interface WorkforceActor {
 }
 
 export interface WorkforceCaseRecord extends AICaseScope {
+  // Server-loaded projection only. Never hydrate from the job payload.
+  readonly stageTwoManifest?: {
+    manifestId: string; manifestVersion: number; engagementId: string; clientId: string; taxYear: number;
+    requirements: readonly { requirementId: string; engagementId: string; taxYear: number;
+      requirementLevel: string; status: string }[];
+  };
   readonly case_record_id: string;
   readonly engagement_id: string;
   readonly active_stage: number;
@@ -294,8 +300,9 @@ export interface WorkforceStore {
     tenantId: string,
     jobId: string,
     status: WorkforceJobStatus,
-    patch?: { advisory_id?: string | null; error_code?: string | null },
+    patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord>;
+  completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string): Promise<WorkforceJobRecord>;
   saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput>;
   getAdvisory(tenantId: string, advisoryId: string): Promise<WorkforceAdvisoryOutput | null>;
   listCaseAdvisories(tenantId: string, taxCaseId: string, agentId?: AgentId): Promise<readonly WorkforceAdvisoryOutput[]>;

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { ORIGIN, api, apiLogin, C, closeBrowser, control, dumpOnFailure, durableSession, ensureStaffed, liveSessionWithToken, openModule, providerControl, providerToken, realErrors, sees,
+import { loaded, ORIGIN, api, apiLogin, C, closeBrowser, control, dumpOnFailure, durableSession, ensureStaffed, liveSessionWithToken, openModule, providerControl, providerToken, realErrors, sees,
   sessionWithToken, staffLogin } from './helpers';
 import { syntheticRuleSet, SYNTHETIC_SOURCE_ID } from '../server/taxguard/taxEngine/syntheticFixtures';
 import { finalAuthorizationText, readinessText } from '../services/taxEngineService';
@@ -108,7 +108,8 @@ describe('tax engine foundation on the real server', () => {
     await verify(rev).getByLabel('Document SHA-256').fill(HASH);
     await verify(rev).getByRole('button', { name: 'Verify' }).click();
     await sees(rev.page, `Source ${SOURCE} verified.`);
-    expect(await row(rev).innerText()).toMatch(/VERIFIED/);
+    // The message shows before the refreshed table arrives, so wait for the row itself to change.
+    await row(rev).filter({ hasText: 'VERIFIED' }).waitFor();
     await panel(rev).getByRole('button', { name: /state ZZ SYN-1 \(synthetic\)/ }).first().click();
     await sees(rev.page, /SYN-1 2025 · version \d+ · APPROVED/);
     await sees(rev.page, 'Tests cover every output and filing status.');
@@ -433,6 +434,24 @@ describe('readiness and risk in Case Workflow', () => {
     expect((await api(bk, 'POST', `/api/tax-engine/cases/${caseId}/risk`, { amountCents: 1 })).status).toBe(403);
   });
 
+  it('says that templates, rules and readiness could not be loaded, instead of saying that there are none', async () => {
+    const prep = await staffLogin('e2e-acct');
+    const broken = (url: URL) => url.pathname.startsWith('/api/tax-engine/') && /\/(return-templates|form-rules|conclusions\/readiness)$/.test(url.pathname);
+    let refused = 0;
+    await prep.page.route(broken, route => { refused++; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'SYNTHETIC_OUTAGE' }) }); });
+    await openCase(prep, caseId);
+    await prep.page.getByRole('option', { name: 'The templates could not be loaded' }).waitFor({ state: 'attached' });
+    await prep.page.getByRole('option', { name: 'The rules could not be loaded' }).waitFor({ state: 'attached' });
+    const failure = prep.page.getByRole('alert').filter({ hasText: 'The readiness of the conclusions could not be loaded.' });
+    await failure.waitFor();
+    expect(await prep.page.getByRole('option', { name: /^No approved (template|rule)/ }).count()).toBe(0);
+    expect(refused).toBeGreaterThanOrEqual(3);
+    await prep.page.unroute(broken);
+    await failure.getByRole('button', { name: 'Retry loading' }).click();
+    await failure.waitFor({ state: 'detached' });
+    await prep.context.close();
+  });
+
   it('keeps the readiness panel within a 375 px viewport', async () => {
     const rev = await staffLogin('e2e-rev');
     await rev.page.setViewportSize({ width: 375, height: 812 });
@@ -614,9 +633,9 @@ describe('deterministic form mapping on the real server', () => {
     type S = Awaited<ReturnType<typeof staffLogin>>;
     const openCase = async (s: S) => {
       await s.page.getByRole('button', { name: caseId.slice(0, 16) }).first().click();
-      await s.page.getByRole('heading', { name: 'Form mapping' }).waitFor();
+      await s.page.getByRole('heading', { name: 'Form mapping', exact: true }).waitFor();
     };
-    const panel = (s: S) => s.page.getByRole('region', { name: 'Form mapping' });
+    const panel = (s: S) => s.page.getByRole('region', { name: 'Form mapping', exact: true });
     const article = (s: S, version: number) => panel(s).getByRole('article', { name: `Form mapping SYN-1040 2025.0 version ${version}` });
     const badge = (s: S, version: number) => article(s, version).locator('strong[data-mapping-status]').innerText();
     const result = (s: S) => panel(s).getByRole('status', { name: 'Form mapping result' });
@@ -677,7 +696,7 @@ describe('deterministic form mapping on the real server', () => {
     const clientToken = await apiLogin('e2e-client');
     expect((await api(clientToken, 'GET', `/api/tax-engine/form-mappings/${v2.mappingId}`)).status).toBe(403);
     await prep.page.setViewportSize({ width: 375, height: 812 });
-    await prep.page.getByRole('heading', { name: 'Form mapping' }).waitFor();
+    await prep.page.getByRole('heading', { name: 'Form mapping', exact: true }).waitFor();
     expect(await prep.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     for (const s of [prep, reviewer]) expect(realErrors(s)).toEqual([]);
     await prep.context.close(); await reviewer.context.close();
@@ -702,9 +721,9 @@ describe('draft return preparation on the real server', () => {
     type S = Awaited<ReturnType<typeof staffLogin>>;
     const openCase = async (s: S) => {
       await s.page.getByRole('button', { name: caseId.slice(0, 16) }).first().click();
-      await s.page.getByRole('heading', { name: 'Draft return' }).waitFor();
+      await s.page.getByRole('heading', { name: 'Draft return', exact: true }).waitFor();
     };
-    const panel = (s: S) => s.page.getByRole('region', { name: 'Draft return' });
+    const panel = (s: S) => s.page.getByRole('region', { name: 'Draft return', exact: true });
     const article = (s: S, version: number) => panel(s).getByRole('article', { name: `Draft return SYN-1040-RETURN version ${version}` });
     const badge = (s: S, version: number) => article(s, version).locator('strong[data-return-status]').innerText();
     const result = (s: S) => panel(s).getByRole('status', { name: 'Draft return result' });
@@ -916,6 +935,8 @@ describe('draft return preparation on the real server', () => {
     const clientView = await sessionWithToken(signerToken, '/portal/dashboard#nav=stage_11');
     const clientRegion = clientView.page.getByRole('region', { name: 'Your return and signature' });
     await clientRegion.getByText('Electronic signing is not available yet.', { exact: false }).first().waitFor();
+    // Wait until the status read has finished (the panel clears aria-busy), then assert what it shows.
+    await clientView.page.locator('section[aria-labelledby="client-signature-heading"][aria-busy="false"]').waitFor();
     await expect.poll(() => clientRegion.innerText()).toMatch(/2025 return: awaiting your signature|No (?!2025)\d{4} return has been released to you for signature/);
     expect(realErrors(clientView)).toEqual([]);
     await clientView.context.close();
@@ -977,7 +998,7 @@ describe('draft return preparation on the real server', () => {
     expect((await api(rev, 'GET', `/api/tax-engine/returns/${v2.returnVersionId}/comparison`)).body).toMatchObject({ version: 2,
       previousVersion: { version: 1, status: 'SUPERSEDED' }, priorYear: { status: 'NOT_AVAILABLE', taxYear: 2024 }, varianceCheck: 'NOT_CONFIGURED', returnUse: 'BLOCKED' });
     await prep.page.setViewportSize({ width: 375, height: 812 });
-    await prep.page.getByRole('heading', { name: 'Draft return' }).waitFor();
+    await prep.page.getByRole('heading', { name: 'Draft return', exact: true }).waitFor();
     expect(await prep.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     for (const s of [prep, reviewer]) expect(realErrors(s)).toEqual([]);
     await prep.context.close(); await reviewer.context.close();
@@ -1013,5 +1034,67 @@ describe('draft return preparation on the real server', () => {
     expect(prep.api.filter(r => /^\/api\/case-authority\/.*\/(stages|workpapers|returns)(\?|$)/.test(r.path))).toEqual([]);
     expect(realErrors(prep)).toEqual([]);
     await prep.context.close();
+  });
+});
+
+describe('tax preparation without the API: calculation and governed definitions from the screen', () => {
+  it('the preparer starts a calculation with evidence; without evidence it cannot be sent; nobody else sees the form', async () => {
+    const mgr = await apiLogin('e2e-mgr');
+    const target = (await api(mgr, 'GET', '/api/cases')).body.items.find((c: any) => c.clientId === C && c.taxYear === 2025);
+    const runs = async () => (await api(mgr, 'GET', `/api/tax-engine/cases/${target.caseId}/runs`)).body.items as any[];
+    const before = (await runs()).length, evidence = await reviewedDocument(mgr, target.engagementId);
+    const prep = await staffLogin('e2e-acct');
+    await prep.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();
+    const form = prep.page.getByRole('form', { name: 'Start a calculation' });
+    const option = await form.getByRole('combobox', { name: 'Rule set', exact: true }).locator('option', { hasText: 'SYN-1 ' }).first().getAttribute('value');
+    await form.getByRole('combobox', { name: 'Rule set', exact: true }).selectOption(option!);
+    const fact = form.getByRole('group', { name: 'synthetic.income_a (USD, required)' }), send = form.getByRole('button', { name: 'Calculate and record' });
+    await fact.getByLabel('Value').fill('7123.00'); // used by no other test: identical calculations are kept once
+    expect(await send.isDisabled()).toBe(true);
+    await fact.getByLabel(/^Evidence/).fill('document:doc-does-not-exist'); await send.click();
+    await form.getByRole('alert').getByText(/every input must cite a reviewed document/).waitFor();
+    expect(await fact.getByLabel('Value').inputValue()).toBe('7123.00');
+    expect(await runs()).toHaveLength(before);
+    await fact.getByLabel(/^Evidence/).fill(evidence); await send.click();
+    await sees(prep.page, 'Calculation recorded. The independent reviewer of this case decides on it.');
+    expect(await runs()).toHaveLength(before + 1);
+    // Sending it again stores nothing, and the screen says so.
+    await fact.getByLabel('Value').fill('7123.00'); await fact.getByLabel(/^Evidence/).fill(evidence); await send.click();
+    await sees(prep.page, 'The same calculation is already recorded for this case, so nothing new was stored.');
+    const after = await runs(); expect(after).toHaveLength(before + 1);
+    expect(after.find(r => r.requested_by === 'e2e-acct' && r.outputs.synthetic_base === '6123.00')).toMatchObject({ status: 'COMPUTED', returnUse: 'BLOCKED' });
+    expect(realErrors(prep)).toEqual([]); await prep.context.close();
+    const rev = await staffLogin('e2e-rev');
+    await rev.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();
+    await rev.page.getByRole('heading', { name: 'Tax calculation runs' }).waitFor();
+    await loaded(rev);
+    expect(await rev.page.getByRole('form', { name: 'Start a calculation' }).count()).toBe(0);
+    await rev.context.close();
+  });
+  it.each([['Form mapping rules', 'form mapping rule', 'form-rules', 'SYN-SCREEN 2025.0', { formId: 'SYN-SCREEN', formVersion: '2025.0',
+      lines: [{ schedule: 'MAIN', line: '1a', field: 'f1', valueType: 'MONEY', required: true, aggregate: 'SINGLE', source: { conclusionType: 'INCOME_INCLUSION', value: 'AMOUNT' } }] }],
+    ['Return templates', 'return template', 'return-templates', 'SYN-SCREEN-RETURN', { templateId: 'SYN-SCREEN-RETURN', forms: [{ formId: 'SYN-SCREEN', formVersion: '2025.0', required: true }] }],
+  ])('%s: drafted and submitted by one person, approved by another, on the Tax Rules screen', async (heading, one, path, name, content) => {
+    const definition = { jurisdiction: 'federal', jurisdictionCode: 'US', returnFamily: 'SYN-SCREEN', taxYear: 2025, effectiveFrom: '2025-01-01', sourceId: SYNTHETIC_SOURCE_ID, ...content };
+    const mgr = await staffLogin('e2e-mgr'); await openModule(mgr.page, 'Tax Rules');
+    const section = mgr.page.getByRole('region', { name: heading });
+    await section.getByText('New ' + one).click();
+    const text = section.getByLabel('Definition text (JSON)');
+    await text.fill('{"taxYear": '); await section.getByText('This is not a valid JSON object.').waitFor();
+    await text.fill(JSON.stringify({ ...definition, taxYear: 'unknown' })); await section.getByRole('button', { name: 'Save draft' }).click();
+    await section.getByRole('alert').getByText(/is not valid/).waitFor();
+    await text.fill(JSON.stringify(definition)); await section.getByRole('button', { name: 'Save draft' }).click();
+    await section.getByText('Draft saved as a new version.').waitFor();
+    await section.getByRole('button', { name: `Submit ${name} version 1` }).click(); await section.getByText('Submitted for independent review.').waitFor();
+    await section.getByRole('button', { name: `Approve ${name} version 1` }).click(); await section.getByRole('alert').waitFor(); // not by the person who prepared it
+    const token = await apiLogin('e2e-mgr');
+    const status = async () => (await api(token, 'GET', `/api/tax-engine/${path}?taxYear=2025`)).body.items.find((r: any) => r.returnFamily === 'SYN-SCREEN').status;
+    expect(await status()).toBe('PENDING_REVIEW'); await mgr.context.close();
+    const rev = await staffLogin('e2e-rev');
+    const review = rev.page.getByRole('region', { name: heading });
+    await review.getByRole('button', { name: `Show definition of ${name} version 1` }).click();
+    await review.getByLabel(`Definition of ${name} version 1`, { exact: true }).getByText('SYN-SCREEN').first().waitFor();
+    await review.getByRole('button', { name: `Approve ${name} version 1` }).click(); await review.getByText('Approved.', { exact: true }).waitFor();
+    expect(await status()).toBe('APPROVED'); expect(realErrors(rev)).toEqual([]); await rev.context.close();
   });
 });

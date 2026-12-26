@@ -18,6 +18,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -355,7 +356,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
             )}
             <span>{actionNotice.message}</span>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={() => setActionNotice(null)}
             className="text-slate-400 hover:text-white p-1 rounded-xs"
           >
@@ -1353,13 +1354,13 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
 
       {/* Conflict Resolution Modal */}
       {conflictModalOpen && selectedConflict && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <DialogLayer label="Resolve Validation Conflict" onClose={() => setConflictModalOpen(false)} className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-[#061A2F]">
                 Resolve Validation Conflict: {selectedConflict.conflictId}
               </h3>
-              <button onClick={() => setConflictModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close" onClick={() => setConflictModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1406,18 +1407,18 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* Exception Resolution Modal */}
       {exceptionModalOpen && selectedException && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <DialogLayer label="Resolve Validation Exception" onClose={() => setExceptionModalOpen(false)} className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-[#061A2F]">
                 Resolve Validation Exception: {selectedException.exceptionId}
               </h3>
-              <button onClick={() => setExceptionModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close" onClick={() => setExceptionModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1463,18 +1464,18 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* Source Detail Modal */}
       {selectedSourceDetail && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <DialogLayer label="Source Provenance" onClose={() => setSelectedSourceDetail(null)} className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h3 className="text-sm font-bold text-[#061A2F]">
                 Source Provenance: {selectedSourceDetail.validationSourceId}
               </h3>
-              <button onClick={() => setSelectedSourceDetail(null)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close" onClick={() => setSelectedSourceDetail(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1522,7 +1523,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

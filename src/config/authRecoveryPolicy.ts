@@ -1,3 +1,5 @@
+import { isProtectedOrMalformedDestination } from '../supabase/protectedDestination';
+
 /**
  * Production Password Recovery & Redirect Policy for TaxGuard AI
  * Strictly enforces canonical recovery endpoints on destriataxservices.com (the legacy artaxserv.com host is
@@ -13,11 +15,23 @@ export const CANONICAL_RECOVERY_URL = `${CANONICAL_PRODUCTION_ORIGIN}/${CANONICA
 export const CANONICAL_ADMIN_RECOVERY_PATH = '/admin/reset-password';
 export const CANONICAL_ADMIN_RECOVERY_URL = `${CANONICAL_PRODUCTION_ORIGIN}${CANONICAL_ADMIN_RECOVERY_PATH}`;
 
+/** A staging build may use only its baked-in, isolated recovery origin. Invalid config never falls back to live. */
+function stagingRecoveryOrigin(): string | undefined {
+  if (import.meta.env?.VITE_APP_ENV !== 'staging') return undefined;
+  const candidate = import.meta.env?.VITE_AUTH_RECOVERY_REDIRECT_URL;
+  if (!candidate || isProtectedOrMalformedDestination(candidate)) throw new Error('Invalid staging recovery configuration.');
+  const url = new URL(candidate);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Invalid staging recovery configuration.');
+  return url.origin;
+}
+
 /**
  * Validates and normalizes the password recovery redirect URL.
  * Rejects untrusted origins, insecure protocols, and open redirect attempts.
  */
 export function getAuthorizedRecoveryRedirectUrl(customUrl?: string): string {
+  const stagingOrigin = stagingRecoveryOrigin();
+  if (stagingOrigin) return sanitizeAndValidateRecoveryUrl(customUrl?.trim() || import.meta.env.VITE_AUTH_RECOVERY_REDIRECT_URL, stagingOrigin);
   // 1. If explicit URL passed, validate it strictly
   if (customUrl && typeof customUrl === 'string' && customUrl.trim()) {
     return sanitizeAndValidateRecoveryUrl(customUrl.trim());
@@ -50,6 +64,12 @@ export function getAuthorizedRecoveryRedirectUrl(customUrl?: string): string {
  * (or the local loopback /admin/reset-password route during local development).
  */
 export function getAuthorizedAdminRecoveryRedirectUrl(customUrl?: string): string {
+  const stagingOrigin = stagingRecoveryOrigin();
+  if (stagingOrigin) {
+    const expected = stagingOrigin + CANONICAL_ADMIN_RECOVERY_PATH;
+    if (customUrl !== undefined && customUrl.trim() !== expected) throw new Error('Unauthorized administrator recovery target.');
+    return sanitizeAndValidateRecoveryUrl(expected, stagingOrigin);
+  }
   if (customUrl && typeof customUrl === 'string' && customUrl.trim()) {
     const validated = sanitizeAndValidateRecoveryUrl(customUrl.trim());
     const parsed = new URL(validated);
@@ -69,7 +89,7 @@ export function getAuthorizedAdminRecoveryRedirectUrl(customUrl?: string): strin
   return CANONICAL_ADMIN_RECOVERY_URL;
 }
 
-export function sanitizeAndValidateRecoveryUrl(candidate: string): string {
+export function sanitizeAndValidateRecoveryUrl(candidate: string, stagingOrigin = stagingRecoveryOrigin()): string {
   let url: URL;
   try {
     url = new URL(candidate);
@@ -86,7 +106,11 @@ export function sanitizeAndValidateRecoveryUrl(candidate: string): string {
   }
 
   const allowedHosts: string[] = [...PRODUCTION_SITE_HOSTS, 'localhost', '127.0.0.1'];
-  if (!allowedHosts.includes(url.hostname)) {
+  if (stagingOrigin !== undefined) {
+    if (isProtectedOrMalformedDestination(stagingOrigin) || url.protocol !== 'https:' || url.origin !== stagingOrigin) {
+      throw new Error('Unauthorized staging recovery destination.');
+    }
+  } else if (!allowedHosts.includes(url.hostname)) {
     throw new Error(`Unauthorized recovery host: ${url.hostname} is not an authorized domain.`);
   }
 

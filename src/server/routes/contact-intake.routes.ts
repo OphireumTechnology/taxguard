@@ -10,8 +10,10 @@ import { getSupabaseAdmin } from '../supabase';
 import { practiceStoreConfigured } from '../taxguard/practice/practiceStoreConfig';
 import { ContactIntakeError, ContactStore } from '../taxguard/contact/contactStore';
 import { StaffAccessRateLimit } from '../staffAccessRateLimit';
+import { defaultSharedRateLimiter, sharedAllows } from '../security/sharedRateLimitDefault';
+import type { SharedRateLimiter } from '../security/sharedRateLimit';
 
-export interface ContactRouterDeps { store?: () => ContactStore; tenantId?: () => string; limiter?: StaffAccessRateLimit; enabled?: () => boolean }
+export interface ContactRouterDeps { store?: () => ContactStore; tenantId?: () => string; limiter?: StaffAccessRateLimit; sharedLimiter?: SharedRateLimiter | null; enabled?: () => boolean }
 
 export function createPublicContactRouter(deps: ContactRouterDeps = {}) {
   const router = Router();
@@ -19,6 +21,7 @@ export function createPublicContactRouter(deps: ContactRouterDeps = {}) {
   const store = () => deps.store?.() ?? (cached ??= new ContactStore(getSupabaseAdmin() as any));
   const enabled = () => deps.enabled?.() ?? (Boolean(deps.store) || (process.env.TAXGUARD_CONTACT_INTAKE === 'enabled' && practiceStoreConfigured()));
   const limiter = deps.limiter ?? new StaffAccessRateLimit(5, 10 * 60_000);
+  const shared = deps.sharedLimiter !== undefined ? deps.sharedLimiter : defaultSharedRateLimiter();
   const tenant = () => (deps.tenantId?.() ?? process.env.TAXGUARD_TENANT_ID ?? '').trim();
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -28,6 +31,8 @@ export function createPublicContactRouter(deps: ContactRouterDeps = {}) {
   router.post('/', express.json({ limit: '8kb', strict: true }), async (req: Request, res: Response) => {
     const address = req.ip || 'unknown';
     if (!limiter.allow(address)) { res.setHeader('Retry-After', '600'); return res.status(429).json({ code: 'CONTACT_RATE_LIMITED' }); }
+    try { if (!(await sharedAllows(shared, 'public.contact.ip', address, res, 'CONTACT_RATE_LIMITED'))) return; }
+    catch { return res.status(503).json({ code: 'RATE_LIMIT_UNAVAILABLE' }); }
     const body = req.body as Record<string, unknown> | undefined;
     // Honeypot: real visitors never see or fill this field. Answer like a receipt, store nothing.
     if (body && typeof body.website === 'string' && body.website !== '') return res.status(202).json({ received: true });

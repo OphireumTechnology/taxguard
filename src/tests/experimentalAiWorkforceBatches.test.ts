@@ -134,46 +134,40 @@ const AGENT_TEST_PAYLOADS: Record<AgentId, Record<string, unknown>> = {
   A29: { return_family: '1040', required_schedules: ['Schedule 1', 'Schedule B'], completed_schedules: ['Schedule 1', 'Schedule B'] },
   A30: { form_family: '1040', mappings: [{ source_field: 'w2_box1', target_line: 'Form 1040 Line 1a', amount_cents: 11200000 }] },
   A31: { agi_cents: 13000000, missing_required_fields: [], negative_fields: [], efile_schema_version: '2025v1.0' },
-  A32: { exceptions: [{ code: 'W2_VARIANCE', severity: 'HIGH', open: true }] },
+  A32: { exceptions: [{ code: 'W2_VARIANCE', severity: 'HIGH' }] },
   A33: { gross_income_cents: 50000000, variance_cents: 3500000, cash_business: false, international_accounts: true },
-  A34: { workpaper_count: 14, open_review_notes: 2, prior_year_tax_cents: 2100000, current_year_tax_cents: 2950000 },
-  A35: { preparer_uid: 'usr_prep', reviewer_uid: 'usr_rev', stage_checks_passed: true, diagnostic_errors: 0 },
+  A34: { workpapers_complete: true, unresolved_diagnostics: 2 },
+  A35: { second_level_review_signed: true, critical_diagnostics: 0, reconciliations_tied: true, citations_verified: true, open_exceptions: 0 },
   A36: { form_8879_ready: true, taxpayer_signed: false, spouse_required: false, cpa_authorized: true },
   A37: { qc_approved: true, final_authorized: true, form_8879_signed: true, balance_due_cents: 0 },
-  A38: { return_family: '1040', tax_year: 2025, calc_sha256: SHA_A, attachments: ['Form 1040', 'W-2'] },
+  A38: { included_forms: ['FORM_1040', 'SCHEDULE_B'] },
   A39: { notice: 'RESERVED' },
-  A40: { reject_code: 'IND-031-04', reject_message: 'Prior year AGI does not match IRS database' },
-  A41: { notice_type: 'CP2000', notice_date: '2026-06-01', response_due_date: '2026-07-01', proposed_amount_cents: 425000 },
-  A42: { original_agi_cents: 12000000, amended_agi_cents: 12800000, original_tax_cents: 1950000, amended_tax_cents: 2142000, reason: 'Late Form 1099-DIV received' },
-  A43: { audience: 'CLIENT', topic: 'Missing Form 1098', missing_items: ['Form 1098 Mortgage Interest'] },
-  A44: { requested_slot: '2026-03-10T15:00:00Z', duration_minutes: 45, topic: '2025 Tax Review Call' },
-  A45: { case_stage: 4, unassigned_tasks: ['Bank Reconciliation Q4', 'M-1 Meals Adjustment'] },
-  A46: { return_family: '1040', due_date: '2026-04-15', days_remaining: 12, extension_filed: false },
-  A47: { engagement_tier: '1040_COMPLEX', line_items: [{ label: '1040 Prep', cents: 65000 }, { label: 'Schedule C', cents: 25000 }] },
-  A48: { invoiced_cents: 90000, paid_cents: 65000, invoice_status: 'PARTIALLY_PAID' },
-  A49: { retention_years: 7, required_artifacts: ['signed_8879', 'filed_return', 'workpapers'], present_artifacts: ['signed_8879', 'filed_return', 'workpapers'] },
-  A50: { source_tax_year: 2025, capital_loss_carryforward_cents: 450000, charitable_carryforward_cents: 120000 },
-  A51: { audit_events_count: 142, immutability_trigger_active: true, missing_actor_events: 0 },
-  A52: { irc_7216_consents_verified: true, pii_redaction_active: true, circular_230_attestations: 12 },
-  A53: { fields_present: ['legal_name', 'tax_year', 'filing_status'], raw_ssn_detected: false },
-  A54: { failed_logins_24h: 3, cross_tenant_attempts: 0, mfa_aal2_enforced: true },
-  A55: { staff_count: 8, staff_without_mfa: 0, self_approval_violations: 0 },
-  A56: { total_agents: 61, active_agents: 60, reserved_agents: ['A39'], active_kill_switches: 0 },
+  A40: { rejection_code: 'IND-031-04' },
+  A41: { notice_code: 'CP3219A', notice_date: '2026-06-01' },
+  A42: { original_tax_cents: 1950000, corrected_tax_cents: 2142000, amendment_reason: 'Late Form 1099-DIV received' },
+  A43: { topic: 'Missing Form 1098', requested_items: ['Form 1098 Mortgage Interest'] },
+  A44: { preferred_slots_iso: ['2026-03-10T15:00:00Z'], duration_minutes: 45, meeting_purpose: '2025 Tax Review Call' },
+  A45: { task_title: 'Bank Reconciliation Q4' },
+  A46: { entity_type: 'INDIVIDUAL', as_of_date: '2026-04-03' },
+  A47: { line_items: [{ description: '1040 Prep', amount_cents: 65000 }, { description: 'Schedule C', amount_cents: 25000 }] },
+  A48: { invoice_total_cents: 90000, payments_received_cents: 65000 },
+  A49: { signed_engagement_letter: true, signed_return_pdf: true, form_8879: true, workpapers_bundle: true, retention_category: 'RETURN' },
+  A50: { prior_service_codes: ['PREP'], carryover_items: ['Capital loss', 'Charitable contributions'] },
+  A51: { audit_event_count: 142, events_missing_correlation: 0, unlinked_decision_count: 0 },
+  A52: { skipped_stage_gates: 0 },
+  A53: { unencrypted_export_attempts: 0 },
+  A54: { auth_denials_24h: 3, cross_tenant_attempts_24h: 0 },
+  A55: { orphaned_assignments: 0 },
+  A56: { active_kill_switches: 0, unapproved_model_attempts: 0, budget_breaches: 0 },
   A57: {
     claims: [
-      { text: 'Wages equal $112,000 per Form W-2', evidence_id: 'doc_w2_1' },
-      { text: 'Unverified deduction of $50,000', evidence_id: null },
+      { text: 'Wages equal $112,000 per Form W-2', evidence_source_ids: ['doc_w2_1'] },
+      { text: 'Unverified deduction of $50,000' },
     ],
   },
-  A58: { db_connected: true, driver: 'pglite', queue_depth: 2, error_rate_pct: 0.1 },
-  A59: {
-    providers: [
-      { name: 'PostgreSQL', configured: true },
-      { name: 'IRS MeF E-File', configured: false },
-      { name: 'Stripe Payments', configured: false },
-    ],
-  },
-  A60: { active_cases: 42, completed_cases: 18, average_turnaround_days: 9.5, wip_revenue_cents: 3850000 },
+  A58: { database_ready: true, auth_ready: true, failed_jobs_count: 0, http_5xx_count_1h: 0 },
+  A59: { providers: [{ name: 'PostgreSQL', operational: true }, { name: 'Stripe Payments', operational: false }] },
+  A60: { cases_by_stage: { intake: 24, review: 18 } },
 };
 
 describe('WP05 Complete 61-Agent Canonical AI Workforce Matrix (A00–A60)', () => {
@@ -196,7 +190,8 @@ describe('WP05 Complete 61-Agent Canonical AI Workforce Matrix (A00–A60)', () 
       taxYear: BASE_SCOPE.tax_year,
       workflowStage,
       actorUid: preparerActor.userId,
-      actorRole: preparerActor.role,
+      // Governance agents are for administrators; the others run for the preparing accountant.
+      actorRole: agentId >= 'A51' ? 'admin' : 'accountant',
       payload,
     };
   }
@@ -219,6 +214,13 @@ describe('WP05 Complete 61-Agent Canonical AI Workforce Matrix (A00–A60)', () 
       expect(['LOW', 'MATERIAL', 'HIGH', 'CRITICAL']).toContain(output.riskLevel);
     });
   }
+
+  it('A41 cites the deficiency deadline only for a notice of deficiency', () => {
+    const cite = (notice_code: string) => dispatchSpecializedAgent(
+      makeCtx('A41', 18, { notice_code, notice_date: '2026-06-01' })).authorityCitations;
+    expect(cite('CP3219A')).toEqual(['IRC §6213 Statutory Notice of Deficiency Deadlines']);
+    expect(cite('CP2000')).toEqual([]);
+  });
 
   it('A39 (Reserved Agent) strictly fails closed with 503 AI_AGENT_RESERVED_PENDING_OWNER_DEFINITION', () => {
     const a39 = ROW_BY_ID.get('A39')!;

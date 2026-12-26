@@ -1,0 +1,10 @@
+{
+ "policies": 57,
+ "tablesWithPolicies": 40,
+ "browserTableGrants": 0,
+ "browserFunctions": 0,
+ "serviceRoleFunctions": 287,
+ "memberships": "",
+ "browserFunctionNames": [],
+ "browserTables": []
+}

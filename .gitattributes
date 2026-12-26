@@ -18,3 +18,4 @@
 
 # Unified diff context lines require a leading space, including empty context.
 docs/recovery/master-recovery-7-1/01-source-reconciliation-patch.diff whitespace=-blank-at-eol
+scripts/hooks/* text eol=lf

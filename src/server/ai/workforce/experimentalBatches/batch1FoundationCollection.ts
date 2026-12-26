@@ -302,24 +302,142 @@ export function runA10DuplicateDetection(ctx: SpecializedAgentContext): Speciali
 }
 
 export function runA11EvidenceChain(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const sourceIds: string[] = Array.isArray(ctx.payload.evidence_source_ids) ? ctx.payload.evidence_source_ids.map(String) : [];
-  const facts: Array<{ factKey: string; value: unknown; sourceId?: string }> = Array.isArray(ctx.payload.case_facts) ? ctx.payload.case_facts : [];
-  const sourceSet = new Set(sourceIds);
-  const unlinked = facts.filter((f) => !f.sourceId || !sourceSet.has(String(f.sourceId)));
-  const chainHash = crypto.createHash('sha256').update(JSON.stringify({ sourceIds, facts })).digest('hex');
-
+  const sourceIds: unknown = ctx.payload.evidence_source_ids;
+  const facts: unknown = ctx.payload.case_facts;
+  const validId = (id: unknown): id is string =>
+    typeof id === 'string' && id.length > 0 && id.trim() === id;
+  const sources = new Set<string>();
+  const keys = new Set<string>();
+  const unlinkedFactKeys: string[] = [];
+  const invalid = (): SpecializedAgentOutput => ({
+    status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED',
+    riskLevel: 'HIGH',
+    summary: 'Evidence chain requires complete, unambiguous source and fact records.',
+    findings: [{ code: 'A11_INVALID_CHAIN_INPUT', severity: 'HIGH',
+      message: 'Check source IDs, fact keys and missing values before retrying.' }],
+    authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
+    structuredResult: { linkedCount: 0, unlinkedFactKeys: [] },
+  });
+  // Legacy drafts omit scope. Explicit claims must agree with the dispatch context.
+  const scope = {
+    tenant_id: ctx.tenantId, client_id: ctx.clientId, tax_case_id: ctx.taxCaseId, tax_year: ctx.taxYear,
+    tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId, taxYear: ctx.taxYear,
+  };
+  const expected = Object.entries(scope);
+  const matchesScope = (record: Record<string, unknown>) =>
+    expected.every(([key, value]) => !(key in record) || record[key] === value);
+  if (!validId(ctx.tenantId) || !validId(ctx.clientId) || !validId(ctx.taxCaseId) ||
+      !Number.isInteger(ctx.taxYear) || ctx.taxYear < 2000 || ctx.taxYear > 2200 ||
+      !matchesScope(ctx.payload)) return invalid();
+  if (!Array.isArray(sourceIds) || !Array.isArray(facts) || !facts.length) return invalid();
+  for (const id of sourceIds) {
+    if (!validId(id) || sources.has(id)) return invalid();
+    sources.add(id);
+  }
+  // Supplied metadata can flag a stale draft, but cannot authorize a source.
+  const inventory: unknown = ctx.payload.evidence_versions;
+  const hashes = new Map<string, string>();
+  const validHash = (value: unknown): value is string =>
+    typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  const versions = new Map<string, number>();
+  const dispositions = new Map<string, string>();
+  const blockedFactKeys: string[] = [];
+  const staleFactKeys: string[] = [];
+  const validVersion = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+  if (inventory !== undefined) {
+    if (!Array.isArray(inventory)) return invalid();
+    for (const row of inventory) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          !sources.has(row.source_id) || versions.has(row.source_id) ||
+          !matchesScope(row) || !validVersion(row.document_version)) return invalid();
+      // Legacy version-only drafts remain advisory. If either status is supplied,
+      // require both checks before counting a link.
+      if ('document_status' in row || 'quarantine_status' in row) {
+        const disposition = row.quarantine_status !== 'CLEAN' ? 'BLOCKED'
+          : row.document_status === 'VERIFIED' || row.document_status === 'RELEASED'
+            ? row.document_status : 'UNRELEASED';
+        dispositions.set(row.source_id, disposition);
+      }
+      if (row.source_hash !== undefined) {
+        if (!validHash(row.source_hash)) return invalid();
+        hashes.set(row.source_id, row.source_hash);
+      }
+      versions.set(row.source_id, row.document_version);
+    }
+  }
+  for (const fact of facts) {
+    if (!fact || typeof fact !== 'object' || Array.isArray(fact) ||
+        !matchesScope(fact) || !validId(fact.factKey) || keys.has(fact.factKey) || fact.value == null) return invalid();
+    if ('workpaperId' in fact || 'requirementId' in fact) {
+      const validReference = (id: unknown) =>
+        typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
+      if (!validReference(fact.workpaperId) || !validReference(fact.requirementId)) return invalid();
+    }
+    if (fact.sourceHash !== undefined && !validHash(fact.sourceHash)) return invalid();
+    keys.add(fact.factKey);
+    if (fact.sourceVersion !== undefined && !validVersion(fact.sourceVersion)) return invalid();
+    if (!validId(fact.sourceId) || !sources.has(fact.sourceId)) {
+      unlinkedFactKeys.push(fact.factKey);
+    } else if (inventory !== undefined || fact.sourceVersion !== undefined || fact.sourceHash !== undefined) {
+      const current = versions.get(fact.sourceId);
+      const disposition = dispositions.get(fact.sourceId);
+      if (disposition === 'BLOCKED' || disposition === 'UNRELEASED') blockedFactKeys.push(fact.factKey);
+      else if (current === undefined || fact.sourceVersion === undefined) unlinkedFactKeys.push(fact.factKey);
+      else if (current !== fact.sourceVersion) staleFactKeys.push(fact.factKey);
+      else if (fact.sourceHash !== undefined) {
+        const hash = hashes.get(fact.sourceId);
+        if (!hash) unlinkedFactKeys.push(fact.factKey);
+        else if (hash !== fact.sourceHash) staleFactKeys.push(fact.factKey);
+      }
+    }
+  }
+  // Selection and fact order are incidental. Preserve ordered arrays inside fact values.
+  const orderedFacts = [...facts].sort((a, b) =>
+    a.factKey < b.factKey ? -1 : a.factKey > b.factKey ? 1 : 0);
+  // Only propose links for eligible evidence. Never copy the fact value into the draft.
+  const excluded = new Set([...unlinkedFactKeys, ...staleFactKeys, ...blockedFactKeys]);
+  const proposedLinks = orderedFacts
+    .filter(fact => fact.workpaperId !== undefined && !excluded.has(fact.factKey))
+    .map(fact => ({
+      factKey: fact.factKey, requirementId: fact.requirementId, workpaperId: fact.workpaperId,
+      sourceId: fact.sourceId, sourceVersion: fact.sourceVersion ?? null,
+    }));
+  const stableKeys = (_key: string, value: unknown): unknown => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  };
+  const chainHash = crypto.createHash('sha256').update(JSON.stringify({
+    tenantId: ctx.tenantId, clientId: ctx.clientId, taxCaseId: ctx.taxCaseId,
+    taxYear: ctx.taxYear, sourceIds: [...sources].sort(), facts: orderedFacts,
+    dispositions: dispositions.size ? [...dispositions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) : undefined,
+    hashes: hashes.size ? [...hashes].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) : undefined,
+    versions: inventory === undefined ? undefined : [...versions].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+  }, stableKeys)).digest('hex');
+  const missing = unlinkedFactKeys.length + staleFactKeys.length + blockedFactKeys.length;
+  const findings: SpecializedAgentFinding[] = [];
+  if (blockedFactKeys.length) findings.push({
+    code: 'A11_SOURCE_NOT_CLEARED', severity: 'HIGH',
+    message: `${blockedFactKeys.length} fact(s) require clean, released or verified evidence.`,
+  });
+  if (staleFactKeys.length) findings.push({
+    code: 'A11_STALE_SOURCE_VERSION', severity: 'HIGH',
+    message: `${staleFactKeys.length} fact(s) reference a different document version or content hash.`,
+  });
+  if (unlinkedFactKeys.length) findings.push({
+    code: 'A11_UNLINKED_CASE_FACTS', severity: 'HIGH',
+    message: `${unlinkedFactKeys.length} fact(s) lack a matching source, version or content hash.`,
+  });
+  if (!missing) findings.push({
+    code: 'A11_EVIDENCE_CHAIN_DRAFT', severity: 'LOW',
+    message: 'References match the supplied list. Confirm source authorization and current versions.',
+  });
   return {
     status: 'REVIEW_REQUIRED',
-    riskLevel: unlinked.length > 0 ? 'HIGH' : 'LOW',
-    summary: `Built hash-linked evidence chain across ${facts.length} case fact(s) and ${sourceIds.length} source document(s); ${unlinked.length} unlinked fact(s).`,
-    findings: [
-      {
-        code: unlinked.length > 0 ? 'A11_UNLINKED_CASE_FACTS' : 'A11_EVIDENCE_CHAIN_VERIFIED',
-        severity: unlinked.length > 0 ? 'HIGH' : 'LOW',
-        message: unlinked.length > 0 ? `${unlinked.length} case fact(s) lack a verified source document reference.` : `All case facts linked to authorized evidence (chain hash ${chainHash.slice(0, 12)}).`,
-      },
-    ],
+    riskLevel: missing ? 'HIGH' : 'LOW',
+    summary: `Draft evidence chain links ${facts.length - missing} of ${facts.length} facts. Preparer review required.`,
+    findings,
     authorityCitations: ['TaxGuard Evidence-to-Conclusion Traceability Standard'],
-    structuredResult: { chainHash, linkedCount: facts.length - unlinked.length, unlinkedFactKeys: unlinked.map((u) => u.factKey) },
+    structuredResult: { chainHashVersion: 2, chainHash, proposedLinks, linkedCount: facts.length - missing, unlinkedFactKeys, staleFactKeys, blockedFactKeys },
   };
 }
