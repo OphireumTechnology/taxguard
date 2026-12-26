@@ -222,6 +222,8 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       // The preparer may not run review support or quality control, so there the assigned reviewer runs them.
       h.setCasePeople(spec.agent_id === 'A34' || spec.agent_id === 'A35'
         ? { preparer: 'staff_case_preparer', reviewer: 'staff_cpa_exec' }
+        // A11 is decided by the assigned preparer, so another assigned person runs it.
+        : spec.agent_id === 'A11' ? { preparer: 'staff_cpa_rev', reviewer: 'staff_case_reviewer' }
         : { preparer: 'staff_cpa_exec', reviewer: 'staff_cpa_rev' });
 
       const execToken = spec.allowed_roles.includes('cpa')

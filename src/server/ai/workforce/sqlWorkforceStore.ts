@@ -1,5 +1,8 @@
-import { validA10ReviewOptions } from './a10DuplicateWorkflow';
-import { hasValidA10EvidenceBinding } from './authority';
+import { isDeepStrictEqual } from 'node:util';
+import { validA10Principal } from '../../../shared/a10ReviewHistory';
+import { sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
+import { a10DecisionReceipt, validA10ReviewOptions } from './a10DuplicateWorkflow';
+import { hasValidA10EvidenceBinding, isWorkforceStaffRole, sameWorkforcePrincipal } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -281,11 +284,13 @@ export class SqlWorkforceStore implements WorkforceStore {
     return this.db.transaction(async sql => {
       const rows = (
         await sql.query<any>(
-          `SELECT * FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 AND ${a10ReadPolicy} LIMIT 1`,
+          `SELECT *, ${reviewTimestamp('created_at')} AS precise_created_at FROM ai_workforce_advisories WHERE tenant_id = $1 AND advisory_id = $2 AND ${a10ReadPolicy} LIMIT 1`,
           [tenantId, advisoryId],
         )
       ).rows;
-      return rows[0] ? mapAdvisoryRow(rows[0]) : null;
+      const row = rows[0];
+      if (!row || row.tenant_id !== tenantId || row.advisory_id !== advisoryId) return null;
+      return mapAdvisoryRow(row);
     });
   }
 
@@ -299,12 +304,16 @@ export class SqlWorkforceStore implements WorkforceStore {
       const filter = agentId ? (params.push(agentId), ` AND agent_id = $3`) : '';
       const rows = (
         await sql.query<any>(
-          `SELECT * FROM ai_workforce_advisories
+          `SELECT *, ${reviewTimestamp('created_at')} AS precise_created_at FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND tax_case_id = $2${filter} AND ${a10ReadPolicy}
-           ORDER BY created_at DESC LIMIT 100`,
+           ORDER BY created_at DESC, advisory_id DESC LIMIT 100`,
           params,
         )
       ).rows;
+      if (rows.some(row => row.tenant_id !== tenantId || row.tax_case_id !== taxCaseId ||
+          (agentId && row.agent_id !== agentId))) {
+        throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 503);
+      }
       return rows.map(mapAdvisoryRow);
     });
   }
@@ -317,12 +326,16 @@ export class SqlWorkforceStore implements WorkforceStore {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
+    // Bind every retry to the validated reviewer intent, including nested evidence.
+    const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision) : decision;
     // A concurrent decision can invalidate the transaction snapshot at insert or commit.
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.insertDecision(decision);
+        return await this.insertDecision(submitted);
       } catch (error) {
-        if (!(error instanceof Error && 'code' in error && error.code === '40001')) throw error;
+        // PostgreSQL aborts the deadlock victim. Never replay an ambiguous transport failure.
+        if (!(error instanceof Error) || error instanceof WorkforceError || !('code' in error) ||
+            (error.code !== '40001' && !(submitted.agent_id === 'A10' && error.code === '40P01'))) throw error;
         if (attempt === 3) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
     }
@@ -331,13 +344,20 @@ export class SqlWorkforceStore implements WorkforceStore {
   private insertDecision(decision: WorkforceHumanDecisionRecord) {
     return this.db.transaction(async sql => {
       const advisoryRows = (
-        await sql.query<{ evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean; permitted_decisions: unknown; required_reviewer_role: string }>(
+        await sql.query<{ advisory_created_at: string; evidence_fingerprint: string; pins_match: boolean; requested_by: string; decision_permitted: boolean; permitted_decisions: unknown; required_reviewer_role: string }>(
           `SELECT evidence_fingerprint, requested_by, permitted_decisions, required_reviewer_role, evidence_pins = $7::jsonb AS pins_match,
-                  permitted_decisions @> jsonb_build_array($8::text) AS decision_permitted
+                  permitted_decisions @> jsonb_build_array($8::text) AS decision_permitted,
+                  ${reviewTimestamp('created_at')} AS advisory_created_at
            FROM ai_workforce_advisories
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
              AND ${a10ReadPolicy} AND (agent_id <> 'A10' OR workflow_stage = 3)
+             AND (agent_id NOT IN ('A10', 'A11') OR (
+               human_review_required IS TRUE
+               AND authoritative_mutation IS FALSE
+               AND external_submission_allowed IS FALSE
+               AND jsonb_typeof(permitted_decisions) = 'array'
+             ))
            FOR UPDATE`,
           [decision.tenant_id, decision.advisory_id, decision.client_id, decision.tax_case_id,
             decision.tax_year, decision.agent_id, JSON.stringify(decision.bound_evidence_versions), decision.decision],
@@ -347,21 +367,44 @@ export class SqlWorkforceStore implements WorkforceStore {
       if (!advisoryRows[0]) {
         throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
       }
-      if (advisoryRows[0].evidence_fingerprint !== decision.bound_evidence_fingerprint || !advisoryRows[0].pins_match) {
+      if (advisoryRows[0].evidence_fingerprint !== decision.bound_evidence_fingerprint ||
+          (decision.agent_id === 'A10' ? advisoryRows[0].pins_match !== true : !advisoryRows[0].pins_match)) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
 
-      if (advisoryRows[0].requested_by === decision.reviewer_uid) {
+      const maker = advisoryRows[0].requested_by;
+      if (decision.agent_id === 'A10'
+        ? !validA10Principal(maker) || !validA10Principal(decision.reviewer_uid) ||
+          sameWorkforcePrincipal(maker, decision.reviewer_uid)
+        : maker === decision.reviewer_uid) {
         throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
       }
 
       if (decision.agent_id === 'A10' && decision.synthetic_staging_gate_used !== true) {
         throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
       }
+      // Recheck the locked row on every transaction attempt, including serialization retries.
+      if (decision.agent_id === 'A10' &&
+          !validA10DecisionTime(advisoryRows[0].advisory_created_at, decision.recorded_at)) {
+        throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+      }
+      // The workflow checks assignment and the configured staging subset.
+      // The store must never persist an unknown role or an unusable review rationale.
+      if (decision.agent_id === 'A10') {
+        if (!isWorkforceStaffRole(decision.reviewer_role)) {
+          throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+        }
+        if (typeof decision.rationale !== 'string' || decision.rationale.trim().length < 10 ||
+            decision.rationale.length > 2000) {
+          throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
+        }
+      }
       if (!advisoryRows[0].decision_permitted ||
           (decision.agent_id === 'A10' && (
             advisoryRows[0].required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
-            !validA10ReviewOptions(advisoryRows[0].permitted_decisions)
+            advisoryRows[0].decision_permitted !== true ||
+            !validA10ReviewOptions(advisoryRows[0].permitted_decisions) ||
+            !advisoryRows[0].permitted_decisions.includes(decision.decision)
           ))) {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
@@ -377,7 +420,7 @@ export class SqlWorkforceStore implements WorkforceStore {
          RETURNING decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                    agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                    reviewer_uid, reviewer_role, decision, rationale,
-                   synthetic_staging_gate_used, authoritative_mutation, recorded_at`,
+                   synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at`,
         [
           decision.decision_id,
           decision.advisory_id,
@@ -405,6 +448,14 @@ export class SqlWorkforceStore implements WorkforceStore {
         advisoryId: decision.advisory_id, decisionId: decision.decision_id, agentId: decision.agent_id, decision: decision.decision,
       });
       const row = inserted.rows[0];
+      // Reject an inconsistent RETURNING row while the transaction can still roll back.
+      if (decision.agent_id === 'A10') {
+        const timestamp = row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at;
+        if (inserted.rows.length !== 1 || !sameA10Instant(timestamp, decision.recorded_at) ||
+            !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at }, a10DecisionReceipt(decision))) {
+          throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+        }
+      }
       return {
         ...row,
         recorded_at: row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at,
@@ -418,18 +469,43 @@ export class SqlWorkforceStore implements WorkforceStore {
   ): Promise<readonly WorkforceHumanDecisionRecord[]> {
     return this.db.transaction(async sql => {
       const rows = (
-        await sql.query<Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: string | Date }>(
+        await sql.query<Omit<WorkforceHumanDecisionRecord, 'recorded_at'> & { recorded_at: string | Date; matches_advisory: boolean }>(
           `SELECT decision_id, advisory_id, tenant_id, client_id, tax_case_id, tax_year,
                   agent_id, bound_evidence_fingerprint, bound_evidence_versions,
                   reviewer_uid, reviewer_role, decision, rationale,
-                  synthetic_staging_gate_used, authoritative_mutation, recorded_at
+                  synthetic_staging_gate_used, authoritative_mutation, ${reviewTimestamp('recorded_at')} AS recorded_at,
+                  EXISTS (
+                    SELECT 1 FROM ai_workforce_advisories a
+                    WHERE a.tenant_id = ai_workforce_decisions.tenant_id
+                      AND a.advisory_id = ai_workforce_decisions.advisory_id
+                      AND a.client_id = ai_workforce_decisions.client_id
+                      AND a.tax_case_id = ai_workforce_decisions.tax_case_id
+                      AND a.tax_year = ai_workforce_decisions.tax_year
+                      AND a.agent_id = ai_workforce_decisions.agent_id
+                      AND a.evidence_fingerprint = ai_workforce_decisions.bound_evidence_fingerprint
+                      AND a.evidence_pins = ai_workforce_decisions.bound_evidence_versions
+                  ) AS matches_advisory
            FROM ai_workforce_decisions
            WHERE tenant_id = $1 AND advisory_id = $2
-           ORDER BY recorded_at DESC`,
+           ORDER BY ai_workforce_decisions.recorded_at DESC, decision_id DESC`,
           [tenantId, advisoryId],
         )
       ).rows;
-      return rows.map(row => ({
+      // Never let a returned agent label decide whether scope is checked.
+      // A history must describe one advisory in one case, with distinct decisions.
+      const first = rows[0];
+      const seen = new Set<string>();
+      for (const row of rows) {
+        if (!first || !row || row.matches_advisory !== true || row.tenant_id !== tenantId || row.advisory_id !== advisoryId ||
+            row.agent_id !== first.agent_id || row.client_id !== first.client_id ||
+            row.tax_case_id !== first.tax_case_id || row.tax_year !== first.tax_year ||
+            row.authoritative_mutation !== false || typeof row.decision_id !== 'string' ||
+            !row.decision_id.trim() || seen.has(row.decision_id)) {
+          throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
+        }
+        seen.add(row.decision_id);
+      }
+      return rows.map(({ matches_advisory: _match, ...row }) => ({
         ...row,
         recorded_at: row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at,
       }));
@@ -437,7 +513,19 @@ export class SqlWorkforceStore implements WorkforceStore {
   }
 }
 
+// Project timestamptz as UTC text before the driver converts it to a millisecond Date.
+// Retain the existing three-digit form for exact milliseconds.
+function reviewTimestamp(column: 'recorded_at' | 'created_at'): string {
+  return `regexp_replace(to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '000Z$', 'Z')`;
+}
+
 function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {
+  // Check persisted policy before projecting the literal advisory contract.
+  if ((row.agent_id === 'A10' || row.agent_id === 'A11') &&
+      (row.human_review_required !== true || row.authoritative_mutation !== false ||
+       row.external_submission_allowed !== false || !Array.isArray(row.permitted_decisions))) {
+    throw new WorkforceError('WORKFORCE_ADVISORY_POLICY_MISMATCH', 503);
+  }
   return {
     advisory_id: row.advisory_id,
     job_id: row.job_id ?? null,
@@ -464,7 +552,7 @@ function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {
     human_review_required: true,
     authoritative_mutation: false,
     external_submission_allowed: false,
-    created_at: typeof row.created_at === 'string' ? row.created_at : new Date(row.created_at).toISOString(),
+    created_at: row.precise_created_at ?? (typeof row.created_at === 'string' ? row.created_at : new Date(row.created_at).toISOString()),
     requested_by: row.requested_by,
   };
 }

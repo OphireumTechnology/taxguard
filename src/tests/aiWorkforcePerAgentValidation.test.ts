@@ -216,8 +216,13 @@ describe.each(byId)('%s', (agentId, spec) => {
       request_id: `dec-${agentId}`, advisory_id: advisory.advisory_id, scope: SCOPE,
       expected_evidence_fingerprint: advisory.evidence_fingerprint, decision: spec.permitted_decisions[0], rationale: 'Synthetic independent review rationale.',
     };
-    await h.dispatcher.recordHumanDecision('reviewer', request);
-    await expect(h.dispatcher.recordHumanDecision('reviewer', request)).rejects.toMatchObject({ code: 'CONCURRENT_DECISION_CONFLICT', status: 409 });
+    const first = await h.dispatcher.recordHumanDecision('reviewer', request);
+    if (agentId === 'A10') {
+      // A10 answers a repeat of the same request with the decision already saved; any other request is refused.
+      expect(await h.dispatcher.recordHumanDecision('reviewer', request)).toEqual(first);
+      expect(h.store.decisions.get(advisory.advisory_id)).toHaveLength(1);
+    }
+    await expect(h.dispatcher.recordHumanDecision('reviewer', { ...request, request_id: `dec-${agentId}-2` })).rejects.toMatchObject({ code: 'CONCURRENT_DECISION_CONFLICT', status: 409 });
   });
 
   it('fails closed when a provider it depends on is unavailable', async () => {

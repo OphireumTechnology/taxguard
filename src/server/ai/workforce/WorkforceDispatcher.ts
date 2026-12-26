@@ -1,7 +1,7 @@
 import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationComparison } from '../../../ai/depreciationReview';
 import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
-import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
+import { buildA10Output, A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
 import type { AgentId } from '../../../ai/types';
@@ -269,7 +269,12 @@ export class WorkforceDispatcher {
       safePayload,
     );
 
-    const advisory: WorkforceAdvisoryOutput = {
+    // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
+    const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
+      ? buildA10Output(randomUUID(), jobId, scope, pins, effectiveFingerprint, null,
+          domainResult.structured_data.duplicate_groups as unknown as Parameters<typeof buildA10Output>[6],
+          spec.permitted_decisions, this.now(), actor.uid)
+      : {
       advisory_id: randomUUID(),
       job_id: jobId,
       agent_id: spec.agent_id,

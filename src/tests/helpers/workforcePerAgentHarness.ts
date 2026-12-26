@@ -164,8 +164,10 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
   // Review support and quality control may be run only by somebody other than the preparer,
   // so for these two the person who runs the agent is the assigned reviewer of the case.
   const runByReviewer = spec.agent_id === 'A34' || spec.agent_id === 'A35';
-  const casePreparer = runByReviewer ? 'synthetic_case_preparer' : PREPARER_UID;
-  const caseReviewer = runByReviewer ? PREPARER_UID : REVIEWER_UID;
+  // A11 is decided by the assigned preparer (its definition: PREPARER), so another assigned person runs it.
+  const decidedByPreparer = spec.agent_id === 'A11';
+  const casePreparer = decidedByPreparer ? REVIEWER_UID : runByReviewer ? 'synthetic_case_preparer' : PREPARER_UID;
+  const caseReviewer = decidedByPreparer ? 'synthetic_case_reviewer' : runByReviewer ? PREPARER_UID : REVIEWER_UID;
   const assigned = [SCOPE.tax_case_id];
   const actors: Record<string, WorkforceActor> = {
     executor: { uid: PREPARER_UID, tenant_id: SCOPE.tenant_id, role: execRole, status: 'active', assigned_case_ids: assigned },
