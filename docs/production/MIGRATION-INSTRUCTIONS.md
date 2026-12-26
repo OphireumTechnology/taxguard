@@ -4,7 +4,7 @@ For the one person who applies migrations. **Nothing here is approved.** Do not 
 
 ## Why there are special files
 
-`node scripts/staging/migration-apply-packet.mjs` writes one file for each of the 139 migrations into `qa/migration-apply/`. It connects to nothing. The SQL is the reviewed SQL; around it, each file keeps these rules by itself:
+`node scripts/staging/migration-apply-packet.mjs` writes one file for each of the 140 migrations into `qa/migration-apply/`. It connects to nothing. The SQL is the reviewed SQL; around it, each file keeps these rules by itself:
 
 | Rule | What the file does |
 | --- | --- |
@@ -78,7 +78,7 @@ Never run half of a file, and never remove one of its limits.
 
 ## The way back
 
-`back/` holds the way back for 126 files. It is for a fault that cannot be repaired forwards.
+`back/` holds the way back for 127 files. It is for a fault that cannot be repaired forwards.
 
 - It needs its own approval and a fresh backup. A way back can remove data that was entered since.
 - Newest first, one by one: `back/139_….back.sql`, then `back/138_….back.sql`. Any other order is refused with `NEWER_MIGRATION_STILL_APPLIED`.
@@ -88,6 +88,6 @@ Never run half of a file, and never remove one of its limits.
 
 ## What was tested
 
-`src/tests-db/migrationApplyPacket.db.test.ts` uses exactly these files on local, disposable PostgreSQL databases: all 139 forwards, 126 back and forwards again, two people at once, a table in use, a lost connection, a wrong order, and the check of all 20 routes by the server.
+`src/tests-db/migrationApplyPacket.db.test.ts` uses exactly these files on local, disposable PostgreSQL databases: all 140 forwards, 127 back and forwards again, two people at once, a table in use, a lost connection, a wrong order, and the check of all 20 routes by the server.
 
 Not tested: a hosted database, the `psql` program itself (it is not on the development computer), and the time with real amounts of data. Staging is there to find that out.
