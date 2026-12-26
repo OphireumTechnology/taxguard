@@ -1,3 +1,4 @@
+import { collectionSnapshot } from '../collectionSnapshot';
 import type { Json } from '../../../../ai/types';
 import { inspectSelectedDocumentDuplicates } from '../../documents/DocumentDuplicateAdvisory';
 import type { EvidenceMetadata } from '../../capabilities/contracts';
@@ -395,6 +396,27 @@ export function runA09MissingDocument(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const snapshot = collectionSnapshot(ctx.caseRecord);
+  if (snapshot) {
+    const record = ctx.caseRecord!;
+    if (record.tenant_id !== ctx.scope.tenant_id || record.client_id !== ctx.scope.client_id ||
+        record.tax_case_id !== ctx.scope.tax_case_id || record.tax_year !== ctx.scope.tax_year ||
+        record.active_stage !== 2) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 403);
+    const summary = snapshot.requirements.length
+      ? snapshot.mandatory_open + ' mandatory requirement(s) open in manifest version ' + snapshot.manifest_version + '.'
+      : 'Review empty Stage Two manifest before assessing completeness.';
+    return {
+      status: snapshot.outstanding_evidence ? 'EVIDENCE_REQUIRED'
+        : snapshot.mandatory_open || !snapshot.requirements.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+      summary,
+      findings: [{
+        code: 'COLLECTION_MANIFEST_REVIEW', severity: snapshot.mandatory_open ? 'WARNING' : 'INFO',
+        summary, evidence_source_ids: [],
+        recommended_human_action: 'Review requirement statuses before requesting additional documents.',
+      }],
+      structured_data: { collection_snapshot: snapshot },
+    };
+  }
   function types(value: unknown): string[] {
     if (value === undefined) return [];
     if (!Array.isArray(value) || value.length > 100) throw new WorkforceError('INVALID_DOCUMENT_TYPES', 400);
