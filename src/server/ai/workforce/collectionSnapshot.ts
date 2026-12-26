@@ -1,4 +1,5 @@
-import { WorkforceError, type WorkforceCaseRecord } from './contracts';
+import { sha256Json } from './authority';
+import { WorkforceError, type WorkforceAdvisoryOutput, type WorkforceCaseRecord } from './contracts';
 
 import { collectionCategory } from '../../../shared/a09Review';
 
@@ -25,4 +26,28 @@ export function collectionSnapshot(record: WorkforceCaseRecord | null) {
   const open = requirements.filter(row => row.level === 'REQUIRED' && row.category !== 'resolved');
   return { manifest_id: manifest.manifestId, manifest_version: manifest.manifestVersion, requirements,
     mandatory_open: open.length, outstanding_evidence: open.some(row => row.category !== 'pending') };
+}
+
+export function assertCollectionReview(
+  record: WorkforceCaseRecord | null,
+  advisory: WorkforceAdvisoryOutput,
+) {
+  const collection = collectionSnapshot(record);
+  const scope = advisory.scope;
+  if (!record || record.active_stage !== 2 || !collection?.requirements.length ||
+      advisory.agent_id !== 'A09' || advisory.workflow_stage !== 2 ||
+      advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
+      advisory.external_submission_allowed !== false || !Array.isArray(advisory.evidence_pins) ||
+      scope?.tenant_id !== record.tenant_id || scope.client_id !== record.client_id ||
+      scope.tax_case_id !== record.tax_case_id || scope.tax_year !== record.tax_year) {
+    throw new WorkforceError('COLLECTION_REVIEW_UNAVAILABLE', 409);
+  }
+  const status = collection.outstanding_evidence ? 'EVIDENCE_REQUIRED'
+    : collection.mandatory_open ? 'REVIEW_REQUIRED' : 'ADVISORY';
+  const fingerprint = sha256Json(advisory.evidence_pins);
+  if (advisory.status !== status ||
+      sha256Json(advisory.structured_data?.collection_snapshot ?? null) !== sha256Json(collection) ||
+      advisory.evidence_fingerprint !== sha256Json({ scope, collection, fingerprint })) {
+    throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+  }
 }
