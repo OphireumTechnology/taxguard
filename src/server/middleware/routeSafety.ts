@@ -41,6 +41,27 @@ export function createSafeRouter(): Router {
   return router;
 }
 
+/**
+ * A router whose rejected handlers reach the error handler of the application, as a thrown error does.
+ * For routers without `createSafeRouter`, whose applications answer errors in their own form.
+ */
+export function createForwardingRouter(): Router {
+  const router = Router();
+  const wrap = (handler: unknown): unknown => Array.isArray(handler) ? handler.map(wrap) : typeof handler !== 'function' || handler.length > 3 ? handler
+    : (req: Request, res: Response, next: NextFunction) => { const done = handler(req, res, next); if (done instanceof Promise) done.catch(next); };
+  for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+    const original = (router[method] as (...args: unknown[]) => unknown).bind(router);
+    (router as unknown as Record<string, unknown>)[method] = (path: unknown, ...handlers: unknown[]) => original(path, ...handlers.map(wrap));
+  }
+  return router;
+}
+
+/** Rows of one answer: the usual number when none or a wrong one is asked for, and never more than 500. */
+export function boundedPage(value: unknown, usual: number): number {
+  const asked = typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : 0;
+  return asked < 1 ? usual : Math.min(asked, 500);
+}
+
 /** A tax year from a request; there is no default year, so a missing or invalid one is refused. */
 export function taxYearFrom(value: unknown): number {
   const year = typeof value === 'number' ? value : typeof value === 'string' && /^\d{4}$/.test(value.trim()) ? Number(value) : NaN;

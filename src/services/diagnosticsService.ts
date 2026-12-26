@@ -47,7 +47,7 @@ const MESSAGES: Record<string, string> = {
   DIAGNOSTIC_SECOND_PERSON_REQUIRED: 'Another administrator has to do this step.', DIAGNOSTIC_VERSION_CONFLICT: 'Somebody changed this finding in the meantime. It was loaded again.',
   DIAGNOSTIC_STEP_INVALID: 'This step is not possible now. The finding was loaded again.', DIAGNOSTIC_NOT_YET_CLEAR: 'Run a diagnosis after the repair first. The finding must be gone in it.',
   DIAGNOSTIC_REFERENCE_REQUIRED: 'Name the change or the test record in the reference field.', DIAGNOSTIC_NOTE_REQUIRED: 'Write a note of at least 5 characters.',
-  DIAGNOSTIC_INPUT_INVALID: 'Check the note and the reference. They must not hold a taxpayer number.', STAFF_FRESH_SIGN_IN_REQUIRED: 'Sign in again to do this.', SESSION_AUTHORITY_DENIED: 'Your session is no longer valid. Sign in again.',
+  DIAGNOSTIC_INPUT_INVALID: 'Check the note and the reference. They must not hold a taxpayer number.', STAFF_FRESH_SIGN_IN_REQUIRED: 'Sign in again to do this.', STORED_SESSION_REQUIRED: 'Diagnostics are not available with the local development sign-in. They need a sign-in that is stored in the database.', SESSION_AUTHORITY_DENIED: 'Your session is no longer valid. Sign in again.',
 };
 export const diagnosticsMessage = (e: unknown): string => e instanceof DiagnosticsRequestError && e.code && MESSAGES[e.code] ? MESSAGES[e.code]
   : e instanceof DiagnosticsRequestError && e.status === 403 ? 'Your role is not authorized for this action.' : 'The server did not confirm this action. Load the page again before you repeat it.';

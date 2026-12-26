@@ -15,6 +15,7 @@
  * - Data retention, legal hold, archive integrity, and annual rollover
  */
 
+import { boundedPage } from '../middleware/routeSafety';
 import { readClientService,readClientServiceConversation,readClientServiceRequest } from '../clientServiceProjection';
 import { projectPracticeManager } from '../practiceManagerProjection';
 import { globalAuthorityDatabase } from '../taxguard/transactionalDatabase';
@@ -880,7 +881,7 @@ practiceOperationsRouter.get('/search', (req: AuthenticatedRequest, res: Respons
     query: (req.query.q as string) || '',
     callerRole: isClient ? 'client' : callerRole,
     callerClientId: context?.clientId,
-    limit: Number(req.query.limit) || 30,
+    limit: boundedPage(req.query.limit, 30),
   });
   if (['admin', 'administrator', 'super_admin', 'super_administrator'].includes(callerRole)) {
     result.matches = result.matches.filter(match => {

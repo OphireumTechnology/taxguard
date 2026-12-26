@@ -10,7 +10,8 @@
  */
 
 import crypto from 'node:crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent } from '../db/database';
 import {
@@ -38,7 +39,7 @@ function stageToNumber(raw: unknown): StageNumber | null {
 }
 
 export function createFrontendBridgeRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // =========================================================================
   // 1. caseService.ts bridge (/api/cases/queue, advance, return, hold, restaff)

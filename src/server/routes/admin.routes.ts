@@ -4,6 +4,7 @@
  * Client assignment, workload metrics, pricing editing, and immutable audit logs.
  */
 
+import { boundedPage } from '../middleware/routeSafety';
 import { Router, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
@@ -48,7 +49,7 @@ adminRouter.get('/audit-logs', (req: AuthenticatedRequest, res: Response) => {
     logs = logs.filter(l => l.severity === severity);
   }
 
-  const max = Number(limit) || 100;
+  const max = boundedPage(limit, 100);
   return res.json({ auditLogs: logs.slice(0, max), totalCount: logs.length });
 });
 

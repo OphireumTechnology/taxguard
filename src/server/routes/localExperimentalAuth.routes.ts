@@ -12,7 +12,8 @@
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -66,7 +67,7 @@ function verifyMfaCode(code: string, totpSecret?: string | null): boolean {
 }
 
 export function createAuthRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   router.get('/local-login-status', async (_req: Request, res: Response) => {
     const localAuthorized = isLocalAuthAuthorized();

@@ -135,6 +135,12 @@ export class LedgerService {
     const periodKey = input.entryDate.slice(0, 7); // YYYY-MM
 
     return this.db.withTransaction(async (tx) => {
+      // The first booking opens the month. Two of them at once must meet the same row, and so must a person who closes it.
+      await tx.query(
+        `INSERT INTO taxguard_accounting_periods (period_id, tenant_id, client_id, tax_year, period_key, status)
+         VALUES ($1, $2, $3, $4, $5, 'OPEN') ON CONFLICT (tenant_id, client_id, tax_year, period_key) DO NOTHING`,
+        [newId('per'), input.tenantId, input.clientId, input.taxYear, periodKey],
+      );
       // Check period status
       const periodRes = await tx.query<{ status: string }>(
         `SELECT status FROM taxguard_accounting_periods
@@ -147,14 +153,6 @@ export class LedgerService {
           { code: 'ACCOUNTING_PERIOD_CLOSED', status: 409 },
         );
       }
-      if (periodRes.rows.length === 0) {
-        await tx.query(
-          `INSERT INTO taxguard_accounting_periods (period_id, tenant_id, client_id, tax_year, period_key, status)
-           VALUES ($1, $2, $3, $4, $5, 'OPEN')`,
-          [newId('per'), input.tenantId, input.clientId, input.taxYear, periodKey],
-        );
-      }
-
       // Verify all account IDs belong to client & tenant
       const accountIds = [...new Set(normalizedLines.map((l) => l.accountId))];
       const acctRes = await tx.query<{ account_id: string }>(

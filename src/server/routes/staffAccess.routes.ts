@@ -8,7 +8,8 @@
 
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import crypto from 'crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../middleware/auth';
 
 export function createStaffAccessRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // --- Staff Invitations ---
   router.get(

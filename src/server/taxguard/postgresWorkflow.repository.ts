@@ -103,20 +103,6 @@ export class LiveWorkflowRepository {
       const engId = `eng_${taxYear}_${clientId}`;
       const caseId = `case_${taxYear}_${clientId}`;
 
-      await tx.query(
-        `INSERT INTO taxguard_tax_years (id, tenant_id, client_id, tax_year, status)
-         VALUES ($1, $2, $3, $4, 'OPEN')
-         ON CONFLICT (tenant_id, client_id, tax_year) DO NOTHING`,
-        [tyId, tenantId, clientId, taxYear],
-      );
-
-      await tx.query(
-        `INSERT INTO taxguard_engagements (engagement_id, tenant_id, client_id, tax_year, title, engagement_type, engagement_status)
-         VALUES ($1, $2, $3, $4, $5, 'TAX_PREPARATION', 'active')
-         ON CONFLICT (engagement_id) DO NOTHING`,
-        [engId, tenantId, clientId, taxYear, `${taxYear} Tax Preparation & Advisory`],
-      );
-
       const assignments = await tx.query<{ assigned_accountant_uid: string | null; assigned_reviewer_uid: string | null }>(
         `SELECT assigned_accountant_uid, assigned_reviewer_uid FROM taxguard_clients
          WHERE tenant_id = $1 AND client_id = $2 FOR SHARE`, [tenantId, clientId],
@@ -124,14 +110,34 @@ export class LiveWorkflowRepository {
       const assigned = assignments.rows[0];
       if (!assigned) throw Object.assign(new Error('Client not found.'), { status: 404 });
 
+      // Two requests can meet at any of the keys, not only at the client and year, so no key is named here.
+      await tx.query(
+        `INSERT INTO taxguard_tax_years (id, tenant_id, client_id, tax_year, status)
+         VALUES ($1, $2, $3, $4, 'OPEN')
+         ON CONFLICT DO NOTHING`,
+        [tyId, tenantId, clientId, taxYear],
+      );
+
+      await tx.query(
+        `INSERT INTO taxguard_engagements (engagement_id, tenant_id, client_id, tax_year, title, engagement_type, engagement_status)
+         VALUES ($1, $2, $3, $4, $5, 'TAX_PREPARATION', 'active')
+         ON CONFLICT DO NOTHING`,
+        [engId, tenantId, clientId, taxYear, `${taxYear} Tax Preparation & Advisory`],
+      );
+
+      const engagement = await tx.query<{ engagement_id: string }>(
+        `SELECT engagement_id FROM taxguard_engagements WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND engagement_type = 'TAX_PREPARATION'`,
+        [tenantId, clientId, taxYear],
+      );
+
       await tx.query(
         `INSERT INTO taxguard_workflow_cases (
            case_id, tenant_id, client_id, engagement_id, tax_year, active_stage, case_status,
            stage_statuses, preparer_uid, reviewer_uid
          )
          VALUES ($1, $2, $3, $4, $5, 1, 'ACTIVE', '{"1":"IN_PROGRESS"}'::jsonb, $6, $7)
-         ON CONFLICT (tenant_id, client_id, tax_year) DO NOTHING`,
-        [caseId, tenantId, clientId, engId, taxYear, assigned.assigned_accountant_uid, assigned.assigned_reviewer_uid],
+         ON CONFLICT DO NOTHING`,
+        [caseId, tenantId, clientId, engagement.rows[0].engagement_id, taxYear, assigned.assigned_accountant_uid, assigned.assigned_reviewer_uid],
       );
 
       // Re-read inside the transaction so a concurrent insert never returns a stale default record.

@@ -6,7 +6,8 @@
 
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import { MAX_PROVIDER_ACCESS_TOKEN_LENGTH, sessionVerificationFailures } from '../authFailureLimiter';
-import { Router, Request, Response } from 'express';
+import { Request, Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import { randomBytes } from 'crypto';
 import { db } from '../db';
 import {
@@ -53,7 +54,7 @@ import {
   transitionRegistrationState
 } from '../registrationLifecycle';
 
-export const authRouter = Router();
+export const authRouter = createForwardingRouter();
 
 // Password-reset request throttle (per e-mail address and per IP, in-memory like the legacy session store).
 const resetRequestLog = new Map<string, number[]>();

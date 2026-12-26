@@ -5,7 +5,8 @@
  */
 
 import crypto from 'crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent } from '../db/database';
 import {
@@ -16,7 +17,7 @@ import {
 } from '../middleware/auth';
 
 export function createPracticeOperationsRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // ======================== MODULE 14: BILLING ========================
   router.get(

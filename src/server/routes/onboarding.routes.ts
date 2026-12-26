@@ -6,7 +6,8 @@
  */
 
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
-import { Router, Response } from 'express';
+import { Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import { randomUUID, createHash } from 'crypto';
 import { db } from '../db';
 import { authenticateToken, AuthenticatedRequest, requireRole, hashPassword } from '../auth';
@@ -20,7 +21,7 @@ import {
   StaffOnboardingStatus
 } from '../../types';
 
-export const onboardingRouter = Router();
+export const onboardingRouter = createForwardingRouter();
 
 // Roles an administrator may invite or activate. Never super-administrator or client roles.
 const ACTIVATABLE_STAFF_ROLES: StaffRole[] = ['consultant', 'accountant', 'reviewer', 'managing_consultant', 'founder', 'administrator'];
@@ -567,7 +568,7 @@ onboardingRouter.get(['/staff/invitation/:token', '/staff/invitations/:token'], 
 // 4. Staff accepts invitation, sets credentials, enrolls MFA, and initializes dossier
 onboardingRouter.post('/staff/accept-invitation', async (req, res) => {
   const { token, password, mobileNumber, timeZone } = req.body;
-  if (!token || !password) {
+  if (typeof token !== 'string' || !token || !password) {
     return res.status(400).json({ error: 'Invitation token and secure password are required.' });
   }
   if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) {

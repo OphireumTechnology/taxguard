@@ -7,7 +7,8 @@
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../tax/federalStandardDeduction';
 import { computeProgressiveFederalTax, type FilingStatus } from '../tax/taxCalculationEngine';
 import crypto from 'crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -20,7 +21,7 @@ import {
 const STANDARD_DEDUCTION_2025_CENTS: Record<string, number> = STANDARD_DEDUCTION_CENTS_BY_YEAR[2025];
 
 export function createVaultAndLedgerRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // ======================== MODULE 9: DOCUMENT VAULT ========================
   router.get(

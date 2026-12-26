@@ -4,7 +4,8 @@
  * (tests) or when the durable store is configured against a non-production project; otherwise
  * 503. The database decides scope (own client / assigned staff / managers) and what clients see.
  */
-import { Router, type RequestHandler, type Response } from 'express';
+import { type RequestHandler, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import { authenticateToken, type AuthenticatedRequest } from '../auth';
 import { getSupabaseAdmin } from '../supabase';
 import { practiceStoreConfigured } from '../taxguard/practice/practiceStoreConfig';
@@ -14,7 +15,7 @@ import { DurableLiveWorkflowRepository, DurableWorkflowError } from '../taxguard
 export interface ClientPortalRouterDeps { client?: () => PracticeRpcClient; authenticate?: RequestHandler }
 
 export function createClientPortalRouter(deps: ClientPortalRouterDeps = {}) {
-  const router = Router();
+  const router = createForwardingRouter();
   const rpc = () => deps.client?.() ?? (getSupabaseAdmin() as unknown as PracticeRpcClient);
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -88,7 +89,7 @@ export function createClientPortalRouter(deps: ClientPortalRouterDeps = {}) {
  * action. A separate mount, so its cutover does not hold back the other portal reads.
  */
 export function createClientSignaturesRouter(deps: ClientPortalRouterDeps = {}) {
-  const router = Router();
+  const router = createForwardingRouter();
   const rpc = () => deps.client?.() ?? (getSupabaseAdmin() as unknown as PracticeRpcClient);
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
