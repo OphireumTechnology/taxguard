@@ -1,3 +1,4 @@
+import { a10ReviewConflict } from '../server/ai/workforce/authority';
 import { it } from 'vitest';
 import { strictEqual } from 'node:assert';
 import { validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
@@ -20,4 +21,18 @@ it('accepts ordinary multilingual A10 identities and distinct history records', 
     { advisory: { advisory_id: 'one', job_id: null }, decisions: [] },
     { advisory: { advisory_id: 'two', job_id: 'job' }, decisions: [{ decision_id: 'decision' }] },
   ]), true);
+});
+
+it('blocks canonical aliases for self-review without conflating different names', () => {
+  strictEqual(a10ReviewConflict('JOSÉ', 'Jose\u0301'), true);
+  strictEqual(a10ReviewConflict('José', 'Jose'), false);
+});
+
+it('rejects canonically equivalent decision IDs across advisories without rewriting them', () => {
+  const rows = ['JOSÉ', 'Jose\u0301'].map((decision_id, i) => ({
+    advisory: { advisory_id: String(i), job_id: null },
+    decisions: [{ decision_id }],
+  }));
+  strictEqual(uniqueA10ReviewHistory(rows), false);
+  strictEqual(rows[1].decisions[0].decision_id, 'Jose\u0301');
 });
