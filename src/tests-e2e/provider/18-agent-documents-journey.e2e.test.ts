@@ -4,7 +4,7 @@ import { ORIGIN, api, closeBrowser, control, dumpOnFailure, durableSession, live
 
 // From an uploaded file to an agent's result, in the browser, on this run's real server and PostgreSQL. The files are uploaded
 // as the pages do it: with engagement and year, without a case. Nobody types the number of a document.
-const PREPARER = 'd0000000-0000-4000-8000-000000000002', REVIEWER = 'd0000000-0000-4000-8000-0000000000a5', MANAGER = 'd0000000-0000-4000-8000-0000000000d1', OUTSIDER = 'd0000000-0000-4000-8000-0000000000a6';
+const PREPARER = 'd0000000-0000-4000-8000-000000000002', REVIEWER = 'd0000000-0000-4000-8000-0000000000a5', MANAGER = 'd0000000-0000-4000-8000-0000000000d1', OUTSIDER = 'd0000000-0000-4000-8000-0000000000a6', ADMIN = 'd0000000-0000-4000-8000-00000000000c';
 const CLIENT = 'E2EAID1', CASE = 'e2e-aid-case', SCOPE = { tenant_id: 'tenantE2E', client_id: CLIENT, tax_case_id: CASE, tax_year: 2025 };
 const tokens: Record<string, string> = {};
 const list = (uid: string, scope: Record<string, unknown> = SCOPE) => api(tokens[uid], 'POST', '/api/ai-workforce/case-documents', { scope });
@@ -28,7 +28,7 @@ const openCase = async (uid: string) => {
 const boxes = (s: Session, panel: number) => s.page.getByRole('group', { name: 'Documents of this case' }).nth(panel);
 
 beforeAll(async () => {
-  for (const uid of [PREPARER, REVIEWER, MANAGER, OUTSIDER]) {
+  for (const uid of [PREPARER, REVIEWER, MANAGER, OUTSIDER, ADMIN]) {
     expect((await providerControl('/e2e/provider-user', { uid, email: `${uid}@example.test`, name: `Synthetic ${uid}`, password: 'Synthetic-pass-1!' })).status).toBe(200);
     const session = await durableSession(await providerToken(uid)); expect(session.status, uid).toBe(200); tokens[uid] = session.body.token;
   }
@@ -97,4 +97,17 @@ it.each([[1280, 800], [390, 844]])('is accessible at %i pixels', async (width, h
   const s = await openCase(PREPARER); await s.page.setViewportSize({ width, height }); await boxes(s, 1).getByRole('checkbox').first().waitFor();
   const audit = await auditAccessibility(s.page, 'fieldset'); expect(audit, JSON.stringify(audit).slice(0, 1500)).toEqual([]);
   expect(await s.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true); await s.context.close();
+});
+
+// Last, because a stop is not lifted again. A10 ran above on the same documents, so only the stop can refuse it here.
+it('refuses the agent once an administrator has stopped it, and records no result', async () => {
+  // The list of the whole case stays readable; asking for A10 alone is refused once it is stopped.
+  const results = async () => { const r = await api(tokens[PREPARER], 'GET', `/api/ai-workforce/cases/${CASE}/advisories?${new URLSearchParams({ client_id: CLIENT, tax_year: '2025' })}`); expect(r.status, JSON.stringify(r.body)).toBe(200); return (r.body.items as { agent_id: string; advisory_id: string }[]).filter(a => a.agent_id === 'A10').map(a => a.advisory_id).sort(); };
+  const before = await results(); expect(before.length).toBeGreaterThan(0);
+  const stop = await api(tokens[ADMIN], 'POST', '/api/ai-governance/kill-switches', { scope: 'AGENT', agent_id: 'A10', reason: 'Synthetic stop of the duplicate check' }); expect(stop.status, JSON.stringify(stop.body)).toBe(201);
+  const s = await openCase(PREPARER);
+  for (const name of [/statement-a\.pdf/, /statement-b\.pdf/]) await boxes(s, 0).getByRole('checkbox', { name }).check();
+  await s.page.getByRole('button', { name: 'Run A10 Byte-Duplicate Check' }).click();
+  await sees(s.page, 'An administrator has stopped this agent. Nothing was run or recorded.'); await s.context.close();
+  expect(await results()).toEqual(before);
 });

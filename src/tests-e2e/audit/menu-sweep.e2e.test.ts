@@ -17,7 +17,8 @@ const MENU = 'nav button:visible, nav a:visible, aside nav button:visible, [role
 const SKIP = /sign out|log ?out|collapse|expand|open navigation|close navigation|next page|first page|previous/i;
 
 /** This profile has no AI database (suite 19): those requests must be refused, and the screen must say so. */
-const refusedOpenly = (a: { status: number; path: string }, text: string) => a.status === 503 && a.path.startsWith('/api/ai-governance/') && /unavailable|could not be loaded|not available/i.test(text);
+const refusedOpenly = (a: { status: number; path: string }, text: string) => a.status === 503 && (a.path.startsWith('/api/ai-governance/') ? /unavailable|could not be loaded|not available/i.test(text)
+  : a.path === '/api/ai-workforce/practice-results' && text.includes('The AI workforce database store is not configured in this environment.'));
 
 /** The answers must belong to the entry that was pressed: a request left open would be counted for the next one. */
 const settle = async (s: Session, problems: string[] = []) => { await loaded(s).catch(e => { problems.push(String(e.message)); }); };

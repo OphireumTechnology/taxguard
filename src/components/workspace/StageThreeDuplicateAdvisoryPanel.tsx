@@ -34,45 +34,6 @@ interface StageThreeDuplicateAdvisoryPanelProps {
   activeStage: number;
 }
 
-function DuplicateEvidenceGroups({ item }: { item: ClientA10InspectionItem }) {
-  const { advisory, stale_evidence } = item;
-  const pins = advisory.evidence_pins;
-  if (stale_evidence || pins.some(pin => typeof pin?.source_id !== 'string' || !pin.source_id.trim()) ||
-      !matchesA10AdvisoryEvidence(advisory, pins.map(pin => pin.source_id))) return null;
-
-  // Only display references from this case's pinned evidence, never arbitrary finding text.
-  const groups = new Map<string, typeof pins>();
-  for (const pin of pins) {
-    const members = groups.get(pin.source_hash) ?? [];
-    members.push(pin);
-    groups.set(pin.source_hash, members);
-  }
-  const matches = [...groups.entries()]
-    .filter(([, members]) => new Set(members.map(pin => pin.document_record_id)).size > 1)
-    .sort(([left], [right]) => left.localeCompare(right));
-  if (!matches.length) return null;
-
-  return (
-    <section aria-label="Matching document groups" className="space-y-2">
-      {matches.map(([hash, members], index) => (
-        <details key={hash} className="rounded border border-slate-600 p-2">
-          <summary className="cursor-pointer text-white">
-            Match {index + 1} · {new Set(members.map(pin => pin.document_record_id)).size} distinct documents
-          </summary>
-          <ul className="mt-2 space-y-2 text-slate-300">
-            {members.map(pin => (
-              <li key={pin.source_id} className="break-all">
-                Document <code>{pin.document_record_id}</code> · Version {pin.document_version}
-                <div>Source <code>{pin.source_id}</code></div>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
-    </section>
-  );
-}
-
 const MAX_RATIONALE_LENGTH = 2000;
 const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'] as const;
 
@@ -446,23 +407,27 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
               </div>
               <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
                 `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Fraud is not assessed. Human review required.`}</p>
-              {groups?.map((records, index) => (
-                <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
-                  <summary className="cursor-pointer text-slate-200">
-                    Match group {index + 1} · {records.length} distinct documents
-                  </summary>
-                  <ul className="mt-2 space-y-2">
-                    {records.map(record => (
-                      <li key={record.id} className="break-all text-slate-200">
-                        Document <code>{record.id}</code> · Version {record.version}
-                        {record.sources.map(source => (
-                          <div key={source} className="text-slate-300">Source <code>{source}</code></div>
+              {!!groups?.length && (
+                <section aria-label="Matching document groups" className="space-y-2">
+                  {groups.map((records, index) => (
+                    <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
+                      <summary className="cursor-pointer text-slate-200">
+                        Match {index + 1} · {records.length} distinct documents
+                      </summary>
+                      <ul className="mt-2 space-y-2">
+                        {records.map(record => (
+                          <li key={record.id} className="break-all text-slate-200">
+                            Document <code>{record.id}</code> · Version {record.version}
+                            {record.sources.map(source => (
+                              <div key={source} className="text-slate-300">Source <code>{source}</code></div>
+                            ))}
+                          </li>
                         ))}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
+                      </ul>
+                    </details>
+                  ))}
+                </section>
+              )}
               {typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint) && (
                 <details className="text-slate-400">
                   <summary className="cursor-pointer">Submission reference</summary>

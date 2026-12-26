@@ -96,34 +96,35 @@ describe('journey N: governed AI evaluation on the real server', () => {
     await s.page.getByRole('button', { name: /AI Emergency Stop/ }).first().click();
     const panel = s.page.locator('section', { has: s.page.getByRole('heading', { name: 'AI Emergency Stop' }) });
     await panel.getByRole('heading', { name: 'Recorded stops' }).waitFor();
+    // A12 is run by no other suite; suite 18 stops A10 itself and proves that it then no longer runs.
     await panel.getByLabel('One agent').check();
-    await panel.getByLabel('Agent', { exact: true }).selectOption('A10');
+    await panel.getByLabel('Agent', { exact: true }).selectOption('A12');
     await panel.getByLabel(/^Reason \(recorded/).fill('Synthetic journey N stop through the UI');
     await panel.getByRole('button', { name: 'Engage emergency stop…' }).click();
     // A confirmation step names the exact target before anything is sent.
     const confirm = panel.getByRole('alertdialog');
-    await confirm.getByText(/Stop agent A10 for this tenant\?/).waitFor();
+    await confirm.getByText(/Stop agent A12 for this tenant\?/).waitFor();
     await confirm.getByRole('button', { name: 'Confirm emergency stop' }).click();
-    await panel.getByRole('status').filter({ hasText: 'Emergency stop engaged for A10.' }).waitFor();
-    await panel.getByRole('row').filter({ hasText: 'A10' }).filter({ hasText: 'ENGAGED' }).filter({ hasText: ADMIN }).waitFor();
-    // The server recorded it: the stop is durable, attributed to the administrator, and A10 is now stopped.
+    await panel.getByRole('status').filter({ hasText: 'Emergency stop engaged for A12.' }).waitFor();
+    await panel.getByRole('row').filter({ hasText: 'A12' }).filter({ hasText: 'ENGAGED' }).filter({ hasText: ADMIN }).waitFor();
+    // The server recorded it: the stop is durable, attributed to the administrator, and A12 is now stopped.
     const list = await read(tokens[ADMIN], '/kill-switches');
-    expect(list.body.kill_switches.filter((k: any) => k.enabled && k.target === 'A10' && k.activated_by === ADMIN)).toHaveLength(1);
+    expect(list.body.kill_switches.filter((k: any) => k.enabled && k.target === 'A12' && k.activated_by === ADMIN)).toHaveLength(1);
     const commissioning = await read(tokens[ADMIN], '/control-center/commissioning');
-    expect(commissioning.body.agents.find((a: any) => a.agent_id === 'A10').commissioning_state).toBe('STOPPED');
+    expect(commissioning.body.agents.find((a: any) => a.agent_id === 'A12').commissioning_state).toBe('STOPPED');
     // Lifting a stop is not offered in the workspace.
     expect(await panel.getByRole('button', { name: /lift|disable|release|resume/i }).count()).toBe(0);
     // Audit: the stop is a CRITICAL governance security event attributed to the administrator.
     const events = await read(tokens[ADMIN], '/control-center/security-events');
     expect(events.status).toBe(200);
-    const stopEvent = events.body.items.find((e: any) => e.event_type === 'KILL_SWITCH' && e.details?.target === 'A10');
+    const stopEvent = events.body.items.find((e: any) => e.event_type === 'KILL_SWITCH' && e.details?.target === 'A12');
     expect(stopEvent, JSON.stringify(events.body.items.map((e: any) => [e.event_type, e.details?.target]))).toMatchObject({ actor_uid: ADMIN, severity: 'CRITICAL' });
-    expect(stopEvent.details).toMatchObject({ operation: 'ACTIVATE', scope: 'AGENT', target: 'A10' });
+    expect(stopEvent.details).toMatchObject({ operation: 'ACTIVATE', scope: 'AGENT', target: 'A12' });
     expect(typeof stopEvent.details.switch_id).toBe('string');
     expect(stopEvent.details.reason_sha256).toMatch(/^[a-f0-9]{64}$/);
-    // New governed execution for the stopped agent is refused. A10 was already inactive (nothing is commissioned), so
+    // New governed execution for the stopped agent is refused. A12 was already inactive (nothing is commissioned), so
     // the refusal code alone cannot isolate the stop; the recorded stop above is the evidence that it is in force.
-    refusedByPolicy(await evaluate(tokens[ACCOUNTANT], request({ agent_id: 'A10' })));
+    refusedByPolicy(await evaluate(tokens[ACCOUNTANT], request({ agent_id: 'A12' })));
     // Nothing is erased: the earlier decisions and the earlier A34 stop are still recorded and readable.
     const decisionsAfter = await read(tokens[ADMIN], '/control-center/decisions');
     expect(decisionsAfter.body.items.length).toBeGreaterThanOrEqual(7);
