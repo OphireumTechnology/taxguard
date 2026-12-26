@@ -314,6 +314,7 @@ export interface WorkforceStore {
 
 export interface WorkforceEnvironment {
   verifyActor(token: string): Promise<WorkforceActor | null>;
+  loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;
   isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean>;
   loadEvidence(
