@@ -1,0 +1,4635 @@
+[
+ {
+  "agent": "A00",
+  "name": "Supervisor / Orchestrator Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA00SupervisorOrchestrator in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea, operations, practice_manager, admin, super_admin; 1 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A01",
+  "name": "Client Onboarding Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read",
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA01ClientOnboarding in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, operations, practice_manager, reviewer, senior_reviewer; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A02",
+  "name": "Identity Verification Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "document.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA02IdentityVerification in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "2 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, operations, reviewer, senior_reviewer, compliance; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A03",
+  "name": "Engagement Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA03Engagement in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "2 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, operations, practice_manager, reviewer, senior_reviewer, cpa, ea; 4 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A04",
+  "name": "Tax Organizer Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA04TaxOrganizer in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "2 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, operations, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A05",
+  "name": "Document Intake Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "document.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA05DocumentIntake in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "0 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, operations, reviewer, senior_reviewer; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "document version and checksum are pinned; no tax law is cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A06",
+  "name": "Document Classification Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "document.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA06DocumentClassification in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "document version and checksum are pinned; no tax law is cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A07",
+  "name": "OCR Extraction Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "document.read",
+   "ocr.extract"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA07OcrExtraction in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "document version and checksum are pinned; no tax law is cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A08",
+  "name": "Document Validation Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "document.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA08DocumentValidation in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "document version and checksum are pinned; no tax law is cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A09",
+  "name": "Missing Document Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "document.read",
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA09MissingDocument in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "2 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, operations, reviewer, senior_reviewer; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A10",
+  "name": "Duplicate/Fraud Indicator Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PENDING_OWNER_APPROVAL",
+  "tools": [
+   "document.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA10DuplicateIndicator in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "0 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PENDING_OWNER_APPROVAL; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "document version and checksum are pinned; no tax law is cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A11",
+  "name": "Evidence Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "document.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA11EvidenceChain in src/server/ai/workforce/batches/batch1FoundationCollection.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "document version and checksum are pinned; no tax law is cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A12",
+  "name": "Bookkeeping Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA12Bookkeeping in src/server/ai/workforce/batches/batch2Accounting.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A13",
+  "name": "Reconciliation Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA13Reconciliation in src/server/ai/workforce/batches/batch2Accounting.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A14",
+  "name": "Journal Entry Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read",
+   "workflow.propose"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA14JournalEntry in src/server/ai/workforce/batches/batch2Accounting.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A15",
+  "name": "Financial Statement Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA15FinancialStatement in src/server/ai/workforce/batches/batch2Accounting.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "9 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A16",
+  "name": "Book-to-Tax Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "database.read",
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA16BookToTax in src/server/ai/workforce/batches/batch2Accounting.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A17",
+  "name": "Tax Research Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA17TaxResearch in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "3 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A18",
+  "name": "Federal Tax Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "tax_authority.search",
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA18FederalTax in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A19",
+  "name": "State Tax Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA19StateTax in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "3 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A20",
+  "name": "Entity Tax Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA20EntityTax in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A21",
+  "name": "Individual Tax Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA21IndividualTax in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A22",
+  "name": "Deduction Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA22Deduction in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A23",
+  "name": "Credit Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "tax_authority.search",
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA23Credit in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A24",
+  "name": "Depreciation Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA24Depreciation in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "8 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A25",
+  "name": "Payroll Tax Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA25PayrollTax in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A26",
+  "name": "Estimated Tax Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA26EstimatedTax in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "8 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A27",
+  "name": "Tax Planning Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "calculation.execute",
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA27TaxPlanning in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "7 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A28",
+  "name": "Tax Calculation Verification Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA28CalculationVerification in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "9 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A29",
+  "name": "Return Preparation Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA29ReturnPreparation in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A30",
+  "name": "Form Mapping Agent",
+  "risk": "MATERIAL",
+  "reviewer": "PREPARER",
+  "tools": [
+   "workflow.read",
+   "workflow.propose"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA30FormMapping in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A31",
+  "name": "Return Diagnostics Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA31ReturnDiagnostics in src/server/ai/workforce/batches/batch3TaxPreparation.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "11 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A32",
+  "name": "Exception Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA32Exception in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A33",
+  "name": "Risk & Materiality Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA33RiskMateriality in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A34",
+  "name": "Reviewer Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA34ReviewerSupport in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "3 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: reviewer, senior_reviewer, cpa, ea; 7 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A35",
+  "name": "Quality-Control Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA35QualityControl in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "7 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: reviewer, senior_reviewer, cpa, ea; 7 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A36",
+  "name": "Signature Readiness Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA36SignatureReadiness in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "14 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, operations, reviewer, senior_reviewer, cpa, ea; 5 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A37",
+  "name": "Filing Readiness Agent",
+  "risk": "CRITICAL",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA37FilingReadiness in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "15 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: reviewer, senior_reviewer, cpa, ea; 7 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A38",
+  "name": "Filing Agent",
+  "risk": "CRITICAL",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "filing.prepare"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA38FilingManifest in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: cpa, ea, senior_reviewer; 8 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A40",
+  "name": "Rejection Resolution Agent",
+  "risk": "HIGH",
+  "reviewer": "PREPARER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA40RejectionResolution in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "PREPARER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A41",
+  "name": "Tax Notice Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "workflow.read",
+   "tax_authority.search"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA41TaxNotice in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A42",
+  "name": "Amendment Agent",
+  "risk": "HIGH",
+  "reviewer": "CPA_EA",
+  "tools": [
+   "workflow.read",
+   "calculation.execute"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA42Amendment in src/server/ai/workforce/batches/batch4ReviewRelease.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, reviewer, senior_reviewer, cpa, ea; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "CPA_EA; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A43",
+  "name": "Client Communication Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "message.draft"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA43ClientCommunication in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "3 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, reviewer, senior_reviewer, cpa, ea, admin, super_admin; 2 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A44",
+  "name": "Appointment Agent",
+  "risk": "LOW",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "calendar.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA44Appointment in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "5 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, reviewer, senior_reviewer, cpa, ea, admin, super_admin; 2 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A45",
+  "name": "Task Agent",
+  "risk": "LOW",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.propose"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA45TaskProposal in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, reviewer, senior_reviewer, cpa, ea, admin, super_admin; 2 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A46",
+  "name": "Deadline Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "calendar.read",
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA46Deadline in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "3 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, reviewer, senior_reviewer, cpa, ea, admin, super_admin; 2 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A47",
+  "name": "Billing Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "billing.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA47Billing in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, admin, super_admin; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A48",
+  "name": "Payment Reconciliation Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "billing.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA48PaymentReconciliation in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: accountant, bookkeeper, practice_manager, admin, super_admin; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A49",
+  "name": "Archive Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA49Archive in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "10 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, reviewer, senior_reviewer, cpa, ea, admin, super_admin; 2 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A50",
+  "name": "Renewal Agent",
+  "risk": "LOW",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA50Renewal in src/server/ai/workforce/batches/batch5PracticeOperations.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: operations, practice_manager, accountant, reviewer, senior_reviewer, cpa, ea, admin, super_admin; 2 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice, other client and unassigned staff refused"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (case screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A51",
+  "name": "Audit Trail Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA51AuditTrail in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: compliance, admin, super_admin; 8 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A52",
+  "name": "Compliance Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read",
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA52Compliance in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: compliance, admin, super_admin; 8 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A53",
+  "name": "Privacy Agent",
+  "risk": "CRITICAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA53Privacy in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "4 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: compliance, admin, super_admin; 8 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "NOT_VERIFIED",
+    "basis": "document versions are pinned; whether the named law fits must be confirmed by a CPA"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A54",
+  "name": "Security Agent",
+  "risk": "CRITICAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA54Security in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "7 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: admin, super_admin, compliance; 8 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A55",
+  "name": "Access-Control Agent",
+  "risk": "CRITICAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA55AccessControl in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "7 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: admin, super_admin; 9 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A56",
+  "name": "AI Governance Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA56AiGovernance in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: admin, super_admin, compliance; 8 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A57",
+  "name": "Hallucination/Verification Agent",
+  "risk": "HIGH",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "workflow.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA57HallucinationVerification in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: reviewer, senior_reviewer, cpa, ea, compliance, admin, super_admin; 4 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A58",
+  "name": "System Health Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA58SystemHealth in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "6 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: admin, super_admin; 9 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A59",
+  "name": "Provider Integration Agent",
+  "risk": "MATERIAL",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA59ProviderIntegration in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "1 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: admin, super_admin; 9 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ },
+ {
+  "agent": "A60",
+  "name": "Practice Intelligence Agent",
+  "risk": "LOW",
+  "reviewer": "REVIEWER",
+  "tools": [
+   "database.read"
+  ],
+  "results": {
+   "source_code": {
+    "status": "VERIFIED",
+    "basis": "runA60PracticeIntelligence in src/server/ai/workforce/batches/batch6AdminGovernance.ts"
+   },
+   "contracts": {
+    "status": "VERIFIED",
+    "basis": "3 declared input fields; invalid input refused"
+   },
+   "roles": {
+    "status": "VERIFIED",
+    "basis": "allowed: admin, super_admin, compliance, practice_manager, senior_reviewer; 6 other staff roles refused"
+   },
+   "isolation": {
+    "status": "VERIFIED",
+    "basis": "other practice refused; the agent reads no client case"
+   },
+   "database": {
+    "status": "SUITE",
+    "basis": "unit (stored on PostgreSQL); refuses when the database does not answer"
+   },
+   "error_handling": {
+    "status": "VERIFIED",
+    "basis": "no advice is stored when a source of data fails"
+   },
+   "ai_provider": {
+    "status": "NOT_APPLICABLE",
+    "basis": "the agent works by fixed rules; a configured model changes nothing"
+   },
+   "invented_content": {
+    "status": "VERIFIED",
+    "basis": "same input, same advice; no model writes text"
+   },
+   "injected_orders": {
+    "status": "VERIFIED",
+    "basis": "orders in the input change no authority"
+   },
+   "human_approval": {
+    "status": "VERIFIED",
+    "basis": "REVIEWER; the person who ran the agent cannot decide"
+   },
+   "sources": {
+    "status": "VERIFIED",
+    "basis": "no document needed, no tax law cited"
+   },
+   "time_limits": {
+    "status": "SUITE",
+    "basis": "unit (workforceDatabaseLimits): connecting and every answer have a limit"
+   },
+   "repeats": {
+    "status": "VERIFIED",
+    "basis": "a failed job is kept as failed and is not run again by itself"
+   },
+   "idempotency": {
+    "status": "VERIFIED",
+    "basis": "the same key gives the same advice, stored once"
+   },
+   "audit": {
+    "status": "VERIFIED",
+    "basis": "job, advice, person, time and evidence checksum are stored"
+   },
+   "frontend": {
+    "status": "SUITE",
+    "basis": "workforce (administrator screen)"
+   }
+  },
+  "productionReady": false,
+  "productionReason": "Not commissioned: no staging, no acceptance by a professional, no approval of the owner"
+ }
+]
