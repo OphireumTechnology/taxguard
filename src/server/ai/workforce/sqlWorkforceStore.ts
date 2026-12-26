@@ -300,7 +300,8 @@ export class SqlWorkforceStore implements WorkforceStore {
     }
 
     // Bind every retry to the validated reviewer intent, including nested evidence.
-    const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision) : decision;
+    const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision)
+      : decision.agent_id === 'A09' ? structuredClone(decision) : decision;
     // A concurrent decision can invalidate the transaction snapshot at insert or commit.
     for (let attempt = 1; ; attempt++) {
       try {
@@ -325,7 +326,8 @@ export class SqlWorkforceStore implements WorkforceStore {
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
              AND (agent_id <> 'A10' OR workflow_stage = 3)
-             AND (agent_id NOT IN ('A10', 'A11') OR (
+             AND (agent_id <> 'A09' OR (workflow_stage = 2 AND required_reviewer_role = 'REVIEWER'))
+             AND (agent_id NOT IN ('A09', 'A10', 'A11') OR (
                human_review_required IS TRUE
                AND authoritative_mutation IS FALSE
                AND external_submission_allowed IS FALSE
@@ -345,6 +347,12 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
 
+      if (decision.agent_id === 'A09' && (advisoryRows.length !== 1 ||
+          advisoryRows[0].required_reviewer_role !== 'REVIEWER' ||
+          advisoryRows[0].decision_permitted !== true || advisoryRows[0].pins_match !== true ||
+          decision.synthetic_staging_gate_used !== false || decision.authoritative_mutation !== false)) {
+        throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
+      }
       const maker = advisoryRows[0].requested_by;
       if (decision.agent_id === 'A10'
         ? !validA10Principal(maker) || !validA10Principal(decision.reviewer_uid) ||
@@ -419,10 +427,11 @@ export class SqlWorkforceStore implements WorkforceStore {
 
       const row = inserted.rows[0];
       // Reject an inconsistent RETURNING row while the transaction can still roll back.
-      if (decision.agent_id === 'A10') {
+      if (decision.agent_id === 'A10' || decision.agent_id === 'A09') {
         const timestamp = row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at;
         if (inserted.rows.length !== 1 || !sameA10Instant(timestamp, decision.recorded_at) ||
-            !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at }, a10DecisionReceipt(decision))) {
+            !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at },
+              decision.agent_id === 'A10' ? a10DecisionReceipt(decision) : decision)) {
           throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
         }
       }
