@@ -254,6 +254,31 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
             `UPDATE taxguard_documents SET status = 'SUPERSEDED', row_version = row_version + 1 WHERE document_id = $1 AND version < $2 AND tenant_id = $3 AND client_id = $4`,
             [docId, nextVersion, req.postgresAuth!.tenantId, clientId],
           );
+          const invalidated = await tx.query<{ record_id: string }>(
+            `UPDATE taxguard_reviewed_facts
+             SET status = 'DISPUTED', row_version = row_version + 1
+             WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND source_document_id = $4 AND status = 'RECORDED'
+             RETURNING record_id`,
+            [req.postgresAuth!.tenantId, clientId, taxYear, docId],
+          );
+          if (invalidated.rows.length > 0) {
+            await tx.query(
+              `UPDATE taxguard_tax_calculations
+               SET calculation_status = 'PROVISIONAL', row_version = row_version + 1
+               WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND calculation_status IN ('CALCULATED','LOCKED')`,
+              [req.postgresAuth!.tenantId, clientId, taxYear],
+            );
+            await appendAuditLog(tx, {
+              tenantId: req.postgresAuth!.tenantId,
+              category: 'EVIDENCE',
+              action: 'DOCUMENT_INVALIDATED_FACTS',
+              actorUid: req.postgresAuth!.identityId,
+              actorRole: req.postgresAuth!.role,
+              clientId,
+              targetId: docId,
+              details: { reason: 'SUPERSEDED_BY_NEW_VERSION', newVersion: nextVersion, invalidatedFactCount: invalidated.rows.length },
+            });
+          }
         }
         await tx.query(
           `INSERT INTO taxguard_documents (
@@ -468,6 +493,35 @@ export function createVaultAndOperationsRouter(db: DbClient): Router {
          WHERE document_id = $1 AND version = $2 AND tenant_id = $3 AND client_id = $4`,
         [documentId, Number(version), req.postgresAuth!.tenantId, clientId, nextStatus, clientReason ? sanitizeText(clientReason, 500) : null, req.postgresAuth!.identityId],
       );
+      if (nextStatus === 'REJECTED' || nextStatus === 'REPLACEMENT_REQUESTED') {
+        const invalidated = await tx.query<{ record_id: string }>(
+          `UPDATE taxguard_reviewed_facts
+           SET status = 'DISPUTED', row_version = row_version + 1
+           WHERE tenant_id = $1 AND client_id = $2 AND source_document_id = $3 AND status = 'RECORDED'
+             AND tax_year = (SELECT tax_year FROM taxguard_documents WHERE document_id = $3 AND version = $4 AND tenant_id = $1 AND client_id = $2)
+           RETURNING record_id`,
+          [req.postgresAuth!.tenantId, clientId, documentId, Number(version)],
+        );
+        if (invalidated.rows.length > 0) {
+          await tx.query(
+            `UPDATE taxguard_tax_calculations
+             SET calculation_status = 'PROVISIONAL', row_version = row_version + 1
+             WHERE tenant_id = $1 AND client_id = $2 AND calculation_status IN ('CALCULATED','LOCKED')
+               AND tax_year = (SELECT tax_year FROM taxguard_documents WHERE document_id = $3 AND version = $4 AND tenant_id = $1 AND client_id = $2)`,
+            [req.postgresAuth!.tenantId, clientId, documentId, Number(version)],
+          );
+          await appendAuditLog(tx, {
+            tenantId: req.postgresAuth!.tenantId,
+            category: 'EVIDENCE',
+            action: 'DOCUMENT_INVALIDATED_FACTS',
+            actorUid: req.postgresAuth!.identityId,
+            actorRole: req.postgresAuth!.role,
+            clientId,
+            targetId: documentId,
+            details: { reason: `DOCUMENT_${nextStatus}`, version: Number(version), invalidatedFactCount: invalidated.rows.length },
+          });
+        }
+      }
       await appendAuditLog(tx, {
         tenantId: req.postgresAuth!.tenantId,
         category: 'DOCUMENT',

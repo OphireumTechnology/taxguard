@@ -113,4 +113,46 @@ describe('R12: record reviewed extraction as certified tax fact', () => {
     });
     expect([403, 404]).toContain(denied.status);
   });
+
+  it('AG-D020: refuses certifying an extraction from a SUPERSEDED v1 even when v2 is VERIFIED+CLEAN', async () => {
+    await pg.query(
+      `INSERT INTO taxguard_documents (document_id, version, tenant_id, client_id, engagement_id, tax_year, category, file_name, mime_type, size_bytes, sha256_hash, storage_key, status, quarantine_status, uploaded_by, uploader_role)
+       VALUES
+         ('doc_r12_ver', 1, 'tenant_destria_default', 'CLIENT-1001', 'eng_2025', 2025, 'income', 'w2-v1.pdf', 'application/pdf', 100, 'hash_v1', 'k/v1.pdf', 'SUPERSEDED', 'CLEAN', 'usr-admin-01', 'admin'),
+         ('doc_r12_ver', 2, 'tenant_destria_default', 'CLIENT-1001', 'eng_2025', 2025, 'income', 'w2-v2.pdf', 'application/pdf', 100, 'hash_v2', 'k/v2.pdf', 'VERIFIED', 'CLEAN', 'usr-admin-01', 'admin')`,
+    );
+    await pg.query(
+      `INSERT INTO taxguard_evidence_extractions (field_id, tenant_id, client_id, document_id, doc_version, field_key, proposed_value, verified_value, confidence, decision)
+       VALUES ('ext_r12_v1_stale', 'tenant_destria_default', 'CLIENT-1001', 'doc_r12_ver', 1, 'wages', '999.00'::jsonb, '999'::jsonb, 0.99, 'ACCEPTED')`,
+    );
+    const res = await fetch(`${baseUrl}/api/vault/clients/CLIENT-1001/extractions/ext_r12_v1_stale/record`, {
+      method: 'POST', headers: headers(tokens.admin), body: JSON.stringify(payload),
+    });
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe('SOURCE_DOCUMENT_NOT_ACCEPTED');
+  });
+
+  it('AG-D021: rejecting a verified document disputes its certified facts and reverts CALCULATED tax calc to PROVISIONAL', async () => {
+    await pg.query(
+      `INSERT INTO taxguard_tax_calculations (calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status, payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by)
+       VALUES ('calc_r12_1', 'tenant_destria_default', 'CLIENT-1001', 'eng_2025', 2025, '1040', 'SINGLE', '{}'::jsonb, '{}'::jsonb, '[]'::jsonb, 'CALCULATED', 'usr-admin-01')
+       ON CONFLICT (tenant_id, client_id, tax_year, form_type) DO UPDATE SET calculation_status = 'CALCULATED'`,
+    );
+    const rev = await fetch(`${baseUrl}/api/vault/clients/CLIENT-1001/documents/doc_r12_clean/review`, {
+      method: 'POST',
+      headers: headers(tokens.admin),
+      body: JSON.stringify({ version: 1, decision: 'reject', clientReason: 'Incorrect year W-2 uploaded' }),
+    });
+    expect(rev.status).toBe(200);
+
+    const facts = await pg.query<{ status: string }>(`SELECT status FROM taxguard_reviewed_facts WHERE source_document_id = 'doc_r12_clean'`);
+    expect(facts.rows.length).toBeGreaterThan(0);
+    expect(facts.rows.every((r) => r.status === 'DISPUTED')).toBe(true);
+
+    const calcs = await pg.query<{ calculation_status: string }>(`SELECT calculation_status FROM taxguard_tax_calculations WHERE tenant_id = 'tenant_destria_default' AND client_id = 'CLIENT-1001' AND tax_year = 2025`);
+    expect(calcs.rows.every((r) => r.calculation_status === 'PROVISIONAL')).toBe(true);
+
+    const audits = await pg.query<{ action: string }>(`SELECT action FROM taxguard_audit_log WHERE action = 'DOCUMENT_INVALIDATED_FACTS' AND target_id = 'doc_r12_clean'`);
+    expect(audits.rows.length).toBe(1);
+  });
 });

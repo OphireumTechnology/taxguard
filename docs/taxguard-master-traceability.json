@@ -9206,6 +9206,27 @@
       ]
     },
     {
+      "file": "docs/release/antigravity-04-1/33-mr52-implementation-report.md",
+      "sha256": "b207e8fbd3f16faadda7869b8f57412dd67ce202ef726cfd848a8abf4bebaa5b",
+      "bytes": 2978,
+      "headings": [
+        "# 33 — MR52 Implementation Report (Antigravity 4.3 / End-to-End Tax Preparation)",
+        "## Defects Discovered & Repaired in MR52",
+        "## Evidence-Based Completion Metrics (Methodology Unchanged)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-04-1/34-mr53-handover.md",
+      "sha256": "9474823a9d590626198a72418ddf9c775b63d4e021e18a7863099c17d99cc081",
+      "bytes": 2043,
+      "headings": [
+        "# 34 — MR53 Handover (Next Priority Queue)",
+        "## Completed & Verified on `antigravity/master-development-4.1`",
+        "## MR53 Actionable Engineering Queue",
+        "## Release Posture"
+      ]
+    },
+    {
       "file": "docs/release/audit-dbb682fd-remediation.md",
       "sha256": "fc7a34333dd45de7f1b9974f89c404f73bb7759d8fb072180948ed5cb579fb1e",
       "bytes": 7167,

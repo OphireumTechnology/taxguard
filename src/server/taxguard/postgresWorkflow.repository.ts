@@ -439,8 +439,17 @@ export class LiveWorkflowRepository {
   async recordFactFromExtraction(input: Omit<CertifiedFactInput, 'taxYear' | 'amount' | 'sourceDocumentId'> & { extractionId: string }) {
     const refuse = (status: number, code: string, message: string) => Object.assign(new Error(message), { code, status });
     return this.db.withTransaction(async (tx) => {
-      const found = (await tx.query<{ document_id: string; decision: string | null; verified_value: unknown; tax_year: number | null }>(
-        `SELECT e.document_id, e.decision, e.verified_value, d.tax_year
+      const found = (await tx.query<{
+        document_id: string;
+        doc_version: number;
+        decision: string | null;
+        verified_value: unknown;
+        tax_year: number | null;
+        doc_status: string | null;
+        quarantine_status: string | null;
+      }>(
+        `SELECT e.document_id, e.doc_version, e.decision, e.verified_value,
+                d.tax_year, d.status AS doc_status, d.quarantine_status
          FROM taxguard_evidence_extractions e
          LEFT JOIN taxguard_documents d ON d.tenant_id = e.tenant_id AND d.client_id = e.client_id
            AND d.document_id = e.document_id AND d.version = e.doc_version
@@ -458,7 +467,9 @@ export class LiveWorkflowRepository {
           ? Number(trimmedValue)
           : NaN;
       if (!Number.isFinite(amount) || Math.abs(amount) >= 1e12) throw refuse(409, 'EXTRACTION_NOT_AN_AMOUNT', 'This value is not an amount.');
-      if (found.tax_year === null) throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
+      if (found.tax_year === null || found.doc_status !== 'VERIFIED' || found.quarantine_status !== 'CLEAN') {
+        throw refuse(409, 'SOURCE_DOCUMENT_NOT_ACCEPTED', 'The source document is not accepted for this client and tax year.');
+      }
       const recordId = `fact_ext_${sha256Hex(`${input.tenantId}:${input.extractionId}`).slice(0, 32)}`;
       if ((await tx.query('SELECT 1 FROM taxguard_reviewed_facts WHERE record_id = $1', [recordId])).rows.length) {
         throw refuse(409, 'EXTRACTION_ALREADY_RECORDED', 'This value is already a certified fact.');
