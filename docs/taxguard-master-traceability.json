@@ -9227,6 +9227,278 @@
       ]
     },
     {
+      "file": "docs/release/antigravity-mr48-complete/01-executive-summary.md",
+      "sha256": "25cf7df80d9a3ba64be19577315c8a0d538e40f299c51516b45b2057b241a424",
+      "bytes": 578,
+      "headings": [
+        "# 01 — Executive Summary"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/02-repository-baseline.md",
+      "sha256": "a4a0ba95a610e01361f1ad46f532d03596ee0fab3907e438cb64ac8826228c38",
+      "bytes": 444,
+      "headings": [
+        "# 02 — Repository Baseline"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/03-complete-source-inventory.md",
+      "sha256": "d9201bdcabf4596b1b8b2eb0c279ee3b63fc7969cd0cd6a1a34e77b078dd3d36",
+      "bytes": 119,
+      "headings": [
+        "# 03 — Complete Source Inventory"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/04-source-code-audit.md",
+      "sha256": "df38ab14916a599bdf5700514d3633c3a43f39750fc9e15392ce000007f5988b",
+      "bytes": 338,
+      "headings": [
+        "# 04 — Source Code Audit"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/05-defect-register.md",
+      "sha256": "9467f362ef7fb923a74df238bc9270e4aaa465509c2d775479430dca7f20485f",
+      "bytes": 159,
+      "headings": [
+        "# 05 — Defect Register"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/06-requirements-traceability.md",
+      "sha256": "562fb16716eb5b004c0b85ada2ad02ab6c696ad4ba743a687aad637809f7b548",
+      "bytes": 155,
+      "headings": [
+        "# 06 — Requirements Traceability"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/07-client-portal-completion.md",
+      "sha256": "cc55276f723bce0a183f8e7cd2256f73cec4c6cd3538744c63049f701649f4c8",
+      "bytes": 223,
+      "headings": [
+        "# 07 — Client Portal Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/08-accountant-portal-completion.md",
+      "sha256": "d56da6e4a193a8fd209c971a2e07b98dd9d6c6af6778eea67024ecc81ec1be7d",
+      "bytes": 256,
+      "headings": [
+        "# 08 — Accountant Portal Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/09-reviewer-portal-completion.md",
+      "sha256": "1840a2b89d503cc0b9ce0f8706731686a420b079fc63fc2f5ed2c211235c27d5",
+      "bytes": 209,
+      "headings": [
+        "# 09 — Reviewer Portal Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/10-administrator-portal-completion.md",
+      "sha256": "16b7a8ebe735a303acb1c8df598be3331f15b035d615829758b17e5a2db17f3b",
+      "bytes": 232,
+      "headings": [
+        "# 10 — Administrator Portal Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/11-superadmin-completion.md",
+      "sha256": "d490d45b455e9d580f2502426ae1effbdc73aab5d316a74405f917fdc596e684",
+      "bytes": 174,
+      "headings": [
+        "# 11 — Super Administrator Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/12-tax-workflow-completion.md",
+      "sha256": "7ed4a1b1f022017c16bd01b4a13b2802d1bfc8e3c96383af4e9053adcf5a0bcb",
+      "bytes": 249,
+      "headings": [
+        "# 12 — Tax Workflow Completion (Stages 01–18)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/13-ai-agent-completion.md",
+      "sha256": "9ee6ef4ce38f37f4d6bf294ab9389857bb9cb185b49c15ac7b66000c3292bba3",
+      "bytes": 255,
+      "headings": [
+        "# 13 — AI Agent Completion (61 Agents)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/14-tax-engine-completion.md",
+      "sha256": "ab32e30e995f68733dc15fda829e7f6a9e6856ecb9f82a550461b91e07a22d3d",
+      "bytes": 318,
+      "headings": [
+        "# 14 — Tax Engine Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/15-database-schema-audit.md",
+      "sha256": "6b6bbd6871f90df0d8011038f883c86ca04eecb4630209d2b8b4e988fec9ce2d",
+      "bytes": 161,
+      "headings": [
+        "# 15 — Database Schema Audit"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/16-rpc-completion.md",
+      "sha256": "cc5ea90999e3352b47dff901d9a9f105e9d83c61d52a28ab4e11d79a4983e7a7",
+      "bytes": 155,
+      "headings": [
+        "# 16 — RPC Completion"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/17-migration-verification.md",
+      "sha256": "e0129dd6dc45b7d62574634dcf0fb9e04f0c2204026b76742b7e956a6b9837d0",
+      "bytes": 146,
+      "headings": [
+        "# 17 — Migration Verification"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/18-rollback-verification.md",
+      "sha256": "c6cccb9f88b918b0b7344b15a880db15c3ffc15a1cc2a1e2375f7405c1a1c569",
+      "bytes": 188,
+      "headings": [
+        "# 18 — Rollback Verification"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/19-security-assessment.md",
+      "sha256": "efac24750af9536d8c4d69b257bd620e467d6812967ca44c5717f99abf52ad81",
+      "bytes": 191,
+      "headings": [
+        "# 19 — Security Assessment"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/20-credential-incident.md",
+      "sha256": "7d8dfb72a9a98ab80387dc1b5c5d02f05251b7534fe677e0b85f09131dcc786c",
+      "bytes": 228,
+      "headings": [
+        "# 20 — Credential Incident (R1)"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/21-provider-integration.md",
+      "sha256": "45325448243bc487400a0c33bd16a9a8a5876b1fd79ef92d94acb95ada1cb7d7",
+      "bytes": 175,
+      "headings": [
+        "# 21 — Provider Integration"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/22-performance-assessment.md",
+      "sha256": "85fb75e488eb465c9b41865caa899977106948ce8faf1925d497c08e797ee200",
+      "bytes": 4748,
+      "headings": [
+        "# 22 — Performance Assessment"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/23-accessibility-assessment.md",
+      "sha256": "ee90a3fd1c5d8a2d271fed453866708261440962ab106123b48ae67814fe0d51",
+      "bytes": 242,
+      "headings": [
+        "# 23 — Accessibility Assessment"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/24-regression-test-results.md",
+      "sha256": "526001d650d7e718a215a123da66f7ac8d7938c087510ff1a66d69b8af9a610e",
+      "bytes": 186,
+      "headings": [
+        "# 24 — Regression Test Results"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/25-browser-acceptance.md",
+      "sha256": "8622b70ca45e1443090db32f80bf833bad584eae202db03d512d2f3da6d48b90",
+      "bytes": 236,
+      "headings": [
+        "# 25 — Browser Acceptance"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/26-concurrency-isolation.md",
+      "sha256": "7f1f5eafa4d607f0d2fb501e9abfaf7d59f7051079b764221df524ee3d8617f7",
+      "bytes": 251,
+      "headings": [
+        "# 26 — Concurrency & Isolation"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/27-pr-integration-review.md",
+      "sha256": "d33917ee2d73b2e055eea23df2d2103e74362ed0c0348f5c77a431313806d893",
+      "bytes": 280,
+      "headings": [
+        "# 27 — PR Integration Review"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/28-hosted-ci-evidence.md",
+      "sha256": "2df05678a96d61d304d973ac95684c6acb7ee7e1264ed4589387b8e38ad097bc",
+      "bytes": 263,
+      "headings": [
+        "# 28 — Hosted CI Evidence"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/29-backup-recovery-verification.md",
+      "sha256": "c663f4fb29c6fe0bc684daf09fea76328be130873542ce9ecf3a05b5a687a529",
+      "bytes": 207,
+      "headings": [
+        "# 29 — Backup & Recovery Verification"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/30-outstanding-blockers.md",
+      "sha256": "693231d5471310467bb83a5844fb1352fbbc16a9575f158afec89a2738ba3843",
+      "bytes": 310,
+      "headings": [
+        "# 30 — Outstanding Blockers"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/31-staging-readiness.md",
+      "sha256": "3ee547c3dfac47c73fb9e7499549ab9b88210f3955194036fdb651dc568bb893",
+      "bytes": 106,
+      "headings": [
+        "# 31 — Staging Readiness"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/32-production-readiness.md",
+      "sha256": "12085f3deb2e52f095dea4b274f9e29dece044b6cb7fd5531b775fb172d95818",
+      "bytes": 103,
+      "headings": [
+        "# 32 — Production Readiness"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/33-owner-approval-package.md",
+      "sha256": "b851653ef8ffae3ec6d739902e99530fee7bfd0b120089ca3fc2d583a218103a",
+      "bytes": 299,
+      "headings": [
+        "# 33 — Owner Approval Package"
+      ]
+    },
+    {
+      "file": "docs/release/antigravity-mr48-complete/34-mr49-action-plan.md",
+      "sha256": "3fff71cae7e2cd3237ba6c76b335f656cee8e8529bb3a438c36e72687878004c",
+      "bytes": 442,
+      "headings": [
+        "# 34 — MR49+ Action Plan"
+      ]
+    },
+    {
       "file": "docs/release/audit-dbb682fd-remediation.md",
       "sha256": "fc7a34333dd45de7f1b9974f89c404f73bb7759d8fb072180948ed5cb579fb1e",
       "bytes": 7167,
