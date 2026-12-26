@@ -367,6 +367,12 @@ export function sameWorkforcePrincipal(a: unknown, b: unknown): boolean {
     WORKFORCE_UUID_PATTERN.test(a) && a.toLowerCase() === b.toLowerCase());
 }
 
+// A10 rejects ambiguous identities for separation of duties only.
+// This comparison must never grant an assignment or tenant access.
+export function a10ReviewConflict(a: unknown, b: unknown): boolean {
+  return validA10Principal(a) && validA10Principal(b) && a.toLowerCase() === b.toLowerCase();
+}
+
 const staffRoles: readonly WorkforceStaffRole[] = workforceStaffRoles;
 
 export function isWorkforceStaffRole(role: unknown): role is WorkforceStaffRole {
@@ -421,10 +427,11 @@ export function assertDecisionAuthority(params: {
 }): { syntheticUsed: boolean } {
   const { agentId, actor, requestedBy, caseRecord, requiredReviewerRole, syntheticStaging } = params;
 
-  if (sameWorkforcePrincipal(actor.uid, requestedBy)) {
+  if (sameWorkforcePrincipal(actor.uid, requestedBy) || (agentId === 'A10' && a10ReviewConflict(actor.uid, requestedBy))) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
   }
-  if (caseRecord && sameWorkforcePrincipal(actor.uid, caseRecord.preparer_uid) &&
+  if (caseRecord && (sameWorkforcePrincipal(actor.uid, caseRecord.preparer_uid) ||
+      (agentId === 'A10' && a10ReviewConflict(actor.uid, caseRecord.preparer_uid))) &&
       (agentId === 'A10' || requiredReviewerRole !== 'PREPARER')) {
     throw new WorkforceError('WORKFORCE_MAKER_CHECKER_PREPARER_REVIEW_DENIED', 403);
   }
@@ -444,7 +451,7 @@ export function assertDecisionAuthority(params: {
         requiredReviewerRole !== 'PENDING_OWNER_APPROVAL' || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
         !validA10Principal(caseRecord.client_uid) ||
-        sameWorkforcePrincipal(actor.uid, caseRecord.client_uid) ||
+        a10ReviewConflict(actor.uid, caseRecord.client_uid) ||
         !validA10Principal(caseRecord.preparer_uid) ||
         actor.uid !== caseRecord.reviewer_uid) {
       throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
