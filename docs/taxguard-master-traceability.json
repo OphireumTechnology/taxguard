@@ -1925,14 +1925,19 @@
       "requirement": "Resolve complete product experience/integration",
       "status": "MISSING OR INCOMPLETE",
       "implementation": [
+        "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql",
+        "src/server/taxguard/practice/caseFollowUpStore.ts",
+        "src/components/workspace/CaseFollowUpPanel.tsx",
         "src/server/taxguard/stageFourteenServerGate.ts",
         "src/components/workflow/LiveClientWorkflowRouter.tsx"
       ],
       "tests": [
+        "src/tests-db/caseFollowUp.db.test.ts",
+        "src/tests-e2e/27-letters-and-renewal.e2e.test.ts",
         "src/tests/clientStageActionTruthfulness.test.tsx",
         "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
       ],
-      "remaining": "Authoritative notice evidence, independent professional response and provider actions.",
+      "remaining": "Authoritative notice evidence, independent professional response and provider actions. Staff record a tax office letter with its due date and a second person closes it (proposal unapplied, local tests only).",
       "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
       "functionality": "Incomplete; see remaining boundary",
       "automatedEvidence": "Referenced tests included in local full-suite validation; not independent release acceptance",
@@ -2009,14 +2014,19 @@
       "requirement": "Archive complete product experience/integration",
       "status": "REQUIRES EXTERNAL INFRASTRUCTURE",
       "implementation": [
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "src/server/taxguard/practice/caseFollowUpStore.ts",
+        "src/components/workspace/CaseFollowUpPanel.tsx",
         "src/server/taxguard/stageSixteenServerGate.ts",
         "src/components/workflow/LiveClientWorkflowRouter.tsx"
       ],
       "tests": [
+        "src/tests-db/caseFollowUp.db.test.ts",
+        "src/tests-e2e/27-letters-and-renewal.e2e.test.ts",
         "src/tests/clientStageActionTruthfulness.test.tsx",
         "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
       ],
-      "remaining": "Archive verification, approved retention/legal hold and storage commissioning.",
+      "remaining": "Archive verification, approved retention/legal hold and storage commissioning. A seal lists the files of a case with recorded checksums and shows later changes (proposal unapplied, local tests only); it is no backup and no archive.",
       "releaseClassification": "EXTERNAL INFRASTRUCTURE REQUIRED",
       "functionality": "Incomplete; see remaining boundary",
       "automatedEvidence": "Referenced tests included in local full-suite validation; not independent release acceptance",
@@ -2051,14 +2061,19 @@
       "requirement": "Renew complete product experience/integration",
       "status": "MISSING OR INCOMPLETE",
       "implementation": [
+        "docs/proposed-migrations/20261226120000_taxguard_case_renewals.sql",
+        "src/server/taxguard/practice/caseFollowUpStore.ts",
+        "src/components/workspace/CaseFollowUpPanel.tsx",
         "src/server/taxguard/stageSeventeenServerGate.ts",
         "src/components/workflow/LiveClientWorkflowRouter.tsx"
       ],
       "tests": [
+        "src/tests-db/caseFollowUp.db.test.ts",
+        "src/tests-e2e/27-letters-and-renewal.e2e.test.ts",
         "src/tests/clientStageActionTruthfulness.test.tsx",
         "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
       ],
-      "remaining": "Scoped engagement/consent renewal and authorized human operation.",
+      "remaining": "Scoped engagement/consent renewal and authorized human operation. A manager opens the next year once as a draft engagement (proposal unapplied, local tests only); terms and consent are not renewed by it.",
       "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
       "functionality": "Incomplete; see remaining boundary",
       "automatedEvidence": "Referenced tests included in local full-suite validation; not independent release acceptance",
@@ -2093,14 +2108,19 @@
       "requirement": "Repeat complete product experience/integration",
       "status": "MISSING OR INCOMPLETE",
       "implementation": [
+        "docs/proposed-migrations/20261226120000_taxguard_case_renewals.sql",
+        "src/server/taxguard/practice/caseFollowUpStore.ts",
+        "src/components/workspace/CaseFollowUpPanel.tsx",
         "src/server/taxguard/stageEighteenServerGate.ts",
         "src/components/workflow/LiveClientWorkflowRouter.tsx"
       ],
       "tests": [
+        "src/tests-db/caseFollowUp.db.test.ts",
+        "src/tests-e2e/27-letters-and-renewal.e2e.test.ts",
         "src/tests/clientStageActionTruthfulness.test.tsx",
         "src/tests/completeTaxGuardLifecycleStages10Through18.test.ts"
       ],
-      "remaining": "Annual rollover contract; no prior-year facts or expired consent promoted to current authority.",
+      "remaining": "Annual rollover contract; no prior-year facts or expired consent promoted to current authority. Items of the old year stay proposals until a second person decides (proposal unapplied, local tests only).",
       "releaseClassification": "HUMAN GOVERNANCE APPROVAL REQUIRED",
       "functionality": "Incomplete; see remaining boundary",
       "automatedEvidence": "Referenced tests included in local full-suite validation; not independent release acceptance",
@@ -9005,6 +9025,13 @@
     }
   ],
   "evidence_versions": {
+    "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql": "4a977e390e865eb0427b9670a2440ac2a7f9609241d1ce1b73f8a10dab73b59e",
+    "docs/proposed-migrations/20261226120000_taxguard_case_renewals.sql": "9bf68205c57cf410c98866dd07e95a9ca30429bd81def217d87f0c4b5a3fd391",
+    "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql": "3fdabf7788e2ef76ab04adfe54f4132f5862beec44ad28f3753433fb4a8fddf4",
+    "src/components/workspace/CaseFollowUpPanel.tsx": "a01428271c050e8bdd17079aca2bd04e76f766c43d690550d806bad4c5c9faff",
+    "src/server/taxguard/practice/caseFollowUpStore.ts": "7843875304ab657e427e774166ec42fcb540dc6a811bc402e9a5f0eb9eecf152",
+    "src/tests-db/caseFollowUp.db.test.ts": "ca0ba29aca7970f961a3c5aca128299d39e3a435c00064571307763ecd1c655c",
+    "src/tests-e2e/27-letters-and-renewal.e2e.test.ts": "60fd35a941c5ef888623145b837bfe884df9f634e4758d118d5824639a5525c3",
     "docs/DISASTER_RECOVERY.md": "126942161d3223f2a15eb53afb763fb727abb8defb1d24c734ae66d26a193e31",
     "docs/development/c9-client-document-confidentiality.md": "4a0149a6bae7a50f3dbaa72d1b63cb8b9d2934e19bde29a3ac9ffedaa7eeb2f1",
     "docs/development/phase12c-recovery-handoff.md": "5139fbbf8d6dd44def5130e39142e5c869164f061d8b53341ba4c1ec98988b26",
@@ -9249,7 +9276,7 @@
     "src/tests/portalCaseStages.test.ts": "e0b075ec2e6d6cf17097f276bb4f0f0626e31d898b70a736b53981be3993e80a",
     "src/tests/portalConsultations.test.ts": "0945f3d1236026324cb687344b45a005f851c55c25eb3a0dc1023ae729e96281",
     "src/tests/practiceManagementHttp.test.ts": "96d41c25e17acfbcfa158489c7fb54ae874f6149c22780e3cfc5222381d61f37",
-    "src/tests/practiceManagerAuthority.test.ts": "a114859bcc547c610a9ccc5dc16a959a7a02a6d1eaf92cd69de286bc5f49c93a",
+    "src/tests/practiceManagerAuthority.test.ts": "97d605488b77e12a2924bf41009b1e55890c92cadbd974390e4bce5a6e08c0fd",
     "src/tests/productAnonymousBrowserBoundary.test.ts": "91578815c784b5ad7451d1489243852a60c23ae2e604397b7c5ca3a868d293cf",
     "src/tests/productionApiHttp.test.ts": "513635acf79776bfaf4a9a74cf51e08bd6089cb723e36a0084935be94f2fbc06",
     "src/tests/productionRouteInventory.test.ts": "7ae158d22baca828a03dc072149a8e2fd9e43ba6425b68be7854068d78399201",
