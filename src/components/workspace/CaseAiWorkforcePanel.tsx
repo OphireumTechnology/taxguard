@@ -1,3 +1,4 @@
+import { readA09Review } from '../../shared/a09Review';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -238,7 +239,12 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         {advisories.length === 0 && !loading && (
           <p className="text-slate-400">No case workforce advisories recorded yet.</p>
         )}
-        {advisories.map(adv => (
+        {advisories.map(adv => {
+          const review = adv.agent_id === 'A09' ? readA09Review(adv, scope) : null;
+          if (adv.agent_id === 'A09' && !review) return (
+            <p role="alert" key={adv.advisory_id}>A09 requirement details could not be verified. Refresh the Stage Two review.</p>
+          );
+          return (
           <article key={adv.advisory_id} className="rounded-lg border border-slate-700 bg-[#0A223D]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#D4A843]">
@@ -254,7 +260,27 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (
+            {review && (
+              <details open={review.open > 0}>
+                <summary>Revision {review.version} · {review.open} mandatory items open</summary>
+                {review.rows.length === 0 ? <p>Confirm the requirement list before review.</p> : (
+                  <div className="max-h-72 overflow-auto">
+                    <table className="w-full text-left text-sm">
+                      <caption>Stage Two requirements at the time of this advisory</caption>
+                      <thead><tr><th>Requirement</th><th>Level</th><th>Status</th><th>Review category</th></tr></thead>
+                      <tbody>{review.rows.map(row => (
+                        <tr key={row.key} className="border-t border-slate-700">
+                          <th scope="row" className="break-all py-2">{row.key}</th>
+                          <td>{row.level}</td><td>{row.status}</td><td>{row.category}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                )}
+              </details>
+            )}
+            {(!review || (activeStage === 2 && review.rows.length > 0)) &&
+              adv.permitted_decisions.length > 0 && adv.agent_id !== 'A10' && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -277,7 +303,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </div>
             )}
           </article>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
