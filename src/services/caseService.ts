@@ -17,6 +17,10 @@ export interface CaseDetail {
   events: Array<{ action: string; fromStage: number | null; toStage: number; evidenceType: string | null; reason: string | null; actorUid: string; actorRole: string; at: string }>;
   notes: Array<{ noteId: string; body: string; authorUid: string; createdAt: string }>;
 }
+export interface CaseNotice { noticeId: string; agency: string; jurisdiction: string; noticeCode: string; noticeDate: string; receivedDate: string; responseDue: string | null; overdue: boolean;
+  amountCents: number | null; summary: string; status: 'OPEN' | 'IN_PROGRESS' | 'READY_FOR_REVIEW' | 'CLOSED'; outcome: string | null; recordedBy: string; preparedBy: string | null; closedBy: string | null; version: number }
+export interface CaseRenewal { renewalId: string; fromYear: number; toYear: number; engagementId: string; engagementStatus: string;
+  items: Array<{ itemId: string; category: string; description: string; amountCents: number | null; status: 'PROPOSED' | 'CONFIRMED' | 'REJECTED'; proposedBy: string; decidedBy: string | null; decisionReason: string | null }> }
 async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
   const token = getStoredToken();
   if (!token) throw new CaseRequestError(401, 'AUTH_REQUIRED');
@@ -41,6 +45,16 @@ export const caseService = {
   /** Managers and administrators: move the case's preparer or reviewer to a person who already holds that live assignment. */
   restaff: (caseId: string, role: 'preparer' | 'reviewer', userId: string, version: number, reason: string) =>
     request<{ role: string; previousUid: string; newUid: string; version: number }>('POST', id(caseId) + '/team', { role, userId, version, reason }),
+  notices: (caseId: string) => request<{ items: CaseNotice[] }>('GET', id(caseId) + '/notices').then(r => r.items),
+  recordNotice: (caseId: string, input: Record<string, unknown>, key: string) => request<{ noticeId: string; created: boolean }>('POST', id(caseId) + '/notices', input, key),
+  moveNotice: (caseId: string, noticeId: string, change: { to: string; version: number; outcome?: string; reason?: string }) =>
+    request('POST', id(caseId) + '/notices/' + encodeURIComponent(noticeId) + '/status', change),
+  renewal: (caseId: string) => request<{ renewal: CaseRenewal | null }>('GET', id(caseId) + '/renewal').then(r => r.renewal),
+  renew: (caseId: string) => request<{ engagementId: string; toYear: number; created: boolean }>('POST', id(caseId) + '/renewal', {}),
+  proposeRenewalItem: (caseId: string, input: { category: string; description: string; amountCents: number | null }, key: string) =>
+    request<{ itemId: string; created: boolean }>('POST', id(caseId) + '/renewal/items', input, key),
+  decideRenewalItem: (caseId: string, itemId: string, decision: 'CONFIRMED' | 'REJECTED', reason: string) =>
+    request('POST', id(caseId) + '/renewal/items/' + encodeURIComponent(itemId) + '/decision', { decision, reason }),
 };
 /** People who may take over a case role: they already hold that live assignment for the case's engagement and year. */
 export function restaffCandidates(team: ReadonlyArray<{ role: string; userId: string; engagementId: string | null; taxYear: number | null }>,
@@ -85,6 +99,15 @@ export function caseMessage(error: unknown): string {
     CASE_ASSIGNEE_NOT_ASSIGNED: 'That person no longer holds this role for the case\'s engagement and tax year. Refresh the team and try again.',
     ASSIGNMENT_SEGREGATION_OF_DUTIES: 'Not allowed: the reviewer must be independent of anyone who prepared this case.',
     PRACTICE_MANAGER_REQUIRED: 'Only a practice manager or administrator can change the case team.',
+    NOTICE_INPUT_INVALID: 'Check the letter: office, code, dates in the right order and a summary of at least 5 characters without a taxpayer number.',
+    NOTICE_ALREADY_RECORDED: 'This letter is already recorded for this case.', NOTICE_CONFLICT: 'An earlier attempt was recorded with other details. The list has been refreshed; check it first.',
+    NOTICE_VERSION_CONFLICT: 'The letter changed since it was loaded. The list has been refreshed.', NOTICE_STATUS_INVALID: 'This step does not follow the current status.',
+    NOTICE_OUTCOME_REQUIRED: 'Choose an outcome before you ask for a review.', NOTICE_REASON_REQUIRED: 'Enter a reason of at least 5 characters.',
+    NOTICE_REVIEWER_REQUIRED: 'Only the case reviewer or a manager who did not prepare the outcome can close it.', NOTICE_DOCUMENT_UNAVAILABLE: 'That document does not belong to this case or has not passed its scan.',
+    RENEWAL_YEAR_NOT_STARTED: 'The next tax year has not started yet.', RENEWAL_REVIEWER_REQUIRED: 'Only the case reviewer or a manager who did not propose the item can decide it.',
+    RENEWAL_ITEM_DECIDED: 'This item was already decided. The list has been refreshed.', RENEWAL_ITEM_CONFLICT: 'An earlier attempt was recorded with other details. The list has been refreshed.',
+    RENEWAL_INPUT_INVALID: 'Enter a description of at least 5 characters without a taxpayer number, and an amount of zero or more.', RENEWAL_REASON_REQUIRED: 'Enter a reason of at least 5 characters.',
+    CASE_BUSY: 'Someone else is changing this case right now. Try again.', CASE_FOLLOW_UP_UNAVAILABLE: 'Letters and renewals are not enabled in this environment.',
     CASE_INPUT_INVALID: 'Choose a different person and enter a reason of 10 to 500 characters.',
   };
   return (error.code && known[error.code]) || (error.status === 403 ? 'Your role is not authorized for this action.' : 'The case service did not confirm this action.');

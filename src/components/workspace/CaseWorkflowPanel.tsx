@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CaseResearchPanel } from './CaseResearchPanel';
 import { CaseReadinessPanel } from './CaseReadinessPanel';
+import { CaseFollowUpPanel } from './CaseFollowUpPanel';
 import { caseMessage, caseService, checkLabel, dependencyLabel, restaffCandidates, stageLabel, type CaseDetail, type CaseQueueItem } from '../../services/caseService';
 import { newPracticeKey, practiceService, type PracticeClientDetail } from '../../services/practiceService';
 import { taxEngineMessage, taxEngineService, type CalculationRun } from '../../services/taxEngineService';
@@ -183,6 +184,7 @@ export function CaseWorkflowPanel() {
         <CaseDraftReturnPanel key={'draft-return-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} returnFamily={c.returnFamily ?? null} />
         <StageThreeDuplicateAdvisoryPanel key={'a10-' + c.caseId} tenantId={tenantId} clientId={c.clientId} caseId={c.caseId} taxYear={c.taxYear} activeStage={c.activeStage} />
         <CaseAiWorkforcePanel key={'workforce-' + c.caseId} tenantId={tenantId} clientId={c.clientId} caseId={c.caseId} taxYear={c.taxYear} activeStage={c.activeStage} />
+        <CaseFollowUpPanel key={'follow-up-' + c.caseId} caseId={c.caseId} managing={managing} />
         <section aria-labelledby="case-notes-heading">
           <h4 id="case-notes-heading">Internal notes</h4>
           <p>Seen by the case team only, never by the client. A note cannot be changed or deleted.</p>

@@ -6006,7 +6006,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "bb0e798819b8f4e55e3eccf40fe663bfce06bfdbeff95be0daa4b2da4b3c3ff4",
+      "sha256": "39d05c8752cfac6b6905d22925a020a29e2a6e853b39996baab1d1a2c6d146c6",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9198,7 +9198,7 @@
     "src/tests/bookkeeperDashboardAuthority.test.ts": "4aa194ff0ed219176ec735ae5747fcc861fc749456bb28000a1df5ace35f5ddd",
     "src/tests/bookkeeperDurableHttp.test.ts": "0225e02509de2193a7e917566a124e4aa72a7dce6cd364b78c240795d7b866e3",
     "src/tests/caseAuthorityHttp.test.ts": "041dcce15b7f86c40a5fae80d99b79b6e153e50672b65cbbdb68b33b1c42358e",
-    "src/tests/caseWorkflowHttp.test.ts": "2887aadcecaa22d7927145378f10dbf10d0c3b06b1773fd3e173f7cba676a1c7",
+    "src/tests/caseWorkflowHttp.test.ts": "a3a3be8cd210579b27b0e62ea280e135ab0d9619c158fe45849d7cee83a169c6",
     "src/tests/clientDashboardMasterplan.test.tsx": "7372f48ccd14f01caa7070d10076d2c38a16542dbe56830d701d7be0a2194d37",
     "src/tests/clientDocumentConfidentialityHttp.test.ts": "0ab0bec35ce3a8ec2a66a370093f65cbb9a47844a24b0d0b7e45f72df36ad025",
     "src/tests/clientMessaging.test.ts": "b3d71a1bbd3bbb3c582bfe79c49d917359f5bdc35938035a52a25a28418b7330",
