@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { digest } from '../gateway/ModelPromptResolver';
 import { GovernanceError } from '../governance/contracts';
 import type { EvidenceMetadata } from '../capabilities/contracts';
@@ -51,8 +52,20 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     const requested = new Set(selected.map(id => id.toLowerCase()));
     if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const inputHash = digest({ source_ids: selected });
-    const result=await executor.execute(token,{context,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
+    const scope = context.scope;
+    const validId = (value: unknown) => typeof value === 'string' && value.trim().length > 0 && value.trim() === value;
+    if (!scope || ![scope.tenant_id, scope.client_id, scope.tax_case_id, root_id, operation_id, context.decision_id].every(validId) ||
+        !Number.isSafeInteger(scope.tax_year) || scope.tax_year <= 0 || !Number.isSafeInteger(context.attempt) || context.attempt < 0) {
+      throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
+    }
+    // Keep caller and executor state independent throughout the asynchronous read.
+    const original = structuredClone(context);
+    const readContext = structuredClone(original);
+    const result=await executor.execute(token,{context:readContext,proposal:{capability_id:'document.read',version:'1',arguments:{source_ids:[...selected]}}},signal);
     if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
+    if (!isDeepStrictEqual(original, context) || !isDeepStrictEqual(original, readContext)) {
+      throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
+    }
     if (result?.output?.capability_id !== 'document.read' ||
         result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
         result.provenance.capability_version !== '1' ||
