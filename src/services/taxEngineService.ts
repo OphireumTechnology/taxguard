@@ -379,7 +379,7 @@ export function unresolvedSource(detail?: string): { type: string; ref: string; 
 export const EVIDENCE_REASON_LABELS: Record<string, string> = {
   NOT_FOUND: 'no such evidence for this client', OUT_OF_SCOPE: 'belongs to another engagement or tax year', NOT_DECIDED: 'the extracted value is not decided yet',
   VALUE_REJECTED: 'the extracted value was rejected', DOCUMENT_SUPERSEDED: 'a newer version of the document replaced it',
-  DOCUMENT_NOT_REVIEWED: 'the document is not reviewed', VALUE_MISMATCH: 'the decided value differs from the input',
+  DOCUMENT_NOT_REVIEWED: 'the document is not reviewed', DOCUMENT_CHECKSUM_MISSING: 'the checksum of the document is missing or damaged', VALUE_MISMATCH: 'the decided value differs from the input',
   UNRECOGNISED_REFERENCE: 'cite extraction:<field id> or document:<document id>',
 };
 /** The server's detail for TAX_CALC_EVIDENCE_UNRESOLVED: comma-separated factPath|ref|reason. */

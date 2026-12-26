@@ -1074,6 +1074,13 @@
         "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
         "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ]
     }
   ]
 }

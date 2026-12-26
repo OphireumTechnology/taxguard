@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "6b27bdad652dac7a8b10899b3a34c2eb13bb56dd5cd7d8e2721da20532ddc8c6",
+  "executionPlanSha256": "e36c41b172bea834672b6feaccd8f001248a1ec6fa4228b4a7a174be698864c6",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8218,6 +8218,52 @@
         "-- The audit log is large; these entries are few.",
         "-- As in 20261226160000. Added: the version and the environment of the last measurement.",
         "-- What waits for a decision of a person, counted, and the last steps of findings without their texts."
+      ]
+    },
+    {
+      "order": 152,
+      "file": "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+      "kind": "proposal",
+      "version": "20261227130000",
+      "sha256": "beab7c1f18e902fa19cc4eff9d5d8b2606793782f1e8f3637ee0445a0999b8c0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_evidence_resolve"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_tax_evidence_resolve",
+          "previousFile": "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227130000_taxguard_evidence_checksum.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_tax_evidence_resolve(public.taxguard_cases, text, text) FROM PUBLIC, anon, authenticated, service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (a document without a usable checksum is no evidence for a tax figure)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   The download, the agents and the collected documents already refuse a document whose recorded checksum is missing or",
+        "--   damaged. A calculation, a conclusion and the approval of either did not look at it. Otherwise identical to the",
+        "--   function of 20261019100000.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227130000_taxguard_evidence_checksum.rollback.sql",
+        "-- ============================================================================"
       ]
     }
   ]
