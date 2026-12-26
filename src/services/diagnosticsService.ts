@@ -12,6 +12,8 @@ export interface DiagnosticsOverview {
   history: Array<{ runId: string; at: string; passed: number; findings: number; notMeasured: number }>;
   modules: ModuleView[] | null; openBySeverity: Partial<Record<DiagnosticSeverity, number>>;
   casesByStage: Record<string, number>; jobsByStatus: Record<string, number>; agentJobsByStatus: Record<string, number>;
+  work: { waiting: Record<'corrections' | 'verifications' | 'falseAlarms' | 'journalEntries' | 'invoices' | 'credits' | 'documents' | 'agentResults', number>;
+    steps: Array<{ findingId: string; checkId: string; subject: string; to: FindingState; reference: string | null; actor: string; at: string }> };
   evidence: { state: string; commit: string | null; collectedAt: string | null }; runningCommit: string | null;
   live: { checkedAt: string; process: { state: string; uptimeSeconds: number }; database: { state: string; migrationReadiness: string }; identity: { state: string }; storage: { state: string };
     scanner: { state: string }; ai: { state: string }; securityEvents: { mode: string; failed?: number; dropped?: number }; serverErrors: number | null; alerts: Array<{ condition: string; blocksReadiness: boolean }> };
@@ -19,7 +21,7 @@ export interface DiagnosticsOverview {
 export interface FindingRow { findingId: string; checkId: string; subject: string; detail: string | null; severity: DiagnosticSeverity; repairClass: RepairClass; state: FindingState; present: boolean; timesReopened: number;
   firstSeenAt: string; lastSeenAt: string; version: number }
 export interface FindingDetail extends FindingRow { lastMeasuredAt: string; rootCause: string | null; recommendation: string | null; recommendedBy: string | null; approvedBy: string | null; repairReference: string | null; repairedBy: string | null;
-  testReference: string | null; verifiedBy: string | null; events: Array<{ action: string; from: string | null; to: string; note: string | null; reference: string | null; actor: string; at: string }> }
+  testReference: string | null; verifiedBy: string | null; measuredCommit: string | null; measuredEnvironment: string | null; events: Array<{ action: string; from: string | null; to: string; note: string | null; reference: string | null; actor: string; at: string }> }
 
 async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, key?: string): Promise<T> {
   const token = getStoredToken();

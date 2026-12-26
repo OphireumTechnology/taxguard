@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC_CHECKS, DIAGNOSTIC_MODULES, FINDING_MOVES, FINDING_STATES, SEVERITIES } from '../shared/diagnosticCatalog';
+import { DIAGNOSTIC_CHECKS, DIAGNOSTIC_MODULES, FINDING_MOVES, FINDING_STATES, SEVERITIES, certainty, checkById, reproduction } from '../shared/diagnosticCatalog';
 import { repositoryResults, runtimeResults, sealBundle, verifyBundle, type RuntimeFacts, type VerificationRecord } from '../server/diagnostics/evidence';
 import { summarize } from '../server/diagnostics/summary';
 
@@ -16,6 +16,16 @@ describe('diagnostic catalogue', () => {
     for (const m of DIAGNOSTIC_MODULES) expect(DIAGNOSTIC_CHECKS.filter(c => c.module === m.id).length, m.id).toBeGreaterThan(0);
     expect(new Set(DIAGNOSTIC_CHECKS.map(c => c.id)).size).toBe(DIAGNOSTIC_CHECKS.length);
     for (const c of DIAGNOSTIC_CHECKS) { expect(c.id).toMatch(/^DAG\d\d-\d\d$/); expect(SEVERITIES).toContain(c.severity); expect(c.recommendation && c.regression, c.id).toBeTruthy(); }
+  });
+  it('says for every check what goes wrong when it fails and how the finding is measured again', () => {
+    for (const c of DIAGNOSTIC_CHECKS) { expect(c.impact, c.id).toMatch(/^[A-Z].{15,200}\.$/); expect(reproduction(c), c.id).toMatch(/^[A-Z].+\.$/); }
+    expect(new Set(DIAGNOSTIC_CHECKS.map(c => c.impact)).size).toBe(DIAGNOSTIC_CHECKS.length);
+    expect(reproduction(checkById.get('DAG01-02')!)).toContain('npm run verify -- --only unit');
+  });
+  it('calls a finding confirmed only after a person confirmed it, and external when others have to act', () => {
+    for (const state of ['DETECTED', 'INVESTIGATING'] as const) expect(certainty('DAG05-05', state)).toBe('SUSPECTED');
+    for (const state of ['VALIDATED', 'RECOMMENDED', 'APPROVED', 'REPAIRED', 'TESTED', 'VERIFIED', 'REPORTED'] as const) expect(certainty('DAG05-05', state)).toBe('CONFIRMED');
+    expect(certainty('DAG05-05', 'FALSE_POSITIVE')).toBe('FALSE_ALARM'); expect(certainty('DAG05-05', 'FALSE_POSITIVE_PROPOSED')).toBe('SUSPECTED'); expect(certainty('DAG08-03', 'DETECTED')).toBe('EXTERNAL');
   });
   it('gives every part of the complete check to one module, so that no failure stays unseen', () => {
     const names = execFileSync(process.execPath, ['scripts/release/verify.mjs', '--list'], { encoding: 'utf8' }).split('\n').map(l => l.trim().split(/\s+/)[0]).filter(Boolean).sort();

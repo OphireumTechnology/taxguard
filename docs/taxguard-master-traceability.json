@@ -6026,7 +6026,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "c9475c2af2a21ca134196e2aef15cbbb230ee35fa942bd2ae559ace4cc193829",
+      "sha256": "cd71658abe07018edc3f159fc53cdda0b845712146fcc41854ece1782c057fc7",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",

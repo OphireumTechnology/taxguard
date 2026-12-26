@@ -81,9 +81,9 @@ export function createDiagnosticsRouter(deps: DiagnosticsRouterDeps) {
   const findingId = (req: AuthenticatedRequest) => { if (!UUID.test(String(req.params.id))) throw new PracticeStoreError('DIAGNOSTIC_FINDING_NOT_FOUND', 404); return req.params.id; };
 
   router.get('/', run(async req => {
-    const [stored, live] = await Promise.all([call<{ lastRun: { results: CheckResult[] } | null }>(req, 'taxguard_diagnostic_overview'), diagnose(deps.probes())]);
+    const [stored, work, live] = await Promise.all([call<{ lastRun: { results: CheckResult[] } | null }>(req, 'taxguard_diagnostic_overview'), call(req, 'taxguard_diagnostic_work'), diagnose(deps.probes())]);
     const { state, commit: of, collectedAt } = evidence();
-    return { ...stored, modules: stored.lastRun ? summarize(stored.lastRun.results).modules : null, evidence: { state, commit: of, collectedAt }, runningCommit: commit(),
+    return { ...stored, work, modules: stored.lastRun ? summarize(stored.lastRun.results).modules : null, evidence: { state, commit: of, collectedAt }, runningCommit: commit(),
       live: { checkedAt: live.checkedAt, process: live.process, database: live.database, identity: live.identity, storage: live.storage, scanner: live.scanner, ai: live.ai, securityEvents: live.securityEvents,
         serverErrors: deps.serverErrors?.() ?? null, alerts: evaluateAlerts(live) } };
   }));
@@ -91,14 +91,14 @@ export function createDiagnosticsRouter(deps: DiagnosticsRouterDeps) {
   router.post('/runs', run(async req => {
     const key = req.get('idempotency-key') ?? '';
     if (!/^[A-Za-z0-9_.:-]{8,128}$/.test(key)) throw new PracticeStoreError('IDEMPOTENCY_KEY_REQUIRED', 400);
-    const [stored, live] = await Promise.all([call(req, 'taxguard_diagnostic_collect'), diagnose(deps.probes())]);
-    const fromDatabase = resultsFrom('DATABASE', stored);
+    const [structure, records, live] = await Promise.all([call(req, 'taxguard_diagnostic_collect'), call(req, 'taxguard_diagnostic_collect_records'), diagnose(deps.probes())]);
+    const fromDatabase = Array.isArray(structure) && Array.isArray(records) ? resultsFrom('DATABASE', [...structure, ...records]) : null;
     if (!fromDatabase) throw new PracticeStoreError('DIAGNOSTICS_UNAVAILABLE', 503);
     const agents = buildWorkforceMatrix(), files = evidence();
     const answers = new Map([...fromDatabase, ...files.results, ...runtimeResults({ agents: { total: agents.length, reserved: agents.filter(a => !a.locallyImplemented).map(a => a.agentId) },
       securityEvents: live.securityEvents, serverErrors: deps.serverErrors?.() ?? null, database: { state: live.database.state, schema: live.database.migrationReadiness } })].map(r => [r.checkId, r]));
     const results = DIAGNOSTIC_CHECKS.map(c => ({ ...(answers.get(c.id) ?? { checkId: c.id, outcome: 'NOT_MEASURED' as const, reason: c.source === 'REPOSITORY' && files.state !== 'CURRENT' ? REASONS[files.state] : 'No answer' }),
-      severity: checkById.get(c.id)!.severity, repair: checkById.get(c.id)!.repair }));
+      severity: checkById.get(c.id)!.severity, repair: checkById.get(c.id)!.repair, environment: live.environment.deployment || live.environment.nodeEnv || 'unknown' }));
     return call(req, 'taxguard_diagnostic_run_record', { p_run: derivedNoteId(req.user!.tenantId!, 'diagnostic-run', req.user!.id, key), p_commit: commit(), p_results: results });
   }, 201));
 

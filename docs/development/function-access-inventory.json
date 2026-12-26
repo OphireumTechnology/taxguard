@@ -251,6 +251,10 @@
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Counts fixed checks over the practice's own tables and returns identifiers and counts, never names, amounts or texts of clients."
     },
+    "taxguard_diagnostic_collect_records": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Compares records of the practice with each other and returns identifiers, never amounts, names, paths or checksums."
+    },
     "taxguard_diagnostic_finding_get": {
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Reads one recorded finding and its history."
@@ -270,6 +274,10 @@
     "taxguard_diagnostic_run_record": {
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Stores one measurement of the fixed checks; the history cannot be changed or deleted."
+    },
+    "taxguard_diagnostic_work": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Active administrator with a live MFA session (taxguard_diagnostic_actor), own practice only. Counts approvals that wait and lists the last 20 steps of findings without their notes."
     },
     "taxguard_doc_complete_upload": {
       "category": "OWN_RECORDS",

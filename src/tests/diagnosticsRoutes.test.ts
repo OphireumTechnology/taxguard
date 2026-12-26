@@ -13,7 +13,9 @@ const TOKEN = 'tg_live_' + 'a'.repeat(64), COMMIT = 'c'.repeat(40);
 let server: Server, base = '', user: any, calls: Array<{ name: string; args: any }>, answers: Record<string, any>, evidenceFile: string | undefined, dir: string, commit: string | null;
 const probes = { database: async () => ({ state: 'OK' as const, schema: 'DATABASE_READY' }), identity: () => 'OK' as const, storage: () => 'OK' as const, scanner: async () => ({ state: 'OK' }),
   ai: () => ({ state: 'NOT_CONFIGURED', materialActions: 'BLOCKED' as const, providerCommissioned: false as const }), securityEvents: () => ({ mode: 'DURABLE', failed: 0, dropped: 0 }), environment: () => ({ nodeEnv: 'test', deployment: 'local', durableStore: true }) };
-const DB_CHECKS = DIAGNOSTIC_CHECKS.filter(c => c.source === 'DATABASE');
+const DB_CHECKS = DIAGNOSTIC_CHECKS.filter(c => c.source === 'DATABASE'), RECORDS = ['DAG03-06', 'DAG05-05', 'DAG05-06', 'DAG05-07'];
+const passed = (records: boolean) => ({ data: DB_CHECKS.filter(c => RECORDS.includes(c.id) === records).map(c => ({ checkId: c.id, outcome: 'PASS' })), error: null });
+const WORK = { waiting: { corrections: 1 }, steps: [] };
 const request = async (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) => {
   const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return { status: r.status, cache: r.headers.get('cache-control'), body: await r.json() as any };
@@ -33,7 +35,7 @@ beforeAll(async () => {
 afterAll(async () => { await new Promise(done => server.close(done)); fs.rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
   user = { id: 'adm', tenantId: 't1', role: 'admin', status: 'active', sessionAssuranceLevel: 'aal2' }; calls = []; evidenceFile = undefined; commit = COMMIT;
-  answers = { taxguard_diagnostic_collect: { data: DB_CHECKS.map(c => ({ checkId: c.id, outcome: 'PASS' })), error: null }, taxguard_diagnostic_run_record: { data: { runId: 'r', created: true, newFindings: 0, reopened: 0 }, error: null },
+  answers = { taxguard_diagnostic_collect: passed(false), taxguard_diagnostic_collect_records: passed(true), taxguard_diagnostic_work: { data: WORK, error: null }, taxguard_diagnostic_run_record: { data: { runId: 'r', created: true, newFindings: 0, reopened: 0 }, error: null },
     taxguard_diagnostic_overview: { data: { lastRun: null, history: [], openBySeverity: {}, casesByStage: {}, jobsByStatus: {}, agentJobsByStatus: {} }, error: null } };
 });
 
@@ -56,8 +58,10 @@ describe('a diagnosis', () => {
     expect((await run()).status).toBe(201);
     const results = recorded().p_results; expect(results.map((r: any) => r.checkId).sort()).toEqual(DIAGNOSTIC_CHECKS.map(c => c.id).sort());
     for (const c of DIAGNOSTIC_CHECKS) { const r = results.find((x: any) => x.checkId === c.id); expect(r).toMatchObject({ severity: c.severity, repair: c.repair }); if (c.source === 'REPOSITORY') expect(r, c.id).toMatchObject({ outcome: 'NOT_MEASURED' }); }
-    expect(recorded().p_commit).toBe(COMMIT);
+    expect(recorded().p_commit).toBe(COMMIT); expect(results.every((r: any) => r.environment === 'local')).toBe(true);
+    expect(results.filter((r: any) => RECORDS.includes(r.checkId)).map((r: any) => r.outcome)).toEqual(['PASS', 'PASS', 'PASS', 'PASS']);
   });
+  it('shows what waits for a person beside the last diagnosis', async () => { expect((await request('GET', '/')).body.work).toEqual(WORK); });
   it('uses the evidence of the running version only', async () => {
     const gaps: any[] = [], record = { commit: COMMIT, suites: Object.fromEntries(DIAGNOSTIC_CHECKS.flatMap(c => c.suites ?? []).map(s => [s, { status: 'PASSED' }])) };
     evidenceFile = path.join(dir, 'e.json'); fs.writeFileSync(evidenceFile, JSON.stringify(sealBundle({ commit: COMMIT, clean: true, collectedAt: new Date().toISOString(), results: repositoryResults({ commit: COMMIT, record, hosted: null, gaps }) })));
@@ -71,7 +75,10 @@ describe('a diagnosis', () => {
     evidenceFile = path.join(dir, 'bad.json'); fs.writeFileSync(evidenceFile, '{"commit":'); expect((await request('GET', '/')).body.evidence).toMatchObject({ state: 'EVIDENCE_INVALID' });
     evidenceFile = path.join(dir, 'absent.json'); expect((await request('GET', '/')).body.evidence).toMatchObject({ state: 'EVIDENCE_UNREADABLE' });
     calls = []; answers.taxguard_diagnostic_collect = { data: [{ checkId: 'DAG01-01', outcome: 'PASS' }], error: null };
-    expect(await run()).toMatchObject({ status: 503, body: { code: 'DIAGNOSTICS_UNAVAILABLE' } }); expect(calls.map(c => c.name)).toEqual(['taxguard_diagnostic_collect']);
+    expect(await run()).toMatchObject({ status: 503, body: { code: 'DIAGNOSTICS_UNAVAILABLE' } }); expect(calls.map(c => c.name)).not.toContain('taxguard_diagnostic_run_record');
+    // The same check from both, or an answer of the one that belongs to the other source, is not believed either.
+    answers.taxguard_diagnostic_collect = passed(false); answers.taxguard_diagnostic_collect_records = passed(false); calls = [];
+    expect(await run()).toMatchObject({ status: 503 }); expect(calls.map(c => c.name)).not.toContain('taxguard_diagnostic_run_record');
   });
   it('gives the same number to a repeated request, another to another person, and needs a key', async () => {
     await run(); const first = recorded().p_run; calls = []; await run(); expect(recorded().p_run).toBe(first); calls = []; user.id = 'other'; await run(); expect(recorded().p_run).not.toBe(first);

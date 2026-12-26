@@ -3,7 +3,7 @@
  * answer; no language model takes part. A check that could not be made says NOT_MEASURED and never counts as passed.
  *
  * Where a check gets its evidence:
- *  - DATABASE: read by taxguard_diagnostic_collect (proposal 20261226160000) in the database of this server
+ *  - DATABASE: read by taxguard_diagnostic_collect and taxguard_diagnostic_collect_records (proposals 20261226160000 and 20261227120000) in the database of this server
  *  - RUNTIME: the state codes and counts this server already reports to operational administrators
  *  - REPOSITORY: a file made by `npm run diagnostics:collect` from the record of the complete check of one commit
  */
@@ -21,7 +21,8 @@ export type EvidenceSource = 'DATABASE' | 'RUNTIME' | 'REPOSITORY';
 /** DEVELOPMENT_REVERSIBLE: a tool may repair it in a development checkout, after approval. HUMAN_ONLY: only people do. */
 export type RepairClass = 'DEVELOPMENT_REVERSIBLE' | 'HUMAN_ONLY';
 export interface DiagnosticCheck {
-  id: string; module: DiagnosticModuleId; title: string; severity: DiagnosticSeverity; source: EvidenceSource; repair: RepairClass;
+  /** The title says what is expected. */
+  id: string; module: DiagnosticModuleId; title: string; impact: string; severity: DiagnosticSeverity; source: EvidenceSource; repair: RepairClass;
   /** What to do about a finding. */
   recommendation: string;
   /** How a repair is proved. */
@@ -29,9 +30,22 @@ export interface DiagnosticCheck {
   /** REPOSITORY checks: the parts of the complete check that answer them. */
   suites?: readonly string[];
 }
+/** What goes wrong in practice while a check fails. */
+const IMPACT: Readonly<Record<string, string>> = {
+  'DAG01-01': 'A mistake that the compiler can already see may stop a page or a request.', 'DAG01-02': 'A function that worked before no longer does what is written down for it.', 'DAG01-03': 'A publicly known weakness of a package could be used against the program.',
+  'DAG02-01': 'A table without row security could show the data of one practice to another.', 'DAG02-02': 'Somebody who can create objects could make such a function run other code with raised rights.', 'DAG02-03': 'Searches become slow, and a rule against duplicates may not hold.',
+  'DAG02-04': 'Old rows may break the rule, so reports and exports can meet values they do not expect.', 'DAG02-05': 'Single rows cannot be named safely, so repairs and copies may hit the wrong one.', 'DAG02-06': 'A request can fail in the database or store something wrong.', 'DAG02-07': 'A repeated click could post, charge or create something twice.',
+  'DAG03-01': 'A browser could go around the checks of the server.', 'DAG03-02': 'A browser could change stored data without any check of the server.', 'DAG03-03': 'An attack or a mistake may leave no trace.', 'DAG03-04': 'A stranger could use an account or service of the practice.',
+  'DAG03-05': 'Somebody could read or change records of another client or practice.', 'DAG03-06': 'The case stands still, because nobody who works here can prepare or review it.', 'DAG04-01': 'An agent that nobody approved could be offered, or an approved one is missing.', 'DAG04-02': 'Advice of an agent was accepted without an independent second look.',
+  'DAG04-03': 'Somebody waits for a result that will not come by itself.', 'DAG04-04': 'Agents could be used against the rules, or not at all.', 'DAG05-01': 'A case may skip a required step or stand still in a finished one.', 'DAG05-02': 'The return would be reviewed by the person who prepared it.',
+  'DAG05-03': 'Work such as a notification or an export was not done.', 'DAG05-04': 'A figure could reach the wrong line of a tax form.', 'DAG05-05': 'Balance sheet, reports and figures taken over into the return can be wrong.', 'DAG05-06': 'A client could be asked for too much or too little.',
+  'DAG05-07': 'A document cannot serve as evidence, because nobody can prove that it is the one that was sent.', 'DAG06-01': 'The tax office may act without having heard the client.', 'DAG06-02': 'What is promised in the documents and what the program does are no longer the same.', 'DAG07-01': 'Clients or staff cannot finish their work in the browser.',
+  'DAG07-02': 'Administrators cannot reach or use a part of the program.', 'DAG07-03': 'Somebody received an error instead of an answer.', 'DAG07-04': 'The program becomes slow or stops at busy times.', 'DAG08-01': 'This version cannot be delivered.', 'DAG08-02': 'Lists that people rely on for a release are out of date.',
+  'DAG08-03': 'The version is not proved outside this computer.', 'DAG09-01': 'A change of the database could stop halfway or could not be taken back.', 'DAG09-02': 'Data could be lost for good after a failure.', 'DAG09-03': 'Parts of the program answer that they are not available.', 'DAG10-01': 'The release must not go to production.',
+};
 const check = (id: string, severity: DiagnosticSeverity, source: EvidenceSource, title: string, recommendation: string, regression: string,
   more: { suites?: readonly string[]; repair?: RepairClass } = {}): DiagnosticCheck =>
-  ({ id, module: id.slice(0, 5) as DiagnosticModuleId, title, severity, source, recommendation, regression, repair: more.repair ?? 'HUMAN_ONLY', ...(more.suites ? { suites: more.suites } : {}) });
+  ({ id, module: id.slice(0, 5) as DiagnosticModuleId, title, impact: IMPACT[id], severity, source, recommendation, regression, repair: more.repair ?? 'HUMAN_ONLY', ...(more.suites ? { suites: more.suites } : {}) });
 const again = 'Repeat the diagnosis; the finding must be gone.';
 const suite = (id: string, severity: DiagnosticSeverity, title: string, suites: readonly string[], repair: RepairClass = 'HUMAN_ONLY') =>
   check(id, severity, 'REPOSITORY', title, 'Read the log of the failed part, find the cause and repair it. Do not change what the test expects without a reason on record.',
@@ -53,6 +67,7 @@ export const DIAGNOSTIC_CHECKS: readonly DiagnosticCheck[] = Object.freeze([
   check('DAG03-03', 'HIGH', 'RUNTIME', 'No security event was lost', 'Check the event store and its queue; do not restart before the counts are saved.', again),
   suite('DAG03-04', 'CRITICAL', 'No secret in files, new commits or the website', ['secrets', 'secrets-build', 'secrets-commits']),
   suite('DAG03-05', 'CRITICAL', 'Forbidden requests are refused, across practices, clients and roles', ['authorization', 'security', 'boundary']),
+  check('DAG03-06', 'HIGH', 'DATABASE', 'Every open case is assigned to people who still work here', 'A manager assigns another person to the case.', again),
   check('DAG04-01', 'HIGH', 'RUNTIME', 'All 61 agents are defined and A39 stays reserved', 'Compare the agent list with the approved one.', again),
   check('DAG04-02', 'HIGH', 'DATABASE', 'No agent decision was made by the person who ran the agent', 'Have another person review the advice again.', again),
   check('DAG04-03', 'MEDIUM', 'DATABASE', 'No agent job has failed or stopped halfway', 'Read the error code of the job. Repeat it only when the cause is known.', again),
@@ -61,6 +76,9 @@ export const DIAGNOSTIC_CHECKS: readonly DiagnosticCheck[] = Object.freeze([
   check('DAG05-02', 'HIGH', 'DATABASE', 'Preparer and reviewer of a case are different people', 'A manager assigns another reviewer.', again),
   check('DAG05-03', 'MEDIUM', 'DATABASE', 'No background job is stuck after its last attempt', 'Find the cause, then queue the job again in the job list.', again),
   suite('DAG05-04', 'HIGH', 'The way from the documents to the tax form passes again and again', ['form-mapping-15-1', 'form-mapping-15-2', 'form-mapping-15-3']),
+  check('DAG05-05', 'HIGH', 'DATABASE', 'Debits and credits of every journal entry agree with each other and its total', 'An accountant examines the entry and records a correction. Do not change posted lines.', again),
+  check('DAG05-06', 'HIGH', 'DATABASE', 'Every invoice agrees with its lines, credits and payments', 'A manager compares the invoice with its payments before more money is accepted.', again),
+  check('DAG05-07', 'HIGH', 'DATABASE', 'Every stored document has a checksum and was never found different from its upload', 'Restore the file from a backup or ask for it again, as a new version. Do not change the recorded checksum.', again),
   check('DAG06-01', 'HIGH', 'DATABASE', 'No letter from a tax office is overdue', 'Open the letter in the case and finish the answer.', again),
   suite('DAG06-02', 'MEDIUM', 'Requirements, controls and brand rules agree with the code', ['trace', 'controls', 'branding', 'whitelabel']),
   suite('DAG07-01', 'HIGH', 'Client, accountant, reviewer and manager portals pass in the browser', ['e2e-default', 'e2e-provider', 'e2e-devonly']),
@@ -90,4 +108,16 @@ export const FINDING_MOVES: Readonly<Record<FindingState, readonly FindingState[
   RECOMMENDED: ['APPROVED', 'INVESTIGATING'], APPROVED: ['REPAIRED', 'INVESTIGATING'], REPAIRED: ['TESTED', 'INVESTIGATING'], TESTED: ['VERIFIED', 'INVESTIGATING'],
   VERIFIED: ['REPORTED'], REPORTED: [], FALSE_POSITIVE_PROPOSED: ['FALSE_POSITIVE', 'INVESTIGATING'], FALSE_POSITIVE: ['INVESTIGATING'],
 });
+/** How the same finding is measured again. */
+export const reproduction = (c: Pick<DiagnosticCheck, 'source' | 'suites'>): string => c.source === 'DATABASE' ? 'Start a diagnosis on the same server: the same records give the same answer.'
+  : c.source === 'RUNTIME' ? 'Start a diagnosis on the same server before it is restarted: it reads the present state.' : c.suites ? `In a checkout of the same version: npm run verify -- --only ${c.suites.join(',')}.` : 'Collect the results of the same version again: npm run diagnostics:collect.';
+export type Certainty = 'SUSPECTED' | 'CONFIRMED' | 'EXTERNAL' | 'FALSE_ALARM';
+/** A measurement alone is a suspicion: a person confirms it. What only GitHub can answer is external until then. */
+export const certainty = (checkId: string, state: FindingState): Certainty => state === 'FALSE_POSITIVE' ? 'FALSE_ALARM' : !['DETECTED', 'INVESTIGATING', 'FALSE_POSITIVE_PROPOSED'].includes(state) ? 'CONFIRMED' : checkId === 'DAG08-03' ? 'EXTERNAL' : 'SUSPECTED';
+/** What the command center shows as one line each, and the checks that answer it. */
+export const DIAGNOSTIC_VIEWS: ReadonlyArray<{ name: string; checks: readonly string[] }> = [
+  { name: 'Authorization', checks: ['DAG03-01', 'DAG03-02', 'DAG03-05', 'DAG03-06', 'DAG04-02', 'DAG05-02'] }, { name: 'Database integrity', checks: ['DAG02-01', 'DAG02-02', 'DAG02-03', 'DAG02-04', 'DAG02-05'] },
+  { name: 'Missing parts of the database', checks: ['DAG09-01', 'DAG09-03'] }, { name: 'Agent runs', checks: ['DAG04-01', 'DAG04-03', 'DAG04-04'] }, { name: 'Failed background jobs', checks: ['DAG05-03'] }, { name: 'Books and invoices', checks: ['DAG05-05', 'DAG05-06'] },
+  { name: 'Stored documents', checks: ['DAG05-07'] }, { name: 'Backup and restore', checks: ['DAG09-02'] }, { name: 'Release readiness', checks: ['DAG08-01', 'DAG08-03', 'DAG10-01'] },
+];
 export const CLOSED_STATES: readonly FindingState[] = ['VERIFIED', 'REPORTED', 'FALSE_POSITIVE'];

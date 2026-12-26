@@ -1055,6 +1055,16 @@
         "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
         "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
+        "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+      ]
     }
   ]
 }

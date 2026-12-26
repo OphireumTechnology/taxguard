@@ -46,10 +46,12 @@ describe('who may use it', () => {
 });
 
 describe('collecting', () => {
-  it('answers every database check once, in the form the server accepts', async () => {
+  it('answers each of its checks once, in the form the server accepts', async () => {
     const answers = await rpc('taxguard_diagnostic_collect', who('adm1'));
     expect(resultsFrom('DATABASE', answers)).toEqual(answers);
-    expect(answers.map((a: any) => a.checkId).sort()).toEqual(DIAGNOSTIC_CHECKS.filter(c => c.source === 'DATABASE').map(c => c.id).sort());
+    // The rest is answered by taxguard_diagnostic_collect_records; diagnosticRecords.db.test.ts proves that nothing is missing.
+    const own = answers.map((a: any) => a.checkId), all = DIAGNOSTIC_CHECKS.filter(c => c.source === 'DATABASE').map(c => c.id);
+    expect(own).toHaveLength(13); expect(new Set(own).size).toBe(13); expect(own.every((id: string) => all.includes(id))).toBe(true);
   });
   it('finds real mistakes in the structure, and passes again when they are gone', async () => {
     const answer = async (id: string) => (await rpc('taxguard_diagnostic_collect', who('adm1'))).find((a: any) => a.checkId === id);

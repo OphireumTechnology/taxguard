@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { checkById, FINDING_MOVES, type FindingState } from '../../shared/diagnosticCatalog';
+import { certainty, checkById, FINDING_MOVES, reproduction, type Certainty, type FindingState } from '../../shared/diagnosticCatalog';
 import type { FindingDetail } from '../../services/diagnosticsService';
 import { time, words } from './DiagnosticsOverviewView';
 
@@ -7,6 +7,7 @@ const STEP: Record<FindingState, string> = {
   DETECTED: 'Detected', INVESTIGATING: 'Start investigation', VALIDATED: 'Confirm, with the cause', RECOMMENDED: 'Recommend a correction', APPROVED: 'Approve the correction', REPAIRED: 'Record the repair', TESTED: 'Record the test',
   VERIFIED: 'Verify', REPORTED: 'Report and close', FALSE_POSITIVE_PROPOSED: 'Propose as false alarm', FALSE_POSITIVE: 'Confirm the false alarm',
 };
+const CERTAINTY: Record<Certainty, string> = { SUSPECTED: 'Suspected: measured, not yet confirmed by a person', CONFIRMED: 'Confirmed by a person', EXTERNAL: 'External: the answer comes from another service', FALSE_ALARM: 'False alarm' };
 /** Steps that the person who did the step before may not do. The database enforces it; here it is only said in time. */
 const needsAnother = (f: FindingDetail, to: FindingState, me: string) => (to === 'APPROVED' && f.recommendedBy === me) || (to === 'VERIFIED' && f.repairedBy === me)
   || (to === 'FALSE_POSITIVE' && [...f.events].reverse().find(e => e.to === 'FALSE_POSITIVE_PROPOSED')?.actor === me);
@@ -15,8 +16,8 @@ export function DiagnosticFindingView({ finding: f, me, busy, onStep, onClose }:
   const [note, setNote] = useState(''), [reference, setReference] = useState('');
   const check = checkById.get(f.checkId), steps = FINDING_MOVES[f.state] ?? [], waiting = steps.filter(to => needsAnother(f, to, me)), needsReference = steps.some(s => s === 'REPAIRED' || s === 'TESTED');
   const facts: Array<[string, React.ReactNode]> = [
-    ['Check', `${f.checkId} ${check?.title ?? ''}`], ['Found', f.subject + (f.detail ? `: ${f.detail}` : '')], ['Severity', words(f.severity)], ['State', words(f.state)], ['In the last measurement', f.present ? 'Still there' : 'No longer there'],
-    ['Who may repair it', f.repairClass === 'DEVELOPMENT_REVERSIBLE' ? 'A tool in a development checkout, after approval' : 'Only people'], ['First seen', time(f.firstSeenAt)], ['Last measured', time(f.lastMeasuredAt)], ['Opened again', `${f.timesReopened} times`],
+    ['Expected', `${check?.title ?? 'Check of an earlier version'} (${f.checkId})`], ['Found', f.subject + (f.detail ? `: ${f.detail}` : '')], ['Severity', words(f.severity)], ['Effect', check?.impact ?? '—'], ['Certainty', CERTAINTY[certainty(f.checkId, f.state)]], ['State', words(f.state)], ['In the last measurement', f.present ? 'Still there' : 'No longer there'],
+    ['Who may repair it', f.repairClass === 'DEVELOPMENT_REVERSIBLE' ? 'A tool in a development checkout, after approval' : 'Only people'], ['First seen', time(f.firstSeenAt)], ['Last measured', time(f.lastMeasuredAt)], ['Version', f.measuredCommit ? <code>{f.measuredCommit.slice(0, 8)}</code> : 'Unknown'], ['Environment', f.measuredEnvironment ?? 'Unknown'], ['How to measure it again', check ? reproduction(check) : '—'], ['Opened again', `${f.timesReopened} times`],
     ['Usual correction', check?.recommendation ?? '—'], ['How a repair is proved', check?.regression ?? '—'], ['Cause', f.rootCause ?? '—'], ['Recommended correction', f.recommendation ?? '—'], ['Repair', f.repairReference ?? '—'], ['Test', f.testReference ?? '—'],
   ];
   return <section aria-labelledby="diag-finding" className="space-y-3 border border-slate-700 rounded-xl p-4">
