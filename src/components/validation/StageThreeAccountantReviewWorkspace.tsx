@@ -298,7 +298,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                 ))}
               </select>
             </div>
-            <button
+            <button aria-label="Refresh"
               onClick={() => { fetchQueue(); fetchRequests(); }}
               className="p-2 rounded-lg bg-[#102D4F] border border-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
             >

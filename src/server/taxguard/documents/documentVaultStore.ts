@@ -5,6 +5,7 @@
  * propose OCR fields (if a provider is configured). Without a scanner documents remain
  * SCAN_PENDING and can never be downloaded.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, contentMatchesType, VaultIntegrationError, type MalwareScanner, type OcrProvider, type VaultStorage } from './vaultIntegrations';
@@ -32,6 +33,7 @@ export class DocumentVaultStore {
     if (response?.error) {
       const { code, message } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new DocumentVaultError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new DocumentVaultError('INPUT_INVALID', 400);
       throw new DocumentVaultError('DOCUMENT_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;
@@ -101,10 +103,18 @@ export class DocumentVaultStore {
     return this.call('taxguard_doc_verify_extraction', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_field: fieldId, p_decision: decision,
       p_value: value === undefined ? null : { value } });
   }
-  /** Authorizes (and audits) the download in the database, then signs a short-lived private URL. */
+  /**
+   * Authorizes (and audits) the download in the database, compares the stored bytes with the checksum of the upload, then
+   * signs a short-lived private URL. The link reads the file again, so a change within its 60 seconds is not seen here.
+   */
   async downloadUrl(tenantId: string, clientId: string, actor: string, documentId: string, version: number) {
     const grant = await this.call<{ storagePath: string; fileName: string; mimeType: string }>('taxguard_doc_authorize_download', { p_tenant: tenantId, p_client: clientId,
       p_actor: actor, p_document_id: documentId, p_version: version });
+    let observed: string;
+    try { observed = createHash('sha256').update(await this.storage.read(grant.storagePath)).digest('hex'); }
+    catch (e) { throw new DocumentVaultError(e instanceof VaultIntegrationError ? e.code : 'VAULT_STORAGE_UNAVAILABLE', 503); }
+    const answer = await this.call<{ matches?: boolean } | null>('taxguard_doc_confirm_bytes', { p_tenant: tenantId, p_client: clientId, p_actor: actor, p_document_id: documentId, p_version: version, p_observed: observed });
+    if (answer?.matches !== true) throw new DocumentVaultError('DOCUMENT_INTEGRITY_MISMATCH', 422);
     try { return { url: await this.storage.signedUrl(grant.storagePath, DOWNLOAD_URL_TTL_SECONDS), expiresInSeconds: DOWNLOAD_URL_TTL_SECONDS, fileName: grant.fileName }; }
     catch (e) { throw new DocumentVaultError(e instanceof VaultIntegrationError ? e.code : 'VAULT_STORAGE_UNAVAILABLE', 503); }
   }

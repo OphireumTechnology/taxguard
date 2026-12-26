@@ -8,6 +8,8 @@ import { promisify } from 'node:util';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { buildMigrationManifest } from '../../scripts/staging/migration-manifest.mjs';
+import { AUTHZ_DIR, replayAsOutsiders, type RolledBack } from './authorizationReplay';
+import { RACE_DIR, raceTwice } from './raceReplay';
 import {buildReviewBundle} from '../../scripts/staging/migration-review-bundle.mjs';
 
 // Non-production database harness: a throw-away local PostgreSQL server (embedded-postgres
@@ -28,6 +30,21 @@ async function freePort() {
   });
 }
 
+// Opt-in evidence: with TAXGUARD_RPC_COVERAGE_DIR set, each database writes how often every public function
+// really ran (PostgreSQL's own counters, reset after the migrations). scripts/release/rpc-coverage.mjs merges them.
+const COVERAGE_DIR = process.env.TAXGUARD_RPC_COVERAGE_DIR;
+async function writeFunctionCoverage(config: pg.ClientConfig) {
+  const client = new pg.Client(config);
+  await client.connect();
+  try {
+    const calls = await client.query<{ name: string; calls: number }>(
+      `SELECT funcname AS name, sum(calls)::int AS calls FROM pg_stat_user_functions WHERE schemaname='public' GROUP BY 1 ORDER BY 1`);
+    fs.mkdirSync(COVERAGE_DIR!, { recursive: true });
+    fs.writeFileSync(path.join(COVERAGE_DIR!, `rpc-${process.pid}-${randomBytes(4).toString('hex')}.json`),
+      JSON.stringify(Object.fromEntries(calls.rows.map(row => [row.name, row.calls]))));
+  } finally { await client.end(); }
+}
+
 export type TestDatabase = {
   /** A new independent connection (a separate backend session). */
   connect(): Promise<pg.Client>;
@@ -36,7 +53,11 @@ export type TestDatabase = {
   stop(): Promise<void>;
 };
 
-export async function startDatabase(options: { durable?: boolean;reviewBundle?:boolean;verifyReplayFiles?:string[] } = {}): Promise<TestDatabase> {
+/** Called once before the first migration (no entry) and again after each one, in execution order. */
+export type EntryHook = (pool: pg.Pool, entry?: { file: string; kind: string }) => Promise<void>;
+
+/** `empty`: a server without schemas or migrations, for a suite that builds its own. */
+export async function startDatabase(options: { empty?: boolean; durable?: boolean;reviewBundle?:boolean;verifyReplayFiles?:string[];onEntry?:EntryHook } = {}): Promise<TestDatabase> {
   fs.mkdirSync(ROOT, { recursive: true });
   // Never sweep a shared temp root by age: another live test process may own an old database.
   // Each handle below owns and removes only the unique directory it created.
@@ -48,11 +69,27 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     }
     fs.rmSync(resolved, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   };
-  const port = await freePort(), password = randomBytes(18).toString('hex');
+  let port = await freePort(); const password = randomBytes(18).toString('hex');
   // Own cleanup with bounded Windows lock retries. The package's nonpersistent stop performs
   // an immediate recursive removal and can fail EBUSY before our guarded cleanup is reached.
-  const server = new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, onLog: () => {},
-    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'max_connections=60', '-c', `fsync=${options.durable ? 'on' : 'off'}`] });
+  // What the server said last. The package itself rejects a failed start with nothing at all.
+  let said: string[] = [];
+  const create = () => new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, onLog: message => { said = [...said, String(message).trim()].slice(-20); },
+    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'max_connections=60', '-c', `fsync=${options.durable ? 'on' : 'off'}`,
+      ...(COVERAGE_DIR ? ['-c', 'track_functions=all'] : [])] });
+  let server = create();
+  const start = async () => {
+    for (let attempt = 1; ; attempt++) {
+      said = [];
+      try { await server.start(); return; }
+      catch (error) {
+        const reason = said.join('\n');
+        // Another program took the port between choosing and using it. No test has run yet; take another port.
+        if (/could not bind|could not create any TCP\/IP sockets/.test(reason) && attempt < 5) { port = await freePort(); config.port = port; server = create(); continue; }
+        throw new Error(`TEST_DATABASE_START_FAILED: ${reason || 'the server said nothing'}`, { cause: error });
+      }
+    }
+  };
   const stopOwnedServer = async () => {
     // embedded-postgres currently fire-and-forgets Windows taskkill. Its root process can exit
     // before taskkill has reaped PostgreSQL's forked workers, leaving postgres.exe locked. Use
@@ -134,9 +171,10 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
   };
   try {
     await server.initialise();
-    await server.start();
+    await start();
     await server.createDatabase('taxguard_test');
-    await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []));
+    if (options.empty) createPool(); else await compose(createPool(), options.reviewBundle, new Set(options.verifyReplayFiles ?? []), options.onEntry);
+    if (COVERAGE_DIR) await pool!.query('SELECT pg_stat_reset()');
   } catch (error) {
     await pool?.end().catch(() => undefined);
     try {
@@ -154,7 +192,7 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
     async restart() {
       if (!options.durable) throw new Error('DISPOSABLE_DURABLE_TEST_REQUIRED');
       await closeDatabaseClients();
-      await stopOwnedServer(); await server.start();
+      await stopOwnedServer(); await start();
       clientErrors.length = 0; poolErrors.length = 0;
       createPool();
     },
@@ -163,6 +201,7 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
       stopPromise = (async () => {
         let failure: unknown;
         try { await closeDatabaseClients(); } catch (error) { failure = error; }
+        if (COVERAGE_DIR && !failure) await writeFunctionCoverage(config).catch(error => { failure = error; });
         try {
           await stopOwnedServer();
           removeOwnedDirectory();
@@ -179,12 +218,15 @@ export async function startDatabase(options: { durable?: boolean;reviewBundle?:b
 /** Supabase shims, then supabase/migrations, then every proposal in name order (as PGlite composition does). */
 export const MIGRATIONS = fs.readdirSync('supabase/migrations').filter(n => n.endsWith('.sql')).sort();
 export const PROPOSALS = fs.readdirSync('docs/proposed-migrations').filter(n => /^\d{14}_.+\.sql$/.test(n)).sort();
-async function compose(pool: pg.Pool,reviewBundle=false,verifyReplayFiles=new Set<string>()) {
+/** What Supabase provides before the first migration. */
+export const SHIMS = `CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT null::uuid $$;
+    CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS 'SELECT current_user::text';
+    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;`;
+async function compose(pool: pg.Pool,reviewBundle=false,verifyReplayFiles=new Set<string>(),onEntry?:EntryHook) {
   const manifest = buildMigrationManifest();
   if (fs.readFileSync('docs/development/staging-migration-manifest.json', 'utf8').replace(/\r\n/g, '\n') !== JSON.stringify(manifest, null, 2) + '\n') throw new Error('STAGING_MIGRATION_MANIFEST_STALE');
-  await pool.query(`CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT null::uuid $$;
-    CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS 'SELECT current_user::text';
-    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;`);
+  await pool.query(SHIMS);
+  await onEntry?.(pool);
   if(reviewBundle){for(const entry of buildReviewBundle().entries){const sql=entry.sql.replace(/CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+"[^"]+";/gi,'');try{await pool.query(sql);}catch(error:any){throw new Error(`${entry.file} (${entry.source}): ${error.message}`);}}}
   else for (const entry of manifest.entries) {
     const name = path.basename(entry.file);
@@ -202,14 +244,20 @@ async function compose(pool: pg.Pool,reviewBundle=false,verifyReplayFiles=new Se
         throw new Error(`MIGRATION_REPLAY_NOT_IDEMPOTENT:${name}:${groups.join(',')}`);
       }
     }
+    await onEntry?.(pool, entry);
   }
 }
-async function apply(pool: pg.Pool, dir: string, name: string) {
+export async function apply(pool: pg.Pool, dir: string, name: string) {
   const sql = fs.readFileSync(path.join(dir, name), 'utf8').replace(/CREATE\s+EXTENSION\s+IF\s+NOT\s+EXISTS\s+"[^"]+";/gi, '');
   try { await pool.query(sql); } catch (e: any) { throw new Error(`${dir}/${name}: ${e.message}`); }
 }
 
 /** Supabase-style rpc() over a real connection (or pool), matching the PGlite adapter used by the stores. */
+const rolledBack = (pool: pg.Pool): RolledBack => async attempts => {
+  const client = await pool.connect();
+  try { await client.query('BEGIN'); await attempts(client); }
+  finally { await client.query('ROLLBACK').catch(() => undefined); client.release(); }
+};
 export function pgRpc(db: pg.Pool | pg.Client) {
   return {
     async rpc(name: string, args: Record<string, unknown>) {
@@ -218,10 +266,14 @@ export function pgRpc(db: pg.Pool | pg.Client) {
       const values = keys.map(k => { const v = args[k];
         if (Array.isArray(v) && v.every(x => x === null || typeof x !== 'object')) return v;
         return v !== null && typeof v === 'object' ? JSON.stringify(v) : v; });
+      const sql = `SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`;
+      const report = AUTHZ_DIR && db instanceof pg.Pool ? await replayAsOutsiders(rolledBack(db), name, args, sql, keys, values) : null;
       try {
-        const r = await db.query(`SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`, values);
-        return { data: JSON.parse(JSON.stringify(r.rows[0].r)), error: null };
-      } catch (error: any) { return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }
+        const raced = RACE_DIR && db instanceof pg.Pool ? await raceTwice(db, name, sql, values) : null;
+        const data = JSON.parse(JSON.stringify(raced ? raced.answer : (await db.query(sql, values)).rows[0].r));
+        report?.(data, null);
+        return { data, error: null };
+      } catch (error: any) { report?.(null, error); return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }
     },
   };
 }

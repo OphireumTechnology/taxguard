@@ -1,6 +1,7 @@
 import type { AICaseScope } from '../../../ai/types';
 import { PgGovernanceDatabase, type TransactionalSql } from '../governance/SqlGovernanceStore';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
+import { postgresPoolConfig } from '../../taxguard/postgresPool';
 import { SqlWorkforceStore } from './sqlWorkforceStore';
 import {
   WorkforceError,
@@ -29,15 +30,26 @@ const VALID_ROLES = new Set<WorkforceStaffRole>([
   'super_admin',
 ]);
 
+/**
+ * The connections of the agents: encrypted and verified, except for a database on this computer outside production, and
+ * with a limit for connecting and for every answer. Unusable settings answer "unavailable" and never show their value.
+ */
+export function createWorkforcePool(env: NodeJS.ProcessEnv = process.env): Pool {
+  let config: PoolConfig;
+  try {
+    const local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(env.DATABASE_URL ?? '').hostname);
+    const { ssl, ...limits } = postgresPoolConfig(local ? { ...env, DATABASE_URL: 'postgresql://local:local@localhost/local' } : env);
+    config = { ...limits, connectionString: env.DATABASE_URL, ssl: local ? false : ssl, max: 10, application_name: 'taxguard-workforce' };
+  } catch { throw new WorkforceError('WORKFORCE_DATABASE_UNAVAILABLE', 503); }
+  const pool = new Pool(config);
+  // Without a listener, the loss of one idle connection would stop the whole server.
+  pool.on('error', () => console.warn('AI_WORKFORCE_DATABASE_UNAVAILABLE'));
+  return pool;
+}
+
 let sharedPool: Pool | null = null;
 function getConfiguredPool(): Pool {
-  const connectionString = process.env.DATABASE_URL?.trim();
-  if (!connectionString) {
-    throw new WorkforceError('WORKFORCE_DATABASE_UNAVAILABLE', 503);
-  }
-  if (!sharedPool) {
-    sharedPool = new Pool({ connectionString, max: 10, idleTimeoutMillis: 30_000 });
-  }
+  sharedPool ??= createWorkforcePool();
   return sharedPool;
 }
 

@@ -29,6 +29,8 @@ export function postgresPoolConfig(env: NodeJS.ProcessEnv): PoolConfig {
     connectionTimeoutMillis: integer(env.DB_CONNECTION_TIMEOUT_MS, 5000, 30000),
     idleTimeoutMillis: 30000,
     statement_timeout: 10000,
+    // The server stops a slow statement itself; this one is for a server that no longer answers at all.
+    query_timeout: integer(env.DB_QUERY_TIMEOUT_MS, 15000, 60000),
     application_name: 'taxguard-durable',
   };
 }

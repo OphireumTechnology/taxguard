@@ -503,7 +503,7 @@ export const StaffOnboardingWizard: React.FC = () => {
                       <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-1 rounded font-bold">
                         Pending Admin Verification
                       </span>
-                      <button
+                      <button aria-label={`Remove license ${idx + 1}`}
                         onClick={() => {
                           const updated = dossier.qualifications.licenses.filter((_, i) => i !== idx);
                           setDossier({ ...dossier, qualifications: { ...dossier.qualifications, licenses: updated } });

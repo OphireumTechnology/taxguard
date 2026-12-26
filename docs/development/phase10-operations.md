@@ -55,7 +55,11 @@ other unfinished features remain preserved. Existing production routing remains 
 development-only features. A production-mode staging deployment therefore still requires a reviewed
 runtime integration decision; setting environment flags does not make these routes commissioned.
 
-`TAXGUARD_SECURITY_EVENTS=durable` activates the legacy denial bridge only under the approved
+In the production application, `TAXGUARD_SECURITY_EVENTS=durable` stores refused requests through the outbox of
+proposals `20261015000000` and `20261015060000`. It is off until the owner sets it, and stays closed when that database
+lacks them; `/api/operational-metrics` shows its state. A failure to store an event is counted, never hidden.
+
+On the development server, the same setting activates the legacy denial bridge only under the approved
 non-production durable boundary. The database accepts service-role ingestion only, validates the
 tenant and actor, permits seven event categories, deduplicates server UUIDs and limits each tenant
 to 1,200 ingested events per minute. The queue holds at most 100 pending writes. Pending events are

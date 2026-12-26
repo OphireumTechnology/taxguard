@@ -1,0 +1,422 @@
+{
+ "commit": "25e2d99b3a520f35241138c23346f7898bf61272",
+ "checks": [
+  {
+   "name": "rpc-coverage",
+   "command": "node scripts/release/rpc-coverage.mjs \"OUT/25e2d99b/cov\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T12:42:00Z",
+   "finishedUtc": "2026-12-25T12:42:01Z",
+   "seconds": 1
+  },
+  {
+   "name": "format",
+   "command": "git diff --check HEAD~1 HEAD",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:55Z",
+   "seconds": 0
+  },
+  {
+   "name": "load",
+   "command": "npm run -s test:load -- \"OUT/25e2d99b/load.json\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:15:10Z",
+   "finishedUtc": "2026-12-25T10:16:31Z",
+   "seconds": 81
+  },
+  {
+   "name": "security",
+   "command": "npm run -s test:security -- \"OUT/25e2d99b/security.json\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:31Z",
+   "finishedUtc": "2026-12-25T10:16:55Z",
+   "seconds": 24
+  },
+  {
+   "name": "stall-repeat",
+   "command": "E2E_BUILT_SITE=1 npm run test:e2e with 15 repeats",
+   "exit": 0,
+   "startedUtc": "2026-12-25T11:40:49Z",
+   "finishedUtc": "2026-12-25T11:48:02Z",
+   "seconds": 433
+  },
+  {
+   "name": "form-mapping-15-1",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"OUT/25e2d99b/repeat-1.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T11:08:06Z",
+   "finishedUtc": "2026-12-25T11:28:09Z",
+   "seconds": 1203
+  },
+  {
+   "name": "form-mapping-15-2",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"OUT/25e2d99b/repeat-2.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T11:08:36Z",
+   "finishedUtc": "2026-12-25T11:28:38Z",
+   "seconds": 1202
+  },
+  {
+   "name": "form-mapping-15-3",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"OUT/25e2d99b/repeat-3.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T11:09:06Z",
+   "finishedUtc": "2026-12-25T11:29:08Z",
+   "seconds": 1201
+  },
+  {
+   "name": "trace",
+   "command": "node scripts/verify-local-traceability.mjs",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:55Z",
+   "seconds": 1
+  },
+  {
+   "name": "branding",
+   "command": "node scripts/verify-branding.mjs",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:56Z",
+   "seconds": 1
+  },
+  {
+   "name": "manifest",
+   "command": "node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:55Z",
+   "seconds": 1
+  },
+  {
+   "name": "secrets",
+   "command": "npm run security:secrets",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:57Z",
+   "seconds": 2
+  },
+  {
+   "name": "secrets-build",
+   "command": "node scripts/staging/scan-secrets.mjs --dir dist",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:17:32Z",
+   "finishedUtc": "2026-12-25T10:17:33Z",
+   "seconds": 1
+  },
+  {
+   "name": "secrets-commits",
+   "command": "node scripts/staging/scan-secrets.mjs --range origin/main..HEAD",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:17:32Z",
+   "finishedUtc": "2026-12-25T10:17:34Z",
+   "seconds": 1
+  },
+  {
+   "name": "audit",
+   "command": "npm audit --audit-level=high",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:57Z",
+   "seconds": 2
+  },
+  {
+   "name": "guard",
+   "command": "node scripts/integration-guard.mjs",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:16:55Z",
+   "seconds": 0
+  },
+  {
+   "name": "typecheck",
+   "command": "npx tsc --noEmit",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:17:32Z",
+   "seconds": 38
+  },
+  {
+   "name": "build",
+   "command": "npm run build",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:16:55Z",
+   "finishedUtc": "2026-12-25T10:17:08Z",
+   "seconds": 13
+  },
+  {
+   "name": "whitelabel",
+   "command": "npm run security:white-label",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:17:32Z",
+   "finishedUtc": "2026-12-25T10:17:33Z",
+   "seconds": 1
+  },
+  {
+   "name": "boundary",
+   "command": "node scripts/production-boundary-smoke.mjs",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:17:33Z",
+   "finishedUtc": "2026-12-25T10:17:39Z",
+   "seconds": 6
+  },
+  {
+   "name": "dependency",
+   "command": "node scripts/production-dependency-smoke.mjs",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:17:33Z",
+   "finishedUtc": "2026-12-25T10:17:46Z",
+   "seconds": 13
+  },
+  {
+   "name": "controls",
+   "command": "npm run audit:controls -- \"OUT/25e2d99b/controls\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:17:33Z",
+   "finishedUtc": "2026-12-25T10:18:43Z",
+   "seconds": 71
+  },
+  {
+   "name": "unit",
+   "command": "npx vitest run",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:18:43Z",
+   "finishedUtc": "2026-12-25T10:24:45Z",
+   "seconds": 361,
+   "passed": 5046,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "db1",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=1/3",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:18:43Z",
+   "finishedUtc": "2026-12-25T10:26:53Z",
+   "seconds": 490,
+   "passed": 186,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "db2",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=2/3",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:18:43Z",
+   "finishedUtc": "2026-12-25T10:26:27Z",
+   "seconds": 464,
+   "passed": 149,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "db3",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=3/3",
+   "exit": 0,
+   "startedUtc": "2026-12-25T12:35:45Z",
+   "finishedUtc": "2026-12-25T12:41:59Z",
+   "seconds": 374,
+   "passed": 172,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "functions",
+   "command": "npx vitest run -c vitest.functions.config.ts",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:27:48Z",
+   "finishedUtc": "2026-12-25T10:30:04Z",
+   "seconds": 136,
+   "passed": 223,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "relcand",
+   "command": "npm run staging:migration:release-candidate",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:27:48Z",
+   "finishedUtc": "2026-12-25T10:28:19Z",
+   "seconds": 31
+  },
+  {
+   "name": "backup",
+   "command": "npm run -s staging:backup:local",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:30:05Z",
+   "finishedUtc": "2026-12-25T10:30:38Z",
+   "seconds": 33
+  },
+  {
+   "name": "recovery",
+   "command": "npm run -s staging:recovery:local",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:30:38Z",
+   "finishedUtc": "2026-12-25T10:31:04Z",
+   "seconds": 26
+  },
+  {
+   "name": "workforce",
+   "command": "npx vitest run workforceBrowser",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:31:04Z",
+   "finishedUtc": "2026-12-25T10:31:18Z",
+   "seconds": 14,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-default",
+   "command": "E2E_BUILT_SITE=1 E2E_PROFILES=default npm run test:e2e",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:32:05Z",
+   "finishedUtc": "2026-12-25T11:08:06Z",
+   "seconds": 2161,
+   "passed": 175,
+   "failed": 0,
+   "skipped": 1
+  },
+  {
+   "name": "e2e-devonly",
+   "command": "E2E_PROFILES=default npm run test:e2e -- 15-phase12c-recovery",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:31:18Z",
+   "finishedUtc": "2026-12-25T10:32:05Z",
+   "seconds": 47,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-provider",
+   "command": "E2E_BUILT_SITE=1 E2E_PROFILES=provider npm run test:e2e",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:32:35Z",
+   "finishedUtc": "2026-12-25T10:43:59Z",
+   "seconds": 684,
+   "passed": 68,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-superadmin",
+   "command": "E2E_BUILT_SITE=1 E2E_PROFILES=superadmin npm run test:e2e",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:43:59Z",
+   "finishedUtc": "2026-12-25T10:45:32Z",
+   "seconds": 93,
+   "passed": 30,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "e2e-audit",
+   "command": "E2E_BUILT_SITE=1 E2E_PROFILES=audit npm run test:e2e",
+   "exit": 0,
+   "startedUtc": "2026-12-25T10:45:32Z",
+   "finishedUtc": "2026-12-25T10:51:58Z",
+   "seconds": 386,
+   "passed": 21,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "authorization",
+   "command": "npm run test:db:authorization -- \"OUT/25e2d99b/authz\"",
+   "exit": 1,
+   "startedUtc": "2026-12-25T11:29:08Z",
+   "finishedUtc": "2026-12-25T11:40:48Z",
+   "seconds": 701
+  },
+  {
+   "name": "races",
+   "command": "node scripts/release/race-report.mjs \"OUT/25e2d99b/race\" \"OUT/25e2d99b/race.json\"",
+   "exit": 0,
+   "startedUtc": "2026-12-25T12:42:01Z",
+   "finishedUtc": "2026-12-25T12:42:01Z",
+   "seconds": 1
+  }
+ ],
+ "combinedBranchCheck": {
+  "commit": "56f015ce1a34691e5f58065bba9241ee8ccbd53b",
+  "checks": [
+   {
+    "name": "typecheck",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:48:03Z",
+    "finishedUtc": "2026-12-25T11:48:37Z"
+   },
+   {
+    "name": "build",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:48:03Z",
+    "finishedUtc": "2026-12-25T11:48:16Z"
+   },
+   {
+    "name": "unit",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:48:37Z",
+    "finishedUtc": "2026-12-25T11:54:24Z",
+    "passed": 5060
+   },
+   {
+    "name": "db1",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:48:37Z",
+    "finishedUtc": "2026-12-25T11:56:29Z",
+    "passed": 186
+   },
+   {
+    "name": "db2",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:48:37Z",
+    "finishedUtc": "2026-12-25T11:56:08Z",
+    "passed": 149
+   },
+   {
+    "name": "db3",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:48:37Z",
+    "finishedUtc": "2026-12-25T11:57:34Z",
+    "passed": 173
+   },
+   {
+    "name": "functions",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:57:34Z",
+    "finishedUtc": "2026-12-25T11:59:39Z",
+    "passed": 223
+   },
+   {
+    "name": "e2e-default",
+    "exit": 0,
+    "startedUtc": "2026-12-25T11:59:39Z",
+    "finishedUtc": "2026-12-25T12:35:37Z",
+    "passed": 175
+   },
+   {
+    "name": "e2e-provider",
+    "exit": 0,
+    "startedUtc": "2026-12-25T12:00:09Z",
+    "finishedUtc": "2026-12-25T12:11:24Z",
+    "passed": 68
+   },
+   {
+    "name": "e2e-superadmin",
+    "exit": 0,
+    "startedUtc": "2026-12-25T12:11:24Z",
+    "finishedUtc": "2026-12-25T12:12:29Z",
+    "passed": 30
+   },
+   {
+    "name": "e2e-audit",
+    "exit": 0,
+    "startedUtc": "2026-12-25T12:12:29Z",
+    "finishedUtc": "2026-12-25T12:18:29Z",
+    "passed": 21
+   }
+  ]
+ }
+}

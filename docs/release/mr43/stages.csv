@@ -1,0 +1,19 @@
+stage,name,needed,who,state
+1,Onboard,Client profile and an active engagement for the year,System check,VERIFIED COMPLETE
+2,Collect,"Documents received or waived, kept in private storage",Reviewer confirms both points,VERIFIED COMPLETE
+3,Validate,Documents checked; differences recorded or solved,Reviewer confirms both points,VERIFIED COMPLETE
+4,Record,Entries recorded for the year,System check,VERIFIED COMPLETE
+5,Reconcile,Accounts reconciled,System check,VERIFIED COMPLETE
+6,Review,Work papers checked; no entry waits for review,"Reviewer, never the preparer",VERIFIED COMPLETE
+7,Report,Reports checked for release,Reviewer,VERIFIED COMPLETE
+8,Plan,Planning points written down,Reviewer,VERIFIED COMPLETE
+9,Prepare Taxes,Approved tax rules,Blocked: CPA (R7),BLOCKED BY OWNER APPROVAL
+10,Approve,"Approved return, current calculation",Blocked: stage 9,BLOCKED BY OWNER APPROVAL
+11,Sign,Signature provider,Blocked: provider,BLOCKED BY EXTERNAL DEPENDENCY
+12,File,"IRS authorization, transmitter",Blocked: authorization,BLOCKED BY EXTERNAL DEPENDENCY
+13,Government feedback,Answer of the authority,Blocked: stage 12,BLOCKED BY EXTERNAL DEPENDENCY
+14,Resolve,"Accepted return, no open notice",Blocked: D13 (R4),BLOCKED BY OWNER APPROVAL
+15,Monitor,No open item,Blocked: D13 (R4),BLOCKED BY OWNER APPROVAL
+16,Archive,"Retention policy, storage",Blocked: policy (R11),BLOCKED BY OWNER APPROVAL
+17,Renew,Consent of the client and approval by another person,Blocked: D13 (R4),BLOCKED BY OWNER APPROVAL
+18,Repeat,New year opened,Blocked: D13 (R4),BLOCKED BY OWNER APPROVAL

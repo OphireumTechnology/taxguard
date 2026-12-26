@@ -1,0 +1,10 @@
+# PROPOSAL, not active. The owner copies it to .github/dependabot.yml and switches Dependabot on.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

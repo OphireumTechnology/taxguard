@@ -19,6 +19,9 @@ export function ConversationPanel({ clientId, mode, canArchive = false, engageme
   const [draft, setDraft] = useState({ subject: '', category: 'GENERAL' as ThreadCategory, body: '', key: newCommKey() });
   const [reply, setReply] = useState({ body: '', internal: false, key: newCommKey() });
   const mounted = useRef(true);
+  // The conversation that is open. An answer about another one is dropped: a reply goes to the open conversation, so its
+  // messages, and no others, must be on the screen.
+  const shown = useRef<string | null>(null); shown.current = openId;
   // StrictMode mounts, unmounts and mounts again: the flag must be restored on every mount.
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
@@ -28,12 +31,14 @@ export function ConversationPanel({ clientId, mode, canArchive = false, engageme
       .catch(error => { if (mounted.current && !signal?.aborted) setThreads({ status: 'error', data: null, error: communicationErrorText(error) }); });
   }, [clientId]);
   const loadThread = useCallback((threadId: string) => {
+    const wanted = () => mounted.current && shown.current === threadId;
+    if (!wanted()) return;
     setOpen({ status: 'loading', data: null });
     communicationsService.thread(clientId, threadId).then(data => {
-      if (!mounted.current) return;
+      if (!wanted()) return;
       setOpen({ status: 'ready', data });
       if (data.thread.unread > 0) void communicationsService.markRead(clientId, threadId).then(() => mounted.current && loadThreads()).catch(() => undefined);
-    }).catch(error => { if (mounted.current) setOpen({ status: 'error', data: null, error: communicationErrorText(error) }); });
+    }).catch(error => { if (wanted()) setOpen({ status: 'error', data: null, error: communicationErrorText(error) }); });
   }, [clientId, loadThreads]);
   useEffect(() => { const controller = new AbortController(); loadThreads(controller.signal); return () => controller.abort(); }, [loadThreads]);
   useEffect(() => { if (openId) loadThread(openId); else setOpen(null); }, [openId, loadThread]);

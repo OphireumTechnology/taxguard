@@ -3,6 +3,7 @@ import { pgRpc, startDatabase, type TestDatabase } from './harness';
 import { verifySchemaReadiness } from '../server/schemaReadiness';
 import { ROUTE_CUTOVER_CATALOG, routeSchemaRequirement } from '../server/routeCutover';
 import { PRACTICE_STORE_REQUIREMENT } from '../server/taxguard/practice/practiceStoreConfig';
+import { ProviderReadinessRegistry } from '../server/taxguard/providerReadiness.service';
 
 // Master Development 17.5, Phase 04: the read-only schema probe (proposal 20261205130000) against the real
 // composed schema (every migration and proposal applied). SYNTHETIC data only.
@@ -55,6 +56,14 @@ describe('schema readiness probe on real PostgreSQL', () => {
       await c.query('INSERT INTO supabase_migrations.schema_migrations(version) VALUES ($1)', [last]);
       await expect(verifySchemaReadiness(pgRpc(c), jobs)).resolves.toEqual({ state: 'VERIFIED' });
     } finally { await c.query('ROLLBACK'); await c.end(); }
+  });
+
+  it('MR32: the provider readiness check reports DATABASE_READY on the composed least-privilege schema', async () => {
+    // Before MR32 this was DATABASE_SCHEMA_INCOMPLETE (3/6 core tables): the check demanded a direct service_role
+    // SELECT on RPC-only tables that the audited grants deliberately withhold, so /api/ready could never be 200.
+    const r = await ProviderReadinessRegistry.checkDatabaseSchemaReadiness(rpc());
+    expect(r).toMatchObject({ state: 'DATABASE_READY', verifiedTablesCount: 6, registrationSchemaReady: true,
+      registrationTablesVerified: 9, registrationFunctionsVerified: 4 });
   });
 
   it('rejects malformed input inside the database', async () => {

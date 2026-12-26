@@ -47,7 +47,7 @@ beforeAll(async () => {
   void otherEngagement;
   cases = new CaseStore(pgliteRpc(() => fixture.pg));
   const objects = new Map<string, Buffer>();
-  const storage: VaultStorage = { async put(p, b) { objects.set(p, b); }, async signedUrl(p) { return 'https://storage.invalid/' + encodeURIComponent(p); } };
+  const storage: VaultStorage = { async put(p, b) { objects.set(p, b); }, async read(p) { return objects.get(p)!; }, async signedUrl(p) { return 'https://storage.invalid/' + encodeURIComponent(p); } };
   const scanner: MalwareScanner = { name: 'synthetic-clean', async scan() { return 'CLEAN'; } };
   const app = express();
   app.use('/vault', createVaultRouter({ store: () => new DocumentVaultStore(pgliteRpc(() => fixture.pg), storage, scanner), requests: () => new DocumentRequestStore(pgliteRpc(() => fixture.pg)),

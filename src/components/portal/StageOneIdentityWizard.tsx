@@ -56,6 +56,7 @@ import { onboardingApi } from '../../services/onboardingApi';
 import { DurableStageOnePanel } from '../onboarding/DurableStageOnePanel';
 import { LiveWorkflowAuthority } from '../../services/liveWorkflowAuthority';
 import { getStoredToken } from '../../services/api';
+import { filingYear } from '../../utils/taxYear';
 
 interface StageOneIdentityWizardProps {
   initialClientId?: string;
@@ -76,7 +77,7 @@ export function isLiveClientUser(user: { role?: string; email?: string | null } 
 
 export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
   initialClientId,
-  taxYear = 2025,
+  taxYear = filingYear(),
   authoritativeActiveStage,
   onExitGatePassed,
   onNavigateToDashboard
@@ -132,10 +133,6 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
       });
     return () => { active = false; };
   }, [isLiveClient, taxYear, currentUser?.id, currentUser?.onboardingStatus]);
-
-  // Reviewer role simulation toggle for duplicate overrides
-  const [isReviewerMode, setIsReviewerMode] = useState(false);
-  const [reviewOverrideNotes, setReviewOverrideNotes] = useState('');
 
   // Initialize or load dossier
   useEffect(() => {
@@ -1202,6 +1199,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             <div className="bg-[#07172B] p-4 rounded-2xl border border-[#1E3A5F]">
               <DocumentUpload
                 defaultCategory="id_verification"
+                defaultTaxYear={taxYear}
                 onUploadComplete={handleDocUploadComplete}
                 allowedCategories={[
                   { value: 'id_verification', label: 'Government Photo ID / Passport' },
@@ -1292,59 +1290,9 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   ))}
                 </div>
 
-                {/* Reviewer override section */}
-                {isReviewerMode ? (
-                  <div className="p-4 rounded-xl bg-[#07172B] border border-purple-500/40 space-y-3 mt-4">
-                    <div className="flex items-center gap-2 text-purple-300 font-bold text-xs">
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>Reviewer / Compliance Override Console</span>
-                    </div>
-                    <p className="text-slate-300 text-[11px]">
-                      Authorized CPA/Reviewer may approve or reject after manual identity validation.
-                    </p>
-                    <input
-                      type="text"
-                      value={reviewOverrideNotes}
-                      onChange={(e) => setReviewOverrideNotes(e.target.value)}
-                      placeholder="Enter verification notes (e.g. Inspected SC Secretary of State registration)"
-                      className="w-full bg-[#0D2340] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white text-xs"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          const updated = StageOneOnboardingService.resolveDuplicateReview(
-                            dossier.clientId,
-                            'override_approved',
-                            'Elena Rostova, CPA',
-                            reviewOverrideNotes || 'Identity verified via official SC SOS filings.'
-                          );
-                          if (updated) setDossier(updated);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
-                      >
-                        Approve Compliance Override
-                      </button>
-                      <button
-                        onClick={() => {
-                          const updated = StageOneOnboardingService.resolveDuplicateReview(
-                            dossier.clientId,
-                            'rejected_duplicate',
-                            'Elena Rostova, CPA',
-                            reviewOverrideNotes || 'Confirmed duplicate record.'
-                          );
-                          if (updated) setDossier(updated);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs"
-                      >
-                        Reject as Duplicate
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-[11px] text-slate-400">
-                    Routing status: <strong className="text-amber-300">Compliance Review Required</strong>. (Toggle &quot;Enable Reviewer Role&quot; above to simulate staff clearance).
-                  </div>
-                )}
+                <div className="p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-[11px] text-slate-400">
+                  Routing status: <strong className="text-amber-300">Compliance Review Required</strong>. A member of our team compares the records and decides. You do not need to do anything now.
+                </div>
               </div>
             )}
 

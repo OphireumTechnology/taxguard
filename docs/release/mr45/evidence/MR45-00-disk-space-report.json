@@ -1,0 +1,64 @@
+{
+ "measured": "2026-12-26",
+ "drive_c": {
+  "total_gb": 119,
+  "free_gb": 2.4,
+  "recommended_free_gb": [
+   10,
+   20
+  ]
+ },
+ "drive_d": {
+  "total_gb": 466,
+  "free_gb": 226.4
+ },
+ "memory_gb": {
+  "total": 15.9,
+  "free": 3.3
+ },
+ "during_check": [
+  {
+   "utc": "2026-12-25T17:20:29Z",
+   "step": "start",
+   "c_free_bytes": 2543882240,
+   "d_free_bytes": 243007401984
+  },
+  {
+   "utc": "2026-12-25T17:50:22Z",
+   "step": "start",
+   "c_free_bytes": 3847249920,
+   "d_free_bytes": 242919477248
+  },
+  {
+   "utc": "2026-12-25T19:14:03Z",
+   "step": "end",
+   "c_free_bytes": 3755962368,
+   "d_free_bytes": 242477654016
+  }
+ ],
+ "not_ours_left_alone": [
+  "1 PostgreSQL server with 10 processes",
+  "6 Node.js processes of other tools",
+  "Edge",
+  "Ollama"
+ ],
+ "deleted": [],
+ "cleanup_candidates": {
+  "D:/TaxGuard/Temp": {
+   "playwright-tracing": 2183,
+   "tg-classify": 290,
+   "tg-stamp": 159,
+   "taxguard-e2e": 77,
+   "tg-map": 51,
+   "tg-smoke": 26,
+   "tg-guard": 18
+  },
+  "C, only the owner can decide, GB": {
+   "trading program": 4.1,
+   "graphics driver": 3.5,
+   "local AI program": 3.7,
+   "another assistant": 2.3,
+   "videos and pictures": 2.2
+  }
+ }
+}

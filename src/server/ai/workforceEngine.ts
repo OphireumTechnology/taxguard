@@ -13,6 +13,7 @@
  * - Persists every advisory, governance decision, human decision, and audit trail durably in PostgreSQL.
  */
 
+import { findSensitive } from './sensitiveContent';
 import crypto from 'crypto';
 import { CANONICAL_AGENTS } from '../../ai/registry';
 import type { AgentId } from '../../ai/types';
@@ -89,10 +90,6 @@ const CANONICAL_BY_ID = new Map<string, (typeof CANONICAL_AGENTS)[number]>(
   CANONICAL_AGENTS.map((agent) => [agent.agent_id, agent])
 );
 
-const SSN_PATTERN = /\b\d{3}-\d{2}-\d{4}\b/;
-const PRIVATE_KEY_PATTERN = /-----BEGIN\s+[A-Z ]*PRIVATE KEY-----/;
-const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/i;
-
 const PERMITTED_DECISION_SET = new Set([
   'ACKNOWLEDGE',
   'APPROVE_PROPOSAL',
@@ -116,12 +113,10 @@ function parseRequiredReviewerRole(reviewerSpec: string): string {
   return 'REVIEWER';
 }
 
+const VIOLATIONS = { TAXPAYER_ID: 'RAW_SSN_DETECTED', PAYMENT_CARD: 'PAYMENT_CARD_DETECTED', BANK_ACCOUNT: 'BANK_ACCOUNT_DETECTED', CREDENTIAL: 'CREDENTIAL_DETECTED' } as const;
 function detectSensitivePayload(payload: unknown): string | null {
-  const serialized = JSON.stringify(payload ?? {});
-  if (SSN_PATTERN.test(serialized)) return 'RAW_SSN_DETECTED';
-  if (PRIVATE_KEY_PATTERN.test(serialized)) return 'PRIVATE_KEY_DETECTED';
-  if (BEARER_PATTERN.test(serialized)) return 'BEARER_TOKEN_DETECTED';
-  return null;
+  const kind = findSensitive(payload ?? {});
+  return kind && VIOLATIONS[kind];
 }
 
 function computeEvidenceFingerprint(input: {
@@ -137,6 +132,19 @@ function computeEvidenceFingerprint(input: {
     .digest('hex');
 }
 
+// Local accounts use a few other names for the same staff roles than the agents do.
+const AGENT_ROLE_NAMES: Record<string, string> = {
+  preparer: 'accountant', administrator: 'admin', super_administrator: 'super_admin', founder: 'super_admin',
+};
+
+// Agents refuse incomplete input or a wrong role with a plain coded error. Without this it would read as a server fault.
+function agentRefusal(error: unknown): unknown {
+  if (!(error instanceof Error) || 'status' in error || !/^[A-Z][A-Z0-9_]{2,79}$/.test(error.message)) return error;
+  return error.message.endsWith('_DENIED')
+    ? new WorkforceError(403, error.message, 'Your role or this case does not permit this agent to run.')
+    : new WorkforceError(400, error.message, 'The agent needs complete and valid input. Check the entered details and try again.');
+}
+
 function runSpecializedAgentHandler(
   row: WorkforceMatrixRow,
   actor: AuthenticatedActor,
@@ -150,7 +158,8 @@ function runSpecializedAgentHandler(
   authorityCitations: string[];
   riskLevel: string;
 } {
-  const specialized = dispatchSpecializedAgent({
+  let specialized: ReturnType<typeof dispatchSpecializedAgent>;
+  try { specialized = dispatchSpecializedAgent({
     agentId: row.agentId as AgentId,
     tenantId: scope.tenant_id,
     clientId: scope.client_id,
@@ -158,9 +167,9 @@ function runSpecializedAgentHandler(
     taxYear: scope.tax_year,
     workflowStage,
     actorUid: actor.userId,
-    actorRole: actor.role,
+    actorRole: AGENT_ROLE_NAMES[actor.role] ?? actor.role,
     payload: payload as Record<string, any>,
-  });
+  }); } catch (error) { throw agentRefusal(error); }
 
   const findings: Record<string, unknown>[] = specialized.findings.map((f) => ({
     code: f.code,
@@ -319,7 +328,7 @@ export async function executeWorkforceAgent(
     throw new WorkforceError(
       400,
       'AI_SENSITIVE_DATA_REJECTED',
-      'Raw SSNs, private keys, and bearer tokens are prohibited in AI workforce payloads.'
+      'Taxpayer numbers, payment cards, keys and access tokens are prohibited in AI workforce payloads.'
     );
   }
 

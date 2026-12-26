@@ -11,13 +11,14 @@ export class PgGovernanceDatabase implements TransactionalSql {
   constructor(private readonly pool:Pool) {}
   async transaction<T>(work:(sql:SqlConnection)=>Promise<T>):Promise<T> {
     const client=await this.pool.connect();
+    let broken=false;
     try {
       await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
       await client.query("SET LOCAL statement_timeout='5000'");
       const connection:SqlConnection={query:async(sql,params)=>{const result=await client.query(sql,params);return {rows:JSON.parse(JSON.stringify(result.rows))};}};
       const result=await work(connection);await client.query('COMMIT');return result;
-    } catch(error) {await client.query('ROLLBACK').catch(()=>{});throw error;}
-    finally {client.release();}
+    } catch(error) {broken=await client.query('ROLLBACK').then(()=>false,()=>true);throw error;}
+    finally {client.release(broken);} // a connection that did not even take back its work is closed, not used again
   }
 }
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex');

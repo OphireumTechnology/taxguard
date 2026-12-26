@@ -19,6 +19,7 @@ import {
   type WorkforceStore,
 } from '../server/ai/workforce/contracts';
 import type { AgentId, AICaseScope } from '../ai/types';
+import { PAYLOAD_BY_AGENT } from './helpers/workforcePerAgentHarness';
 
 const DOC_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const DOC_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -46,6 +47,10 @@ class BatchTestStore implements WorkforceStore {
   async updateJobStatus(_t: string, _j: string, _s: WorkforceJobStatus): Promise<WorkforceJobRecord> {
     throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
   }
+  async completeJobWithAdvisory(): Promise<WorkforceJobRecord> {
+    throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
+  }
+
   async saveAdvisory(advisory: WorkforceAdvisoryOutput) {
     this.advisories.set(advisory.advisory_id, advisory);
     return advisory;
@@ -72,6 +77,7 @@ class BatchTestStore implements WorkforceStore {
 
 function createDispatcherHarness() {
   const store = new BatchTestStore();
+  let casePeople = { preparer: 'staff_cpa_exec', reviewer: 'staff_cpa_rev' };
   let activeStage = 3;
   let killSwitches: KillSwitchState = {
     global_stop: false,
@@ -164,8 +170,8 @@ function createDispatcherHarness() {
         engagement_id: 'eng_200',
         active_stage: activeStage,
         status: 'ACTIVE',
-        preparer_uid: 'staff_cpa_exec',
-        reviewer_uid: 'staff_cpa_rev',
+        preparer_uid: casePeople.preparer,
+        reviewer_uid: casePeople.reviewer,
         client_uid: SCOPE.client_id,
       };
     },
@@ -192,6 +198,7 @@ function createDispatcherHarness() {
   return {
     dispatcher: new WorkforceDispatcher(env, store),
     store,
+    setCasePeople: (people: typeof casePeople) => { casePeople = people; },
     setStage: (s: number) => {
       activeStage = s;
     },
@@ -212,46 +219,16 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
     for (const spec of ALL_WORKFORCE_AGENT_SPECS) {
       const stage = spec.workflow_stages[0] ?? 1;
       h.setStage(stage);
+      // The preparer may not run review support or quality control, so there the assigned reviewer runs them.
+      h.setCasePeople(spec.agent_id === 'A34' || spec.agent_id === 'A35'
+        ? { preparer: 'staff_case_preparer', reviewer: 'staff_cpa_exec' }
+        : { preparer: 'staff_cpa_exec', reviewer: 'staff_cpa_rev' });
 
       const execToken = spec.allowed_roles.includes('cpa')
         ? 'cpa_exec'
         : spec.allowed_roles.includes('admin')
           ? 'admin_exec'
           : 'operations_exec';
-
-      const PAYLOAD_BY_AGENT: Partial<Record<AgentId, Record<string, unknown>>> = {
-        A13: { bank_ending_balance_cents: 500000, ledger_ending_balance_cents: 500000 },
-        A14: {
-          lines: [
-            { account_code: '1010-Cash', debit_cents: 150000, credit_cents: 0 },
-            { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 150000 },
-          ],
-        },
-        A15: {
-          total_assets_cents: 1000000,
-          total_liabilities_cents: 400000,
-          total_equity_cents: 600000,
-          total_revenue_cents: 800000,
-          total_expenses_cents: 500000,
-        },
-        A16: { book_net_income_cents: 300000, business_meals_cents: 20000 },
-        A17: { tax_issue: 'Ordinary business expense deductibility', authority_citations: ['IRC § 162(a)'] },
-        A18: { filing_status: 'SINGLE', gross_income_cents: 9500000 },
-        A20: { entity_type: 'S_CORP', owner_count: 2 },
-        A24: { cost_basis_cents: 1000000, recovery_period_years: 5 },
-        A25: { form_941_total_wages_cents: 25000000, form_w3_total_wages_cents: 25000000 },
-        A27: { baseline_tax_cents: 2200000, scenario_tax_cents: 1950000 },
-        A28: { computed_total_tax_cents: 1800000, total_payments_and_credits_cents: 1900000, reported_refund_cents: 100000 },
-        A38: { included_forms: ['FORM_1040', 'SCHEDULE_B'] },
-        A40: { rejection_code: 'IND-031-04' },
-        A41: { notice_code: 'CP2000', notice_date: '2026-04-01' },
-        A42: { original_tax_cents: 1500000, corrected_tax_cents: 1620000, amendment_reason: 'Late-received corrected 1099-B brokerage statement' },
-        A43: { topic: 'Missing 1099-INT statement', requested_items: ['2025 Form 1099-INT'] },
-        A44: { preferred_slots_iso: ['2026-05-01T14:00:00Z'], meeting_purpose: 'Tax Review Consultation' },
-        A45: { task_title: 'Verify Schedule K-1 basis carryforward' },
-        A47: { line_items: [{ description: 'Form 1040 Preparation', amount_cents: 75000 }] },
-        A48: { invoice_total_cents: 75000, payments_received_cents: 75000 },
-      };
 
       const basePayload: Record<string, unknown> = PAYLOAD_BY_AGENT[spec.agent_id] ?? {};
 
@@ -295,14 +272,21 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
             ? 'compliance_reviewer'
             : 'cpa_reviewer';
 
-      const decision = await h.dispatcher.recordHumanDecision(reviewToken, {
+      const reviewRequest = {
         request_id: `dec-${spec.agent_id}`,
         advisory_id: advisory.advisory_id,
         scope: SCOPE,
         expected_evidence_fingerprint: advisory.evidence_fingerprint,
         decision: advisory.permitted_decisions[0],
         rationale: `Independent staff review recorded for ${spec.agent_id} deterministic advisory.`,
-      });
+      };
+      if (spec.agent_id === 'A00') {
+        h.store.advisories.set(advisory.advisory_id, { ...advisory, permitted_decisions: [] });
+        await expect(h.dispatcher.recordHumanDecision(reviewToken, reviewRequest))
+          .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
+        h.store.advisories.set(advisory.advisory_id, advisory);
+      }
+      const decision = await h.dispatcher.recordHumanDecision(reviewToken, reviewRequest);
       expect(decision.authoritative_mutation).toBe(false);
       expect(decision.advisory_id).toBe(advisory.advisory_id);
       executedCount += 1;
@@ -445,7 +429,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
       scope: SCOPE,
       workflow_stage: 1,
       evidence_source_ids: [],
-      payload: { roles_checked: 6 },
+      payload: { orphaned_assignments: 0 },
     });
     expect(a55.structured_data.permissions_mutated).toBe(false);
   });

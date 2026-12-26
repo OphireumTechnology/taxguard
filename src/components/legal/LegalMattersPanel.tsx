@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
+import { LoadFailure } from '../common/LoadFailure';
 
 type Matter = { matterId: string; category: string; title: string; summary: string | null; status: string; externalAttorney: string | null; lawFirm: string | null;
   attorneyBarNumber: string | null; filingDeadline: string | null; version: number; updatedAt: string; cancelReason: string | null;
@@ -38,6 +39,7 @@ export function legalErrorText(error: unknown) {
 export function LegalMattersPanel({ clientId }: { clientId: string }) {
   const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error' | 'off'; items: Matter[]; error?: string }>({ status: 'loading', items: [] });
   const [disclaimer, setDisclaimer] = useState<{ version: string; text: string } | null>(null);
+  const [disclaimerFailed, setDisclaimerFailed] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ category: 'estate_trust', title: '', summary: '', acknowledged: false });
@@ -47,7 +49,7 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
     setState(s => ({ ...s, status: 'loading' }));
     call<Matter[]>('GET', `/clients/${encodeURIComponent(clientId)}/matters`).then(items => setState({ status: 'ready', items }))
       .catch(e => setState({ status: e?.status === 503 ? 'off' : 'error', items: [], error: legalErrorText(e) }));
-    call<{ version: string; text: string }>('GET', '/disclaimer').then(setDisclaimer).catch(() => undefined);
+    call<{ version: string; text: string }>('GET', '/disclaimer').then(d => { setDisclaimer(d); setDisclaimerFailed(false); }).catch(() => setDisclaimerFailed(true));
   }, [clientId]);
   useEffect(() => { load(); }, [load]);
   const run = async (purpose: string, fn: (key: string) => Promise<unknown>, text: string): Promise<boolean> => {
@@ -60,6 +62,7 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
   return <section aria-label="Legal coordination" className="space-y-3 text-sm">
     <h4>Legal coordination (independent counsel)</h4>
     {disclaimer && <p className="text-slate-400">{disclaimer.text}</p>}
+    {!disclaimer && disclaimerFailed && <LoadFailure what="The statement you must read before a request" retry={load} />}
     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
     {state.status === 'loading' && state.items.length === 0 && <p role="status">Loading legal matters…</p>}
     {state.status === 'error' && <p role="alert">{state.error} <button type="button" onClick={load}>Retry</button></p>}

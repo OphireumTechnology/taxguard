@@ -231,6 +231,23 @@ export function registerLedgerDispatch(router: Router) {
         description: e.description, status: e.status, lines: e.lines.map(l => ({ accountId: l.accountId, debitCents: toCents(l.debit || 0), creditCents: toCents(l.credit || 0) })) }));
       return res.json({ accounts: generalLedger(accounts, entries, text(req.query.accountId, 160)) });
     });
+  // Stored report versions. Only the durable store keeps them; memory mode says so instead of pretending.
+  const needsDurable = (_req: AuthenticatedRequest, res: Response) => res.status(503).json({ code: 'LEDGER_REPORT_HISTORY_REQUIRES_DURABLE_STORE' });
+  route('get', '/reports', async (req, res, s, store) => { requireStaff(req); return res.json({ reports: await store.listReports(s, uid(req), s.taxYear) }); }, needsDurable);
+  route('post', '/reports', async (req, res, s, store) => {
+    requireStaff(req);
+    const note = req.body?.note;
+    if (note !== undefined && (typeof note !== 'string' || note.trim().length > 500)) throw new LedgerStoreError('LEDGER_INPUT_INVALID', 400);
+    const report = await store.saveReport(s, uid(req), s.taxYear, { asOf: reportCutoff(req.body?.asOf), note, idempotencyKey: idempotencyKey(req) });
+    return res.status(report.replayed ? 200 : 201).json({ report });
+  }, needsDurable);
+  route('get', '/reports/:id', async (req, res, s, store) => {
+    requireStaff(req);
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(req.params.id)) throw new LedgerStoreError('LEDGER_REPORT_NOT_FOUND', 404);
+    const report = await store.getReport(s, uid(req), req.params.id);
+    if (report.taxYear !== s.taxYear) throw new LedgerStoreError('LEDGER_REPORT_NOT_FOUND', 404);
+    return res.json({ report });
+  }, needsDurable);
   route('get', '/history', async (req, res, s, store) => {
     requireStaff(req);
     const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
