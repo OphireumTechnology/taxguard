@@ -30,6 +30,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   return data as T;
 }
 const id = (v: string) => '/' + encodeURIComponent(v);
+export interface CaseEvidence { ref: string; kind: 'DOCUMENT' | 'EXTRACTION'; documentId: string; fileName?: string; category?: string; fieldKey?: string; value?: string; decidedBy?: string }
 export const taxEngineService = {
   sources: () => request<{ items: TaxSource[] }>('GET', '/sources').then(r => r.items),
   registerSource: (source: NewTaxSource) => request<TaxSource>('POST', '/sources', source),
@@ -50,6 +51,8 @@ export const taxEngineService = {
     request<{ run_id: string; status: string; replayed: boolean }>('POST', '/cases' + id(caseId) + '/runs', input),
   caseRuns: (caseId: string) => request<{ items: CalculationRun[]; returnUse: 'BLOCKED' }>('GET', '/cases' + id(caseId) + '/runs').then(r => r.items),
   reviewRun: (runId: string, decision: 'approve' | 'reject', note: string) => request<CalculationRun>('POST', '/runs' + id(runId) + '/' + decision, { note }),
+  /** Reviewed documents and accepted values of the case that a calculation may rest on. */
+  caseEvidence: (caseId: string) => request<{ items: CaseEvidence[] }>('GET', '/cases' + id(caseId) + '/evidence').then(r => r.items),
   runLineage: (runId: string) => request<RunLineage>('GET', '/runs' + id(runId) + '/lineage'),
   caseConclusions: (caseId: string) => request<{ items: TaxConclusion[] }>('GET', '/cases' + id(caseId) + '/conclusions').then(r => r.items),
   proposeConclusion: (caseId: string, body: ConclusionInput) => request<TaxConclusion>('POST', '/cases' + id(caseId) + '/conclusions', body),

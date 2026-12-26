@@ -42,7 +42,8 @@ export const centsText = (cents: number) => (cents < 0 ? '-' : '') + '$' + (Math
 const MESSAGES: Record<string, string> = { MAKER_CHECKER_VIOLATION: 'A different reviewer must approve this.', B2T_MANAGER_REQUIRED: 'Only an administrator can define categories.', B2T_REVIEWER_REQUIRED: 'Only a reviewer can approve or reject.',
   WORKPAPER_NOT_RECONCILED: 'Map every account with activity before approving the workpaper.', WORKPAPER_STALE: 'A newer mapping version was approved; generate a new workpaper.',
   APPROVED_MAPPING_REQUIRED: 'Approve a mapping set before generating a workpaper.', MAPPING_SET_NOT_EDITABLE: 'Only draft mapping sets can be changed.',
-  EVIDENCE_DOCUMENT_NOT_VERIFIED: 'Evidence must be a verified document of this client.', B2T_UNAVAILABLE: 'Durable book-to-tax is not enabled in this environment.' };
+  EVIDENCE_DOCUMENT_NOT_VERIFIED: 'Evidence must be a verified document of this client.', EVIDENCE_DOCUMENT_CHECKSUM_MISSING: 'The checksum of this document is missing or damaged. Ask the client to send the file again.',
+  B2T_UNAVAILABLE: 'Durable book-to-tax is not enabled in this environment.' };
 export function bookToTaxMessage(error: unknown): string {
   if (error instanceof BookToTaxRequestError && error.code && MESSAGES[error.code]) return MESSAGES[error.code];
   if (error instanceof BookToTaxRequestError && error.status === 403) return 'You are not assigned to this client.';

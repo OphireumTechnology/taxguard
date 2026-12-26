@@ -206,6 +206,7 @@ export class TaxEngineStore {
   traceConclusion(tenant: string, actor: string, conclusionId: string) {
     return this.call('taxguard_tax_conclusion_trace', { p_tenant: tenant, p_actor: actor, p_conclusion: this.conclusion(conclusionId) });
   }
+  caseEvidence(tenant: string, actor: string, caseId: string) { return this.call('taxguard_tax_case_evidence', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
   traceEvidence(tenant: string, actor: string, caseId: string, ref: string) { return this.call('taxguard_tax_evidence_trace', { p_tenant: tenant, p_actor: actor, p_case: caseId, p_ref: ref }); }
   conclusionReadiness(tenant: string, actor: string, caseId: string) { return this.call('taxguard_tax_conclusion_readiness', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
 

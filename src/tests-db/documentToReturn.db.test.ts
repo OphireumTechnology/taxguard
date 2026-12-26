@@ -96,6 +96,14 @@ describe('one file from the upload to a draft return', () => {
     expect((await calculate('5000.00', 'extraction:' + fieldId, 'ch-out')).status).toBeGreaterThanOrEqual(400);
   });
 
+  it('offers the preparer the accepted value with its file, and only what a calculation would take', async () => {
+    const offered = await tax('ch-prep', `/cases/${caseId}/evidence`); expect(offered.status, JSON.stringify(offered.body)).toBe(200);
+    expect(offered.body.items).toEqual([{ ref: 'document:' + w2, kind: 'DOCUMENT', documentId: w2, fileName: 'w2.pdf', category: 'income' },
+      { ref: 'extraction:' + fieldId, kind: 'EXTRACTION', documentId: w2, fileName: 'w2.pdf', category: 'income', fieldKey: 'w2.box1_wages', value: '5000.00', decidedBy: 'ch-rev' }]);
+    expect((await tax('ch-out', `/cases/${caseId}/evidence`)).status).toBeGreaterThanOrEqual(400); as('ch-prep'); user.tenantId = T2;
+    expect((await fetch(`${origin}/tax/cases/${caseId}/evidence`)).status).toBeGreaterThanOrEqual(400);
+  });
+
   it('is read by the document agents with the checksum of the upload, and their result changes no fact', async () => {
     const before = JSON.stringify((await db.pool.query('SELECT * FROM taxguard_extracted_data WHERE document_id = $1', [w2])).rows);
     for (const id of ['A05', 'A06', 'A07', 'A08', 'A11']) {
@@ -137,8 +145,27 @@ describe('one file from the upload to a draft return', () => {
     await db.pool.query('UPDATE taxguard_documents SET hash = $2 WHERE document_id = $1 AND version = 2', [w2, 'lost']);
     try {
       expect(await sources()).toEqual([]); expect(await code(agent('A06', 'ch-prep', source))).not.toBe('OK'); expect(await code(vault.download(T, C, 'ch-prep', w2, 2))).not.toBe('OK');
-      expect((await calculate('6000.00', 'document:' + w2)).body.detail).toContain('DOCUMENT_CHECKSUM_MISSING');
+      expect((await tax('ch-prep', `/cases/${caseId}/evidence`)).body.items).toEqual([]); expect((await calculate('6000.00', 'document:' + w2)).body.detail).toContain('DOCUMENT_CHECKSUM_MISSING');
     } finally { await db.pool.query('UPDATE taxguard_documents SET hash = $2 WHERE document_id = $1 AND version = 2', [w2, hash]); }
+  });
+
+  it('uses neither the rules nor the files of 2025 for 2026, and calculates 2026 only with rules approved for 2026', async () => {
+    const practice = new PracticeStore(pgRpc(db.pool)), next = (await practice.createEngagement(T, C, 'ch-mgr', 'chain-engagement-2026', { title: 'Synthetic 2026 return', type: 'tax_preparation', taxYears: [2026] })).engagementId; await practice.setEngagementStatus(T, C, 'ch-mgr', next, 'active', 1);
+    for (const [role, userId] of [['preparer', 'ch-prep'], ['reviewer', 'ch-rev']]) await practice.assign(T, C, 'ch-mgr', 'chain-2026-' + role, { engagementId: next, taxYear: 2026, role, userId, reason: 'Synthetic staffing' });
+    const case26 = (await new CaseStore(pgRpc(db.pool)).create(T, C, 'ch-mgr', 'chain-case-2026', { engagementId: next, taxYear: 2026, returnFamily: '1040' }) as any).caseId, file = (await upload('wages 7000.00', { engagementId: next, taxYear: 2026 })).documentId; await review(file);
+    const field = (await db.pool.query('SELECT id FROM taxguard_extracted_data WHERE document_id = $1', [file])).rows[0].id; await vault.verifyExtraction(T, C, 'ch-rev', field, 'ACCEPTED');
+    const run = (rules: string, ref: string) => tax('ch-prep', `/cases/${case26}/runs`, { ruleSetId: rules, inputs: [{ factPath: 'synthetic.income_a', value: '7000.00', evidenceIds: [ref] }] });
+    expect((await run(ruleSetId, 'extraction:' + field)).body.code).toBe('TAX_CALC_TAX_YEAR_MISMATCH'); expect((await tax('ch-prep', '/rule-sets?taxYear=2026')).body.items.filter((r: any) => r.taxYear === 2026)).toEqual([]);
+    const source = 'SYNTHETIC-SOURCE-2026', definition = JSON.parse(JSON.stringify(syntheticRuleSet(2026)).replaceAll(SYNTHETIC_SOURCE_ID, source));
+    await tax('ch-prep', '/sources', { sourceId: source, jurisdiction: 'state', jurisdictionCode: 'ZZ', authorityType: 'synthetic_test', title: 'Synthetic fixture source (not tax law)', issuer: 'Synthetic test issuer', citation: 'Synthetic fixture', taxYears: [2026] });
+    const rules = (await tax('ch-prep', '/rule-sets', { definition })).body.ruleSetId; expect(rules).toBeTruthy(); expect((await run(rules, 'extraction:' + field)).body.code).toBe('TAX_RULE_SET_NOT_APPROVED');
+    // Not even a worked example is taken while its source is not verified.
+    const early = await tax('ch-prep', `/rule-sets/${rules}/tests`, { name: 'Synthetic example early', sourceId: source, citation: 'Synthetic fixture example', inputs: [{ factPath: 'synthetic.income_a', value: '5000.00', evidenceIds: ['doc:rule-test-fixture'] }], expected: { synthetic_base: '4000.00', synthetic_amount: '290.00' } }); expect(early.status).toBe(409);
+    expect((await tax('ch-rev', `/sources/${source}/verify`, { documentSha256: 'b'.repeat(64) })).status).toBeLessThan(300);
+    for (const [filingStatus, expected] of [[undefined, { synthetic_base: '4000.00', synthetic_amount: '290.00' }], ['synthetic_joint', { synthetic_base: '3000.00', synthetic_amount: '217.50' }]] as const)
+      expect((await tax('ch-prep', `/rule-sets/${rules}/tests`, { name: 'Synthetic example ' + (filingStatus ?? 'single'), sourceId: source, citation: 'Synthetic fixture example', ...(filingStatus ? { filingStatus } : {}), inputs: [{ factPath: 'synthetic.income_a', value: '5000.00', evidenceIds: ['doc:rule-test-fixture'] }], expected })).status).toBe(201);
+    await tax('ch-prep', `/rule-sets/${rules}/run-tests`, {}); expect((await tax('ch-prep', `/rule-sets/${rules}/submit`, {})).body.status).toBe('PENDING_REVIEW'); expect((await tax('ch-rev', `/rule-sets/${rules}/approve`, {})).body.status).toBe('APPROVED');
+    expect((await run(rules, 'document:' + w2)).body.detail).toContain('OUT_OF_SCOPE'); const done = await run(rules, 'extraction:' + field); expect(done.status, JSON.stringify(done.body)).toBe(201); expect(done.body).toMatchObject({ returnUse: 'BLOCKED', outputs: { synthetic_base: '6000.00' } });
   });
 
   it('ends for a person whose assignment is withdrawn', async () => {

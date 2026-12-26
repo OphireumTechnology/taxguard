@@ -59,6 +59,7 @@ export function createTaxEngineRouter(deps: { store?: () => TaxEngineStore; auth
   router.get('/cases/:caseId/conclusions', run(async req => ({ items: await store().conclusions(t(req), u(req), req.params.caseId), returnUse: 'BLOCKED' })));
   router.post('/cases/:caseId/conclusions', run(req => store().proposeConclusion(t(req), u(req), req.params.caseId, req.body), 201));
   router.get('/cases/:caseId/conclusions/readiness', run(req => store().conclusionReadiness(t(req), u(req), req.params.caseId)));
+  router.get('/cases/:caseId/evidence', run(async req => ({ items: await store().caseEvidence(t(req), u(req), req.params.caseId) })));
   router.get('/cases/:caseId/evidence-trace', run(req => store().traceEvidence(t(req), u(req), req.params.caseId, String(req.query.ref ?? ''))));
   router.get('/conclusions/:conclusionId/trace', run(req => store().traceConclusion(t(req), u(req), req.params.conclusionId)));
   router.post('/conclusions/:conclusionId/revise', run(req => store().reviseConclusion(t(req), u(req), req.params.conclusionId, req.body), 201));

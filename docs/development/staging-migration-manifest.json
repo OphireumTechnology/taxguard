@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "e36c41b172bea834672b6feaccd8f001248a1ec6fa4228b4a7a174be698864c6",
+  "executionPlanSha256": "9fbd894266b9fd6e4895411f547ae138cf7370b3caa2dcf90331224dbcbd7766",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8263,6 +8263,100 @@
         "--   damaged. A calculation, a conclusion and the approval of either did not look at it. Otherwise identical to the",
         "--   function of 20261019100000.",
         "-- Rollback: docs/proposed-migrations/rollback/20261227130000_taxguard_evidence_checksum.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 153,
+      "file": "docs/proposed-migrations/20261227140000_taxguard_case_evidence_list.sql",
+      "kind": "proposal",
+      "version": "20261227140000",
+      "sha256": "21bb71627fc4a413b78d98dd86b82769a6f9f4e33d1b1da82d02562b14aaca6c",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_case_evidence"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227140000_taxguard_case_evidence_list.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_tax_case_evidence(text, text, text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_tax_case_evidence(text, text, text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (what a calculation of this case may rest on)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. Read only; no row changes.",
+        "--   The preparer had to type an accepted value again and to know the internal number of its proof. This lists the",
+        "--   reviewed documents and the values that a person accepted. The same question that later judges a calculation decides",
+        "--   what is listed, so nothing is offered that would be refused. Nothing becomes a fact by being listed or chosen.",
+        "-- Access: as every read of a case (taxguard_case_actor): assigned staff and managers. Clients have none.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227140000_taxguard_case_evidence_list.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 154,
+      "file": "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql",
+      "kind": "proposal",
+      "version": "20261227150000",
+      "sha256": "c4a6a440a22ba4f05cbfb2f990081263bfe99795fa8edf2694bbed0753422b37",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_b2t_prepare_adjustment"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_b2t_prepare_adjustment",
+          "previousFile": "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227150000_taxguard_adjustment_checksum.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_b2t_prepare_adjustment(text,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_b2t_prepare_adjustment(text,text,text,text,jsonb) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (a document without a usable checksum is no evidence for a book-to-tax adjustment)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   The same rule as 20261227130000 for tax figures. A repeated request still returns the adjustment that was recorded.",
+        "--   Otherwise identical to the function of 20261019080000.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227150000_taxguard_adjustment_checksum.rollback.sql",
         "-- ============================================================================"
       ]
     }

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "e36c41b172bea834672b6feaccd8f001248a1ec6fa4228b4a7a174be698864c6",
+  "manifestExecutionPlanSha256": "9fbd894266b9fd6e4895411f547ae138cf7370b3caa2dcf90331224dbcbd7766",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. The server looks for originalVersion in the migration history, so proposedVersion must not be recorded there: follow docs/production/MIGRATION-INSTRUCTIONS.md. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 152,
+    "total": 154,
     "core": 14,
-    "proposals": 138,
+    "proposals": 140,
     "remapped": 44,
     "invalidTimestamp": 33,
     "outOfOrder": 11
@@ -2152,6 +2152,35 @@
       "sha256": "beab7c1f18e902fa19cc4eff9d5d8b2606793782f1e8f3637ee0445a0999b8c0",
       "dependsOn": [
         "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ]
+    },
+    {
+      "order": 153,
+      "file": "docs/proposed-migrations/20261227140000_taxguard_case_evidence_list.sql",
+      "kind": "proposal",
+      "originalVersion": "20261227140000",
+      "proposedVersion": "20261227140000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "21bb71627fc4a413b78d98dd86b82769a6f9f4e33d1b1da82d02562b14aaca6c",
+      "dependsOn": [
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ]
+    },
+    {
+      "order": 154,
+      "file": "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql",
+      "kind": "proposal",
+      "originalVersion": "20261227150000",
+      "proposedVersion": "20261227150000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "c4a6a440a22ba4f05cbfb2f990081263bfe99795fa8edf2694bbed0753422b37",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
         "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
       ]
     }

@@ -1071,6 +1071,30 @@ describe('tax preparation without the API: calculation and governed definitions 
     expect(await rev.page.getByRole('form', { name: 'Start a calculation' }).count()).toBe(0);
     await rev.context.close();
   });
+  it('an accepted value travels from the uploaded file to the calculation without being typed; an undecided one is not offered', async () => {
+    const mgr = await apiLogin('e2e-mgr'), target = (await api(mgr, 'GET', '/api/cases')).body.items.find((c: any) => c.clientId === C && c.taxYear === 2025), hook = control();
+    const setup = (path: string, body: unknown) => fetch(hook.origin + path, { method: 'POST', headers: { apikey: hook.key, 'content-type': 'application/json' }, body: JSON.stringify({ tenant: 'tenantE2E', client: C, version: 1, ...body as object }) }).then(async r => { expect(r.status, path + ' ' + await r.clone().text()).toBe(200); });
+    const query = new URLSearchParams({ engagementId: target.engagementId, taxYear: '2025', category: 'income', fileName: 'chosen-w2.pdf' });
+    const sent = await fetch(ORIGIN + `/api/vault/clients/${C}/documents?` + query, { method: 'POST', headers: { Authorization: `Bearer ${mgr}`, 'Content-Type': 'application/pdf', 'Idempotency-Key': 'accepted-value-upload' }, body: '%PDF-1.4\nSynthetic accepted value W-2\n%%EOF' });
+    expect(sent.status).toBe(201); const documentId = (await sent.json()).documentId;
+    await setup('/e2e/scan', { documentId, result: 'CLEAN' }); await setup('/e2e/ocr', { documentId, fields: [{ fieldKey: 'w2.box1_wages', value: '7345.00', confidence: 0.9 }, { fieldKey: 'w2.box2_withheld', value: '410.00', confidence: 0.5 }] });
+    const rev = await apiLogin('e2e-rev'), detail = (await api(rev, 'GET', `/api/vault/clients/${C}/documents/${documentId}`)).body, wages = detail.extractions.find((x: any) => x.fieldKey === 'w2.box1_wages');
+    expect((await api(rev, 'POST', `/api/vault/clients/${C}/extractions/${wages.fieldId}/verify`, { decision: 'ACCEPTED' })).status).toBe(200);
+    const rowVersion = (await api(rev, 'GET', `/api/vault/clients/${C}/documents/${documentId}`)).body.versions[0].rowVersion;
+    expect((await api(rev, 'POST', `/api/vault/clients/${C}/documents/${documentId}/versions/1/review`, { decision: 'approve', rowVersion })).status).toBe(200);
+    const prep = await staffLogin('e2e-acct'); await prep.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();
+    const form = prep.page.getByRole('form', { name: 'Start a calculation' }), rules = form.getByRole('combobox', { name: 'Rule set', exact: true });
+    await rules.selectOption((await rules.locator('option', { hasText: 'SYN-1 ' }).first().getAttribute('value'))!);
+    const fact = form.getByRole('group', { name: 'synthetic.income_a (USD, required)' }), choice = fact.getByRole('combobox', { name: 'Take from the case' });
+    const names = await choice.locator('option').allTextContents(); expect(names).toContain('w2.box1_wages: 7345.00 (accepted, chosen-w2.pdf)'); expect(names).toContain('chosen-w2.pdf (reviewed document)'); expect(names.join()).not.toContain('410.00');
+    await choice.selectOption({ label: 'w2.box1_wages: 7345.00 (accepted, chosen-w2.pdf)' }); expect(await fact.getByLabel('Value', { exact: true }).inputValue()).toBe('7345.00');
+    await form.getByRole('button', { name: 'Calculate and record' }).click(); await sees(prep.page, 'Calculation recorded. The independent reviewer of this case decides on it.');
+    const run = (await api(mgr, 'GET', `/api/tax-engine/cases/${target.caseId}/runs`)).body.items.find((r: any) => r.outputs.synthetic_base === '6345.00'); expect(run).toMatchObject({ status: 'COMPUTED', requested_by: 'e2e-acct' });
+    expect((await api(mgr, 'GET', `/api/tax-engine/runs/${run.run_id}/lineage`)).body.citations[0].resolution).toMatchObject({ kind: 'EXTRACTION', decidedBy: 'e2e-rev', documentId });
+    // The undecided proposal must not hold up later tests of this case.
+    const open = detail.extractions.find((x: any) => x.fieldKey === 'w2.box2_withheld'); expect((await api(rev, 'POST', `/api/vault/clients/${C}/extractions/${open.fieldId}/verify`, { decision: 'REJECTED' })).status).toBe(200);
+    expect(realErrors(prep)).toEqual([]); await prep.context.close();
+  });
   it.each([['Form mapping rules', 'form mapping rule', 'form-rules', 'SYN-SCREEN 2025.0', { formId: 'SYN-SCREEN', formVersion: '2025.0',
       lines: [{ schedule: 'MAIN', line: '1a', field: 'f1', valueType: 'MONEY', required: true, aggregate: 'SINGLE', source: { conclusionType: 'INCOME_INCLUSION', value: 'AMOUNT' } }] }],
     ['Return templates', 'return template', 'return-templates', 'SYN-SCREEN-RETURN', { templateId: 'SYN-SCREEN-RETURN', forms: [{ formId: 'SYN-SCREEN', formVersion: '2025.0', required: true }] }],
