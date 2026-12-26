@@ -222,3 +222,53 @@ REVOKE ALL ON FUNCTION public.taxguard_doc_record_fact(text, text, text, uuid, t
 REVOKE ALL ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.taxguard_doc_record_fact(text, text, text, uuid, text, text, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) TO service_role;
+
+-- Atomically mark exact-version RECORDED facts DISPUTED whenever their source document version
+-- leaves VERIFIED+CLEAN (SUPERSEDED, REJECTED, REPLACEMENT_REQUESTED, REJECTED_MALWARE, or quarantined).
+CREATE OR REPLACE FUNCTION public.taxguard_doc_invalidate_fact_lineage() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+DECLARE
+  v_reason text;
+  v_count integer;
+BEGIN
+  IF (OLD.status = 'VERIFIED' AND OLD.quarantine_status = 'CLEAN')
+     AND (NEW.status <> 'VERIFIED' OR NEW.quarantine_status <> 'CLEAN') THEN
+    v_reason := CASE
+      WHEN NEW.quarantine_status <> 'CLEAN' THEN 'DOCUMENT_QUARANTINED'
+      ELSE 'DOCUMENT_' || NEW.status
+    END;
+    UPDATE public.taxguard_reviewed_fact_lineage
+      SET status = 'DISPUTED',
+          invalidation_reason = v_reason,
+          invalidated_at = now(),
+          invalidated_by = COALESCE(NEW.reviewed_by, 'system'),
+          row_version = row_version + 1
+      WHERE tenant_id = NEW.tenant_id
+        AND client_id = NEW.client_id
+        AND source_document_id = NEW.document_id
+        AND source_document_version = NEW.version
+        AND status = 'RECORDED';
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count > 0 THEN
+      PERFORM public.taxguard_doc_audit(
+        NEW.tenant_id,
+        NEW.client_id,
+        COALESCE(NEW.reviewed_by, 'system'),
+        'system',
+        'DOCUMENT_INVALIDATED_FACTS',
+        jsonb_build_object(
+          'documentId', NEW.document_id,
+          'version', NEW.version,
+          'reason', v_reason,
+          'invalidatedFactCount', v_count
+        )
+      );
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_taxguard_doc_invalidate_fact_lineage ON public.taxguard_documents;
+CREATE TRIGGER trg_taxguard_doc_invalidate_fact_lineage
+  AFTER UPDATE OF status, quarantine_status ON public.taxguard_documents
+  FOR EACH ROW EXECUTE FUNCTION public.taxguard_doc_invalidate_fact_lineage();

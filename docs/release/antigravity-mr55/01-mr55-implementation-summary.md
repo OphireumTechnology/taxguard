@@ -36,3 +36,11 @@
 - `origin/antigravity/master-development-4.1` (PR #132): `6b869a64a3ee58cce5c1ba1ec30cc20046228dc8`
 - `origin/claude/mr49-diagnostics` (PR #133): `f596d1362cd58ac49cd86aac480672d9c2b7c2a0` (added MR49 reports over `fa8223a7`; uses proposals `20261226160000` & `20261226170000` — zero collision with our `20261227090000`).
 - `origin/review/a09-verified-collection-20261226`: `946785b4fdff96db3e754108c2620d022942679e` (actively modifying `src/server/ai/workforce/sqlWorkforceStore.ts` — left untouched to avoid merge conflicts for `R33`).
+
+## MR56 Checkpoint — Durable Invalidation Trigger, Fact History UI & Full Edge Supersession E2E
+
+- **Proposal `20261227090000` updated (unapplied review-only):** Added `public.taxguard_doc_invalidate_fact_lineage()` + trigger `trg_taxguard_doc_invalidate_fact_lineage` (`AFTER UPDATE OF status, quarantine_status ON public.taxguard_documents`) and matching rollback `DROP TRIGGER`/`DROP FUNCTION` so any document version leaving `VERIFIED+CLEAN` atomically marks its exact-version `RECORDED` facts `DISPUTED` with `invalidation_reason`, `invalidated_at`, `invalidated_by`, and an audit log entry.
+- **Frontend & service wiring:** Added `VaultFact`, `vaultService.listFacts()`, optional `supersedesRecordId` on `recordFactFromExtraction()`, live **Certified & Disputed Facts** panel, and **Supersede disputed fact** `<select>` in `StaffDocumentReviewPanel.tsx` (gated by `canRecordFact`).
+- **Verification:** `MANIFEST=0`, `BUNDLE=0`, `RC=0` (`146` entries, `43` replay-safe, `0` missing RLS, `0` unpinned `search_path`), `UNIT=0` (`69/69`), `TYPECHECK=0`, `BUILD=0` (Vite 8.25s + esbuild 82ms), and real Microsoft Edge E2E `E2E_MR56=0` (`4/4` — `28` negative `2/2` + `29` full `v1 -> replace v2 -> DB trigger DISPUTED -> UI supersession -> v1 SUPERSEDED / v2 RECORDED` `2/2`).
+- **Remaining external/owner blockers unchanged:** `R1`, `R2`/`D13`, `AG-D014`, `R7`/`R30` + `qualDivTax`, `R32`/`R33` (deferred while `origin/review/a09-verified-collection-20261226` edits `sqlWorkforceStore.ts`), `R3–R6`, `R10`, `R11`, `R17`, `R18`, `R25` legal sign-off, `R29`, `R31`, `A39` reserved `503`, and Drive C: scratch repo deletion approval.
+- **Release Posture:** Development Review: GO (draft/review branches only) | Staging: NO-GO | Production: NO-GO | Live IRS Filing: NO-GO.

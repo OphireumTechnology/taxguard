@@ -7645,8 +7645,8 @@
     },
     {
       "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
-      "sha256": "315610dd58e175516024144b88acca601c12dbc90f365d4076793624cb343c68",
-      "bytes": 10194,
+      "sha256": "5145fd6c7c29ec51a018308df4751e5cd3d77fdb4de348795ed7b5f31bf7cc97",
+      "bytes": 12167,
       "headings": []
     },
     {
@@ -8443,8 +8443,8 @@
     },
     {
       "file": "docs/proposed-migrations/rollback/20261227090000_taxguard_reviewed_facts_lineage.rollback.sql",
-      "sha256": "992bc6b6e25e9b892e136d51c20aa094b941df24b27ce8b50052d1da335f97d0",
-      "bytes": 462,
+      "sha256": "112c530eca1521ffc39ff78dd9bc2a5a7a8fd62e61d017e2c583ecc1217dad97",
+      "bytes": 627,
       "headings": []
     },
     {
@@ -9639,12 +9639,13 @@
     },
     {
       "file": "docs/release/antigravity-mr55/01-mr55-implementation-summary.md",
-      "sha256": "0a6353caa1d7ffb8014530db4ab037d8b1a97f0ac10c22618d1cd0fb74a3bcb2",
-      "bytes": 5639,
+      "sha256": "697edc2c5818443e3bdc6bbbe4a9f15243139a8064e95fb2c2e53ddb84e48367",
+      "bytes": 7416,
       "headings": [
         "# MR55 Implementation Summary — Durable R12, Lock Safety, Stage 10 Authority & Positive Edge E2E",
         "## Functional Modules Completed in MR55",
-        "## Upstream Branch Check (Read-Only — Untouched)"
+        "## Upstream Branch Check (Read-Only — Untouched)",
+        "## MR56 Checkpoint — Durable Invalidation Trigger, Fact History UI & Full Edge Supersession E2E"
       ]
     },
     {

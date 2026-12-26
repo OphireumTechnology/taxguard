@@ -9,6 +9,10 @@ export interface VaultDocument { documentId: string; version: number; clientId: 
   fileName: string; mimeType: string; sizeBytes: number; status: string; quarantineStatus: string; uploadedBy: string; uploaderRole: string; reviewedBy: string | null;
   reviewNote: string | null; clientReason?: string | null; createdAt: string; rowVersion: number; clientName?: string; canReview?: boolean; undecidedProposals?: number }
 export interface VaultExtraction { fieldId: string; version: number; fieldKey: string; proposedValue: unknown; confidence: number; provider: string; decision: string | null; verifiedValue: unknown }
+export interface VaultFact { recordId: string; taxYear: number; category: string; subcategory: string; description: string; sourceDocumentId: string | null; sourceDocumentName: string | null;
+  sourceDocumentVersion: number | null; sourceDocumentSha256: string | null; sourceExtractionId: string | null; supersedesRecordId: string | null;
+  invalidationReason: string | null; invalidatedAt: string | null; invalidatedBy: string | null; normalizedValue: number; status: 'PROPOSED' | 'RECORDED' | 'DISPUTED' | 'SUPERSEDED';
+  certifiedBy: string | null; certifiedAt: string | null; rowVersion: number }
 export const DOCUMENT_CATEGORIES = ['income', 'deductions', 'identity', 'prior_return', 'business_records', 'bank_statement', 'correspondence', 'engagement', 'other'] as const;
 export const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'];
 export const MAX_UPLOAD_BYTES = 26_214_400;
@@ -51,10 +55,17 @@ export const vaultService = {
     const r = json({ decision, value });
     return request('POST', `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/verify`, r.body, r.headers);
   },
-  recordFactFromExtraction: async (clientId: string, fieldId: string, input: { category: string; subcategory: string; description: string }) => {
+  listFacts: (clientId: string, filter: { taxYear?: number; status?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (filter.taxYear !== undefined) qs.set('taxYear', String(filter.taxYear));
+    if (filter.status) qs.set('status', filter.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ facts: VaultFact[] }>('GET', `${c(clientId)}/facts${suffix}`);
+  },
+  recordFactFromExtraction: async (clientId: string, fieldId: string, input: { category: string; subcategory: string; description: string; supersedesRecordId?: string }) => {
     const r = json(input);
     try {
-      return await request<{ record: { recordId: string; category: string; subcategory: string; description: string; normalizedValue: number } }>(
+      return await request<{ record: { recordId: string; category: string; subcategory: string; description: string; normalizedValue: number; sourceDocumentVersion?: number; supersedesRecordId?: string } }>(
         'POST',
         `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/record`,
         r.body,
@@ -85,6 +96,9 @@ const MESSAGES: Record<string, string> = {
   EXTRACTION_NOT_AN_AMOUNT: 'Only numeric monetary amounts can be recorded as certified tax facts.',
   SOURCE_DOCUMENT_NOT_ACCEPTED: 'Accept the clean source document before recording a certified tax fact.',
   FACT_PROMOTION_UNAVAILABLE: 'Promoting extracted values to certified tax facts is not yet enabled on the durable vault backend.',
+  FACT_PROMOTION_FORBIDDEN: 'Promoting verified values to certified tax facts requires an assigned accountant, reviewer, or administrator.',
+  FACT_NOT_DISPUTED: 'Only disputed facts may be superseded by a corrected certification.',
+  SUPERSEDED_FACT_NOT_FOUND: 'The disputed fact selected for replacement could not be found.',
   RETURN_LOCKED: 'The return is locked past approval. Reopen the case before recording new facts.',
 };
 export function vaultMessage(error: unknown): string {
