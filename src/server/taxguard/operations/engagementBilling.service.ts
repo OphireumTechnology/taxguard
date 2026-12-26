@@ -5,7 +5,7 @@
  * and Stripe payment provider boundaries with durable webhook idempotency.
  */
 
-import { randomUUID, createHmac, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   ServiceCatalogItem,
   EngagementDossier,
@@ -18,9 +18,7 @@ import {
   roundCurrency
 } from './types';
 import { globalDurableIdempotencyService } from './durableIdempotency.service';
-
-/** Accepted clock difference between the provider's signature timestamp and this server (replay window). */
-const STRIPE_SIGNATURE_TOLERANCE_SECONDS = 300;
+import { settlementEvidence, verifyStripeSignature } from '../../integrations/stripeSignature';
 
 export class EngagementBillingService {
   private catalog = new Map<string, ServiceCatalogItem>();
@@ -293,6 +291,15 @@ export class EngagementBillingService {
     return inv;
   }
 
+  private assertPayable(inv: InvoiceRecord, amount: number): number {
+    if (inv.status === 'VOID') throw new Error('CANNOT_PAY_VOID_INVOICE');
+    if (!['ISSUED', 'PARTIALLY_PAID', 'PAST_DUE'].includes(inv.status)) throw new Error('INVOICE_NOT_PAYABLE');
+    const rounded = roundCurrency(Number(amount));
+    if (!Number.isFinite(rounded) || rounded <= 0) throw new Error('INVALID_PAYMENT_AMOUNT: Amount must be positive');
+    if (rounded > inv.balanceDue) throw new Error('PAYMENT_EXCEEDS_BALANCE');
+    return rounded;
+  }
+
   async recordPayment(params: {
     tenantId: string;
     invoiceId: string;
@@ -305,10 +312,7 @@ export class EngagementBillingService {
   }): Promise<{ payment: InvoicePaymentRecord; invoice: InvoiceRecord }> {
     const inv = this.invoices.get(params.invoiceId);
     if (!inv) throw new Error(`INVOICE_NOT_FOUND: ${params.invoiceId}`);
-    if (inv.status === 'VOID') throw new Error('CANNOT_PAY_VOID_INVOICE');
-
-    const paymentAmount = roundCurrency(params.amount);
-    if (paymentAmount <= 0) throw new Error('INVALID_PAYMENT_AMOUNT: Amount must be positive');
+    const paymentAmount = this.assertPayable(inv, params.amount);
 
     const newAmountPaid = roundCurrency(inv.amountPaid + paymentAmount);
     const newBalanceDue = roundCurrency(Math.max(0, inv.total - newAmountPaid));
@@ -357,31 +361,7 @@ export class EngagementBillingService {
     signatureHeader: string,
     secret: string
   ): Promise<{ status: 'PROCESSED' | 'DUPLICATE_IGNORED'; eventType: string }> {
-    if (!secret) {
-      throw new Error('PAYMENT_PROVIDER_NOT_CONFIGURED: Missing STRIPE_WEBHOOK_SECRET');
-    }
-
-    // Verify the HMAC SHA-256 signature: a bounded timestamp (replay window), any of the v1 signatures (the
-    // provider sends several during secret rotation), compared in constant time.
-    const parts = String(signatureHeader || '').split(',').map(part => part.trim().split('='));
-    const timestamp = parts.find(([k]) => k === 't')?.[1];
-    const signatures = parts.filter(([k, v]) => k === 'v1' && v).map(([, v]) => v);
-
-    if (!timestamp || !/^\d{1,12}$/.test(timestamp) || signatures.length === 0) {
-      throw new Error('INVALID_STRIPE_SIGNATURE_HEADER');
-    }
-    if (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > STRIPE_SIGNATURE_TOLERANCE_SECONDS) {
-      throw new Error('STRIPE_SIGNATURE_TIMESTAMP_OUT_OF_TOLERANCE');
-    }
-
-    const expected = createHmac('sha256', secret).update(`${timestamp}.${payloadString}`).digest();
-    const matches = signatures.some(sig => {
-      if (!/^[0-9a-f]{64}$/i.test(sig)) return false;
-      return timingSafeEqual(Buffer.from(sig, 'hex'), expected);
-    });
-    if (!matches) {
-      throw new Error('STRIPE_SIGNATURE_VERIFICATION_FAILED');
-    }
+    verifyStripeSignature(payloadString, signatureHeader, secret);
 
     const event = JSON.parse(payloadString) as { id: string; type: string; data?: any };
     const idempotencyKey = `stripe_event_${event.id}`;
@@ -392,6 +372,17 @@ export class EngagementBillingService {
       throw new Error('PRODUCTION_TENANT_REQUIRED: Missing authoritative production TAXGUARD_TENANT_ID.');
     }
     const webhookTenantId = matchedInv?.tenantId || configuredTenant || 'tenantA';
+
+    // Everything that can refuse the event comes before the event is recorded, so the provider may send it again.
+    // Stripe reports one payment through several events: the payment, not the event, may be recorded only once.
+    const proven = settlementEvidence(event);
+    const evidence = proven && !this.payments.some(p => p.providerTransactionId === proven.paymentId) ? proven : null;
+    const paidInvoice = evidence ? this.invoices.get(evidence.invoiceId) : undefined;
+    if (evidence) {
+      if (!paidInvoice) throw new Error('INVOICE_NOT_FOUND');
+      if (paidInvoice.currency !== evidence.currency) throw new Error('PAYMENT_CURRENCY_MISMATCH');
+      this.assertPayable(paidInvoice, evidence.amountCents / 100);
+    }
 
     // Durable idempotency check
     const acquire = await globalDurableIdempotencyService.acquire(
@@ -406,24 +397,17 @@ export class EngagementBillingService {
       return { status: 'DUPLICATE_IGNORED', eventType: event.type };
     }
 
-    // Process event
-    if (event.type === 'checkout.session.completed' || event.type === 'payment_intent.succeeded') {
-      const amount = (event.data?.object?.amount || 0) / 100;
-      if (invoiceId && amount > 0) {
-        const inv = this.invoices.get(invoiceId);
-        if (inv) {
-          await this.recordPayment({
-            tenantId: inv.tenantId,
-            invoiceId,
-            clientId: inv.clientId,
-            amount,
-            paymentMethod: 'STRIPE',
-            recordedBy: 'stripe_webhook',
-            providerTransactionId: event.id,
-            idempotencyKey,
-          });
-        }
-      }
+    if (evidence && paidInvoice) {
+      await this.recordPayment({
+        tenantId: paidInvoice.tenantId,
+        invoiceId: paidInvoice.id,
+        clientId: paidInvoice.clientId,
+        amount: evidence.amountCents / 100,
+        paymentMethod: 'STRIPE',
+        recordedBy: 'stripe_webhook',
+        providerTransactionId: evidence.paymentId,
+        idempotencyKey,
+      });
     }
 
     if (acquire.status === 'ACQUIRED') {

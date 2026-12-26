@@ -17,6 +17,7 @@ export function runA12Bookkeeping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  if (payload.transactions !== undefined && !Array.isArray(payload.transactions)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
   const txns = Array.isArray(payload.transactions) ? payload.transactions : [];
   if (txns.length === 0) {
     return {
@@ -35,37 +36,43 @@ export function runA12Bookkeeping(
     };
   }
 
-  const classifyAccount = (desc: string, amountCents: number): { account_code: string; account_name: string; category: string } => {
-    const d = desc.toUpperCase();
-    if (amountCents > 0 && (d.includes('CLIENT') || d.includes('INVOICE') || d.includes('REVENUE') || d.includes('DEPOSIT'))) {
-      return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' };
-    }
-    if (d.includes('PAYROLL') || d.includes('ADP') || d.includes('GUSTO')) {
-      return { account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' };
-    }
-    if (d.includes('RENT') || d.includes('LEASE')) {
-      return { account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' };
-    }
-    if (d.includes('MEAL') || d.includes('RESTAURANT') || d.includes('CAFE')) {
-      return { account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' };
-    }
-    if (d.includes('SOFTWARE') || d.includes('SAAS') || d.includes('CLOUD')) {
-      return { account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' };
-    }
-    return { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required', category: 'SUSPENSE' };
-  };
-
+  const rules = [
+    { pattern: /\b(client|invoice|revenue)\b/i, account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' },
+    { pattern: /\b(payroll|adp|gusto)\b/i, account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' },
+    { pattern: /\b(rent|lease)\b/i, account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' },
+    { pattern: /\b(meals?|restaurant|cafe)\b/i, account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' },
+    { pattern: /\b(software|saas|cloud)\b/i, account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' },
+  ];
   const proposals: Json[] = [];
+  const seen = new Set<string>();
   let suspenseCount = 0;
+  let skipped = 0;
 
   for (const t of txns) {
-    if (!t || typeof t !== 'object') continue;
-    const rec = t as Record<string, unknown>;
-    const id = typeof rec.transaction_id === 'string' ? rec.transaction_id : '';
-    const desc = typeof rec.description === 'string' ? rec.description : '';
-    const amountCents = isInt(rec.amount_cents) ? rec.amount_cents : 0;
-    if (!id) continue;
-    const suggestion = classifyAccount(desc, amountCents);
+    if (!t || typeof t.transaction_id !== 'string' || !t.transaction_id.trim() ||
+        !isInt(t.amount_cents) || typeof t.description !== 'string' ||
+        (t.account_code != null && typeof t.account_code !== 'string')) {
+      throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    }
+    const id = t.transaction_id.trim();
+    if (seen.has(id)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    seen.add(id);
+    if (t.account_code?.trim()) {
+      skipped++;
+      continue;
+    }
+    const amountCents = t.amount_cents;
+    const matches = rules.filter(rule => rule.pattern.test(t.description));
+    const rule = matches[0];
+    const reason = /\b(refund|transfer|reversal|loan|chargeback)\b/i.test(t.description)
+      ? 'Transfer, financing or reversal requires manual review.'
+      : matches.length !== 1 ? 'Description has no unique account match.'
+      : amountCents === 0 || (amountCents > 0) !== (rule.category === 'INCOME')
+      ? 'Transaction direction does not support the suggested account.' : null;
+    const suggestion = reason
+      ? { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required', category: 'SUSPENSE', rationale: reason }
+      : { account_code: rule.account_code, account_name: rule.account_name, category: rule.category,
+          rationale: `Matched ${rule.pattern.exec(t.description)?.[0]} and a compatible ${amountCents > 0 ? 'inflow' : 'outflow'}.` };
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
@@ -87,7 +94,7 @@ export function runA12Bookkeeping(
         recommended_human_action: 'Accountant must review and post approved classifications via authoritative ledger service.',
       },
     ],
-    structured_data: { proposals, suspense_count: suspenseCount, ledger_posted: false },
+    structured_data: { proposals, already_coded_count: skipped, suspense_count: suspenseCount, ledger_posted: false },
   };
 }
 
@@ -101,29 +108,74 @@ export function runA13Reconciliation(
   if (!isInt(bankEnding) || !isInt(ledgerEnding)) {
     throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
   }
-  const depositsInTransit = isInt(payload.deposits_in_transit_cents) ? payload.deposits_in_transit_cents : 0;
-  const outstandingChecks = isInt(payload.outstanding_checks_cents) ? payload.outstanding_checks_cents : 0;
-  const adjustedBank = bankEnding + depositsInTransit - outstandingChecks;
-  const varianceCents = adjustedBank - ledgerEnding;
+  const adjustment = (value: unknown = 0) => {
+    if (!isInt(value) || value < 0) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+    return value;
+  };
+  const depositsInTransit = adjustment(payload.deposits_in_transit_cents);
+  const outstandingChecks = adjustment(payload.outstanding_checks_cents);
+  const adjusted = BigInt(bankEnding) + BigInt(depositsInTransit) - BigInt(outstandingChecks);
+  const adjustedBank = Number(adjusted);
+  const varianceCents = Number(adjusted - BigInt(ledgerEnding));
+  if (!isInt(adjustedBank) || !isInt(varianceCents)) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
 
+  // Only unambiguous one-to-one matches are candidates. Never consume duplicate rows by order.
+  const groups = new Map<string, { bank: string[]; ledger: string[]; amount: number }>();
+  const unmatched = { bank: [] as string[], ledger: [] as string[] };
+  for (const side of ['bank', 'ledger'] as const) {
+    const rows = payload[side + '_rows'];
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (typeof row?.transaction_id !== 'string' || !row.transaction_id.trim() ||
+          seen.has(row.transaction_id.trim()) || !isInt(row.amount_cents) ||
+          (row.match_key != null && typeof row.match_key !== 'string')) {
+        throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+      }
+      for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year'] as const) {
+        if (row[field] !== undefined && row[field] !== ctx.scope[field]) {
+          throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
+        }
+      }
+      const id = row.transaction_id.trim();
+      seen.add(id);
+      const key = row.match_key?.trim();
+      if (!key) {
+        unmatched[side].push(id);
+        continue;
+      }
+      const signature = JSON.stringify([key, row.amount_cents]);
+      const group = groups.get(signature) ?? { bank: [], ledger: [], amount: row.amount_cents };
+      group[side].push(id);
+      groups.set(signature, group);
+    }
+  }
+  const candidates: Json[] = [];
+  for (const { bank, ledger, amount } of groups.values()) {
+    if (bank.length === 1 && ledger.length === 1) {
+      candidates.push({ bank_transaction_id: bank[0], ledger_transaction_id: ledger[0], amount_cents: amount });
+    } else {
+      unmatched.bank.push(...bank);
+      unmatched.ledger.push(...ledger);
+    }
+  }
+  const exceptions = unmatched.bank.length + unmatched.ledger.length;
+  const review = varianceCents !== 0 || exceptions > 0;
+  const summary = `Adjusted bank balance ${adjustedBank} cents. Variance ${varianceCents} cents. ` +
+    (exceptions || candidates.length ? `${candidates.length} candidate matches and ${exceptions} unmatched rows. ` : 'Balances only. ') +
+    'Accountant sign-off required.';
   return {
-    status: varianceCents !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary:
-      varianceCents === 0
-        ? `Reconciliation balanced to the cent (adjusted balance ${adjustedBank} cents). Accountant sign-off required.`
-        : `Reconciliation out of balance by ${varianceCents} cents (adjusted bank ${adjustedBank} vs. ledger ${ledgerEnding}).`,
-    findings: [
-      {
-        code: varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' : 'RECONCILIATION_BALANCED_ADVISORY',
-        severity: varianceCents !== 0 ? 'HIGH' : 'INFO',
-        summary:
-          varianceCents !== 0
-            ? `Unreconciled variance of ${varianceCents} cents requires accountant investigation.`
-            : 'Adjusted bank balance equals ledger balance with zero cent variance.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accountant must investigate variance or formally close the reconciliation period.',
-      },
-    ],
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' :
+        exceptions ? 'RECONCILIATION_UNMATCHED_ROWS' : 'RECONCILIATION_BALANCED_ADVISORY',
+      severity: review ? 'HIGH' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: 'Verify candidates and investigate exceptions before period close.',
+    }],
     structured_data: {
       bank_ending_balance_cents: bankEnding,
       ledger_ending_balance_cents: ledgerEnding,
@@ -131,6 +183,9 @@ export function runA13Reconciliation(
       outstanding_checks_cents: outstandingChecks,
       adjusted_bank_cents: adjustedBank,
       variance_cents: varianceCents,
+      candidate_matches: candidates,
+      unmatched_bank_ids: unmatched.bank,
+      unmatched_ledger_ids: unmatched.ledger,
       period_closed: false,
     },
   };
@@ -149,6 +204,8 @@ export function runA14JournalEntry(
   let totalDebits = 0;
   let totalCredits = 0;
   const normalizedLines: Json[] = [];
+  const sources = new Map(ctx.evidence.map(source => [source.source_id, source]));
+  const unsupported: number[] = [];
 
   for (const line of rawLines) {
     if (!line || typeof line !== 'object') throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
@@ -159,9 +216,31 @@ export function runA14JournalEntry(
     if (!accountCode || debit === null || credit === null || (debit === 0 && credit === 0) || (debit > 0 && credit > 0)) {
       throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
     }
+    for (const field of ['tenant_id', 'client_id', 'tax_case_id', 'tax_year'] as const) {
+      if (l[field] !== undefined && l[field] !== ctx.scope[field]) {
+        throw new WorkforceError('WORKFORCE_CASE_SCOPE_MISMATCH', 403);
+      }
+    }
+    if (l.source_id !== undefined && (typeof l.source_id !== 'string' || !l.source_id.trim())) {
+      throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
+    }
+    const source = typeof l.source_id === 'string' ? sources.get(l.source_id.trim()) : undefined;
+    if (l.source_id !== undefined && !source) throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
+    if (l.document_version !== undefined && (!source || l.document_version !== source.document_version)) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
+    if (!source) unsupported.push(normalizedLines.length + 1);
     totalDebits += debit;
     totalCredits += credit;
-    normalizedLines.push({ account_code: accountCode, debit_cents: debit, credit_cents: credit, memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '' });
+    if (!isInt(totalDebits) || !isInt(totalCredits)) {
+      throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+    }
+    normalizedLines.push({
+      account_code: accountCode, debit_cents: debit, credit_cents: credit,
+      memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '',
+      ...(source ? { source_id: source.source_id, document_version: source.document_version,
+        document_record_id: source.document_record_id, source_hash: source.source_hash } : {}),
+    });
   }
 
   if (totalDebits !== totalCredits) {
@@ -174,11 +253,11 @@ export function runA14JournalEntry(
 
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Awaiting accountant posting approval.`,
+    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Line references missing on ${unsupported.length} lines. Accountant review required.`,
     findings: [
       {
-        code: 'BALANCED_JOURNAL_PROPOSAL_READY',
-        severity: 'INFO',
+        code: unsupported.length ? 'JOURNAL_LINE_SUPPORT_REQUIRED' : 'BALANCED_JOURNAL_PROPOSAL_READY',
+        severity: unsupported.length ? 'WARNING' : 'INFO',
         summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
@@ -189,6 +268,8 @@ export function runA14JournalEntry(
       total_debits_cents: totalDebits,
       total_credits_cents: totalCredits,
       lines: normalizedLines,
+      unsupported_line_numbers: unsupported,
+      posting_allowed: false,
       posted_to_ledger: false,
     },
   };
@@ -209,29 +290,63 @@ export function runA15FinancialStatement(
     throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
   }
 
-  const balanceSheetDiff = assets - (liabilities + equity);
-  const netIncome = revenue - expenses;
-  const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : 0;
-
+  const cents = (value: bigint) => {
+    const result = Number(value);
+    if (!isInt(result)) throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    return result;
+  };
+  const balanceSheetDiff = cents(BigInt(assets) - BigInt(liabilities) - BigInt(equity));
+  const netIncome = cents(BigInt(revenue) - BigInt(expenses));
+  const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : null;
+  const checks: Array<{ code: string; line_ids: string[]; difference_cents: number }> = [{
+    code: 'BALANCE_SHEET_OUT_OF_BALANCE',
+    line_ids: ['total_assets_cents', 'total_liabilities_cents', 'total_equity_cents'],
+    difference_cents: balanceSheetDiff,
+  }];
+  const reported = payload.reported_net_income_cents;
+  if (reported !== undefined) {
+    if (!isInt(reported)) throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    checks.push({
+      code: 'NET_INCOME_MISMATCH',
+      line_ids: ['reported_net_income_cents', 'total_revenue_cents', 'total_expenses_cents'],
+      difference_cents: cents(BigInt(reported) - BigInt(netIncome)),
+    });
+  }
+  const opening = payload.opening_cash_cents;
+  const movement = payload.net_cash_flow_cents;
+  const closing = payload.closing_cash_cents;
+  if (opening !== undefined || movement !== undefined || closing !== undefined) {
+    if (!isInt(opening) || !isInt(movement) || !isInt(closing)) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    }
+    checks.push({
+      code: 'CASH_FLOW_MISMATCH',
+      line_ids: ['closing_cash_cents', 'opening_cash_cents', 'net_cash_flow_cents'],
+      difference_cents: cents(BigInt(closing) - BigInt(opening) - BigInt(movement)),
+    });
+  }
+  const differences = checks.filter(check => check.difference_cents !== 0);
+  const summary = `${differences.length} discrepancies in ${checks.length} statement checks. Net income ${netIncome} cents. ` +
+    (marginPct === null ? 'Margin unavailable for nonpositive revenue.' : `Net margin ${marginPct}%.`);
+  const review = {
+    evidence_source_ids: ctx.evidence.map(e => e.source_id),
+    recommended_human_action: 'Accountant must verify statement lines against the reviewed trial balance.',
+  };
   return {
-    status: balanceSheetDiff !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary:
-      balanceSheetDiff !== 0
-        ? `Balance sheet out of balance by ${balanceSheetDiff} cents (A=${assets}, L+E=${liabilities + equity}). Net income: ${netIncome} cents.`
-        : `Balance sheet ties exactly (A=L+E=${assets} cents); net income ${netIncome} cents (${marginPct}% margin).`,
-    findings: [
-      {
-        code: balanceSheetDiff !== 0 ? 'BALANCE_SHEET_OUT_OF_BALANCE' : 'FINANCIAL_STATEMENTS_TIED_ADVISORY',
-        severity: balanceSheetDiff !== 0 ? 'CRITICAL' : 'INFO',
-        summary:
-          balanceSheetDiff !== 0
-            ? `Accounting equation A = L + E fails by ${balanceSheetDiff} cents.`
-            : `Accounting equation holds; net profit margin is ${marginPct}%.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accountant must review trial balance tie-out and footnote disclosures.',
-      },
-    ],
+    status: differences.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: differences.length ? differences.map(check => ({
+      ...review, code: check.code, severity: 'CRITICAL' as const,
+      summary: `${check.line_ids[0]} differs from the calculation using ${check.line_ids.slice(1).join(' and ')} by ${check.difference_cents} cents.`,
+    })) : [{ ...review, code: 'FINANCIAL_STATEMENTS_TIED_ADVISORY', severity: 'INFO', summary }],
     structured_data: {
+      statement_checks: checks,
+      total_revenue_cents: revenue,
+      total_expenses_cents: expenses,
+      ...(isInt(reported) ? { reported_net_income_cents: reported } : {}),
+      ...(isInt(opening) && isInt(movement) && isInt(closing) ? {
+        opening_cash_cents: opening, net_cash_flow_cents: movement, closing_cash_cents: closing,
+      } : {}),
       total_assets_cents: assets,
       total_liabilities_cents: liabilities,
       total_equity_cents: equity,
@@ -251,14 +366,29 @@ export function runA16BookToTax(
   if (!isInt(bookNetIncome)) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_INCOME', 400);
   }
-  const mealsExpense = isInt(payload.business_meals_cents) ? payload.business_meals_cents : 0;
-  const nondeductiblePenalties = isInt(payload.penalties_cents) ? payload.penalties_cents : 0;
-  const bookDepreciation = isInt(payload.book_depreciation_cents) ? payload.book_depreciation_cents : 0;
-  const taxDepreciation = isInt(payload.tax_depreciation_cents) ? payload.tax_depreciation_cents : 0;
-
-  const mealsAddback = Math.round(mealsExpense * 0.5);
-  const depreciationTimingDiff = bookDepreciation - taxDepreciation;
-  const estimatedTaxableIncome = bookNetIncome + mealsAddback + nondeductiblePenalties + depreciationTimingDiff;
+  function expense(key: string): number {
+    const value = payload[key];
+    if (value === undefined) return 0;
+    if (!isInt(value) || value < 0) throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENT', 400);
+    return value;
+  }
+  function checked(value: bigint): number {
+    const cents = Number(value);
+    if (!isInt(cents)) throw new WorkforceError('BOOK_TO_TAX_INVALID_ADJUSTMENT', 400);
+    return cents;
+  }
+  const mealsAddback = Math.round(expense('business_meals_cents') / 2);
+  const nondeductiblePenalties = expense('penalties_cents');
+  const depreciationTimingDiff = expense('book_depreciation_cents') - expense('tax_depreciation_cents');
+  const permanent = checked(BigInt(mealsAddback) + BigInt(nondeductiblePenalties));
+  const adjustment = checked(BigInt(permanent) + BigInt(depreciationTimingDiff));
+  const estimatedTaxableIncome = checked(BigInt(bookNetIncome) + BigInt(adjustment));
+  const adjustmentLines = [
+    { kind: 'PERMANENT', input_fields: ['business_meals_cents'], adjustment_cents: mealsAddback },
+    { kind: 'PERMANENT', input_fields: ['penalties_cents'], adjustment_cents: nondeductiblePenalties },
+    { kind: 'TEMPORARY', input_fields: ['book_depreciation_cents', 'tax_depreciation_cents'],
+      adjustment_cents: depreciationTimingDiff },
+  ].filter(line => line.input_fields.some(key => payload[key] !== undefined));
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -275,6 +405,9 @@ export function runA16BookToTax(
     ],
     structured_data: {
       book_net_income_cents: bookNetIncome,
+      adjustment_lines: adjustmentLines,
+      total_permanent_adjustments_cents: permanent,
+      net_adjustment_cents: adjustment,
       permanent_meals_addback_cents: mealsAddback,
       permanent_penalties_addback_cents: nondeductiblePenalties,
       temporary_depreciation_diff_cents: depreciationTimingDiff,
@@ -301,7 +434,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Reconciliation Agent', workflow_stages: [5, 6],
     allowed_roles: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents'],
+    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents', 'bank_rows', 'ledger_rows'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA13Reconciliation',
@@ -312,7 +445,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Journal Entry Agent', workflow_stages: [5, 6],
     allowed_roles: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'lines'], authorized_tools: ['database.read', 'workflow.propose'],
+    authorized_inputs: ['scope', 'lines', 'evidence_source_ids'], authorized_tools: ['database.read', 'workflow.propose'],
     data_classes: ['INTERNAL', 'FINANCIAL_DATA'], output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA14JournalEntry',
     handler: runA14JournalEntry,
@@ -322,7 +455,8 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Financial Statement Agent', workflow_stages: [6, 7],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents'],
+    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents',
+      'reported_net_income_cents', 'opening_cash_cents', 'net_cash_flow_cents', 'closing_cash_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA15FinancialStatement',

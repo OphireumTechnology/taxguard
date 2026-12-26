@@ -5,6 +5,10 @@ import { ProviderNotSentError } from './contracts';
 import { ModelPromptResolver,digest } from './ModelPromptResolver';
 import { validateStructuredOutput } from './structuredOutput';
 import { accountUsage,notSentUsage,unknownUsage } from './usage';
+import { findSensitive } from '../sensitiveContent';
+
+/** The last check before a model, whatever the steps before it did. */
+function assertNothingSensitive(c:ResolvedConfiguration){if(findSensitive([c.request.instructions,c.request.input]))throw new GovernanceError('AI_PROTECTED_DATA_DENIED',403);}
 
 export class GovernedAIGateway {
   private readonly adapters:Readonly<Record<string,ProviderAdapter>>|null;
@@ -17,6 +21,7 @@ export class GovernedAIGateway {
   async execute(token:string,context:ChildContext,signal?:AbortSignal):Promise<GatewayResult>{
     const c=await this.resolver.resolve(token,context);
     if(c.context.purpose==='DOCUMENT_DUPLICATE_CHECK')throw new GovernanceError('AI_PROVIDER_PURPOSE_UNAVAILABLE',503);
+    assertNothingSensitive(c);
     context=c.context; // Never retain a mutable caller object across asynchronous boundaries.
     if(signal?.aborted)throw new GovernanceError('AI_OPERATION_CANCELLED',409);
     const adapter=this.adapters?.[c.snapshot.model.provider];
@@ -62,6 +67,7 @@ export class GovernedAIGateway {
   private async refresh(token:string,context:ChildContext,a:Admission):Promise<ResolvedConfiguration>{
     const fresh=await this.resolver.resolve(token,context);
     if(fresh.binding_hash!==a.configuration.binding_hash||fresh.identity.uid!==a.configuration.identity.uid||fresh.identity.tenant_id!==a.configuration.identity.tenant_id)throw new GovernanceError('AI_GATEWAY_CONFIGURATION_CHANGED');
+    assertNothingSensitive(fresh);
     return fresh;
   }
   private async transport(adapter:ProviderAdapter,request:ResolvedConfiguration['request'],timeout:number,outer?:AbortSignal){

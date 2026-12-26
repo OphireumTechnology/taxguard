@@ -49,6 +49,7 @@ import { LiveWorkflowApi } from '../services/liveWorkflowApi';
 import { normalizeLegacyUrl } from '../config/canonicalRouting';
 import { attemptLocalServerLogin, checkLocalLoginAvailable, isLocalServerLoginBuild } from './localServerLogin';
 import { broadcastSessionEvent } from '../utils/sessionInactivityPolicy';
+import { filingYear } from '../utils/taxYear';
 
 export { isLocalServerLoginBuild } from './localServerLogin';
 
@@ -632,7 +633,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (sessionUser.role === 'client' && sessionUser.clientId) {
         if (LiveWorkflowAuthority.getSnapshot().status !== 'ready') {
-          await LiveWorkflowAuthority.hydrate(2025).catch(() => {});
+          await LiveWorkflowAuthority.hydrate(filingYear()).catch(() => {});
         }
         const snap = LiveWorkflowAuthority.getSnapshot();
         if (
@@ -668,12 +669,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setOnboardingState(onb.state);
             setOnboardingProgress(onb.progress);
           }
-        }
-
-        if (sessionUser.role === 'admin' || sessionUser.role === 'super_admin') {
-          const auditRes = await api.admin.getAuditLogs().catch(() => null);
-          if (requestGeneration !== authGenerationRef.current || requestToken !== getStoredToken()) return;
-          if (auditRes?.auditLogs) setAuditLogs(auditRes.auditLogs);
         }
 
         if (['recruiter', 'admin', 'super_admin'].includes(sessionUser.role)) {
@@ -764,7 +759,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Durable sessions report the legacy case provisioner as unavailable (it answers 503 by design);
       // the client continues without a fabricated onboarding case instead of failing sign-in.
       try {
-        const bundle = await LiveWorkflowApi.provisionClientOnboarding(2025);
+        const bundle = await LiveWorkflowApi.provisionClientOnboarding(filingYear());
         if (bundle?.workflow && bundle?.eligibility) {
           LiveWorkflowAuthority.seedFromServerBundle(bundle.workflow, bundle.eligibility);
           setProvisionedOnboarding({
@@ -1119,6 +1114,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const sbResult = await supabaseLoginWithEmail(normalizedEmail, password);
       if (!sbResult.success || !sbResult.accessToken) {
+        // A refused attempt is a settled state: without this every guarded route stays on the loading screen.
+        setAuthLifecycleState('UNAUTHENTICATED');
+        setIsInitialized(true);
         if (sbResult.emailVerificationRequired || sbResult.code === 'EMAIL_VERIFICATION_REQUIRED') {
           setPendingVerificationEmail(normalizedEmail);
           setRegistrationState('EMAIL_VERIFICATION_REQUIRED');
@@ -1170,6 +1168,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUser(null);
       setCurrentRoleState('guest');
       setAuthLifecycleState('UNAUTHENTICATED');
+      setIsInitialized(true);
       if (typeof window !== 'undefined') localStorage.removeItem('taxguard_environment');
       if (enrollment) return enrollment.result;
       if (err?.code === 'CLIENT_MFA_REQUIRED') {
@@ -1322,6 +1321,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUser(null);
       setCurrentRoleState('guest');
       setAuthLifecycleState('UNAUTHENTICATED');
+      setIsInitialized(true);
       setRegistrationState('FAILED');
       if (typeof window !== 'undefined') localStorage.removeItem('taxguard_environment');
       const fallbackCode: ControlledAuthErrorCode = err?.code || 'SESSION_ESTABLISHMENT_FAILED';
@@ -1451,8 +1451,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         email: application.email,
         phone: application.phone,
         linkedinUrl: application.linkedinUrl,
-        yearsExperience: application.yearsExperience || 3,
-        resumeFileName: application.resumeFileName,
+        yearsExperience: application.yearsExperience,
         coverLetter: application.coverLetter || '',
         status: 'submitted',
         appliedAt: new Date().toISOString()

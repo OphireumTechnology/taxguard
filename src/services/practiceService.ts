@@ -58,12 +58,14 @@ export const practiceService = {
   },
   clientDetail: (clientId: string) => request<PracticeClientDetail>('GET', c(clientId)),
   setClientStatus: (clientId: string, status: 'active' | 'archived', reason: string) => request('POST', c(clientId) + '/status', { status, reason }),
+  setClientType: (clientId: string, clientType: string) => request('POST', c(clientId) + '/type', { clientType }),
+  unassign: (clientId: string, assignmentId: string, reason: string) => request('POST', c(clientId) + '/team/' + encodeURIComponent(assignmentId) + '/revoke', { reason }),
   createEngagement: (clientId: string, input: { title: string; type: string; taxYears: number[]; description?: string }, key: string) => request<{ engagementId: string }>('POST', c(clientId) + '/engagements', input, key),
   setEngagementStatus: (clientId: string, engagementId: string, status: string, version: number, reason?: string) =>
     request('POST', c(clientId) + '/engagements/' + encodeURIComponent(engagementId) + '/status', { status, version, reason }),
   assign: (clientId: string, engagementId: string, input: { taxYear: number; role: string; userId: string; reason: string }, key: string) =>
     request('POST', c(clientId) + '/engagements/' + encodeURIComponent(engagementId) + '/team', input, key),
-  addNote: (clientId: string, body: string, engagementId?: string) => request('POST', c(clientId) + '/notes', { body, engagementId }),
+  addNote: (clientId: string, body: string, key: string, engagementId?: string) => request<{ noteId: string; created: boolean }>('POST', c(clientId) + '/notes', { body, engagementId }, key),
   createTask: (clientId: string, task: { title: string; assignedUserId?: string; dueDate?: string; engagementId?: string; priority?: string }, key: string) =>
     request('POST', c(clientId) + '/tasks', task, key),
   setTaskStatus: (clientId: string, taskId: string, status: string, version: number) => request('POST', c(clientId) + '/tasks/' + encodeURIComponent(taskId) + '/status', { status, version }),
@@ -100,11 +102,13 @@ export interface StaffNotifications { unread: number; notifications: Array<{ not
   createdAt: string; readAt: string | null; available: boolean; task: { title: string; status: string; assignedToMe: boolean } | null }> }
 export interface PracticeSearch { query: string; totalMatches: number; searched: string[];
   matches: Array<{ entityType: 'client' | 'case' | 'task' | 'document_request'; id: string; clientId: string; label: string; taxYear: number | null; status: string }> }
+export const CLIENT_TYPES = ['individual', 'business', 'trust', 'estate', 'nonprofit'];
 export const DEADLINE_CATEGORIES = ['client_request', 'internal_prep', 'review', 'signature', 'filing', 'estimated_payment', 'extension', 'notice_response',
   'bookkeeping_close', 'renewal'] as const;
 export const DEADLINE_AUTHORITIES = ['INTERNAL', 'CLIENT_COMMITMENT', 'PROVIDER', 'ESTIMATED', 'MANUAL', 'STATUTORY'] as const;
 const MESSAGES: Record<string, string> = {
   PRACTICE_MANAGER_REQUIRED: 'Only a practice manager or administrator can make this change.',
+  PRACTICE_IDEMPOTENCY_CONFLICT: 'An earlier attempt was already recorded with other values. The list has been refreshed; check it before you try again.',
   PRACTICE_VERSION_CONFLICT: 'This record changed since it was loaded. Refresh and try again.',
   ENGAGEMENT_HAS_OPEN_TASKS: 'Complete or cancel the engagement\'s open tasks first.',
   CLIENT_HAS_OPEN_ENGAGEMENTS: 'Close the client\'s draft, active or on-hold engagements before archiving.',

@@ -18,7 +18,6 @@ import {
   Message,
   JobListing,
   Applicant,
-  AuditLog,
   OnboardingState,
   JournalEntryDraft,
   LegalCoordinationRecord,
@@ -539,7 +538,6 @@ export const api = {
       phone?: string;
       linkedinUrl?: string;
       yearsExperience?: number;
-      resumeFileName?: string;
       coverLetter?: string;
     }) => {
       return request<{ message: string; applicantId: string }>('/api/careers/apply', {
@@ -586,15 +584,6 @@ export const api = {
   },
 
   admin: {
-    getAuditLogs: async (params: { action?: string; userId?: string; severity?: string; limit?: number } = {}) => {
-      const q = new URLSearchParams();
-      if (params.action) q.append('action', params.action);
-      if (params.userId) q.append('userId', params.userId);
-      if (params.severity) q.append('severity', params.severity);
-      if (params.limit) q.append('limit', String(params.limit));
-      return request<{ auditLogs: AuditLog[]; totalCount: number }>(`/api/admin/audit-logs?${q.toString()}`);
-    },
-
     getSecurityEvents: async () => {
       return request<{ securityEvents: any[] }>('/api/admin/security-events');
     },

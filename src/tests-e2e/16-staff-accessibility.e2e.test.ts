@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { C, closeBrowser, dumpOnFailure, newSession, openModule, staffLogin } from './helpers';
+import { C, closeBrowser, dumpOnFailure, loaded, newSession, openModule, staffLogin } from './helpers';
 import { auditAccessibility } from './a11yAudit';
 
 // Automated accessibility regressions for staff workspaces (client portal navigation and named controls are
@@ -33,7 +33,7 @@ describe('automated accessibility audit', () => {
       expect(await auditAccessibility(s.page), `${who} home`).toEqual([]);
       for (const m of modules) {
         await openModule(s.page, m);
-        await s.page.waitForLoadState('networkidle');
+        await loaded(s);
         expect(await auditAccessibility(s.page), `${who} ${m}`).toEqual([]);
       }
       await s.context.close();
@@ -83,7 +83,7 @@ describe('automated accessibility audit of expanded forms and views', () => {
     await filters.getByLabel(/Security events only/).check();
     await filters.getByRole('button', { name: 'Apply filters' }).click();
     await center.getByRole('region', { name: 'Security event volume' }).waitFor();
-    await s.page.waitForLoadState('networkidle');
+    await loaded(s);
     expect(await auditAccessibility(s.page), 'administrator security view').toEqual([]);
     await s.context.close();
   });
@@ -141,7 +141,7 @@ describe('keyboard and focus in the staff billing workspace', () => {
     await s.page.setViewportSize({ width: 375, height: 812 });
     await s.page.getByRole('button', { name: 'Open navigation' }).click();
     await s.page.getByRole('dialog', { name: 'Workspace navigation' }).getByRole('button', { name: module, exact: true }).click();
-    await s.page.waitForLoadState('networkidle');
+    await loaded(s);
     return s;
   };
   it('keeps the Tax Rules console, with its forms expanded, within a 375 px viewport', async () => {

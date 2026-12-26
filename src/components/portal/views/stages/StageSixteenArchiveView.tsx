@@ -1,15 +1,4 @@
-/**
- * DESTRIA TAX SERVICES, LLC — Stage 16: Archive Workspace
- * Permanent Retention & Multi-Year Immutable Return Vault
- *
- * Implements:
- * - Real API integration via case authority repository
- * - Truthful empty states conforming strictly to the ZERO-DATA RULE
- * - Configurable, jurisdiction-sensitive document retention schedules
- * - Active legal hold preservation controls
- * - Immutable Cryptographic SHA-256 Checksums
- */
-
+/** Verified inventory only. Release remains controlled by the stage router. */
 import React, { useState, useEffect } from 'react';
 import {
   Archive,
@@ -33,16 +22,18 @@ export interface ArchivedReturnPackage {
   id: string;
   taxYear: number;
   returnType: string;
-  filingDate: string;
-  retentionScheduleYears: number;
-  scheduledArchiveReviewDate: string;
-  isLegalHoldActive: boolean;
+  filingDate: string | null;
+  retentionScheduleYears: number | null;
+  scheduledArchiveReviewDate: string | null;
+  isLegalHoldActive: boolean | null;
   legalHoldReason?: string;
   fileSizeBytes: number;
   sha256Hash: string;
   retentionPolicyBasis: string;
-  status: 'LOCKED_IMMUTABLE' | 'ARCHIVED';
+  status: 'INVENTORY_ONLY' | 'LOCKED_IMMUTABLE' | 'ARCHIVED';
   documents: Array<{
+    documentId: string;
+    version: number;
     name: string;
     type: string;
     size: string;
@@ -69,6 +60,8 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
     let isMounted = true;
     const fetchArchiveManifest = async () => {
       setIsLoading(true);
+      setDownloadNotice(null);
+      setArchivedPackages([]);
       try {
         const token = getStoredToken();
         const res = await fetch(
@@ -79,6 +72,7 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
         );
         if (res.ok && isMounted) {
           const data = await res.json();
+          if (!isMounted || token !== getStoredToken()) return;
           const items = data.manifest ? [data.manifest] : Array.isArray(data) ? data : [];
           setArchivedPackages(items);
           if (items.length > 0) {
@@ -103,6 +97,32 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
   }, [clientId, selectedTaxYear]);
 
   const activePackage = archivedPackages.find(p => p.id === selectedPackageId) || archivedPackages[0];
+
+  function saveFile(blob: Blob, name: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  async function downloadDocument(doc: ArchivedReturnPackage['documents'][number]) {
+    const token = getStoredToken();
+    setDownloadNotice(null);
+    try {
+      if (!token || !doc.documentId || !doc.version) throw new Error();
+      const path = '/api/documents/' + encodeURIComponent(doc.documentId);
+      const response = await fetch(path + '?' + new URLSearchParams({ clientId, version: String(doc.version) }), {
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+      });
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      if (getStoredToken() === token) saveFile(blob, doc.name);
+    } catch {
+      setDownloadNotice('This document is unavailable. Please contact the firm.');
+    }
+  }
 
   return (
     <div className="max-w-7xl mx-auto py-6 px-4 space-y-6" id="stage-16-archive-workspace">
@@ -139,15 +159,15 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="p-3.5 bg-[#071A2E] rounded-xl border border-slate-800 space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">1. Where am I?</span>
-            <p className="text-slate-200">Stage 16: Multi-year archive preserving finalized returns and supporting evidence according to firm retention schedules.</p>
+            <p className="text-slate-200">Review verified documents for the selected year.</p>
           </div>
           <div className="p-3.5 bg-[#071A2E] rounded-xl border border-slate-800 space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">2. What do I need to do?</span>
-            <p className="text-slate-200">Download copies of filed returns and workpapers or request historical engagement packages whenever needed.</p>
+            <p className="text-slate-200">Download available documents or export the inventory.</p>
           </div>
           <div className="p-3.5 bg-[#071A2E] rounded-xl border border-slate-800 space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">3. What is DESTRIA doing?</span>
-            <p className="text-slate-200">Maintaining encrypted SHA-256 tamper-evident records adhering to applicable professional standards and legal hold requirements.</p>
+            <p className="text-slate-200">Contact the firm for filing, retention and legal hold confirmation.</p>
           </div>
           <div className="p-3.5 bg-[#071A2E] rounded-xl border border-slate-800 space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">4. What happens next?</span>
@@ -168,15 +188,15 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
             <Inbox className="w-7 h-7 text-[#D4A843]" />
           </div>
           <div className="max-w-md mx-auto space-y-2">
-            <h3 className="text-base font-bold text-white">No Sealed Packages Archived Yet</h3>
+            <h3 className="text-base font-bold text-white">No inventory available</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Permanent statutory retention packages with cryptographic checksums are compiled and locked after Stage 15 (Monitoring) concludes for Tax Year {selectedTaxYear}.
+              No verified inventory is available for Tax Year {selectedTaxYear}.
             </p>
           </div>
           <div className="pt-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-[#071A2E] text-slate-400 border border-slate-700">
               <Lock className="w-3.5 h-3.5 text-[#D4A843]" />
-              <span>Awaiting return filing and acceptance</span>
+              <span>Filing status unconfirmed</span>
             </span>
           </div>
         </div>
@@ -185,7 +205,7 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
           {/* Left Column: Multi-Year Packages */}
           <div className="lg:col-span-1 space-y-3">
             <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 px-1">
-              Sealed Engagement Packages ({archivedPackages.length})
+              Document inventories ({archivedPackages.length})
             </h2>
             <div className="space-y-2">
               {archivedPackages.map((pkg) => {
@@ -213,7 +233,7 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
                     </div>
                     <h3 className="text-xs font-bold text-white line-clamp-1">{pkg.returnType}</h3>
                     <div className="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
-                      <span>Filed: {new Date(pkg.filingDate).toLocaleDateString()}</span>
+                      <span>Filed: {pkg.filingDate ? new Date(pkg.filingDate).toLocaleDateString() : 'Unconfirmed'}</span>
                       <span className="font-mono">{(pkg.fileSizeBytes / 1024).toFixed(0)} KB</span>
                     </div>
                     {pkg.isLegalHoldActive && (
@@ -244,11 +264,11 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setDownloadNotice(`Vault bundle for Tax Year ${activePackage.taxYear} exported securely.`)}
+                      onClick={() => saveFile(new Blob([JSON.stringify(activePackage, null, 2)], { type: 'application/json' }), `inventory-${activePackage.taxYear}.json`)}
                       className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#071A2E] text-slate-200 border border-slate-700 hover:text-white hover:border-slate-500 transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5 text-[#D4A843]" />
-                      <span>Export Vault Bundle</span>
+                      <span>Export inventory (JSON)</span>
                     </button>
                   </div>
                 </div>
@@ -269,20 +289,20 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-300 text-[11px]">
                     <div>
                       <span className="text-slate-500 block">Filing Timestamp:</span>
-                      <span className="text-white">{new Date(activePackage.filingDate).toLocaleString()}</span>
+                      <span className="text-white">{activePackage.filingDate ? new Date(activePackage.filingDate).toLocaleString() : 'Unconfirmed'}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 block">Scheduled Retention Review:</span>
-                      <span className="text-emerald-400 font-semibold">{new Date(activePackage.scheduledArchiveReviewDate).toLocaleDateString()}</span>
+                      <span className="text-emerald-400 font-semibold">{activePackage.scheduledArchiveReviewDate ? new Date(activePackage.scheduledArchiveReviewDate).toLocaleDateString() : 'Unconfirmed'}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 block">Retention Schedule Horizon:</span>
-                      <span className="text-white font-semibold">{activePackage.retentionScheduleYears} Years (Configurable)</span>
+                      <span className="text-white font-semibold">{activePackage.retentionScheduleYears ? activePackage.retentionScheduleYears + ' years' : 'Unconfirmed'}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 block">Legal Hold Status:</span>
                       <span className={activePackage.isLegalHoldActive ? 'text-amber-400 font-semibold' : 'text-slate-300'}>
-                        {activePackage.isLegalHoldActive ? `ACTIVE: ${activePackage.legalHoldReason || 'Under Hold'}` : 'None (Standard Schedule)'}
+                        {activePackage.isLegalHoldActive ? `ACTIVE: ${activePackage.legalHoldReason || 'Under Hold'}` : activePackage.isLegalHoldActive === false ? 'None' : 'Unconfirmed'}
                       </span>
                     </div>
                     <div className="sm:col-span-2">
@@ -296,7 +316,7 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
                 {activePackage.documents && activePackage.documents.length > 0 && (
                   <div className="space-y-3">
                     <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-                      Sealed Artifacts in Container ({activePackage.documents.length})
+                      Documents ({activePackage.documents.length})
                     </h3>
                     <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden bg-[#071A2E]">
                       {activePackage.documents.map((doc, idx) => (
@@ -312,7 +332,7 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
                             <span className="font-mono text-slate-400 text-[11px]">{doc.size}</span>
                             <button
                               type="button"
-                              onClick={() => setDownloadNotice(`Artifact ${doc.name} downloaded.`)}
+                              onClick={() => void downloadDocument(doc)}
                               className="text-[11px] font-bold text-[#D4A843] hover:underline cursor-pointer"
                             >
                               Download

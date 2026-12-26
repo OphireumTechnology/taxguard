@@ -2,8 +2,10 @@
  * DESTRIA TAX SERVICES LLC — Canonical Express Application Factory
  * Connects all 22 PostgreSQL business authorities and 5 modular API routers.
  */
+import { createIntegrationsRouter } from './routes/integrationsRoutes';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { DbClient } from './db/postgres';
+import { sendRouteError } from './middleware/routeSafety';
 import { createAuthRouter } from './routes/authRoutes';
 import { createPortalAndWorkflowRouter } from './routes/portalAndWorkflowRoutes';
 import { createAccountingAndBillingRouter } from './routes/accountingAndBillingRoutes';
@@ -87,7 +89,8 @@ export function createTaxGuardApp(db: DbClient): Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(applySecurityHeaders);
-  app.use(express.json({ limit: '4mb' }));
+  // Provider callbacks are authenticated by an HMAC over the exact bytes received, so keep them for those paths only.
+  app.use(express.json({ limit: '4mb', verify: (req, _res, buf) => { if (req.url?.startsWith('/api/integrations/')) (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf); } }));
   app.use(express.urlencoded({ extended: true, limit: '4mb' }));
 
   // Health, readiness & release metadata endpoints
@@ -110,10 +113,10 @@ export function createTaxGuardApp(db: DbClient): Express {
         timestamp: new Date().toISOString(),
         environment: process.env.NODE_ENV === 'production' ? 'production' : 'development',
       });
-    } catch (err: any) {
+    } catch {
       res.status(503).json({
         status: 'degraded',
-        error: err?.message || 'Database health check failed.',
+        error: 'Database health check failed.',
       });
     }
   }));
@@ -133,8 +136,8 @@ export function createTaxGuardApp(db: DbClient): Express {
         authorityTableCount: row.authority_table_count,
         rpcCount: row.rpc_count,
       });
-    } catch (err: any) {
-      return res.status(503).json({ ready: false, error: err?.message || 'Database not ready.' });
+    } catch {
+      return res.status(503).json({ ready: false, error: 'Database not ready.' });
     }
   }));
 
@@ -168,7 +171,8 @@ export function createTaxGuardApp(db: DbClient): Express {
       return res.status(400).json({ received: false, code: 'CONSULTATION_CONSENT_REQUIRED' });
     }
     const email = sanitizeText(body.email, 254);
-    const fullName = sanitizeText(body.name || body.fullName || 'Prospective Client', 160);
+    const fullName = sanitizeText(body.name || body.fullName, 160);
+    if (fullName.length < 2) return res.status(400).json({ received: false, error: 'Your name is required.' });
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ received: false, error: 'Valid email address is required.' });
     }
@@ -201,7 +205,8 @@ export function createTaxGuardApp(db: DbClient): Express {
       return res.status(429).json({ error: 'Application rate limit reached.' });
     }
     const body = req.body || {};
-    const applicantName = sanitizeText(body.name || body.fullName || 'Applicant', 160);
+    const applicantName = sanitizeText(body.fullName, 160);
+    if (applicantName.length < 2) return res.status(400).json({ error: 'Your full name is required.' });
     const email = sanitizeText(body.email || '', 254);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Valid email address is required.' });
@@ -218,11 +223,11 @@ export function createTaxGuardApp(db: DbClient): Express {
         applicantName,
         email,
         sanitizeText(body.phone || '', 40) || null,
-        sanitizeText(body.linkedinUrl || body.linkedin || '', 240) || null,
-        sanitizeText(body.coverNote || body.notes || '', 2000) || null,
+        sanitizeText(body.linkedinUrl, 240) || null,
+        sanitizeText(body.coverLetter, 2000) || null,
       ],
     );
-    return res.status(201).json({ success: true, applicationId });
+    return res.status(201).json({ message: 'Application received.', applicantId: applicationId });
   }));
 
   // 5 Canonical Modular Routers
@@ -231,6 +236,7 @@ export function createTaxGuardApp(db: DbClient): Express {
   app.use('/api', createAccountingAndBillingRouter(db));
   app.use('/api', createVaultAndOperationsRouter(db));
   app.use('/api', createAdminAndAiRouter(db));
+  app.use('/api', createIntegrationsRouter(db));
 
   // API JSON 404 Boundary
   app.use('/api/*', (_req, res) => {
@@ -238,13 +244,7 @@ export function createTaxGuardApp(db: DbClient): Express {
   });
 
   // Global Express Error Handler
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = typeof err?.status === 'number' ? err.status : 500;
-    res.status(status).json({
-      error: err?.message || 'Unexpected internal server error.',
-      code: err?.code || 'INTERNAL_SERVER_ERROR',
-    });
-  });
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => sendRouteError(res, err));
 
   return app;
 }

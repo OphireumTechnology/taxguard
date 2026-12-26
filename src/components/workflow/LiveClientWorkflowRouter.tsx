@@ -1,4 +1,5 @@
 import { StageOneIdentityWizard } from '../portal/StageOneIdentityWizard';
+import { openingYear } from '../../utils/taxYear';
 import { DashboardApplicationShell } from '../layout/DashboardApplicationShell';
 import { AuthenticatedClientDashboard } from '../portal/AuthenticatedClientDashboard';
 import { ClientProfileView } from '../portal/views/ClientProfileView';
@@ -27,6 +28,9 @@ import {
 import {
   guardLiveWorkflowStage
 } from '../../services/liveWorkflowRouteGuard';
+
+/** Codes the server sends when the process-local legacy workflow store is retired in favour of the durable stores. */
+const RETIRED_LEGACY_WORKFLOW_CODES: readonly string[] = ['DURABLE_ONBOARDING_PROVIDER_REQUIRED', 'DURABLE_LIVE_WORKFLOW_STORE_REQUIRED'];
 
 interface LiveClientWorkflowRouterProps {
   clientId: string;
@@ -66,11 +70,20 @@ React.FC<LiveClientWorkflowRouterProps> = ({
     return 'dashboard';
   });
 
+  const yearOpened = React.useRef(false);
   const handleTaxYearChange =
       (year: number) => {
+        yearOpened.current = true;
         setSelectedTaxYear(year);
         externalTaxYearChange?.(year);
       };
+  // Once, when the client's engagements are known: never after the client chose a year.
+  const openYear = (years: number[]) => {
+    if (yearOpened.current) return;
+    yearOpened.current = true;
+    const year = openingYear(selectedTaxYear, years);
+    if (year !== selectedTaxYear) handleTaxYearChange(year);
+  };
 
   const authority =
     useLiveWorkflowAuthority(
@@ -220,6 +233,51 @@ React.FC<LiveClientWorkflowRouterProps> = ({
       </div>;
     }
 
+    /*
+     * Durable deployment, not an outage: the process-local legacy workflow store is retired by design
+     * (DURABLE_ONBOARDING_PROVIDER_REQUIRED / DURABLE_LIVE_WORKFLOW_STORE_REQUIRED) and the durable stores are the
+     * authority. Stage 01 runs in the durable onboarding store (/api/stage-one) until the server reports onboarding
+     * complete; afterwards the dashboard opens with every tax-year stage locked (it discards unverified authority),
+     * while its durable, server-authorized modules (messages, documents, requests, invoices) stay available.
+     * Any other failure keeps the limited-availability view below.
+     */
+    const retiredLegacyWorkflow = RETIRED_LEGACY_WORKFLOW_CODES.includes(String(authority.errorCode ?? ''))
+      || RETIRED_LEGACY_WORKFLOW_CODES.includes(String(authority.error ?? ''));
+    if (retiredLegacyWorkflow) {
+      const serverOnboardingStatus = String(currentUser?.onboardingStatus || '').toUpperCase();
+      const onboardingCompleteOnServer = serverOnboardingStatus === 'COMPLETED' || serverOnboardingStatus === 'APPROVED'
+        || Boolean(currentUser?.onboardingCompletedAt);
+      if (!onboardingCompleteOnServer) {
+        return (
+          <DashboardApplicationShell workspace="client" title="Client Onboarding" navigation={<nav aria-label="Available client account services" className="flex flex-col gap-2 p-3">
+            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-slate-700" onClick={refreshAuthority}>Refresh workflow</button>
+            <button type="button" className="rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-slate-700" onClick={() => void logout()}>Sign Out</button>
+          </nav>}>
+            <StageOneIdentityWizard
+              initialClientId={clientId}
+              taxYear={selectedTaxYear}
+              authoritativeActiveStage={1}
+              onExitGatePassed={refreshAuthority}
+              onNavigateToDashboard={refreshAuthority}
+            />
+          </DashboardApplicationShell>
+        );
+      }
+      return (
+        <AuthenticatedClientDashboard
+          clientId={clientId}
+          selectedTaxYear={selectedTaxYear}
+          onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
+          onEnterStageTwo={refreshAuthority}
+          onReviewStageOne={refreshAuthority}
+          initialNav="home"
+          authority={authority}
+          onServerWorkflowRefresh={refreshAuthority}
+        />
+      );
+    }
+
     return (
       <DashboardApplicationShell
         workspace="client"
@@ -307,6 +365,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={() => setViewMode('workspace')}
           onReviewStageOne={() => setViewMode('review_stage1')}
           initialNav="home"
@@ -369,6 +428,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={() => setViewMode('workspace')}
           onReviewStageOne={() => setViewMode('review_stage1')}
           initialNav="stage_01"
@@ -384,6 +444,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           clientId={clientId}
           selectedTaxYear={selectedTaxYear}
           onTaxYearChange={handleTaxYearChange}
+          onEngagementYears={openYear}
           onEnterStageTwo={() => setViewMode('workspace')}
           onReviewStageOne={() => setViewMode('review_stage1')}
           initialNav="stage_02"
@@ -399,6 +460,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
         clientId={clientId}
         selectedTaxYear={selectedTaxYear}
         onTaxYearChange={handleTaxYearChange}
+        onEngagementYears={openYear}
         onEnterStageTwo={() => setViewMode('workspace')}
         onReviewStageOne={() => setViewMode('review_stage1')}
         initialNav="home"
@@ -445,6 +507,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
         clientId={clientId}
         selectedTaxYear={selectedTaxYear}
         onTaxYearChange={handleTaxYearChange}
+        onEngagementYears={openYear}
         onEnterStageTwo={() => setViewMode('workspace')}
         onReviewStageOne={() => setViewMode('review_stage1')}
         initialNav="stage_03"
@@ -467,6 +530,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
         clientId={clientId}
         selectedTaxYear={selectedTaxYear}
         onTaxYearChange={handleTaxYearChange}
+        onEngagementYears={openYear}
         onEnterStageTwo={() => setViewMode('workspace')}
         onReviewStageOne={() => setViewMode('review_stage1')}
         initialNav={`stage_${stageNumStr}`}

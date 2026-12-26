@@ -8,6 +8,7 @@ import { projectBookkeeper } from '../bookkeeperDashboardProjection';
 import { projectDurableBookkeeper } from '../bookkeeperDurableProjection';
 import { LedgerStoreError } from '../taxguard/bookkeeping/sqlLedgerStore';
 import { Router, Response } from 'express';
+import { domainRefusal, sendDomainError } from '../middleware/routeSafety';
 import {
   authenticateToken,
   AuthenticatedRequest,
@@ -140,10 +141,8 @@ const CLIENT_ROLES = ['client', 'prospective_client'];
 const LEDGER_REVIEWER_ROLES = ['reviewer', 'senior_reviewer', 'admin', 'super_admin'];
 /** Records outside the authorized scope are reported as not found; maker-checker refusals as 403. */
 function ledgerError(res: Response, err: any, fallback: string) {
-  const message = typeof err?.message === 'string' ? err.message : fallback;
-  const code = /^[A-Z_]+/.exec(message)?.[0];
-  const status = code?.endsWith('_NOT_FOUND') ? 404 : code === 'MAKER_CHECKER_VIOLATION' ? 403 : 400;
-  return res.status(status).json({ error: message, ...(code ? { code } : {}) });
+  const code = domainRefusal(err)?.code;
+  return sendDomainError(res, err, fallback, code?.endsWith('_NOT_FOUND') ? 404 : code === 'MAKER_CHECKER_VIOLATION' ? 403 : 400);
 }
 function ledgerAudit(req: AuthenticatedRequest, action: string, resource: string, details: string) {
   const user = req.user!;
@@ -198,7 +197,7 @@ bookkeepingRouter.post('/chart-of-accounts', authenticateToken, blockRecruiterFr
 
     return res.status(201).json({ account });
   } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed to create chart of account.' });
+    return sendDomainError(res, err, 'Failed to create chart of account.');
   }
 });
 
@@ -513,7 +512,7 @@ bookkeepingRouter.post('/book-to-tax', authenticateToken, blockRecruiterFromTaxR
 
     return res.status(201).json({ adjustment: adj });
   } catch (err: any) {
-    return res.status(400).json({ error: err?.message || 'Failed to create book-to-tax adjustment.' });
+    return sendDomainError(res, err, 'Failed to create book-to-tax adjustment.');
   }
 });
 

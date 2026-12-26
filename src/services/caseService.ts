@@ -36,6 +36,7 @@ export const caseService = {
   advance: (caseId: string, fromStage: number, version: number, attestation?: { confirmed: string[]; statement: string }) =>
     request<{ activeStage: number; version: number }>('POST', id(caseId) + '/advance', { fromStage, version, attestation }),
   returnTo: (caseId: string, toStage: number, version: number, reason: string) => request('POST', id(caseId) + '/return', { toStage, version, reason }),
+  addNote: (caseId: string, body: string, key: string) => request<{ noteId: string; created: boolean }>('POST', id(caseId) + '/notes', { body }, key),
   hold: (caseId: string, hold: boolean, version: number, reason: string) => request('POST', id(caseId) + '/hold', { hold, version, reason }),
   /** Managers and administrators: move the case's preparer or reviewer to a person who already holds that live assignment. */
   restaff: (caseId: string, role: 'preparer' | 'reviewer', userId: string, version: number, reason: string) =>
@@ -76,6 +77,7 @@ export function caseMessage(error: unknown): string {
   if (error.code?.startsWith('STAGE_BLOCKED_')) return dependencyLabel(error.code.slice('STAGE_BLOCKED_'.length));
   const known: Record<string, string> = {
     STAGE_ATTESTATION_REQUIRES_REVIEWER: 'Only the case reviewer can attest this stage.', STAGE_RETURN_REQUIRES_REVIEWER: 'Only the reviewer or a manager can return a case.',
+    PRACTICE_IDEMPOTENCY_CONFLICT: 'An earlier attempt was already recorded with another text. The notes have been refreshed; check them before you try again.',
     CASE_VERSION_CONFLICT: 'The case changed since it was loaded. Refresh and try again.', CASE_NOT_ACTIVE: 'The case is on hold or closed.',
     STAGE_SEQUENCE_INVALID: 'Stages advance one at a time from the current stage.', CASE_TEAM_INCOMPLETE: 'Assign an independent preparer and reviewer first.',
     CASE_STORE_UNAVAILABLE: 'Case workflow is not enabled in this environment.', STATUS_REASON_REQUIRED: 'Enter a reason of 5 to 500 characters.',

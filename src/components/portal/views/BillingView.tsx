@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import {
   CreditCard,
   Download,
@@ -120,7 +121,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
             <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
             <span>{paymentSuccess}</span>
           </div>
-          <button type="button" onClick={() => setPaymentSuccess(null)} className="text-emerald-400 hover:text-white">
+          <button aria-label="Close" type="button" onClick={() => setPaymentSuccess(null)} className="text-emerald-400 hover:text-white">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -321,9 +322,9 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
       {/* 4. PAYMENT MODAL */}
       {/* --------------------------------------------------------------------- */}
       {showPaymentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <DialogLayer label={`Pay Invoice: ${showPaymentModal.invoiceNumber}`} onClose={() => setShowPaymentModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="relative w-full max-w-lg rounded-2xl bg-[#07172B] border-2 border-[#C99A3D] p-6 sm:p-7 shadow-2xl space-y-5">
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => setShowPaymentModal(null)}
               className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white"
@@ -411,7 +412,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

@@ -220,10 +220,11 @@ describe('a superseded workpaper makes the conclusions built on it stale', () =>
     const wp1 = await approvedWorkpaper();
     await doc('tc-wp-doc', 1, 'VERIFIED');
     const wpLinks = (wp: string) => [{ type: 'EVIDENCE', ref: 'document:tc-wp-doc' }, { type: 'WORKPAPER', ref: wp }];
-    const make = async () => { const k = (await propose({ type: 'OTHER', statement: 'Synthetic book-to-tax groupings are carried to the return.', links: wpLinks(wp1) })).body;
+    // Each has its own wording: an identical draft is stored once (proposal 20261226100000).
+    const make = async (part: string) => { const k = (await propose({ type: 'OTHER', statement: `Synthetic book-to-tax groupings (${part}) are carried to the return.`, links: wpLinks(wp1) })).body;
       expect(k, k.code).toMatchObject({ status: 'DRAFT', stale: [] }); return k.conclusionId as string; };
     // One approved, one awaiting review and one draft, all on workpaper 1.
-    const approved = await make(), pending = await make(), draft = await make();
+    const approved = await make('one'), pending = await make('two'), draft = await make('three');
     as('tc-prep'); for (const id of [approved, pending]) expect((await call('POST', `/conclusions/${id}/submit`)).body.status).toBe('READY_FOR_REVIEW');
     as('tc-rev'); expect((await call('POST', `/conclusions/${approved}/approve`, {})).body).toMatchObject({ status: 'APPROVED', stale: [] });
     const snapshot = (await call('GET', `/conclusions/${approved}/trace`)).body.sources.find((s: any) => s.type === 'WORKPAPER');
@@ -325,7 +326,7 @@ describe('staff authorized for the client in another tax year are refused', () =
     as('tc-prep26');
     const k26 = (await call('POST', `/cases/${case26}/conclusions`, body)).body;
     expect(k26, k26.code).toMatchObject({ status: 'DRAFT', taxYear: 2026 });
-    const pending26 = (await call('POST', `/cases/${case26}/conclusions`, body)).body.conclusionId as string;
+    const pending26 = (await call('POST', `/cases/${case26}/conclusions`, { ...body, statement: body.statement + ' Second item.' })).body.conclusionId as string;
     for (const id of [k26.conclusionId, pending26]) expect((await call('POST', `/conclusions/${id}/submit`)).body.status).toBe('READY_FOR_REVIEW');
     as('tc-rev26'); expect((await call('POST', `/conclusions/${k26.conclusionId}/approve`, {})).body.status).toBe('APPROVED');
 

@@ -13,6 +13,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import {
   FolderLock,
   FileText,
@@ -505,7 +506,7 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
       {/* MODAL 1: CLIENT DOCUMENT VIEWER (Section 49) */}
       {/* ========================================================================= */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+        <DialogLayer label="Document preview" onClose={() => setPreviewDoc(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
           <div className="w-full max-w-3xl rounded-2xl bg-[#0D2745] border border-slate-700 shadow-2xl flex flex-col max-h-[90vh]">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-slate-700/60 flex items-center justify-between">
@@ -532,7 +533,7 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
                   <Download className="w-3.5 h-3.5" />
                   <span>Download</span>
                 </button>
-                <button
+                <button aria-label="Close"
                   type="button"
                   onClick={() => setPreviewDoc(null)}
                   className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#102D4F]"
@@ -598,21 +599,21 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
               <span>Encrypted via AES-256</span>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* MODAL 2: DOCUMENT DETAILS MODAL */}
       {/* ========================================================================= */}
       {detailsDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Document Details" onClose={() => setDetailsDoc(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="flex items-center gap-2 font-bold text-[#F8FAFC]">
                 <Info className="w-5 h-5 text-[#D4A843]" />
                 <span>Document Details &amp; Hashing</span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setDetailsDoc(null)}
                 className="text-slate-400 hover:text-white"
@@ -665,14 +666,14 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* MODAL 3: CONTROLLED REMOVAL / WITHDRAWAL (Sections 50 & 51) */}
       {/* ========================================================================= */}
       {removalDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+        <DialogLayer label="Remove or withdraw document" onClose={() => setRemovalDoc(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-[#0D2745] border border-rose-500/40 p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3 text-rose-400 border-b border-slate-700/60 pb-3">
               <AlertTriangle className="w-6 h-6 shrink-0" />
@@ -753,21 +754,21 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* MODAL 4: DOCUMENT REPLACEMENT (Section 52) */}
       {/* ========================================================================= */}
       {replacementDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+        <DialogLayer label="Replace Document Version" onClose={() => setReplacementDoc(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="flex items-center gap-2 font-bold text-[#F8FAFC]">
                 <RefreshCw className="w-5 h-5 text-[#D4A843]" />
                 <span>Replace Document Version</span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setReplacementDoc(null)}
                 className="text-slate-400 hover:text-white"
@@ -849,7 +850,7 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

@@ -3,6 +3,7 @@
  * Enforces isAiProposedOnly: true, strict provenance, and fail-closed availability.
  */
 
+import { circuitFor } from '../integrations/circuitBreaker';
 import { AuthorityError } from './authority.repository';
 import { createHash } from 'node:crypto';
 import { parseDocumentAiResponse } from './documentAiResponse';
@@ -150,11 +151,12 @@ export class GoogleCloudDocumentAiProvider implements TaxGuardOcrProvider {
       const endpoint = `https://${location}-documentai.googleapis.com/v1/${processorPath}:process`;
 
       const apiKey = process.env.GOOGLE_CLOUD_VISION_KEY;
-      const url = apiKey ? `${endpoint}?key=${apiKey}` : endpoint;
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
+      // In a header, never in the address: addresses end up in proxy and access logs.
+      if (apiKey) headers['x-goog-api-key'] = apiKey;
       if (process.env.GOOGLE_CLOUD_ACCESS_TOKEN) {
         headers['Authorization'] = `Bearer ${process.env.GOOGLE_CLOUD_ACCESS_TOKEN}`;
       }
@@ -187,7 +189,7 @@ export class GoogleCloudDocumentAiProvider implements TaxGuardOcrProvider {
       };
 
       const request = async () => {
-      const response = await fetch(url, {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
@@ -196,7 +198,9 @@ export class GoogleCloudDocumentAiProvider implements TaxGuardOcrProvider {
       });
 
       if (!response.ok) {
-        throw new AuthorityError('OCR_SERVICE_UNAVAILABLE', 503);
+        // A refused request says nothing about the health of the provider.
+        const ours = response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status);
+        throw Object.assign(new AuthorityError('OCR_SERVICE_UNAVAILABLE', 503), { requestRefused: ours });
       }
 
       // Bound bytes before JSON parsing; timeout includes response-body consumption.
@@ -214,14 +218,16 @@ export class GoogleCloudDocumentAiProvider implements TaxGuardOcrProvider {
       } finally { reader.releaseLock(); }
       return parseDocumentAiResponse(JSON.parse(Buffer.concat(parts).toString('utf8')), this.providerName, this.providerVersion);
       };
-      const expired = new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(() => {
-          controller.abort();
-          void activeReader?.cancel().catch(() => {});
-          reject(new AuthorityError('OCR_SERVICE_TIMEOUT', 503));
-        }, 10000);
-      });
-      return await Promise.race([request(), expired]);
+      return await circuitFor('OCR', fetch).run(() => {
+        const expired = new Promise<never>((_resolve, reject) => {
+          timeout = setTimeout(() => {
+            controller.abort();
+            void activeReader?.cancel().catch(() => {});
+            reject(new AuthorityError('OCR_SERVICE_TIMEOUT', 503));
+          }, 10000);
+        });
+        return Promise.race([request(), expired]);
+      }, error => !(error as { requestRefused?: boolean }).requestRefused);
     } catch (err: any) {
       if (err instanceof AuthorityError) throw err;
       throw new AuthorityError('OCR_SERVICE_UNAVAILABLE', 503);

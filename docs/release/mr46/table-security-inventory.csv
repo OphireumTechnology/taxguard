@@ -1,0 +1,199 @@
+table,row_level_security,forced_for_owner,policies,browser_roles_have_rights,server_role_rights
+ai_agent_data_permissions,true,true,0,false,read
+ai_agent_permissions,true,true,0,false,read
+ai_agent_versions,true,true,0,false,read
+ai_agents,true,true,0,false,read
+ai_authoritative_actions,true,true,0,false,
+ai_capability_admissions,true,true,0,false,read insert
+ai_capability_events,true,true,0,false,read insert
+ai_data_classifications,true,true,0,false,
+ai_evaluation_dimensions,true,false,0,false,read
+ai_evaluation_results,true,false,0,false,read
+ai_evaluation_runs,true,false,0,false,read
+ai_evaluation_suites,true,false,0,false,read
+ai_evidence_sources,true,true,0,false,read
+ai_execution_links,true,true,0,false,read insert
+ai_execution_recovery,true,true,0,false,read insert
+ai_gateway_admissions,true,true,0,false,read insert
+ai_gateway_attempts,true,true,0,false,read insert
+ai_gateway_outcomes,true,true,0,false,read insert
+ai_governance_decisions,true,true,0,false,read insert
+ai_human_approval_policies,true,true,0,false,read
+ai_human_reviews,true,true,0,false,read insert
+ai_kill_switches,true,true,0,false,read insert change
+ai_model_pricing,true,true,0,false,read
+ai_models,true,true,0,false,read
+ai_orchestration_events,true,true,0,false,read insert
+ai_orchestration_roots,true,true,0,false,read insert
+ai_policy_events,true,true,0,false,insert
+ai_prompts,true,true,0,false,read
+ai_proposals,true,true,0,false,read
+ai_run_evidence,true,true,0,false,read insert
+ai_run_transitions,true,true,0,false,read insert
+ai_runs,true,true,0,false,read insert change
+ai_security_events,true,true,0,false,read insert
+ai_stage_permissions,true,true,0,false,read
+ai_tools,true,true,0,false,read
+ai_usage_reconciliations,true,true,0,false,read insert
+ai_verification_evidence,true,true,0,false,
+ai_verifications,true,true,0,false,
+ai_workflow_stages,true,true,0,false,read
+ai_workforce_advisories,true,false,0,false,read insert
+ai_workforce_decisions,true,false,0,false,read insert
+ai_workforce_jobs,true,false,0,false,read insert change
+taxguard_accounting_periods,true,false,0,false,
+taxguard_accounting_sync_executions,true,false,0,false,
+taxguard_accounting_sync_states,true,false,0,false,
+taxguard_accounting_write_authorizations,true,false,0,false,
+taxguard_appointment_events,true,false,0,false,
+taxguard_appointment_room_events,true,false,0,false,
+taxguard_appointments,true,false,0,false,read insert change
+taxguard_approvals,true,false,2,false,
+taxguard_archive_manifests,true,false,2,false,
+taxguard_assignment_history,true,false,2,false,
+taxguard_audit_log,true,false,2,false,insert
+taxguard_b2t_adjustments,true,false,0,false,
+taxguard_b2t_categories,true,false,0,false,
+taxguard_b2t_mapping_sets,true,false,0,false,
+taxguard_b2t_mappings,true,false,0,false,
+taxguard_b2t_workpapers,true,false,0,false,
+taxguard_bank_reconciliations,true,false,0,false,
+taxguard_bank_transactions,true,false,0,false,
+taxguard_billing_write_receipts,true,false,0,false,
+taxguard_book_to_tax_adjustments,true,false,0,false,
+taxguard_case_assignments,true,false,1,false,read
+taxguard_case_diagnostic_runs,true,false,0,false,
+taxguard_case_diagnostics,true,false,0,false,
+taxguard_case_risk_assessments,true,false,0,false,
+taxguard_case_stage_events,true,false,0,false,read insert
+taxguard_cases,true,false,2,false,read insert change
+taxguard_chart_of_accounts,true,false,0,false,
+taxguard_client_id_sequence,true,false,1,false,read insert change
+taxguard_client_intake_drafts,true,false,0,false,
+taxguard_client_intake_requests,true,false,0,false,
+taxguard_client_notification_prefs,true,false,0,false,
+taxguard_client_notifications,true,false,0,false,read insert change
+taxguard_client_onboarding,true,false,0,false,
+taxguard_client_requests,true,false,0,false,
+taxguard_clients,true,false,2,false,read insert change
+taxguard_collection_history,true,false,0,false,
+taxguard_collection_questionnaires,true,false,0,false,
+taxguard_collection_replies,true,false,0,false,
+taxguard_collection_waiver_claims,true,false,0,false,
+taxguard_comm_reads,true,false,0,false,
+taxguard_communication_messages,true,false,0,false,
+taxguard_communication_threads,true,false,0,false,
+taxguard_consultation_request_events,true,false,0,false,
+taxguard_consultation_requests,true,false,0,false,read insert
+taxguard_contact_intake_policies,true,false,0,false,
+taxguard_contact_messages,true,false,0,false,
+taxguard_deadlines,true,false,0,false,
+taxguard_diagnostic_rules,true,false,0,false,
+taxguard_doc_request_links,true,false,0,false,read insert change
+taxguard_doc_requests,true,false,0,false,read insert change
+taxguard_doc_scan_requests,true,false,0,false,
+taxguard_docreq_templates,true,false,0,false,read insert change
+taxguard_documents,true,false,3,false,read insert change
+taxguard_draft_returns,true,false,1,false,
+taxguard_durable_job_events,true,false,0,false,
+taxguard_durable_jobs,true,false,1,false,
+taxguard_engagement_dossiers,true,false,0,false,
+taxguard_engagement_notes,true,false,0,false,
+taxguard_engagements,true,false,1,false,read
+taxguard_exceptions,true,false,1,false,
+taxguard_extracted_data,true,false,1,false,
+taxguard_filing_packages,true,false,2,false,
+taxguard_government_feedback,true,false,2,false,
+taxguard_idempotency_records,true,false,1,false,
+taxguard_identities,true,false,1,false,read insert change
+taxguard_identity_verifications,true,false,1,false,read insert change
+taxguard_invoice_counters,true,false,0,false,
+taxguard_invoice_credits,true,false,0,false,
+taxguard_invoice_lines,true,false,0,false,
+taxguard_invoice_payments,true,false,0,false,
+taxguard_invoice_refunds,true,false,0,false,
+taxguard_invoices,true,false,0,false,
+taxguard_journal_entries,true,false,0,false,
+taxguard_journal_entry_lines,true,false,0,false,
+taxguard_ledger_accounts,true,false,0,false,read insert
+taxguard_ledger_bank_transactions,true,false,0,false,
+taxguard_ledger_counters,true,false,0,false,
+taxguard_ledger_entries,true,false,0,false,read insert change
+taxguard_ledger_lines,true,false,0,false,read insert
+taxguard_ledger_periods,true,false,0,false,read insert change
+taxguard_ledger_reconciliation_items,true,false,0,false,
+taxguard_ledger_reconciliations,true,false,0,false,
+taxguard_ledger_report_versions,true,false,0,false,
+taxguard_legal_matter_documents,true,false,0,false,
+taxguard_legal_matter_events,true,false,0,false,
+taxguard_legal_matters,true,false,0,false,
+taxguard_materiality_policies,true,false,0,false,
+taxguard_members,true,false,2,false,read insert
+taxguard_mfa_recovery_requests,true,false,0,false,read insert change
+taxguard_mfa_reset_jobs,true,false,0,false,
+taxguard_monitoring_items,true,false,2,false,
+taxguard_mutation_idempotency,true,false,0,false,
+taxguard_notification_preferences,true,false,0,false,
+taxguard_notifications,true,false,0,false,
+taxguard_onb_consent_versions,true,false,0,false,
+taxguard_onboarding_dossiers,true,false,1,false,read insert change
+taxguard_payment_provider_events,true,false,0,false,
+taxguard_planning_scenarios,true,false,1,false,
+taxguard_practice_tasks,true,false,0,false,
+taxguard_rate_limit_counters,true,false,0,false,
+taxguard_reassignment_request_events,true,false,0,false,
+taxguard_reassignment_requests,true,false,0,false,
+taxguard_reconciliation_exceptions,true,false,0,false,
+taxguard_reconciliations,true,false,1,false,
+taxguard_registration_attempts,true,false,1,false,read insert change
+taxguard_registration_provisions,true,false,1,false,read insert change
+taxguard_renewal_records,true,false,2,false,
+taxguard_repeat_cases,true,false,2,false,
+taxguard_reports,true,false,1,false,
+taxguard_resolution_cases,true,false,2,false,
+taxguard_retention_policies,true,false,0,false,
+taxguard_reviews,true,false,1,false,
+taxguard_security_event_windows,true,false,0,false,
+taxguard_security_outbox,true,false,0,false,
+taxguard_service_catalog,true,false,0,false,
+taxguard_service_price_history,true,false,0,false,
+taxguard_sessions,true,false,1,false,read insert change
+taxguard_signature_packages,true,false,2,false,
+taxguard_staff_assignments,true,false,2,false,read
+taxguard_staff_invitations,true,false,1,false,read insert change
+taxguard_staff_notifications,true,false,0,false,
+taxguard_stage_states,true,false,1,false,
+taxguard_tax_approval_policies,true,false,0,false,
+taxguard_tax_calc_input_lineage,true,false,0,false,
+taxguard_tax_calc_runs,true,false,0,false,read insert change
+taxguard_tax_conclusion_links,true,false,0,false,
+taxguard_tax_conclusions,true,false,0,false,
+taxguard_tax_final_attestations,true,false,0,false,
+taxguard_tax_form_line_sources,true,false,0,false,
+taxguard_tax_form_mappings,true,false,0,false,
+taxguard_tax_form_rules,true,false,0,false,
+taxguard_tax_form_values,true,false,0,false,
+taxguard_tax_function_designations,true,false,0,false,
+taxguard_tax_professional_eligibility,true,false,0,false,
+taxguard_tax_qc_checklists,true,false,0,false,
+taxguard_tax_records,true,false,1,false,
+taxguard_tax_research_citations,true,false,0,false,
+taxguard_tax_research_memos,true,false,0,false,
+taxguard_tax_return_final_assignments,true,false,0,false,
+taxguard_tax_return_final_authorizations,true,false,0,false,
+taxguard_tax_return_qc_assignments,true,false,0,false,
+taxguard_tax_return_qc_reviews,true,false,0,false,
+taxguard_tax_return_risk_assessments,true,false,0,false,
+taxguard_tax_return_signature_packages,true,false,0,false,
+taxguard_tax_return_templates,true,false,0,false,
+taxguard_tax_return_verifications,true,false,0,false,
+taxguard_tax_return_versions,true,false,0,false,
+taxguard_tax_rule_set_test_runs,true,false,0,false,read insert delete
+taxguard_tax_rule_set_tests,true,false,0,false,read insert delete
+taxguard_tax_rule_sets,true,false,0,false,read insert change
+taxguard_tax_signature_consents,true,false,0,false,
+taxguard_tax_sources,true,false,0,false,read insert change
+taxguard_tax_variance_policies,true,false,0,false,
+taxguard_tax_years,true,false,1,false,read
+taxguard_tenants,true,false,1,false,read insert change
+taxguard_users,true,false,1,false,read insert change

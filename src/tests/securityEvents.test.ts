@@ -50,7 +50,15 @@ describe('proposal 048: recording', () => {
 
   it('bounds each source per minute and writes one repeated-requests marker; other sources are unaffected', async () => {
     const fp = 'cd'.repeat(16), results: string[] = [];
-    for (let i = 0; i < 26; i++) results.push(await record({ p_fingerprint: fp, p_category: 'ACCESS', p_event: 'RBAC_ACCESS_DENIED' }));
+    // One transaction keeps now() fixed: the limit is per clock minute, and a new minute must not split the burst.
+    await fixture.pg.exec('BEGIN');
+    try {
+      for (let i = 0; i < 26; i++) results.push(await record({ p_fingerprint: fp, p_category: 'ACCESS', p_event: 'RBAC_ACCESS_DENIED' }));
+      await fixture.pg.exec('COMMIT');
+    } catch (error) {
+      await fixture.pg.exec('ROLLBACK');
+      throw error;
+    }
     expect(results.filter(r => r === 'RECORDED')).toHaveLength(20);
     expect(results.filter(r => r === 'SUPPRESSED')).toHaveLength(6);
     expect(await rows('SECURITY_REPEATED_REQUESTS')).toEqual([expect.objectContaining({ metadata: expect.objectContaining({ category: 'ABUSE', sourceCategory: 'ACCESS', fingerprint: 'cd'.repeat(8) }) })]);

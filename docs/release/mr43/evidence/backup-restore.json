@@ -1,0 +1,42 @@
+{
+ "tools": {
+  "status": "PASS",
+  "tables": 198,
+  "rows": 9328,
+  "archiveBytes": 2308699,
+  "dumpMs": 655,
+  "restoreMs": 3450,
+  "migrationRepeated": "20261225100000_taxguard_draft_change_audit.sql",
+  "restoredCopyWorks": true,
+  "physical": {
+   "status": "PASS",
+   "copyMs": 9226,
+   "startMs": 1631,
+   "manifestVerified": true,
+   "identical": true,
+   "laterWorkAbsent": true,
+   "copyWorks": true
+  },
+  "rawFingerprintEqual": false,
+  "comparison": "postgres17-effective-acl-and-literal-casts",
+  "syntheticOnly": true,
+  "destination": "disposable-loopback",
+  "archiveRetained": false,
+  "durationMs": 23064
+ },
+ "logical": {
+  "status": "LOGICAL_ROW_ROUNDTRIP_PASS",
+  "syntheticOnly": true,
+  "loopbackOnly": true,
+  "exportMs": 400,
+  "restoreMs": 1872,
+  "tables": 198,
+  "rows": 7219,
+  "schemaAndTenantIsolation": "PASS",
+  "restartPersistence": "PASS",
+  "billingProjection": "PASS",
+  "securityAuditImmutability": "PASS",
+  "archiveRetained": false,
+  "physicalUtilityRehearsal": "NOT_RUN_BY_THIS_COMMAND"
+ }
+}

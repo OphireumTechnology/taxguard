@@ -69,8 +69,8 @@ accountingIntakeRouter.post(
         candidatesFound: candidates.length,
         candidates
       });
-    } catch (err: any) {
-      return res.status(500).json({ error: 'DISCOVERY_FAILED', message: err?.message || 'Failed to scan connector.' });
+    } catch {
+      return res.status(500).json({ error: 'DISCOVERY_FAILED', message: 'Failed to scan connector.' });
     }
   }
 );
@@ -134,8 +134,8 @@ accountingIntakeRouter.post(
         importedCount: imported.length,
         batch: batchJob
       });
-    } catch (err: any) {
-      return res.status(500).json({ error: 'IMPORT_FAILED', message: err?.message || 'Failed to import documents.' });
+    } catch {
+      return res.status(500).json({ error: 'IMPORT_FAILED', message: 'Failed to import documents.' });
     }
   }
 );
@@ -260,8 +260,8 @@ accountingIntakeRouter.post(
         success: true,
         resolvedItem: resolved
       });
-    } catch (err: any) {
-      return res.status(404).json({ error: 'ITEM_NOT_FOUND', message: err?.message || 'Review item not found.' });
+    } catch {
+      return res.status(404).json({ error: 'ITEM_NOT_FOUND', message: 'Review item not found.' });
     }
   }
 );

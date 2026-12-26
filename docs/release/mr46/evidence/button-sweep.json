@@ -1,0 +1,551 @@
+{
+ "at": "2026-12-25T19:55:14.406Z",
+ "pressed": 990,
+ "byRole": {
+  "e2e-acct": 701,
+  "e2e-rev": 144,
+  "e2e-mgr": 42,
+  "e2e-bk": 0,
+  "e2e-admin": 58,
+  "client": 45
+ },
+ "withProblem": 67,
+ "bad": [
+  {
+   "role": "client",
+   "menu": "Dashboard",
+   "button": "Refresh status",
+   "changes": 15,
+   "calls": "503 GET 503 GET 503 GET 403 GET 403 GET 404 GET 200 GET 200 GET 200 GET 200 GET 200 GET 409 GET 409 GET",
+   "problem": "503 GET /api/case-authority/client-onboarding/workflow; 404 GET /api/portal/onboarding/status"
+  },
+  {
+   "role": "client",
+   "menu": "Dashboard",
+   "button": "Refresh",
+   "changes": 15,
+   "calls": "503 GET 503 GET 503 GET 403 GET 403 GET 404 GET 200 GET 200 GET 200 GET 200 GET 409 GET 409 GET 200 GET",
+   "problem": "503 GET /api/case-authority/client-onboarding/workflow; 404 GET /api/portal/onboarding/status"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "All Assigned",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Dashboard",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "client",
+   "menu": "Documents",
+   "button": "Upload New Documents \u2192",
+   "changes": 5,
+   "calls": "503 GET 503 GET 503 GET 403 GET 403 GET 404 GET 200 GET 200 GET 200 GET 200 GET 200 GET 409 GET 409 GET",
+   "problem": "503 GET /api/case-authority/client-onboarding/workflow; 404 GET /api/portal/onboarding/status"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "MY WORK",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "Ready for Review",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Refresh",
+   "changes": 4,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/registry"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "High Risk",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Commissioning readiness",
+   "changes": 19,
+   "calls": "503 GET 503 GET 200 GET",
+   "problem": "503 GET /api/ai-governance/control-center/commissioning"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Evaluations",
+   "changes": 12,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/evaluations"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Execution history",
+   "changes": 14,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/runs"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Governance decisions",
+   "changes": 13,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/decisions"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Security events",
+   "changes": 14,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/security-events"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Usage & review queue",
+   "changes": 14,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/usage"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Control Center",
+   "button": "Local model",
+   "changes": 12,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/control-center/local-model"
+  },
+  {
+   "role": "e2e-admin",
+   "menu": "AI Emergency Stop",
+   "button": "Refresh",
+   "changes": 49,
+   "calls": "503 GET",
+   "problem": "503 GET /api/ai-governance/kill-switches"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "MY WORK",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "Exceptions",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "My Cases",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "Returned",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "My Cases",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "Awaiting Approval",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Needs Attention",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "Due Today",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Needs Attention",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-rev",
+   "menu": "Overdue",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Due Today",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Due Today",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Overdue",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Overdue",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Waiting on Client",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Waiting on Client",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Ready for Review",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Ready for Review",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "CLIENTS",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "CLIENTS",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "All Clients",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "All Clients",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Search Clients",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Search Clients",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "TAX WORKFLOW",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "TAX WORKFLOW",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Document Review",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Document Review",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "AI Document Prep",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "AI Document Prep",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Tax Return (Draft)",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Tax Return (Draft)",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Review & Edit",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Review & Edit",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Client Approval",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Client Approval",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "E-Signature",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "E-Signature",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "File to IRS/State",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "File to IRS/State",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Track Status",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Track Status",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "TOOLS",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "TOOLS",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Destria Tax Intelligence AI",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Destria Tax Intelligence AI",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "State Tax Rules",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Checklists",
+   "button": "Today",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "Checklists",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  },
+  {
+   "role": "e2e-acct",
+   "menu": "REPORTS",
+   "button": "Search clients Name or tax year",
+   "changes": 0,
+   "calls": "",
+   "problem": "nothing happened"
+  }
+ ]
+}

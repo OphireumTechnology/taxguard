@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { InternationalPhoneInput } from '../../common/InternationalPhoneInput';
 import { formatPhoneDisplay } from '../../../utils/phoneFormat';
 import {
@@ -796,7 +797,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
       {/* FORMAL AMENDMENT REQUEST MODAL */}
       {/* ------------------------------------------------------------------ */}
       {amendmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <DialogLayer label="Request Sensitive Profile Amendment" onClose={() => setAmendmentModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-[#1E3A5F] pb-3">
               <div>
@@ -808,7 +809,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   Formal verification request to amend verified identity information under Circular 230 rules.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setAmendmentModalOpen(false)}
                 className="text-slate-400 hover:text-white p-1 rounded-lg"
@@ -897,7 +898,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

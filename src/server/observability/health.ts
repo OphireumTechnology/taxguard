@@ -28,6 +28,8 @@ export interface HealthProbes {
   scanner(): Promise<{ state: string; backlog?: { open: number; overdue: number; failed24h: number; pendingDocuments: number } }>;
   ai(): { state: string; materialActions: 'BLOCKED'; providerCommissioned: false };
   securityEvents(): { mode: string; recorded?: number; suppressed?: number; failed?: number; dropped?: number; pending?: number };
+  /** Optional: signature / e-file work that needs a person (MR35). Absent where the contracts are not mounted. */
+  filing?(): Promise<{ unconfirmedTransmissions: number; stuckSignatureRequests: number }>;
   environment(): { nodeEnv: string; deployment: string; durableStore: boolean };
 }
 const PROBE_TIMEOUT_MS = 3000;
@@ -57,6 +59,7 @@ export async function diagnostics(probes: HealthProbes) {
   const mem = process.memoryUsage();
   const [database, scanner] = await Promise.all([timed(() => probes.database(), { state: 'UNAVAILABLE' as ProbeState, schema: 'DATABASE_UNAVAILABLE' }),
     timed(() => probes.scanner(), { state: 'UNAVAILABLE' })]);
+  const filing = probes.filing ? await timed(() => probes.filing!(), null) : undefined;
   const env = probes.environment();
   const identityState = probes.identity();
   const dbReady = database.state === 'OK' && database.schema === 'DATABASE_READY';
@@ -83,6 +86,7 @@ export async function diagnostics(probes: HealthProbes) {
     scanner,
     ai: probes.ai(),
     securityEvents: probes.securityEvents(),
+    ...(filing === undefined ? {} : { filing: filing ?? { state: 'UNAVAILABLE' as const } }),
     readinessBreakdown: {
       process_health: 'OK',
       database_connectivity: database.state,

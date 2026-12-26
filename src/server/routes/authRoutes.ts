@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import type { Router } from 'express';
+import { createSafeRouter, taxYearFrom } from '../middleware/routeSafety';
 import type { DbClient } from '../db/postgres';
 import {
   checkRateLimit,
@@ -13,8 +14,15 @@ import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
 import { authenticateRequest, requireAuth } from '../middleware/authMiddleware';
 import { DEFAULT_TENANT_ID } from '../db/seed';
 
+/** Compared against when the e-mail is unknown, so that the answer takes as long as for a known one. */
+const UNKNOWN_ACCOUNT_HASH = hashPassword('unknown-account');
+
+/** This password sign-in has no second factor and no e-mail verification. The reviewed production server uses Supabase. */
+const unavailableInProduction = () => process.env.NODE_ENV === 'production';
+const PRODUCTION_REFUSAL = { error: 'Password sign-in is not available in production.', code: 'SUPABASE_AUTH_REQUIRED' };
+
 export function createAuthRouter(db: DbClient): Router {
-  const router = Router();
+  const router = createSafeRouter();
 
   router.get('/local-login-status', async (_req, res) => {
     try {
@@ -30,6 +38,7 @@ export function createAuthRouter(db: DbClient): Router {
   });
 
   router.post('/login', async (req, res) => {
+    if (unavailableInProduction()) return res.status(410).json(PRODUCTION_REFUSAL);
     const email = sanitizeText(req.body?.email, 254).toLowerCase();
     const password = String(req.body?.password || '');
     const clientIp = req.ip || 'unknown';
@@ -67,11 +76,12 @@ export function createAuthRouter(db: DbClient): Router {
     );
 
     if (userRes.rows.length === 0) {
+      verifyPassword(password, UNKNOWN_ACCOUNT_HASH);
       await recordSecurityEvent(db, {
         tenantId: DEFAULT_TENANT_ID,
         eventType: 'LOGIN_FAILED_UNKNOWN_EMAIL',
         severity: 'LOW',
-        details: { email, ip: sha256Hex(clientIp).slice(0, 12) },
+        details: { emailHash: sha256Hex(email).slice(0, 12), ip: sha256Hex(clientIp).slice(0, 12) },
       });
       return res.status(401).json({ error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' });
     }
@@ -82,12 +92,13 @@ export function createAuthRouter(db: DbClient): Router {
     }
 
     if (!verifyPassword(password, ident.password_hash)) {
-      const nextCount = (ident.failed_login_count || 0) + 1;
-      const lockClause = nextCount >= 5 ? `NOW() + interval '15 minutes'` : 'NULL';
-      await db.query(
-        `UPDATE taxguard_identities SET failed_login_count = $2, locked_until = ${lockClause} WHERE id = $1`,
-        [ident.id, nextCount],
+      const counted = await db.query<{ failed_login_count: number }>(
+        `UPDATE taxguard_identities SET failed_login_count = failed_login_count + 1,
+           locked_until = CASE WHEN failed_login_count + 1 >= 5 THEN NOW() + interval '15 minutes' ELSE NULL END
+         WHERE id = $1 RETURNING failed_login_count`,
+        [ident.id],
       );
+      const nextCount = counted.rows[0].failed_login_count;
       await recordSecurityEvent(db, {
         tenantId: ident.tenant_id,
         eventType: 'LOGIN_FAILED_BAD_PASSWORD',
@@ -107,38 +118,41 @@ export function createAuthRouter(db: DbClient): Router {
 
     const sessionId = newId('sess');
     const { rawToken, tokenHash } = generateSessionToken();
-    const rpcRes = await db.query<{
-      session_id: string;
-      tenant_id: string;
-      role: string;
-      client_id: string | null;
-      idle_expires_at: string;
-      absolute_expires_at: string;
-    }>(
-      `SELECT session_id, tenant_id, role, client_id, idle_expires_at::text, absolute_expires_at::text
-       FROM taxguard_create_session($1, $2, $3, 30, 480, $4, $5)`,
-      [sessionId, tokenHash, ident.id, sha256Hex(clientIp).slice(0, 16), sanitizeText(req.headers['user-agent'], 200)],
-    );
-
-    const session = rpcRes.rows[0];
-    let onboardingStatus = 'COMPLETED';
-    if (session.client_id) {
-      const cli = await db.query<{ onboarding_status: string }>(
-        `SELECT onboarding_status FROM taxguard_clients WHERE client_id = $1`,
-        [session.client_id],
+    const { session, onboardingStatus } = await db.withTransaction(async (tx) => {
+      const rpcRes = await tx.query<{
+        session_id: string;
+        tenant_id: string;
+        role: string;
+        client_id: string | null;
+        idle_expires_at: string;
+        absolute_expires_at: string;
+      }>(
+        `SELECT session_id, tenant_id, role, client_id, idle_expires_at::text, absolute_expires_at::text
+         FROM taxguard_create_session($1, $2, $3, 30, 480, $4, $5)`,
+        [sessionId, tokenHash, ident.id, sha256Hex(clientIp).slice(0, 16), sanitizeText(req.headers['user-agent'], 200)],
       );
-      onboardingStatus = cli.rows[0]?.onboarding_status || 'DRAFT';
-    }
 
-    await appendAuditLog(db, {
-      tenantId: ident.tenant_id,
-      category: 'AUTH',
-      action: 'SESSION_CREATED',
-      actorUid: ident.id,
-      actorRole: ident.role,
-      clientId: session.client_id,
-      targetId: session.session_id,
-      details: { idleExpiresAt: session.idle_expires_at },
+      const session = rpcRes.rows[0];
+      let onboardingStatus = 'COMPLETED';
+      if (session.client_id) {
+        const cli = await tx.query<{ onboarding_status: string }>(
+          `SELECT onboarding_status FROM taxguard_clients WHERE client_id = $1`,
+          [session.client_id],
+        );
+        onboardingStatus = cli.rows[0]?.onboarding_status || 'DRAFT';
+      }
+
+      await appendAuditLog(tx, {
+        tenantId: ident.tenant_id,
+        category: 'AUTH',
+        action: 'SESSION_CREATED',
+        actorUid: ident.id,
+        actorRole: ident.role,
+        clientId: session.client_id,
+        targetId: session.session_id,
+        details: { idleExpiresAt: session.idle_expires_at },
+      });
+      return { session, onboardingStatus };
     });
 
     return res.json({
@@ -162,6 +176,7 @@ export function createAuthRouter(db: DbClient): Router {
   });
 
   router.post('/register', async (req, res) => {
+    if (unavailableInProduction()) return res.status(410).json(PRODUCTION_REFUSAL);
     const email = sanitizeText(req.body?.email, 254).toLowerCase();
     const name =
       sanitizeText(req.body?.name, 160) ||
@@ -170,7 +185,8 @@ export function createAuthRouter(db: DbClient): Router {
     const password = String(req.body?.password || '');
     const phone = sanitizeText(req.body?.phone, 32) || null;
     const taxpayerType = sanitizeText(req.body?.taxpayerType || req.body?.category || 'INDIVIDUAL', 40).toUpperCase();
-    const taxYear = Number(req.body?.taxYear || 2025);
+    // A new client starts with the year now being filed unless they name another.
+    const taxYear = req.body?.taxYear === undefined ? new Date().getUTCFullYear() - 1 : taxYearFrom(req.body.taxYear);
 
     const rl = checkRateLimit(`register:${req.ip || 'unknown'}`, 8, 60_000);
     if (!rl.allowed) {
@@ -262,22 +278,24 @@ export function createAuthRouter(db: DbClient): Router {
       if (String(err?.message || '').includes('EMAIL_IN_USE')) {
         return res.status(409).json({ error: 'An account with this email already exists.', code: 'EMAIL_IN_USE' });
       }
-      return res.status(err?.status || 500).json({ error: err?.message || 'Registration failed.', code: err?.code || 'REGISTER_ERROR' });
+      throw err;
     }
   });
 
   router.post('/logout', async (req, res) => {
     const auth = await authenticateRequest(db, req);
     if (auth.ok) {
-      await db.query(`SELECT * FROM taxguard_revoke_session($1, 'USER_LOGOUT')`, [auth.auth.sessionId]);
-      await appendAuditLog(db, {
-        tenantId: auth.auth.tenantId,
-        category: 'SESSION',
-        action: 'SESSION_REVOKED',
-        actorUid: auth.auth.identityId,
-        actorRole: auth.auth.role,
-        clientId: auth.auth.clientId,
-        targetId: auth.auth.sessionId,
+      await db.withTransaction(async (tx) => {
+        await tx.query(`SELECT * FROM taxguard_revoke_session($1, 'USER_LOGOUT')`, [auth.auth.sessionId]);
+        await appendAuditLog(tx, {
+          tenantId: auth.auth.tenantId,
+          category: 'SESSION',
+          action: 'SESSION_REVOKED',
+          actorUid: auth.auth.identityId,
+          actorRole: auth.auth.role,
+          clientId: auth.auth.clientId,
+          targetId: auth.auth.sessionId,
+        });
       });
     }
     return res.json({ success: true });

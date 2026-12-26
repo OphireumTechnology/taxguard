@@ -11,7 +11,10 @@ import { PageLoadingFallback } from './components/common/PageLoadingFallback';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { SessionInactivityGuard } from './components/common/SessionInactivityGuard';
 import { HomePage } from './components/public/HomePage';
-import AdminPasswordResetPage, { isAdminRecoveryCallback } from './components/auth/admin-portal/AdminPasswordResetPage';
+import { isAdminRecoveryCallback } from './config/authRecoveryPolicy';
+// Authentication screens load on demand (audit finding 5): public pages do not ship them, their phone validation
+// library or the administrator recovery flow in the initial bundle.
+const AdminPasswordResetPage = lazy(() => import('./components/auth/admin-portal/AdminPasswordResetPage'));
 
 const AboutPage = lazy(() => import('./components/public/AboutPage').then(m => ({ default: m.AboutPage })));
 const FounderPage = lazy(() => import('./components/public/FounderPage').then(m => ({ default: m.FounderPage })));
@@ -30,7 +33,9 @@ const ProfessionalDisclaimersPage = lazy(() => import('./components/public/Profe
 const TaxStrategiesPage = lazy(() => import('./components/public/TaxStrategiesPage').then(m => ({ default: m.TaxStrategiesPage })));
 const IndustriesPage = lazy(() => import('./components/public/IndustriesPage').then(m => ({ default: m.IndustriesPage })));
 const NotFoundPage = lazy(() => import('./components/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
-import { ClientLoginPage, ClientRegisterPage, StaffLoginPage } from './components/auth/AuthPages';
+const ClientLoginPage = lazy(() => import('./components/auth/AuthPages').then(m => ({ default: m.ClientLoginPage })));
+const ClientRegisterPage = lazy(() => import('./components/auth/AuthPages').then(m => ({ default: m.ClientRegisterPage })));
+const StaffLoginPage = lazy(() => import('./components/auth/AuthPages').then(m => ({ default: m.StaffLoginPage })));
 const StaffOnboardingStatusPage = lazy(() => import('./components/workspace/StaffOnboardingStatusPage').then(m => ({ default: m.StaffOnboardingStatusPage })));
 const ConsultationRoomPage = lazy(() => import('./components/appointments/ConsultationRoomPanel').then(m => ({ default: m.ConsultationRoomPage })));
 
@@ -60,6 +65,7 @@ import {
   isProtectedAdminPageRoute
 } from './config/canonicalRouting';
 import { canInspectDashboards } from './components/layout/dashboardInspection';
+import { filingYear } from './utils/taxYear';
 
 function getUrlTarget(): string {
   if (typeof window === 'undefined') return '';
@@ -152,11 +158,16 @@ const AppContent: React.FC = () => {
     isLoadingData,
     provisionedOnboarding
   } = useApp();
-  const [liveTaxYear, setLiveTaxYear] = React.useState<number>(
-    () => provisionedOnboarding?.taxYear || 2025
-  );
+  // The client's own choice comes first and ends with the session.
+  const [chosenYear, setLiveTaxYear] = React.useState<number | null>(null);
+  const liveTaxYear = chosenYear ?? provisionedOnboarding?.taxYear ?? filingYear();
   const [isPublicV2Route, setIsPublicV2Route] = React.useState(() => isPublicV2RouteUrl());
   const [isTaxGuardRoute, setIsTaxGuardRoute] = React.useState(() => isTaxGuardRouteUrl());
+
+  // True while the administrator sign-in form is submitting. login() moves the lifecycle to INITIALIZING, and
+  // swapping the form for the loading screen there would unmount it and discard its authenticator-code step
+  // and its error message. Rendering only: it grants nothing, and the server still decides every request.
+  const [adminSignInActive, setAdminSignInActive] = React.useState(false);
 
   const isInitializingAuth =
     !isInitialized ||
@@ -169,11 +180,7 @@ const AppContent: React.FC = () => {
     authLifecycleState === 'AUTHENTICATED' && hasLiveClientWorkspace(currentUser)
   );
 
-  useEffect(() => {
-    if (provisionedOnboarding?.taxYear && provisionedOnboarding.taxYear !== liveTaxYear) {
-      setLiveTaxYear(provisionedOnboarding.taxYear);
-    }
-  }, [provisionedOnboarding?.taxYear, liveTaxYear]);
+  useEffect(() => setLiveTaxYear(null), [currentUser?.id]);
 
   useEffect(() => {
     const handleUrlChange = () => {
@@ -271,6 +278,7 @@ const AppContent: React.FC = () => {
         currentPage !== 'super_admin_console' &&
         currentPage !== 'ai_command_center' &&
         currentPage !== 'tax_forms_library' &&
+        currentPage !== 'staff_account_security' &&
         !isProtectedAdminPageRoute(currentPage)
       ) {
         setCurrentPage('super_admin_console');
@@ -307,7 +315,7 @@ const AppContent: React.FC = () => {
   }, [currentPage]);
 
   if (typeof window !== 'undefined' && isAdminRecoveryCallback(window.location)) {
-    return <AdminPasswordResetPage />;
+    return <Suspense fallback={<PageLoadingFallback />}><AdminPasswordResetPage /></Suspense>;
   }
 
   const isTaxGuard = isTaxGuardRoute || isTaxGuardRouteUrl() || (currentPage as string) === 'taxguard';
@@ -462,10 +470,14 @@ const AppContent: React.FC = () => {
       return <SuperAdminConsole />;
     }
 
+    if (adminSignInActive && (currentPage === 'admin_login' || isProtectedAdminPageRoute(currentPage))) {
+      return <AdminLoginPage onSignInActiveChange={setAdminSignInActive} />;
+    }
+
     if (isProtectedAdminPageRoute(currentPage)) {
       if (isInitializingAuth) return renderAuthInitializingState();
       if (authLifecycleState !== 'AUTHENTICATED' || !currentUser || currentUser.status !== 'active') {
-        return <AdminLoginPage />;
+        return <AdminLoginPage onSignInActiveChange={setAdminSignInActive} />;
       }
       if (!canInspectDashboards(currentUser, authLifecycleState)) {
         return <AdminAccessDeniedView />;
@@ -481,7 +493,7 @@ const AppContent: React.FC = () => {
         }
         return <AdminAccessDeniedView />;
       }
-      return <AdminLoginPage />;
+      return <AdminLoginPage onSignInActiveChange={setAdminSignInActive} />;
     }
 
     if (currentPage === 'staff_onboarding') {
@@ -564,6 +576,7 @@ const AppContent: React.FC = () => {
   ]);
 
   const isAuthenticatedPortalSession = Boolean(
+    !adminSignInActive &&
     !isInitializingAuth &&
     authLifecycleState === 'AUTHENTICATED' &&
     currentUser &&

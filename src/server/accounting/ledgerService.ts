@@ -1,6 +1,8 @@
 import type { DbClient } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
-import { newId } from '../security/authSecurity';
+import { isReviewerRole, newId } from '../security/authSecurity';
+
+const refuse = (message: string, code: string, status: number) => Object.assign(new Error(message), { code, status });
 
 export function toCents(amount: string | number): number {
   const num = typeof amount === 'number' ? amount : Number(String(amount).trim());
@@ -46,19 +48,21 @@ export class LedgerService {
   }) {
     const normalBalance = ['ASSET', 'EXPENSE'].includes(input.accountType) ? 'DEBIT' : 'CREDIT';
     const accountId = newId('coa');
-    await this.db.query(
-      `INSERT INTO taxguard_coa_accounts (account_id, tenant_id, client_id, account_code, account_name, account_type, normal_balance)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [accountId, input.tenantId, input.clientId, input.accountCode.trim(), input.accountName.trim(), input.accountType, normalBalance],
-    );
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'ACCOUNTING',
-      action: 'COA_ACCOUNT_CREATED',
-      actorUid: input.actorUid,
-      clientId: input.clientId,
-      targetId: accountId,
-      details: { accountCode: input.accountCode, accountType: input.accountType },
+    await this.db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_coa_accounts (account_id, tenant_id, client_id, account_code, account_name, account_type, normal_balance)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [accountId, input.tenantId, input.clientId, input.accountCode.trim(), input.accountName.trim(), input.accountType, normalBalance],
+      );
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'ACCOUNTING',
+        action: 'COA_ACCOUNT_CREATED',
+        actorUid: input.actorUid,
+        clientId: input.clientId,
+        targetId: accountId,
+        details: { accountCode: input.accountCode, accountType: input.accountType },
+      });
     });
     return { accountId, accountCode: input.accountCode, accountName: input.accountName, accountType: input.accountType, normalBalance };
   }
@@ -116,7 +120,7 @@ export class LedgerService {
       // Check period status
       const periodRes = await tx.query<{ status: string }>(
         `SELECT status FROM taxguard_accounting_periods
-         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4`,
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4 FOR SHARE`,
         [input.tenantId, input.clientId, input.taxYear, periodKey],
       );
       if (periodRes.rows[0] && ['CLOSED', 'LOCKED'].includes(periodRes.rows[0].status)) {
@@ -148,9 +152,9 @@ export class LedgerService {
       await tx.query(
         `INSERT INTO taxguard_journal_entries (
            entry_id, tenant_id, client_id, tax_year, period_key, entry_date, memo, source_ref, status,
-           total_debits, total_credits, posted_by
+           total_debits, total_credits, posted_by, prepared_by
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'POSTED', $9, $10, $11)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'DRAFT', $9, $10, $11, $11)`,
         [
           entryId,
           input.tenantId,
@@ -185,7 +189,7 @@ export class LedgerService {
       await appendAuditLog(tx, {
         tenantId: input.tenantId,
         category: 'ACCOUNTING',
-        action: 'JOURNAL_ENTRY_POSTED',
+        action: 'JOURNAL_ENTRY_DRAFTED',
         actorUid: input.actorUid,
         actorRole: input.actorRole,
         clientId: input.clientId,
@@ -198,7 +202,8 @@ export class LedgerService {
         periodKey,
         entryDate: input.entryDate,
         memo: input.memo.trim(),
-        status: 'POSTED',
+        status: 'DRAFT',
+        preparedBy: input.actorUid,
         totalDebits: fromCents(totalDebitCents),
         totalCredits: fromCents(totalCreditCents),
         lines: normalizedLines.map((l) => ({
@@ -223,6 +228,7 @@ export class LedgerService {
     if (!input.reason || input.reason.trim().length < 5) {
       throw Object.assign(new Error('Reversal reason of at least 5 characters is required.'), { code: 'REASON_REQUIRED', status: 400 });
     }
+    if (!isReviewerRole(input.actorRole)) throw refuse('Only a reviewer can reverse a posted entry.', 'REVIEWER_REQUIRED', 403);
     return this.db.withTransaction(async (tx) => {
       const origRes = await tx.query<{
         entry_id: string;
@@ -236,7 +242,7 @@ export class LedgerService {
         `SELECT entry_id, tax_year, period_key, entry_date, memo, status, total_debits
          FROM taxguard_journal_entries
          WHERE tenant_id = $1 AND client_id = $2 AND entry_id = $3
-         LIMIT 1`,
+         FOR UPDATE`,
         [input.tenantId, input.clientId, input.entryId],
       );
       if (origRes.rows.length === 0) {
@@ -245,6 +251,16 @@ export class LedgerService {
       const orig = origRes.rows[0];
       if (orig.status === 'REVERSED') {
         throw Object.assign(new Error('Journal entry has already been reversed.'), { code: 'ALREADY_REVERSED', status: 409 });
+      }
+      if (orig.status !== 'POSTED') throw refuse('Only a posted entry can be reversed; discard a draft instead.', 'ENTRY_NOT_POSTED', 409);
+      const period = await tx.query<{ status: string }>(
+        `SELECT status FROM taxguard_accounting_periods
+         WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4 FOR SHARE`,
+        [input.tenantId, input.clientId, orig.tax_year, orig.period_key],
+      );
+      if (period.rows[0] && period.rows[0].status !== 'OPEN') {
+        throw Object.assign(new Error(`Accounting period ${orig.period_key} is ${period.rows[0].status}. Reopen the period before reversing.`),
+          { code: 'ACCOUNTING_PERIOD_CLOSED', status: 409 });
       }
 
       const linesRes = await tx.query<{
@@ -262,9 +278,9 @@ export class LedgerService {
       await tx.query(
         `INSERT INTO taxguard_journal_entries (
            entry_id, tenant_id, client_id, tax_year, period_key, entry_date, memo, source_ref, status,
-           total_debits, total_credits, posted_by, reversed_entry_id
+           total_debits, total_credits, posted_by, prepared_by, reversed_entry_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'POSTED', $9, $9, $10, $11)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'POSTED', $9, $9, $10, $10, $11)`,
         [
           reversalId,
           input.tenantId,
@@ -404,7 +420,7 @@ export class LedgerService {
       `SELECT entry_id AS "entryId", tax_year AS "taxYear", period_key AS "periodKey",
               entry_date AS "entryDate", memo, source_ref AS "sourceRef", status,
               total_debits::text AS "totalDebits", total_credits::text AS "totalCredits",
-              posted_by AS "postedBy", posted_at AS "postedAt", reversed_entry_id AS "reversedEntryId"
+              prepared_by AS "preparedBy", posted_by AS "postedBy", posted_at AS "postedAt", reversed_entry_id AS "reversedEntryId"
        FROM taxguard_journal_entries
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY entry_date DESC, created_at DESC`,
@@ -438,6 +454,9 @@ export class LedgerService {
   }) {
     if (input.action === 'reopen' && (!input.reason || input.reason.trim().length < 5)) {
       throw Object.assign(new Error('Reopening a closed period requires a reason of at least 5 characters.'), { code: 'REASON_REQUIRED', status: 400 });
+    }
+    if (!['close', 'lock', 'reopen'].includes(input.action) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.periodKey)) {
+      throw Object.assign(new Error('Unknown period action.'), { code: 'INVALID_PERIOD_ACTION', status: 400 });
     }
     const nextStatus = input.action === 'close' ? 'CLOSED' : input.action === 'lock' ? 'LOCKED' : 'OPEN';
     return this.db.withTransaction(async (tx) => {
@@ -484,7 +503,10 @@ export class LedgerService {
     const bookCents = toCents(input.bookBalance);
     const varianceCents = bookCents - stmtCents;
     const isBalanced = varianceCents === 0;
-    const status = input.finalize && isBalanced ? 'FINALIZED' : isBalanced ? 'BALANCED' : 'VARIANCE_DETECTED';
+    if (input.finalize) {
+      throw refuse('A second person finalizes a reconciliation after it is recorded.', 'SECOND_PERSON_REQUIRED', 409);
+    }
+    const status = isBalanced ? 'BALANCED' : 'VARIANCE_DETECTED';
 
     if (input.finalize && !isBalanced) {
       throw Object.assign(
@@ -494,41 +516,43 @@ export class LedgerService {
     }
 
     const reconciliationId = newId('rec');
-    await this.db.query(
-      `INSERT INTO taxguard_reconciliations (
-         reconciliation_id, tenant_id, client_id, engagement_id, tax_year, category, account_id,
-         source_total, recorded_total, statement_balance, book_balance, variance, status,
-         notes, reconciled_by, finalized_by, finalized_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, $10, $11, $12, $13, $14, $15)`,
-      [
-        reconciliationId,
-        input.tenantId,
-        input.clientId,
-        input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        input.category.trim(),
-        input.accountId ?? null,
-        fromCents(stmtCents),
-        fromCents(bookCents),
-        fromCents(varianceCents),
-        status,
-        input.notes?.trim() || null,
-        input.actorUid,
-        status === 'FINALIZED' ? input.actorUid : null,
-        status === 'FINALIZED' ? new Date().toISOString() : null,
-      ],
-    );
+    await this.db.withTransaction(async (tx) => {
+      await tx.query(
+        `INSERT INTO taxguard_reconciliations (
+           reconciliation_id, tenant_id, client_id, engagement_id, tax_year, category, account_id,
+           source_total, recorded_total, statement_balance, book_balance, variance, status,
+           notes, reconciled_by, finalized_by, finalized_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        [
+          reconciliationId,
+          input.tenantId,
+          input.clientId,
+          input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
+          input.taxYear,
+          input.category.trim(),
+          input.accountId ?? null,
+          fromCents(stmtCents),
+          fromCents(bookCents),
+          fromCents(varianceCents),
+          status,
+          input.notes?.trim() || null,
+          input.actorUid,
+          null,
+          null,
+        ],
+      );
 
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'RECONCILIATION',
-      action: status === 'FINALIZED' ? 'RECONCILIATION_FINALIZED' : 'RECONCILIATION_RECORDED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: reconciliationId,
-      details: { category: input.category, variance: fromCents(varianceCents), status },
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'RECONCILIATION',
+        action: 'RECONCILIATION_RECORDED',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId: input.clientId,
+        targetId: reconciliationId,
+        details: { category: input.category, variance: fromCents(varianceCents), status },
+      });
     });
 
     return {
@@ -542,5 +566,78 @@ export class LedgerService {
       status,
       notes: input.notes?.trim() || undefined,
     };
+  }
+
+  /** A second person, with a reviewer role, posts a draft entry into the books. */
+  async approveJournalEntry(input: { tenantId: string; clientId: string; entryId: string; actorUid: string; actorRole: string }) {
+    if (!isReviewerRole(input.actorRole)) throw refuse('Only a reviewer can post a journal entry.', 'REVIEWER_REQUIRED', 403);
+    return this.db.withTransaction(async (tx) => {
+      const { rows } = await tx.query<{ status: string; prepared_by: string | null; posted_by: string; tax_year: number; period_key: string; total_debits: string }>(
+        `SELECT status, prepared_by, posted_by, tax_year, period_key, total_debits::text FROM taxguard_journal_entries
+         WHERE tenant_id = $1 AND client_id = $2 AND entry_id = $3 FOR UPDATE`, [input.tenantId, input.clientId, input.entryId]);
+      const entry = rows[0];
+      if (!entry) throw refuse('Journal entry not found.', 'ENTRY_NOT_FOUND', 404);
+      if (entry.status !== 'DRAFT') throw refuse('Only a draft entry can be approved.', 'ENTRY_NOT_DRAFT', 409);
+      if ((entry.prepared_by ?? entry.posted_by) === input.actorUid) {
+        throw refuse('The person who entered the entry cannot post it.', 'MAKER_CHECKER_SELF_APPROVAL_FORBIDDEN', 403);
+      }
+      const period = await tx.query<{ status: string }>(
+        `SELECT status FROM taxguard_accounting_periods WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND period_key = $4 FOR SHARE`,
+        [input.tenantId, input.clientId, entry.tax_year, entry.period_key]);
+      if (period.rows[0] && period.rows[0].status !== 'OPEN') {
+        throw refuse(`Accounting period ${entry.period_key} is ${period.rows[0].status}.`, 'ACCOUNTING_PERIOD_CLOSED', 409);
+      }
+      await tx.query(
+        `UPDATE taxguard_journal_entries SET status = 'POSTED', prepared_by = COALESCE(prepared_by, posted_by), posted_by = $2,
+           posted_at = NOW(), row_version = row_version + 1 WHERE entry_id = $1`, [input.entryId, input.actorUid]);
+      await appendAuditLog(tx, { tenantId: input.tenantId, category: 'ACCOUNTING', action: 'JOURNAL_ENTRY_POSTED', actorUid: input.actorUid,
+        actorRole: input.actorRole, clientId: input.clientId, targetId: input.entryId,
+        details: { preparedBy: entry.prepared_by ?? entry.posted_by, total: entry.total_debits } });
+      return { entryId: input.entryId, status: 'POSTED', preparedBy: entry.prepared_by ?? entry.posted_by, postedBy: input.actorUid };
+    });
+  }
+
+  /** Removes a draft that never reached the books; its content stays in the audit log. */
+  async discardDraftEntry(input: { tenantId: string; clientId: string; entryId: string; reason: string; actorUid: string; actorRole: string }) {
+    if (!input.reason || input.reason.trim().length < 5) throw refuse('A reason of at least 5 characters is required.', 'REASON_REQUIRED', 400);
+    return this.db.withTransaction(async (tx) => {
+      const { rows } = await tx.query<{ status: string; prepared_by: string | null; memo: string; entry_date: string; total_debits: string }>(
+        `SELECT status, prepared_by, memo, entry_date, total_debits::text FROM taxguard_journal_entries
+         WHERE tenant_id = $1 AND client_id = $2 AND entry_id = $3 FOR UPDATE`, [input.tenantId, input.clientId, input.entryId]);
+      const entry = rows[0];
+      if (!entry) throw refuse('Journal entry not found.', 'ENTRY_NOT_FOUND', 404);
+      if (entry.status !== 'DRAFT') throw refuse('Only a draft entry can be discarded.', 'ENTRY_NOT_DRAFT', 409);
+      if (entry.prepared_by !== input.actorUid && !isReviewerRole(input.actorRole)) {
+        throw refuse('Only the person who entered the draft or a reviewer can discard it.', 'REVIEWER_REQUIRED', 403);
+      }
+      const lines = await tx.query('SELECT account_id, debit_amount::text, credit_amount::text FROM taxguard_journal_lines WHERE entry_id = $1 ORDER BY line_no', [input.entryId]);
+      await tx.query('DELETE FROM taxguard_journal_entries WHERE entry_id = $1', [input.entryId]);
+      await appendAuditLog(tx, { tenantId: input.tenantId, category: 'ACCOUNTING', action: 'JOURNAL_DRAFT_DISCARDED', actorUid: input.actorUid,
+        actorRole: input.actorRole, clientId: input.clientId, targetId: input.entryId,
+        details: { reason: input.reason.trim(), memo: entry.memo, entryDate: entry.entry_date, total: entry.total_debits, preparedBy: entry.prepared_by, lines: lines.rows } });
+      return { entryId: input.entryId, status: 'DISCARDED' };
+    });
+  }
+
+  /** A second person finalizes a balanced reconciliation. */
+  async finalizeReconciliation(input: { tenantId: string; clientId: string; reconciliationId: string; actorUid: string; actorRole: string }) {
+    return this.db.withTransaction(async (tx) => {
+      const { rows } = await tx.query<{ status: string; reconciled_by: string | null; variance: string }>(
+        `SELECT status, reconciled_by, variance::text FROM taxguard_reconciliations
+         WHERE tenant_id = $1 AND client_id = $2 AND reconciliation_id = $3 FOR UPDATE`, [input.tenantId, input.clientId, input.reconciliationId]);
+      const rec = rows[0];
+      if (!rec) throw refuse('Reconciliation not found.', 'RECONCILIATION_NOT_FOUND', 404);
+      if (rec.status === 'FINALIZED') throw refuse('The reconciliation is already finalized.', 'RECONCILIATION_FINALIZED', 409);
+      if (toCents(rec.variance) !== 0) throw refuse('Cannot finalize a reconciliation with a variance.', 'RECONCILIATION_VARIANCE_OPEN', 409);
+      if (!rec.reconciled_by || rec.reconciled_by === input.actorUid) {
+        throw refuse('The person who recorded the reconciliation cannot finalize it.', 'MAKER_CHECKER_SELF_APPROVAL_FORBIDDEN', 403);
+      }
+      await tx.query(
+        `UPDATE taxguard_reconciliations SET status = 'FINALIZED', finalized_by = $2, finalized_at = NOW(), row_version = row_version + 1
+         WHERE reconciliation_id = $1`, [input.reconciliationId, input.actorUid]);
+      await appendAuditLog(tx, { tenantId: input.tenantId, category: 'RECONCILIATION', action: 'RECONCILIATION_FINALIZED', actorUid: input.actorUid,
+        actorRole: input.actorRole, clientId: input.clientId, targetId: input.reconciliationId, details: { reconciledBy: rec.reconciled_by } });
+      return { reconciliationId: input.reconciliationId, status: 'FINALIZED', finalizedBy: input.actorUid };
+    });
   }
 }

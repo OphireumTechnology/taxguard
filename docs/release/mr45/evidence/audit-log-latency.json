@@ -1,0 +1,43 @@
+{
+ "rows": 500000,
+ "days": 90,
+ "fsync": false,
+ "results": {
+  "newest": {
+   "medianMs": 8,
+   "maxMs": 16
+  },
+  "category": {
+   "medianMs": 8,
+   "maxMs": 14
+  },
+  "category without entries": {
+   "medianMs": 78,
+   "maxMs": 127
+  },
+  "action without entries": {
+   "medianMs": 58,
+   "maxMs": 69
+  },
+  "actor": {
+   "medianMs": 9,
+   "maxMs": 10
+  },
+  "client": {
+   "medianMs": 60,
+   "maxMs": 61
+  },
+  "client without entries": {
+   "medianMs": 101,
+   "maxMs": 105
+  },
+  "actor and action without entries": {
+   "medianMs": 68,
+   "maxMs": 70
+  },
+  "60 at once": {
+   "ms": 322,
+   "errors": 0
+  }
+ }
+}

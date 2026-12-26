@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PracticeRequestError, practiceService, type PracticeSearch } from '../../services/practiceService';
+import { useLatest } from '../../utils/useLatest';
 import { ENTITY_LABELS } from '../workspace/PracticeOperationsPanel';
 
 const UNAVAILABLE = 'Authorized multi-entity search is unavailable in this workspace. No taxpayer, document or invoice dataset is substituted.';
@@ -12,12 +13,14 @@ const UNAVAILABLE = 'Authorized multi-entity search is unavailable in this works
 export function AdminPracticeSearchPanel() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<{ status: 'idle' | 'loading' | 'ready' | 'off' | 'error'; data?: PracticeSearch }>({ status: 'idle' });
+  const latest = useLatest();
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    const wanted = latest();
     if (query.trim().length < 2) { setState({ status: 'error' }); return; }
     setState({ status: 'loading' });
-    try { setState({ status: 'ready', data: await practiceService.search(query.trim(), 50) }); }
-    catch (e) { setState({ status: e instanceof PracticeRequestError && e.status === 503 ? 'off' : 'error' }); }
+    try { const data = await practiceService.search(query.trim(), 50); if (wanted()) setState({ status: 'ready', data }); }
+    catch (e) { if (wanted()) setState({ status: e instanceof PracticeRequestError && e.status === 503 ? 'off' : 'error' }); }
   };
   return <section aria-labelledby="admin-search-heading" className="space-y-4 text-slate-300">
     <h1 id="admin-search-heading" className="text-xl font-bold text-white">Global Practice Search</h1>

@@ -74,7 +74,7 @@ export function createPracticeRouter(deps: PracticeRouterDeps = {}) {
   router.post('/clients/:clientId/engagements/:engagementId/team', run(req => store().assign(t(req), req.params.clientId, u(req), key(req),
     { engagementId: req.params.engagementId, taxYear: int(req.body?.taxYear), role: req.body?.role, userId: req.body?.userId, reason: req.body?.reason }), 201));
   router.post('/clients/:clientId/team/:assignmentId/revoke', run(req => store().unassign(t(req), req.params.clientId, u(req), req.params.assignmentId, req.body?.reason)));
-  router.post('/clients/:clientId/notes', run(req => store().addNote(t(req), req.params.clientId, u(req), req.body?.body, str(req.body?.engagementId)), 201));
+  router.post('/clients/:clientId/notes', run(req => store().addNote(t(req), req.params.clientId, u(req), key(req), req.body?.body, str(req.body?.engagementId)), 201));
   router.post('/clients/:clientId/tasks', run(req => {
     const b = req.body || {};
     return store().createTask(t(req), req.params.clientId, u(req), key(req), { title: b.title, description: b.description, taskType: b.taskType, priority: b.priority,

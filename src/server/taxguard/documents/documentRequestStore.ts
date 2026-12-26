@@ -4,6 +4,7 @@
  * cancellation, upload requirements) is enforced by the database; this class validates shapes and
  * maps database codes to HTTP statuses.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { createHash } from 'node:crypto';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 import { DocumentVaultError } from './documentVaultStore';
@@ -24,6 +25,7 @@ export class DocumentRequestStore {
     if (response?.error) {
       const { code, message } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new DocumentVaultError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new DocumentVaultError('INPUT_INVALID', 400);
       throw new DocumentVaultError('DOCUMENT_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

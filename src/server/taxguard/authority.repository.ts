@@ -1,6 +1,14 @@
 import type { ReviewerQueueCase, ReviewerSnapshot, ReviewerDecision } from '../../types/reviewerDashboard';
 import { createHash } from 'node:crypto';
 import { isAssignmentCurrentlyEffective } from '../assignment-authorization';
+import { computeProgressiveFederalTax } from '../tax/taxCalculationEngine';
+import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../tax/federalStandardDeduction';
+
+/** The brackets in this repository are those of 2025, so another year is refused instead of calculated with wrong rules. */
+function draftStandardDeduction(taxYear: number): number {
+  if (taxYear !== 2025) throw new AuthorityError('UNSUPPORTED_TAX_YEAR', 400);
+  return STANDARD_DEDUCTION_CENTS_BY_YEAR[2025].SINGLE / 100;
+}
 
 export type TransactionalDatabase = {
   runTransaction: <T>(updateFunction: (transaction: any) => Promise<T>) => Promise<T>;
@@ -2233,12 +2241,12 @@ export class TaxGuardAuthorityRepository {
       const netAdjustment = (input.adjustments || []).reduce((sum, a) => sum + a.deltaAmount, 0);
 
       const projectedAgi = Math.max(0, baselineIncome + netAdjustment);
-      const standardDeduction = 15000;
+      const standardDeduction = draftStandardDeduction(scope.taxYear);
       const projectedTaxableIncome = Math.max(0, projectedAgi - Math.max(standardDeduction, baselineDeductions));
-      const projectedTaxLiability = Math.round(projectedTaxableIncome * 0.22);
+      const projectedTaxLiability = computeProgressiveFederalTax(projectedTaxableIncome, 'SINGLE');
       const projectedEffectiveRate = projectedAgi > 0 ? Math.round((projectedTaxLiability / projectedAgi) * 10000) / 100 : 0;
-      const baselineTax = Math.round(Math.max(0, baselineIncome - standardDeduction) * 0.22);
-      const projectedSavingsOrCost = baselineTax - projectedTaxLiability;
+      const baselineTax = computeProgressiveFederalTax(Math.max(0, baselineIncome - Math.max(standardDeduction, baselineDeductions)), 'SINGLE');
+      const projectedSavingsOrCost = Math.round((baselineTax - projectedTaxLiability) * 100) / 100;
 
       const scenarioEntity: PlanningScenarioEntity = {
         id: scenarioId,
@@ -2258,8 +2266,8 @@ export class TaxGuardAuthorityRepository {
           projectedTaxLiability,
           projectedEffectiveRate,
           projectedSavingsOrCost,
-          ruleVersion: 'IRS-PLAN-2025-v1',
-          calculationVersion: 'calc-plan-v1.0',
+          ruleVersion: 'IRS-PLAN-2025-v2',
+          calculationVersion: 'calc-plan-v2.0',
         },
         reviewStatus: 'PROPOSED',
         version: 1,
@@ -2306,8 +2314,8 @@ export class TaxGuardAuthorityRepository {
     jurisdiction: string
   ): Promise<{ returnId: string; revision: number; version: number }> {
     safeId(operationId);
-    if (!jurisdiction) throw new AuthorityError('UNSUPPORTED_JURISDICTION', 400);
-    if (jurisdiction !== 'FEDERAL' && !['CA', 'NY', 'TX', 'FL', 'AR'].includes(jurisdiction)) {
+    // Only federal rules exist here. Before MR41 a state draft carried the federal figures under the state's name.
+    if (jurisdiction !== 'FEDERAL') {
       throw new AuthorityError('UNSUPPORTED_JURISDICTION', 400);
     }
     if (returnType !== 'INDIVIDUAL_1040') {
@@ -2344,24 +2352,14 @@ export class TaxGuardAuthorityRepository {
       const itemizedDeductions = records.filter(r => r.category === 'itemized_deductions')
         .reduce((sum, r) => sum + (Number(r.normalizedValue) || 0), 0);
 
-      const standardDeduction = 15000;
+      const standardDeduction = draftStandardDeduction(scope.taxYear);
       const deductionType: 'STANDARD' | 'ITEMIZED' = itemizedDeductions > standardDeduction ? 'ITEMIZED' : 'STANDARD';
       const deductionAmount = Math.max(standardDeduction, itemizedDeductions);
 
-      const qbiDeduction = Math.round(businessIncome * 0.20);
+      const qbiDeduction = Math.max(0, Math.round(businessIncome * 0.20));
       const taxableIncome = Math.max(0, adjustedGrossIncome - deductionAmount - qbiDeduction);
 
-      let tentativeTax = 0;
-      if (taxableIncome <= 11925) {
-        tentativeTax = taxableIncome * 0.10;
-      } else if (taxableIncome <= 48475) {
-        tentativeTax = 1192.50 + (taxableIncome - 11925) * 0.12;
-      } else if (taxableIncome <= 103350) {
-        tentativeTax = 5578.50 + (taxableIncome - 48475) * 0.22;
-      } else {
-        tentativeTax = 17651.00 + (taxableIncome - 103350) * 0.24;
-      }
-      tentativeTax = Math.round(tentativeTax * 100) / 100;
+      const tentativeTax = computeProgressiveFederalTax(taxableIncome, 'SINGLE');
 
       const creditsTotal = records.filter(r => r.category === 'credits')
         .reduce((sum, r) => sum + (Number(r.normalizedValue) || 0), 0);
@@ -2375,7 +2373,12 @@ export class TaxGuardAuthorityRepository {
 
       const balanceDueOrRefund = Math.round((paymentsAndWithholding - totalTaxLiability) * 100) / 100;
 
-      const diagnostics: ReturnDiagnostic[] = [];
+      const diagnostics: ReturnDiagnostic[] = [{
+        code: 'SIMPLIFIED_DRAFT_SINGLE_FILER',
+        message: 'This draft assumes the filing status single and leaves out self-employment tax, capital gain rates and the limits of the business income deduction. A licensed professional must verify it.',
+        severity: 'WARNING',
+        resolved: false,
+      }];
       if (access.current.openExceptions > 0) {
         diagnostics.push({
           code: 'UNRESOLVED_EXCEPTIONS',
@@ -2408,8 +2411,8 @@ export class TaxGuardAuthorityRepository {
         returnType,
         status,
         sourceDataVersion: newVersion,
-        ruleVersion: 'IRS-1040-2025-REV1',
-        calculationVersion: 'calc-1040-v2025.1.0',
+        ruleVersion: 'IRS-1040-2025-REV2',
+        calculationVersion: 'calc-1040-v2025.2.0',
         figures: {
           totalIncome,
           totalAdjustments: adjustments,

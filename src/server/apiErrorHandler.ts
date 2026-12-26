@@ -31,13 +31,25 @@ function statusOf(err: unknown): number {
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 400 && raw <= 599 ? raw : 500;
 }
 
+/** Codes of Node.js and its network layer, for example ECONNREFUSED or ERR_INVALID_URL. They describe our infrastructure. */
+const RUNTIME_CODE = /^(E[A-Z0-9]+|(UND_)?ERR_.*)$/;
+
 /** Our own upper-snake-case codes only; driver codes such as PostgreSQL '23505' are never exposed. */
 function applicationCode(err: unknown): string | undefined {
   const code = (err as { code?: unknown } | null)?.code;
-  return typeof code === 'string' && APPLICATION_CODE.test(code) ? code : undefined;
+  return typeof code === 'string' && APPLICATION_CODE.test(code) && !RUNTIME_CODE.test(code) ? code : undefined;
 }
 
 export function apiErrorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
+  answerError(err, req, res);
+}
+
+/** The production application answers every error without a code of ours as REQUEST_FAILED (scripts/production-boundary-smoke.mjs). */
+export function productionErrorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
+  answerError(err, req, res, 'REQUEST_FAILED');
+}
+
+function answerError(err: unknown, req: Request, res: Response, unnamed?: string): void {
   const correlationId = newCorrelationId();
   const status = statusOf(err);
   const code = applicationCode(err);
@@ -53,7 +65,7 @@ export function apiErrorHandler(err: unknown, req: Request, res: Response, _next
   if (res.headersSent) return;
   res.setHeader('Cache-Control', 'no-store');
   res.status(status).json({
-    code: code ?? (status < 500 ? 'REQUEST_REJECTED' : 'INTERNAL_SERVER_ERROR'),
+    code: code ?? unnamed ?? (status < 500 ? 'REQUEST_REJECTED' : 'INTERNAL_SERVER_ERROR'),
     message: status < 500
       ? (NEUTRAL_CLIENT_MESSAGE[status] ?? 'The request could not be processed.')
       : 'An unexpected error occurred. Please contact support with the correlation ID.',

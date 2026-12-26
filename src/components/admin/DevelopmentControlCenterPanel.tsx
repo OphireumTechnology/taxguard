@@ -274,6 +274,7 @@ export const DevelopmentControlCenterPanel: React.FC<DevelopmentControlCenterPan
               <button
                 key={key}
                 type="button"
+                aria-pressed={section === key}
                 onClick={() => setSection(key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   section === key

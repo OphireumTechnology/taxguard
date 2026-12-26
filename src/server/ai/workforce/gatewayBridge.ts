@@ -1,3 +1,4 @@
+import { findSensitive } from '../sensitiveContent';
 import type { AgentId, DataClassification, Json } from '../../../ai/types';
 import { WorkforceError } from './contracts';
 
@@ -96,6 +97,8 @@ export async function invokeApprovedGateway<T>(params: {
       throw new WorkforceError('AI_PROTECTED_DATA_DENIED', 403);
     }
   }
+  // Last check before data could leave for a model, whatever the caller declared about it.
+  if (findSensitive(structuredInput)) throw new WorkforceError('AI_PROTECTED_DATA_DENIED', 403);
 
   if (!transport) {
     return {

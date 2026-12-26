@@ -1,6 +1,9 @@
-import type { DbClient } from '../db/postgres';
+import { shareOfCents, shareOfDollars, toWholeCents } from '../exactCents';
+import type { DbClient, DbTransaction } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
 import { newId } from '../security/authSecurity';
+import { requireReturnOpen } from '../taxguard/postgresStageEvidence';
+import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from './federalStandardDeduction';
 
 export type FilingStatus =
   | 'SINGLE'
@@ -28,26 +31,8 @@ export interface TaxCalculationInput {
   actorRole: string;
 }
 
-const STANDARD_DEDUCTION_TABLE: Record<number, Record<FilingStatus, number>> = {
-  2024: {
-    SINGLE: 14600,
-    MARRIED_FILING_SEPARATELY: 14600,
-    HEAD_OF_HOUSEHOLD: 21900,
-    MARRIED_FILING_JOINTLY: 29200,
-  },
-  2025: {
-    SINGLE: 15000,
-    MARRIED_FILING_SEPARATELY: 15000,
-    HEAD_OF_HOUSEHOLD: 22500,
-    MARRIED_FILING_JOINTLY: 30000,
-  },
-  2026: {
-    SINGLE: 15750,
-    MARRIED_FILING_SEPARATELY: 15750,
-    HEAD_OF_HOUSEHOLD: 23625,
-    MARRIED_FILING_JOINTLY: 31500,
-  },
-};
+/** Fact categories the Form 1040 calculation reads. */
+const CALCULATED_CATEGORIES = new Set(['wages', 'interest', 'dividends', 'business_income', 'credits', 'withholding', 'deductions']);
 
 type Bracket = readonly [limit: number, rate: number];
 
@@ -97,26 +82,46 @@ function round2(n: number): number {
 export function computeProgressiveFederalTax(taxableIncome: number, filingStatus: FilingStatus): number {
   if (taxableIncome <= 0) return 0;
   const brackets = FEDERAL_BRACKETS_2025[filingStatus] ?? FEDERAL_BRACKETS_2025.SINGLE;
+  // Whole cents times whole percent: exact, so half a cent is always rounded the same way.
+  const income = Math.round(taxableIncome * 100);
   let prevLimit = 0;
-  let tax = 0;
+  let hundredthsOfCent = 0;
   for (const [limit, rate] of brackets) {
-    if (taxableIncome <= prevLimit) break;
-    const slice = Math.min(taxableIncome, limit) - prevLimit;
-    tax += slice * rate;
-    prevLimit = limit;
+    if (income <= prevLimit) break;
+    hundredthsOfCent += (Math.min(income, limit * 100) - prevLimit) * Math.round(rate * 100);
+    prevLimit = limit * 100;
   }
-  return round2(tax);
+  return Math.floor((hundredthsOfCent + 50) / 100) / 100;
 }
+
+const TYPED_AMOUNTS = ['wagesSalariesTips', 'taxableInterest', 'ordinaryDividends', 'qualifiedDividends', 'businessIncome',
+  'itemizedDeductions', 'totalCredits', 'totalWithholding', 'estimatedPayments'] as const;
 
 export class TaxCalculationEngine {
   constructor(private readonly db: DbClient) {}
 
   async calculateFromCertifiedRecords(input: TaxCalculationInput) {
     const formType = input.formType || '1040';
-    const filingStatus: FilingStatus = input.filingStatus || 'SINGLE';
+    // Any other form (1120 for example) would otherwise be calculated with the brackets of a person.
+    if (!['1040', '1120-S', '1065'].includes(formType)) throw Object.assign(new Error('This form is not calculated.'), { code: 'FORM_TYPE_UNSUPPORTED', status: 422 });
+    const filingStatus = input.filingStatus as FilingStatus;
+    // Text, an endless number or negative wages would otherwise be calculated and stored. Only a business can have a loss.
+    for (const key of TYPED_AMOUNTS) {
+      const amount: unknown = input[key];
+      if (amount === undefined || amount === null) continue;
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || Math.abs(amount) > 1e12 || (amount < 0 && key !== 'businessIncome')) {
+        throw Object.assign(new Error(`${key} must be an amount of money.`), { code: 'INVALID_TAX_AMOUNT', status: 400 });
+      }
+    }
 
-    // Pull certified Stage 04 records if explicit overrides not passed
-    const factsRes = await this.db.query<{
+    // The facts are read and the figures stored under one lock of the case. A fact certified in between would otherwise be
+    // missing from a calculation that looks newer than it.
+    return this.db.withTransaction((tx) => this.calculate(tx, input, formType, filingStatus));
+  }
+
+  private async calculate(tx: DbTransaction, input: TaxCalculationInput, formType: '1040' | '1120-S' | '1065', filingStatus: FilingStatus) {
+    await requireReturnOpen(tx, input.tenantId, input.clientId, input.taxYear);
+    const factsRes = await tx.query<{
       record_id: string;
       category: string;
       description: string;
@@ -153,20 +158,19 @@ export class TaxCalculationEngine {
     const estimatedPayments = round2(input.estimatedPayments ?? 0);
     const recordedDeductions = round2(input.itemizedDeductions ?? byCat.deductions ?? 0);
 
-    const stdTable = STANDARD_DEDUCTION_TABLE[input.taxYear] || STANDARD_DEDUCTION_TABLE[2025];
-    const standardDeduction = stdTable[filingStatus] ?? stdTable.SINGLE;
 
     if (formType === '1120-S' || formType === '1065') {
-      // Pass-through entity return: compute from double-entry accounting P&L if businessIncome not given
-      const pnlRes = await this.db.query<{
+      // Pass-through entity return: from the posted entries of this year, as in the trial balance, if businessIncome is not
+      // given. A reversed entry and its reversal both count, and so cancel. Drafts and other years never count.
+      const pnlRes = await tx.query<{
         account_type: string;
         net_val: string;
       }>(
         `SELECT a.account_type,
-                COALESCE(SUM(l.credit_amount - l.debit_amount), 0)::text AS net_val
+                COALESCE(SUM(l.credit_amount - l.debit_amount) FILTER (WHERE e.entry_id IS NOT NULL), 0)::text AS net_val
          FROM taxguard_coa_accounts a
          LEFT JOIN taxguard_journal_lines l ON l.account_id = a.account_id
-         LEFT JOIN taxguard_journal_entries e ON e.entry_id = l.entry_id AND e.status = 'POSTED' AND e.tax_year = $3
+         LEFT JOIN taxguard_journal_entries e ON e.entry_id = l.entry_id AND e.status IN ('POSTED','REVERSED') AND e.tax_year = $3
          WHERE a.tenant_id = $1 AND a.client_id = $2 AND a.account_type IN ('REVENUE','EXPENSE')
          GROUP BY a.account_type`,
         [input.tenantId, input.clientId, input.taxYear],
@@ -177,7 +181,10 @@ export class TaxCalculationEngine {
         if (r.account_type === 'REVENUE') grossReceipts = round2(Number(r.net_val || 0));
         if (r.account_type === 'EXPENSE') totalExpenses = round2(-Number(r.net_val || 0));
       }
-      const ordinaryBusinessIncome = round2((businessIncome || grossReceipts - totalExpenses));
+      // The owner's own Schedule C facts are not the entity's income: only the ledger, or an explicit amount, is.
+      const typedIncome = input.businessIncome ?? null;
+      const ordinaryBusinessIncome = round2(typedIncome ?? grossReceipts - totalExpenses);
+      const entityStatus: 'PROVISIONAL' | 'CALCULATED' = typedIncome === null ? 'CALCULATED' : 'PROVISIONAL';
       const payload = {
         taxYear: input.taxYear,
         formType,
@@ -186,46 +193,35 @@ export class TaxCalculationEngine {
         ordinaryBusinessIncome,
         qbiEligibleIncome: Math.max(0, ordinaryBusinessIncome),
         scheduleK1OrdinaryIncome: ordinaryBusinessIncome,
-        calculationStatus: 'CALCULATED' as const,
+        calculationStatus: entityStatus,
         calculatedAt: new Date().toISOString(),
       };
-      const calculationId = newId('calc');
-      await this.db.query(
-        `INSERT INTO taxguard_tax_calculations (
-           calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
-           payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, 'ENTITY_PASS_THROUGH', $7::jsonb, $8::jsonb, $9::jsonb, 'CALCULATED', $10)
-         ON CONFLICT (tenant_id, client_id, tax_year, form_type)
-         DO UPDATE SET
-           payload_json = $7::jsonb, schedule_outputs = $8::jsonb, source_lineage = $9::jsonb,
-           calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
-        [
-          calculationId,
-          input.tenantId,
-          input.clientId,
-          input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
-          input.taxYear,
-          formType,
-          JSON.stringify(payload),
-          JSON.stringify({ scheduleK: { ordinaryBusinessIncome }, scheduleM1: { bookIncome: ordinaryBusinessIncome, taxIncome: ordinaryBusinessIncome } }),
-          JSON.stringify(lineage),
-          input.actorUid,
-        ],
-      );
+      const schedules = { scheduleK: { ordinaryBusinessIncome }, scheduleM1: { bookIncome: ordinaryBusinessIncome, taxIncome: ordinaryBusinessIncome } };
+      const calculationId = await this.save(tx, input, formType, 'ENTITY_PASS_THROUGH', payload, schedules, lineage, entityStatus,
+        { ordinaryBusinessIncome, calculationStatus: entityStatus });
       return { calculationId, formType, calculation: payload, sourceLineage: lineage };
     }
 
-    // Federal Form 1040 Calculation
+    // Federal Form 1040 Calculation. Brackets, the wage base and thresholds below are those of 2025 only.
+    if (input.taxYear !== 2025) {
+      throw Object.assign(new Error(`No verified Form 1040 rules for tax year ${input.taxYear}.`), { code: 'TAX_YEAR_UNSUPPORTED', status: 422 });
+    }
+    // There is no default filing status: it changes the brackets and the deduction.
+    if (!filingStatus) throw Object.assign(new Error('A filing status is required.'), { code: 'FILING_STATUS_REQUIRED', status: 400 });
+    if (!Object.hasOwn(FEDERAL_BRACKETS_2025, filingStatus)) {
+      throw Object.assign(new Error('Unknown filing status.'), { code: 'INVALID_FILING_STATUS', status: 400 });
+    }
+    const standardDeduction = STANDARD_DEDUCTION_CENTS_BY_YEAR[2025][filingStatus] / 100;
     const totalIncome = round2(wagesSalariesTips + taxableInterest + ordinaryDividends + businessIncome);
 
     // Self-Employment tax on Schedule C net profit (> $400)
-    const netSeEarnings = businessIncome > 400 ? round2(businessIncome * 0.9235) : 0;
+    const netSeEarnings = businessIncome > 400 ? shareOfDollars(businessIncome, 9235, 10_000) : 0;
+    const highIncome = filingStatus === 'MARRIED_FILING_JOINTLY' ? 250000 : filingStatus === 'MARRIED_FILING_SEPARATELY' ? 125000 : 200000;
     const ssCap = 176100;
     const remainingSsRoom = Math.max(0, ssCap - wagesSalariesTips);
     const ssTaxable = Math.min(netSeEarnings, remainingSsRoom);
-    const seTax = round2(ssTaxable * 0.124 + netSeEarnings * 0.029);
-    const seDeductionAdjustment = round2(seTax * 0.5);
+    const seTax = shareOfCents(BigInt(toWholeCents(ssTaxable)) * 124n + BigInt(toWholeCents(netSeEarnings)) * 29n, 1, 1000) / 100;
+    const seDeductionAdjustment = shareOfDollars(seTax, 1, 2);
 
     const adjustmentsToIncome = seDeductionAdjustment;
     const adjustedGrossIncome = round2(totalIncome - adjustmentsToIncome);
@@ -236,7 +232,7 @@ export class TaxCalculationEngine {
 
     const preQbiTaxable = Math.max(0, round2(adjustedGrossIncome - deductionAmount));
     const qbiEligibleNet = Math.max(0, round2(businessIncome - seDeductionAdjustment));
-    const qbiDeduction = round2(Math.min(qbiEligibleNet * 0.20, preQbiTaxable * 0.20));
+    const qbiDeduction = shareOfDollars(Math.min(qbiEligibleNet, preQbiTaxable), 20, 100);
 
     const taxableIncome = Math.max(0, round2(preQbiTaxable - qbiDeduction));
 
@@ -244,7 +240,7 @@ export class TaxCalculationEngine {
     const qualDivPortion = Math.min(qualifiedDividends, taxableIncome);
     const ordinaryPortion = Math.max(0, round2(taxableIncome - qualDivPortion));
     const ordinaryIncomeTax = computeProgressiveFederalTax(ordinaryPortion, filingStatus);
-    const qualDivTax = round2(qualDivPortion * (taxableIncome > 48350 ? 0.15 : 0));
+    const qualDivTax = taxableIncome > 48350 ? shareOfDollars(qualDivPortion, 15, 100) : 0;
 
     const incomeTaxBeforeCredits = round2(ordinaryIncomeTax + qualDivTax);
     const taxAfterCredits = Math.max(0, round2(incomeTaxBeforeCredits - totalCredits));
@@ -253,9 +249,24 @@ export class TaxCalculationEngine {
     const totalPayments = round2(totalWithholding + estimatedPayments);
     const netRefundOrAmountOwed = round2(totalPayments - totalFederalTax);
 
-    // South Carolina SC-1040 deterministic estimate (effective 6.2% top marginal rate on SC taxable income)
-    const stateTaxLiability = round2(Math.max(0, taxableIncome * 0.055));
+    // South Carolina SC-1040 deterministic estimate (one flat rate of 5.5 %, not confirmed by a CPA)
+    const stateTaxLiability = shareOfDollars(taxableIncome, 55, 1000);
     const stateTaxDueOrRefund = round2(-stateTaxLiability);
+
+    // A provisional result cannot satisfy Stage 9 or be approved.
+    const provisionalReasons: string[] = [];
+    if (TYPED_AMOUNTS.some((key) => input[key] !== undefined && input[key] !== null)) provisionalReasons.push('AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE');
+    if (qualifiedDividends > 0) provisionalReasons.push('QUALIFIED_DIVIDEND_RATES_NOT_VERIFIED');
+    if (qbiDeduction > 0 && preQbiTaxable > (filingStatus === 'MARRIED_FILING_JOINTLY' ? 394600 : 197300)) provisionalReasons.push('QBI_WAGE_LIMIT_NOT_COMPUTED');
+    // These two extra taxes on high incomes are not worked out here, so a result that may owe them is not finished.
+    if (wagesSalariesTips + netSeEarnings > highIncome) provisionalReasons.push('ADDITIONAL_MEDICARE_TAX_NOT_COMPUTED');
+    if (taxableInterest + ordinaryDividends > 0 && adjustedGrossIncome > highIncome) provisionalReasons.push('NET_INVESTMENT_INCOME_TAX_NOT_COMPUTED');
+    // Schedule SE asks nothing when the net earnings (92.35 %) are below $400; the limit used above is on the profit itself.
+    if (netSeEarnings > 0 && netSeEarnings < 400) provisionalReasons.push('SELF_EMPLOYMENT_THRESHOLD_NOT_VERIFIED');
+    // A certified fact that no line below reads would silently be missing from the return.
+    const unusedCategories = Object.keys(byCat).filter((category) => !CALCULATED_CATEGORIES.has(category)).sort();
+    if (unusedCategories.length) provisionalReasons.push('CERTIFIED_FACTS_NOT_IN_CALCULATION');
+    const calculationStatus: 'PROVISIONAL' | 'CALCULATED' = provisionalReasons.length ? 'PROVISIONAL' : 'CALCULATED';
 
     const calculation = {
       taxYear: input.taxYear,
@@ -279,7 +290,10 @@ export class TaxCalculationEngine {
       estimatedPayments,
       netRefundOrAmountOwed,
       stateTaxDueOrRefund,
-      calculationStatus: 'CALCULATED' as const,
+      stateTaxIsEstimateOnly: true,
+      provisionalReasons,
+      unusedCategories,
+      calculationStatus,
       calculatedAt: new Date().toISOString(),
     };
 
@@ -291,44 +305,42 @@ export class TaxCalculationEngine {
       scheduleSC1040: { scTaxableIncome: taxableIncome, scTaxLiability: stateTaxLiability },
     };
 
-    const calculationId = newId('calc');
-    await this.db.query(
-      `INSERT INTO taxguard_tax_calculations (
-         calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
-         payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by
-       )
-       VALUES ($1, $2, $3, $4, $5, '1040', $6, $7::jsonb, $8::jsonb, $9::jsonb, 'CALCULATED', $10)
-       ON CONFLICT (tenant_id, client_id, tax_year, form_type)
-       DO UPDATE SET
-         filing_status = $6, payload_json = $7::jsonb, schedule_outputs = $8::jsonb,
-         source_lineage = $9::jsonb, calculation_status = 'CALCULATED',
-         calculated_by = $10, calculated_at = NOW(), row_version = taxguard_tax_calculations.row_version + 1`,
-      [
-        calculationId,
-        input.tenantId,
-        input.clientId,
-        input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`,
-        input.taxYear,
-        filingStatus,
-        JSON.stringify(calculation),
-        JSON.stringify(schedules),
-        JSON.stringify(lineage),
-        input.actorUid,
-      ],
-    );
-
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'TAX_CALCULATION',
-      action: 'FORM_1040_CALCULATED',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId: input.clientId,
-      targetId: calculationId,
-      details: { taxYear: input.taxYear, filingStatus, agi: adjustedGrossIncome, totalTax: totalFederalTax },
-    });
+    const calculationId = await this.save(tx, input, '1040', filingStatus, calculation, schedules, lineage, calculationStatus,
+      { filingStatus, agi: adjustedGrossIncome, totalTax: totalFederalTax });
 
     return { calculationId, formType: '1040', calculation, schedules, sourceLineage: lineage };
+  }
+
+  /**
+   * Stores the figures of any form: the caller holds the open case locked. Never keeps an older approval, and always
+   * writes the audit entry with it. Gives the identifier of the stored row, which stays the same when a form is calculated again.
+   */
+  private async save(tx: DbTransaction, input: TaxCalculationInput, formType: '1040' | '1120-S' | '1065', filingStatus: string, payload: unknown, schedules: unknown,
+    lineage: unknown[], status: 'PROVISIONAL' | 'CALCULATED', details: Record<string, unknown>): Promise<string> {
+    // New figures need a new approval.
+    await tx.query(
+      `UPDATE taxguard_approvals SET status = 'RETURNED', row_version = row_version + 1
+       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND status = 'APPROVED'`,
+      [input.tenantId, input.clientId, input.taxYear],
+    );
+    const stored = await tx.query<{ calculation_id: string }>(
+      `INSERT INTO taxguard_tax_calculations (
+         calculation_id, tenant_id, client_id, engagement_id, tax_year, form_type, filing_status,
+         payload_json, schedule_outputs, source_lineage, calculation_status, calculated_by, calculated_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11, $12, clock_timestamp())
+       ON CONFLICT (tenant_id, client_id, tax_year, form_type)
+       DO UPDATE SET
+         filing_status = $7, payload_json = $8::jsonb, schedule_outputs = $9::jsonb, source_lineage = $10::jsonb,
+         calculation_status = $11, calculated_by = $12, calculated_at = clock_timestamp(), row_version = taxguard_tax_calculations.row_version + 1
+       RETURNING calculation_id`,
+      [newId('calc'), input.tenantId, input.clientId, input.engagementId ?? `eng_${input.taxYear}_${input.clientId}`, input.taxYear, formType, filingStatus,
+        JSON.stringify(payload), JSON.stringify(schedules), JSON.stringify(lineage), status, input.actorUid],
+    );
+    const calculationId = stored.rows[0].calculation_id;
+    await appendAuditLog(tx, { tenantId: input.tenantId, category: 'TAX_CALCULATION', action: `FORM_${formType.replace('-', '')}_CALCULATED`,
+      actorUid: input.actorUid, actorRole: input.actorRole, clientId: input.clientId, targetId: calculationId, details: { taxYear: input.taxYear, ...details } });
+    return calculationId;
   }
 
   async getLatestCalculation(tenantId: string, clientId: string, taxYear: number, formType = '1040') {

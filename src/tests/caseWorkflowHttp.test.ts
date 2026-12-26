@@ -26,7 +26,7 @@ const call = async (method: 'GET' | 'POST', path: string, body?: unknown, key = 
 
 beforeAll(async () => {
   fixture = await capabilityFixture();
-  await applyProposals(fixture.pg, /^20261012(240000|250000|260000)_/);
+  await applyProposals(fixture.pg, /^(20261012(2[4-9]|30)0000|20261018(07|10)0000|20261226090000)_/);
   await fixture.pg.exec(`INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name) VALUES('${T}','${C}','cw-owner','Synthetic Case Client');
     INSERT INTO taxguard_members(tenant_id,uid,role,status) SELECT '${T}', k, v, 'active' FROM (VALUES ${Object.entries(roles).map(([k, v]) => `('${k}','${v}')`).join(',')}) x(k, v);`);
   practice = new PracticeStore(pgliteRpc(() => fixture.pg));
@@ -154,7 +154,11 @@ describe('durable 18-stage case workflow', () => {
     as('cw-rev');
     expect((await call('GET', '/report')).body).toEqual({ byStage: { '6': 1 }, byStatus: { ACTIVE: 1 } });
     as('cw-manager');
-    expect((await call('POST', `/${caseId}/notes`, { body: 'Synthetic case note' })).status).toBe(201);
+    const stored = await call('POST', `/${caseId}/notes`, { body: 'Synthetic case note' }, 'case-note-key-1');
+    expect(stored.status).toBe(201);
+    // Sent again because its answer was lost: the same note, once.
+    expect((await call('POST', `/${caseId}/notes`, { body: 'Synthetic case note' }, 'case-note-key-1')).body).toEqual({ noteId: stored.body.noteId, created: false });
+    expect((await call('POST', `/${caseId}/notes`, { body: 'Another text' }, 'case-note-key-1')).status).toBe(409);
     expect((await call('GET', `/${caseId}`)).body.notes[0].body).toBe('Synthetic case note');
   });
 });

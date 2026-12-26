@@ -26,7 +26,7 @@ describe('clients, engagements and team (practice manager UI)', () => {
     await sees(page, ENGAGEMENT);
     await page.getByRole('button', { name: 'Set active' }).first().click();
     await sees(page, /· active ·/);
-    const team = page.locator('form', { has: page.getByRole('button', { name: 'Assign' }) });
+    const team = page.locator('form', { has: page.getByRole('button', { name: 'Assign', exact: true }) });
     for (const [role, userId] of [['preparer', 'e2e-acct'], ['reviewer', 'e2e-rev'], ['bookkeeper', 'e2e-bk']]) {
       await selectByText(team.getByLabel('Engagement'), ENGAGEMENT);
       await team.getByLabel('Tax year').fill('2025');

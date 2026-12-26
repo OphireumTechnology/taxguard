@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ORIGIN, api, apiLogin, C, FOREIGN_CLIENT, UNASSIGNED_CLIENT, closeBrowser, control, dumpOnFailure, ensureStaffed, openModule, realErrors, sees, selectByText, staffLogin, type Session } from './helpers';
+import { ORIGIN, api, apiLogin, C, FOREIGN_CLIENT, UNASSIGNED_CLIENT, closeBrowser, control, dumpOnFailure, ensureStaffed, loaded, openModule, realErrors, sees, selectByText, staffLogin, type Session } from './helpers';
 
 // Bookkeeping and reconciliation in the bookkeeper's Ledger Workspace with independent review,
 // book-to-tax mapping and workpapers, and the case workflow through stages 1-8 (9-18 blocked).
@@ -113,6 +113,37 @@ describe('bookkeeping in the Ledger Workspace (bookkeeper UI)', () => {
     await sees(page, 'Reconciliation finalized.');
     expect((await ledger('bk', 'GET', '/reconciliations')).body.reconciliations.map((x: any) => x.status)).toEqual(['CLOSED']);
     expect(realErrors(bk)).toEqual([]);
+  });
+
+  it('saves a report version that keeps its figures when the ledger moves on', async () => {
+    const page = bk.page;
+    await page.reload(); await openModule(page, 'Ledger Workspace');
+    await page.getByLabel('Authorized client').selectOption(C);
+    await page.getByLabel('Tax year (2022+)').fill(String(Y));
+    const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Saved reports', exact: true }) });
+    await panel.getByText(`No report has been saved for ${Y}.`).waitFor();
+    await panel.getByLabel('Note (optional)').fill('Synthetic month end');
+    await panel.getByRole('button', { name: 'Save current report' }).click();
+    await panel.getByText('Version 1 was saved.').waitFor();
+    const first = (await ledger('bk', 'GET', '/reports')).body.reports;
+    expect(first).toMatchObject([{ version: 1, note: 'Synthetic month end', createdBy: expect.any(String), intact: true }]);
+    const before = (await ledger('bk', 'GET', `/reports/${first[0].reportId}`)).body.report;
+    const entry = (await ledger('bk', 'POST', '/journal-entries', { postingDate: `${Y}-03-25`, description: 'Synthetic report change', lines: [{ accountId: acct['6070'], debit: 7, credit: 0 }, { accountId: acct['1010'], debit: 0, credit: 7 }] })).body.entry;
+    expect((await ledger('rev', 'POST', `/journal-entries/${entry.id}/approve`, { version: entry.version })).body.entry.status).toBe('POSTED');
+    await panel.getByRole('button', { name: 'Save current report' }).click();
+    await panel.getByText('Version 2 was saved.').waitFor();
+    await panel.getByRole('heading', { name: 'Changes since version 1' }).waitFor();
+    await panel.getByRole('button', { name: 'View version 1' }).click();
+    await panel.getByRole('heading', { name: `Version 1, up to ${Y}-12-31` }).waitFor();
+    expect((await ledger('rev', 'GET', `/reports/${first[0].reportId}`)).body.report).toEqual(before);
+    // Restore the balances that the later book-to-tax steps expect; the saved versions stay.
+    const reversal = (await ledger('bk', 'POST', `/journal-entries/${entry.id}/reverse`, { postingDate: `${Y}-03-26`, reason: 'Synthetic correction' })).body.entry;
+    await ledger('rev', 'POST', `/journal-entries/${reversal.id}/approve`, { version: reversal.version });
+    expect((await ledger('client', 'GET', '/reports')).status).toBe(403);
+    expect((await ledger('bk', 'GET', '/reports/not-a-report')).status).toBe(404);
+    expect((await ledger('bk', 'POST', '/reports', { asOf: '2025-13-01' })).body.code).toBe('LEDGER_INPUT_INVALID');
+    expect((await ledger('bk', 'GET', '/reports')).body.reports.map((r: any) => r.version)).toEqual([2, 1]);
+    expect(realErrors(bk).filter(e => !/40[034]/.test(e))).toEqual([]);
   });
 });
 
@@ -243,11 +274,38 @@ describe('the bookkeeper ledger workspace never shows a previous scope', () => {
     await sees(page, `Ledger workspace — ${C} / ${Y + 1}`);
     const workspace = page.locator('section', { has: page.getByRole('heading', { name: `Ledger workspace — ${C} / ${Y + 1}` }) });
     await workspace.getByRole('alert').first().waitFor();
-    await page.waitForTimeout(4000); // every delayed 2025 response has now arrived
+    await loaded(s); // every delayed 2025 response has now arrived or was cancelled
     expect(await workspace.getByRole('heading', { name: 'Work queue' }).count()).toBe(0);
     expect(await workspace.innerText()).not.toMatch(/Trial balance (balanced|NOT balanced)/);
     await page.unroute(slow2025);
     await s.context.close();
+  });
+
+  it('does not bring the previous tax year back when an entry submitted for it is answered after the switch', async () => {
+    const { page } = bk;
+    await page.reload(); await openModule(page, 'Ledger Workspace');
+    await page.getByLabel('Authorized client').selectOption(C);
+    await page.getByLabel('Tax year (2022+)').fill(String(Y));
+    const form = page.locator('form', { has: page.getByRole('button', { name: 'Submit entry for review' }) });
+    await form.getByLabel('Posting date').fill(`${Y}-05-15`);
+    await form.getByLabel('Description').fill('Synthetic entry answered late');
+    const lines = form.locator('fieldset');
+    await selectByText(lines.nth(0).getByLabel('Account'), '1010'); await lines.nth(0).getByLabel('Debit', { exact: true }).fill('5');
+    await selectByText(lines.nth(1).getByLabel('Account'), '3010'); await lines.nth(1).getByLabel('Credit', { exact: true }).fill('5');
+    let release!: () => void, asked!: () => void; const gate = new Promise<void>(r => { release = r; }), waiting = new Promise<void>(r => { asked = r; });
+    const submit = (url: URL) => url.pathname === '/api/bookkeeping/journal-entries';
+    // Answered in the browser, so that nothing is stored and the figures of the other tests stay the same.
+    await page.route(submit, async route => { if (route.request().method() !== 'POST') return route.fallback(); asked(); await gate;
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ entry: { id: 'late' } }) }); });
+    await form.getByRole('button', { name: 'Submit entry for review' }).click(); await waiting;
+    await page.getByLabel('Tax year (2022+)').fill(String(Y + 1));
+    await sees(page, `Ledger workspace — ${C} / ${Y + 1}`);
+    const workspace = page.locator('section', { has: page.getByRole('heading', { name: `Ledger workspace — ${C} / ${Y + 1}` }) });
+    await workspace.getByRole('alert').first().waitFor(); // the server refuses the year the bookkeeper is not staffed for
+    const late = page.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/journal-entries')); release(); await late; await loaded(bk);
+    expect(await workspace.getByRole('heading', { name: 'Work queue' }).count()).toBe(0);
+    expect(await workspace.innerText()).not.toMatch(/Entry submitted for review|Trial balance (balanced|NOT balanced)/);
+    await page.unroute(submit);
   });
 });
 
@@ -349,7 +407,7 @@ describe('independent ledger and book-to-tax review in the reviewer workspace', 
     await openLedger(page, C, Y);
     await review.getByLabel('Return family').selectOption(FAM);
     await review.getByText(/Account mapping v\d+ \(pending review\)/).waitFor();
-    await page.waitForTimeout(3500);
+    await loaded(rev); // the delayed overview of the first family has now arrived or was cancelled
     await review.getByText(/Account mapping v\d+ \(pending review\)/).waitFor({ timeout: 1000 });
     await page.unroute(firstFamily);
     await review.getByRole('button', { name: 'Approve mapping' }).click();

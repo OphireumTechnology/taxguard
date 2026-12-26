@@ -13,6 +13,7 @@ import {DurableClientCollectionWorkspace} from './DurableClientCollectionWorkspa
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   CheckSquare,
   UploadCloud,
@@ -1834,7 +1835,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
 
           {/* Interactive Review & Action Modal */}
           {selectedReviewItem && (
-            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
+            <DialogLayer label="Human Review Disposition" onClose={() => setSelectedReviewItem(null)} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
               <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full border border-neutral-300 overflow-hidden max-h-[90vh] flex flex-col">
                 {/* Modal Header */}
                 <div className="p-5 bg-[#06182B] text-white flex items-center justify-between border-b border-[rgba(148,163,184,0.18)]">
@@ -1846,7 +1847,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                       Acting as: <strong>{reviewRole.toUpperCase()}</strong> | File: {selectedReviewItem.filename}
                     </p>
                   </div>
-                  <button
+                  <button aria-label="Close"
                     onClick={() => setSelectedReviewItem(null)}
                     className="text-slate-400 hover:text-white p-1 rounded transition-colors"
                   >
@@ -2008,7 +2009,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                   </button>
                 </div>
               </div>
-            </div>
+            </DialogLayer>
           )}
 
           {/* Collapsible Original Staff Review Section */}
@@ -2037,7 +2038,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
       {/* 4. DIRECT UPLOAD MODAL (TG-COL-003) */}
       {/* ========================================================================= */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Secure Document Ingestion" onClose={() => setUploadModalOpen(false)} className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-[#0D2745] border border-slate-700/70 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div>
@@ -2046,7 +2047,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                   Direct upload into Stage 02 Collection Workspace with SHA-256 verification.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setUploadModalOpen(false)}
                 className="p-1 text-[#7F91A6] hover:text-[#F8FAFC] rounded cursor-pointer"
               >
@@ -2118,7 +2119,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* Tax Questionnaire Modal */}

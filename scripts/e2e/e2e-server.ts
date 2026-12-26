@@ -12,6 +12,8 @@
  * It refuses to start in production, beside a .env file, or with any Supabase project in the
  * environment. No production service, credential or data is ever touched.
  */
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import http from 'node:http';
@@ -43,7 +45,7 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
   INSERT INTO taxguard_identities(tenant_id,uid,user_data) SELECT m.tenant_id,m.uid,jsonb_build_object('id',m.uid,'tenantId',m.tenant_id,'role',m.role,'status',m.status,'email',n.email,'name',n.name)
     -- Seeded clients stand for clients whose Stage 01 onboarding was already completed (Stage 02 suites).
     || CASE WHEN m.role = 'client' THEN jsonb_build_object('onboardingStatus','COMPLETED','onboardingCompletedAt','2026-01-02T00:00:00.000000Z') ELSE '{}'::jsonb END
-    FROM taxguard_members m JOIN (VALUES ${identityNames}) AS n(uid,email,name) ON n.uid = m.uid WHERE m.uid LIKE 'e2e-%';
+    FROM taxguard_members m JOIN (VALUES ${identityNames}) AS n(uid,email,name) ON n.uid = m.uid WHERE m.uid LIKE 'e2e-%' OR m.uid LIKE 'user_sa_%';
   -- Synthetic stand-in for the owner-approved approval authority (proposal 20261019115000): no RPC can write these
   -- tables. Only e2e-rev holds a (synthetic) verified eligibility and a template-approval designation; the draft review
   -- policy needs the case reviewer assignment only. No other reviewer or administrator is authorized.
@@ -188,6 +190,9 @@ const shim = http.createServer((req, res) => {
     }
     if (req.method === 'POST' && (m = /^\/rest\/v1\/rpc\/(taxguard_[a-z0-9_]+)$/.exec(path))) {
       const args = json(); if (!args) return send(400, { code: 'PGRST102', message: 'Invalid JSON' });
+      // The server's own reset worker ticks every 30 seconds and could finish a job between two steps of a test.
+      // Here it finds no job: the tests run the same worker themselves, through /e2e/run-reset-worker.
+      if (m[1] === 'taxguard_mfa_job_claim' && String(args.p_worker).startsWith('server-')) return send(200, null);
       const r = await rpc.rpc(m[1], args);
       return r.error ? send(400, { code: r.error.code, message: r.error.message, details: r.error.details, hint: null }) : send(200, r.data);
     }
@@ -210,6 +215,31 @@ const shim = http.createServer((req, res) => {
         VALUES($1,'SYNTHETIC-E2E-1',$2,'Synthetic E2E fixture (not approved wording)',now(),'APPROVED') ON CONFLICT DO NOTHING`,
         [E2E.tenant, 'SYNTHETIC TEST CONSENT. This placeholder exists only in disposable end-to-end tests and is not approved IRC section 7216 wording.']);
       return send(200, { version: 'SYNTHETIC-E2E-1' });
+    }
+    // For the load rehearsal: what this process uses, all database connections taken for a moment, and all of them cut.
+    if (req.method === 'POST' && path === '/e2e/usage') {
+      // With {collect:true} only memory that is really in use is counted.
+      if (json()?.collect) { setFlagsFromString('--expose-gc'); runInNewContext('gc')(); }
+      const pool = database.pool, cpu = process.cpuUsage(), memory = process.memoryUsage();
+      const db = (await pool.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=current_database()`)).rows[0].n;
+      return send(200, { cpuMs: Math.round((cpu.user + cpu.system) / 1000), rssMb: Math.round(memory.rss / 1048576), heapMb: Math.round(memory.heapUsed / 1048576), connections: db, waiting: pool.waitingCount });
+    }
+    if (req.method === 'POST' && path === '/e2e/hold-connections') {
+      const held = await Promise.all(Array.from({ length: database.pool.options.max ?? 10 }, () => database.pool.connect()));
+      setTimeout(() => held.forEach(client => client.release()), Math.min(Number(json()?.ms) || 1000, 5000));
+      return send(200, { held: held.length });
+    }
+    // A long audit log (synthetic entries of the last weeks), for measuring the whole way from the browser to the database.
+    if (req.method === 'POST' && path === '/e2e/audit-entries') {
+      const count = Math.min(Number(json()?.count) || 1000, 500_000);
+      await database.pool.query(`INSERT INTO taxguard_audit_log(tenant_id,action,actor_uid,actor_role,metadata,timestamp)
+        SELECT $1,(ARRAY['CASE_OPENED','DOCUMENT_READ','INVOICE_ISSUED','SESSION_CREATED'])[1+i%4],'u'||i%200,'accountant',jsonb_build_object('clientId','c'||i%5000),now()-i*interval '1 second' FROM generate_series(1,$2::int) i`, [E2E.tenant, count]);
+      await database.pool.query('ANALYZE taxguard_audit_log');
+      return send(200, { count });
+    }
+    if (req.method === 'POST' && path === '/e2e/cut-connections') {
+      const cut = await database.pool.query(`SELECT count(pg_terminate_backend(pid))::int AS n FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()`);
+      return send(200, { cut: cut.rows[0].n });
     }
     if (req.method === 'POST' && path === '/e2e/scan') {
       const b = json() || {};
@@ -254,7 +284,9 @@ if (PROVIDER_PROFILE) {
     `postgres://${encodeURIComponent(g.user ?? '')}:${encodeURIComponent(g.password ?? '')}@127.0.0.1:${g.port}/${encodeURIComponent(g.database ?? '')}`;
 }
 process.env.TAXGUARD_MFA_RESET_PROVIDER = 'supabase-admin';
-if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey }), { mode: 0o600 });
+if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey,
+  // Public browser settings for a built website (E2E_BUILT_SITE).
+  site: Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith('VITE_'))) }), { mode: 0o600 });
 
 // Enrol the synthetic users in the local identity store, then start the real server.
 try {
@@ -262,6 +294,8 @@ try {
   const { hashPassword } = await import('../../src/server/auth');
   const { registerTotpSecret } = await import('../../src/server/totp');
   for (const u of users) {
+    // Only the server's own bootstrapSuperAdministrator may create a super administrator (from the runner's environment).
+    if (u.role === 'super_admin') continue;
     db.users.set(u.id, { id: u.id, email: u.email, name: u.name, role: u.role, tenantId: u.tenantId, clientId: u.clientId, authorizedClientIds: u.authorizedClientIds,
       mfaEnabled: true, status: 'active', isVerified: true, onboardingStatus: 'approved', onboardingStep: 15, createdAt: new Date().toISOString() } as any);
     db.userPasswords.set(u.email.toLowerCase(), hashPassword(u.password));

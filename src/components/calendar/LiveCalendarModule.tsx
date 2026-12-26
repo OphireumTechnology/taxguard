@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -401,6 +402,15 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
     }
   };
 
+  // The stored state, never an assumption: a request is not a connection.
+  const connectionLabel = (provider: 'google_calendar' | 'microsoft_outlook') => {
+    const status = connections.find(c => c.provider === provider)?.status;
+    if (status === 'connected' || status === 'synchronization_active') return 'Connected';
+    if (status === 'authorization_pending') return 'Requested, not connected';
+    if (status === 'reauthorization_required' || status === 'token_expired' || status === 'provider_error') return 'Needs attention';
+    return 'Not connected';
+  };
+
   // Connect Provider
   const handleConnectProvider = async (provider: 'google_calendar' | 'microsoft_outlook') => {
     try {
@@ -686,7 +696,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   <span>Join Google Meet</span>
                 </a>
               ) : (
-                <span className="font-bold text-[#F8FAFC]">{bookingSuccess.officeLocationAddress || 'Direct Telephone'}</span>
+                <span className="font-bold text-[#F8FAFC]">{bookingSuccess.meetingType === 'virtual' ? 'Video call (no link yet)' : bookingSuccess.officeLocationAddress || 'Direct Telephone'}</span>
               )}
             </div>
           </div>
@@ -1059,7 +1069,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <div className="border-b border-[rgba(148,163,184,0.18)] pb-4">
             <h2 className="text-lg font-bold text-[#F8FAFC] font-serif">External Calendar Synchronization</h2>
             <p className="text-xs text-[#A9B7C8]">
-              Connect Google Calendar and Microsoft Outlook for two-way free/busy synchronization.
+              Request a connection to Google Calendar or Microsoft Outlook. Synchronization is not available yet.
             </p>
           </div>
 
@@ -1076,15 +1086,14 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                     <p className="text-xs text-[#A9B7C8]">OAuth 2.0 Free/Busy &amp; Event Creation</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Connected
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+                  {connectionLabel('google_calendar')}
                 </span>
               </div>
 
               <div className="text-xs text-[#A9B7C8] space-y-1">
                 <div>• Automatic busy block masking as &ldquo;Unavailable&rdquo;</div>
                 <div>• Neutral appointment creation (&ldquo;DESTRIA TAX SERVICES, LLC Appointment&rdquo;)</div>
-                <div>• Automatic Google Meet link synthesis</div>
               </div>
 
               <button
@@ -1093,7 +1102,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 onClick={() => handleConnectProvider('google_calendar')}
                 className="w-full py-2 bg-[#143657] border border-[rgba(148,163,184,0.18)] rounded-lg text-xs font-semibold text-[#F8FAFC] hover:border-[#D4A843]/50 transition-colors"
               >
-                Sync Now / Refresh Connection
+                Request Google Calendar
               </button>
             </div>
 
@@ -1110,14 +1119,12 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
-                  Available
+                  {connectionLabel('microsoft_outlook')}
                 </span>
               </div>
 
               <div className="text-xs text-[#A9B7C8] space-y-1">
                 <div>• Sync personal Outlook calendar busy times</div>
-                <div>• Microsoft Teams meeting integration</div>
-                <div>• Enterprise tenant delegation</div>
               </div>
 
               <button
@@ -1126,7 +1133,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 onClick={() => handleConnectProvider('microsoft_outlook')}
                 className="w-full py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold transition-colors"
               >
-                Connect Microsoft Outlook
+                Request Microsoft Outlook
               </button>
             </div>
           </div>
@@ -1241,11 +1248,11 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
       {/* RESCHEDULE MODAL */}
       {rescheduleModalApt && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <DialogLayer label="Reschedule Consultation" onClose={() => setRescheduleModalApt(null)} className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[#0D2745] rounded-2xl max-w-md w-full p-6 border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[rgba(148,163,184,0.18)] pb-3">
               <h3 className="font-bold text-base text-[#F8FAFC]">Reschedule Consultation</h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setRescheduleModalApt(null)}
                 className="text-[#7F91A6] hover:text-[#F8FAFC]"
@@ -1310,7 +1317,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

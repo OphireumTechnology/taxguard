@@ -25,8 +25,14 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, 
 }
 const c = (clientId: string) => '/clients/' + encodeURIComponent(clientId);
 const i = (clientId: string, invoiceId: string) => `${c(clientId)}/invoices/${encodeURIComponent(invoiceId)}`;
+export interface CatalogService { serviceCode: string; name: string; category: string; billingMethod: string; baseFee: string; isActive: boolean }
+export const SERVICE_CATEGORIES = ['INDIVIDUAL_TAX', 'BUSINESS_TAX', 'BOOKKEEPING', 'ADVISORY', 'AUDIT_RESOLUTION'];
+export const BILLING_METHODS = ['FLAT_FEE', 'HOURLY', 'SUBSCRIPTION'];
 export const billingApi = {
-  catalog: () => request<{ items: Array<{ serviceCode: string; name: string; baseFee: string; isActive: boolean }> }>('GET', '/catalog'),
+  catalog: () => request<{ items: CatalogService[] }>('GET', '/catalog'),
+  /** Adds a service or changes it (managers only). A new price needs a reason; the price history keeps the old one. */
+  saveService: (service: { serviceCode: string; name: string; category: string; billingMethod: string; baseFee: string; reason?: string }) => request('POST', '/catalog', service),
+  removeLine: (clientId: string, invoiceId: string, lineNo: number, key: string) => request<Invoice>('POST', `${i(clientId, invoiceId)}/lines/${lineNo}/remove`, {}, key),
   aging: (asOf?: string) => request<{ asOf: string; pendingApproval: number; clients: AgingRow[] }>('GET', '/ar-aging' + (asOf ? `?asOf=${asOf}` : '')),
   invoices: async (clientId: string,signal?:AbortSignal) => {
     const token=getStoredToken(), items:Invoice[]=[], seen=new Set<string>(); let cursor:string|null=null;
@@ -74,10 +80,14 @@ const MESSAGES: Record<string, string> = {
   PAYMENT_EXCEEDS_BALANCE: 'The payment is larger than the balance due.', CREDIT_EXCEEDS_BALANCE: 'The credit is larger than the balance due.',
   BILLING_AMOUNT_INVALID: 'Enter an amount with at most two decimals.', PAYMENT_DECLINED: 'The sandbox payment was declined.', DUPLICATE_PAYMENT: 'This payment was already recorded.',
   SANDBOX_TEST_CARD_REQUIRED: 'Use a published sandbox test card number. No real card is ever charged.', BILLING_UNAVAILABLE: 'Billing is not enabled in this environment.',
+  PRICE_CHANGE_REASON_REQUIRED: 'Enter a reason of at least 5 characters for the new price.', BILLING_INPUT_INVALID: 'Check the entries. A service code has 2 to 64 capital letters, digits, hyphens or underscores.',
   INVOICE_NOT_EDITABLE: 'Only draft invoices can be edited.', INVOICE_EMPTY: 'Add at least one line before submitting.',
-  REFUND_EXCEEDS_PAYMENT: 'The refund is larger than the amount still refundable on this payment.', IDEMPOTENCY_KEY_REUSED: 'This request was already used for a different refund. Refresh and enter the refund again.',
+  BILLING_IDEMPOTENCY_CONFLICT: 'An earlier attempt was already recorded with other values. Check the refreshed list before you enter this again.',
+  REFUND_EXCEEDS_PAYMENT: 'The refund is larger than the amount still refundable on this payment.', IDEMPOTENCY_KEY_REUSED: 'An earlier attempt was already recorded with other values. Refresh, check it, and enter this again if it is still needed.',
   INVOICE_DOCUMENT_NOT_ISSUED: 'A document is available only after the invoice is issued.', INVOICE_DOCUMENT_DATA_INVALID: 'The invoice document could not be produced from the recorded amounts.',
 };
+/** This request key was used for something else: an earlier attempt, whose answer was lost, was saved after all. */
+export const billingAlreadyRecorded = (error: unknown) => error instanceof BillingRequestError && ['BILLING_IDEMPOTENCY_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'].includes(error.code ?? '');
 export function billingMessage(error: unknown): string {
   if (error instanceof BillingRequestError && error.code && MESSAGES[error.code]) return MESSAGES[error.code];
   if (error instanceof BillingRequestError && (error.status === 403 || error.status === 404)) return 'You are not authorized for this billing record.';

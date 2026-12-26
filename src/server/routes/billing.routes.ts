@@ -16,7 +16,7 @@ export function createBillingRouter(deps: { store?: () => BillingStore; authenti
   const router = Router();
   router.use(express.json({ limit: '64kb' }));
   let cached: BillingStore | null = null;
-  const store = () => deps.store?.() ?? (cached ??= new BillingStore(getSupabaseAdmin() as any, new SandboxPaymentProvider()));
+  const store = () => deps.store?.() ?? (cached ??= new BillingStore(getSupabaseAdmin() as any, process.env.NODE_ENV === 'production' ? undefined : new SandboxPaymentProvider()));
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!deps.store && !practiceStoreConfigured()) return res.status(503).json({ code: 'BILLING_UNAVAILABLE' });
@@ -52,6 +52,7 @@ export function createBillingRouter(deps: { store?: () => BillingStore; authenti
   router.get('/catalog', run(async req => { staffOnly(req); return { items: await store().catalog(t(req), u(req)) }; }));
   router.post('/catalog', run(async req => store().upsertService(t(req), u(req), req.body ?? {})));
   router.get('/ar-aging', run(async req => { staffOnly(req); return store().arAging(t(req), u(req), typeof req.query.asOf === 'string' ? req.query.asOf : undefined); }));
+  router.get('/provider-reconciliation', run(async req => { staffOnly(req); return store().providerReconciliation(t(req), u(req)); }));
   router.get('/clients/:clientId/invoices', run(async req => ({ items: await store().list(t(req), client(req), u(req)) })));
   // Invoice document (PDF) for an issued invoice, built from the client allow-list for every caller. It is
   // returned to the requester only; nothing is stored, e-mailed or delivered.

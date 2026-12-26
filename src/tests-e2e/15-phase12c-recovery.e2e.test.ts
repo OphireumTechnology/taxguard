@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, ensureStaffed, newSession, ORIGIN,
+import { loaded, api, apiLogin, C, closeBrowser, control, dumpOnFailure, ensureStaffed, newSession, ORIGIN,
   realErrors, sees, sessionWithToken, type Session } from './helpers';
 
 let manager = '', client = '', administrator = '', bookkeeper = '', engagementId = '';
@@ -31,7 +31,7 @@ describe('Phase 12C notification and history acceptance', () => {
     await notice(s).getByRole('button', { name: /Mark .* as read/ }).waitFor({ state: 'detached' });
     await s.page.reload(); await sees(s.page, title);
     expect(await notice(s).getByRole('button', { name: /Mark .* as read/ }).count()).toBe(0);
-    await s.page.getByLabel('Unread only', { exact: true }).check();
+    await s.page.getByLabel('Unread only', { exact: true }).check(); await loaded(s);
     expect(await notice(s).count()).toBe(0);
     await s.page.getByLabel('Unread only', { exact: true }).uncheck();
     await notice(s).getByRole('button', { name: /Open document requests/ }).click();
@@ -76,12 +76,13 @@ describe('Phase 12C notification and history acceptance', () => {
     await s.page.getByRole('button', { name: 'Refresh', exact: true }).click(); await waiting;
     await nav(s, 'Documents').click(); await sees(s.page, 'Secure document upload');
     await nav(s, 'Notifications').click(); await sees(s.page, title);
-    release(); await s.page.waitForTimeout(250);
+    release(); await loaded(s);
     expect(await s.page.getByText('STALE SESSION NOTICE').count()).toBe(0);
     expect(realErrors(s)).toEqual([]); await s.context.close();
   });
 
-  it('clears visible notices when the current token changes without a reload', async () => {
+  // Calls a source module in the page, which only the development site serves.
+  it.skipIf(process.env.E2E_BUILT_SITE)('clears visible notices when the current token changes without a reload', async () => {
     const s = await sessionWithToken(client, '/portal/dashboard#nav=notifications');
     await sees(s.page, title);
     await s.page.evaluate('(async () => { const api = await import("/src/services/api.ts"); api.clearStoredToken(); })()');
@@ -186,7 +187,7 @@ describe('staff navigation and automated accessibility audit', () => {
     await s.page.goForward(); await sees(s.page, 'Missing documents');
     await s.page.reload(); await sees(s.page, 'Missing documents');
     await s.page.goto(ORIGIN + '/staff#view=unknown-role-grant');
-    await sees(s.page, 'Practice Manager Dashboard');
+    await sees(s.page, 'Practice Manager Dashboard'); await loaded(s);
     expect(await s.page.getByText('Missing documents', { exact: true }).count()).toBe(0);
     expect(realErrors(s)).toEqual([]); await s.context.close();
   });
@@ -226,6 +227,7 @@ describe('staff navigation and automated accessibility audit', () => {
     for (const ratio of contrast) expect(ratio).toBeGreaterThanOrEqual(4.5);
     // Keyboard skip navigation focuses the workspace without replacing the current view.
     const skip = s.page.getByRole('link', { name: 'Skip to workspace' });
+    expect(await s.page.getByRole('main').count()).toBe(1);
     await skip.focus(); await skip.press('Enter');
     expect(await s.page.locator('.tg-shell-content').evaluate(node => node === document.activeElement)).toBe(true);
     await sees(s.page, title);

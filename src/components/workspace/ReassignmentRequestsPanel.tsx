@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 const newKey = () => 'rr-' + (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2));
 async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, key?: string): Promise<T> {
@@ -24,18 +25,21 @@ export function ReassignmentRequestsPanel() {
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const keys = useRef(new Map<string, string>());
+  const latest = useLatest();
   const load = useCallback(() => {
+    const wanted = latest();
     setState(s => ({ ...s, status: 'loading' }));
-    call<any[]>('GET', '/queue?' + new URLSearchParams(status ? { status } : {})).then(items => setState({ status: 'ready', items }))
-      .catch(e => setState({ status: e?.status === 503 ? 'off' : 'error', items: [], error: text(e) }));
-  }, [status]);
+    call<any[]>('GET', '/queue?' + new URLSearchParams(status ? { status } : {})).then(items => { if (wanted()) setState({ status: 'ready', items }); })
+      .catch(e => { if (wanted()) setState({ status: e?.status === 503 ? 'off' : 'error', items: [], error: text(e) }); });
+  }, [status, latest]);
+  const reload = useNewest(load);
   useEffect(() => { load(); }, [load]);
   const review = (r: any, decision: 'approve' | 'reject') => {
     if (busy) return;
     const purpose = decision + r.requestId; let key = keys.current.get(purpose); if (!key) { key = newKey(); keys.current.set(purpose, key); }
     setBusy(true); setNotice(null);
     call('POST', `/queue/${encodeURIComponent(r.requestId)}/review`, { version: r.version, decision, ...(notes[r.requestId]?.trim() ? { note: notes[r.requestId].trim() } : {}) }, key)
-      .then(() => { keys.current.delete(purpose); setNotice({ error: false, text: decision === 'approve' ? 'Request approved. Change the team in Clients & Engagements; approval alone does not reassign.' : 'Request not approved.' }); load(); })
+      .then(() => { keys.current.delete(purpose); setNotice({ error: false, text: decision === 'approve' ? 'Request approved. Change the team in Clients & Engagements; approval alone does not reassign.' : 'Request not approved.' }); reload(); })
       .catch(e => setNotice({ error: true, text: text(e) })).finally(() => setBusy(false));
   };
   if (state.status === 'off') return <p role="status">Reassignment requests are not available in this environment.</p>;

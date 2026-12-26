@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DialogLayer } from './DialogLayer';
 import { useApp } from '../../context/AppContext';
 import { Shield, Check, X, Cookie } from 'lucide-react';
 
@@ -16,14 +17,14 @@ export const CookiePreferencesModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
+    <DialogLayer label="Cookie and Privacy Preferences" onClose={() => setCookieModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
       <div className="bg-[#0D2340] border border-[#1E3A5F] rounded-2xl max-w-lg w-full p-6 text-slate-100 shadow-2xl space-y-6">
         <div className="flex items-center justify-between pb-3 border-b border-[#1E3A5F]">
           <div className="flex items-center gap-2 text-[#C6A15B]">
             <Cookie className="w-5 h-5" />
             <h3 className="font-serif text-lg font-bold text-white">Cookie & Privacy Preferences</h3>
           </div>
-          <button 
+          <button aria-label="Close"
             onClick={() => setCookieModalOpen(false)}
             className="p-1 rounded-lg hover:bg-[#132E52] text-slate-400 hover:text-white"
           >
@@ -104,6 +105,6 @@ export const CookiePreferencesModal: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </DialogLayer>
   );
 };

@@ -20,7 +20,7 @@ describe('public consultation requests', () => {
     const visitor = await newSession();
     const { page } = visitor;
     await page.goto(ORIGIN + '/book-consultation', { waitUntil: 'domcontentloaded' });
-    const form = page.getByRole('form', { name: 'Consultation request' });
+    const form = page.getByRole('form', { name: 'Consultation request', exact: true });
     await form.getByText('It does not create an account or book a time.').waitFor();
     await form.getByLabel('Full name').fill('Synthetic Prospect');
     await form.getByRole('textbox', { name: 'E-mail' }).fill('prospect@example.test');
@@ -39,10 +39,56 @@ describe('public consultation requests', () => {
     await visitor.context.close();
   });
 
+  // Audit finding 4: while the production API stays closed (503 API_NOT_RELEASED until the owner approves the cutover),
+  // the page offers the existing telephone and e-mail fallback instead of a dead form. The closed API is reproduced by
+  // answering the consultation endpoints in the browser exactly as the production application does.
+  const closedApi = { status: 503, contentType: 'application/json',
+    body: JSON.stringify({ code: 'API_NOT_RELEASED', error: 'This service is not available for production use yet.' }) };
+  async function expectFallback(page: import('playwright-core').Page) {
+    const fallback = page.getByRole('status', { name: 'Online consultation requests unavailable' });
+    await fallback.getByText('Online consultation requests are temporarily unavailable.', { exact: false }).waitFor();
+    expect(await fallback.getByRole('link', { name: 'Call +1 803 200 1257' }).getAttribute('href')).toBe('tel:+18032001257');
+    expect(await fallback.getByRole('link', { name: /^E-mail / }).getAttribute('href')).toMatch(/^mailto:info@destriataxservices\.com\?subject=/);
+    expect(await page.getByRole('form', { name: 'Consultation request' }).count()).toBe(0);
+  }
+
+  it('offers the phone and e-mail fallback when online intake is closed before the form loads', async () => {
+    const visitor = await newSession();
+    const { page } = visitor;
+    await page.route('**/api/public/consultation-requests/**', route => route.fulfill(closedApi));
+    await page.goto(ORIGIN + '/book-consultation', { waitUntil: 'domcontentloaded' });
+    await expectFallback(page);
+    await visitor.context.close();
+  });
+
+  it('switches to the fallback when a submission is refused because intake is closed', async () => {
+    const visitor = await newSession();
+    const { page } = visitor;
+    let refused = 0;
+    await page.route('**/api/public/consultation-requests', route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      refused++; return route.fulfill(closedApi);
+    });
+    await page.goto(ORIGIN + '/book-consultation', { waitUntil: 'domcontentloaded' });
+    const form = page.getByRole('form', { name: 'Consultation request' });
+    await form.getByLabel('Full name').fill('Synthetic Closed Intake');
+    await form.getByRole('textbox', { name: 'E-mail' }).fill('closed-intake@example.test');
+    await form.getByLabel('Topic').selectOption('TAX_PLANNING');
+    const target = new Date(Date.now() + 5 * 86_400_000);
+    await form.getByRole('button', { name: 'Preferred date 1' }).click();
+    if (target.getMonth() !== new Date().getMonth()) await page.getByRole('button', { name: 'Next month' }).click();
+    await page.getByRole('gridcell', { name: new RegExp(`^${MONTHS[target.getMonth()]} ${target.getDate()}, ${target.getFullYear()}`) }).click();
+    await form.getByRole('checkbox').check();
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await expectFallback(page);
+    expect(refused).toBe(1);
+    await visitor.context.close();
+  });
+
   it('the manager reviews it and converts it into a real appointment for an existing client', async () => {
     const { page } = mgr;
     await openModule(page, 'Consultation Requests');
-    const panel = page.getByRole('region', { name: 'Consultation requests' });
+    const panel = page.getByRole('region', { name: 'Consultation requests', exact: true });
     await panel.getByRole('button', { name: /Synthetic Prospect/ }).click();
     await panel.getByRole('button', { name: 'Start review' }).click();
     await sees(page, 'Request marked in review.');
@@ -79,7 +125,7 @@ describe('client legal coordination and advisor requests', () => {
     const client = await sessionWithToken(clientToken, '/portal');
     const { page } = client;
     await page.getByRole('button', { name: 'Legal Coordination', exact: true }).first().click();
-    const legal = page.getByRole('region', { name: 'Legal coordination' });
+    const legal = page.getByRole('region', { name: 'Legal coordination', exact: true });
     await legal.getByText(/independent licensed attorneys/).waitFor();
     const form = legal.getByRole('form', { name: 'Request legal coordination' });
     await form.getByLabel('Title').fill('Synthetic estate question');

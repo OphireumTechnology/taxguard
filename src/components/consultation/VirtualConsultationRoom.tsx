@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { 
   Camera, 
   CameraOff, 
@@ -753,7 +754,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 <FileText className="w-4 h-4" />
                 <span>Watermarked Document Review</span>
               </span>
-              <button
+              <button aria-label="Close"
                 onClick={() => setActiveSidePanel('none')}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -782,7 +783,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 <MessageSquare className="w-4 h-4" />
                 <span>Session Chat &bull; Encrypted</span>
               </span>
-              <button
+              <button aria-label="Close"
                 onClick={() => setActiveSidePanel('none')}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -826,7 +827,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 placeholder="Type message..."
                 className="flex-1 p-2 rounded-xl bg-[#081E36] border border-[#244567] text-xs text-white placeholder-slate-400 outline-none focus:border-[#C99A3D]"
               />
-              <button
+              <button aria-label="Send message"
                 type="submit"
                 disabled={!chatInput.trim()}
                 className="p-2 rounded-xl bg-[#C99A3D] text-[#06172C] font-bold disabled:opacity-40 hover:bg-[#E2B957]"
@@ -840,7 +841,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
 
       {/* End Consultation & File Notes Modal (Host only) */}
       {showEndModal && (
-        <div className="fixed inset-0 z-50 bg-[#06172C]/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <DialogLayer label="Conclude Consultation Session" onClose={() => setShowEndModal(false)} className="fixed inset-0 z-50 bg-[#06172C]/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="max-w-lg w-full bg-[#FBF8F1] border-2 border-[#D8C9A5] rounded-2xl p-6 text-[#10233D] space-y-5 shadow-2xl animate-fade-in">
             <div className="flex items-start justify-between border-b border-[#D8C9A5] pb-3">
               <div>
@@ -851,7 +852,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                   Record closing advisor notes and follow-up deliverables for the client dossier.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setShowEndModal(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700"
               >
@@ -903,7 +904,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               </BrandedButton>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

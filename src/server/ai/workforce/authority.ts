@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { findSensitive } from '../sensitiveContent';
 import type { AgentId, AICaseScope, Json } from '../../../ai/types';
 import {
   WorkforceError,
@@ -15,15 +16,6 @@ const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 
-/** Patterns that must never appear in workforce job payloads, logs, or unredacted metadata. */
-const FORBIDDEN_SECRET_PATTERNS: readonly RegExp[] = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/i,
-  /\bsk-[A-Za-z0-9]{20,}\b/,
-  /\bAIza[0-9A-Za-z_-]{35}\b/,
-  /\bghp_[A-Za-z0-9]{30,}\b/,
-  /\b\d{3}-\d{2}-\d{4}\b/, // raw SSN pattern
-];
-
 const FORBIDDEN_PAYLOAD_KEYS = new Set([
   'raw_document',
   'raw_bytes',
@@ -38,6 +30,12 @@ const FORBIDDEN_PAYLOAD_KEYS = new Set([
   'refresh_token',
   'ssn',
   'tin',
+  'social_security_number',
+  'card_number',
+  'cvv',
+  'routing_number',
+  'bank_account_number',
+  'authorization',
 ]);
 
 export function sha256Json(value: unknown): string {
@@ -98,14 +96,6 @@ export function assertSafeMetadataPayload(
 
   const walk = (node: unknown, depth: number): void => {
     if (depth > 8) throw new WorkforceError('WORKFORCE_PAYLOAD_TOO_DEEP', 400);
-    if (typeof node === 'string') {
-      for (const pattern of FORBIDDEN_SECRET_PATTERNS) {
-        if (pattern.test(node)) {
-          throw new WorkforceError('WORKFORCE_SENSITIVE_CONTENT_BLOCKED', 400);
-        }
-      }
-      return;
-    }
     if (Array.isArray(node)) {
       if (node.length > 250) throw new WorkforceError('WORKFORCE_PAYLOAD_ARRAY_TOO_LARGE', 400);
       for (const item of node) walk(item, depth + 1);
@@ -122,6 +112,7 @@ export function assertSafeMetadataPayload(
   };
 
   walk(payload, 0);
+  if (findSensitive(payload)) throw new WorkforceError('WORKFORCE_SENSITIVE_CONTENT_BLOCKED', 400);
   return Object.freeze(structuredClone(payload) as Record<string, Json>);
 }
 
@@ -191,17 +182,7 @@ export function assertCaseScopeMatch(
   }
 }
 
-/**
- * Validates that every requested evidence source belongs to the exact tenant, client, case,
- * and tax year, is CLEAN of quarantine, has status RELEASED or VERIFIED, has valid SHA-256
- * hash, and has a valid integer document_version >= 1.
- */
-export function verifyAuthorizedEvidence(
-  requestedSourceIds: readonly string[],
-  loadedEvidence: readonly AuthorizedDocumentEvidence[],
-  scope: AICaseScope,
-  maxItems = 50,
-): readonly AuthorizedDocumentEvidence[] {
+export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems = 50): asserts requestedSourceIds is readonly string[] {
   if (!Array.isArray(requestedSourceIds) || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems) {
     throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
   }
@@ -213,7 +194,24 @@ export function verifyAuthorizedEvidence(
       throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_ID', 400);
     }
   }
+}
+
+/**
+ * Validates that every requested evidence source belongs to the exact tenant, client, case,
+ * and tax year, is CLEAN of quarantine, has status RELEASED or VERIFIED, has valid SHA-256
+ * hash, and has a valid integer document_version >= 1.
+ */
+export function verifyAuthorizedEvidence(
+  requestedSourceIds: readonly string[],
+  loadedEvidence: readonly AuthorizedDocumentEvidence[],
+  scope: AICaseScope,
+  maxItems = 50,
+): readonly AuthorizedDocumentEvidence[] {
+  validateEvidenceSelection(requestedSourceIds, maxItems);
   const byId = new Map(loadedEvidence.map(item => [item.source_id, item]));
+  if (byId.size !== loadedEvidence.length) {
+    throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+  }
   const verified: AuthorizedDocumentEvidence[] = [];
 
   for (const sourceId of requestedSourceIds) {
@@ -238,7 +236,9 @@ export function verifyAuthorizedEvidence(
     if (!['RELEASED', 'VERIFIED'].includes(item.document_status)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_NOT_RELEASED', 403);
     }
-    if (!Number.isInteger(item.document_version) || item.document_version < 1 || !SHA256_PATTERN.test(item.source_hash)) {
+    if (typeof item.document_record_id !== 'string' || !item.document_record_id.trim() ||
+        !Number.isInteger(item.document_version) || item.document_version < 1 ||
+        typeof item.source_hash !== 'string' || !SHA256_PATTERN.test(item.source_hash)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
     }
     verified.push(item);
@@ -275,6 +275,9 @@ export function detectStaleEvidence(
   scope: AICaseScope,
 ): { stale: boolean; reason: string | null } {
   const byId = new Map(liveEvidence.map(e => [e.source_id, e]));
+  if (byId.size !== liveEvidence.length) {
+    return { stale: true, reason: 'EVIDENCE_SOURCE_AMBIGUOUS' };
+  }
   for (const pin of pinned) {
     const live = byId.get(pin.source_id);
     if (!live) return { stale: true, reason: `EVIDENCE_MISSING:${pin.source_id}` };
@@ -291,6 +294,9 @@ export function detectStaleEvidence(
     }
     if (!['RELEASED', 'VERIFIED'].includes(live.document_status)) {
       return { stale: true, reason: `EVIDENCE_STATUS_CHANGED:${pin.source_id}:${live.document_status}` };
+    }
+    if (live.document_record_id !== pin.document_record_id) {
+      return { stale: true, reason: `EVIDENCE_DOCUMENT_CHANGED:${pin.source_id}` };
     }
     if (live.document_version !== pin.document_version || live.source_hash !== pin.source_hash) {
       return { stale: true, reason: `EVIDENCE_VERSION_CHANGED:${pin.source_id}` };
@@ -347,4 +353,18 @@ export function assertDecisionAuthority(params: {
     throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
   }
   return { syntheticUsed: false };
+}
+
+export const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function hasValidA10EvidenceBinding(pins: unknown, fingerprint: string): boolean {
+  return Array.isArray(pins) && pins.length > 0 && pins.length <= 10 &&
+    pins.every(pin =>
+      typeof pin?.source_id === 'string' && WORKFORCE_UUID_PATTERN.test(pin.source_id) &&
+      typeof pin.document_record_id === 'string' && pin.document_record_id.trim().length > 0 &&
+      Number.isInteger(pin.document_version) && pin.document_version > 0 &&
+      typeof pin.source_hash === 'string' && /^[0-9a-f]{64}$/.test(pin.source_hash)
+    ) &&
+    new Set(pins.map(pin => pin.source_id)).size === pins.length &&
+    sha256Json(pins) === fingerprint;
 }

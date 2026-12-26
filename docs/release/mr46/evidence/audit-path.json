@@ -1,0 +1,122 @@
+{
+ "startedAt": "2026-12-25T19:17:49.519Z",
+ "steps": {
+  "entries": {
+   "count": 500000
+  },
+  "api, 1 at once": {
+   "n": 5,
+   "p50": 31,
+   "p95": 43,
+   "max": 43,
+   "statuses": {
+    "200": 5
+   }
+  },
+  "api, 20 at once": {
+   "n": 100,
+   "p50": 56,
+   "p95": 343,
+   "max": 424,
+   "statuses": {
+    "200": 100
+   }
+  },
+  "api, 60 at once": {
+   "n": 300,
+   "p50": 176,
+   "p95": 270,
+   "max": 322,
+   "statuses": {
+    "200": 300
+   }
+  },
+  "api, 100 at once": {
+   "n": 500,
+   "p50": 288,
+   "p95": 359,
+   "max": 413,
+   "statuses": {
+    "200": 500
+   }
+  },
+  "categories and volume of 7 and 90 days": {
+   "categories 7": [
+    200,
+    132
+   ],
+   "categories 90": [
+    200,
+    128
+   ],
+   "volume 7": [
+    200,
+    38
+   ]
+  },
+  "40 pages, nothing twice, in order": {
+   "n": 40,
+   "p50": 32,
+   "p95": 44,
+   "max": 45,
+   "entries": 2000
+  },
+  "screen, 30 times": {
+   "n": 30,
+   "p50": 106,
+   "p95": 120,
+   "max": 188,
+   "other": "Practice Staff & Roles"
+  },
+  "screen, 20 times beside 60 busy people": {
+   "n": 20,
+   "p50": 316,
+   "p95": 935,
+   "max": 935,
+   "requestsBeside": 3622
+  },
+  "screen on a slow line (400 ms, 400 kbit/s)": {
+   "n": 5,
+   "p50": 1387,
+   "p95": 1401,
+   "max": 1401
+  },
+  "line cut, then Retry": {
+   "saidAfterMs": 47
+  },
+  "all database connections taken for 5 s": {
+   "ms": 5460
+  },
+  "database connections cut 10 times while the screen opens": {
+   "n": 10,
+   "p50": 210,
+   "p95": 339,
+   "max": 339,
+   "retries": 3
+  },
+  "six other requests of the same browser never answered": {
+   "ms": 5502,
+   "meaning": "the seventh request waits in the browser until one of the six ends",
+   "gate": 0,
+   "url": true
+  },
+  "filter changed 25 times quickly: only the last one is shown": {
+   "shown": [
+    "CASE_OPENED"
+   ]
+  },
+  "session ended by the server": {
+   "signInPageAfterMs": 106,
+   "auditDataLeft": 0
+  }
+ },
+ "usage": {
+  "cpuMs": 28608,
+  "rssMb": 219,
+  "heapMb": 115,
+  "connections": 20,
+  "waiting": 0
+ },
+ "problems": [],
+ "finishedAt": "2026-12-25T19:19:12.533Z"
+}

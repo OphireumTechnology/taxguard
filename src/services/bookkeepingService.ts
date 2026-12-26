@@ -3,6 +3,7 @@
  * Front-end adapter for the TaxGuard Bookkeeping & Accounting REST API.
  */
 
+import type { BankRow } from './bankStatementRows';
 import { api, getStoredToken } from './api';
 import { apiEndpoint } from '../config/apiEndpoint';
 
@@ -164,6 +165,13 @@ export interface AccountingPeriodItem {
 }
 
 /** Server refusal with its machine-readable code (for example PERIOD_HAS_UNAPPROVED_ENTRIES). */
+export interface SavedLedgerReportSummary { reportId: string; taxYear: number; asOf: string; version: number; postedEntries: number; waitingEntries: number; checksum: string;
+  note?: string; createdBy: string; createdRole: string; createdAt: string; intact: boolean }
+export interface SavedLedgerReport extends SavedLedgerReportSummary {
+  trialBalance: { items: Array<{ accountId: string; accountNumber: string; accountName: string; endingDebit: number; endingCredit: number }>; isBalanced: boolean };
+  statements: FinancialStatementsData; previousVersion?: number; changes?: Array<{ accountNumber: string; accountName: string; before: number; after: number; change: number }>;
+}
+
 export class BookkeepingRequestError extends Error {
   constructor(message: string, public readonly status: number, public readonly code?: string) { super(message); }
 }
@@ -227,6 +235,12 @@ class BookkeepingService {
   bootstrapStandardChart(clientId: string, taxYear: number, formTarget = '1040_SCHED_C') {
     return this.mutate<{ created: number; accounts: ChartOfAccountItem[] }>('/chart-of-accounts/standard', { clientId, taxYear, formTarget });
   }
+  addAccount(clientId: string, taxYear: number, account: { accountNumber: string; accountName: string; accountType: string; accountSubtype: string }) {
+    return this.mutate<{ account: ChartOfAccountItem }>('/chart-of-accounts', { clientId, taxYear, ...account });
+  }
+  listBankTransactions(clientId: string, taxYear: number, accountId: string) {
+    return this.read<{ transactions: BankTransactionItem[] }>('/transactions', { clientId, taxYear: String(taxYear), accountId });
+  }
   setAccountActive(clientId: string, taxYear: number, accountId: string, active: boolean) {
     return this.mutate<{ accountId: string; isActive: boolean }>(`/chart-of-accounts/${encodeURIComponent(accountId)}/status`, { clientId, taxYear, active });
   }
@@ -243,6 +257,9 @@ class BookkeepingService {
   getWorkQueue(clientId: string, taxYear: number) {
     return this.read<LedgerWorkQueue>('/work-queue', { clientId, taxYear: String(taxYear) });
   }
+  importBankTransactions(clientId: string, taxYear: number, accountId: string, rawTransactions: BankRow[]) {
+    return this.mutate<{ inserted: number; skippedExisting: number; possibleDuplicates: number }>('/transactions/ingest', { clientId, taxYear, accountId, provider: 'CSV_UPLOAD', rawTransactions });
+  }
   categorize(clientId: string, taxYear: number, transactionId: string, assignedAccountId: string) {
     return this.mutate<{ journalEntry: JournalEntryItem }>(`/transactions/${encodeURIComponent(transactionId)}/categorize`, { clientId, taxYear, assignedAccountId });
   }
@@ -257,6 +274,15 @@ class BookkeepingService {
   }
   getLedgerHistory(clientId: string, taxYear: number) {
     return this.read<{ events: LedgerHistoryEvent[] }>('/history', { clientId, taxYear: String(taxYear) });
+  }
+  listSavedReports(clientId: string, taxYear: number) {
+    return this.read<{ reports: SavedLedgerReportSummary[] }>('/reports', { clientId, taxYear: String(taxYear) });
+  }
+  getSavedReport(clientId: string, taxYear: number, reportId: string) {
+    return this.read<{ report: SavedLedgerReport }>(`/reports/${encodeURIComponent(reportId)}`, { clientId, taxYear: String(taxYear) });
+  }
+  saveReport(clientId: string, taxYear: number, input: { asOf?: string; note?: string }, idempotencyKey: string) {
+    return this.mutate<{ report: SavedLedgerReport }>('/reports', { clientId, taxYear, ...input }, idempotencyKey);
   }
   getPeriods(clientId: string, taxYear: number): Promise<{ periods: AccountingPeriodItem[] }> {
     const params = new URLSearchParams({ clientId, taxYear: String(taxYear) });

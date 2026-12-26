@@ -1,0 +1,3302 @@
+{
+ "summary": {
+  "tables": 196,
+  "FUNCTION": 108,
+  "SERVER": 26,
+  "READ_ONLY": 29,
+  "UNUSED": 33
+ },
+ "result": [
+  {
+   "name": "ai_agent_data_permissions",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_agent_permissions",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_agent_versions",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_protect_registry_version",
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_agents",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_protect_registry_version",
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_authoritative_actions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "ai_capability_admissions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/capabilities/SqlCapabilityStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_capability_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/capabilities/SqlCapabilityStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_data_classifications",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "ai_evaluation_dimensions",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_agent_version_activation_gate",
+    "ai/governance/ControlCenterReadService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_evaluation_results",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_evaluation_complete",
+    "ai/governance/ControlCenterReadService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_evaluation_runs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "ai_evaluation_complete"
+   ],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "ai_evaluation_suites",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_agent_version_activation_gate",
+    "ai_evaluation_complete",
+    "ai/governance/ControlCenterReadService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_evidence_sources",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_validate_case_scope",
+    "ai/capabilities/ScopedReadRepository.ts",
+    "ai/governance/SqlGovernanceStore.ts",
+    "ai/governance/legacyCompatibility.ts",
+    "ai/workforce/productionWorkforceEnvironment.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_execution_links",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_execution_recovery",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/ledger/ExecutionLedgerService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_gateway_admissions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/gateway/SqlGatewayStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_gateway_attempts",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/gateway/SqlGatewayStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_gateway_outcomes",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/gateway/SqlGatewayStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_governance_decisions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_human_approval_policies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_human_reviews",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/review/HumanProposalReviewService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_kill_switches",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/governance/KillSwitchService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_model_pricing",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_gateway_validate_link",
+    "ai_validate_execution_record",
+    "ai/gateway/SqlGatewayStore.ts",
+    "ai/ledger/ExecutionLedgerService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_models",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_protect_registry_version",
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/KillSwitchService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_orchestration_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/orchestration/SqlOrchestrationLedger.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_orchestration_roots",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/orchestration/SqlOrchestrationLedger.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_policy_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/capabilities/SqlCapabilityStore.ts",
+    "ai/gateway/SqlGatewayStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_prompts",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai_protect_registry_version",
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_proposals",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/review/HumanProposalReviewService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_run_evidence",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/gateway/SqlGatewayStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_run_transitions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "ai_capture_run_transition"
+   ],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "ai_runs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/gateway/SqlGatewayStore.ts",
+    "ai/review/HumanProposalReviewService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_security_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/governance/KillSwitchService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_stage_permissions",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/governance/ControlCenterReadService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_tools",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/capabilities/CapabilityRegistry.ts",
+    "ai/governance/KillSwitchService.ts",
+    "ai/governance/SqlGovernanceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_usage_reconciliations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/ledger/ExecutionLedgerService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_verification_evidence",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "ai_verifications",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "ai_workflow_stages",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "ai/governance/KillSwitchService.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_workforce_advisories",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/workforce/sqlWorkforceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_workforce_decisions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/workforce/sqlWorkforceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "ai_workforce_jobs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "ai/workforce/sqlWorkforceStore.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_accounting_periods",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_accounting_sync_executions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_accounting_sync_begin_write",
+    "taxguard_accounting_sync_finish_write",
+    "taxguard_accounting_sync_reconcile"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_accounting_sync_states",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_accounting_write_authorizations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_accounting_sync_approve",
+    "taxguard_accounting_sync_begin_write",
+    "taxguard_accounting_sync_cancel",
+    "taxguard_accounting_sync_client_authorize",
+    "taxguard_accounting_sync_confirm",
+    "taxguard_accounting_sync_finish_write",
+    "taxguard_accounting_sync_prepare",
+    "taxguard_accounting_sync_reconcile"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_appointment_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_apt_event"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/appointments/appointmentStore.ts",
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_appointment_room_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_apt_room_event"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/appointments/appointmentStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_appointments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_apt_create",
+    "taxguard_apt_reschedule",
+    "taxguard_apt_transition",
+    "taxguard_apt_update"
+   ],
+   "serverWriters": [
+    "routes/frontendBridge.routes.ts",
+    "routes/practiceOperations.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/appointments/appointmentStore.ts",
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_approvals",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_archive_manifests",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_assignment_history",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_assign_staff",
+    "taxguard_practice_assign",
+    "taxguard_practice_unassign"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routes/practice-operations.routes.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_audit_log",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_accept_staff_invitation",
+    "taxguard_accounting_sync_audit",
+    "taxguard_admin_revoke_member_sessions",
+    "taxguard_approve_mfa_recovery",
+    "taxguard_approve_staff_activation",
+    "taxguard_apt_event",
+    "taxguard_apt_room_event",
+    "taxguard_b2t_audit",
+    "taxguard_bill_audit",
+    "taxguard_cancel_mfa_recovery",
+    "taxguard_case_audit",
+    "taxguard_change_staff_membership_status",
+    "taxguard_client_intake_operation",
+    "taxguard_collection_claim",
+    "taxguard_collection_request_operation",
+    "taxguard_collection_save",
+    "taxguard_comm_audit",
+    "taxguard_complete_mfa_recovery",
+    "taxguard_consult_event",
+    "taxguard_contact_purge_expired",
+    "taxguard_contact_submit",
+    "taxguard_create_session",
+    "taxguard_create_staff_invitation",
+    "taxguard_doc_audit",
+    "taxguard_docreq_audit",
+    "taxguard_ledger_audit",
+    "taxguard_legal_event",
+    "taxguard_mfa_job_claim",
+    "taxguard_mfa_job_enrollment_proof",
+    "taxguard_mfa_job_report",
+    "taxguard_notification_pref_set",
+    "taxguard_practice_audit",
+    "taxguard_provision_client_identity",
+    "taxguard_rar_event",
+    "taxguard_request_mfa_recovery",
+    "taxguard_retry_mfa_reset_job",
+    "taxguard_revoke_other_own_sessions",
+    "taxguard_revoke_own_session",
+    "taxguard_revoke_session",
+    "taxguard_revoke_staff_invitation",
+    "taxguard_security_dispatch",
+    "taxguard_security_event_record",
+    "taxguard_security_record",
+    "taxguard_tax_audit",
+    "taxguard_update_client_profile"
+   ],
+   "serverWriters": [
+    "accountReconciliation.ts",
+    "routes/auth.routes.ts",
+    "supabase-db.ts",
+    "taxguard/SqlCaseReadPreparation.ts",
+    "taxguard/durableEngagementRepository.ts"
+   ],
+   "modules": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/clientProfileUpdate.ts",
+    "src/server/db/schema.ts",
+    "src/server/durableSessionTransactions.ts",
+    "src/server/mfaRecoveryCompletion.ts",
+    "src/server/mfaRecoveryRequests.ts",
+    "src/server/routeCutover.ts",
+    "src/server/routes/reassignment.routes.ts",
+    "src/server/securityEventRecorder.ts",
+    "src/server/staffActivation.ts",
+    "src/server/staffInvitationAcceptance.ts",
+    "src/server/staffInvitationManagement.ts",
+    "src/server/staffMembershipLifecycle.ts",
+    "src/server/staffSessionManagement.ts",
+    "src/server/taxguard/appointments/appointmentStore.ts",
+    "src/server/taxguard/audit/securityEventSink.ts",
+    "src/server/taxguard/billing/billingStore.ts",
+    "src/server/taxguard/bookkeeping/accountingSyncStore.ts",
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts",
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts",
+    "src/server/taxguard/collectionStore.ts",
+    "src/server/taxguard/communications/communicationStore.ts",
+    "src/server/taxguard/consultations/consultationStore.ts",
+    "src/server/taxguard/contact/contactStore.ts",
+    "src/server/taxguard/documents/documentRequestStore.ts",
+    "src/server/taxguard/documents/documentVaultStore.ts",
+    "src/server/taxguard/documents/malwareScanning.ts",
+    "src/server/taxguard/legal/legalMatterStore.ts",
+    "src/server/taxguard/onboarding/onboardingStore.ts",
+    "src/server/taxguard/practice/caseStore.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts",
+    "src/server/taxguard/providerReadiness.service.ts",
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_adjustments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_b2t_prepare_adjustment",
+    "taxguard_b2t_review_adjustment"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_categories",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_b2t_upsert_category"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_mapping_sets",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_b2t_open_set",
+    "taxguard_b2t_review_set"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_mappings",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_b2t_open_set",
+    "taxguard_b2t_set_mapping"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_b2t_workpapers",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_b2t_generate_workpaper",
+    "taxguard_b2t_review_workpaper"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/bookToTaxStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_bank_reconciliations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_bank_transactions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_billing_write_receipts",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_bill_retry_save"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_book_to_tax_adjustments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_case_assignments",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_case_create",
+    "taxguard_case_restaff"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_diagnostic_runs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_case_diagnostics_run"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_diagnostics",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_case_diagnostic_acknowledge",
+    "taxguard_case_diagnostics_run"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_risk_assessments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_case_risk_assess"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_case_stage_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_case_advance",
+    "taxguard_case_create",
+    "taxguard_case_return",
+    "taxguard_case_set_hold"
+   ],
+   "serverWriters": [
+    "routes/casesWorkflow.routes.ts",
+    "routes/clientRegistration.routes.ts",
+    "routes/frontendBridge.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_cases",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_case_advance",
+    "taxguard_case_create",
+    "taxguard_case_restaff",
+    "taxguard_case_return",
+    "taxguard_case_set_hold"
+   ],
+   "serverWriters": [
+    "routes/casesWorkflow.routes.ts",
+    "routes/clientRegistration.routes.ts",
+    "routes/frontendBridge.routes.ts",
+    "supabase-db.ts"
+   ],
+   "modules": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_chart_of_accounts",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_client_id_sequence",
+   "rls": true,
+   "policies": 1,
+   "tenant": false,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_provision_client_identity"
+   ],
+   "serverWriters": [
+    "routes/clientRegistration.routes.ts",
+    "supabase-db.ts"
+   ],
+   "modules": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/db/schema.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_client_intake_drafts",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_client_intake_operation"
+   ],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_client_intake_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_client_intake_operation"
+   ],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_client_notification_prefs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_notification_pref_set"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_client_notifications",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_client_notification_mark_read",
+    "taxguard_docreq_notify",
+    "taxguard_onb_decide"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentRequestStore.ts",
+    "src/server/taxguard/onboarding/onboardingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_client_onboarding",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_onb_decide",
+    "taxguard_onb_save",
+    "taxguard_onb_submit",
+    "taxguard_register_client_with_onboarding"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/db/schema.ts",
+    "src/server/taxguard/onboarding/onboardingStore.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_client_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_collection_request_operation"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_clients",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_practice_set_client_status",
+    "taxguard_practice_set_client_type",
+    "taxguard_provision_client_identity",
+    "taxguard_update_client_profile"
+   ],
+   "serverWriters": [
+    "routes/clientRegistration.routes.ts",
+    "routes/onboardingAndCollection.routes.ts",
+    "routes/practiceOperations.routes.ts",
+    "supabase-db.ts"
+   ],
+   "modules": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/clientProfileUpdate.ts",
+    "src/server/db/schema.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_history",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_collection_save"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_questionnaires",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_collection_save"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_replies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_collection_request_operation"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_collection_waiver_claims",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_collection_claim"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/collectionStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_comm_reads",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_comm_insert",
+    "taxguard_comm_mark_read"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_communication_messages",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_comm_insert"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_communication_threads",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_comm_insert",
+    "taxguard_comm_set_status",
+    "taxguard_comm_thread_create"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/communications/communicationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_consultation_request_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_consult_event"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_consultation_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_consult_convert",
+    "taxguard_consult_decide",
+    "taxguard_consult_submit"
+   ],
+   "serverWriters": [
+    "routes/publicConsultations.routes.ts"
+   ],
+   "modules": [
+    "src/server/routeCutover.ts",
+    "src/server/taxguard/consultations/consultationStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_contact_intake_policies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_contact_submit"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_contact_messages",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_contact_purge_expired",
+    "taxguard_contact_submit"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/contact/contactStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_deadlines",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_practice_add_deadline",
+    "taxguard_practice_resolve_deadline"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_diagnostic_rules",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_case_diagnostics_run"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_doc_request_links",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_docreq_link"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_docreq_insert",
+    "taxguard_docreq_refresh",
+    "taxguard_docreq_remind",
+    "taxguard_docreq_resolve"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_doc_scan_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_doc_scan_complete",
+    "taxguard_doc_scan_request"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentVaultStore.ts",
+    "src/server/taxguard/documents/malwareScanning.ts"
+   ]
+  },
+  {
+   "name": "taxguard_docreq_templates",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_docreq_template_upsert"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentRequestStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_documents",
+   "rls": true,
+   "policies": 3,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_doc_begin_upload",
+    "taxguard_doc_complete_upload",
+    "taxguard_doc_record_scan",
+    "taxguard_doc_review",
+    "taxguard_doc_review_with_reason"
+   ],
+   "serverWriters": [
+    "routes/onboardingAndCollection.routes.ts",
+    "routes/vaultAndLedger.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/documents/documentVaultStore.ts",
+    "src/server/taxguard/documents/malwareScanning.ts"
+   ]
+  },
+  {
+   "name": "taxguard_draft_returns",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_durable_job_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_job_event"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routes/jobs-durable.routes.ts",
+    "src/server/taxguard/operations/durableJobWorker.ts"
+   ]
+  },
+  {
+   "name": "taxguard_durable_jobs",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_job_cancel",
+    "taxguard_job_claim",
+    "taxguard_job_complete",
+    "taxguard_job_enqueue",
+    "taxguard_job_fail",
+    "taxguard_job_retry"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routes/jobs-durable.routes.ts",
+    "src/server/taxguard/operations/durableJobWorker.ts"
+   ]
+  },
+  {
+   "name": "taxguard_engagement_dossiers",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_engagement_notes",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_case_add_note",
+    "taxguard_practice_add_note"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/practice/caseStore.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_engagements",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_practice_create_engagement",
+    "taxguard_practice_set_engagement_status"
+   ],
+   "serverWriters": [
+    "taxguard/durableEngagementRepository.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_exceptions",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_extracted_data",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_doc_propose_extraction",
+    "taxguard_doc_verify_extraction"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/documents/documentVaultStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_filing_packages",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_government_feedback",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_idempotency_records",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_identities",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_accept_staff_invitation",
+    "taxguard_approve_mfa_recovery",
+    "taxguard_approve_staff_activation",
+    "taxguard_change_staff_membership_status",
+    "taxguard_complete_mfa_recovery",
+    "taxguard_onb_decide",
+    "taxguard_provision_client_identity",
+    "taxguard_update_client_profile"
+   ],
+   "serverWriters": [
+    "supabase-db.ts"
+   ],
+   "modules": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/clientProfileUpdate.ts",
+    "src/server/db/schema.ts",
+    "src/server/mfaRecoveryCompletion.ts",
+    "src/server/mfaRecoveryRequests.ts",
+    "src/server/staffActivation.ts",
+    "src/server/staffInvitationAcceptance.ts",
+    "src/server/staffMembershipLifecycle.ts",
+    "src/server/taxguard/onboarding/onboardingStore.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_identity_verifications",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [
+    "routes/clientRegistration.routes.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_invoice_counters",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_bill_transition"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_invoice_credits",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_bill_decide_credit",
+    "taxguard_bill_request_credit"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_invoice_lines",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_bill_add_line",
+    "taxguard_bill_remove_line"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_invoice_payments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_bill_record_payment",
+    "taxguard_bill_refund_keyed"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_invoice_refunds",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_bill_refund_keyed"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_invoices",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_bill_create_invoice",
+    "taxguard_bill_decide_credit",
+    "taxguard_bill_recompute",
+    "taxguard_bill_record_payment",
+    "taxguard_bill_refund_keyed",
+    "taxguard_bill_transition"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_journal_entries",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard/providerReadiness.service.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_journal_entry_lines",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_ledger_accounts",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_ledger_create_accounts",
+    "taxguard_ledger_set_account_active"
+   ],
+   "serverWriters": [
+    "routes/vaultAndLedger.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_bank_transactions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_ledger_categorize_transaction",
+    "taxguard_ledger_ingest_transactions"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_counters",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_ledger_insert_entry"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_entries",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_ledger_insert_entry",
+    "taxguard_ledger_review_entry"
+   ],
+   "serverWriters": [
+    "routes/vaultAndLedger.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_lines",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_ledger_insert_entry"
+   ],
+   "serverWriters": [
+    "routes/vaultAndLedger.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_periods",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_ledger_close_period",
+    "taxguard_ledger_open_period",
+    "taxguard_ledger_reopen_period"
+   ],
+   "serverWriters": [
+    "routes/vaultAndLedger.routes.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_reconciliation_items",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_ledger_set_cleared"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_ledger_reconciliations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_ledger_finalize_reconciliation",
+    "taxguard_ledger_start_reconciliation"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/bookkeeping/sqlLedgerStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_matter_documents",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_legal_link_document"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_matter_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_legal_event"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_legal_matters",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_legal_create",
+    "taxguard_legal_link_document",
+    "taxguard_legal_transition",
+    "taxguard_legal_update"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/legal/legalMatterStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_materiality_policies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_case_risk_assess",
+    "taxguard_tax_return_risk_assess"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_members",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_accept_staff_invitation",
+    "taxguard_approve_mfa_recovery",
+    "taxguard_approve_staff_activation",
+    "taxguard_change_staff_membership_status",
+    "taxguard_complete_mfa_recovery",
+    "taxguard_provision_client_identity"
+   ],
+   "serverWriters": [
+    "supabase-db.ts"
+   ],
+   "modules": [
+    "src/server/accountReconciliation.ts",
+    "src/server/atomicClientIdentity.ts",
+    "src/server/db/schema.ts",
+    "src/server/mfaRecoveryCompletion.ts",
+    "src/server/mfaRecoveryRequests.ts",
+    "src/server/staffActivation.ts",
+    "src/server/staffInvitationAcceptance.ts",
+    "src/server/staffMembershipLifecycle.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_recovery_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_approve_mfa_recovery",
+    "taxguard_cancel_mfa_recovery",
+    "taxguard_complete_mfa_recovery",
+    "taxguard_request_mfa_recovery"
+   ],
+   "serverWriters": [
+    "routes/staffAccess.routes.ts"
+   ],
+   "modules": [
+    "src/server/mfaRecoveryCompletion.ts",
+    "src/server/mfaRecoveryRequests.ts"
+   ]
+  },
+  {
+   "name": "taxguard_mfa_reset_jobs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_approve_mfa_recovery",
+    "taxguard_complete_mfa_recovery",
+    "taxguard_mfa_job_claim",
+    "taxguard_mfa_job_enrollment_proof",
+    "taxguard_mfa_job_report",
+    "taxguard_retry_mfa_reset_job"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/mfaRecoveryCompletion.ts",
+    "src/server/mfaRecoveryRequests.ts"
+   ]
+  },
+  {
+   "name": "taxguard_monitoring_items",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_mutation_idempotency",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_notification_preferences",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_notifications",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_onb_consent_versions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_onb_current_consent",
+    "taxguard_onb_decide",
+    "taxguard_onb_submit",
+    "taxguard_onb_view"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_onboarding_dossiers",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [
+    "accountReconciliation.ts",
+    "routes/clientRegistration.routes.ts",
+    "routes/frontendBridge.routes.ts",
+    "routes/onboardingAndCollection.routes.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_planning_scenarios",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_practice_tasks",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_practice_create_task",
+    "taxguard_practice_reassign_task",
+    "taxguard_practice_set_task_status"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_rate_limit_counters",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_rate_limit_hit",
+    "taxguard_rate_limit_purge"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/security/sharedRateLimit.ts"
+   ]
+  },
+  {
+   "name": "taxguard_reassignment_request_events",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_rar_event"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routes/reassignment.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_reassignment_requests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_rar_create",
+    "taxguard_rar_review"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routes/reassignment.routes.ts"
+   ]
+  },
+  {
+   "name": "taxguard_reconciliation_exceptions",
+   "rls": true,
+   "policies": 0,
+   "tenant": false,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_reconciliations",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_registration_attempts",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [
+    "registrationLifecycle.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_registration_provisions",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [
+    "accountReconciliation.ts",
+    "routes/clientRegistration.routes.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_renewal_records",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_repeat_cases",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_reports",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_resolution_cases",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_retention_policies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard/providerReadiness.service.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_reviews",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_security_event_windows",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_security_event_record"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/audit/securityEventSink.ts"
+   ]
+  },
+  {
+   "name": "taxguard_security_outbox",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_security_dispatch",
+    "taxguard_security_enqueue"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/securityEventRecorder.ts"
+   ]
+  },
+  {
+   "name": "taxguard_service_catalog",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_bill_upsert_service"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_service_price_history",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_bill_upsert_service"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/billing/billingStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_sessions",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_admin_revoke_member_sessions",
+    "taxguard_approve_mfa_recovery",
+    "taxguard_change_staff_membership_status",
+    "taxguard_complete_mfa_recovery",
+    "taxguard_create_session",
+    "taxguard_revoke_other_own_sessions",
+    "taxguard_revoke_own_session",
+    "taxguard_revoke_session"
+   ],
+   "serverWriters": [
+    "middleware/auth.ts",
+    "routes/localExperimentalAuth.routes.ts",
+    "routes/staffAccess.routes.ts",
+    "supabase-db.ts"
+   ],
+   "modules": [
+    "src/server/db/schema.ts",
+    "src/server/durableSessionTransactions.ts",
+    "src/server/mfaRecoveryCompletion.ts",
+    "src/server/mfaRecoveryRequests.ts",
+    "src/server/staffMembershipLifecycle.ts",
+    "src/server/staffSessionManagement.ts",
+    "src/server/taxguard/providerReadiness.service.ts"
+   ]
+  },
+  {
+   "name": "taxguard_signature_packages",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_staff_assignments",
+   "rls": true,
+   "policies": 2,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_assign_staff",
+    "taxguard_practice_assign",
+    "taxguard_practice_unassign"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/routes/practice-operations.routes.ts",
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_staff_invitations",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_accept_staff_invitation",
+    "taxguard_create_staff_invitation",
+    "taxguard_revoke_staff_invitation"
+   ],
+   "serverWriters": [
+    "routes/staffAccess.routes.ts"
+   ],
+   "modules": [
+    "src/server/staffInvitationAcceptance.ts",
+    "src/server/staffInvitationManagement.ts"
+   ]
+  },
+  {
+   "name": "taxguard_staff_notifications",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_staff_notification_mark_read",
+    "taxguard_staff_notify_task"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_stage_states",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_case_advance",
+    "taxguard_case_create",
+    "taxguard_case_return"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/practice/caseStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_approval_policies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_approval_authority",
+    "taxguard_tax_approval_history_guard"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_calc_input_lineage",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_run_review"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_calc_runs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_run_record",
+    "taxguard_tax_run_review"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusion_links",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_conclusion_link_all"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_conclusions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_conclusion_propose",
+    "taxguard_tax_conclusion_review",
+    "taxguard_tax_conclusion_revise",
+    "taxguard_tax_conclusion_submit"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_final_attestations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_final_attestation_current",
+    "taxguard_tax_return_final_authorize",
+    "taxguard_tax_return_final_context",
+    "taxguard_tax_return_final_status"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_form_line_sources",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_form_map"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_mappings",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_form_map"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_rules",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_form_rule_draft",
+    "taxguard_tax_form_rule_transition"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_form_values",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_form_map"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_function_designations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_approval_authority"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_professional_eligibility",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_approval_authority"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_qc_checklists",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_qc_checklist_current",
+    "taxguard_tax_return_qc_context",
+    "taxguard_tax_return_qc_record",
+    "taxguard_tax_return_readiness_eval"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_records",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "UNUSED",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_research_citations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_research_cite"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_research_memos",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_research_open",
+    "taxguard_tax_research_review",
+    "taxguard_tax_research_submit"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_assignments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_final_assign",
+    "taxguard_tax_return_final_unassign"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_final_authorizations",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_final_authorize"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_assignments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_qc_assign",
+    "taxguard_tax_return_qc_unassign"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_qc_reviews",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_qc_record"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_risk_assessments",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_risk_assess"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_signature_packages",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_signature_release",
+    "taxguard_tax_return_signature_withdraw"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_templates",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_template_draft",
+    "taxguard_tax_return_template_transition"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_verifications",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_verify"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_return_versions",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_return_prepare",
+    "taxguard_tax_return_transition"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_set_test_runs",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_rule_test_run_record"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_set_tests",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_rule_test_add",
+    "taxguard_tax_rule_test_remove"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_rule_sets",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_rule_set_draft",
+    "taxguard_tax_rule_set_transition"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_signature_consents",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_return_signature_context",
+    "taxguard_tax_return_signature_release",
+    "taxguard_tax_return_signature_status",
+    "taxguard_tax_signature_consent_current"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_sources",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": false,
+   "writers": [
+    "taxguard_tax_source_register",
+    "taxguard_tax_source_verify"
+   ],
+   "serverWriters": [],
+   "modules": [
+    "src/server/taxguard/taxEngine/taxEngineStore.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tax_variance_policies",
+   "rls": true,
+   "policies": 0,
+   "tenant": true,
+   "taxYear": false,
+   "use": "READ_ONLY",
+   "localApplicationUsesSameName": false,
+   "writers": [],
+   "serverWriters": [],
+   "readers": [
+    "taxguard_tax_return_comparison"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_tax_years",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": true,
+   "use": "FUNCTION",
+   "localApplicationUsesSameName": true,
+   "writers": [
+    "taxguard_practice_add_tax_year",
+    "taxguard_practice_create_engagement"
+   ],
+   "serverWriters": [
+    "taxguard/durableEngagementRepository.ts"
+   ],
+   "modules": [
+    "src/server/taxguard/practice/practiceStore.ts",
+    "src/server/taxguard/practice/practiceStoreConfig.ts"
+   ]
+  },
+  {
+   "name": "taxguard_tenants",
+   "rls": true,
+   "policies": 1,
+   "tenant": false,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [
+    "taxguard/tenantBootstrap.ts"
+   ],
+   "modules": []
+  },
+  {
+   "name": "taxguard_users",
+   "rls": true,
+   "policies": 1,
+   "tenant": true,
+   "taxYear": false,
+   "use": "SERVER",
+   "localApplicationUsesSameName": true,
+   "writers": [],
+   "serverWriters": [
+    "accountReconciliation.ts",
+    "routes/clientRegistration.routes.ts",
+    "routes/frontendBridge.routes.ts",
+    "routes/localExperimentalAuth.routes.ts",
+    "routes/staffAccess.routes.ts"
+   ],
+   "modules": []
+  }
+ ]
+}

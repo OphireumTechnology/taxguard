@@ -8,6 +8,9 @@ export function getSessionSigningSecret(): string {
   if (configured && configured.trim().length >= 16) {
     return configured.trim();
   }
+  if (process.env.NODE_ENV === 'production') {
+    throw Object.assign(new Error('SESSION_SIGNING_SECRET is required in production.'), { code: 'SESSION_SIGNING_SECRET_REQUIRED' });
+  }
   return EPHEMERAL_SIGNING_SECRET;
 }
 
@@ -133,6 +136,7 @@ export function checkRateLimit(
   windowMs = 60_000,
 ): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
   const now = Date.now();
+  if (rateBucket.size > 10_000) for (const [k, v] of rateBucket) if (v.resetAt <= now) rateBucket.delete(k);
   const current = rateBucket.get(key);
   if (!current || current.resetAt <= now) {
     rateBucket.set(key, { count: 1, resetAt: now + windowMs });

@@ -339,6 +339,10 @@
       "category": "CLIENT_SELF",
       "reason": "For the client's own portal account: the actor must be the client member of that client."
     },
+    "taxguard_pay_reconciliation": {
+      "category": "MANAGER_ONLY",
+      "reason": "Differences between provider payment events and recorded payments for the whole practice. Raises BILLING_MANAGER_REQUIRED unless the actor is an active practice manager of the same tenant; reads only."
+    },
     "taxguard_portal_consultations": {
       "category": "CLIENT_SELF",
       "reason": "Lists consultations converted for this client; a client sees their own, staff any assignment to the client (consultation requests are client-level by design)."
@@ -434,6 +438,10 @@
     "taxguard_submit_client_intake": {
       "category": "CLIENT_SELF",
       "reason": "For the client's own portal account: the actor must be the client member of that client."
+    },
+    "taxguard_super_admin_record_view": {
+      "category": "STAFF_ADMIN_SECURITY",
+      "reason": "Records in the audit log that a super administrator opened a dashboard. Needs a live MFA session of an active super administrator of the same tenant; reads and returns no client record."
     },
     "taxguard_tax_form_rule_draft": {
       "category": "TENANT_TAX_CONTENT",

@@ -1,0 +1,180 @@
+{
+ "finishedAt": "2026-12-25T10:16:53.682Z",
+ "routes": 326,
+ "requests": 4929,
+ "counts": {
+  "forged session: none": 326,
+  "forged session: unsigned": 326,
+  "forged session: wrongKey": 326,
+  "forged session: text": 326,
+  "forged session: long": 326,
+  "hostile address": 640,
+  "hostile query": 640,
+  "hostile body": 1344,
+  "prototype in body": 336,
+  "broken JSON": 336,
+  "60 MB of JSON": 1,
+  "foreign origin": 1,
+  "still working": 1
+ },
+ "statuses": {
+  "forged session: none": {
+   "200": 6,
+   "400": 7,
+   "401": 308,
+   "404": 3,
+   "410": 2
+  },
+  "forged session: unsigned": {
+   "200": 6,
+   "400": 7,
+   "401": 308,
+   "404": 3,
+   "410": 2
+  },
+  "forged session: wrongKey": {
+   "200": 6,
+   "400": 7,
+   "401": 308,
+   "404": 3,
+   "410": 2
+  },
+  "forged session: text": {
+   "200": 6,
+   "400": 7,
+   "401": 308,
+   "404": 3,
+   "410": 2
+  },
+  "forged session: long": {
+   "200": 6,
+   "400": 7,
+   "401": 308,
+   "404": 3,
+   "410": 2
+  },
+  "hostile address": {
+   "200": 40,
+   "201": 1,
+   "400": 36,
+   "403": 493,
+   "404": 25,
+   "409": 1,
+   "410": 6,
+   "415": 1,
+   "503": 37
+  },
+  "hostile query": {
+   "200": 40,
+   "400": 119,
+   "403": 400,
+   "404": 25,
+   "409": 4,
+   "410": 8,
+   "415": 2,
+   "503": 42
+  },
+  "hostile body": {
+   "200": 2,
+   "201": 1,
+   "400": 848,
+   "403": 405,
+   "404": 13,
+   "409": 5,
+   "410": 16,
+   "415": 4,
+   "503": 50
+  },
+  "prototype in body": {
+   "200": 2,
+   "201": 1,
+   "400": 81,
+   "403": 206,
+   "404": 7,
+   "409": 4,
+   "410": 8,
+   "415": 2,
+   "503": 25
+  },
+  "broken JSON": {
+   "400": 336
+  },
+  "60 MB of JSON": {
+   "413": 1
+  },
+  "foreign origin": {
+   "200": 1
+  },
+  "still working": {
+   "200": 1
+  }
+ },
+ "unavailableOrCreated": {
+  "503 AI_GOVERNANCE_UNAVAILABLE": [
+   "GET /api/ai-governance/control-center/command-center",
+   "GET /api/ai-governance/control-center/command-center/master-plan-image",
+   "GET /api/ai-governance/control-center/commissioning",
+   "GET /api/ai-governance/control-center/decisions",
+   "GET /api/ai-governance/control-center/evaluations",
+   "GET /api/ai-governance/control-center/local-model",
+   "GET /api/ai-governance/control-center/registry",
+   "GET /api/ai-governance/control-center/runs",
+   "GET /api/ai-governance/control-center/security-events",
+   "GET /api/ai-governance/control-center/usage",
+   "GET /api/ai-governance/kill-switches",
+   "POST /api/ai-governance/evaluate",
+   "POST /api/ai-governance/kill-switches"
+  ],
+  "503 WORKFORCE_DATABASE_UNAVAILABLE": [
+   "GET /api/ai-workforce/cases/:caseId/advisories",
+   "POST /api/ai-workforce/a10/jobs",
+   "POST /api/ai-workforce/a10/jobs/:jobId/process",
+   "POST /api/ai-workforce/advisories/:advisoryId/decisions",
+   "POST /api/ai-workforce/agents/:agentId/execute"
+  ],
+  "503 DURABLE_FEATURE_NOT_AVAILABLE": [
+   "GET /api/bookkeeping/book-to-tax",
+   "GET /api/bookkeeping/sync/state",
+   "POST /api/bookkeeping/book-to-tax",
+   "POST /api/bookkeeping/sync/read-only",
+   "POST /api/bookkeeping/sync/write-authorize/accountant",
+   "POST /api/bookkeeping/sync/write-authorize/cancel",
+   "POST /api/bookkeeping/sync/write-authorize/client",
+   "POST /api/bookkeeping/sync/write-authorize/confirm",
+   "POST /api/bookkeeping/sync/write-authorize/reviewer",
+   "POST /api/bookkeeping/sync/write-commit",
+   "POST /api/bookkeeping/sync/write-reconcile",
+   "POST /api/bookkeeping/transactions/:id/match-document"
+  ],
+  "503 DURABLE_ONBOARDING_PROVIDER_REQUIRED": [
+   "GET /api/case-authority/client-onboarding/workflow",
+   "POST /api/case-authority/client-onboarding/provision",
+   "POST /api/case-authority/client-onboarding/stage-1"
+  ],
+  "503 DURABLE_PROFILE_PROVIDER_REQUIRED": [
+   "GET /api/profile/amendments",
+   "GET /api/profile/authoritative",
+   "POST /api/profile/amendments",
+   "POST /api/profile/amendments/:id/review"
+  ],
+  "503 AI_CASE_REVIEW_DISABLED": [
+   "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/ai-review"
+  ],
+  "503 AUTHORITY_OPERATION_UNAVAILABLE": [
+   "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents",
+   "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/filings/:id/ack",
+   "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/ocr/:fieldId/review",
+   "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/signatures/:id/events"
+  ],
+  "201 {\"thread\":{\"id\":\"thread_86561d45-b0ac-4bb8-89a2-82c414aab4ba": [
+   "POST /api/operations/communications/threads"
+  ],
+  "201 {\"thread\":{\"id\":\"thread_e962462e-a114-453f-b404-0348d9b6e297": [
+   "POST /api/operations/communications/threads"
+  ],
+  "201 {\"thread\":{\"id\":\"thread_2969951c-44af-4e32-beb7-a50b8d07efc1": [
+   "POST /api/operations/communications/threads"
+  ]
+ },
+ "findings": []
+}

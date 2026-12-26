@@ -99,7 +99,7 @@ describe('check-staging-config CLI (offline)', () => {
     try {
       writeFileSync(path.join(dir, 'staging.env'), text);
       const env = { ...process.env }; delete env.SUPABASE_URL; delete env.VITE_SUPABASE_URL;
-      return spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(dir, 'staging.env')], { encoding: 'utf8', env, timeout: 60000 });
+      return spawnSync(process.execPath, ['--import', 'tsx', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(dir, 'staging.env')], { encoding: 'utf8', env, timeout: 60000 });
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
   const asText = (v: Record<string, string | undefined>) => Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${k}=${x}`).join('\n');
@@ -113,8 +113,28 @@ describe('check-staging-config CLI (offline)', () => {
     for (const value of [SERVICE, ANON, 'synthetic-consultation-salt-0123456789abcdef']) { expect(ok.stdout).not.toContain(value); expect(bad.stdout).not.toContain(value); }
   }, 120000);
   it('exits 2 for an unreadable file', () => {
-    const r = spawnSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(os.tmpdir(), 'tg-missing-' + Date.now())], { encoding: 'utf8', timeout: 60000 });
+    const r = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/staging/check-staging-config.ts', '--config-file', path.join(os.tmpdir(), 'tg-missing-' + Date.now())], { encoding: 'utf8', timeout: 60000 });
     expect(r.status).toBe(2);
     expect(JSON.parse(r.stdout)).toEqual({ error: 'ENV_FILE_UNREADABLE' });
   }, 120000);
+
+  it.each(['TAXGUARD_ALLOW_LOCAL_AUTH', 'TAXGUARD_LOCAL_AUTH_DIAGNOSTICS', 'TAXGUARD_BOOTSTRAP_ADMIN_PASS', 'TAXGUARD_BOOTSTRAP_CLIENT_PASS'])('refuses the development setting %s', field => {
+    expect(codes({ ...valid(), [field]: 'true' })).toEqual([`${field}:DEVELOPMENT_SHORTCUT_DENIED`]);
+  });
+
+  it('checks the MR34 rate limit and signature / e-file settings', () => {
+    const key = 'synthetic-rate-limit-key-0123456789abcdef', sig = 'synthetic-signature-callback-0123456789ab';
+    expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'database', TAXGUARD_RATE_LIMIT_KEY_SECRET: key, TAXGUARD_SIGNATURE_CALLBACK_SECRET: sig })).toEqual([]);
+    expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'memory' })).toEqual([]);
+    expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'redis' })).toEqual(['TAXGUARD_RATE_LIMIT_STORE:RATE_LIMIT_STORE_UNKNOWN']);
+    expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'database' })).toEqual(['TAXGUARD_RATE_LIMIT_KEY_SECRET:SECRET_REQUIRED_32_CHARACTERS']);
+    expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'database', TAXGUARD_RATE_LIMIT_KEY_SECRET: 'short' })).toEqual(['TAXGUARD_RATE_LIMIT_KEY_SECRET:SECRET_REQUIRED_32_CHARACTERS']);
+    expect(codes({ ...valid(), TAXGUARD_INTEGRATIONS_MODE: 'sandbox' })).toEqual(['TAXGUARD_INTEGRATIONS_MODE:LOCAL_TEST_DOUBLE_REFUSED']);
+    expect(codes({ ...valid(), TAXGUARD_INTEGRATIONS_MODE: 'live' })).toEqual(['TAXGUARD_INTEGRATIONS_MODE:INTEGRATIONS_MODE_UNKNOWN']);
+    expect(codes({ ...valid(), TAXGUARD_FILING_CALLBACK_SECRET: 'short' })).toEqual(['TAXGUARD_FILING_CALLBACK_SECRET:SECRET_REQUIRED_32_CHARACTERS']);
+    // One secret per purpose: a callback secret equal to another secret is refused.
+    expect(codes({ ...valid(), TAXGUARD_SIGNATURE_CALLBACK_SECRET: sig, TAXGUARD_FILING_CALLBACK_SECRET: sig })).toEqual(['TAXGUARD_FILING_CALLBACK_SECRET:SECRET_REUSED']);
+    expect(codes({ ...valid(), TAXGUARD_RATE_LIMIT_STORE: 'database', TAXGUARD_RATE_LIMIT_KEY_SECRET: valid().TAXGUARD_CONSULTATION_FINGERPRINT_SALT }))
+      .toEqual(['TAXGUARD_RATE_LIMIT_KEY_SECRET:SECRET_REUSED']);
+  });
 });

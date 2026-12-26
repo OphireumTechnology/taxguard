@@ -4,6 +4,7 @@
  * ruleSetDefinition.ts; the database enforces maker-checker, verified sources, approval, pinning,
  * idempotency, nondeterminism refusal and immutability. Stages 9-18 stay blocked.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 import { definitionHash, evaluateRuleSet, TaxEngineError, TAX_ENGINE_VERSION, validateRuleSet, type CalculationRequest, type RuleSetDefinition } from './ruleSetDefinition';
 import { TaxDecimal } from '../../../taxguard/calculation/TaxDecimal';
@@ -60,6 +61,7 @@ export class TaxEngineStore {
     if (response?.error) {
       const { code, message, details } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new TaxEngineStoreError(message, statusOf(message), details ?? undefined);
+      if (isDatabaseInputError(response.error, args)) throw new TaxEngineStoreError('INPUT_INVALID', 400);
       throw new TaxEngineStoreError('TAX_ENGINE_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

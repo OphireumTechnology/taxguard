@@ -1,3 +1,5 @@
+import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../../../tax/federalStandardDeduction';
+import { estimateTax } from '../../../../ai/estimatedTax';
 import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
@@ -17,11 +19,11 @@ function strArray(v: unknown): string[] {
 }
 
 /** Deterministic standard deduction lookup (2024/2025/2026 IRS Rev. Proc. reference constants, integer cents). */
-const STANDARD_DEDUCTION_CENTS: Record<number, Record<string, number>> = {
-  2024: { SINGLE: 1_460_000, MFJ: 2_920_000, MFS: 1_460_000, HOH: 2_190_000 },
-  2025: { SINGLE: 1_500_000, MFJ: 3_000_000, MFS: 1_500_000, HOH: 2_250_000 },
-  2026: { SINGLE: 1_540_000, MFJ: 3_080_000, MFS: 1_540_000, HOH: 2_310_000 },
-};
+const STANDARD_DEDUCTION_CENTS: Record<number, Record<string, number>> = Object.fromEntries(
+  Object.entries(STANDARD_DEDUCTION_CENTS_BY_YEAR).map(([year, t]) => [year, {
+    SINGLE: t.SINGLE, MFJ: t.MARRIED_FILING_JOINTLY, MFS: t.MARRIED_FILING_SEPARATELY, HOH: t.HEAD_OF_HOUSEHOLD,
+  }]),
+);
 
 /** A17: Tax Research Agent — verifies versioned authority citations & routes missing/ambiguous authority to CPA/EA. */
 export function runA17TaxResearch(
@@ -29,42 +31,79 @@ export function runA17TaxResearch(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const issue = typeof payload.tax_issue === 'string' ? payload.tax_issue.trim() : '';
-  const authorities = strArray(payload.authority_citations);
   if (!issue) throw new WorkforceError('TAX_RESEARCH_ISSUE_REQUIRED', 400);
+  const invalid = (): never => { throw new WorkforceError('TAX_RESEARCH_INVALID_SOURCE', 400); };
+  const raw = payload.authority_citations;
+  const authorities = strArray(raw).map(v => v.trim());
+  if (raw !== undefined && (!Array.isArray(raw) || raw.length !== authorities.length ||
+      authorities.length > 50 || authorities.some(v => v.length > 256) ||
+      new Set(authorities).size !== authorities.length)) invalid();
+  const metadata = payload.authority_versions;
+  if (metadata !== undefined && (!Array.isArray(metadata) || metadata.length !== authorities.length)) invalid();
+  const year = ctx.scope.tax_year;
+  const date = (v: unknown): string => {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
+        !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) return invalid();
+    return v;
+  };
+  const checks = authorities.map((citation, index) => {
+    if (!Array.isArray(metadata)) return { citation, applicability: 'VERSION_REQUIRED' };
+    const source = metadata[index];
+    if (!source || source.citation !== citation || typeof source.version !== 'string' ||
+        !source.version.trim() || source.version.length > 100 || typeof source.jurisdiction !== 'string' ||
+        !/^[A-Z]{2}(-[A-Z]{2})?$/.test(source.jurisdiction)) return invalid();
+    const start = date(source.effective_from);
+    const end = source.effective_through === undefined ? null : date(source.effective_through);
+    if (end && end < start) return invalid();
+    const applicability = start > year + '-12-31' || (end && end < year + '-01-01')
+      ? 'OUTSIDE_YEAR' : start > year + '-01-01' || (end && end < year + '-12-31')
+        ? 'PARTIAL_YEAR' : 'FULL_YEAR';
+    return { citation, jurisdiction: source.jurisdiction, version: source.version.trim(),
+      effective_from: start, effective_through: end, applicability };
+  });
   const missingAuthority = authorities.length === 0;
+  const uncertain = checks.filter(c => c.applicability !== 'FULL_YEAR').length;
 
   return {
     status: missingAuthority ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
     summary: missingAuthority
       ? `Tax research issue "${issue.slice(0, 80)}" has no approved versioned authority attached; routed to CPA/EA.`
-      : `Tax research package compiled with ${authorities.length} versioned authority citation(s) for CPA/EA sign-off.`,
+      : `CPA/EA verification required for ${authorities.length} submitted citations. ${uncertain} lack full calendar-year coverage for ${year}.`,
     findings: [
       {
         code: missingAuthority ? 'AUTHORITY_CITATION_REQUIRED' : 'RESEARCH_MEMO_READY_FOR_CPA_REVIEW',
-        severity: missingAuthority ? 'HIGH' : 'INFO',
+        severity: missingAuthority || uncertain > 0 ? 'HIGH' : 'INFO',
         summary: missingAuthority
           ? 'No primary IRC/Treasury/IRS authority was supplied; TaxGuard never invents tax positions without verified authority.'
-          : `Attached authorities: ${authorities.join('; ')}.`,
+          : `Unverified references: ${authorities.join('; ')}.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: authorities,
         recommended_human_action: 'CPA/EA must evaluate primary tax authority and record the formal tax position.',
       },
     ],
-    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, position_approved: false },
+    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, source_checks: checks, tax_year: year, sources_verified: false, position_approved: false },
     authority_citations: authorities,
   };
 }
 
 /** A18: Federal Tax Agent — analyzes federal gross income, AGI, deduction comparison, and taxable income deterministically. */
 export function runA18FederalTax(
-  ctx: WorkforceAgentContext,
+  ctx: Pick<WorkforceAgentContext, 'scope' | 'evidence'>,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
+  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : 'UNKNOWN';
   const grossIncome = intOr(payload.gross_income_cents, -1);
   if (grossIncome < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_INCOME', 400);
-  const adjustments = intOr(payload.above_the_line_adjustments_cents, 0);
-  const itemized = intOr(payload.itemized_deductions_cents, 0);
+  function optionalAmount(key: string): number {
+    const amount = payload[key];
+    if (amount === undefined) return 0;
+    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0) {
+      throw new WorkforceError('FEDERAL_TAX_INVALID_DEDUCTION', 400);
+    }
+    return amount;
+  }
+  const adjustments = optionalAmount('above_the_line_adjustments_cents');
+  const itemized = optionalAmount('itemized_deductions_cents');
   const yearTable = STANDARD_DEDUCTION_CENTS[ctx.scope.tax_year];
   if (!yearTable || !yearTable[filingStatus]) {
     return {
@@ -83,10 +122,12 @@ export function runA18FederalTax(
     };
   }
   const stdDed = yearTable[filingStatus];
-  const agi = Math.max(0, grossIncome - adjustments);
+  const agi = grossIncome - adjustments;
   const chosenDeduction = Math.max(stdDed, itemized);
   const deductionMethod = itemized > stdDed ? 'ITEMIZED' : 'STANDARD';
-  const taxableIncome = Math.max(0, agi - chosenDeduction);
+  const standardBase = Math.max(0, Math.max(0, agi) - stdDed);
+  const itemizedBase = Math.max(0, Math.max(0, agi) - itemized);
+  const taxableIncome = Math.min(standardBase, itemizedBase);
 
   return {
     status: 'ADVISORY',
@@ -98,13 +139,18 @@ export function runA18FederalTax(
         summary: `Deterministic federal computation recommends ${deductionMethod} deduction (${chosenDeduction} cents) yielding ${taxableIncome} cents taxable income.`,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: [`IRC §63 (${ctx.scope.tax_year} Standard vs. Itemized Deduction)`],
-        recommended_human_action: 'Preparer/CPA must confirm federal filing status and verify against deterministic tax engine run.',
+        recommended_human_action: 'Preparer/CPA must confirm filing status, deduction eligibility and special limits before using this base comparison.',
       },
     ],
     structured_data: {
       filing_status: filingStatus,
       gross_income_cents: grossIncome,
       agi_cents: agi,
+      tax_year: ctx.scope.tax_year,
+      above_the_line_adjustments_cents: adjustments,
+      standard_taxable_income_cents: standardBase,
+      itemized_taxable_income_cents: itemizedBase,
+      deduction_eligibility_verified: false,
       standard_deduction_cents: stdDed,
       itemized_deductions_cents: itemized,
       recommended_method: deductionMethod,
@@ -119,16 +165,53 @@ export function runA19StateTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const residentState = typeof payload.resident_state === 'string' ? payload.resident_state.toUpperCase() : '';
-  const sourceStates = strArray(payload.income_source_states).map(s => s.toUpperCase());
-  const nonResidentStates = sourceStates.filter(s => s !== residentState);
+  const codes = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT ' +
+    'NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' '));
+  function state(value: unknown): string {
+    const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
+    if (!codes.has(code)) throw new WorkforceError('STATE_INVALID_JURISDICTION', 400);
+    return code;
+  }
+  const raw = payload.resident_state;
+  const residentState = raw === undefined || raw === null || (typeof raw === 'string' && !raw.trim()) ? '' : state(raw);
+  const sources = payload.income_source_states;
+  if (sources !== undefined && !Array.isArray(sources)) throw new WorkforceError('STATE_INVALID_JURISDICTION', 400);
+  const sourceStates = [...new Set(Array.isArray(sources) ? sources.map(state) : [])].sort();
   const missingState = !residentState;
+  const nonResidentStates = missingState ? [] : sourceStates.filter(s => s !== residentState);
+  const jurisdictions = new Set([residentState, ...sourceStates].filter(Boolean));
+  const amounts = new Map<string, { additions: number; subtractions: number }>();
+  const adjustments = payload.state_adjustments;
+  if (adjustments !== undefined) {
+    if (!Array.isArray(adjustments)) throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+    for (const row of adjustments) {
+      const code = state(row?.state);
+      if (!jurisdictions.has(code) || amounts.has(code) ||
+          !Number.isSafeInteger(row.additions_cents) || row.additions_cents < 0 ||
+          !Number.isSafeInteger(row.subtractions_cents) || row.subtractions_cents < 0) {
+        throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+      }
+      amounts.set(code, { additions: row.additions_cents, subtractions: row.subtractions_cents });
+    }
+  }
+  const checklist = [...jurisdictions].map(code => {
+    const amount = amounts.get(code);
+    const resident = code === residentState;
+    return {
+      state: code, income_source: sourceStates.includes(code),
+      residency: missingState ? 'UNRESOLVED' : resident ? 'RESIDENT' : 'NONRESIDENT_CANDIDATE',
+      review_items: [missingState ? 'CONFIRM_DOMICILE' : resident ? 'VERIFY_RESIDENCY' : 'CHECK_SOURCE_THRESHOLD',
+        'VERIFY_CONFORMITY', ...(resident && nonResidentStates.length ? ['CHECK_OTHER_STATE_CREDIT'] : [])],
+      additions_cents: amount?.additions ?? null, subtractions_cents: amount?.subtractions ?? null,
+      net_adjustment_cents: amount ? amount.additions - amount.subtractions : null,
+    };
+  });
 
   return {
-    status: missingState || nonResidentStates.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: missingState || amounts.size > 0 || nonResidentStates.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: missingState
       ? 'Resident state not specified; routed to human preparer/CPA.'
-      : `State scope: resident ${residentState}, ${nonResidentStates.length} non-resident filing state(s) (${nonResidentStates.join(', ') || 'none'}).`,
+      : `State scope: resident ${residentState}, ${nonResidentStates.length} other income-source state(s) for review (${nonResidentStates.join(', ') || 'none'}).`,
     findings: [
       {
         code: missingState ? 'STATE_RESIDENCY_MISSING' : nonResidentStates.length ? 'MULTI_STATE_NEXUS_REVIEW' : 'SINGLE_STATE_RESIDENT_SCOPE',
@@ -140,8 +223,12 @@ export function runA19StateTax(
         recommended_human_action: 'Preparer/CPA must verify state nexus thresholds and state-specific federal conformity adjustments.',
       },
     ],
-    structured_data: { resident_state: residentState || null, non_resident_states: nonResidentStates },
-    authority_citations: ['State Domicile & Nexus Standards'],
+    structured_data: {
+      resident_state: residentState || null, non_resident_states: nonResidentStates,
+      income_source_states: sourceStates, jurisdiction_checks: checklist, tax_year: ctx.scope.tax_year,
+      filing_obligation_determined: false, state_rules_verified: false,
+    },
+    authority_citations: [],
   };
 }
 
@@ -150,19 +237,46 @@ export function runA20EntityTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.toUpperCase() : 'UNKNOWN';
-  const shareholderCount = intOr(payload.owner_count, 0);
-  const issues: string[] = [];
-  if (entityType === 'S_CORP' && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
-  if (entityType === 'S_CORP' && payload.officer_compensation_cents === 0 && intOr(payload.distributions_cents, 0) > 0) {
-    issues.push('REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.trim().toUpperCase() : 'UNKNOWN';
+  const invalid = (): never => { throw new WorkforceError('ENTITY_INVALID_FACTS', 400); };
+  function amount(key: string, minimum = 0): number | null {
+    const value = payload[key];
+    if (value === undefined) return null;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) return invalid();
+    return value;
   }
-  if (entityType === 'PARTNERSHIP' && shareholderCount < 2) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
-  if (!['LLC', 'PARTNERSHIP', 'S_CORP', 'C_CORP'].includes(entityType)) issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
+  const shareholderCount = amount('owner_count', 1);
+  const compensation = amount('officer_compensation_cents');
+  const distributions = amount('distributions_cents');
+  const reported = payload.llc_tax_classification;
+  const families = new Map([
+    ['PARTNERSHIP', '1065'], ['S_CORP', '1120-S'], ['C_CORP', '1120'], ['DISREGARDED', 'OWNER_RETURN'],
+  ]);
+  if (reported !== undefined && (entityType !== 'LLC' || typeof reported !== 'string' || !families.has(reported))) invalid();
+  const classification = entityType === 'LLC' ? String(reported ?? 'UNKNOWN') :
+    entityType !== 'DISREGARDED' && families.has(entityType) ? entityType : 'UNKNOWN';
+  const election = classification === 'S_CORP' ? '2553' :
+    entityType === 'LLC' && classification === 'C_CORP' ? '8832' : null;
+  const source = payload.election_source_id;
+  const document = ctx.evidence.find(e => e.source_id === source);
+  if (source !== undefined && (!election || !document || typeof source !== 'string')) invalid();
+  const issues: string[] = [];
+  if (classification === 'UNKNOWN') issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
+  if (shareholderCount === null) issues.push('OWNER_COUNT_MISSING');
+  if (election) issues.push(document ? 'VERIFY_ELECTION_EFFECTIVE_DATE' : 'ELECTION_EVIDENCE_MISSING');
+  if (classification === 'S_CORP') {
+    if (shareholderCount !== null && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
+    if (distributions !== null && distributions > 0 && !compensation) {
+      issues.push(compensation === null ? 'OFFICER_COMPENSATION_MISSING' : 'REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+    }
+  }
+  if (classification === 'PARTNERSHIP' && shareholderCount === 1) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
+  if (classification === 'DISREGARDED' && shareholderCount !== null && shareholderCount !== 1) issues.push('VERIFY_DISREGARDED_OWNERSHIP');
+  const family = families.get(classification) ?? null;
 
   return {
     status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Entity analysis (${entityType}, ${shareholderCount} owner(s)): ${issues.length} structural issue(s) flagged for CPA/EA.`,
+    summary: `Entity analysis (${entityType}, ${shareholderCount ?? 'unknown'} owner(s), proposed family ${family ?? 'unresolved'}): ${issues.length} structural issue(s) flagged for CPA/EA.`,
     findings: [
       {
         code: issues.length ? 'ENTITY_COMPLIANCE_ISSUE_FLAGGED' : 'ENTITY_STRUCTURE_CHECKED',
@@ -173,7 +287,13 @@ export function runA20EntityTax(
         recommended_human_action: 'CPA/EA must review entity elections, K-1 allocations, and basis schedules.',
       },
     ],
-    structured_data: { entity_type: entityType, owner_count: shareholderCount, issues },
+    structured_data: {
+      entity_type: entityType, owner_count: shareholderCount, issues, tax_year: ctx.scope.tax_year,
+      reported_classification: classification, proposed_return_family: family,
+      election_form_for_review: election, election_source_id: document?.source_id ?? null,
+      election_document_version: document?.document_version ?? null,
+      election_verified: false, filing_authorized: false,
+    },
     authority_citations: ['IRC §1361', 'IRC §701', 'Treas. Reg. §301.7701-3'],
   };
 }
@@ -183,27 +303,58 @@ export function runA21IndividualTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const wages = intOr(payload.w2_wages_cents, 0);
-  const selfEmp = intOr(payload.schedule_c_net_cents, 0);
-  const investment = intOr(payload.investment_income_cents, 0);
-  const totalIncome = wages + selfEmp + investment;
-  const seTaxReview = selfEmp >= 40_000; // $400 statutory SE tax threshold in cents
+  function cents(key: string, signed = false): number | null {
+    const value = payload[key];
+    if (value === undefined) return null;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (!signed && value < 0)) {
+      throw new WorkforceError('INDIVIDUAL_INVALID_AMOUNT', 400);
+    }
+    return value;
+  }
+  const income = {
+    w2_wages_cents: cents('w2_wages_cents'),
+    schedule_c_net_cents: cents('schedule_c_net_cents', true),
+    investment_income_cents: cents('investment_income_cents', true),
+  };
+  const missing = Object.keys(income).filter(key => payload[key] === undefined);
+  const subtotal = Number(Object.values(income).reduce<bigint>((sum, n) => sum + BigInt(n ?? 0), 0n));
+  if (!Number.isSafeInteger(subtotal)) throw new WorkforceError('INDIVIDUAL_INVALID_AMOUNT', 400);
 
+  // These screening amounts may overlap reported income. Never add them to the subtotal.
+  const net = cents('net_se_earnings_cents', true);
+  const church = cents('church_employee_income_cents');
+  const year = ctx.scope.tax_year;
+  const triggers: string[] = [];
+  const unresolved = [...missing];
+  if (year !== 2025) unresolved.push('SCHEDULE_SE_YEAR_RULES');
+  else {
+    if (net === null) unresolved.push('net_se_earnings_cents');
+    else if (net >= 40000) triggers.push('NET_SE_EARNINGS_THRESHOLD');
+    if (church === null) unresolved.push('church_employee_income_cents');
+    else if (church >= 10828) triggers.push('CHURCH_EMPLOYEE_THRESHOLD');
+  }
+  const review = triggers.length > 0 || unresolved.length > 0;
+  const citations = year === 2025 ? ['2025 Instructions for Schedule SE (Form 1040), Who Must File'] : ['Form 1040 Instructions'];
+  const summary = 'Reported income subtotal ' + subtotal + ' cents. ' +
+    (triggers.length ? 'Schedule SE threshold reached. ' : '') +
+    (unresolved.length ? 'Review missing inputs or rules: ' + unresolved.join(', ') + '.' : 'Confirm applicability with the preparer.');
   return {
-    status: seTaxReview ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Individual return analysis: total income ${totalIncome} cents; Schedule SE ${seTaxReview ? 'required (>= $400 net SE)' : 'not triggered'}.`,
-    findings: [
-      {
-        code: seTaxReview ? 'SCHEDULE_SE_TRIGGERED' : 'INDIVIDUAL_INCOME_SUMMARIZED',
-        severity: seTaxReview ? 'WARNING' : 'INFO',
-        summary: `W-2 ${wages}, Schedule C ${selfEmp}, Investment ${investment} cents.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §1401 (Self-Employment Tax)', 'Form 1040 Instructions'],
-        recommended_human_action: 'Preparer must reconcile all income forms against IRS transcripts and client organizer.',
-      },
-    ],
-    structured_data: { total_income_cents: totalIncome, schedule_se_required: seTaxReview },
-    authority_citations: ['IRC §1401', 'Form 1040 Instructions'],
+    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: triggers.length ? 'SCHEDULE_SE_TRIGGERED' : review ? 'INDIVIDUAL_INPUT_REVIEW' : 'INDIVIDUAL_INCOME_SUMMARIZED',
+      severity: review ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      authority_citations: citations,
+      recommended_human_action: 'Reconcile income and verify Schedule SE applicability and exceptions before filing.',
+    }],
+    structured_data: {
+      tax_year: year, ...income, total_income_cents: subtotal, net_se_earnings_cents: net,
+      church_employee_income_cents: church, unresolved_inputs: unresolved, schedule_se_triggers: triggers,
+      schedule_se_required: null, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
@@ -212,60 +363,126 @@ export function runA22Deduction(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const saltPaid = intOr(payload.state_local_tax_paid_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
-  const saltCap = filingStatus === 'MFS' ? 500_000 : 1_000_000; // $5,000 MFS / $10,000 standard IRC §164(b)(6) cap
-  const allowableSalt = Math.min(saltPaid, saltCap);
-  const mortgageInterest = intOr(payload.mortgage_interest_cents, 0);
-  const charitable = intOr(payload.charitable_contributions_cents, 0);
-  const totalItemized = allowableSalt + mortgageInterest + charitable;
-
+  const year = ctx.scope.tax_year;
+  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  const issues: string[] = [];
+  function amount(key: string): number | null {
+    const value = payload[key];
+    if (value === undefined) return null;
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (value < 0 && key !== 'salt_magi_cents')) {
+      throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+    }
+    return value;
+  }
+  const paid = amount('state_local_tax_paid_cents');
+  const magi = amount('salt_magi_cents');
+  const mortgage = amount('mortgage_interest_cents');
+  const gifts = amount('charitable_contributions_cents');
+  const separate = status === 'MFS';
+  const floor = separate ? 500000 : 1000000;
+  let cap: number | null = null;
+  let salt: number | null = null;
+  if (paid === null) issues.push('SALT_AMOUNT_MISSING');
+  else if (!['SINGLE', 'MFJ', 'MFS', 'HOH', 'QSS'].includes(status)) issues.push('FILING_STATUS_REQUIRED');
+  else if (year === 2024) cap = floor;
+  else if (year !== 2025) issues.push('SALT_YEAR_RULES_REQUIRED');
+  else if (magi === null) {
+    if (paid <= floor) salt = paid;
+    else issues.push('SALT_MAGI_REQUIRED');
+  } else {
+    // 2025 Schedule A line 5e worksheet. Apply MFS halving after the floor.
+    const excess = Math.max(0, magi - (separate ? 25000000 : 50000000));
+    const reduction = Math.round(Math.min(excess, 10000000) * 3 / 10);
+    cap = Math.round((4000000 - reduction) / (separate ? 2 : 1));
+  }
+  if (paid !== null && cap !== null) salt = Math.min(paid, cap);
+  const excluded = paid !== null && salt !== null ? paid - salt : null;
+  if (excluded) issues.push('SALT_CAP_APPLIED');
+  if (mortgage === null) issues.push('MORTGAGE_AMOUNT_MISSING');
+  if (gifts === null) issues.push('CHARITABLE_AMOUNT_MISSING');
+  const evidence = ctx.evidence.map(e => e.source_id);
+  if ((paid || mortgage || gifts) && !evidence.length) issues.push('SUBSTANTIATION_MISSING');
+  if (mortgage) issues.push('VERIFY_QUALIFYING_DEBT');
+  if (gifts) issues.push('VERIFY_GIFT_LIMITS_AND_RECEIPTS');
+  const total = salt === null || mortgage === null || gifts === null ? null : salt + mortgage + gifts;
+  if (total !== null && !Number.isSafeInteger(total)) throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+  const citations = ['IRC §164(b)(6)', 'IRC §163(h)', 'IRC §170'];
+  if (year === 2025) citations.push('2025 Schedule A instructions, line 5e worksheet');
+  const summary = (total === null ? 'Candidate subtotal unresolved.' : 'Candidate subtotal before eligibility review ' + total + ' cents.') +
+    (issues.length ? ' Review: ' + issues.join(', ') : '');
   return {
-    status: 'ADVISORY',
-    summary: `Deduction analysis: SALT capped at ${allowableSalt} of ${saltPaid} cents; total advisory itemized deductions ${totalItemized} cents.`,
-    findings: [
-      {
-        code: saltPaid > saltCap ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
-        severity: 'INFO',
-        summary: `Allowable SALT ${allowableSalt} cents, mortgage interest ${mortgageInterest} cents, charitable ${charitable} cents.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §164(b)(6) (SALT Cap)', 'IRC §163(h)', 'IRC §170'],
-        recommended_human_action: 'Preparer must confirm written acknowledgments for charitable gifts >= $250 and Form 1098 substantiation.',
-      },
-    ],
-    structured_data: { salt_paid_cents: saltPaid, allowable_salt_cents: allowableSalt, total_itemized_cents: totalItemized },
-    authority_citations: ['IRC §164(b)(6)', 'IRC §163(h)', 'IRC §170'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: excluded ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
+      severity: issues.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: evidence,
+      authority_citations: citations,
+      recommended_human_action: 'Verify eligible taxes, debt limits, gifts and supporting documents before itemizing.',
+    }],
+    structured_data: {
+      tax_year: year, filing_status: status, salt_paid_cents: paid, salt_magi_cents: magi,
+      salt_cap_cents: cap, allowable_salt_cents: salt, salt_excluded_cents: excluded,
+      mortgage_interest_cents: mortgage, charitable_contributions_cents: gifts,
+      total_itemized_cents: total, issues, eligibility_verified: false, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
-/** A23: Credit Agent — screens qualifying dependent/child & education credit eligibility against AGI phaseouts. */
+/** A23: Schedule 8812 Part I screening before the tax liability limit. */
 export function runA23Credit(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const qualifyingChildren = intOr(payload.qualifying_children_under_17, 0);
-  const agi = intOr(payload.agi_cents, 0);
-  const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.toUpperCase() : 'SINGLE';
-  const phaseoutStart = filingStatus === 'MFJ' ? 40_000_000 : 20_000_000;
-  const maxCtc = qualifyingChildren * 200_000; // $2,000 per child baseline IRC §24
-  const excessUnits = agi > phaseoutStart ? Math.ceil((agi - phaseoutStart) / 100_000) : 0;
-  const advisoryCtc = Math.max(0, maxCtc - excessUnits * 5_000);
-
+  const issues: string[] = [];
+  function read(key: string, signed = false): number | null {
+    const n = payload[key];
+    if (n === undefined) {
+      issues.push(key.toUpperCase() + '_REQUIRED');
+      return null;
+    }
+    if (typeof n !== 'number' || !Number.isSafeInteger(n) || (!signed && n < 0))
+      throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
+    return n;
+  }
+  const children = read('qualifying_children_under_17');
+  const others = read('other_qualifying_dependents');
+  // Line 3 includes excluded income. AGI alone cannot substitute for it.
+  const magi = read('credit_magi_cents', true);
+  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  const threshold = status === 'MFJ' ? 40000000 :
+    ['SINGLE', 'MFS', 'HOH', 'QSS'].includes(status) ? 20000000 : null;
+  if (threshold === null) issues.push('FILING_STATUS_REQUIRED');
+  const year = ctx.scope.tax_year;
+  const rate = year === 2025 ? 220000 : year === 2024 ? 200000 : null;
+  if (rate === null) issues.push('CREDIT_YEAR_RULES_REQUIRED');
+  const gross = children === null || others === null || rate === null ? null : children * rate + others * 50000;
+  if (gross !== null && !Number.isSafeInteger(gross)) throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
+  const reduction = gross === null || threshold === null || magi === null ? null :
+    Math.min(gross, Math.ceil(Math.max(0, magi - threshold) / 100000) * 5000);
+  const candidate = gross === null || reduction === null ? null : gross - reduction;
+  if (reduction) issues.push('PHASEOUT_APPLIED');
+  const sources = ctx.evidence.map(e => e.source_id);
+  if (!sources.length) issues.push('SUBSTANTIATION_MISSING');
+  const summary = (candidate === null ? 'Dependent credit unresolved.' :
+    'Combined child and other dependent credit before liability limits · ' + candidate + ' cents.') +
+    (issues.length ? ' Review ' + issues.join(', ') : '');
+  const citations = rate === null ? ['IRC §24'] : ['IRC §24', year + ' Schedule 8812 Part I lines 3–12'];
   return {
-    status: 'ADVISORY',
-    summary: `Credit screening: ${qualifyingChildren} qualifying child(ren) → advisory Child Tax Credit ${advisoryCtc} cents (phaseout reduction ${maxCtc - advisoryCtc} cents).`,
-    findings: [
-      {
-        code: 'TAX_CREDITS_SCREENED',
-        severity: 'INFO',
-        summary: `Baseline IRC §24 computation: max ${maxCtc} cents, phaseout-adjusted ${advisoryCtc} cents. Due diligence Form 8867 required if applicable.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §24 (Child Tax Credit)', 'IRC §6695(g) (Paid Preparer Due Diligence)'],
-        recommended_human_action: 'Preparer must complete statutory due-diligence checklist and verify SSNs.',
-      },
-    ],
-    structured_data: { qualifying_children: qualifyingChildren, advisory_ctc_cents: advisoryCtc, form_8867_due_diligence_required: qualifyingChildren > 0 },
-    authority_citations: ['IRC §24', 'IRC §6695(g)'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: 'TAX_CREDITS_SCREENED', severity: issues.length ? 'WARNING' : 'INFO', summary,
+      evidence_source_ids: sources, authority_citations: citations,
+      recommended_human_action: 'Verify dependent eligibility, SSNs, modified AGI, Form 8867 and liability limits. Review refundable credits separately.',
+    }],
+    structured_data: {
+      tax_year: year, filing_status: status, qualifying_children: children, other_qualifying_dependents: others,
+      credit_magi_cents: magi, phaseout_start_cents: rate === null ? null : threshold,
+      gross_credit_cents: gross, phaseout_reduction_cents: reduction, combined_candidate_cents: candidate,
+      advisory_ctc_cents: others === 0 ? candidate : null, issues,
+      form_8867_due_diligence_required: children !== 0 || others !== 0,
+      eligibility_verified: false, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
@@ -274,27 +491,59 @@ export function runA24Depreciation(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const costBasis = intOr(payload.cost_basis_cents, -1);
-  const recoveryYears = intOr(payload.recovery_period_years, 0);
-  if (costBasis < 0 || recoveryYears <= 0 || recoveryYears > 40) {
-    throw new WorkforceError('DEPRECIATION_INVALID_ASSET_PARAMS', 400);
+  const basis = payload.cost_basis_cents;
+  const years = payload.recovery_period_years;
+  const date = payload.placed_in_service;
+  const invalid = () => new WorkforceError('DEPRECIATION_INVALID_ASSET_PARAMS', 400);
+  if (typeof basis !== 'number' || !Number.isSafeInteger(basis) || basis < 0 ||
+      typeof years !== 'number' || !Number.isInteger(years) || years < 1 || years > 40) throw invalid();
+  if (date !== undefined && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) throw invalid();
+  const issues: string[] = [];
+  if (!date) issues.push('SERVICE_DATE_REQUIRED');
+  else if (String(date).slice(0, 4) !== String(ctx.scope.tax_year)) issues.push('NOT_FIRST_YEAR');
+  if (years !== 5 || ctx.scope.tax_year !== 2025) issues.push('OTHER_RULES_REQUIRED');
+  const sources = ctx.evidence.map(e => e.source_id);
+  if (!sources.length) issues.push('ASSET_EVIDENCE_REQUIRED');
+  for (const key of ['full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end']) {
+    if (payload[key] !== undefined && typeof payload[key] !== 'boolean') throw invalid();
+    if (payload[key] !== true) issues.push('CHECK_' + key.toUpperCase());
   }
-  const annualStraightLine = Math.round(costBasis / recoveryYears);
+  // Use separately supplied basis after business-use allocation and elections.
+  const adjusted = payload.depreciable_basis_cents;
+  if (adjusted === undefined) issues.push('ADJUSTED_BASIS_REQUIRED');
+  else if (typeof adjusted !== 'number' || !Number.isSafeInteger(adjusted) || adjusted < 0 || adjusted > basis) throw invalid();
+  const rounded = (n: number, divisor: number) =>
+    Number((2n * BigInt(n) + BigInt(divisor)) / (2n * BigInt(divisor)));
+  const annual = rounded(basis, years);
+  const options = !issues.length && typeof adjusted === 'number' ? {
+    straight_line_cents: rounded(adjusted, 2 * years),
+    declining_balance_200_cents: rounded(adjusted, years),
+    calculation_reference: 'IRS Pub. 946 (2025), chapter 4, Example 1, first year',
+  } : null;
+  const summary = 'Full-year straight-line baseline ' + annual + ' cents. ' + (options
+    ? 'First-year half-year estimates in cents · straight line ' + options.straight_line_cents +
+      ' · 200% declining balance ' + options.declining_balance_200_cents
+    : 'First-year comparison withheld · ' + issues.join(', '));
+  const citations = ['IRC §168', 'IRC §179', 'IRS Pub. 946'];
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Asset depreciation advisory: basis ${costBasis} cents over ${recoveryYears} yr → straight-line baseline ${annualStraightLine} cents/yr (verify MACRS convention & §179/bonus eligibility).`,
-    findings: [
-      {
-        code: 'DEPRECIATION_SCHEDULE_PROPOSED',
-        severity: 'INFO',
-        summary: `Straight-line reference ${annualStraightLine} cents/yr. Confirm placed-in-service convention (HY/MQ/MM) and §179 limits.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §168 (MACRS)', 'IRC §179', 'IRS Pub. 946'],
-        recommended_human_action: 'Preparer must confirm MACRS table convention and Form 4562 elections.',
-      },
-    ],
-    structured_data: { cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine },
-    authority_citations: ['IRC §168', 'IRC §179', 'IRS Pub. 946'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{
+      code: 'DEPRECIATION_SCHEDULE_PROPOSED', severity: options ? 'INFO' : 'WARNING', summary,
+      evidence_source_ids: sources, authority_citations: citations,
+      recommended_human_action: 'Verify asset class, business use, convention, bonus and §179 adjustments and Form 4562 elections.',
+    }],
+    structured_data: {
+      tax_year: ctx.scope.tax_year, cost_basis_cents: basis, recovery_period_years: years,
+      annual_straight_line_cents: annual, placed_in_service: typeof date === 'string' ? date : null,
+      depreciable_basis_cents: typeof adjusted === 'number' ? adjusted : null, first_year_options: options, issues,
+      full_calendar_year: payload.full_calendar_year === true,
+      half_year_convention: payload.half_year_convention === true,
+      gds_200_eligible: payload.gds_200_eligible === true,
+      held_at_year_end: payload.held_at_year_end === true,
+      eligibility_verified: false, election_authorized: false, filing_authorized: false,
+    },
+    authority_citations: citations,
   };
 }
 
@@ -303,27 +552,77 @@ export function runA25PayrollTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const form941Wages = intOr(payload.form_941_total_wages_cents, -1);
-  const w3Wages = intOr(payload.form_w3_total_wages_cents, -1);
-  if (form941Wages < 0 || w3Wages < 0) throw new WorkforceError('PAYROLL_INVALID_WAGE_TOTALS', 400);
-  const variance = form941Wages - w3Wages;
+  function amount(value: unknown): number {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+      throw new WorkforceError('PAYROLL_INVALID_WAGE_TOTALS', 400);
+    return value;
+  }
+  const wages = amount(payload.form_941_total_wages_cents);
+  const w3 = amount(payload.form_w3_total_wages_cents);
+  const withheld = payload.form_941_withheld_cents === undefined ? null : amount(payload.form_941_withheld_cents);
+  const w3Withheld = payload.form_w3_withheld_cents === undefined ? null : amount(payload.form_w3_withheld_cents);
+  const variance = wages - w3;
+  const withholdingVariance = withheld === null || w3Withheld === null ? null : withheld - w3Withheld;
+  const sources = ctx.evidence.map(e => e.source_id);
+  const issues: string[] = [];
+  if (variance) issues.push('ANNUAL_WAGE_VARIANCE');
+  if (withholdingVariance === null) issues.push('WITHHOLDING_INCOMPLETE');
+  else if (withholdingVariance) issues.push('ANNUAL_WITHHOLDING_VARIANCE');
+  if (!sources.length) issues.push('SUPPORT_MISSING');
+
+  const input = payload.quarters ?? [];
+  if (payload.quarters === null || !Array.isArray(input) || input.length > 4)
+    throw new WorkforceError('PAYROLL_INVALID_QUARTERS', 400);
+  const seen = new Set<number>();
+  let sumWages = 0;
+  let sumWithheld = 0;
+  const quarters = input.map(row => {
+    if (!row || typeof row !== 'object' || Array.isArray(row) || row.tax_year !== ctx.scope.tax_year ||
+        ![1, 2, 3, 4].includes(row.quarter) || seen.has(row.quarter))
+      throw new WorkforceError('PAYROLL_INVALID_QUARTERS', 400);
+    if (!sources.includes(row.source_id)) throw new WorkforceError('PAYROLL_SOURCE_NOT_SELECTED', 403);
+    const quarter = Number(row.quarter);
+    seen.add(quarter);
+    const reported = amount(row.wages_cents);
+    const tax = amount(row.withheld_cents);
+    sumWages = amount(sumWages + reported);
+    sumWithheld = amount(sumWithheld + tax);
+    return { quarter, source_id: String(row.source_id), wages_cents: reported, withheld_cents: tax,
+      register_wages_cents: row.register_wages_cents, register_withheld_cents: row.register_withheld_cents,
+      wage_variance_cents: reported - amount(row.register_wages_cents),
+      withholding_variance_cents: tax - amount(row.register_withheld_cents) };
+  }).sort((a, b) => a.quarter - b.quarter);
+  const missing = [1, 2, 3, 4].filter(q => !seen.has(q));
+  if (missing.length) issues.push('QUARTER_COVERAGE_INCOMPLETE');
+  else {
+    if (sumWages !== wages) issues.push('QUARTER_WAGES_DISAGREE_WITH_TOTAL');
+    if (withheld !== null && sumWithheld !== withheld) issues.push('QUARTER_WITHHOLDING_DISAGREES_WITH_TOTAL');
+  }
+  const affected = quarters.filter(q => q.wage_variance_cents || q.withholding_variance_cents);
+  const periods = (rows: number[]) => rows.map(q => 'Q' + q).join(', ');
+  const discrepancy = Boolean(variance || withholdingVariance || affected.length ||
+    issues.some(i => i.includes('DISAGREE')));
+  const summary = 'Annual 941 less W-3 in cents · wages ' + variance + ' · federal withholding ' +
+    (withholdingVariance ?? 'unresolved') +
+    (affected.length ? '. Register differences · ' + affected.map(q =>
+      'Q' + q.quarter + ' wages ' + q.wage_variance_cents + ', withholding ' + q.withholding_variance_cents).join(' / ') : '') +
+    (missing.length ? '. Missing ' + periods(missing) : '') +
+    (issues.length ? '. Review ' + issues.join(', ') : '');
+  const citations = ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'];
   return {
-    status: variance !== 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: variance !== 0
-      ? `Payroll reconciliation discrepancy: 941 total (${form941Wages}) differs from W-3 (${w3Wages}) by ${variance} cents.`
-      : `Form 941 total wages tie exactly to Form W-3 (${form941Wages} cents).`,
-    findings: [
-      {
-        code: variance !== 0 ? 'PAYROLL_941_W3_VARIANCE' : 'PAYROLL_RECONCILED_ADVISORY',
-        severity: variance !== 0 ? 'HIGH' : 'INFO',
-        summary: variance !== 0 ? `Variance of ${variance} cents between 941 and W-3.` : '941 and W-3 wages agree.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'],
-        recommended_human_action: 'Tax professional must resolve any 941-to-W-3 discrepancy before filing.',
-      },
-    ],
-    structured_data: { form_941_wages_cents: form941Wages, form_w3_wages_cents: w3Wages, variance_cents: variance },
-    authority_citations: ['Form 941 Instructions'],
+    status: discrepancy || issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY', summary,
+    findings: [{
+      code: variance || withholdingVariance ? 'PAYROLL_941_W3_VARIANCE' :
+        discrepancy ? 'PAYROLL_QUARTER_VARIANCE' : issues.length ? 'PAYROLL_INCOMPLETE' : 'PAYROLL_RECONCILED_ADVISORY',
+      severity: discrepancy ? 'HIGH' : issues.length ? 'WARNING' : 'INFO', summary,
+      evidence_source_ids: sources, authority_citations: citations,
+      recommended_human_action: 'Verify payroll records, coverage and adjustments before filing.',
+    }],
+    structured_data: { tax_year: ctx.scope.tax_year, form_941_wages_cents: wages, form_w3_wages_cents: w3,
+      variance_cents: variance, form_941_withheld_cents: withheld, form_w3_withheld_cents: w3Withheld,
+      withholding_variance_cents: withholdingVariance, quarters, missing_quarters: missing,
+      affected_quarters: affected.map(q => q.quarter), issues, filing_authorized: false, payment_authorized: false },
+    authority_citations: citations,
   };
 }
 
@@ -332,37 +631,32 @@ export function runA26EstimatedTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const priorYearTax = intOr(payload.prior_year_tax_cents, 0);
-  const priorYearAgi = intOr(payload.prior_year_agi_cents, 0);
-  const currentYearProjectedTax = intOr(payload.projected_current_tax_cents, 0);
-  const withholding = intOr(payload.expected_withholding_cents, 0);
-
-  const priorSafeHarborPct = priorYearAgi > 15_000_000 ? 1.1 : 1.0; // 110% over $150k AGI per IRC §6654(d)(1)(C)
-  const safeHarborPrior = Math.round(priorYearTax * priorSafeHarborPct);
-  const safeHarborCurrent = Math.round(currentYearProjectedTax * 0.9);
-  const targetAnnual = Math.min(safeHarborPrior || safeHarborCurrent, safeHarborCurrent || safeHarborPrior);
-  const remainingDue = Math.max(0, targetAnnual - withholding);
-  const quarterlyVoucher = Math.ceil(remainingDue / 4);
-
+  const year = ctx.scope.tax_year;
+  let result: ReturnType<typeof estimateTax>;
+  try { result = estimateTax(payload, year); }
+  catch { throw new WorkforceError('ESTIMATE_INVALID_AMOUNT', 400); }
+  const { inputs, gaps, proposal } = result;
+  const sources = ctx.evidence.map(e => e.source_id);
+  if (!sources.length) gaps.push('supporting_evidence');
+  const rows = proposal?.installments ?? [];
+  const summary = (proposal ? 'Estimated payments remaining in cents · ' +
+    rows.map(r => 'P' + r.period + ' ' + r.remaining_cents).join(', ') : 'Schedule withheld.') +
+    (gaps.length ? ' Review ' + gaps.join(', ') : '');
+  const citations = ['IRC §6654(d)', '2025 Form 1040-ES, General Rule'];
   return {
-    status: 'ADVISORY',
-    summary: `Safe-harbor projection: annual target ${targetAnnual} cents, remaining after withholding ${remainingDue} cents (${quarterlyVoucher} cents/quarter).`,
-    findings: [
-      {
-        code: 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
-        severity: 'INFO',
-        summary: `Applied ${priorSafeHarborPct * 100}% prior-year / 90% current-year IRC §6654 safe harbor.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: ['IRC §6654(d) (Safe Harbor Estimated Payments)'],
-        recommended_human_action: 'Tax professional must review cash-flow timing before approving Form 1040-ES vouchers.',
-      },
-    ],
-    structured_data: {
-      safe_harbor_target_cents: targetAnnual,
-      remaining_due_cents: remainingDue,
-      quarterly_installment_cents: quarterlyVoucher,
-    },
-    authority_citations: ['IRC §6654(d)'],
+    status: 'REVIEW_REQUIRED', summary,
+    findings: [{ code: gaps.length ? 'ESTIMATE_REVIEW_GAPS' : 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
+      severity: gaps.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: sources,
+      authority_citations: citations,
+      recommended_human_action: 'Verify credits, prior return and payment dates. Payments applied oldest first for planning only. No penalty determination.',
+    }],
+    structured_data: { ...inputs, tax_year: year, gaps, prior_percent: proposal?.prior_percent ?? null,
+      safe_harbor_target_cents: proposal?.safe_harbor_target_cents ?? null,
+      remaining_due_cents: proposal?.remaining_due_cents ?? null, unapplied_cents: proposal?.unapplied_cents ?? null,
+      quarterly_installment_cents: rows.length && rows.every(r => r.remaining_cents === rows[0].remaining_cents)
+        ? rows[0].remaining_cents : null,
+      installments: rows, payment_authorized: false, filing_authorized: false },
+    authority_citations: citations,
   };
 }
 
@@ -560,7 +854,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Research Agent', workflow_stages: [7, 8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'tax_issue', 'authority_citations'], authorized_tools: ['tax_authority.search'],
+    authorized_inputs: ['scope', 'tax_issue', 'authority_citations', 'authority_versions'], authorized_tools: ['tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA17TaxResearch',
     handler: runA17TaxResearch,
@@ -581,7 +875,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'State Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'resident_state', 'income_source_states'],
+    authorized_inputs: ['scope', 'resident_state', 'income_source_states', 'state_adjustments'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA19StateTax',
@@ -592,7 +886,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Entity Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents'],
+    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents', 'llc_tax_classification', 'election_source_id'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA20EntityTax',
@@ -603,7 +897,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Individual Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents'],
+    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents', 'net_se_earnings_cents', 'church_employee_income_cents'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA21IndividualTax',
@@ -614,7 +908,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Deduction Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'],
+    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'salt_magi_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA22Deduction',
@@ -636,7 +930,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Depreciation Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years'],
+    authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years', 'placed_in_service',
+      'depreciable_basis_cents', 'full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA24Depreciation',
@@ -647,7 +942,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Payroll Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents'],
+    authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents',
+      'form_941_withheld_cents', 'form_w3_withheld_cents', 'quarters'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA25PayrollTax',
@@ -658,7 +954,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Estimated Tax Agent', workflow_stages: [9, 10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents'],
+    authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents',
+      'estimated_payments_cents', 'filing_status', 'regular_individual_rules', 'full_prior_return'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA26EstimatedTax',

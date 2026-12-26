@@ -60,7 +60,7 @@ function writeStored(id: string) {
 }
 
 export function SuperAdminConsole() {
-  const { currentUser, authLifecycleState, logout } = useApp();
+  const { currentUser, authLifecycleState, logout, setCurrentPage } = useApp();
   const permitted = canInspectDashboards(currentUser, authLifecycleState);
   const [dashboard, setDashboard] = useState(() =>
     initialDashboardSelection(typeof window !== 'undefined' ? window.location.search : '', readStored()));
@@ -116,6 +116,9 @@ export function SuperAdminConsole() {
         <span className="text-[10px] text-slate-400" role="status" aria-live="polite">
           {auditState === 'recorded' ? 'View recorded in audit log' : auditState === 'failed' ? 'Audit record failed' : 'Recording view…'}
         </span>
+        <button type="button" onClick={() => setCurrentPage('staff_account_security')} className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">
+          Account security
+        </button>
         <button type="button" onClick={() => void logout()} className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">
           Sign out
         </button>

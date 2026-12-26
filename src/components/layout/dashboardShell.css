@@ -23,7 +23,7 @@
 .tg-shell-navigation > aside { width:100%; height:100%; }
 .tg-navigation-collapsed { width:64px; }
 .tg-shell-content { min-width:0; flex:1; background:var(--dashboard-workspace); }
-.tg-shell-content > main { min-height:100%; background:var(--dashboard-shell); color:#f8fafc; }
+.tg-shell-content > .tg-shell-page { min-height:100%; background:var(--dashboard-shell); color:#f8fafc; }
 .tg-shell-navigation button { border-radius:var(--dashboard-radius); }
 .tg-shell-navigation button[class*="bg-[#D4A843]"],.tg-shell-drawer button[class*="bg-[#D4A843]"] { background:var(--dashboard-interactive); color:white; border:1px solid #3397d2; }
 .tg-dashboard-shell :is(button,a,input,select,[tabindex]):focus-visible { outline:2px solid #e1bb60; outline-offset:3px; }

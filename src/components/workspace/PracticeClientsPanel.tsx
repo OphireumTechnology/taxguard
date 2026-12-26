@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DEADLINE_AUTHORITIES, DEADLINE_CATEGORIES, ENGAGEMENT_TRANSITIONS, newPracticeKey, practiceMessage, practiceService, type PracticeClientDetail, type PracticeClientRow } from '../../services/practiceService';
+import { CLIENT_TYPES, DEADLINE_AUTHORITIES, DEADLINE_CATEGORIES, ENGAGEMENT_TRANSITIONS, newPracticeKey, practiceMessage, practiceService, type PracticeClientDetail, type PracticeClientRow } from '../../services/practiceService';
 
 import { ConversationPanel } from '../communications/ConversationPanel';
 import { LegalMattersPanel } from '../legal/LegalMattersPanel';
 import {StaffCollectionRequestsPanel} from '../collection/StaffCollectionRequestsPanel';
+import { useLatest } from '../../utils/useLatest';
 
 const ROLES = ['preparer', 'reviewer', 'bookkeeper', 'case_owner'];
 const TYPES = ['tax_preparation', 'bookkeeping', 'tax_planning', 'advisory', 'representation', 'payroll'];
+const blankEngagement = { title: '', type: 'tax_preparation', taxYear: String(new Date().getFullYear() - 1) };
+const blankTeam = { engagementId: '', taxYear: '', role: 'preparer', userId: '', reason: '' };
+const blankTask = { title: '', assignedUserId: '', dueDate: '' };
+const blankDeadline = { title: '', category: 'internal_prep', dueDate: '', authorityType: 'INTERNAL', sourceCitation: '', taxYear: '' };
 const label = (v: string) => v.replace(/_/g, ' ');
 
 /** Client directory and engagement lifecycle. The server and database enforce every rule shown here. */
@@ -17,26 +22,28 @@ export function PracticeClientsPanel() {
   const [detail, setDetail] = useState<{ status: 'idle' | 'loading' | 'ready' | 'error'; data?: PracticeClientDetail; message?: string }>({ status: 'idle' });
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [engagementForm, setEngagementForm] = useState({ title: '', type: 'tax_preparation', taxYear: String(new Date().getFullYear() - 1) });
-  const [teamForm, setTeamForm] = useState({ engagementId: '', taxYear: '', role: 'preparer', userId: '', reason: '' });
+  const [engagementForm, setEngagementForm] = useState(blankEngagement);
+  const [teamForm, setTeamForm] = useState(blankTeam);
+  const [ending, setEnding] = useState<{ assignmentId: string; reason: string } | null>(null);
   const [noteBody, setNoteBody] = useState('');
-  const [taskForm, setTaskForm] = useState({ title: '', assignedUserId: '', dueDate: '' });
+  const [taskForm, setTaskForm] = useState(blankTask);
   const [reassign, setReassign] = useState<{ taskId: string; userId: string; reason: string } | null>(null);
   const [statusReason, setStatusReason] = useState('');
   const [yearForms, setYearForms] = useState<Record<string, string>>({});
-  const blankDeadline = { title: '', category: 'internal_prep', dueDate: '', authorityType: 'INTERNAL', sourceCitation: '', taxYear: '' };
   const [deadlineForm, setDeadlineForm] = useState(blankDeadline);
   const [deadlineReason, setDeadlineReason] = useState('');
   const keys = useRef<Record<string, string>>({});
   const keyFor = (action: string) => (keys.current[action] ??= newPracticeKey());
   const selectedRef = useRef(selected); selectedRef.current = selected;
 
+  const latestList = useLatest();
   const loadList = useCallback((cursor?: string) => {
+    const wanted = latestList(); // a slow answer to an earlier search never replaces, or is added to, the newest one
     setList(l => ({ ...l, status: 'loading' }));
     practiceService.listClients({ ...filter, ...(cursor ? { cursor } : {}) })
-      .then(r => setList(l => ({ status: 'ready', items: cursor ? [...l.items, ...r.items] : r.items, next: r.nextCursor })))
-      .catch(e => setList({ status: 'error', items: [], next: null, message: practiceMessage(e) }));
-  }, [filter]);
+      .then(r => { if (wanted()) setList(l => ({ status: 'ready', items: cursor ? [...l.items, ...r.items] : r.items, next: r.nextCursor })); })
+      .catch(e => { if (wanted()) setList({ status: 'error', items: [], next: null, message: practiceMessage(e) }); });
+  }, [filter, latestList]);
   useEffect(() => { loadList(); }, [loadList]);
   const loadDetail = useCallback((clientId: string) => {
     setDetail({ status: 'loading' });
@@ -45,12 +52,26 @@ export function PracticeClientsPanel() {
   }, []);
   useEffect(() => { if (selected) loadDetail(selected); }, [selected, loadDetail]);
 
+  const openClient = (clientId: string) => {
+    setNotice(null);
+    if (clientId === selectedRef.current) return;
+    // Nothing written for one client, a note, a task, a reason, may be saved for the next one.
+    setEngagementForm(blankEngagement); setTeamForm(blankTeam); setEnding(null); setNoteBody(''); setTaskForm(blankTask); setReassign(null);
+    setStatusReason(''); setYearForms({}); setDeadlineForm(blankDeadline); setDeadlineReason(''); keys.current = {};
+    setSelected(clientId);
+  };
   const run = async (action: string, op: () => Promise<unknown>, success: string) => {
     if (busy || !selected) return false;
-    const client = selected;
+    const client = selected, forms = keys.current;
     setBusy(true); setNotice(null);
-    try { await op(); delete keys.current[action]; if (selectedRef.current === client) { setNotice({ error: false, text: success }); loadDetail(client); } return true; }
-    catch (e) { if (selectedRef.current === client) setNotice({ error: true, text: practiceMessage(e) }); return false; }
+    try { await op(); delete forms[action]; if (selectedRef.current !== client) return false; setNotice({ error: false, text: success }); loadDetail(client); return true; }
+    catch (e) {
+      // An earlier attempt, whose answer was lost, was saved with other values: show it, and let the next entry be a new one.
+      const recorded = (e as { code?: string })?.code === 'PRACTICE_IDEMPOTENCY_CONFLICT';
+      if (recorded) delete forms[action];
+      if (selectedRef.current === client) { setNotice({ error: true, text: practiceMessage(e) }); if (recorded) loadDetail(client); }
+      return false;
+    }
     finally { setBusy(false); }
   };
   const d = detail.data;
@@ -66,7 +87,7 @@ export function PracticeClientsPanel() {
     {list.status === 'ready' && list.items.length === 0 && <p role="status">No clients match, or none are assigned to you.</p>}
     {list.items.length > 0 && <div className="tg-manager-scroll max-w-full overflow-x-auto"><table><caption className="sr-only">Authorized clients</caption>
       <thead><tr>{['Client', 'Type', 'Status', 'Open engagements', 'Team', 'Open tasks', 'Next deadline'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{list.items.map(c => <tr key={c.clientId}><td><button type="button" aria-pressed={selected === c.clientId} onClick={() => { setSelected(c.clientId); setNotice(null); }}>{c.name || c.clientId}</button><small>{c.clientId}</small></td>
+      <tbody>{list.items.map(c => <tr key={c.clientId}><td><button type="button" aria-pressed={selected === c.clientId} onClick={() => openClient(c.clientId)}>{c.name || c.clientId}</button><small>{c.clientId}</small></td>
         <td>{label(c.clientType)}</td><td>{c.status}</td><td>{c.engagements}</td><td>{c.team.map(t => `${label(t.role)}: ${t.userId}`).join(', ') || 'Unassigned'}</td><td>{c.openTasks}</td>
         <td>{c.nextDeadline ? c.nextDeadline.slice(0, 10) : 'None recorded'}</td></tr>)}</tbody></table></div>}
     {list.next && <button type="button" onClick={() => loadList(list.next!)}>Load more clients</button>}
@@ -77,6 +98,10 @@ export function PracticeClientsPanel() {
       {detail.status === 'error' && <p role="alert">{detail.message}</p>}
       {d && detail.status === 'ready' && <>
         <h3>{d.client.name || d.client.clientId} <small>({label(d.client.clientType)}, {d.client.status})</small></h3>
+        <form key={d.client.clientId + d.client.clientType} aria-label="Client type" onSubmit={e => { e.preventDefault(); const type = String(new FormData(e.currentTarget).get('clientType')); void run('client-type', () => practiceService.setClientType(d.client.clientId, type), 'Client type saved.'); }}>
+          <label>Client type<select name="clientType" defaultValue={d.client.clientType}>{CLIENT_TYPES.map(t => <option key={t} value={t}>{label(t)}</option>)}</select></label>
+          <button disabled={busy}>Save client type</button>
+        </form>
         <h4>Engagements</h4>
         <StaffCollectionRequestsPanel key={selected} clientId={selected} engagements={d.engagements}/>
         {d.engagements.length === 0 && <p>No engagements yet.</p>}
@@ -98,7 +123,11 @@ export function PracticeClientsPanel() {
           <button disabled={busy}>Create engagement</button>
         </form>
         <h4>Team</h4>
-        <ul>{d.team.map(t => <li key={t.assignmentId}>{label(t.role)}: {t.userId} · {t.engagementId} / {t.taxYear}</li>)}</ul>
+        <ul>{d.team.map(t => <li key={t.assignmentId}>{label(t.role)}: {t.userId} · {t.engagementId} / {t.taxYear}{' '}
+          {ending?.assignmentId !== t.assignmentId ? <button type="button" disabled={busy} aria-label={`End assignment of ${t.userId} as ${label(t.role)}`} onClick={() => setEnding({ assignmentId: t.assignmentId, reason: '' })}>End assignment</button>
+            : <form aria-label={`End assignment of ${t.userId}`} onSubmit={e => { e.preventDefault(); void run('unassign', () => practiceService.unassign(d.client.clientId, t.assignmentId, ending.reason.trim()), 'Assignment ended.').then(ok => { if (ok) setEnding(null); }); }}>
+              <label>Reason for ending (recorded)<input autoFocus required minLength={5} maxLength={500} value={ending.reason} onChange={e => setEnding({ ...ending, reason: e.target.value })} /></label>
+              <button disabled={busy}>Confirm end</button><button type="button" onClick={() => setEnding(null)}>Cancel</button></form>}</li>)}</ul>
         {d.team.length === 0 && <p>No active assignments.</p>}
         <form onSubmit={e => { e.preventDefault(); void run('assign', () => practiceService.assign(d.client.clientId, teamForm.engagementId, { taxYear: Number(teamForm.taxYear), role: teamForm.role,
             userId: teamForm.userId.trim(), reason: teamForm.reason }, keyFor('assign')), 'Team assignment recorded.'); }}>
@@ -159,7 +188,7 @@ export function PracticeClientsPanel() {
           <button disabled={busy || !deadlineForm.dueDate || (deadlineForm.authorityType === 'STATUTORY' && deadlineForm.sourceCitation.trim().length < 5)}>Add deadline</button>
         </form>
         <h4>Notes</h4>
-        <form onSubmit={e => { e.preventDefault(); void run('note', () => practiceService.addNote(d.client.clientId, noteBody), 'Note added.').then(ok => { if (ok) setNoteBody(''); }); }}>
+        <form onSubmit={e => { e.preventDefault(); void run('note', () => practiceService.addNote(d.client.clientId, noteBody, keyFor('note')), 'Note added.').then(ok => { if (ok) setNoteBody(''); }); }}>
           <label>Internal note (staff only, cannot be edited)<textarea required maxLength={4000} value={noteBody} onChange={e => setNoteBody(e.target.value)} /></label>
           <button disabled={busy || !noteBody.trim()}>Add note</button>
         </form>

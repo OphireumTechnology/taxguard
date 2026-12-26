@@ -24,7 +24,9 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, 
   return data as T;
 }
 const c = (clientId: string) => '/clients/' + encodeURIComponent(clientId);
+export const RETURN_FAMILIES = ['1040', '1041', '1065', '1120', '1120S', '990', '706', '709'];
 export const bookToTaxApi = {
+  saveCategory: (category: { returnFamily: string; categoryCode: string; label: string; referenceText: string }) => request<{ categoryCode: string }>('POST', '/categories', category),
   categories: (family: string) => request<{ items: Array<{ categoryCode: string; label: string }> }>('GET', '/categories/' + encodeURIComponent(family)),
   overview: (clientId: string, year: number, family: string) => request<B2tOverview>('GET', `${c(clientId)}/${year}/${encodeURIComponent(family)}`),
   openSet: (clientId: string, year: number, family: string) => request('POST', `${c(clientId)}/${year}/${encodeURIComponent(family)}/mapping-sets`),
@@ -37,7 +39,7 @@ export const bookToTaxApi = {
   reviewWorkpaper: (clientId: string, id: string, approve: boolean, note?: string) => request('POST', `${c(clientId)}/workpapers/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, { note }),
 };
 export const centsText = (cents: number) => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const MESSAGES: Record<string, string> = { MAKER_CHECKER_VIOLATION: 'A different reviewer must approve this.', B2T_REVIEWER_REQUIRED: 'Only a reviewer can approve or reject.',
+const MESSAGES: Record<string, string> = { MAKER_CHECKER_VIOLATION: 'A different reviewer must approve this.', B2T_MANAGER_REQUIRED: 'Only an administrator can define categories.', B2T_REVIEWER_REQUIRED: 'Only a reviewer can approve or reject.',
   WORKPAPER_NOT_RECONCILED: 'Map every account with activity before approving the workpaper.', WORKPAPER_STALE: 'A newer mapping version was approved; generate a new workpaper.',
   APPROVED_MAPPING_REQUIRED: 'Approve a mapping set before generating a workpaper.', MAPPING_SET_NOT_EDITABLE: 'Only draft mapping sets can be changed.',
   EVIDENCE_DOCUMENT_NOT_VERIFIED: 'Evidence must be a verified document of this client.', B2T_UNAVAILABLE: 'Durable book-to-tax is not enabled in this environment.' };

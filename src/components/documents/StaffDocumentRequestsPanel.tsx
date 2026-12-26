@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_CATEGORIES, vaultService } from '../../services/vaultService';
 import { documentRequestService, requestMessage, requestStatusText, type ChecklistTemplate, type DocumentRequestItem } from '../../services/documentRequestService';
+import { LoadFailure } from '../common/LoadFailure';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 type Target = { engagementId: string; title: string; taxYear: number };
@@ -21,19 +23,40 @@ export function StaffDocumentRequestsPanel() {
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const latestMissing = useLatest(), latestClient = useLatest();
+  const opened = useRef('');
+  const [targetsFailed, setTargetsFailed] = useState(false);
+  const [templatesFailed, setTemplatesFailed] = useState(false);
   const loadMissing = useCallback(() => {
-    documentRequestService.missing(filter.taxYear ? Number(filter.taxYear) : undefined, filter.overdueOnly).then(setMissing).catch(e => setNotice({ error: true, text: requestMessage(e) }));
-  }, [filter]);
+    const wanted = latestMissing();
+    documentRequestService.missing(filter.taxYear ? Number(filter.taxYear) : undefined, filter.overdueOnly).then(r => { if (wanted()) setMissing(r); }).catch(e => { if (wanted()) setNotice({ error: true, text: requestMessage(e) }); });
+  }, [filter, latestMissing]);
   const loadClient = useCallback((id: string) => {
     if (!id) return;
-    documentRequestService.list(id).then(r => setItems(r.items)).catch(e => { setItems(null); setNotice({ error: true, text: requestMessage(e) }); });
-    vaultService.uploadTargets(id).then(r => setTargets(r.items)).catch(() => setTargets([]));
-  }, []);
+    const wanted = latestClient();
+    documentRequestService.list(id).then(r => { if (wanted()) setItems(r.items); }).catch(e => { if (wanted()) { setItems(null); setNotice({ error: true, text: requestMessage(e) }); } });
+    vaultService.uploadTargets(id).then(r => { if (wanted()) { setTargets(r.items); setTargetsFailed(false); } }).catch(() => { if (wanted()) { setTargets([]); setTargetsFailed(true); } });
+  }, [latestClient]);
+  const openClient = (id: string) => {
+    if (!id) return;
+    if (id !== opened.current) { // nothing of the client before stays on the screen, and no chosen engagement of theirs
+      setItems(null); setTargets([]); setTargetsFailed(false); setReason(''); setForm(f => ({ ...f, target: '' })); setApply(a => ({ ...a, target: '' }));
+    }
+    opened.current = id; setClientId(id); loadClient(id);
+  };
+  const reloadMissing = useNewest(loadMissing);
   useEffect(() => { loadMissing(); }, [loadMissing]);
-  useEffect(() => { documentRequestService.templates().then(r => setTemplates(r.items)).catch(() => setTemplates([])); }, []);
+  // Only the newest checklist answer is shown: a slow first load must not overwrite the list fetched after a save.
+  const templatesSeq = useRef(0);
+  const loadTemplates = useCallback(() => {
+    const seq = ++templatesSeq.current;
+    documentRequestService.templates().then(r => { if (seq === templatesSeq.current) { setTemplates(r.items); setTemplatesFailed(false); } })
+      .catch(() => { if (seq === templatesSeq.current) setTemplatesFailed(true); }); // what is shown stays, with a message
+  }, []);
+  useEffect(() => { loadTemplates(); }, [loadTemplates]);
   const run = async (op: () => Promise<unknown>, text: string) => {
     if (busy) return; setBusy(true); setNotice(null);
-    try { await op(); setNotice({ error: false, text }); loadMissing(); loadClient(clientId); return true; }
+    try { await op(); setNotice({ error: false, text }); reloadMissing(); if (opened.current === clientId) loadClient(clientId); return true; }
     catch (e) { setNotice({ error: true, text: requestMessage(e) }); return false; } finally { setBusy(false); }
   };
   const target = (v: string) => { const [engagementId, year] = v.split('|'); return { engagementId, taxYear: Number(year) }; };
@@ -57,7 +80,7 @@ export function StaffDocumentRequestsPanel() {
         <td><button type="button" disabled={busy} onClick={() => run(() => documentRequestService.remind(q.clientId, q.requestId), 'Reminder recorded in the client portal.')}>Remind</button></td></tr>)}</tbody></table>}
 
     <h3>Client requests</h3>
-    <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); setClientId(clientInput.trim()); loadClient(clientInput.trim()); }}>
+    <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); openClient(clientInput.trim()); }}>
       <label>Client identifier<input required maxLength={64} value={clientInput} onChange={e => setClientInput(e.target.value)} /></label>
       <button>Open client requests</button>
     </form>
@@ -76,6 +99,7 @@ export function StaffDocumentRequestsPanel() {
           required: form.required, dueDate: form.dueDate || undefined, instructions: form.instructions || undefined }), 'Request sent to the client portal.')
         .then(ok => { if (ok) setForm({ ...form, title: '', instructions: '' }); }); }}>
         <h4>New request</h4>
+        {targetsFailed && <LoadFailure what="The engagements of this client" retry={() => loadClient(clientId)} />}
         <label>Engagement and tax year<select required value={form.target} onChange={e => setForm({ ...form, target: e.target.value })}><option value="">Select</option>{targetOptions}</select></label>
         <label>Document requested<input required minLength={3} maxLength={200} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></label>
         <label>Category<select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{DOCUMENT_CATEGORIES.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></label>
@@ -98,11 +122,12 @@ export function StaffDocumentRequestsPanel() {
 
     <h3>Firm checklists</h3>
     <p>Checklists are the firm's own lists of documents to request. They contain no tax rules.</p>
+    {templatesFailed && <LoadFailure what="The checklists" retry={loadTemplates} />}
     <ul>{templates.map(t => <li key={t.templateId}>{t.name} — {t.items.map(i => i.title).join(', ')} (version {t.version})</li>)}</ul>
     <form onSubmit={e => { e.preventDefault();
         const items = tpl.lines.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0]).map(([title, category, required]) => ({ title, category: category || 'other', required: !/^(no|optional)$/i.test(required || '') }));
         void run(() => documentRequestService.saveTemplate({ templateId: tpl.templateId, name: tpl.name, items }), 'Checklist saved.')
-          .then(ok => { if (ok) documentRequestService.templates().then(r => setTemplates(r.items)).catch(() => undefined); }); }}>
+          .then(ok => { if (ok) loadTemplates(); }); }}>
       <h4>Save a checklist (managers)</h4>
       <label>Checklist identifier<input required pattern="[A-Za-z0-9_\-]{3,64}" value={tpl.templateId} onChange={e => setTpl({ ...tpl, templateId: e.target.value })} /></label>
       <label>Name<input required minLength={3} maxLength={200} value={tpl.name} onChange={e => setTpl({ ...tpl, name: e.target.value })} /></label>

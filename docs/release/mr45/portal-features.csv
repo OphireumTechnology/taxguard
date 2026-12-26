@@ -1,0 +1,58 @@
+portal,feature,tests,production_route_group,note,class
+Client,"Sign in, sign out, expired session","01-auth,provider/11-client-mfa,15-phase12c-recovery",identity not hosted,,Implemented and verified
+Client,Authenticator,provider/11-client-mfa,identity not hosted,,Implemented and verified
+Client,Registration without invitation,clientRegistrationRecovery,identity not hosted,Two owner statements differ (R17),"Blocked, owner approval"
+Client,Onboarding and tax questionnaire,"13-durable-collection,provider/10-phase13a-staff-onboarding",stage-one,,Implemented and verified
+Client,"Upload, replace and download documents","02-practice,15-phase12c-recovery",vault,Files stay locked until a virus check; no scanner is connected (R6),Implemented and verified
+Client,Document requests,05-document-requests,vault,,Implemented and verified
+Client,"Status of the case, stages 1 to 8","15-phase13a-contracts,portalCaseStages",client-portal,,Implemented and verified
+Client,Stages 9 to 18,14-phase12b-frontend,refused,"Shown as not available, without figures","Blocked, owner approval"
+Client,Messages,10-client-messaging,communications,,Implemented and verified
+Client,Appointments,"11-appointments,15-phase13a-contracts",scheduling,No video service and no calendar is connected,Implemented and verified
+Client,"Invoices, credits, balance","17-billing-rework,02-practice",billing,,Implemented and verified
+Client,Real online payment,paymentProviderEvents,payment-events,Test card only,"Blocked, external dependency"
+Client,Legal requests and change of advisor,"12-consultation-legal,22-late-answers","legal-matters, reassignment",,Implemented and verified
+Client,Notices and preferences,"14-phase12b-frontend,15-phase13a-contracts",client-portal,In the portal only; no email or SMS,Implemented and verified
+Client,Sign a return,mr34SignatureAndFiling,client-signatures,No signature provider,"Blocked, external dependency"
+Client,"Export of own data, account closure",,none,Needs the retention policy (R11),"Blocked, owner approval"
+Accountant,Work list and dashboard,"06-role-dashboards,accountantDashboardMasterplan",practice,,Implemented and verified
+Accountant,"Case: open, evidence, notes, hold","03-ledger-b2t-cases,20-staff-corrections,caseWorkflowHttp",cases,,Implemented and verified
+Accountant,"Read values from documents, accept or correct them",02-practice,vault,Text recognition itself is not connected,Implemented and verified
+Accountant,Use a reviewed value as a tax fact,mr38ProfessionalInput,no function,"R12, waits for D13","Blocked, owner approval"
+Accountant,Calculation with evidence,"07-tax-engine,moneyPrecision",tax-engine,Rules wait for a CPA (R7),Implemented and verified
+Accountant,"Research, conclusions, form mapping, draft return",07-tax-engine,tax-engine,Drafts only,Implemented and verified
+Accountant,Risk check and diagnostics,07-tax-engine,tax-engine,,Implemented and verified
+Accountant,Company returns 1120-S and 1065,mr43EntityCalculation,no function,Development server only; simple share by percentage,"Implemented, partially verified"
+Accountant,"Billing: draft, lines, submit","02-practice,17-billing-rework,20-staff-corrections,22-late-answers",billing,,Implemented and verified
+Accountant,Electronic filing,mr34SignatureAndFiling,none,"No IRS authorization, no transmitter","Blocked, external dependency"
+Bookkeeper (accountant portal),"Accounts, bank import, ledger","20-staff-corrections,03-ledger-b2t-cases,ledgerImportDuplicates","practice, book-to-tax",,Implemented and verified
+Bookkeeper (accountant portal),"Reconciliation, reports with versions","03-ledger-b2t-cases,ledgerReportHistory,draftChangeAudit",practice,,Implemented and verified
+Bookkeeper (accountant portal),Bank and accounting connection,,none,No provider account,"Blocked, external dependency"
+Bookkeeper (accountant portal),Forms library,,open,Two access rules disagree (R22),"Blocked, owner approval"
+Reviewer,"Review list, approve, return, refuse own work","03-ledger-b2t-cases,07-tax-engine","cases, tax-engine",,Implemented and verified
+Reviewer,Book-to-tax approval,03-ledger-b2t-cases,book-to-tax,,Implemented and verified
+Reviewer,Rule sources and rule sets,"07-tax-engine,22-late-answers",tax-engine,,Implemented and verified
+Reviewer,Quality control and final authorization,"07-tax-engine,taxReturnFinalAuthorization",tax-engine,Stage 10 stays closed in production,Implemented and verified
+Reviewer,Access ends with the assignment,"07-tax-engine,ledgerYearScope",all,,Implemented and verified
+Administrator,"Engagements, assignments, workload, deadlines","02-practice,06-role-dashboards,20-staff-corrections",practice,Used by managers and administrators,Implemented and verified
+Administrator,"Staff invitations, activation, suspension",provider/12-staff-invitation,staff-access,Open question who may invite administrators (R5),Implemented and verified
+Administrator,Recovery of a lost authenticator by two people,"provider/09-mfa-recovery,08-durable-staff-security",staff-access,,Implemented and verified
+Administrator,Change the role of a member,,no function,R9; a new invitation is the way today,"Blocked, owner approval"
+Administrator,Audit log and security events,"11-appointments,16-staff-accessibility",audit-center,,Implemented and verified
+Administrator,"Prices, credits, refunds recorded by two people","20-staff-corrections,17-billing-rework,02-practice",billing,,Implemented and verified
+Administrator,"Jobs: list, cancel, retry","11-appointments,mr42AuditTogether",jobs,,Implemented and verified
+Administrator,Reports on duration and deadlines,06-role-dashboards,practice,Shown as unavailable; needs approved rules,"Implemented, partially verified"
+Super Administrator,Console with a stored entry for each view,superadmin/,super-admin,Works locally; closed in production (R8),"Blocked, owner approval"
+Super Administrator,Own security page and authenticator,superadmin/,identity not hosted,,Implemented and verified
+Public Website,"Pages on desktop and phone, page policy","audit/portal-route-audit,contentSecurityPolicy",open,,Implemented and verified
+Public Website,Consultation request without an account,12-consultation-legal,public-consultations,Shows phone and email while closed,Implemented and verified
+Public Website,Contact form,"15-phase13a-contracts,14-phase12b-frontend",closed,Says honestly that it sends nothing; no email provider,"Implemented, partially verified"
+Public Website,Career application,"mr43CareerApplication,23-career-application",closed,Repaired in MR43 (D97). No file can be sent,Implemented and verified
+Public Website,Assistant,assistantPrintEscaping,open,Fixed answers; no AI model,"Implemented, partially verified"
+Public Website,Second website /public-v2,,open,Demonstration (R21),"Blocked, owner approval"
+Public Website,Compliance wording,,open,No proof for some claims (R25),"Blocked, owner approval"
+AI Workforce,List of 61 agents with their limits,"19-ai-command-center,aiWorkforcePerAgentValidation",AI database missing,Shows that none is in use,Implemented and verified
+AI Workforce,Emergency stop,"provider/13-ai-governance,mr42AuditTogether",AI database missing,,Implemented and verified
+AI Workforce,Refusal of agents that are not released,provider/13-ai-governance,refused,,Implemented and verified
+AI Workforce,Agents that answer with a real model,aiSensitiveInput,refused,Tested with a stand-in only,"Blocked, external dependency"
+AI Workforce,Releasing an agent for use,,refused,No agent has an approved evaluation,"Blocked, owner approval"

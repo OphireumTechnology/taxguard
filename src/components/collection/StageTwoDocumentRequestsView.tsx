@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   Inbox,
   Send,
@@ -425,7 +426,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
 
       {/* CREATE REQUEST MODAL (TG-COL-022) */}
       {createModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Create Document Request" onClose={() => setCreateModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -434,7 +435,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
                   TG-COL-022: Controlled document request with duplicate request prevention.
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setCreateModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -573,12 +574,12 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* RESOLUTION MODAL */}
       {resolvingRequest && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Disposition Document Request" onClose={() => setResolvingRequest(null)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -587,7 +588,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
                   Request ID: {resolvingRequest.requestId} • {resolvingRequest.title}
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setResolvingRequest(null)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -649,7 +650,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

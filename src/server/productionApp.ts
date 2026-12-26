@@ -1,6 +1,7 @@
+import { slowRequests } from './middleware/slowRequests';
 import { createAiGovernanceRouter } from './routes/ai-governance.routes';
 import { createAiWorkforceRouter } from './routes/ai-workforce.routes';
-import express, { type RequestHandler } from 'express';
+import express, { type Request, type RequestHandler } from 'express';
 import { authenticateToken } from './auth';
 import { requireOperationalAdministrator } from './operationalDiagnostics';
 import { buildDevelopmentControlCenterSnapshot } from './developmentControlCenter';
@@ -22,6 +23,7 @@ import {
   createVersionHandler,
 } from './observability/health';
 import { applyFramingPolicy } from './securityHeaders';
+import { redirectLegacyPortal } from './legacyPortalRedirect';
 import { createRegistrationDiagnosticsRouter } from './registrationLifecycle';
 import { databaseRouteVerifier, mountCutoverRoutes, planCutover } from './routeCutover';
 import { verifySchemaReadiness, type ReadinessRpcClient } from './schemaReadiness';
@@ -34,6 +36,9 @@ import { createDurableLiveWorkflowRouter } from './routes/durable-live-workflow.
 import { createCasesRouter } from './routes/cases.routes';
 import { createVaultRouter } from './routes/vault.routes';
 import { createBillingRouter } from './routes/billing.routes';
+import { createStaffAccessRouter } from './routes/staff-access.routes';
+import { createSuperAdminConsoleRouter } from './routes/superAdminConsole.routes';
+import { createPaymentEventsRouter } from './routes/paymentEvents.routes';
 import { createBookToTaxRouter } from './routes/bookToTax.routes';
 import { createTaxEngineRouter } from './routes/taxEngine.routes';
 import { createCommunicationsRouter } from './routes/communications.routes';
@@ -41,11 +46,14 @@ import { createSchedulingRouter } from './routes/appointments-durable.routes';
 import { createJobsRouter } from './routes/jobs-durable.routes';
 import { createLegalMattersRouter } from './routes/legal-durable.routes';
 import { createAuditCenterRouter } from './routes/audit-center.routes';
+import { assertSharedRateLimitConfig } from './security/sharedRateLimitDefault';
 import { createConsultationReviewRouter, createPublicConsultationRouter } from './routes/consultations.routes';
 import { createClientPortalRouter, createClientSignaturesRouter } from './routes/client-portal.routes';
 import { createReassignmentRouter } from './routes/reassignment.routes';
+import { createProductionSecurityEvents } from './productionSecurityEvents';
 import { runtimeProbes } from './observability/defaultProbes';
 import { createOperationalAlertsRouter } from './observability/operationalAlerts';
+import { productionErrorHandler } from './apiErrorHandler';
 import {
   protectServerBuildArtifacts,
   resolveProductionDistPath,
@@ -60,14 +68,17 @@ export const CUTOVER_ROUTER_FACTORIES: Readonly<Record<string, () => RequestHand
   'tax-engine': () => createTaxEngineRouter(), communications: () => createCommunicationsRouter(), scheduling: () => createSchedulingRouter(),
   'legal-matters': () => createLegalMattersRouter(), 'audit-center': () => createAuditCenterRouter(), consultations: () => createConsultationReviewRouter(),
   'client-portal': () => createClientPortalRouter(), 'client-signatures': () => createClientSignaturesRouter(), reassignment: () => createReassignmentRouter(),
-  jobs: () => createJobsRouter(), 'public-consultations': () => createPublicConsultationRouter(),
+  'staff-access': () => createStaffAccessRouter(), 'super-admin': () => createSuperAdminConsoleRouter(),
+  'payment-events': () => createPaymentEventsRouter(), jobs: () => createJobsRouter(), 'public-consultations': () => createPublicConsultationRouter(),
 });
 
 /** Shared Node/Cloud Functions boundary. Only durable APIs are released; clean frontend routes serve the SPA. */
 export function createProductionApp(options?: { distPath?: string; publicPath?: string; accountantDashboard?: AccountantDashboardDeps }) {
+  assertSharedRateLimitConfig();
   const app = express();
   app.disable('x-powered-by');
   const operationalMetrics=createOperationalMetrics();app.use('/api',operationalMetrics.middleware);
+  app.use('/api', slowRequests());
   app.set('trust proxy', proxyTrustHops());
 
   // 1. Global / Security Middleware
@@ -108,7 +119,13 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
     next();
   });
 
-  app.use(express.json({ limit: '256kb' }));
+  // Durable record of refusals and lockouts, off unless the owner configures it (src/server/productionSecurityEvents.ts).
+  const securityEvents = createProductionSecurityEvents({ client: () => getSupabaseAdmin() as any,
+    verify: requirement => verifySchemaReadiness(isSupabaseServerConfigured() ? getSupabaseAdmin() as unknown as ReadinessRpcClient : null, requirement) });
+  app.use(['/api', '/webhooks'], securityEvents.middleware);
+
+  // Provider signatures cover the exact bytes received, so only the webhook paths keep them.
+  app.use(express.json({ limit: '256kb', verify: (req, _res, buf) => { if (req.url?.startsWith('/webhooks/')) (req as Request & { rawBody?: Buffer }).rawBody = buf; } }));
 
   app.get('/healthz', createLivenessHandler());
   app.get('/api/health', (_req, res) =>
@@ -133,7 +150,7 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
       res.status(503).json({ code: 'DEVELOPMENT_CONTROL_CENTER_UNAVAILABLE' });
     }
   });
-  app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,(_req,res)=>res.json(operationalMetrics.snapshot()));
+  app.get('/api/operational-metrics',authenticateToken,requireOperationalAdministrator,(_req,res)=>res.json({ ...operationalMetrics.snapshot(), securityEvents: securityEvents.status() }));
   app.use('/api/operational-alerts', createOperationalAlertsRouter({ probes: () => runtimeProbes(), authenticate: authenticateToken as any,
     serverErrors: () => operationalMetrics.snapshot().statusClasses['5xx'] }));
 
@@ -212,20 +229,14 @@ export function createProductionApp(options?: { distPath?: string; publicPath?: 
     })
   );
 
+  // Errors of the API and webhooks: logged without their message, answered with a correlation id.
+  app.use(['/api', '/webhooks'], productionErrorHandler);
+
   // 3. Production Static Assets
   const publicDir = resolvePublicAssetsPath(options?.publicPath);
   const distDir = resolveProductionDistPath(options?.distPath);
 
-  app.use((req, res, next) => {
-    if (req.path === '/ar-tax-portal' || req.path === '/ar-tax-portal/') {
-      return res.redirect(301, '/');
-    }
-    if (req.path.startsWith('/ar-tax-portal/')) {
-      const cleanPath = req.path.replace(/^\/ar-tax-portal/, '');
-      return res.redirect(301, cleanPath || '/');
-    }
-    next();
-  });
+  app.use(redirectLegacyPortal);
 
   app.use(
     protectServerBuildArtifacts,

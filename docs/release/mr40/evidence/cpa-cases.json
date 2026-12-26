@@ -1,0 +1,236 @@
+[
+ {
+  "name": "Wages only, single",
+  "input": {
+   "filingStatus": "SINGLE",
+   "wagesSalariesTips": 50000,
+   "totalWithholding": 4500
+  },
+  "agi": 50000,
+  "deduction": 15750,
+  "qbi": 0,
+  "taxable": 34250,
+  "se": 0,
+  "tax": 3871.5,
+  "balance": 628.5,
+  "state": -1883.75,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Wages only, joint",
+  "input": {
+   "filingStatus": "MARRIED_FILING_JOINTLY",
+   "wagesSalariesTips": 180000,
+   "totalWithholding": 22000
+  },
+  "agi": 180000,
+  "deduction": 31500,
+  "qbi": 0,
+  "taxable": 148500,
+  "se": 0,
+  "tax": 22498,
+  "balance": -498,
+  "state": -8167.5,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Head of household with interest",
+  "input": {
+   "filingStatus": "HEAD_OF_HOUSEHOLD",
+   "wagesSalariesTips": 72000,
+   "taxableInterest": 850.55,
+   "totalWithholding": 6000
+  },
+  "agi": 72850.55,
+  "deduction": 23625,
+  "qbi": 0,
+  "taxable": 49225.55,
+  "se": 0,
+  "tax": 5567.07,
+  "balance": 432.93,
+  "state": -2707.41,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Separate return",
+  "input": {
+   "filingStatus": "MARRIED_FILING_SEPARATELY",
+   "wagesSalariesTips": 95000,
+   "totalWithholding": 14000
+  },
+  "agi": 95000,
+  "deduction": 15750,
+  "qbi": 0,
+  "taxable": 79250,
+  "se": 0,
+  "tax": 12349,
+  "balance": 1651,
+  "state": -4358.75,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Self-employed, single",
+  "input": {
+   "filingStatus": "SINGLE",
+   "businessIncome": 80000,
+   "estimatedPayments": 16000
+  },
+  "agi": 74348.18,
+  "deduction": 15750,
+  "qbi": 11719.64,
+  "taxable": 46878.54,
+  "se": 11303.64,
+  "tax": 16690.56,
+  "balance": -690.56,
+  "state": -2578.32,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Self-employed just above 400",
+  "input": {
+   "filingStatus": "SINGLE",
+   "businessIncome": 420
+  },
+  "agi": 390.33,
+  "deduction": 15750,
+  "qbi": 0,
+  "taxable": 0,
+  "se": 59.34,
+  "tax": 59.34,
+  "balance": -59.34,
+  "state": 0,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Wages above the social security base, with business",
+  "input": {
+   "filingStatus": "SINGLE",
+   "wagesSalariesTips": 190000,
+   "businessIncome": 30000,
+   "totalWithholding": 38000
+  },
+  "agi": 219598.27,
+  "deduction": 15750,
+  "qbi": 5919.65,
+  "taxable": 197928.62,
+  "se": 803.45,
+  "tax": 41203.61,
+  "balance": -3203.61,
+  "state": -10886.07,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE",
+   "QBI_WAGE_LIMIT_NOT_COMPUTED"
+  ]
+ },
+ {
+  "name": "Qualified dividends, joint",
+  "input": {
+   "filingStatus": "MARRIED_FILING_JOINTLY",
+   "wagesSalariesTips": 60000,
+   "ordinaryDividends": 10000,
+   "qualifiedDividends": 10000
+  },
+  "agi": 70000,
+  "deduction": 31500,
+  "qbi": 0,
+  "taxable": 38500,
+  "se": 0,
+  "tax": 2943,
+  "balance": -2943,
+  "state": -2117.5,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE",
+   "QUALIFIED_DIVIDEND_RATES_NOT_VERIFIED"
+  ]
+ },
+ {
+  "name": "Business loss with wages",
+  "input": {
+   "filingStatus": "SINGLE",
+   "wagesSalariesTips": 65000,
+   "businessIncome": -12000
+  },
+  "agi": 53000,
+  "deduction": 15750,
+  "qbi": 0,
+  "taxable": 37250,
+  "se": 0,
+  "tax": 4231.5,
+  "balance": -4231.5,
+  "state": -2048.75,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Itemized deductions and credits, joint",
+  "input": {
+   "filingStatus": "MARRIED_FILING_JOINTLY",
+   "wagesSalariesTips": 240000,
+   "itemizedDeductions": 41000,
+   "totalCredits": 4400,
+   "totalWithholding": 35000
+  },
+  "agi": 240000,
+  "deduction": 41000,
+  "qbi": 0,
+  "taxable": 199000,
+  "se": 0,
+  "tax": 29208,
+  "balance": 5792,
+  "state": -10945,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "High income, single",
+  "input": {
+   "filingStatus": "SINGLE",
+   "wagesSalariesTips": 700000,
+   "totalWithholding": 200000
+  },
+  "agi": 700000,
+  "deduction": 15750,
+  "qbi": 0,
+  "taxable": 684250,
+  "se": 0,
+  "tax": 210192.75,
+  "balance": -10192.75,
+  "state": -37633.75,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ },
+ {
+  "name": "Income below the deduction",
+  "input": {
+   "filingStatus": "SINGLE",
+   "wagesSalariesTips": 9000,
+   "totalWithholding": 300
+  },
+  "agi": 9000,
+  "deduction": 15750,
+  "qbi": 0,
+  "taxable": 0,
+  "se": 0,
+  "tax": 0,
+  "balance": 300,
+  "state": 0,
+  "reasons": [
+   "AMOUNTS_WITHOUT_CERTIFIED_EVIDENCE"
+  ]
+ }
+]

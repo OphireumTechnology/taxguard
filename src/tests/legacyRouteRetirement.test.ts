@@ -33,15 +33,19 @@ describe('retired legacy routes', () => {
     expect((await fetch(origin + '/api/legal-matters/clients/c1')).status).toBe(200);
   });
   it('no application code calls a retired route', () => {
-    const app = files('src').filter(f => !/[\\/](server|tests|tests-db)[\\/]/.test(f));
+    // Read each application file once, then check every retired route against it (previously each file
+    // was re-read once per route: 6 x ~580 files, ~50 MB of repeated I/O).
+    const app = files('src').filter(f => !/[\\/](server|tests|tests-db)[\\/]/.test(f)).map(f => ({ f, text: readFileSync(f, 'utf8') }));
     for (const { path: route } of RETIRED_LEGACY_ROUTES) {
       const pattern = new RegExp(route.replace(/\//g, '\\/') + '(?![A-Za-z0-9-])');
-      expect(app.filter(f => pattern.test(readFileSync(f, 'utf8'))), route).toEqual([]);
+      expect(app.filter(({ text }) => pattern.test(text)).map(({ f }) => f), route).toEqual([]);
     }
   });
   it('the development server mounts the retirement and no longer imports the retired routers', () => {
     const source = readFileSync('server.ts', 'utf8');
-    expect(source).toContain('mountRetiredLegacyRoutes(app);');
+    // Mounted on the development-only API router (audit dbb682fd finding 1); production answers through productionApp.
+    expect(source).toContain('mountRetiredLegacyRoutes(devApi);');
+    expect(source).toContain('if (!IS_PRODUCTION) app.use(devApi);');
     for (const name of ['engagements', 'appointments', 'payments', 'messages', 'legal', 'assignments'])
       expect(source).not.toContain(`./src/server/routes/${name}.routes'`);
   });
