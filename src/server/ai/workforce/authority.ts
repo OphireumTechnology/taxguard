@@ -93,7 +93,15 @@ export function assertSafeMetadataPayload(
   if (typeof payload !== 'object' || Array.isArray(payload)) {
     throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
   }
-  const serialized = JSON.stringify(payload);
+  // Validate the same snapshot that feeds idempotency, execution and audit.
+  let snapshot: Record<string, Json>;
+  let serialized: string;
+  try {
+    snapshot = structuredClone(payload) as Record<string, Json>;
+    serialized = JSON.stringify(snapshot);
+  } catch {
+    throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
+  }
   if (Buffer.byteLength(serialized, 'utf8') > maxBytes) {
     throw new WorkforceError('WORKFORCE_PAYLOAD_TOO_LARGE', 400);
   }
@@ -108,12 +116,18 @@ export function assertSafeMetadataPayload(
       }
       return;
     }
+    if (node === null || typeof node === 'boolean' || Number.isFinite(node)) return;
+    if (typeof node !== 'object') throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
     if (Array.isArray(node)) {
+      if (Object.keys(node).length !== node.length) throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
       if (node.length > 250) throw new WorkforceError('WORKFORCE_PAYLOAD_ARRAY_TOO_LARGE', 400);
       for (const item of node) walk(item, depth + 1);
+      Object.freeze(node);
       return;
     }
     if (node && typeof node === 'object') {
+      if (Object.getPrototypeOf(node) !== Object.prototype) throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
+      Object.freeze(node);
       for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
         if (FORBIDDEN_PAYLOAD_KEYS.has(k.toLowerCase())) {
           throw new WorkforceError('WORKFORCE_RAW_CONTENT_OR_SECRET_FORBIDDEN', 400);
@@ -123,8 +137,8 @@ export function assertSafeMetadataPayload(
     }
   };
 
-  walk(payload, 0);
-  return Object.freeze(structuredClone(payload) as Record<string, Json>);
+  walk(snapshot, 0);
+  return snapshot;
 }
 
 export function assertActiveActor(actor: WorkforceActor | null): asserts actor is WorkforceActor {
