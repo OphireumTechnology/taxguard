@@ -36,7 +36,7 @@ function assess(status: string, level = 'REQUIRED', patch = {}) {
   const item = { requirementId: 'item', engagementId: 'eng', taxYear: 2026, requirementLevel: level, status };
   const stageTwoManifest = { manifestId: 'm', manifestVersion: 3, engagementId: 'eng', clientId: 'c',
     taxYear: 2026, requirements: [item], ...patch };
-  const caseRecord = { ...scope, active_stage: 2, engagement_id: 'eng', stageTwoManifest };
+  const caseRecord = { ...scope, active_stage: 3, engagement_id: 'eng', stageTwoManifest };
   return review({ scope, caseRecord, evidence: [] } as unknown as Parameters<typeof review>[0],
     { received_document_types: ['W2'], stageTwoManifest: {} });
 }

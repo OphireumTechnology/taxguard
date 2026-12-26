@@ -259,6 +259,22 @@ export class SqlWorkforceStore implements WorkforceStore {
         advisory.created_at,
       ],
     );
+    await this.audit(sql, advisory.scope, 'AI_WORKFORCE_ADVISORY_RECORDED', advisory.requested_by, null, {
+      advisoryId: advisory.advisory_id, agentId: advisory.agent_id, stage: advisory.workflow_stage, status: advisory.status,
+    });
+  }
+
+  /** Part of the caller's transaction: a result or decision and its audit entry exist together or not at all. References only, no content. */
+  private async audit(
+    sql: Parameters<Parameters<TransactionalSql['transaction']>[0]>[0],
+    scope: { tenant_id: string; client_id: string; tax_case_id: string; tax_year: number },
+    action: string, actorUid: string, actorRole: string | null, references: Record<string, string | number>,
+  ): Promise<void> {
+    await sql.query(
+      `INSERT INTO taxguard_audit_log (tenant_id, case_id, action, actor_uid, actor_role, metadata) VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
+      [scope.tenant_id, scope.tax_case_id, action, actorUid, actorRole,
+        JSON.stringify({ clientId: scope.client_id, taxYear: scope.tax_year, ...references })],
+    );
   }
 
   async getAdvisory(tenantId: string, advisoryId: string): Promise<WorkforceAdvisoryOutput | null> {
@@ -385,6 +401,9 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('CONCURRENT_DECISION_CONFLICT', 409);
       }
 
+      await this.audit(sql, decision, 'AI_WORKFORCE_DECISION_RECORDED', decision.reviewer_uid, decision.reviewer_role, {
+        advisoryId: decision.advisory_id, decisionId: decision.decision_id, agentId: decision.agent_id, decision: decision.decision,
+      });
       const row = inserted.rows[0];
       return {
         ...row,

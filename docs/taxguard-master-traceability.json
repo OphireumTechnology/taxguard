@@ -9131,7 +9131,7 @@
     "src/server/ai/review/HumanProposalReviewService.ts": "44146fdbbb0cd421e7afb2ad50a9a415ed803fdd4ee7f2d96b787cf2b2fc102b",
     "src/server/ai/review/MaterialActionPreparation.ts": "e02db6d93c432fa573229d59ddf51b84f9b7cd9f99eb80151efce1b170aaa6a6",
     "src/server/assignment-authorization.ts": "ade1e21aac6746875b9b5e99b9ebd265a477612670af0666ec7cf11d50647f6b",
-    "src/server/auth.ts": "19f55674cc34e14768332507863f6a48dac80c7800aae9653ddafb006ef88428",
+    "src/server/auth.ts": "3a31e49e14fb1675f9b2a10f5aa62eb13c0038e227187ca1836b6ebb733afacf",
     "src/server/bookkeeperAccess.ts": "ab12910c842e2472078fc3fcf6e9c472a5727e8fbfcc98248e7f62557b0a21b7",
     "src/server/clientServiceProjection.ts": "f3db03bf4728ce3763843f15c9497158190dfdbd55eb2ba27ddc274f6b4afda3",
     "src/server/config/stagingConfiguration.ts": "9cf5520eb7de85b2a75ef5d21ee58f9698cbf5f9b4808b4cb320731f5be131cb",

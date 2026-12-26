@@ -850,9 +850,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       code: 'WORKFORCE_JOB_CLAIM_CONFLICT',
     });
     expect(transactions).toBe(1);
-    expect(statements).toHaveLength(2);
+    expect(statements).toHaveLength(3);
     expect(statements[0]).toContain('INSERT INTO ai_workforce_advisories');
-    expect(statements[1]).toContain('UPDATE ai_workforce_jobs');
+    expect(statements[1]).toContain('INSERT INTO taxguard_audit_log');
+    expect(statements[2]).toContain('UPDATE ai_workforce_jobs');
   });
 
   it('rolls back a mismatched evidence advisory and commits the correctly bound completion in PostgreSQL', async () => {
@@ -864,6 +865,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const pg = new PGlite();
     try {
       await pg.exec(readFileSync('supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql', 'utf8'));
+      const core = readFileSync('supabase/migrations/20260928000000_taxguard_core_schema.sql', 'utf8');
+      await pg.exec(core.match(/CREATE TABLE IF NOT EXISTS taxguard_audit_log \([\s\S]*?\n\);/)![0]);
+      const audited = async () => (await pg.query<{ n: number }>('SELECT count(*)::int AS n FROM taxguard_audit_log')).rows[0].n;
       const store = new SqlWorkforceStore({
         transaction: work => pg.transaction(tx => work({ query: (sql, params) => tx.query(sql, params) })),
       });
@@ -920,6 +924,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .rejects.toMatchObject({ code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID' });
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
       expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });
+      expect(await audited()).toBe(0);
       await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
         [JSON.stringify(job.evidence_source_ids), job.job_id]);
 

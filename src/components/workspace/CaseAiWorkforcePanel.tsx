@@ -1,3 +1,4 @@
+import { readA09Review } from '../../shared/a09Review';
 import { depreciationComparison } from '../../ai/depreciationReview';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
@@ -283,7 +284,13 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         )}
         {advisories.filter(adv => adv?.scope?.tenant_id === tenantId &&
           adv.scope.client_id === clientId && adv.scope.tax_case_id === caseId &&
-          adv.scope.tax_year === taxYear).map(adv => (
+          adv.scope.tax_year === taxYear).map(adv => {
+          const fromRequests = adv.agent_id === 'A09' && adv.structured_data?.collection_snapshot !== undefined;
+          const review = fromRequests ? readA09Review(adv, { tenant_id: tenantId, client_id: clientId, tax_case_id: caseId, tax_year: taxYear }) : null;
+          if (fromRequests && !review) return (
+            <p role="alert" key={adv.advisory_id}>The details of this A09 result could not be verified. Run the check again.</p>
+          );
+          return (
           <article key={adv.advisory_id} className="rounded-lg border border-slate-700 bg-[#0A223D]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#D4A843]">
@@ -314,7 +321,27 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 <strong>Citations:</strong> {adv.authority_citations.join(' · ')}
               </p>
             )}
-            {adv.permitted_decisions.length > 0 && canReviewDetails(adv) && (
+            {review && (
+              <details open={review.open > 0}>
+                <summary>Document requests of revision {review.version}: {review.open} required still open</summary>
+                {review.rows.length === 0 ? <p>No document requests are recorded. Create them before this result is judged.</p> : (
+                  <div className="max-h-72 overflow-auto" tabIndex={0} role="region" aria-label="Document requests at the time of this result">
+                    <table className="w-full text-left text-sm">
+                      <caption className="text-left">Document requests at the time of this result</caption>
+                      <thead><tr><th scope="col">Request</th><th scope="col">Needed</th><th scope="col">State</th></tr></thead>
+                      <tbody>{review.rows.map(row => (
+                        <tr key={row.key} className="border-t border-slate-700">
+                          <th scope="row" className="break-all py-2">{row.key.replace(':', ' · ').replaceAll('_', ' ')}</th>
+                          <td>{row.level === 'REQUIRED' ? 'Required' : 'Optional'}</td>
+                          <td>{A09_STATE[row.category] ?? row.category}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                )}
+              </details>
+            )}
+            {adv.permitted_decisions.length > 0 && canReviewDetails(adv) && (!review || review.rows.length > 0) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
@@ -338,7 +365,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </div>
             )}
           </article>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -790,6 +818,10 @@ function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
     </section>
   );
 }
+
+const A09_STATE: Record<string, string> = {
+  missing: 'Not received', pending: 'Received, waiting for review', correction: 'Has to be corrected', resolved: 'Done or not needed',
+};
 
 function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
   switch (adv.agent_id) {
