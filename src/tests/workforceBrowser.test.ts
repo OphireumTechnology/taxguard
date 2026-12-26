@@ -193,7 +193,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           .locator(admin ? 'button' : 'form:has(textarea) button[type=submit]')
           .first()
           .click();
-        await page.locator('[role=status]').filter({ hasText: /\S/ }).first().waitFor();
+        // The message of this very run: lists on the page show a status of their own while they load.
+        const done = admin ? `${id} governance advisory generated` : pilot ? /byte-duplicate advisory generated|completed A10 advisory/ : new RegExp(`^${id} \\(.+\\) advisory recorded`);
+        await page.locator('[role=status]').filter({ hasText: done }).waitFor();
         expect([...h.store.advisories.values()], id).toMatchObject([
           {
             agent_id: id,
