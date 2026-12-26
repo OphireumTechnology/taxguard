@@ -939,6 +939,7 @@
         "POST /api/ai-workforce/a11/preview",
         "POST /api/ai-workforce/a11/snapshots",
         "POST /api/ai-workforce/case-documents",
+        "GET /api/ai-workforce/practice-results",
         "GET /api/ai-workforce/cases/:caseId/advisories",
         "POST /api/ai-workforce/advisories/:advisoryId/decisions"
       ]

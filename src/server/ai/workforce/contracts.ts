@@ -309,6 +309,8 @@ export interface WorkforceStore {
   saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput>;
   getAdvisory(tenantId: string, advisoryId: string): Promise<WorkforceAdvisoryOutput | null>;
   listCaseAdvisories(tenantId: string, taxCaseId: string, agentId?: AgentId): Promise<readonly WorkforceAdvisoryOutput[]>;
+  /** The last results of these agents in the practice, whatever they examined. */
+  listAgentAdvisories?(tenantId: string, agentIds: readonly AgentId[], limit: number): Promise<readonly WorkforceAdvisoryOutput[]>;
   recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord>;

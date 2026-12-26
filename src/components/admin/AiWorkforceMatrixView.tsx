@@ -7,6 +7,7 @@ import {
 import type { AgentId } from '../../ai/types';
 import { repeatedRequestKey } from '../../hooks/repeatedRequestKey';
 import { aiWorkforceService, workforceErrorMessage, type ClientWorkforceAdvisory } from '../../services/aiWorkforceService';
+import { PracticeAgentResults } from './PracticeAgentResults';
 import { useApp } from '../../context/AppContext';
 
 const BATCH_LABELS: ReadonlyArray<readonly [MatrixBatchId | 'ALL', string]> = [
@@ -49,6 +50,7 @@ export const AiWorkforceMatrixView: React.FC = () => {
   const [adminNotice, setAdminNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [figures, setFigures] = useState('{}');
+  const [runs, setRuns] = useState(0);
   // The same check keeps its key until the server confirms it, so that a repeated click after a lost answer is one advice.
   const requestKey = useRef(repeatedRequestKey()).current;
 
@@ -98,6 +100,7 @@ export const AiWorkforceMatrixView: React.FC = () => {
       });
       requestKey.confirmed();
       setAdminResult(res.advisory);
+      setRuns(n => n + 1);
       setAdminNotice({ error: false, text: `${adminAgent} governance advisory generated (advisory only).` });
     } catch (error) {
       requestKey.failed(error);
@@ -174,6 +177,8 @@ export const AiWorkforceMatrixView: React.FC = () => {
           </div>
         )}
       </section>
+
+      <PracticeAgentResults version={runs} />
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5">

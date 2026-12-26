@@ -79,6 +79,8 @@ export interface ClientWorkforceDecision {
 
 export interface ClientCaseDocument { source_id: string; document_id: string; document_version: number; file_name: string; category: string | null }
 
+export interface ClientPracticeResult { advisory: ClientWorkforceAdvisory; decisions: ClientWorkforceDecision[]; own: boolean }
+
 export interface ClientA10InspectionItem {
   advisory: ClientWorkforceAdvisory;
   decisions: ClientWorkforceDecision[];
@@ -210,6 +212,13 @@ export const aiWorkforceService = {
       '/cases/' + encodeURIComponent(scope.tax_case_id) + '/advisories?' + qs,
     );
   },
+
+  listPracticeResults: () => request<{ items: ClientPracticeResult[] }>('GET', '/practice-results').then(result => {
+    if (!Array.isArray(result?.items) || result.items.some(r => typeof r?.advisory?.advisory_id !== 'string' || !Array.isArray(r.decisions) || typeof r.own !== 'boolean')) {
+      throw new AiWorkforceRequestError(503, 'AI_WORKFORCE_UNAVAILABLE');
+    }
+    return result.items;
+  }),
 
   recordDecision: (
     advisoryId: string,

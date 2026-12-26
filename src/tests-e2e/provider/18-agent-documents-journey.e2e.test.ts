@@ -70,6 +70,21 @@ it('fills in the document of an evidence link, and runs another agent with a tic
   expect(realErrors(s)).toEqual([]); await s.context.close();
 });
 
+it('shows the document requests that an A09 result was made from, and takes a decision from the reviewer only while they are unchanged', async () => {
+  const ask = async (title: string, required: boolean) => { const sent = await fetch(`${ORIGIN}/api/vault/clients/${CLIENT}/requests`, { method: 'POST', headers: { Authorization: `Bearer ${tokens[MANAGER]}`, 'Content-Type': 'application/json', 'Idempotency-Key': 'agent-a09-' + title.replaceAll(' ', '-') },
+    body: JSON.stringify({ engagementId: 'e2e-aid-engagement', taxYear: 2025, title, category: 'income', required }) }); expect(sent.status, await sent.text()).toBeLessThan(300); };
+  await ask('Synthetic wages', true); await ask('Synthetic letter', false);
+  const run = async () => { const s = await openCase(PREPARER); await s.page.getByLabel('Select application agent').selectOption('A09'); await s.page.getByRole('button', { name: 'Run A09 Advisory' }).click(); await s.page.getByText('Document requests of revision', { exact: false }).first().waitFor(); return s; };
+  const s = await run(), table = s.page.getByRole('table', { name: 'Document requests at the time of this result' }).first(); await table.waitFor();
+  expect(await table.getByRole('row').count()).toBe(3); expect(await table.innerText()).toMatch(/Required\s+Not received/); expect(await table.innerText()).toMatch(/Optional\s+Not received/);
+  expect(await auditAccessibility(s.page, 'details[open]')).toEqual([]); expect(realErrors(s)).toEqual([]); await s.context.close();
+  const judge = async () => { const r = await openCase(REVIEWER), card = r.page.getByRole('article').filter({ hasText: 'Document requests of revision' }).first(); await card.getByPlaceholder(/Reviewer rationale/).fill('Synthetic review of the list'); await card.getByRole('button', { name: 'ACKNOWLEDGE' }).click(); return r; };
+  const r = await judge(); await sees(r.page, 'Recorded human decision (ACKNOWLEDGE) for A09.'); await r.context.close();
+  // A request that is added after the result: the old result can no longer be judged.
+  await (await run()).context.close(); await ask('Synthetic later statement', true);
+  const late = await judge(); await late.page.getByRole('alert').first().waitFor(); expect(await late.page.getByText('Recorded human decision (ACKNOWLEDGE) for A09.').count()).toBe(0); await late.context.close();
+});
+
 it('says so when the list cannot be loaded, and loads it on request', async () => {
   const s = await liveSessionWithToken(tokens[PREPARER], '/staff'); let broken = true;
   await s.page.route('**/api/ai-workforce/case-documents', route => broken ? route.abort('connectionreset') : route.continue());

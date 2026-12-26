@@ -330,6 +330,17 @@ export class SqlWorkforceStore implements WorkforceStore {
     });
   }
 
+  async listAgentAdvisories(tenantId: string, agentIds: readonly AgentId[], limit: number): Promise<readonly WorkforceAdvisoryOutput[]> {
+    return this.db.transaction(async sql => {
+      const { rows } = await sql.query<any>(
+        `SELECT *, ${reviewTimestamp('created_at')} AS precise_created_at FROM ai_workforce_advisories
+         WHERE tenant_id = $1 AND agent_id = ANY($2::text[]) AND ${a10ReadPolicy} ORDER BY created_at DESC, advisory_id DESC LIMIT $3`,
+        [tenantId, [...agentIds], limit]);
+      if (rows.some(row => row.tenant_id !== tenantId || !agentIds.includes(row.agent_id))) throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 503);
+      return rows.map(mapAdvisoryRow);
+    });
+  }
+
   async recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord> {

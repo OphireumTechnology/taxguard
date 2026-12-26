@@ -8,6 +8,7 @@ import { PgGovernanceDatabase, type TransactionalSql } from '../server/ai/govern
 import { PgWorkforceEnvironment } from '../server/ai/workforce/productionWorkforceEnvironment';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { listPracticeAgentResults } from '../server/ai/workforce/practiceResults';
 import { listAuthorizedCaseDocuments } from '../server/ai/workforce/caseDocuments';
 import { ALL_WORKFORCE_AGENT_SPECS, WorkforceDispatcher } from '../server/ai/workforce/WorkforceDispatcher';
 import { PAYLOAD_BY_AGENT } from '../tests/helpers/workforcePerAgentHarness';
@@ -67,6 +68,18 @@ describe('every agent with its real people, documents and tables', () => {
     else if (NOBODY_CAN_DECIDE.includes(id)) expect(judged).toMatch(/^WORKFORCE_(MAKER_CHECKER|REVIEWER_ROLE)/);
     else { expect(judged).toBe('OK'); expect(await count(`taxguard_audit_log WHERE action = 'AI_WORKFORCE_DECISION_RECORDED' AND metadata->>'advisoryId' = $1 AND actor_uid = $2`, [result.advisory_id, who.decides])).toBe(1); }
     expect(await count('ai_workforce_decisions WHERE advisory_id = $1', [result.advisory_id])).toBe(judged === 'OK' ? 1 : 0);
+  });
+
+  it('shows the results about the practice to a second administrator, with their decisions, and to nobody else', async () => {
+    const seen = async (uid: string) => listPracticeAgentResults(new PgWorkforceEnvironment(database, session), new SqlWorkforceStore(database), uid);
+    await on(database).executeAgent('ag-admin', input('A55')); const [last, ...others] = await seen('ag-admin2');
+    expect(last).toMatchObject({ advisory: { agent_id: 'A55', requested_by: 'ag-admin' }, decisions: [], own: false }); expect((await seen('ag-admin'))[0].own).toBe(true);
+    expect(await code(decide('ag-admin', last.advisory))).not.toBe('OK'); expect(await code(decide('ag-admin2', last.advisory))).toBe('OK');
+    expect((await seen('ag-admin'))[0].decisions).toMatchObject([{ reviewer_uid: 'ag-admin2', decision: last.advisory.permitted_decisions[0] }]);
+    for (const r of others) expect(ACTIVE.find(s => s.agent_id === r.advisory.agent_id)!.requires_case_scope).toBe(false);
+    // The reviewer may run A57 only among these agents, and sees no other. The rest of the staff see nothing.
+    expect([...new Set((await seen('ag-rev')).map(r => r.advisory.agent_id))].every(id => ACTIVE.find(s => s.agent_id === id)!.allowed_roles.includes('senior_reviewer'))).toBe(true);
+    for (const uid of ['ag-ops', 'ag-books', 'ag-prep', 'owner-' + C, 'nobody']) expect(await code(seen(uid)), uid).not.toBe('OK');
   });
 
   it('keeps results and decisions as they were stored', async () => {

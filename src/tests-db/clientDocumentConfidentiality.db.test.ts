@@ -94,3 +94,15 @@ it('gives the file only when PostgreSQL confirms the stored bytes, and keeps the
  for(const actor of ['unassigned','other-owner'])expect((await pgRpc(db.pool).rpc('taxguard_doc_confirm_bytes',{p_tenant:T,p_client:C,p_actor:actor,p_document_id:ids.approve,p_version:1,p_observed:'0'.repeat(64)})).error?.message).toBe('DOCUMENT_NOT_FOUND');
  expect((await db.pool.query("SELECT 1 FROM taxguard_audit_log WHERE tenant_id=$1 AND action='DOCUMENT_INTEGRITY_FAILED'",[T])).rows).toHaveLength(1);
 });
+it('gives no file without a usable recorded checksum, to another practice, or when access ends while the file is read',async()=>{
+ const code=(p:Promise<unknown>)=>p.then(()=>'OK',(e:{code?:string})=>e.code),row=(await db.pool.query('SELECT hash FROM taxguard_documents WHERE tenant_id=$1 AND document_id=$2 AND version=1',[T,ids.approve])).rows[0];
+ const put=async(hash:string|null)=>{const c=await db.connect();try{await c.query("SET session_replication_role=replica");await c.query('UPDATE taxguard_documents SET hash=$3 WHERE tenant_id=$1 AND document_id=$2 AND version=1',[T,ids.approve,hash]);}finally{await c.end();}};
+ try{for(const bad of ['','not-a-checksum','0'.repeat(63)]){await put(bad);expect(await code(store.download(T,C,'reviewer-private',ids.approve,1)),bad).not.toBe('OK');}}finally{await put(row.hash);}
+ expect(await code(store.download(T,C,'reviewer-private',ids.approve,1))).toBe('OK');
+ await db.pool.query("INSERT INTO taxguard_tenants(id,name) VALUES('c9-foreign','Other practice'); INSERT INTO taxguard_members(tenant_id,uid,role,status) VALUES('c9-foreign','foreign-manager','practice_manager','active')");
+ for(const [tenant,actor] of [['c9-foreign','foreign-manager'],[T,'foreign-manager'],['c9-foreign','reviewer-private']]){const refused=await code(store.download(tenant,C,actor,ids.approve,1));
+  expect(refused,tenant+'/'+actor).toMatch(/^DOCUMENT_(NOT_FOUND|ACCESS_DENIED)$/);expect(await code(store.download(tenant,C,actor,'00000000-0000-4000-8000-000000000000',1))).toBe(refused);} // the same answer as for a document that does not exist
+ const status=(value:string)=>db.pool.query("UPDATE taxguard_members SET status=$2 WHERE tenant_id=$1 AND uid='reviewer-private'",[T,value]);
+ const slow=new DocumentVaultStore(pgRpc(db.pool),{async put(){},async read(){await status('suspended');return Buffer.from('%PDF-1.4\nSynthetic only\n%%EOF');}});
+ try{expect(await code(slow.download(T,C,'reviewer-private',ids.approve,1))).not.toBe('OK');}finally{await status('active');}
+});

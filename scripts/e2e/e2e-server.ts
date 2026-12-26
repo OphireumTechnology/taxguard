@@ -101,6 +101,8 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
     ('${E2E.tenant}','d0000000-0000-4000-8000-000000000003','accountant','active'),
     -- MFA recovery retry / cancellation / self-reactivation (provider suite 09 only).
     ('${E2E.tenant}','d0000000-0000-4000-8000-000000000004','accountant','active'),('${E2E.tenant}','d0000000-0000-4000-8000-000000000005','accountant','active'),
+    -- Two administrators for the agents that examine the practice (suite 19 only).
+    ('${E2E.tenant}','d0000000-0000-4000-8000-000000000ad1','admin','active'),('${E2E.tenant}','d0000000-0000-4000-8000-000000000ad2','admin','active'),
     -- Durable Stage 10 final authorizer (suite 07 only).
     ('${E2E.tenant}','d0000000-0000-4000-8000-0000000000fa','reviewer','active'),
     -- An administrator of ANOTHER tenant (cross-tenant denial): no membership in this deployment's tenant.

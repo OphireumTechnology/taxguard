@@ -1,3 +1,4 @@
+import { listPracticeAgentResults } from '../ai/workforce/practiceResults';
 import { previewA11Evidence, submitA11Snapshot } from '../ai/workforce/a11EvidenceDraft';
 import { Router, type NextFunction, type Response } from 'express';
 import type { AuthenticatedRequest } from '../auth';
@@ -188,6 +189,15 @@ export function createAiWorkforceRouter(deps: AiWorkforceRouterDeps = {}) {
   router.post('/case-documents', auth, async (req: AuthenticatedRequest, res) => {
     try {
       res.json({ items: await listAuthorizedCaseDocuments(resolveRuntime().env, bearerToken(req), req.body?.scope) });
+    } catch (error) {
+      sendError(res, error);
+    }
+  });
+
+  router.get('/practice-results', auth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { env, store } = resolveRuntime();
+      res.json({ items: await listPracticeAgentResults(env, store, bearerToken(req)) });
     } catch (error) {
       sendError(res, error);
     }
