@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
-import { validA10Principal } from '../../../shared/a10ReviewHistory';
+import { validA10Principal, validA10Rationale } from '../../../shared/a10ReviewHistory';
 import { sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 import { a10DecisionReceipt, validA10ReviewOptions } from './a10DuplicateWorkflow';
-import { hasValidA10EvidenceBinding, isWorkforceStaffRole, sameWorkforcePrincipal } from './authority';
+import { hasValidA10EvidenceBinding, isWorkforceStaffRole, a10ReviewConflict } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -356,7 +356,7 @@ export class SqlWorkforceStore implements WorkforceStore {
       const maker = advisoryRows[0].requested_by;
       if (decision.agent_id === 'A10'
         ? !validA10Principal(maker) || !validA10Principal(decision.reviewer_uid) ||
-          sameWorkforcePrincipal(maker, decision.reviewer_uid)
+          a10ReviewConflict(maker, decision.reviewer_uid)
         : maker === decision.reviewer_uid) {
         throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
       }
@@ -375,8 +375,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         if (!isWorkforceStaffRole(decision.reviewer_role)) {
           throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
         }
-        if (typeof decision.rationale !== 'string' || decision.rationale.trim().length < 10 ||
-            decision.rationale.length > 2000) {
+        if (!validA10Rationale(decision.rationale)) {
           throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
         }
       }
