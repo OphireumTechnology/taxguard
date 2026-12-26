@@ -440,7 +440,8 @@ export function assertDecisionAuthority(params: {
       throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
     }
     assertDecisionContext(actor, caseRecord);
-    if (!caseRecord || !validA10Principal(actor.uid) ||
+    if (!caseRecord || caseRecord.active_stage !== 3 ||
+        requiredReviewerRole !== 'PENDING_OWNER_APPROVAL' || !validA10Principal(actor.uid) ||
         !validA10Principal(requestedBy) ||
         !validA10Principal(caseRecord.client_uid) ||
         sameWorkforcePrincipal(actor.uid, caseRecord.client_uid) ||
