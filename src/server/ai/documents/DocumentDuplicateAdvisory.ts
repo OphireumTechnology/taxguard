@@ -7,6 +7,17 @@ import type { AdvisoryHandler } from '../orchestration/contracts';
 
 const validDocumentId = (id: unknown): id is string => typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
+// Require explicit data fields so validation and receipt hashing see the same values.
+function exactDataFields(value: unknown, fields: readonly string[]): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  return Reflect.ownKeys(value).length === fields.length && fields.every(field => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, field);
+    return descriptor?.enumerable === true && 'value' in descriptor;
+  });
+}
+
 /** Equal hashes indicate equal recorded bytes, never fraud, classification or verified tax facts. */
 export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMetadata[]) {
   if(!Array.isArray(evidence)||!evidence.length||evidence.length>10)throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
@@ -14,7 +25,7 @@ export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMet
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceMetadata>();
   for(const row of evidence) {
-    if(!row||Object.keys(row).sort().join(',')!=='document_record_id,document_status,document_version,quarantine_status,source_hash,source_id'||
+    if(!exactDataFields(row, ['document_record_id','document_status','document_version','quarantine_status','source_hash','source_id'])||
       typeof row.source_hash !== 'string'||!/^[a-f0-9]{64}$/.test(row.source_hash)||!Number.isSafeInteger(row.document_version)||row.document_version<1||
       !['RELEASED','VERIFIED'].includes(row.document_status)||row.quarantine_status!=='CLEAN'||
       ![row.source_id,row.document_record_id].every(validDocumentId))throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
@@ -66,8 +77,8 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     if (!isDeepStrictEqual(original, context) || !isDeepStrictEqual(original, readContext)) {
       throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
     }
-    if (result?.output?.capability_id !== 'document.read' ||
-        Object.keys(result.output).sort().join(',') !== 'capability_id,evidence' ||
+    if (!exactDataFields(result?.output, ['capability_id', 'evidence']) ||
+        result.output.capability_id !== 'document.read' ||
         // This direct read has no model gateway correlation. Older receipts omit both IDs.
         result.provenance?.run_id != null || result.provenance?.attempt_id != null ||
         result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
