@@ -1,4 +1,4 @@
-import { collectionSnapshot } from './collectionSnapshot';
+import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
 import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
@@ -357,8 +357,7 @@ export class WorkforceDispatcher {
       }
     }
 
-    if (spec.agent_id === 'A09' && sha256Json(advisory.structured_data.collection_snapshot ?? null) !==
-        sha256Json(collectionSnapshot(caseRecord))) throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    if (spec.agent_id === 'A09') assertCollectionReview(caseRecord, advisory);
     if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
