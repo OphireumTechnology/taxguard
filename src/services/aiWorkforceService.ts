@@ -403,6 +403,15 @@ export function shouldRecheckA10Decision(error: unknown, requestId: string): boo
     error.code === 'CONCURRENT_DECISION_CONFLICT';
 }
 
+export function retainA10Drafts(
+  drafts: Record<string, string>,
+  editable: ReadonlySet<string>,
+): Record<string, string> {
+  const keys = Object.keys(drafts);
+  if (keys.every(key => editable.has(key))) return drafts;
+  return Object.fromEntries(keys.filter(key => editable.has(key)).map(key => [key, drafts[key]]));
+}
+
 export function createA10DecisionRequests(uuid: () => string = () => crypto.randomUUID()) {
   // Keep recent attempts only within the current evidence snapshot. An edited
   // draft must not displace a request whose acknowledgement may have been lost.
@@ -425,6 +434,11 @@ export function createA10DecisionRequests(uuid: () => string = () => crypto.rand
         if (!oldest.done) attempts.delete(oldest.value);
       }
       return id;
+    },
+    retainSnapshots(current: ReadonlyMap<string, string>) {
+      for (const [id, entry] of pending) {
+        if (current.get(id) !== entry.fingerprint) pending.delete(id);
+      }
     },
     clear(advisoryId: string) {
       pending.delete(advisoryId);
