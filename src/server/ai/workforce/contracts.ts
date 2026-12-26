@@ -302,7 +302,10 @@ export interface WorkforceStore {
     status: WorkforceJobStatus,
     patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord>;
+  /** Saves the result and the end of its job in one transaction. */
   completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string): Promise<WorkforceJobRecord>;
+  /** Puts a job back in the queue when nobody has worked on it for five minutes (a stopped server). Null: it is still running or has ended. */
+  releaseAbandonedJob?(tenantId: string, jobId: string): Promise<WorkforceJobRecord | null>;
   saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput>;
   getAdvisory(tenantId: string, advisoryId: string): Promise<WorkforceAdvisoryOutput | null>;
   listCaseAdvisories(tenantId: string, taxCaseId: string, agentId?: AgentId): Promise<readonly WorkforceAdvisoryOutput[]>;

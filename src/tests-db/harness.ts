@@ -74,7 +74,7 @@ export async function startDatabase(options: { empty?: boolean; durable?: boolea
   // an immediate recursive removal and can fail EBUSY before our guarded cleanup is reached.
   // What the server said last. The package itself rejects a failed start with nothing at all.
   let said: string[] = [];
-  const create = () => new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, onLog: message => { said = [...said, String(message).trim()].slice(-20); },
+  const create = () => new EmbeddedPostgres({ databaseDir, port, user: 'postgres', password, persistent: true, initdbFlags: ['--encoding=UTF8'], onLog: message => { said = [...said, String(message).trim()].slice(-20); },
     postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'max_connections=60', '-c', `fsync=${options.durable ? 'on' : 'off'}`,
       ...(COVERAGE_DIR ? ['-c', 'track_functions=all'] : [])] });
   let server = create();

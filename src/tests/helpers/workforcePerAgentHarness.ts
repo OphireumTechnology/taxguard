@@ -111,11 +111,9 @@ export class RecordingWorkforceStore implements WorkforceStore {
     throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
   }
   async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
-    const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
-      advisory_id: advisory.advisory_id, error_code: null,
-    });
+    // Together or not at all, as in the database: a failed save leaves the job as it was.
     await this.saveAdvisory(advisory);
-    return updated;
+    return this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', { advisory_id: advisory.advisory_id, error_code: null });
   }
 
   async saveAdvisory(advisory: WorkforceAdvisoryOutput) {

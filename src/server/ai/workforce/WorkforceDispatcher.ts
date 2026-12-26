@@ -159,7 +159,7 @@ export class WorkforceDispatcher {
 
     const effectiveStage = caseRecord?.active_stage ?? rawInput.workflow_stage;
     const claim = await this.claimIdempotentExecution(rawInput.idempotency_key, {
-      spec, actor, scope, caseRecord, effectiveStage, sourceIds, safePayload, effectiveFingerprint,
+      spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
     });
     if (claim !== null && typeof claim === 'object') return claim.replay;
     const jobId: string | null = typeof claim === 'string' ? claim : null;
@@ -189,6 +189,7 @@ export class WorkforceDispatcher {
       caseRecord: import('./contracts').WorkforceCaseRecord | null;
       effectiveStage: number;
       sourceIds: readonly string[];
+      pins: WorkforceAdvisoryOutput['evidence_pins'];
       safePayload: unknown;
       effectiveFingerprint: string;
     },
@@ -213,8 +214,8 @@ export class WorkforceDispatcher {
       agent_id: spec.agent_id,
       workflow_stage: effectiveStage,
       requested_by: actor.uid,
-      evidence_source_ids: [...sourceIds],
-      metadata_payload: { request_fingerprint: requestFingerprint },
+      evidence_source_ids: ctx.pins.length > 0 ? ctx.pins.map(pin => pin.source_id) : [...sourceIds],
+      metadata_payload: { request_fingerprint: requestFingerprint, evidence_fingerprint: ctx.effectiveFingerprint },
       status: 'PROCESSING',
       advisory_id: null,
       error_code: null,
@@ -240,7 +241,27 @@ export class WorkforceDispatcher {
       }
       return { replay: stored };
     }
+    if (await this.takeOverAbandoned(scope.tenant_id, job)) {
+      if (job.metadata_payload?.evidence_fingerprint !== ctx.effectiveFingerprint) {
+        await this.store.updateJobStatus(scope.tenant_id, job.job_id, 'STALE', { error_code: 'STALE_EVIDENCE_CONFLICT' });
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      }
+      return job.job_id;
+    }
     throw new WorkforceError(job.status === 'FAILED' ? 'WORKFORCE_PREVIOUS_ATTEMPT_FAILED' : 'WORKFORCE_EXECUTION_IN_PROGRESS', 409);
+  }
+
+  /** True when this request now owns a job whose server stopped. Of several requests at the same moment one wins. */
+  private async takeOverAbandoned(tenantId: string, job: import('./contracts').WorkforceJobRecord): Promise<boolean> {
+    try {
+      const free = job.status === 'QUEUED' || (job.status === 'PROCESSING' && await this.store.releaseAbandonedJob?.(tenantId, job.job_id));
+      if (!free) return false;
+      await this.store.updateJobStatus(tenantId, job.job_id, 'PROCESSING');
+      return true;
+    } catch (error) {
+      if (['40001', 'WORKFORCE_JOB_CLAIM_CONFLICT'].includes((error as { code?: string })?.code ?? '')) return false;
+      throw error;
+    }
   }
 
   private async runAndPersist(
@@ -302,9 +323,9 @@ export class WorkforceDispatcher {
       requested_by: actor.uid,
     };
 
-    const saved = await this.store.saveAdvisory(advisory);
-    if (jobId) await this.store.updateJobStatus(scope.tenant_id, jobId, 'COMPLETED', { advisory_id: saved.advisory_id });
-    return saved;
+    if (!jobId) return this.store.saveAdvisory(advisory);
+    await this.store.completeJobWithAdvisory(advisory);
+    return advisory;
   }
 
   async recordHumanDecision(

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "243cd15efb7ac73099048b29195a741cd7221abc8c1a7d432ee9b24dabb9027f",
+  "executionPlanSha256": "6fa539e9355505793cbc0926aa603d6384a2a4dba3aea22a573264545b06e49a",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8064,6 +8064,43 @@
         "--   2. Each version of a document is listed once per case, also when two people open the list at the same moment.",
         "--   The server enters only checked, clean documents, after it has checked the staff member's assignment to the case.",
         "-- Rollback: docs/proposed-migrations/rollback/20261227100000_taxguard_ai_case_documents.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 149,
+      "file": "docs/proposed-migrations/20261227110000_taxguard_ai_workforce_history.sql",
+      "kind": "proposal",
+      "version": "20261227110000",
+      "sha256": "eef3cc648cf5a3659c922f79f035c37498ce43d8ef93f37606ac0e015766a45c",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql",
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql"
+      ],
+      "declaredObjects": [],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227110000_taxguard_ai_workforce_history.rollback.sql"
+      ],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (results and decisions of the agents cannot be changed afterwards)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   The other AI records (runs, security events, governance decisions) refuse every UPDATE and DELETE since migration",
+        "--   20261008000000. The results of the agents and the decisions of people about them did not. The server only ever adds",
+        "--   rows to both tables; jobs change their state and stay as they are.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227110000_taxguard_ai_workforce_history.rollback.sql",
         "-- ============================================================================"
       ]
     }

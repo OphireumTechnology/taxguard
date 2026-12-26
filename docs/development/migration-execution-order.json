@@ -1048,6 +1048,13 @@
         "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
         "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261227110000_taxguard_ai_workforce_history.sql",
+      "dependsOn": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+      ]
     }
   ]
 }

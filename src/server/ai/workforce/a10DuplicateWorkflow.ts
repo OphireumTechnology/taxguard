@@ -768,6 +768,13 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
     }
 
+    if (job.status === 'PROCESSING') {
+      // Another request at the same moment is no error here: the claim below decides who continues.
+      await this.store.releaseAbandonedJob?.(actor.tenant_id, job.job_id).catch(error => {
+        if ((error as { code?: string })?.code !== '40001') throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
+      });
+    }
+
     const readMatchingJob = async () => {
       const current = await this.store.getJob(actor.tenant_id, job.job_id).catch(() => null);
       if (current?.job_id === job.job_id &&

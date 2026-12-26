@@ -6026,7 +6026,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "2bfafedb29bdb5868dc4a7e7a868c9a49ba44c065e86f2641261882c1e104878",
+      "sha256": "c9475c2af2a21ca134196e2aef15cbbb230ee35fa942bd2ae559ace4cc193829",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9188,7 +9188,7 @@
     "src/tests-db/clientDocumentConfidentiality.db.test.ts": "79a3c7f4ec3f7c4efa0a8b1eafc76eb1d865e13201e90652d7a262eb574c265b",
     "src/tests-db/concurrency.db.test.ts": "96dec340ec78f4920024fe42fbb931f8d35e7a73821f07e8d003ad531d8faf57",
     "src/tests-db/durableJobQueue.db.test.ts": "ebd5614cc22bb97bed30162ea830c8e3080482fc0a86ec3a961bca95d6a8bcad",
-    "src/tests-db/harness.ts": "456b4b8cdf869193a29f0e4e9feee6f91427dca3f672b2684b3502ed9bd2fe12",
+    "src/tests-db/harness.ts": "f25c093b586a8a898d223c3be3dc765e6b9f63b76aafc6a1d158016e46e889e5",
     "src/tests-db/ledgerWriteRetries.db.test.ts": "e741caf8e54e940bf279dadf70be7776d2d1756fad01cb5a966d156f91347383",
     "src/tests-e2e/02-practice-documents-billing.e2e.test.ts": "a3c0374c72b1b431750f7e6e40ba79968f4bad27057e2f51b75fdc9bfb1ff54d",
     "src/tests-e2e/08-durable-staff-security.e2e.test.ts": "3eca96beef2a60869e6d2f11cede98dd1ca244a473e757b46af7d75d285d42ad",

@@ -149,7 +149,7 @@ export class SqlWorkforceStore implements WorkforceStore {
                updated_at = now()
            WHERE tenant_id = $1 AND job_id = $2
              AND ($3 <> 'PROCESSING' OR status NOT IN ('PROCESSING', 'COMPLETED', 'STALE'))
-             AND (agent_id <> 'A10' OR status <> 'COMPLETED')
+             AND status <> 'COMPLETED'
              AND (agent_id <> 'A10' OR $3 = 'PROCESSING' OR
                   ((metadata_payload->>'processing_claim') IS NOT DISTINCT FROM $6::uuid::text
                    AND ($6::uuid IS NULL OR status = 'PROCESSING')))
@@ -167,6 +167,18 @@ export class SqlWorkforceStore implements WorkforceStore {
       }
       return rows[0];
     });
+  }
+
+  /**
+   * An execution takes seconds and every database answer has a limit. After five minutes its server has stopped, and
+   * without this the same request would be refused forever. A late first worker cannot store a second result: storing
+   * needs the job to be PROCESSING, and for A10 also the claim that is removed here.
+   */
+  async releaseAbandonedJob(tenantId: string, jobId: string): Promise<WorkforceJobRecord | null> {
+    return this.db.transaction(async sql => (await sql.query<WorkforceJobRecord>(
+      `UPDATE ai_workforce_jobs SET status = 'QUEUED', metadata_payload = metadata_payload - 'processing_claim', updated_at = now()
+       WHERE tenant_id = $1 AND job_id = $2 AND status = 'PROCESSING' AND advisory_id IS NULL AND updated_at < now() - interval '5 minutes'
+       RETURNING *`, [tenantId, jobId])).rows[0] ?? null);
   }
 
   async saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput> {
