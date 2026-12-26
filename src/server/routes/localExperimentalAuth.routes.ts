@@ -12,6 +12,7 @@
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { Router, type Request, type Response } from 'express';
+import { MAX_PASSWORD_LENGTH, validatePasswordPolicy } from '../security/passwordPolicy';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -427,7 +428,15 @@ export function createAuthRouter(db: TaxGuardDatabase): Router {
   router.post('/password-recovery/complete', async (req: Request, res: Response) => {
     const token = String(req.body?.token || '').trim();
     const newPassword = String(req.body?.newPassword || '');
-    if (!token || newPassword.length < 12) {
+    if (newPassword.length > MAX_PASSWORD_LENGTH) {
+      res.status(400).json({
+        code: 'PASSWORD_TOO_LONG',
+        error: 'Password exceeds maximum allowed length.',
+      });
+      return;
+    }
+    const passwordCheck = validatePasswordPolicy(newPassword, 'local_password_recovery');
+    if (!token || !passwordCheck.ok) {
       res.status(400).json({
         code: 'INVALID_RECOVERY_PAYLOAD',
         error: 'A valid recovery token and a new password of at least 12 characters are required.',

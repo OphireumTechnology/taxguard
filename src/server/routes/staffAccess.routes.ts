@@ -8,6 +8,7 @@
 
 import crypto from 'crypto';
 import { Router, type Request, type Response } from 'express';
+import { MAX_PASSWORD_LENGTH, validatePasswordPolicy } from '../security/passwordPolicy';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -126,7 +127,15 @@ export function createStaffAccessRouter(db: TaxGuardDatabase): Router {
   router.post('/staff-access/invitations/accept', async (req: Request, res: Response) => {
     const token = String(req.body?.token || '').trim();
     const password = String(req.body?.password || '');
-    if (!token || password.length < 12) {
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      res.status(400).json({
+        code: 'PASSWORD_TOO_LONG',
+        error: 'Password exceeds maximum allowed length.',
+      });
+      return;
+    }
+    const passwordCheck = validatePasswordPolicy(password, 'staff_invitation_accept');
+    if (!token || !passwordCheck.ok) {
       res.status(400).json({
         code: 'INVALID_ACCEPTANCE_PAYLOAD',
         error: 'Invitation token and password (minimum 12 characters) are required.',

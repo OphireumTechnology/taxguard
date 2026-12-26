@@ -810,8 +810,11 @@ authRouter.post('/change-password', authenticateToken, (req: AuthenticatedReques
     return res.status(401).json({ error: 'Current password verification failed.' });
   }
 
-  if (newPassword.length < 8) {
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
     return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  }
+  if (newPassword.length > 1024) {
+    return res.status(400).json({ error: 'Password exceeds maximum allowed length.', code: 'PASSWORD_TOO_LONG' });
   }
 
   db.userPasswords.set(user.email.toLowerCase(), hashPassword(newPassword));
@@ -880,7 +883,8 @@ authRouter.post('/reset-password', (req: Request, res: Response) => {
 
   const user = Array.from(db.users.values()).find(item => item.email.toLowerCase() === resetRecord.email.toLowerCase());
   if (!user) return res.status(404).json({ error: 'User not found.' });
-  if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  if (typeof newPassword !== 'string' || newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  if (newPassword.length > 1024) return res.status(400).json({ error: 'Password exceeds maximum allowed length.', code: 'PASSWORD_TOO_LONG' });
 
   db.userPasswords.set(user.email.toLowerCase(), hashPassword(newPassword));
   db.passwordResetTokens.delete(token);

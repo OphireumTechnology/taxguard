@@ -198,14 +198,20 @@ export function createAdminAndAiRouter(db: DbClient): Router {
 
     if (view === 'decisions') {
       const decs = await db.query(
-        `SELECT decision_id AS id, created_at::text AS created_at, agent_id, outcome, reason_code, action_state, actor_uid, tax_case_id
-         FROM taxguard_ai_decisions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
-        [req.postgresAuth!.tenantId],
+        `SELECT d.decision_id AS id, d.created_at::text AS created_at, d.agent_id, d.outcome, d.reason_code, d.action_state, d.actor_uid, d.tax_case_id
+         FROM taxguard_ai_decisions d
+         JOIN taxguard_ai_executions e ON e.execution_id = d.execution_id AND e.tenant_id = d.tenant_id
+         WHERE d.tenant_id = $1 AND ${assignedClientFilter('e.client_id', 2)}
+         ORDER BY d.created_at DESC LIMIT 100`,
+        [req.postgresAuth!.tenantId, scopeUid(req.postgresAuth!)],
       );
       return res.json({ items: decs.rows, next_cursor: null });
     }
 
     if (view === 'security-events') {
+      if (!isAdminRole(req.postgresAuth!.role)) {
+        return res.status(403).json({ error: 'Administrator authorization required.', code: 'AUDIT_ADMIN_REQUIRED' });
+      }
       const evts = await db.query(
         `SELECT event_id AS id, created_at::text AS created_at, event_type, severity, agent_id, actor_uid, details
          FROM taxguard_ai_security_events WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 100`,
@@ -465,11 +471,18 @@ export function createAdminAndAiRouter(db: DbClient): Router {
 
   router.post('/staff-access/recovery', authGuard, adminGuard, async (req, res) => {
     const requestId = newId('recov'), uid = requiredText(req.body?.uid, 'staff member', 80), reason = requiredText(req.body?.reason, 'reason', 500);
+    const member = await db.query<{ email: string }>(
+      `SELECT email FROM taxguard_identities WHERE tenant_id = $1 AND id = $2 AND role <> 'client' LIMIT 1`,
+      [req.postgresAuth!.tenantId, uid],
+    );
+    if (!member.rows.length) {
+      return res.status(404).json({ error: 'Staff member not found.', code: 'MEMBER_NOT_FOUND' });
+    }
     await db.withTransaction(async (tx) => {
       await tx.query(
         `INSERT INTO taxguard_staff_recovery_requests (request_id, tenant_id, uid, email, reason, requested_by)
          VALUES ($1, $2, $3, $4, $5, $6)`,
-        [requestId, req.postgresAuth!.tenantId, uid, sanitizeText(req.body?.email, 254), reason, req.postgresAuth!.identityId],
+        [requestId, req.postgresAuth!.tenantId, uid, member.rows[0].email, reason, req.postgresAuth!.identityId],
       );
       await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'STAFF_ACCESS', action: 'RECOVERY_REQUESTED', actorUid: req.postgresAuth!.identityId,
         actorRole: req.postgresAuth!.role, targetId: requestId, details: { uid } });

@@ -454,6 +454,12 @@ stageTwoThreeRouter.post('/accountant/review-action', requireRole('accountant', 
     if (!documentId || expectedVersion === undefined || !action) {
       return res.status(400).json({ error: 'documentId, expectedVersion, and action are required.' });
     }
+    const parsedExpectedVersion = typeof expectedVersion === 'number'
+      ? expectedVersion
+      : (typeof expectedVersion === 'string' && /^\d+$/.test(expectedVersion.trim()) ? Number(expectedVersion.trim()) : NaN);
+    if (!Number.isSafeInteger(parsedExpectedVersion) || parsedExpectedVersion < 0) {
+      return res.status(400).json({ error: 'expectedVersion must be a non-negative integer.', code: 'INVALID_EXPECTED_VERSION' });
+    }
     const reviewRecord = serverDocumentReviewStore.get(documentId);
     if (!reviewRecord) {
       return res.status(404).json({ error: 'DOCUMENT_REVIEW_ITEM_NOT_FOUND' });
@@ -465,7 +471,7 @@ stageTwoThreeRouter.post('/accountant/review-action', requireRole('accountant', 
 
     const result = AccountantDocumentReviewService.executeReviewAction({
       documentId,
-      expectedVersion: Number(expectedVersion),
+      expectedVersion: parsedExpectedVersion,
       action,
       fieldId,
       correctedValue,
