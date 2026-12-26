@@ -181,8 +181,8 @@ const ROW_SPECS: Readonly<Record<AgentId, RowSpec>> = Object.freeze({
     implemented: true, websiteIntegrated: true,
   },
   A09: {
-    batchId: 'BATCH_1_FOUNDATION_COLLECTION', stages: 'Stages 3–4',
-    surface: 'Missing evidence comparison vs. prior-year & organizer expectations (Case Workflow)',
+    batchId: 'BATCH_1_FOUNDATION_COLLECTION', stages: 'Stage 2',
+    surface: 'Stage Two requirement review for missing documents, pending checks and corrections',
     fnName: 'runA09MissingDocument', sourcePath: B1,
     inputsToolsAudience: 'Inputs: scope, expected_document_types, received_document_types | Tools: document.read, workflow.read | Audience: STAFF_REVIEWER',
     integration: CASE_API,
