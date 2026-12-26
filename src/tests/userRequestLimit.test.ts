@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRateLimitStore, RATE_LIMIT_POLICIES } from '../server/security/sharedRateLimit';
+import { MemoryRateLimitStore, RATE_LIMIT_POLICIES, SharedRateLimiter } from '../server/security/sharedRateLimit';
 import { resetUserRequestLimit, userRequestWait } from '../server/security/userRequestLimit';
 
 const session = vi.hoisted(() => ({ user: { id: 'u1', role: 'client', email: 'a@example.test' } as Record<string, unknown> | null }));
@@ -36,5 +36,30 @@ describe('requests of one signed-in person in production', () => {
   it('are not limited in development', async () => {
     vi.stubEnv('NODE_ENV', 'test');
     for (let i = 0; i <= limit; i++) expect(await userRequestWait('u1')).toBe(0);
+  });
+  it('R20: shares one count across multiple server instances when a shared limiter is configured', async () => {
+    const sharedStore = new MemoryRateLimitStore(100, () => 1_000);
+    const keySecret = 's'.repeat(32);
+    const instanceA = new SharedRateLimiter({ store: sharedStore, keySecret });
+    const instanceB = new SharedRateLimiter({ store: sharedStore, keySecret });
+    const half = Math.floor(limit / 2);
+
+    resetUserRequestLimit(new MemoryRateLimitStore(100, () => 1_000), instanceA);
+    for (let i = 0; i < half; i++) expect(await userRequestWait('u-shared')).toBe(0);
+
+    // Instance B sees the hits already recorded by Instance A against the same shared store.
+    resetUserRequestLimit(new MemoryRateLimitStore(100, () => 1_000), instanceB);
+    for (let i = half; i < limit; i++) expect(await userRequestWait('u-shared')).toBe(0);
+
+    expect(await userRequestWait('u-shared')).toBe(59);
+    // Distinct user stays unaffected.
+    expect(await userRequestWait('u-other')).toBe(0);
+  });
+  it('R20: falls back to local bounded counting if the shared store fails (onStoreFailure=local)', async () => {
+    const failingStore = { hit: async () => { throw new Error('DB_DOWN'); } };
+    const fallback = new MemoryRateLimitStore(100, () => 1_000);
+    const limiter = new SharedRateLimiter({ store: failingStore, keySecret: 's'.repeat(32), fallback });
+    resetUserRequestLimit(new MemoryRateLimitStore(100, () => 1_000), limiter);
+    expect(await userRequestWait('u-fallback')).toBe(0);
   });
 });
