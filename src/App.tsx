@@ -65,6 +65,7 @@ import {
   isProtectedAdminPageRoute
 } from './config/canonicalRouting';
 import { canInspectDashboards } from './components/layout/dashboardInspection';
+import { filingYear } from './utils/taxYear';
 
 function getUrlTarget(): string {
   if (typeof window === 'undefined') return '';
@@ -157,9 +158,9 @@ const AppContent: React.FC = () => {
     isLoadingData,
     provisionedOnboarding
   } = useApp();
-  const [liveTaxYear, setLiveTaxYear] = React.useState<number>(
-    () => provisionedOnboarding?.taxYear || 2025
-  );
+  // The client's own choice comes first and ends with the session.
+  const [chosenYear, setLiveTaxYear] = React.useState<number | null>(null);
+  const liveTaxYear = chosenYear ?? provisionedOnboarding?.taxYear ?? filingYear();
   const [isPublicV2Route, setIsPublicV2Route] = React.useState(() => isPublicV2RouteUrl());
   const [isTaxGuardRoute, setIsTaxGuardRoute] = React.useState(() => isTaxGuardRouteUrl());
 
@@ -179,11 +180,7 @@ const AppContent: React.FC = () => {
     authLifecycleState === 'AUTHENTICATED' && hasLiveClientWorkspace(currentUser)
   );
 
-  useEffect(() => {
-    if (provisionedOnboarding?.taxYear && provisionedOnboarding.taxYear !== liveTaxYear) {
-      setLiveTaxYear(provisionedOnboarding.taxYear);
-    }
-  }, [provisionedOnboarding?.taxYear, liveTaxYear]);
+  useEffect(() => setLiveTaxYear(null), [currentUser?.id]);
 
   useEffect(() => {
     const handleUrlChange = () => {

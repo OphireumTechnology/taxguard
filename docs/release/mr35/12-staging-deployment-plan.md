@@ -30,6 +30,8 @@ Server code reads 114 setting names. 66 of them are missing from `.env.example`.
 
 ## 4. Migration execution plan
 
+> Replaced in MR47 by [MIGRATION-INSTRUCTIONS.md](../../production/MIGRATION-INSTRUCTIONS.md). Do not record versions from the version map: the server would not find them.
+
 - Order: `docs/development/migration-execution-order.json` (the dependency DAG). The manifest is regenerated with `node scripts/migrations/build-migration-manifest.mjs`.
 - Release candidate check: `npm run staging:migration:release-candidate` (130 entries, 43 replay-safe at MR34).
 - Before applying: a read-only fingerprint of the target (`scripts/staging/schema-fingerprint.ts`), compared with `docs/development/production-migration-version-map.json`.

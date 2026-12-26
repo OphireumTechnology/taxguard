@@ -131,7 +131,7 @@ function DashboardShellSession({
       </header>
       <div inert={isMobileOpen} className="tg-shell-body">
         <nav ref={navRef} className={`tg-shell-navigation ${navigationCollapsed ? 'tg-navigation-collapsed' : ''}`} aria-label={`${DASHBOARD_EXPERIENCES[workspace]} navigation`}>{navigation}</nav>
-        <div className="tg-shell-content" id={contentId} tabIndex={-1}>{children}</div>
+        <main className="tg-shell-content" id={contentId} tabIndex={-1}>{children}</main>
       </div>
       {isMobileOpen && <div className="tg-drawer-backdrop" onClick={() => setMobileOpen(false)}>
         <div ref={drawerRef} id={drawerId} className="tg-shell-drawer" role="dialog" aria-modal="true" aria-label="Workspace navigation" onClick={event => event.stopPropagation()}>

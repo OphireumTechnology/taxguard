@@ -13,6 +13,7 @@ import {
   FileCheck,
   AlertTriangle
 } from 'lucide-react';
+import { documentYears, filingYear } from '../../utils/taxYear';
 export interface DocumentUploadProps {
   onUploadComplete?: (docMetadata: any) => void;
   defaultCategory?: string;
@@ -80,7 +81,7 @@ async function computeSha256(file: File): Promise<string> {
 
 export const DocumentUpload: React.FC<DocumentUploadProps> = ({
   defaultCategory = 'w2',
-  defaultTaxYear = 2025,
+  defaultTaxYear = filingYear(),
   allowedCategories = DEFAULT_CATEGORIES,
   className = ''
 }) => {
@@ -259,9 +260,9 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
             disabled={isProcessing}
             className="w-full bg-[#06172C] border border-[#1E3A5F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-hidden focus:border-[#C6A15B] transition-colors"
           >
-            {[2025, 2024, 2023, 2022, 2021, 2020].map(yr => (
+            {documentYears(selectedTaxYear).map(yr => (
               <option key={yr} value={yr} className="bg-[#07172B]">
-                Tax Year {yr} {yr === 2025 ? '(Current)' : ''}
+                Tax Year {yr} {yr === filingYear() ? '(Current)' : ''}
               </option>
             ))}
           </select>

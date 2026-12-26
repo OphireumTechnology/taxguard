@@ -170,7 +170,7 @@ describe('different work on one client at the same moment', () => {
         const lined = await s.addLine('tenantA', 'dbBill', 'db-acct', inv.invoiceId, { serviceCode: 'SYN-1', quantity: '1' }, 'mix-line-' + i);
         const sent = await s.transition('tenantA', 'dbBill', 'db-acct', inv.invoiceId, 'submit', lined.rowVersion); await s.transition('tenantA', 'dbBill', 'db-mgr', inv.invoiceId, 'approve', sent.rowVersion);
         await s.recordManualPayment('tenantA', 'dbBill', 'db-mgr2', inv.invoiceId, { amount: '40.00', method: 'CHECK', idempotencyKey: 'mix-pay-' + i }); },
-      (rpc, i) => new PracticeStore(rpc).addNote('tenantA', 'dbBill', 'db-mgr', 'Synthetic note ' + i),
+      (rpc, i) => new PracticeStore(rpc).addNote('tenantA', 'dbBill', 'db-mgr', 'mix-note-' + i, 'Synthetic note ' + i),
       (rpc, i) => new PracticeStore(rpc).createTask('tenantA', 'dbBill', 'db-mgr', 'mix-task-' + i, { engagementId: eng, title: 'Synthetic task ' + i, taxYear: 2025 } as any),
     ];
     const results: PromiseSettledResult<unknown>[] = [];

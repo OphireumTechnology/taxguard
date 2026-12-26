@@ -56,6 +56,7 @@ import { onboardingApi } from '../../services/onboardingApi';
 import { DurableStageOnePanel } from '../onboarding/DurableStageOnePanel';
 import { LiveWorkflowAuthority } from '../../services/liveWorkflowAuthority';
 import { getStoredToken } from '../../services/api';
+import { filingYear } from '../../utils/taxYear';
 
 interface StageOneIdentityWizardProps {
   initialClientId?: string;
@@ -76,7 +77,7 @@ export function isLiveClientUser(user: { role?: string; email?: string | null } 
 
 export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
   initialClientId,
-  taxYear = 2025,
+  taxYear = filingYear(),
   authoritativeActiveStage,
   onExitGatePassed,
   onNavigateToDashboard
@@ -1198,6 +1199,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             <div className="bg-[#07172B] p-4 rounded-2xl border border-[#1E3A5F]">
               <DocumentUpload
                 defaultCategory="id_verification"
+                defaultTaxYear={taxYear}
                 onUploadComplete={handleDocUploadComplete}
                 allowedCategories={[
                   { value: 'id_verification', label: 'Government Photo ID / Passport' },
