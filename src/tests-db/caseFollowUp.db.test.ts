@@ -5,7 +5,7 @@ import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
 import { CaseFollowUpStore, type NoticeInput } from '../server/taxguard/practice/caseFollowUpStore';
 
-// Proposals 20261226110000 (official notices) and 20261226120000 (yearly renewal). Synthetic data only.
+// Proposals 20261226110000 (official notices) and 20261226120000 (yearly renewal), 20261226150000 (case file seal). Synthetic data only.
 const T = 'tenantFollow', T2 = 'tenantFollowOther', C = 'fuClient', C2 = 'fuClient2', N = 8;
 let db: TestDatabase, connections: pg.Client[] = [], follow: CaseFollowUpStore, practice: PracticeStore, cases: CaseStore;
 const caseOf: Record<string, string> = {}, engagementOf: Record<string, string> = {};
@@ -138,11 +138,34 @@ describe('yearly renewal', () => {
   });
 });
 
+describe('sealing the case file', () => {
+  const doc = (id: string, version: number, hash: string) => db.pool.query(`INSERT INTO taxguard_documents(document_id, tenant_id, client_id, engagement_id, tax_year, case_id, version, hash, mime_type, quarantine_status, created_by)
+    VALUES ($1, '${T}', '${C2}', $2, 2024, $3, $4, repeat($5, 64), 'application/pdf', 'CLEAN', 'fu-prep')`, [id, engagementOf.three, caseOf.three, version, hash]);
+  it('lists every file with its checksum, once for the same contents, and only by the reviewer or a manager', async () => {
+    expect(await code(follow.sealFile(T, caseOf.three, 'fu-rev'))).toBe('CASE_FILE_EMPTY');
+    await doc('fu-seal-a', 1, 'a'); await doc('fu-seal-b', 1, 'b');
+    expect(await code(follow.sealFile(T, caseOf.three, 'fu-prep'))).toBe('CASE_FILE_SEAL_DENIED'); expect(await code(follow.sealFile(T, caseOf.three, 'fu-out'))).toBe('CASE_NOT_FOUND');
+    const seals = await Promise.all(connections.map(c => new CaseFollowUpStore(pgRpc(c)).sealFile(T, caseOf.three, 'fu-rev')));
+    expect(new Set(seals.map(x => x.sealId)).size).toBe(1); expect(seals.filter(x => x.created)).toHaveLength(1); expect(seals[0].itemCount).toBe(2);
+    expect(await audit('CASE_FILE_SEALED', seals[0].sealId)).toBe(1);
+    expect(await follow.checkSeal(T, caseOf.three, 'fu-prep', seals[0].sealId)).toMatchObject({ intact: true, changed: [], missing: [], added: [] });
+  });
+  it('shows a changed, a missing and an added file, and a new seal covers the new contents', async () => {
+    const [seal] = await follow.seals(T, caseOf.three, 'fu-prep');
+    await db.pool.query(`UPDATE taxguard_documents SET hash = repeat('f', 64) WHERE document_id = 'fu-seal-a'`); await db.pool.query(`DELETE FROM taxguard_documents WHERE document_id = 'fu-seal-b'`); await doc('fu-seal-c', 1, 'c');
+    expect(await follow.checkSeal(T, caseOf.three, 'fu-rev', seal.sealId)).toMatchObject({ intact: false, changed: [{ kind: 'DOCUMENT', id: 'fu-seal-a', version: 1 }], missing: [{ id: 'fu-seal-b' }], added: [{ id: 'fu-seal-c' }] });
+    expect((await follow.sealFile(T, caseOf.three, 'fu-mgr')).created).toBe(true); expect(await follow.seals(T, caseOf.three, 'fu-rev')).toHaveLength(2);
+    // A seal belongs to its case, and nobody can rewrite one.
+    expect(await code(follow.checkSeal(T, caseOf.two, 'fu-rev', seal.sealId))).toBe('CASE_FILE_SEAL_NOT_FOUND');
+    for (const sql of [`UPDATE taxguard_case_file_seals SET item_count = 9`, `DELETE FROM taxguard_case_file_seals`, 'TRUNCATE taxguard_case_file_seals']) await expect(db.pool.query(sql)).rejects.toThrow('CASE_FILE_SEAL_IMMUTABLE');
+  });
+});
+
 it('browser roles reach neither the tables nor the functions; confirmed history cannot be rewritten', async () => {
   const f = await db.pool.query(`SELECT proname, has_function_privilege('anon', oid, 'EXECUTE') OR has_function_privilege('authenticated', oid, 'EXECUTE') AS browser, has_function_privilege('service_role', oid, 'EXECUTE') AS server
-    FROM pg_proc WHERE proname IN ('taxguard_notice_record','taxguard_notice_move','taxguard_notice_list','taxguard_case_renew','taxguard_renewal_item_propose','taxguard_renewal_item_decide','taxguard_renewal_get') ORDER BY 1`);
-  expect(f.rows).toHaveLength(7); expect(f.rows.every(r => !r.browser && r.server)).toBe(true);
+    FROM pg_proc WHERE proname IN ('taxguard_notice_record','taxguard_notice_move','taxguard_notice_list','taxguard_case_renew','taxguard_renewal_item_propose','taxguard_renewal_item_decide','taxguard_renewal_get','taxguard_case_file_seal','taxguard_case_file_seals_list','taxguard_case_file_check') ORDER BY 1`);
+  expect(f.rows).toHaveLength(10); expect(f.rows.every(r => !r.browser && r.server)).toBe(true);
   const t = await db.pool.query(`SELECT relname, relrowsecurity, has_table_privilege('authenticated', oid, 'SELECT') OR has_table_privilege('anon', oid, 'SELECT') OR has_table_privilege('service_role', oid, 'INSERT') AS open
-    FROM pg_class WHERE relname IN ('taxguard_official_notices','taxguard_case_renewals','taxguard_case_renewal_items') ORDER BY 1`);
-  expect(t.rows).toEqual(['taxguard_case_renewal_items', 'taxguard_case_renewals', 'taxguard_official_notices'].map(relname => ({ relname, relrowsecurity: true, open: false })));
+    FROM pg_class WHERE relname IN ('taxguard_official_notices','taxguard_case_renewals','taxguard_case_renewal_items','taxguard_case_file_seals') ORDER BY 1`);
+  expect(t.rows).toEqual(['taxguard_case_file_seals', 'taxguard_case_renewal_items', 'taxguard_case_renewals', 'taxguard_official_notices'].map(relname => ({ relname, relrowsecurity: true, open: false })));
 });

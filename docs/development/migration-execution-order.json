@@ -1014,6 +1014,15 @@
         "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
         "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql"
+      ]
     }
   ]
 }

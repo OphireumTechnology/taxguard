@@ -11,8 +11,11 @@ export interface NoticeRecord extends NoticeInput { noticeId: string; status: st
   closedBy: string | null; lastReason: string | null; version: number; sentByTaxGuard: false }
 export interface RenewalResult { renewalId: string; engagementId: string; fromYear: number; toYear: number; created: boolean }
 
-const FORBIDDEN = new Set(['NOTICE_REVIEWER_REQUIRED', 'RENEWAL_REVIEWER_REQUIRED', 'PRACTICE_ACCESS_DENIED', 'PRACTICE_MANAGER_REQUIRED']);
-const CONFLICT = new Set(['NOTICE_CONFLICT', 'NOTICE_ALREADY_RECORDED', 'NOTICE_VERSION_CONFLICT', 'NOTICE_STATUS_INVALID', 'RENEWAL_ITEM_CONFLICT', 'RENEWAL_ITEM_DECIDED',
+export interface SealItem { kind: string; id: string; version: number; sha256: string }
+export interface CaseFileSeal { sealId: string; sha256: string; itemCount: number; sealedBy: string; sealedAt: string }
+
+const FORBIDDEN = new Set(['CASE_FILE_SEAL_DENIED', 'NOTICE_REVIEWER_REQUIRED', 'RENEWAL_REVIEWER_REQUIRED', 'PRACTICE_ACCESS_DENIED', 'PRACTICE_MANAGER_REQUIRED']);
+const CONFLICT = new Set(['CASE_FILE_EMPTY', 'NOTICE_CONFLICT', 'NOTICE_ALREADY_RECORDED', 'NOTICE_VERSION_CONFLICT', 'NOTICE_STATUS_INVALID', 'RENEWAL_ITEM_CONFLICT', 'RENEWAL_ITEM_DECIDED',
   'RENEWAL_YEAR_NOT_STARTED', 'PRACTICE_IDEMPOTENCY_CONFLICT', 'CLIENT_NOT_ACTIVE', 'NOTICE_DOCUMENT_UNAVAILABLE']);
 const statusOf = (code: string) => FORBIDDEN.has(code) ? 403 : CONFLICT.has(code) ? 409 : code.endsWith('_NOT_FOUND') ? 404 : 400;
 
@@ -54,5 +57,15 @@ export class CaseFollowUpStore {
   }
   renewal(tenantId: string, caseId: string, actor: string) {
     return this.call<(Omit<RenewalResult, 'created'> & { engagementStatus: string; items: Array<Record<string, unknown>> }) | null>('taxguard_renewal_get', { p_tenant: tenantId, p_case: caseId, p_actor: actor });
+  }
+  /** A list of every file of the case with its checksum. It keeps nothing safe by itself: it proves later what changed. */
+  sealFile(tenantId: string, caseId: string, actor: string) {
+    return this.call<CaseFileSeal & { created: boolean }>('taxguard_case_file_seal', { p_tenant: tenantId, p_case: caseId, p_actor: actor });
+  }
+  seals(tenantId: string, caseId: string, actor: string) {
+    return this.call<CaseFileSeal[]>('taxguard_case_file_seals_list', { p_tenant: tenantId, p_case: caseId, p_actor: actor });
+  }
+  checkSeal(tenantId: string, caseId: string, actor: string, sealId: string) {
+    return this.call<{ intact: boolean; changed: SealItem[]; missing: SealItem[]; added: SealItem[] }>('taxguard_case_file_check', { p_tenant: tenantId, p_case: caseId, p_actor: actor, p_seal: sealId });
   }
 }

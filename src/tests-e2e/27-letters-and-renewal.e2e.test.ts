@@ -52,3 +52,13 @@ it('the next year opens as a draft, and a proposed item waits for a second perso
   await sees(page, /Only the case reviewer or a manager who did not propose the item/);
   expect((await api(token, 'GET', `/api/cases/${caseId}/renewal`)).body.renewal.items).toMatchObject([{ status: 'PROPOSED', amountCents: 300000 }]);
 });
+
+it('the case file is sealed and compared; a case without files says so', async () => {
+  const { page } = mgr, seal = page.getByRole('region', { name: 'Seal of the case file' });
+  const before = (await api(token, 'GET', `/api/cases/${caseId}/file-seals`)).body.items.length;
+  await seal.getByRole('button', { name: 'Seal the current case file' }).click();
+  await page.getByText('The current case file is sealed.').or(page.getByText('This case has no checked documents, workpapers or return versions yet.')).first().waitFor();
+  const seals = (await api(token, 'GET', `/api/cases/${caseId}/file-seals`)).body.items;
+  if (seals.length) { await seal.getByRole('button', { name: /^Compare with the seal/ }).first().click(); await sees(page, 'Every sealed file is unchanged.'); }
+  else expect(before).toBe(0);
+});

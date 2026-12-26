@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { caseMessage, caseService, type CaseNotice, type CaseRenewal } from '../../services/caseService';
+import { caseMessage, caseService, type CaseFileCheck, type CaseFileSeal, type CaseNotice, type CaseRenewal } from '../../services/caseService';
 import { newPracticeKey } from '../../services/practiceService';
 
 /**
- * What follows after a return (proposals 20261226110000 and 20261226120000): letters from tax offices and the next year.
+ * What follows after a return (proposals 20261226110000, 20261226120000 and 20261226150000): letters from tax offices, the next year and
+ * the seal of the case file.
  * The server decides who may take which step. Nothing on this panel is sent to a tax office.
  */
 const words = (s: string) => s.replace(/_/g, ' ').toLowerCase();
@@ -19,7 +20,7 @@ const NO_NOTICE = { agency: 'IRS', jurisdiction: '', noticeCode: '', noticeDate:
 const NO_ITEM = { category: 'CAPITAL_LOSS', description: '', amount: '' };
 
 export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managing: boolean }) {
-  const [data, setData] = useState<{ status: 'loading' | 'ready' | 'error'; notices: CaseNotice[]; renewal: CaseRenewal | null; message?: string }>({ status: 'loading', notices: [], renewal: null });
+  const [data, setData] = useState<{ status: 'loading' | 'ready' | 'error'; notices: CaseNotice[]; renewal: CaseRenewal | null; seals: CaseFileSeal[]; message?: string }>({ status: 'loading', notices: [], renewal: null, seals: [] });
   const [notice, setNotice] = useState(NO_NOTICE);
   const [item, setItem] = useState(NO_ITEM);
   // One key for each new entry: pressed twice, or sent again after a lost answer, it is stored once.
@@ -27,13 +28,14 @@ export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managi
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [check, setCheck] = useState<{ sealId: string; result: CaseFileCheck } | null>(null);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true), asked = useRef(0);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const load = useCallback(async () => {
     const mine = ++asked.current, wanted = () => mounted.current && asked.current === mine;
-    try { const [notices, renewal] = await Promise.all([caseService.notices(caseId), caseService.renewal(caseId)]); if (wanted()) setData({ status: 'ready', notices, renewal }); }
-    catch (e) { if (wanted()) setData({ status: 'error', notices: [], renewal: null, message: caseMessage(e) }); }
+    try { const [notices, renewal, seals] = await Promise.all([caseService.notices(caseId), caseService.renewal(caseId), caseService.fileSeals(caseId)]); if (wanted()) setData({ status: 'ready', notices, renewal, seals }); }
+    catch (e) { if (wanted()) setData({ status: 'error', notices: [], renewal: null, seals: [], message: caseMessage(e) }); }
   }, [caseId]);
   useEffect(() => { void load(); }, [load]);
   const run = async (op: () => Promise<unknown>, success: string, after?: () => void) => {
@@ -101,6 +103,15 @@ export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managi
             <label>Description<input required minLength={5} maxLength={500} value={item.description} onChange={e => setItem(i => ({ ...i, description: e.target.value }))} /></label>
             <label>Amount (if any)<input inputMode="decimal" value={item.amount} aria-invalid={itemCents === undefined} onChange={e => setItem(i => ({ ...i, amount: e.target.value }))} /></label>
             <button disabled={busy || itemCents === undefined || item.description.trim().length < 5}>{busy ? 'Saving…' : 'Propose item'}</button></form></>}
+    </section>
+    <section aria-labelledby="case-seal-heading">
+      <h4 id="case-seal-heading">Seal of the case file</h4>
+      <p>A dated list of every checked document, workpaper and return version with its checksum. It is not a backup: it shows later whether a record was changed or is missing. It compares the recorded checksums and does not read the stored files again.</p>
+      {data.seals.length === 0 ? <p>The case file has not been sealed yet.</p> : <ul>{data.seals.map(x => <li key={x.sealId}>{x.sealedAt.slice(0, 16).replace('T', ' ')} by {x.sealedBy}: {x.itemCount} files, checksum {x.sha256.slice(0, 12)}
+        <button type="button" disabled={busy} onClick={() => run(async () => { const result = await caseService.checkSeal(caseId, x.sealId); if (mounted.current) setCheck({ sealId: x.sealId, result }); }, 'Case file compared with the seal.')} aria-label={`Compare with the seal of ${x.sealedAt.slice(0, 16).replace('T', ' ')}`}>Compare now</button>
+        {check?.sealId === x.sealId && <p role="status">{check.result.intact ? 'Every sealed file is unchanged.' : 'The sealed files are not all as they were.'}{(['changed', 'missing', 'added'] as const).filter(k => check.result[k].length > 0)
+          .map(k => ` ${k === 'added' ? 'Added since' : k === 'changed' ? 'Changed' : 'Missing'}: ${check.result[k].map(f => `${words(f.kind)} ${f.id} (version ${f.version})`).join(', ')}.`)}</p>}</li>)}</ul>}
+      <button type="button" disabled={busy} onClick={() => run(() => caseService.sealFile(caseId), 'The current case file is sealed.', () => setCheck(null))}>Seal the current case file</button>
     </section>
   </>;
 }

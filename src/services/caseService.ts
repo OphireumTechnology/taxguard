@@ -21,6 +21,9 @@ export interface CaseNotice { noticeId: string; agency: string; jurisdiction: st
   amountCents: number | null; summary: string; status: 'OPEN' | 'IN_PROGRESS' | 'READY_FOR_REVIEW' | 'CLOSED'; outcome: string | null; recordedBy: string; preparedBy: string | null; closedBy: string | null; version: number }
 export interface CaseRenewal { renewalId: string; fromYear: number; toYear: number; engagementId: string; engagementStatus: string;
   items: Array<{ itemId: string; category: string; description: string; amountCents: number | null; status: 'PROPOSED' | 'CONFIRMED' | 'REJECTED'; proposedBy: string; decidedBy: string | null; decisionReason: string | null }> }
+export interface CaseFileSeal { sealId: string; sha256: string; itemCount: number; sealedBy: string; sealedAt: string }
+type SealItem = { kind: string; id: string; version: number };
+export interface CaseFileCheck { intact: boolean; changed: SealItem[]; missing: SealItem[]; added: SealItem[] }
 async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
   const token = getStoredToken();
   if (!token) throw new CaseRequestError(401, 'AUTH_REQUIRED');
@@ -49,6 +52,9 @@ export const caseService = {
   recordNotice: (caseId: string, input: Record<string, unknown>, key: string) => request<{ noticeId: string; created: boolean }>('POST', id(caseId) + '/notices', input, key),
   moveNotice: (caseId: string, noticeId: string, change: { to: string; version: number; outcome?: string; reason?: string }) =>
     request('POST', id(caseId) + '/notices/' + encodeURIComponent(noticeId) + '/status', change),
+  fileSeals: (caseId: string) => request<{ items: CaseFileSeal[] }>('GET', id(caseId) + '/file-seals').then(r => r.items),
+  sealFile: (caseId: string) => request<CaseFileSeal & { created: boolean }>('POST', id(caseId) + '/file-seals', {}),
+  checkSeal: (caseId: string, sealId: string) => request<CaseFileCheck>('GET', id(caseId) + '/file-seals/' + encodeURIComponent(sealId) + '/check'),
   renewal: (caseId: string) => request<{ renewal: CaseRenewal | null }>('GET', id(caseId) + '/renewal').then(r => r.renewal),
   renew: (caseId: string) => request<{ engagementId: string; toYear: number; created: boolean }>('POST', id(caseId) + '/renewal', {}),
   proposeRenewalItem: (caseId: string, input: { category: string; description: string; amountCents: number | null }, key: string) =>
@@ -107,6 +113,7 @@ export function caseMessage(error: unknown): string {
     RENEWAL_YEAR_NOT_STARTED: 'The next tax year has not started yet.', RENEWAL_REVIEWER_REQUIRED: 'Only the case reviewer or a manager who did not propose the item can decide it.',
     RENEWAL_ITEM_DECIDED: 'This item was already decided. The list has been refreshed.', RENEWAL_ITEM_CONFLICT: 'An earlier attempt was recorded with other details. The list has been refreshed.',
     RENEWAL_INPUT_INVALID: 'Enter a description of at least 5 characters without a taxpayer number, and an amount of zero or more.', RENEWAL_REASON_REQUIRED: 'Enter a reason of at least 5 characters.',
+    CASE_FILE_EMPTY: 'This case has no checked documents, workpapers or return versions yet.', CASE_FILE_SEAL_DENIED: 'Only the case reviewer or a manager can seal the case file.',
     CASE_BUSY: 'Someone else is changing this case right now. Try again.', CASE_FOLLOW_UP_UNAVAILABLE: 'Letters and renewals are not enabled in this environment.',
     CASE_INPUT_INVALID: 'Choose a different person and enter a reason of 10 to 500 characters.',
   };

@@ -64,5 +64,8 @@ export function createCasesRouter(deps: { store?: () => CaseStore; followUp?: ()
   router.post('/:caseId/renewal/items', run(req => followUp().proposeItem(t(req), req.params.caseId, u(req), req.get('idempotency-key') || '',
     { category: req.body?.category, description: req.body?.description, amountCents: req.body?.amountCents ?? null }), 201));
   router.post('/:caseId/renewal/items/:itemId/decision', run(req => followUp().decideItem(t(req), req.params.caseId, u(req), req.params.itemId, req.body?.decision, req.body?.reason)));
+  router.get('/:caseId/file-seals', run(async req => ({ items: await followUp().seals(t(req), req.params.caseId, u(req)) })));
+  router.post('/:caseId/file-seals', run(req => followUp().sealFile(t(req), req.params.caseId, u(req)), 201));
+  router.get('/:caseId/file-seals/:sealId/check', run(req => followUp().checkSeal(t(req), req.params.caseId, u(req), req.params.sealId)));
   return router;
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "6a097f6246ca232451ef1cd7976e3f946a5e3f99ded8210d30ab6bfd9fdd8014",
+  "executionPlanSha256": "c23f3aff077d7adaff45a667fc84ae3fdb4934e94793300b46878c531ae7c7e0",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7861,6 +7861,55 @@
         "-- Nothing else changes; the rights of the functions stay as they are.",
         "-- Current definition: 20261018150000. Added: the lock and the check for an identical one.",
         "-- Current definition: 20261018070000. Added: the lock and the check for an identical open one."
+      ]
+    },
+    {
+      "order": 145,
+      "file": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+      "kind": "proposal",
+      "version": "20261226150000",
+      "sha256": "3fdabf7788e2ef76ab04adfe54f4132f5862beec44ad28f3753433fb4a8fddf4",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_file_seals",
+        "taxguard_case_file_seals_guard",
+        "taxguard_case_file_contents",
+        "taxguard_case_file_seal",
+        "taxguard_case_file_seals_list",
+        "taxguard_case_file_check"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_file_seals FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_file_seals_guard(), public.taxguard_case_file_contents(text, text, text), public.taxguard_case_file_seal(text, text, text),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_file_seal(text, text, text), public.taxguard_case_file_seals_list(text, text, text), public.taxguard_case_file_check(text, text, text, uuid) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012260000 (case workflow), 20261012290000 (book-to-tax), 20261018090000 (case access) and 20261019120000 (returns).",
+        "-- A seal of the case file (stage 16): a dated list of every checked document, workpaper and return version of a case with",
+        "-- its checksum. Later it shows which file was changed, is missing or was added. A seal is never changed or deleted.",
+        "-- It is not a backup, it archives and deletes nothing, and it sets no retention period: those need the owner's policy.",
+        "-- Internal: what is in the case file now. Files that still wait for their scan are not part of it."
       ]
     }
   ]
