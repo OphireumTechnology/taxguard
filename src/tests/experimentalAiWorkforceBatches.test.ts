@@ -196,12 +196,21 @@ describe('WP05 Complete 61-Agent Canonical AI Workforce Matrix (A00–A60)', () 
     };
   }
 
+  // What the server loaded itself: A10 accepts nothing else.
+  const stored = { ...BASE_SCOPE, document_version: 1, source_hash: SHA_A, document_status: 'VERIFIED', quarantine_status: 'CLEAN' };
+  const storedDocuments = {
+    scope: BASE_SCOPE, caseRecord: { ...BASE_SCOPE, active_stage: 3 }, workflow_stage: 3,
+    actor: { uid: preparerActor.userId, role: 'accountant', status: 'active', tenant_id: TENANT_ID },
+    evidence: [1, 2].map(n => ({ ...stored, source_id: `aaaaaaaa-aaaa-4aaa-8aaa-00000000000${n}`, document_record_id: `bbbbbbbb-bbbb-4bbb-8bbb-00000000000${n}` })),
+  } as unknown as Parameters<typeof dispatchSpecializedAgent>[1];
+
   // Individual test for EVERY SINGLE active agent (60 agents)
   const activeAgents = WORKFORCE_ROWS.filter((a) => a.agentId !== 'A39');
   for (const agent of activeAgents) {
     it(`${agent.agentId} (${agent.canonicalName}) executes specialized domain handler with grounded findings and citations`, () => {
       const output = dispatchSpecializedAgent(
-        makeCtx(agent.agentId, parseFirstStage(agent.workflowStages), AGENT_TEST_PAYLOADS[agent.agentId])
+        makeCtx(agent.agentId, parseFirstStage(agent.workflowStages), AGENT_TEST_PAYLOADS[agent.agentId]),
+        agent.agentId === 'A10' ? storedDocuments : undefined,
       );
 
       expect(output.summary).toBeTypeOf('string');
@@ -248,10 +257,9 @@ describe('WP05 Complete 61-Agent Canonical AI Workforce Matrix (A00–A60)', () 
     expect(verified.findings[0].code).toBe('A07_OCR_LINEAGE_VERIFIED');
   });
 
-  it('A10 groups exact SHA-256 duplicates, A14 detects unbalanced journals, A25 flags 941 vs W-3 variance, A57 catches ungrounded claims', () => {
-    const a10 = dispatchSpecializedAgent(makeCtx('A10', 3, AGENT_TEST_PAYLOADS.A10));
-    expect(a10.findings[0].code).toBe('A10_EXACT_BYTE_DUPLICATE');
-    expect((a10.findings[0] as any).metrics?.duplicateGroupCount).toBe(1);
+  it('A10 refuses entered document data, A14 detects unbalanced journals, A25 flags 941 vs W-3 variance, A57 catches ungrounded claims', () => {
+    // Entered checksums prove nothing about stored documents: A10 compares only what the server itself loaded.
+    expect(() => dispatchSpecializedAgent(makeCtx('A10', 3, AGENT_TEST_PAYLOADS.A10))).toThrow('A10_SCOPE_DENIED');
 
     const a14Bad = dispatchSpecializedAgent(
       makeCtx('A14', 4, {
@@ -284,7 +292,7 @@ describe('WP05 Live PostgreSQL Workforce Persistence Across All 6 Batches', () =
 
   it('persists specialized advisories across Batches 1–6 and enforces maker-checker approval', async () => {
     const representatives: Array<{ id: AgentId; actor: AuthenticatedActor; stage: number }> = [
-      { id: 'A10', actor: preparerActor, stage: 3 },
+      { id: 'A08', actor: preparerActor, stage: 3 },
       { id: 'A14', actor: preparerActor, stage: 4 },
       { id: 'A18', actor: preparerActor, stage: 7 },
       { id: 'A35', actor: reviewerActor, stage: 10 },

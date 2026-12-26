@@ -139,6 +139,7 @@ const AGENT_ROLE_NAMES: Record<string, string> = {
 
 // Agents refuse incomplete input or a wrong role with a plain coded error. Without this it would read as a server fault.
 function agentRefusal(error: unknown): unknown {
+  if (error instanceof Error && error.message === 'A10_SCOPE_DENIED') return new WorkforceError(403, 'A10_SCOPE_DENIED', 'Use the duplicate check of the case: it compares the stored documents, not entered values.');
   if (!(error instanceof Error) || 'status' in error || !/^[A-Z][A-Z0-9_]{2,79}$/.test(error.message)) return error;
   return error.message.endsWith('_DENIED')
     ? new WorkforceError(403, error.message, 'Your role or this case does not permit this agent to run.')

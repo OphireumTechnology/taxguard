@@ -1,3 +1,4 @@
+import { A09_STAGES } from '../../../../shared/a09Review';
 import { collectionSnapshot } from '../collectionSnapshot';
 import type { Json } from '../../../../ai/types';
 import { inspectSelectedDocumentDuplicates } from '../../documents/DocumentDuplicateAdvisory';
@@ -401,10 +402,10 @@ export function runA09MissingDocument(
     const record = ctx.caseRecord!;
     if (record.tenant_id !== ctx.scope.tenant_id || record.client_id !== ctx.scope.client_id ||
         record.tax_case_id !== ctx.scope.tax_case_id || record.tax_year !== ctx.scope.tax_year ||
-        record.active_stage !== 2) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 403);
+        !A09_STAGES.includes(record.active_stage)) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 403);
     const summary = snapshot.requirements.length
-      ? snapshot.mandatory_open + ' mandatory requirement(s) open in manifest version ' + snapshot.manifest_version + '.'
-      : 'Review empty Stage Two manifest before assessing completeness.';
+      ? snapshot.mandatory_open + ' required document request(s) still open, revision ' + snapshot.manifest_version + '.'
+      : 'No document requests are recorded for this engagement and year. Create them before assessing completeness.';
     return {
       status: snapshot.outstanding_evidence ? 'EVIDENCE_REQUIRED'
         : snapshot.mandatory_open || !snapshot.requirements.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -412,7 +413,7 @@ export function runA09MissingDocument(
       findings: [{
         code: 'COLLECTION_MANIFEST_REVIEW', severity: snapshot.mandatory_open ? 'WARNING' : 'INFO',
         summary, evidence_source_ids: [],
-        recommended_human_action: 'Review requirement statuses before requesting additional documents.',
+        recommended_human_action: 'Check the open document requests of the case before asking the client for more documents.',
       }],
       structured_data: { collection_snapshot: snapshot },
     };
@@ -472,17 +473,33 @@ export function runA10DuplicateIndicator(
   ctx: WorkforceAgentContext,
   _payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.evidence.length === 0 || ctx.evidence.length > 10) {
+  const { actor, scope, caseRecord } = ctx;
+  const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) =>
+    row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
+    row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  if (actor.status !== 'active' || !actor.tenant_id?.trim() || actor.tenant_id !== scope.tenant_id ||
+      !['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      !scope.client_id || !scope.tax_case_id || !Number.isSafeInteger(scope.tax_year) ||
+      ctx.workflow_stage !== 3 || !caseRecord || !matches(caseRecord)) {
+    throw new WorkforceError('A10_SCOPE_DENIED', 403);
+  }
+  if (!Array.isArray(ctx.evidence) || ctx.evidence.length === 0 || ctx.evidence.length > 10) {
     throw new WorkforceError('AI_DOCUMENT_METADATA_INVALID', 400);
   }
-  const rows: EvidenceMetadata[] = ctx.evidence.map(e => ({
-    source_id: e.source_id,
-    document_record_id: e.document_record_id,
-    document_version: e.document_version,
-    source_hash: e.source_hash,
-    document_status: e.document_status as 'RELEASED' | 'VERIFIED',
-    quarantine_status: 'CLEAN',
-  }));
+  const rows: EvidenceMetadata[] = ctx.evidence.map((e): EvidenceMetadata => {
+    if (!e || !matches(e)) throw new WorkforceError('A10_SCOPE_DENIED', 403);
+    if (e.quarantine_status !== 'CLEAN' || (e.document_status !== 'RELEASED' && e.document_status !== 'VERIFIED')) {
+      throw new WorkforceError('AI_DOCUMENT_METADATA_INVALID', 400);
+    }
+    return {
+      source_id: e.source_id,
+      document_record_id: e.document_record_id,
+      document_version: e.document_version,
+      source_hash: e.source_hash,
+      document_status: e.document_status,
+      quarantine_status: e.quarantine_status,
+    };
+  });
   const report = inspectSelectedDocumentDuplicates(rows);
   return {
     status: 'ADVISORY',
@@ -668,7 +685,7 @@ export const BATCH_1_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A09', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', category: 'DOCUMENT_INTELLIGENCE',
-    overview_name: 'Missing Document Agent', workflow_stages: [3, 4],
+    overview_name: 'Missing Document Agent', workflow_stages: A09_STAGES,
     allowed_roles: ['accountant', 'bookkeeper', 'operations', 'reviewer', 'senior_reviewer'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'DISMISS', 'RETURN_FOR_CORRECTION'],
     authorized_inputs: ['scope', 'expected_document_types', 'received_document_types', 'evidence_source_ids'], authorized_tools: ['document.read', 'workflow.read'],

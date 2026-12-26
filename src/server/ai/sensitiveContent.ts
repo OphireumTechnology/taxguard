@@ -20,12 +20,14 @@ const CREDENTIALS: readonly RegExp[] = [
   /\bsbp_[a-f0-9]{40}\b/, // Supabase management
   /\b[a-z][a-z0-9+.-]{1,30}:\/\/[^\s/:@]*:[^\s/@]+@/i, // an address with a password in it, as of a database
   /\b(?:password|passwd|pwd|passcode|api[ _-]?key|client[ _-]?secret|access[ _-]?token)["']?\s*(?:[=:]|is\b)\s*["']?(?=\S*\d)\S{8,}/i,
+  /\b(?:password|passwd|pwd|passcode)["']?\s*[=:]\s*["']?\S{12,}/i,
+  /\b(?:api[ _-]?key|client[ _-]?secret|access[ _-]?token)["']?\s*[=:]\s*["']?[A-Za-z0-9._~+/=-]{8,}/i,
 ];
 const BANK_ACCOUNTS: readonly RegExp[] = [
   // Named, with at least eight digits: ledger accounts are shorter, and a date is not an account.
   /\b(?:routing|aba|rtn|bank account|(?:checking|savings) account|account (?:number|no\.?|#))(?![a-z])\D{0,20}(?!\d{4}-\d{2}-\d{2}\b)\d(?:[ -]?\d){7,16}(?!\d)/i,
 ];
-const IBAN_SHAPE = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g;
+const IBAN_SHAPE = /\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,3})?\b/gi;
 const TAXPAYER_IDS: readonly RegExp[] = [
   /\b\d{3}([-. ])\d{2}\1\d{4}\b/, // 123-45-6789
   /\b(?:ssn|itin|ein|tin|social security|taxpayer id\w*)\b\D{0,20}\d{2,3}[-. ]?\d{2}[-. ]?\d{4,5}\b/i, // named, however it is written
@@ -44,7 +46,7 @@ const validCheckDigit = (digits: string) =>
 
 /** International account numbers carry a check: the rest of a division by 97 is 1. */
 const validIban = (value: string) => {
-  const text = value.replace(/ /g, ''); if (text.length < 15 || text.length > 34) return false;
+  const text = value.replace(/[ -]/g, '').toUpperCase(); if (text.length < 15 || text.length > 34) return false;
   let rest = 0; for (const c of text.slice(4) + text.slice(0, 4)) { const n = parseInt(c, 36); rest = (rest * (n > 9 ? 100 : 10) + n) % 97; }
   return rest === 1;
 };
@@ -57,7 +59,7 @@ export function sensitiveText(value: string, field = ''): SensitiveKind | null {
   const text = plain(value);
   if (CREDENTIALS.some(p => p.test(text))) return 'CREDENTIAL';
   if (TAXPAYER_IDS.some(p => p.test(text)) || (!QUANTITY.test(field) && BARE_NINE.test(text))) return 'TAXPAYER_ID';
-  if (BANK_ACCOUNTS.some(p => p.test(text)) || [...text.matchAll(IBAN_SHAPE)].some(([m]) => validIban(m))) return 'BANK_ACCOUNT';
+  if (BANK_ACCOUNTS.some(p => p.test(text)) || [...text.replace(UUIDS, '').matchAll(IBAN_SHAPE)].some(([m]) => validIban(m))) return 'BANK_ACCOUNT';
   for (const [match] of text.replace(UUIDS, '').matchAll(CARD_SHAPE)) {
     const digits = match.replace(/\D/g, '');
     if (digits.length >= 13 && digits.length <= 19 && validCheckDigit(digits)) return 'PAYMENT_CARD';
@@ -71,7 +73,7 @@ export function sensitiveText(value: string, field = ''): SensitiveKind | null {
  */
 export function findSensitive(value: unknown, field = ''): SensitiveKind | null {
   if (typeof value === 'string') return sensitiveText(value, field);
-  if (typeof value === 'number') return Number.isSafeInteger(value) && /^[3-6]\d{14,15}$/.test(String(value)) && validCheckDigit(String(value)) ? 'PAYMENT_CARD' : null;
+  if (typeof value === 'number') return Number.isSafeInteger(value) && /^[3-6]\d{12,15}$/.test(String(value)) && validCheckDigit(String(value)) ? 'PAYMENT_CARD' : null;
   if (!value || typeof value !== 'object') return null;
   if (Array.isArray(value)) { for (const item of value) { const hit = findSensitive(item, field); if (hit) return hit; } return null; }
   for (const [key, item] of Object.entries(value)) { const hit = sensitiveText(key) ?? findSensitive(item, key); if (hit) return hit; }

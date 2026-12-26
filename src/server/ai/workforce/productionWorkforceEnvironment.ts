@@ -53,6 +53,17 @@ function getConfiguredPool(): Pool {
   return sharedPool;
 }
 
+/** An unknown status is an error, never "satisfied". */
+function collectionStatus(row: { status: string; min_documents: number; confirmed: number; refused: number; waiting: number }): string {
+  if (row.status === 'WAIVED') return 'WAIVED';
+  if (row.status === 'CANCELLED') return 'NOT_APPLICABLE';
+  if (!['OPEN', 'SUBMITTED', 'FULFILLED'].includes(row.status)) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+  if (row.confirmed >= row.min_documents) return row.status === 'FULFILLED' ? 'SATISFIED' : 'NEEDS_REVIEW';
+  if (row.status === 'FULFILLED') return 'INVALID';
+  if (row.waiting > 0) return 'NEEDS_REVIEW';
+  return row.refused > 0 ? 'REJECTED' : 'REQUESTED';
+}
+
 /**
  * Production PostgreSQL-backed WorkforceEnvironment.
  * Fails closed with 503 WORKFORCE_DATABASE_UNAVAILABLE when DATABASE_URL is not configured.
@@ -109,6 +120,49 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
         )
       ).rows[0];
       return row ?? null;
+    });
+  }
+
+  /**
+   * What the practice asked the client for (taxguard_doc_requests) and whether it is really there. A request counts as
+   * satisfied only while enough of its linked documents are verified, clean and have a checksum: the stored status alone
+   * is not trusted. Nothing here is written.
+   */
+  async loadCollectionManifest(record: WorkforceCaseRecord) {
+    return this.db.transaction(async sql => {
+      const { rows } = await sql.query<{ request_id: string | null; category: string; required: boolean; status: string;
+        row_version: number; min_documents: number; confirmed: number; refused: number; waiting: number }>(
+        `SELECT r.request_id, r.category, r.required, r.status, r.row_version, r.min_documents, n.confirmed, n.refused, n.waiting
+         FROM taxguard_cases c
+         LEFT JOIN taxguard_doc_requests r ON r.tenant_id = c.tenant_id AND r.client_id = c.client_id
+           AND r.engagement_id = c.engagement_id AND r.tax_year = c.tax_year
+         LEFT JOIN LATERAL (
+           SELECT count(*) FILTER (WHERE d.status IN ('VERIFIED','SUPERSEDED') AND d.quarantine_status = 'CLEAN' AND d.hash ~ '^[0-9a-f]{64}$')::int AS confirmed,
+                  count(*) FILTER (WHERE d.status IN ('REJECTED','REPLACEMENT_REQUESTED','REJECTED_MALWARE'))::int AS refused,
+                  count(*) FILTER (WHERE d.status IN ('UPLOAD_PENDING','SCAN_PENDING','PENDING_REVIEW'))::int AS waiting
+           FROM taxguard_doc_request_links l
+           JOIN taxguard_documents d ON d.tenant_id = l.tenant_id AND d.client_id = l.client_id
+             AND d.document_id = l.document_id AND d.version = l.version
+             AND d.engagement_id = r.engagement_id AND d.tax_year = r.tax_year
+           WHERE l.tenant_id = r.tenant_id AND l.client_id = r.client_id AND l.request_id = r.request_id
+         ) n ON true
+         WHERE c.id = $1 AND c.tenant_id = $2 AND c.client_id = $3 AND c.case_id = $4 AND c.tax_year = $5
+           AND c.engagement_id = $6 AND c.active_stage = $7
+         ORDER BY r.request_id LIMIT 501`,
+        [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.engagement_id, record.active_stage],
+      );
+      // No row at all: the case moved on or changed hands since it was read. One row without a request: nothing was asked for.
+      if (!rows.length) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 409);
+      if (rows.length > 500) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+      const requests = rows.filter(row => row.request_id !== null);
+      const requirements = requests.map(row => ({
+        requirementId: `${row.category}:${row.request_id}`, engagementId: record.engagement_id, taxYear: record.tax_year,
+        requirementLevel: row.required ? 'REQUIRED' : 'OPTIONAL', status: collectionStatus(row),
+      }));
+      return { manifestId: 'requests-' + record.case_record_id,
+        manifestVersion: Math.max(1, requests.reduce((sum, row) => sum + Number(row.row_version), 0)),
+        engagementId: record.engagement_id, clientId: record.client_id, taxYear: record.tax_year, requirements };
     });
   }
 

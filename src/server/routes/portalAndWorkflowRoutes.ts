@@ -15,6 +15,7 @@ import { LedgerService } from '../accounting/ledgerService';
 import { MonitoringAndRolloverService } from '../operations/monitoringAndRolloverService';
 import { appendAuditLog } from '../audit/auditService';
 import { newId, sanitizeText, sha256Hex } from '../security/authSecurity';
+import { assignedClientFilter, scopeUid } from '../security/clientScope';
 
 export function createPortalAndWorkflowRouter(db: DbClient): Router {
   const router = createSafeRouter();
@@ -220,8 +221,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_onboarding_dossiers d
        JOIN taxguard_clients c ON c.client_id = d.client_id
        WHERE d.tenant_id = $1 AND d.status IN ('SUBMITTED','DRAFT','CHANGES_REQUESTED')
+         AND ${assignedClientFilter('d.client_id', 2)}
        ORDER BY d.updated_at DESC`,
-      [req.postgresAuth!.tenantId],
+      [req.postgresAuth!.tenantId, scopeUid(req.postgresAuth!)],
     );
     res.json({
       items: q.rows.map((r) => ({
@@ -774,8 +776,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   const caseBase = '/case-authority/:tenantId/:clientId/:engagementId/cases/:taxYear';
 
   router.get(`${caseBase}/records`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const rows = await db.query(
       `SELECT record_id AS "recordId", category, subcategory, description,
               source_document_id AS "sourceDocumentId", source_document_name AS "sourceDocumentName",
@@ -783,18 +786,18 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_reviewed_facts
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY created_at DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear)],
+      [req.postgresAuth!.tenantId, clientId, year],
     );
     res.json({ records: rows.rows });
   });
 
   router.post(`${caseBase}/records`, authGuard, staffGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     const rec = await workflowRepo.addCertifiedTaxFact({
       tenantId: req.postgresAuth!.tenantId,
       clientId,
-      taxYear: Number(taxYear),
+      taxYear: taxYearFrom(taxYear),
       category: requiredText(req.body?.category, 'category', 50),
       subcategory: requiredText(req.body?.subcategory, 'subcategory', 80),
       description: requiredText(req.body?.description, 'description', 240),
@@ -807,8 +810,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/reconciliations`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const rows = await db.query(
       `SELECT reconciliation_id AS "reconciliationId", category,
               source_total::float8 AS "sourceTotal", recorded_total::float8 AS "recordedTotal",
@@ -817,19 +821,19 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_reconciliations
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY created_at DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear)],
+      [req.postgresAuth!.tenantId, clientId, year],
     );
     res.json({ reconciliations: rows.rows });
   });
 
   router.post(`${caseBase}/reconciliations`, authGuard, staffGuard, async (req, res) => {
-    const { clientId, taxYear, engagementId } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear, engagementId } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     try {
       const rec = await ledgerService.createOrFinalizeReconciliation({
         tenantId: req.postgresAuth!.tenantId,
         clientId,
-        taxYear: Number(taxYear),
+        taxYear: taxYearFrom(taxYear),
         engagementId,
         category: requiredText(req.body?.category, 'category', 100),
         accountId: req.body?.accountId,
@@ -847,8 +851,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/reviews`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const rows = await db.query(
       `SELECT review_id AS "reviewId", preparer_uid AS "preparerUid", reviewer_uid AS "reviewerUid",
               checklist_json AS checklist, workpaper_notes AS "workpaperNotes", review_status AS status,
@@ -856,19 +861,19 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_professional_reviews
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY created_at DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear)],
+      [req.postgresAuth!.tenantId, clientId, year],
     );
     res.json({ reviews: rows.rows });
   });
 
   router.post(`${caseBase}/reviews`, authGuard, reviewerGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     try {
       const review = await workflowRepo.submitProfessionalReview({
         tenantId: req.postgresAuth!.tenantId,
         clientId,
-        taxYear: Number(taxYear),
+        taxYear: taxYearFrom(taxYear),
         decision: req.body?.decision,
         workpaperNotes: sanitizeText(req.body?.workpaperNotes || '', 2000),
         checklist: Array.isArray(req.body?.checklist) ? req.body.checklist : [],
@@ -882,17 +887,18 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/reports`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const stmts = await ledgerService.getTrialBalanceAndStatements(req.postgresAuth!.tenantId, clientId, Number(taxYear));
-    const calc = await taxEngine.getLatestCalculation(req.postgresAuth!.tenantId, clientId, Number(taxYear));
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
+    const stmts = await ledgerService.getTrialBalanceAndStatements(req.postgresAuth!.tenantId, clientId, year);
+    const calc = await taxEngine.getLatestCalculation(req.postgresAuth!.tenantId, clientId, year);
     const reports: any[] = [];
     if (stmts.trialBalance.accounts.some((a) => Number(a.debitTotal) > 0 || Number(a.creditTotal) > 0)) {
       reports.push({
-        id: `rep_tb_${taxYear}_${clientId}`,
+        id: `rep_tb_${year}_${clientId}`,
         category: 'FINANCIAL_STATEMENT',
-        title: `TY ${taxYear} Compiled Trial Balance, P&L & Balance Sheet`,
-        documentRef: `FIN-TB-${taxYear}`,
+        title: `TY ${year} Compiled Trial Balance, P&L & Balance Sheet`,
+        documentRef: `FIN-TB-${year}`,
         generatedDate: new Date().toISOString().slice(0, 10),
         certifiedBy: null,
         fileSizeBytes: Buffer.byteLength(JSON.stringify(stmts)),
@@ -902,9 +908,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
     }
     if (calc) {
       reports.push({
-        id: `rep_wp_${taxYear}_${clientId}`,
+        id: `rep_wp_${year}_${clientId}`,
         category: 'TAX_WORKPAPER',
-        title: `TY ${taxYear} Federal Form 1040 Calculation & Schedule Tie-Out`,
+        title: `TY ${year} Federal Form 1040 Calculation & Schedule Tie-Out`,
         documentRef: calc.calculationId,
         generatedDate: new Date().toISOString().slice(0, 10),
         certifiedBy: null,
@@ -917,8 +923,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/planning`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const rows = await db.query(
       `SELECT scenario_id AS id, title, target_tax_year AS "targetTaxYear", description,
               projected_savings::float8 AS "projectedSavings", category AS "recommendationCategory",
@@ -926,14 +933,15 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_planning_scenarios
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY created_at DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear)],
+      [req.postgresAuth!.tenantId, clientId, year],
     );
     res.json({ scenarios: rows.rows });
   });
 
   router.post(`${caseBase}/planning`, authGuard, staffGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const title = requiredText(req.body?.title, 'title', 200);
     const advisoryBasis = requiredText(req.body?.advisoryBasis, 'advisory basis', 100);
     const projectedSavings = req.body?.projectedSavings === undefined ? 0 : requiredAmount(req.body.projectedSavings, 'projected savings');
@@ -949,8 +957,8 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
           scenarioId,
           req.postgresAuth!.tenantId,
           clientId,
-          Number(taxYear),
-          Number(req.body?.targetTaxYear || Number(taxYear) + 1),
+          year,
+          req.body?.targetTaxYear === undefined ? year + 1 : taxYearFrom(req.body.targetTaxYear),
           title,
           sanitizeText(req.body?.description || '', 1500),
           projectedSavings.toFixed(2),
@@ -960,14 +968,15 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
         ],
       );
       await appendAuditLog(tx, { tenantId: req.postgresAuth!.tenantId, category: 'PLANNING', action: 'SCENARIO_PROPOSED', actorUid: req.postgresAuth!.identityId,
-        actorRole: req.postgresAuth!.role, clientId, targetId: scenarioId, details: { taxYear: Number(taxYear) } });
+        actorRole: req.postgresAuth!.role, clientId, targetId: scenarioId, details: { taxYear: year } });
     });
     res.status(201).json({ scenarioId, status: 'PROPOSAL_UNDER_REVIEW' });
   });
 
   router.post(`${caseBase}/planning/:scenarioId/review`, authGuard, reviewerGuard, handle(async (req, res) => {
-    const { clientId, taxYear, scenarioId } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear, scenarioId } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const actor = req.postgresAuth!;
     const decision = req.body?.decision;
     const reason = sanitizeText(req.body?.reason, 500);
@@ -982,12 +991,12 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
            AND EXISTS (SELECT 1 FROM taxguard_workflow_cases WHERE tenant_id = $2 AND client_id = $3
              AND tax_year = $4 AND reviewer_uid = $6 AND preparer_uid <> $6 AND case_status = 'ACTIVE')
          RETURNING scenario_id`,
-        [decision, actor.tenantId, clientId, Number(taxYear), scenarioId, actor.identityId],
+        [decision, actor.tenantId, clientId, year, scenarioId, actor.identityId],
       );
       if (!result.rows.length) return false;
       await appendAuditLog(tx, {
         tenantId: actor.tenantId, category: 'WORKFLOW', action: 'PLANNING_' + decision,
-        actorUid: actor.identityId, actorRole: actor.role, clientId, targetId: scenarioId, details: { reason, taxYear },
+        actorUid: actor.identityId, actorRole: actor.role, clientId, targetId: scenarioId, details: { reason, taxYear: year },
       });
       return true;
     });
@@ -996,20 +1005,20 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   }));
 
   router.get(`${caseBase}/1040-calculation`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const existing = await taxEngine.getLatestCalculation(req.postgresAuth!.tenantId, clientId, Number(taxYear));
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const existing = await taxEngine.getLatestCalculation(req.postgresAuth!.tenantId, clientId, taxYearFrom(taxYear));
     res.json(existing ? { calculation: existing.calculation, schedules: existing.schedules, sourceLineage: existing.sourceLineage } : { calculation: null });
   });
 
   router.post(`${caseBase}/1040-calculation`, authGuard, staffGuard, async (req, res) => {
-    const { clientId, taxYear, engagementId } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear, engagementId } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     const out = await taxEngine.calculateFromCertifiedRecords({
       tenantId: req.postgresAuth!.tenantId,
       clientId,
       engagementId,
-      taxYear: Number(taxYear),
+      taxYear: taxYearFrom(taxYear),
       formType: req.body?.formType || '1040',
       filingStatus: req.body?.filingStatus as FilingStatus | undefined,
       wagesSalariesTips: req.body?.wagesSalariesTips,
@@ -1028,8 +1037,9 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/approve`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const rows = await db.query(
       `SELECT approval_id AS "approvalId", approval_type AS "approvalType", preparer_uid AS "preparerUid",
               reviewer_uid AS "reviewerUid", status, attestation_text AS "attestationText",
@@ -1037,20 +1047,20 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_approvals
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3
        ORDER BY approved_at DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear)],
+      [req.postgresAuth!.tenantId, clientId, year],
     );
-    const calc = await taxEngine.getLatestCalculation(req.postgresAuth!.tenantId, clientId, Number(taxYear));
+    const calc = await taxEngine.getLatestCalculation(req.postgresAuth!.tenantId, clientId, year);
     res.json({ approvals: rows.rows, calculation: calc?.calculation ?? null });
   });
 
   router.post(`${caseBase}/approve`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     try {
       const approval = await workflowRepo.approveTaxReturn({
         tenantId: req.postgresAuth!.tenantId,
         clientId,
-        taxYear: Number(taxYear),
+        taxYear: taxYearFrom(taxYear),
         attestationText: sanitizeText(req.body?.attestationText || '', 1000),
         actorUid: req.postgresAuth!.identityId,
         actorRole: req.postgresAuth!.role,
@@ -1062,14 +1072,14 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/filing`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     const pkgs = await db.query(
       `SELECT package_id AS "packageId", form_type AS "formType", submission_mode AS "submissionMode",
               efile_status AS "efileStatus", provider_configured AS "providerConfigured", manifest_json AS manifest
        FROM taxguard_filing_packages
        WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear)],
+      [req.postgresAuth!.tenantId, clientId, taxYearFrom(taxYear)],
     );
     res.json({
       providerConfigured: false,
@@ -1079,15 +1089,16 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/archive/manifest/default`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
-    const manifest = await workflowRepo.createArchiveManifest(req.postgresAuth!.tenantId, clientId, Number(taxYear), req.postgresAuth!.identityId);
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const manifest = await workflowRepo.createArchiveManifest(req.postgresAuth!.tenantId, clientId, taxYearFrom(taxYear), req.postgresAuth!.identityId);
     res.json({ manifest });
   });
 
   router.get(`${caseBase}/renew`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     const rows = await db.query(
       `SELECT renewal_id AS "renewalId", prior_tax_year AS "priorTaxYear", target_tax_year AS "targetTaxYear",
               new_engagement_id AS "newEngagementId", status, fee_quote::float8 AS "feeQuote",
@@ -1095,20 +1106,21 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_renewals
        WHERE tenant_id = $1 AND client_id = $2 AND (prior_tax_year = $3 OR target_tax_year = $4)
        ORDER BY target_tax_year DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(taxYear), Number(taxYear) + 1],
+      [req.postgresAuth!.tenantId, clientId, year, year + 1],
     );
     res.json({ renewals: rows.rows });
   });
 
   router.post(`${caseBase}/renew`, authGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     try {
       const result = await monitorService.offerOrConsentRenewal({
         tenantId: req.postgresAuth!.tenantId,
         clientId,
-        priorTaxYear: Number(taxYear),
-        targetTaxYear: Number(req.body?.targetTaxYear || Number(taxYear) + 1),
+        priorTaxYear: year,
+        targetTaxYear: req.body?.targetTaxYear === undefined ? year + 1 : taxYearFrom(req.body.targetTaxYear),
         feeQuote: req.body?.feeQuote,
         action: req.body?.action,
         actorUid: req.postgresAuth!.identityId,
@@ -1121,8 +1133,8 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.get(`${caseBase}/repeat/default`, authGuard, async (req, res) => {
-    const { clientId } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
     const rollovers = await db.query<{
       from_tax_year: number;
       to_tax_year: number;
@@ -1134,7 +1146,7 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
        FROM taxguard_annual_rollovers
        WHERE tenant_id = $1 AND client_id = $2 AND to_tax_year = $3
        ORDER BY to_tax_year DESC`,
-      [req.postgresAuth!.tenantId, clientId, Number(req.params.taxYear)],
+      [req.postgresAuth!.tenantId, clientId, taxYearFrom(taxYear)],
     );
     const engs = await db.query<{ tax_year: number; engagement_status: string; title: string }>(
       `SELECT tax_year, engagement_status, title FROM taxguard_engagements WHERE tenant_id = $1 AND client_id = $2 ORDER BY tax_year DESC`,
@@ -1153,14 +1165,15 @@ export function createPortalAndWorkflowRouter(db: DbClient): Router {
   });
 
   router.post(`${caseBase}/rollover`, authGuard, staffGuard, async (req, res) => {
-    const { clientId, taxYear } = req.params;
-    if (!(await assertClientAccess(db, req, res, clientId))) return;
+    const { tenantId, clientId, taxYear } = req.params;
+    if (!(await assertClientAccess(db, req, res, clientId, tenantId))) return;
+    const year = taxYearFrom(taxYear);
     try {
       const result = await monitorService.executeAnnualRollover({
         tenantId: req.postgresAuth!.tenantId,
         clientId,
-        fromTaxYear: Number(taxYear),
-        toTaxYear: Number(req.body?.toTaxYear || Number(taxYear) + 1),
+        fromTaxYear: year,
+        toTaxYear: req.body?.toTaxYear === undefined ? year + 1 : taxYearFrom(req.body.toTaxYear),
         actorUid: req.postgresAuth!.identityId,
         actorRole: req.postgresAuth!.role,
       });

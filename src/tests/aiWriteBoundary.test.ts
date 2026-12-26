@@ -12,7 +12,12 @@ describe('what the AI code can change', () => {
   it('writes only to tables of the AI itself', () => {
     const writes = code.flatMap(({ file, text }) => [...text.matchAll(WRITE)].map(m => ({ file, table: m[1].replace('public.', '') })));
     expect(writes.length).toBeGreaterThan(25); // the search still finds the writes
-    expect(writes.filter(w => !/^(?:ai|taxguard_ai)_/.test(w.table))).toEqual([]);
+    // The one exception: the store adds an entry to the audit log with every result and decision.
+    expect(writes.filter(w => !/^(?:ai|taxguard_ai)_/.test(w.table))).toEqual([{ file: 'src/server/ai/workforce/sqlWorkforceStore.ts', table: 'taxguard_audit_log' }]);
+  });
+  it('can only add to the audit log, never change or remove an entry', () => {
+    const uses = code.flatMap(({ text }) => [...text.matchAll(/(\w+\s+\w+)\s+(?:public\.)?taxguard_audit_log/g)].map(m => m[1]));
+    expect(uses).toEqual(['INSERT INTO']);
   });
   it('calls no database function that acts on a case, and starts no program', () => {
     expect(code.flatMap(({ file, text }) => [...text.matchAll(/\.rpc\(|child_process|\beval\(|new Function\(/g)].map(m => `${file} ${m[0]}`))).toEqual([]);

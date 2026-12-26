@@ -1,7 +1,7 @@
 import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationComparison } from '../../../ai/depreciationReview';
-import { collectionSnapshot } from './collectionSnapshot';
-import { A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
+import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
+import { buildA10Output, A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
 import { findCanonicalAgent } from '../../../ai/registry';
 import type { AgentId } from '../../../ai/types';
@@ -136,6 +136,9 @@ export class WorkforceDispatcher {
       if (!assigned) {
         throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
       }
+      if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
+        caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
+      }
     }
 
     const sourceIds = rawInput.evidence_source_ids;
@@ -266,7 +269,12 @@ export class WorkforceDispatcher {
       safePayload,
     );
 
-    const advisory: WorkforceAdvisoryOutput = {
+    // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
+    const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
+      ? buildA10Output(randomUUID(), jobId, scope, pins, effectiveFingerprint, null,
+          domainResult.structured_data.duplicate_groups as unknown as Parameters<typeof buildA10Output>[6],
+          spec.permitted_decisions, this.now(), actor.uid)
+      : {
       advisory_id: randomUUID(),
       job_id: jobId,
       agent_id: spec.agent_id,
@@ -356,10 +364,13 @@ export class WorkforceDispatcher {
       assertCaseScopeMatch(caseRecord, scope);
       const assigned = await this.env.isStaffAssigned(actor, caseRecord);
       if (!assigned) throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+      if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
+        caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
+      }
     }
 
-    if (spec.agent_id === 'A09' && sha256Json(advisory.structured_data.collection_snapshot ?? null) !==
-        sha256Json(collectionSnapshot(caseRecord))) throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    // An advisory made from the recorded requests is judged only while those requests are unchanged.
+    if (spec.agent_id === 'A09' && (this.env.loadCollectionManifest || advisory.structured_data.collection_snapshot)) assertCollectionReview(caseRecord, advisory);
     if (advisory.evidence_fingerprint !== rawRequest.expected_evidence_fingerprint) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }

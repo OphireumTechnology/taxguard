@@ -304,6 +304,32 @@ function createPilotHarness(overrides?: {
 }
 
 describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot', () => {
+  it('pins the original retry key and audit identity across asynchronous authorization', async () => {
+    const h = createPilotHarness();
+    const input = {
+      request_id: 'original-request', idempotency_key: 'original-key',
+      scope: { ...BASE_SCOPE }, evidence_source_ids: [SRC_1],
+    };
+    const pending = h.service.submitDuplicateCheckJob('tok_preparer', input);
+    input.request_id = 'changed-request';
+    input.idempotency_key = 'changed-key';
+    input.evidence_source_ids[0] = SRC_2;
+    input.scope.tax_year += 1;
+    const { job } = await pending;
+    expect(job).toMatchObject({
+      tax_year: BASE_SCOPE.tax_year, evidence_source_ids: [SRC_1], idempotency_key: 'original-key',
+      metadata_payload: { submission_request_fingerprint: sha256Json({
+        tenant_id: BASE_SCOPE.tenant_id, request_id: 'original-request',
+      }) },
+    });
+    const retry = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'retry-request', idempotency_key: 'original-key',
+      scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    expect(retry.created).toBe(false);
+    expect(retry.job.job_id).toBe(job.job_id);
+  });
+
   it('runs the full Stage 3 workflow: submit -> idempotent repeat -> process -> inspect -> owner-gated decision', async () => {
     const h = createPilotHarness();
 
@@ -457,10 +483,21 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       .toMatchObject({ live_decision_block_reason: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH' });
     h.store.advisories.set(processed.advisory.advisory_id, processed.advisory);
 
+    const original = {
+      request_id: 'review-snapshot', advisory_id: processed.advisory.advisory_id, scope: {...BASE_SCOPE},
+      expected_evidence_fingerprint: processed.advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE' as const, rationale: 'Reviewed the selected documents independently.',
+    };
+    const pendingReview = h.service.recordDuplicateDecision('tok_reviewer', original);
+    original.rationale = 'Changed after the review was submitted.';
+    await expect(pendingReview).resolves.toMatchObject({rationale: 'Reviewed the selected documents independently.'});
+    h.store.decisionsByAdvisory.clear();
+
     for (const invalidReceipt of [
       { reviewer_uid: processed.advisory.requested_by },
       { bound_evidence_versions: undefined! },
       { recorded_at: 'invalid timestamp' },
+      { recorded_at: '1999-12-31T23:59:59.000Z' },
     ]) {
       vi.spyOn(h.store, 'recordDecisionAtomic').mockImplementationOnce(async record => ({
         ...record, ...invalidReceipt,
@@ -514,13 +551,16 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       await saveReview(record);
       throw new Error('Connection lost after decision commit');
     });
-    await expect(h.service.recordDuplicateDecision('tok_reviewer', reviewRequest))
-      .rejects.toMatchObject({ code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
+    // The answer was lost but the decision was saved: it is confirmed by reading it back, not written again.
+    const confirmed = await h.service.recordDuplicateDecision('tok_reviewer', reviewRequest);
+    expect(await h.service.recordDuplicateDecision('tok_reviewer', reviewRequest)).toEqual(confirmed);
+    expect(h.store.decisionsByAdvisory.get(processed.advisory.advisory_id)).toHaveLength(1);
     const [savedReview] = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
     const historyEvidence = vi.spyOn(h.env, 'loadEvidence').mockRejectedValueOnce(new Error('Evidence storage unavailable'));
     await expect(h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE))
       .resolves.toMatchObject([{
-        decisions: savedReview.decisions,
+        // Without readable documents neither findings nor the reviewer's words are shown.
+        decisions: [], advisory: { findings: [], evidence_pins: [] },
         stale_evidence: true,
         stale_reason: 'WORKFORCE_EVIDENCE_UNAVAILABLE',
         live_decision_available: false,
@@ -745,7 +785,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
 
     const inspected = await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE);
     expect(inspected[0].stale_evidence).toBe(true);
-    expect(inspected[0].stale_reason).toContain('EVIDENCE_VERSION_CHANGED');
+    expect(inspected[0]).toMatchObject({ stale_reason: 'STALE_EVIDENCE_CONFLICT', decisions: [], live_decision_available: false,
+      advisory: { findings: [], evidence_pins: [], permitted_decisions: [] } });
+    expect(JSON.stringify(inspected)).not.toContain(SRC_1);
 
     await expect(
       h.service.recordDuplicateDecision('tok_reviewer', {
@@ -850,9 +892,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
       code: 'WORKFORCE_JOB_CLAIM_CONFLICT',
     });
     expect(transactions).toBe(1);
-    expect(statements).toHaveLength(2);
+    expect(statements).toHaveLength(3);
     expect(statements[0]).toContain('INSERT INTO ai_workforce_advisories');
-    expect(statements[1]).toContain('UPDATE ai_workforce_jobs');
+    expect(statements[1]).toContain('INSERT INTO taxguard_audit_log');
+    expect(statements[2]).toContain('UPDATE ai_workforce_jobs');
   });
 
   it('rolls back a mismatched evidence advisory and commits the correctly bound completion in PostgreSQL', async () => {
@@ -864,6 +907,9 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     const pg = new PGlite();
     try {
       await pg.exec(readFileSync('supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql', 'utf8'));
+      const core = readFileSync('supabase/migrations/20260928000000_taxguard_core_schema.sql', 'utf8');
+      await pg.exec(core.match(/CREATE TABLE IF NOT EXISTS taxguard_audit_log \([\s\S]*?\n\);/)![0]);
+      const audited = async () => (await pg.query<{ n: number }>('SELECT count(*)::int AS n FROM taxguard_audit_log')).rows[0].n;
       const store = new SqlWorkforceStore({
         transaction: work => pg.transaction(tx => work({ query: (sql, params) => tx.query(sql, params) })),
       });
@@ -920,6 +966,7 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
         .rejects.toMatchObject({ code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID' });
       expect(await store.getAdvisory(job.tenant_id, advisory.advisory_id)).toBeNull();
       expect(await store.getJob(job.tenant_id, job.job_id)).toMatchObject({ status: 'PROCESSING', advisory_id: null });
+      expect(await audited()).toBe(0);
       await pg.query('UPDATE ai_workforce_jobs SET evidence_source_ids = $1::jsonb WHERE job_id = $2',
         [JSON.stringify(job.evidence_source_ids), job.job_id]);
 
@@ -1319,6 +1366,95 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
     expect(h.store.jobs.size).toBe(1);
   });
 
+  it.each([
+    { job_id: randomUUID() },
+    { status: 'PROCESSING' as const },
+    { advisory_id: randomUUID() },
+    { error_code: 'UNEXPECTED_ERROR' },
+  ])('rejects an inconsistent new job receipt and recovers on retry %j', async patch => {
+    const h = createPilotHarness();
+    const input = { request_id: 'receipt-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
+    const save = h.store.createOrGetJob.bind(h.store);
+    vi.spyOn(h.store, 'createOrGetJob').mockImplementationOnce(async job => {
+      const receipt = await save(job);
+      return { ...receipt, job: { ...receipt.job, ...patch } };
+    });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .rejects.toMatchObject({ code: 'A10_PROCESSING_UNCONFIRMED', status: 503 });
+    const [saved] = h.store.jobs.values();
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input))
+      .resolves.toMatchObject({ created: false, job: { job_id: saved.job_id, status: 'QUEUED' } });
+    expect(h.store.jobs.size).toBe(1);
+  });
+
+  it('withholds contradictory retry receipts before reading an advisory', async () => {
+    const h = createPilotHarness();
+    const input = { request_id: 'state-retry', scope: BASE_SCOPE, evidence_source_ids: [SRC_1] };
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', input);
+    const processJob = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const { job: completed } = await processJob();
+    const read = vi.spyOn(h.store, 'getAdvisory');
+    const unavailable = { code: 'A10_PROCESSING_UNCONFIRMED', status: 503 };
+    for (const patch of [{ advisory_id: null }, { advisory_id: 'invalid' }, { error_code: 'FAILED' }]) {
+      h.store.jobs.set(job.job_id, { ...completed, ...patch });
+      await expect(h.service.submitDuplicateCheckJob('tok_preparer', input)).rejects.toMatchObject(unavailable);
+      await expect(processJob()).rejects.toMatchObject(unavailable);
+    }
+    h.store.jobs.set(job.job_id, { ...completed, status: 'QUEUED' });
+    await expect(h.service.submitDuplicateCheckJob('tok_preparer', input)).rejects.toMatchObject(unavailable);
+    expect(read).not.toHaveBeenCalled();
+    h.store.jobs.set(job.job_id, completed);
+    await expect(processJob()).resolves.toMatchObject({ replayed: true });
+  });
+
+  // A changed result shows nothing and cannot be judged; the other results of the case stay readable.
+  const WITHHELD = { stale_evidence: true, live_decision_available: false, decisions: [], advisory: { findings: [], evidence_pins: [], structured_data: {}, permitted_decisions: [] } };
+
+  it.each(['summary', 'finding', 'action'])('rejects altered A10 reviewer text (%s)', async field => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'review-text', scope: BASE_SCOPE, evidence_source_ids: [SRC_1, SRC_2],
+    });
+    const replay = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const { advisory } = await replay();
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory,
+      summary: field === 'summary' ? 'Incorrect summary' : advisory.summary,
+      findings: advisory.findings.map(f => ({
+        ...f,
+        summary: field === 'finding' ? 'Incorrect finding' : f.summary,
+        recommended_human_action: field === 'action' ? 'Skip review' : f.recommended_human_action,
+      })),
+    });
+    const failure = { code: 'WORKFORCE_PROCESSING_FAILED', status: 503 };
+    await expect(replay()).rejects.toMatchObject(failure);
+    expect(await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE)).toMatchObject([WITHHELD]);
+    h.store.advisories.set(advisory.advisory_id, advisory);
+    await expect(replay()).resolves.toMatchObject({ replayed: true });
+  });
+
+  it('withholds altered duplicate counts on replay, case read and reviewer submission', async () => {
+    const h = createPilotHarness();
+    const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
+      request_id: 'count-integrity', scope: BASE_SCOPE, evidence_source_ids: [SRC_1],
+    });
+    const replay = () => h.service.processDuplicateCheckJob('tok_preparer', job.tenant_id, job.job_id);
+    const { advisory } = await replay();
+    h.store.advisories.set(advisory.advisory_id, {
+      ...advisory, structured_data: { ...advisory.structured_data, duplicate_group_count: 1 },
+    });
+    const save = vi.spyOn(h.store, 'recordDecisionAtomic');
+    const failure = { code: 'WORKFORCE_PROCESSING_FAILED', status: 503 };
+    await expect(replay()).rejects.toMatchObject(failure);
+    expect(await h.service.getCaseDuplicateAdvisories('tok_reviewer', BASE_SCOPE)).toMatchObject([WITHHELD]);
+    await expect(h.service.recordDuplicateDecision('tok_reviewer', {
+      request_id: 'count-review', scope: BASE_SCOPE, advisory_id: advisory.advisory_id,
+      expected_evidence_fingerprint: advisory.evidence_fingerprint,
+      decision: 'ACKNOWLEDGE', rationale: 'Independent review of the selected records.',
+    })).rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_EVIDENCE_BINDING_MISMATCH', status: 409 });
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('withholds completed replays with an inconsistent submission fingerprint', async () => {
     const h = createPilotHarness();
     const { job } = await h.service.submitDuplicateCheckJob('tok_preparer', {
@@ -1631,10 +1767,10 @@ describe('A10 Duplicate/Fraud Indicator Agent — End-to-End Stage Three Pilot',
             executedSql.push({ text, params });
             if (text.includes('FOR UPDATE')) {
               expect(text).toContain("AND (agent_id <> 'A10' OR workflow_stage = 3)");
-              return { rows: [{ requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true, required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ACKNOWLEDGE'] }] as unknown as R[] };
+              return { rows: [{ advisory_created_at: '2026-01-01T00:00:00Z', requested_by: 'staff_prep_1', evidence_fingerprint: sha256Json(pins), pins_match: pinsMatch, decision_permitted: true, required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ACKNOWLEDGE'] }] as unknown as R[] };
             }
             if (text.includes('INSERT INTO ai_workforce_decisions') && !alreadyDecided) {
-              return { rows: [{ decision_id: 'dec-1' }] as unknown as R[] };
+              return { rows: [{ ...record }] as unknown as R[] };
             }
             return { rows: [] as R[] };
           },

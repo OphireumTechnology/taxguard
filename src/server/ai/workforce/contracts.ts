@@ -314,6 +314,8 @@ export interface WorkforceStore {
 
 export interface WorkforceEnvironment {
   verifyActor(token: string): Promise<WorkforceActor | null>;
+  /** The recorded document requests of the case. Without it, A09 can only compare what the caller names. */
+  loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;
   isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean>;
   loadEvidence(

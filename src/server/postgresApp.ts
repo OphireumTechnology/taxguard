@@ -87,6 +87,7 @@ function applySecurityHeaders(_req: Request, res: Response, next: NextFunction):
 
 export function createTaxGuardApp(db: DbClient): Express {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(applySecurityHeaders);
   // Provider callbacks are authenticated by an HMAC over the exact bytes received, so keep them for those paths only.

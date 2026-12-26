@@ -9,6 +9,7 @@
  *   recovery (`request` + `complete`), session expiration, revocation, and audit logging.
  */
 
+import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { Router, type Request, type Response } from 'express';
@@ -427,6 +428,10 @@ export function createAuthRouter(db: TaxGuardDatabase): Router {
   router.post('/password-recovery/complete', async (req: Request, res: Response) => {
     const token = String(req.body?.token || '').trim();
     const newPassword = String(req.body?.newPassword || '');
+    if (newPassword.length > MAX_PASSWORD_LENGTH) {
+      res.status(400).json({ code: 'PASSWORD_TOO_LONG', error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` });
+      return;
+    }
     if (!token || newPassword.length < 12) {
       res.status(400).json({
         code: 'INVALID_RECOVERY_PAYLOAD',
