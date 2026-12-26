@@ -1,3 +1,8 @@
+// Only for collision checks. Keep exact IDs for grants, receipts and storage.
+export function a10ComparisonKey(value: string): string {
+  return value.normalize('NFC').toLowerCase().normalize('NFC');
+}
+
 export function uniqueA10ReviewHistory(items: readonly {
   advisory: { advisory_id: string; job_id: string | null };
   decisions: readonly { decision_id: string }[];
@@ -8,7 +13,7 @@ export function uniqueA10ReviewHistory(items: readonly {
   const decisions = new Set<string>();
   function claim(ids: Set<string>, value: unknown): boolean {
     if (!validA10Identifier(value)) return false;
-    const key = value.toLowerCase();
+    const key = a10ComparisonKey(value);
     if (ids.has(key)) return false;
     ids.add(key);
     return true;
