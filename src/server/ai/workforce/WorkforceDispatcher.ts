@@ -1,5 +1,5 @@
 import { a10ReviewConflict } from './authority';
-import { validA10Principal } from '../../../shared/a10ReviewHistory';
+import { prepareWorkforceRationale, validA10Principal } from '../../../shared/a10ReviewHistory';
 import { snapshotA10Selection } from '../../../shared/a10Selection';
 import { recheckCollectionAssignment } from './collectionAssignment';
 import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
@@ -342,6 +342,8 @@ export class WorkforceDispatcher {
       throw new WorkforceError('WORKFORCE_ADVISORY_SCOPE_MISMATCH', 403);
     }
 
+    const preparedRationale = prepareWorkforceRationale(advisory.agent_id, rawRequest.rationale);
+    if (!preparedRationale) throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
     const spec = getWorkforceAgentSpec(advisory.agent_id);
     if (!spec.permitted_decisions.includes(rawRequest.decision)) {
       throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
@@ -438,7 +440,7 @@ export class WorkforceDispatcher {
       reviewer_uid: freshActor.uid,
       reviewer_role: freshActor.role,
       decision: rawRequest.decision,
-      rationale: rawRequest.rationale.trim(),
+      rationale: preparedRationale,
       synthetic_staging_gate_used: syntheticUsed,
       authoritative_mutation: false,
       recorded_at: this.now(),
