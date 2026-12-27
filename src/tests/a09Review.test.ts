@@ -43,3 +43,22 @@ test('missing advisory and scope fail closed', () => {
   assert.equal(readA09Review(null as never, scope), null);
   assert.equal(read({}, { scope: null }), null);
 });
+
+test('splits mandatory work without counting optional or resolved evidence', () => {
+  const requirements = [row,
+    { ...row, requirement_id: 'B', status: 'REQUESTED', category: 'missing' },
+    { ...row, requirement_id: 'C', status: 'WRONG_YEAR', category: 'correction' },
+    { ...row, requirement_id: 'D', status: 'WAIVED', category: 'resolved' },
+    { ...row, requirement_id: 'E', level: 'OPTIONAL' },
+  ];
+  const snapshot = { requirements, mandatory_open: 3, outstanding_evidence: true };
+  const result = read(snapshot, { status: 'EVIDENCE_REQUIRED' });
+  assert.deepEqual(result?.counts, { missing: 1, correction: 1, pending: 1 });
+  assert.equal(result?.rows.length, 5);
+  assert.equal(read(snapshot), null);
+});
+
+test('pending uploads require review without a missing-document request', () => {
+  assert.deepEqual(read()?.counts, { missing: 0, correction: 0, pending: 1 });
+  assert.equal(read({ outstanding_evidence: true }, { status: 'EVIDENCE_REQUIRED' }), null);
+});
