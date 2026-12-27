@@ -114,7 +114,7 @@ export function runA34ReviewerSupport(
       !validA10Principal(record.preparer_uid) || !validA10Principal(record.client_uid) ||
       a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid) ||
       a10ComparisonKey(actor.uid) === a10ComparisonKey(record.client_uid) ||
-      ![6, 10].includes(record.active_stage) || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
+      ![6, 10, 12, 13, 14].includes(record.active_stage) || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
     throw new WorkforceError('INDEPENDENT_REVIEW_REQUIRED', 403);
   let checklist: ReturnType<typeof reviewChecklist>;
   try { checklist = reviewChecklist(payload); }
@@ -512,7 +512,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A34', batch_id: 'BATCH_4_REVIEW_RELEASE', category: 'RISK_QC',
-    overview_name: 'Reviewer Agent', workflow_stages: [12, 13, 14],
+    overview_name: 'Reviewer Agent', workflow_stages: [6, 10, 12, 13, 14],
     allowed_roles: ['reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'],
     authorized_inputs: ['scope', 'review_questions', 'workpapers_complete', 'unresolved_diagnostics', 'evidence_source_ids'],
