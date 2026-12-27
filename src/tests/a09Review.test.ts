@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { readA09Review } from '../shared/a09Review';
+import { confirmsA09Decision, readA09Review } from '../shared/a09Review';
 
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2026 };
 const row = { requirement_id: 'W2', level: 'REQUIRED', status: 'NEEDS_REVIEW', category: 'pending' };
@@ -61,4 +61,22 @@ test('splits mandatory work without counting optional or resolved evidence', () 
 test('pending uploads require review without a missing-document request', () => {
   assert.deepEqual(read()?.counts, { missing: 0, correction: 0, pending: 1 });
   assert.equal(read({ outstanding_evidence: true }, { status: 'EVIDENCE_REQUIRED' }), null);
+});
+
+test('A09 confirms only matching live decisions for this tenant and advisory', () => {
+  const advisory = { scope, evidence_fingerprint: 'fp', advisory_id: 'a', created_at: '2026-12-01T00:00:00.123001Z' };
+  const receipt = { ...scope, bound_evidence_fingerprint: 'fp', agent_id: 'A09', advisory_id: 'a', decision_id: 'd',
+    reviewer_uid: 'staff', reviewer_role: 'reviewer', synthetic_staging_gate_used: false,
+    decision: 'ACKNOWLEDGE', rationale: 'Reviewed documents', recorded_at: '2026-12-01T00:00:00.124Z' } as const;
+  const check = (value: typeof receipt | undefined) =>
+    confirmsA09Decision(value, advisory, receipt.decision, receipt.rationale);
+  assert.equal(check(receipt), true);
+  assert.equal(check(undefined), false);
+  for (const patch of [{ agent_id: 'A10' }, { advisory_id: 'b' }, { tenant_id: undefined },
+    { tenant_id: 'other' }, { client_id: 'other' }, { tax_case_id: 'other' }, { tax_year: 2025 },
+    { bound_evidence_fingerprint: 'old' }, { synthetic_staging_gate_used: true }, { decision_id: '' },
+    { reviewer_uid: ' ' }, { reviewer_role: '' }, { decision: 'RETURN_FOR_CORRECTION' },
+    { rationale: 'Different note' }, { recorded_at: '2026-12-01T00:00:00.123Z' }]) {
+    assert.equal(check({ ...receipt, ...patch } as typeof receipt), false);
+  }
 });
