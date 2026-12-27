@@ -40,8 +40,8 @@ for (const patch of [{ preparer_uid: 'R' }, { client_uid: 'R' }, { client_uid: '
     assert.throws(() => run({}, { caseRecord: { ...caseRecord, ...patch } }), { code: 'INDEPENDENT_REVIEW_REQUIRED' });
   });
 }
-test('stage ten permits assigned independent support without workflow advancement', () => {
-  const result = run({}, { caseRecord: { ...caseRecord, active_stage: 10 } });
+for (const stage of [6, 10, 12, 13, 14]) test('independent support without advancement at stage ' + stage, () => {
+  const result = run({}, { caseRecord: { ...caseRecord, active_stage: stage } });
   assert.equal(result.structured_data.workflow_advanced, false);
   assert.equal(result.structured_data.attestation_recorded, false);
 });
