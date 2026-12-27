@@ -1,3 +1,4 @@
+import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
 import { confirmsA09Decision, readA09Review } from '../../shared/a09Review';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
@@ -121,8 +122,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
 
   const handleDecide = async (advisory: ClientWorkforceAdvisory, decision: string) => {
     if (busy) return;
-    const rationale = (decisionNote[advisory.advisory_id] ?? '').trim();
-    if (rationale.length < 10) {
+    const rationale = prepareWorkforceRationale(advisory.agent_id, decisionNote[advisory.advisory_id]);
+    if (!rationale) {
       setNotice({ error: true, text: 'Enter a human review rationale of at least 10 characters.' });
       return;
     }
@@ -296,14 +297,18 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                   type="text"
                   value={decisionNote[adv.advisory_id] ?? ''}
                   onChange={e => setDecisionNote(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                  placeholder="Reviewer rationale (min 10 chars)"
+                  maxLength={2000} disabled={busy}
+                  placeholder="Review reason (10–2,000 characters)"
                   className="flex-1 min-w-[200px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                 />
+                {!!decisionNote[adv.advisory_id] && !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id]) && (
+                  <span role="status">Enter a readable reason of at least 10 characters.</span>
+                )}
                 {adv.permitted_decisions.map(dec => (
                   <button
                     key={dec}
                     type="button"
-                    disabled={busy || (decisionNote[adv.advisory_id] ?? '').trim().length < 10}
+                    disabled={busy || !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id])}
                     onClick={() => void handleDecide(adv, dec)}
                     className="rounded border border-slate-500 px-2 py-1 text-slate-200 hover:border-[#D4A843] disabled:opacity-40"
                   >
