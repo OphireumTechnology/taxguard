@@ -67,11 +67,6 @@ import { ClientDocumentRequestsPanel } from '../documents/ClientDocumentRequests
 import { ClientStatusSummary } from './ClientStatusSummary';
 import { useLiveWorkflowAuthority } from '../../hooks/useLiveWorkflowAuthority';
 import { ClientStageReadUnavailable, unavailableClientStage } from './views/stages/ClientStageReadUnavailable';
-import { StageFourRecordView } from './views/stages/StageFourRecordView';
-import { StageFiveReconcileView } from './views/stages/StageFiveReconcileView';
-import { StageSixReviewView } from './views/stages/StageSixReviewView';
-import { StageSevenReportView } from './views/stages/StageSevenReportView';
-import { StageEightPlanView } from './views/stages/StageEightPlanView';
 import { TaxStageStatusView } from './views/stages/TaxStageStatusView';
 import { ClientCaseStageView } from './views/stages/ClientCaseStageView';
 import { ClientConsultationHistoryPanel } from './dashboard/ClientConsultationHistoryPanel';
@@ -193,6 +188,8 @@ export interface AuthenticatedClientDashboardProps {
   clientId: string;
   selectedTaxYear: number;
   onTaxYearChange?: (year: number) => void;
+  /** The years of the client's engagements, once they are known. */
+  onEngagementYears?: (years: number[]) => void;
   onEnterStageTwo?: () => void;
   onReviewStageOne?: () => void;
   initialNav?: string;
@@ -204,6 +201,7 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
   clientId,
   selectedTaxYear,
   onTaxYearChange,
+  onEngagementYears,
   onEnterStageTwo,
   onReviewStageOne,
   initialNav = 'home',
@@ -215,6 +213,8 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
   useClientPanelSession(clientId);
   const [dashboardRefresh, setDashboardRefresh] = useState(0);
   const dashboardData = useClientDashboardData(currentUser, authLifecycleState, clientId, selectedTaxYear, dashboardRefresh);
+  const engagementYears = dashboardData.engagements.status === 'ready' ? (dashboardData.engagements.data || []).map(record => record.taxYear) : null;
+  useEffect(() => { if (engagementYears) onEngagementYears?.(engagementYears); }, [engagementYears === null]);
   const dashboardScope = { userId: currentUser?.id || "", tenantId: currentUser?.tenantId || "", clientId, taxYear: selectedTaxYear };
 
   // Authoritative workflow authority
@@ -739,52 +739,6 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
         <TaxStageStatusView stage={3} selectedTaxYear={selectedTaxYear} workflowStatus={getStageStatus(3)} onNavigate={target => handleSelectNav(target === 'documents' ? 'stage_02' : target)} />
       );
     }
-    if (activeNavId === 'stage_04') {
-      return (
-        <StageFourRecordView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageTwo={() => handleSelectNav('stage_02')}
-          onNavigateToStageFive={() => handleSelectNav('stage_05')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_05') {
-      return (
-        <StageFiveReconcileView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageFour={() => handleSelectNav('stage_04')}
-          onNavigateToStageSix={() => handleSelectNav('stage_06')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_06' || activeNavId === 'review') {
-      return (
-        <StageSixReviewView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageSeven={() => handleSelectNav('stage_07')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_07') {
-      return (
-        <StageSevenReportView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onNavigateToStageEight={() => handleSelectNav('stage_08')}
-        />
-      );
-    }
-    if (activeNavId === 'stage_08') {
-      return (
-        <StageEightPlanView
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-        />
-      );
-    }
     // Stages 09-18: one truthful view driven by the canonical stage capabilities (server policy 026).
     // No figures, signatures, filing or acknowledgements are shown; blocked stages explain why.
     const STAGE_ALIASES: Record<string, number> = { tax_prep: 9, approval: 10, signature: 11, filing: 12, completed: 15 };
@@ -840,9 +794,9 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
             </select>
           </div>)}
     >
-      <main className="flex-1 overflow-y-auto bg-[#06182B]" id="main-workspace-content">
+      <div className="tg-shell-page flex-1 overflow-y-auto bg-[#06182B]" id="main-workspace-content">
         {renderMainWorkspace()}
-      </main>
+      </div>
       {/* Client Search Modal */}
       <ClientSearchModal
         isOpen={searchModalOpen}

@@ -1,10 +1,11 @@
+import fs from 'node:fs';
 import express from 'express';
-import { createServer, type Server } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createVaultRouter } from '../server/routes/vault.routes';
 import { DocumentVaultStore } from '../server/taxguard/documents/documentVaultStore';
-import { contentMatchesType, SupabaseVaultStorage, type MalwareScanner, type OcrProvider, type VaultStorage } from '../server/taxguard/documents/vaultIntegrations';
+import { contentMatchesType, SupabaseVaultStorage, VaultIntegrationError, type MalwareScanner, type OcrProvider, type VaultStorage } from '../server/taxguard/documents/vaultIntegrations';
 import { AuthenticatedMalwareScanner, scanVerdictSignature } from '../server/taxguard/documents/authenticatedScanner';
 import { randomBytes } from 'node:crypto';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
@@ -17,9 +18,9 @@ const T = 'tenantA', C = 'dvClient', OTHER = 'dvOther';
 const PDF = (text: string) => Buffer.from('%PDF-1.4\n' + text + '\n%%EOF');
 const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
 class MemoryStorage implements VaultStorage {
-  objects = new Map<string, Buffer>(); signed: Array<{ path: string; ttl: number }> = [];
+  objects = new Map<string, Buffer>(); reads: string[] = [];
   async put(path: string, bytes: Buffer) { if (this.objects.has(path)) throw new Error('exists'); this.objects.set(path, bytes); }
-  async signedUrl(path: string, ttl: number) { this.signed.push({ path, ttl }); return `https://storage.invalid/signed/${encodeURIComponent(path)}?ttl=${ttl}`; }
+  async read(path: string) { this.reads.push(path); const bytes = this.objects.get(path); if (!bytes) throw new VaultIntegrationError('VAULT_STORAGE_READ_FAILED'); return bytes; }
 }
 const scanner: MalwareScanner = { name: 'synthetic-eicar', async scan(bytes) { return bytes.includes(Buffer.from('EICAR-STANDARD-ANTIVIRUS-TEST-FILE')) ? 'INFECTED' : 'CLEAN'; } };
 const ocr: OcrProvider = { name: 'synthetic-ocr', async extract() { return [{ fieldKey: 'w2.box1_wages', value: 1000.5, confidence: 0.62, page: 1 }, { fieldKey: 'w2.employer_name', value: 'Synthetic Employer', confidence: 0.9 }]; } };
@@ -34,11 +35,17 @@ const upload = (client: string, body: Buffer, q: Record<string, string> = {}, ty
     { method: 'POST', headers: { 'content-type': type, 'idempotency-key': key }, body }).then(async r => ({ status: r.status, body: await r.json() }));
 const post = (path: string, body: unknown = {}) => fetch(origin + '/vault' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   .then(async r => ({ status: r.status, body: await r.json() }));
+/** The file itself, or the refusal. */
+const fetchFile = async (documentId: string, version = 1, client = C) => { const r = await fetch(`${origin}/vault/clients/${client}/documents/${documentId}/versions/${version}/download`, { method: 'POST' }); return { status: r.status, headers: r.headers, bytes: Buffer.from(await r.arrayBuffer()) }; };
 const get = (path: string) => fetch(origin + '/vault' + path).then(async r => ({ status: r.status, body: await r.json() }));
 
 beforeAll(async () => {
   fixture = await capabilityFixture();
   await applyProposals(fixture.pg, /^20261012(250000|270000)_|^20261014500000_|^20261015050000_/);
+  // The byte check uses the engagement rule of 20261018060000, taken from that file itself.
+  const scoped = fs.readFileSync('docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql', 'utf8');
+  await fixture.pg.exec(scoped.slice(scoped.indexOf('CREATE OR REPLACE FUNCTION public.taxguard_staff_scope'), scoped.indexOf('REVOKE ALL ON FUNCTION public.taxguard_staff_scope')));
+  await applyProposals(fixture.pg, /^20261226170000_/);
   await fixture.pg.exec(`INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name) VALUES('${T}','${C}','dv-client','Synthetic Vault Client'),('${T}','${OTHER}','dv-other-client','Other Synthetic');
     INSERT INTO taxguard_members(tenant_id,uid,role,status,client_id) VALUES('${T}','dv-client','client','active','${C}'),('${T}','dv-other-client','client','active','${OTHER}'),
       ('${T}','dv-acct','accountant','active',NULL),('${T}','dv-rev','senior_reviewer','active',NULL),('${T}','dv-outsider','accountant','active',NULL),('${T}','dv-mgr','practice_manager','active',NULL);`);
@@ -66,7 +73,7 @@ describe('document vault', () => {
     const isolated=new MemoryStorage(),store=new DocumentVaultStore(pgliteRpc(()=>fixture.pg),isolated,{name:'fake',async scan(){called=true;return 'CLEAN';}});
     process.env.NODE_ENV='production';
     try{const result=await store.upload(T,C,'dv-client',{engagementId,taxYear:2025,category:'income',fileName:'production-fake.pdf',mimeType:'application/pdf',idempotencyKey:'production-fake-key'},PDF('synthetic'));
-      expect(result.status).toBe('SCAN_PENDING');expect(called).toBe(false);await expect(store.downloadUrl(T,C,'dv-client',result.documentId,result.version)).rejects.toThrow('DOCUMENT_NOT_AVAILABLE');
+      expect(result.status).toBe('SCAN_PENDING');expect(called).toBe(false);await expect(store.download(T,C,'dv-client',result.documentId,result.version)).rejects.toThrow('DOCUMENT_NOT_AVAILABLE');
     }finally{process.env.NODE_ENV=env;}
   });
   it('keeps forged authenticated scanner verdicts quarantined and blocks infected downloads', async () => {
@@ -80,9 +87,9 @@ describe('document vault', () => {
       const store = new DocumentVaultStore(pgliteRpc(() => fixture.pg), scannerStorage, adapter);
       const uploaded = await store.upload(T, C, 'dv-client', { engagementId, taxYear: 2025, category: 'income', fileName: `scanner-${mode}.pdf`, mimeType: 'application/pdf', idempotencyKey: `scanner-${mode}-key` }, PDF('synthetic scanner boundary'));
       expect(uploaded.status).toBe(mode === 'forged' ? 'SCAN_PENDING' : 'REJECTED_MALWARE');
-      await expect(store.downloadUrl(T, C, 'dv-client', uploaded.documentId, uploaded.version)).rejects.toThrow('DOCUMENT_NOT_AVAILABLE');
+      await expect(store.download(T, C, 'dv-client', uploaded.documentId, uploaded.version)).rejects.toThrow('DOCUMENT_NOT_AVAILABLE');
     }
-    expect(scannerStorage.signed).toHaveLength(0);
+    expect(scannerStorage.reads).toHaveLength(0);
   });
   it('stores a client upload privately under a server-computed path, scans it and queues it for review', async () => {
     const r = await upload(C, PDF('synthetic W-2'));
@@ -140,10 +147,12 @@ describe('document vault', () => {
     expect(approved.body).toMatchObject({ status: 'VERIFIED' });
   });
 
-  it('issues short-lived signed URLs only to authorized actors and audits each grant', async () => {
-    const ok = await post(`/clients/${C}/documents/${docId}/versions/1/download`);
-    expect(ok.status).toBe(200); expect(ok.body.expiresInSeconds).toBe(60);
-    expect(storage.signed.at(-1)).toEqual({ path: `tenants/${T}/clients/${C}/engagements/${engagementId}/2025/docs/${docId}_v1`, ttl: 60 });
+  it('delivers the file only to authorized actors and audits each grant', async () => {
+    const ok = await fetchFile(docId), path = `tenants/${T}/clients/${C}/engagements/${engagementId}/2025/docs/${docId}_v1`;
+    expect(ok.status).toBe(200); expect(ok.bytes.equals(storage.objects.get(path)!)).toBe(true); expect(storage.reads.at(-1)).toBe(path);
+    // A file, never a page of this site: the browser saves it and does not guess another type. Nothing keeps a copy.
+    expect(ok.headers.get('content-type')).toBe('application/pdf'); expect(ok.headers.get('content-disposition')).toBe('attachment; filename="synthetic-w2.pdf"');
+    expect(ok.headers.get('x-content-type-options')).toBe('nosniff'); expect(ok.headers.get('cache-control')).toBe('no-store'); expect([...ok.headers.values()].join()).not.toContain(path);
     as('other');
     expect((await post(`/clients/${C}/documents/${docId}/versions/1/download`)).body.code).toBe('DOCUMENT_NOT_FOUND');
     expect((await get(`/clients/${C}/documents`)).status).toBe(404);
@@ -231,6 +240,85 @@ describe('vault database authority (bypassing the router)', () => {
   });
 });
 
+describe('uploads that break off', () => {
+  const count = async () => [(await get(`/clients/${C}/documents`)).body.items.length as number, storage.objects.size];
+  it('a connection lost halfway stores nothing, and the same upload can be sent again', async () => {
+    const before = await count(), body = PDF('interrupted synthetic '.repeat(200)), key = 'dv-key-interrupted';
+    const q = new URLSearchParams({ engagementId, taxYear: '2025', category: 'income', fileName: 'interrupted.pdf' });
+    await new Promise<void>(resolve => {
+      const half = request(`${origin}/vault/clients/${C}/documents?${q}`, { method: 'POST', headers: { 'content-type': 'application/pdf', 'idempotency-key': key, 'content-length': String(body.length) } });
+      half.on('error', () => resolve());
+      half.write(body.subarray(0, body.length / 2)); setTimeout(() => half.destroy(new Error('synthetic disconnect')), 50);
+    });
+    expect(await count()).toEqual(before);
+    const again = await upload(C, body, { fileName: 'interrupted.pdf' }, 'application/pdf', key);
+    expect(again).toMatchObject({ status: 201, body: { version: 1, replayed: false } });
+    expect(await count()).toEqual([before[0] + 1, before[1] + 1]);
+  });
+  it('a storage failure is reported as a failure and never offers a document for download', async () => {
+    const put = storage.put.bind(storage), objects = storage.objects.size;
+    storage.put = async () => { throw new Error('bucket private-bucket-name is unreachable'); };
+    let failed: { status: number; body: any };
+    try { failed = await upload(C, PDF('storage failure'), { fileName: 'lost.pdf' }); } finally { storage.put = put; }
+    expect(failed.status).toBeGreaterThanOrEqual(500);
+    expect(JSON.stringify(failed.body)).not.toContain('private-bucket-name');
+    expect(storage.objects.size).toBe(objects);
+    const items = (await get(`/clients/${C}/documents`)).body.items as Array<{ fileName: string; status: string; quarantineStatus: string }>;
+    expect(items.filter(i => i.fileName === 'lost.pdf' && (i.quarantineStatus === 'CLEAN' || i.status === 'ACCEPTED'))).toEqual([]);
+  });
+});
+
+describe('the bytes of a stored document', () => {
+  const failures = async () => (await fixture.pg.query(`SELECT actor_uid, actor_role, metadata FROM taxguard_audit_log WHERE tenant_id = '${T}' AND action = 'DOCUMENT_INTEGRITY_FAILED' ORDER BY id`)).rows as any[];
+  it('are compared with the checksum of the upload before a link is given; other bytes are refused and recorded', async () => {
+    const { documentId } = (await upload(C, PDF('integrity original'))).body, path = [...storage.objects.keys()].find(p => p.includes(documentId))!, original = storage.objects.get(path)!, url = `/clients/${C}/documents/${documentId}/versions/1/download`;
+    expect((await fetchFile(documentId)).bytes.equals(original)).toBe(true); expect(await failures()).toEqual([]);
+    for (const other of [PDF('integrity 0riginal'), original.subarray(0, original.length - 1), Buffer.concat([original, Buffer.from(' ')]), Buffer.alloc(0)]) {
+      storage.objects.set(path, other); const before = (await failures()).length;
+      expect(await post(url)).toMatchObject({ status: 422, body: { code: 'DOCUMENT_INTEGRITY_MISMATCH' } });
+      const now = await failures(); expect(now).toHaveLength(before + 1);
+      expect(now.at(-1)).toMatchObject({ actor_uid: 'dv-client', actor_role: 'client', metadata: { clientId: C, documentId, version: 1 } });
+    }
+    storage.objects.set(path, original); expect((await fetchFile(documentId)).status).toBe(200);
+  });
+  it('are delivered exactly as they were compared, also when the stored file is changed in that moment', async () => {
+    const { documentId } = (await upload(C, PDF('integrity moment'))).body, path = [...storage.objects.keys()].find(p => p.includes(documentId))!, original = storage.objects.get(path)!, read = storage.read.bind(storage);
+    let reads = 0; storage.read = async p => { const bytes = Buffer.from(await read(p)); reads++; storage.objects.set(path, PDF('integrity m0ment')); return bytes; };
+    try { const got = await fetchFile(documentId); expect(got.status).toBe(200); expect(got.bytes.equals(original)).toBe(true); expect(reads).toBe(1); } finally { storage.read = read; }
+    expect((await fetchFile(documentId)).status).toBe(422); storage.objects.set(path, original); // the next one sees the change
+    const many = await Promise.all(Array.from({ length: 8 }, () => fetchFile(documentId))); expect(many.every(m => m.status === 200 && m.bytes.equals(original))).toBe(true);
+  });
+  it('are not delivered when the audit entry of the download cannot be written', async () => {
+    const { documentId } = (await upload(C, PDF('integrity audit'))).body, before = storage.reads.length;
+    await fixture.pg.exec(`CREATE FUNCTION synthetic_audit_stop() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic'; END $$; CREATE TRIGGER synthetic_audit_stop BEFORE INSERT ON taxguard_audit_log FOR EACH ROW EXECUTE FUNCTION synthetic_audit_stop()`);
+    try { const got = await fetchFile(documentId); expect(got.status).toBe(503); expect(got.bytes.toString()).not.toContain('integrity audit'); expect(storage.reads.length).toBe(before); }
+    finally { await fixture.pg.exec('DROP TRIGGER synthetic_audit_stop ON taxguard_audit_log; DROP FUNCTION synthetic_audit_stop()'); }
+  });
+  it('keep a file name with quotes, line ends and other letters inside its header', async () => {
+    const { documentId } = (await upload(C, PDF('integrity name'))).body;
+    await fixture.pg.query(`UPDATE taxguard_documents SET file_name = $2 WHERE document_id = $1`, [documentId, 'año "2025"\r\nX-Evil: 1.pdf']);
+    const got = await fetchFile(documentId); expect(got.status).toBe(200); expect(got.headers.get('x-evil')).toBeNull(); expect(got.headers.get('content-disposition')).toMatch(/^attachment; filename=/);
+  });
+  it('that cannot be read give no link and no false alarm', async () => {
+    const { documentId } = (await upload(C, PDF('integrity lost'))).body, path = [...storage.objects.keys()].find(p => p.includes(documentId))!, before = (await failures()).length;
+    storage.objects.delete(path); expect(await post(`/clients/${C}/documents/${documentId}/versions/1/download`)).toMatchObject({ status: 503, body: { code: 'VAULT_STORAGE_READ_FAILED' } });
+    expect(await failures()).toHaveLength(before);
+  });
+  it('are judged only for a person of this client, with a real checksum', async () => {
+    const { documentId } = (await upload(C, PDF('integrity scope'))).body, ask = (over: Record<string, unknown> = {}) => pgliteRpc(() => fixture.pg).rpc('taxguard_doc_confirm_bytes', { p_tenant: T, p_client: C, p_actor: 'dv-client', p_document_id: documentId, p_version: 1, p_observed: 'a'.repeat(64), ...over });
+    for (const observed of [null, '', 'abc', 'A'.repeat(64)]) expect((await ask({ p_observed: observed })).error?.message).toBe('DOCUMENT_INPUT_INVALID');
+    expect((await ask({ p_actor: 'dv-other-client' })).error?.message).toMatch(/^DOCUMENT_/); expect((await ask({ p_version: 2 })).error?.message).toBe('DOCUMENT_NOT_FOUND'); expect((await ask({ p_tenant: 'tenantB' })).error?.message).toMatch(/^[A-Z_]+$/);
+    expect((await ask()).data).toEqual({ matches: false });
+  });
+  it('are read from the private store with a limit of their size', async () => {
+    const blob = (size: number) => ({ size, arrayBuffer: async () => new ArrayBuffer(size) });
+    const store = (data: unknown, error: unknown = null, isPublic = false) => new SupabaseVaultStorage({ storage: { getBucket: async () => ({ data: { public: isPublic }, error: null }), from: () => ({ download: async () => ({ data, error }) }) } } as any);
+    expect((await store(blob(3)).read('p')).length).toBe(3);
+    await expect(store(null, { message: 'missing' }).read('p')).rejects.toMatchObject({ code: 'VAULT_STORAGE_READ_FAILED' }); await expect(store(blob(26_214_401)).read('p')).rejects.toMatchObject({ code: 'VAULT_STORAGE_READ_FAILED' });
+    await expect(store(blob(3), null, true).read('p')).rejects.toMatchObject({ code: 'VAULT_BUCKET_NOT_PRIVATE' });
+  });
+});
+
 describe('vault integration boundaries', () => {
   it('recognises genuine content signatures only', () => {
     expect(contentMatchesType('application/pdf', PDF('x'))).toBe(true);
@@ -239,10 +327,10 @@ describe('vault integration boundaries', () => {
     expect(contentMatchesType('text/csv', Buffer.from('date,amount\n2025-01-01,10\n'))).toBe(true);
     expect(contentMatchesType('text/csv', Buffer.from('a,b\n@SUM(A1)\n'))).toBe(false);
   });
-  it('refuses to store or sign when the bucket is public or missing', async () => {
-    const fake = (bucket: unknown, error: unknown = null) => ({ storage: { getBucket: async () => ({ data: bucket, error }), from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: { signedUrl: 'x' }, error: null }) }) } }) as any;
+  it('refuses to store or read when the bucket is public or missing', async () => {
+    const fake = (bucket: unknown, error: unknown = null) => ({ storage: { getBucket: async () => ({ data: bucket, error }), from: () => ({ upload: async () => ({ error: null }) }) } }) as any;
     await expect(new SupabaseVaultStorage(fake({ public: true })).put('p', Buffer.from('x'), 'application/pdf')).rejects.toMatchObject({ code: 'VAULT_BUCKET_NOT_PRIVATE' });
-    await expect(new SupabaseVaultStorage(fake(null, { message: 'missing' })).signedUrl('p', 60)).rejects.toMatchObject({ code: 'VAULT_STORAGE_UNAVAILABLE' });
-    await expect(new SupabaseVaultStorage(fake({ public: false })).signedUrl('p', 60)).resolves.toBe('x');
+    await expect(new SupabaseVaultStorage(fake(null, { message: 'missing' })).read('p')).rejects.toMatchObject({ code: 'VAULT_STORAGE_UNAVAILABLE' });
+    await expect(new SupabaseVaultStorage(fake({ public: false })).put('p', Buffer.from('x'), 'application/pdf')).resolves.toBeUndefined();
   });
 });

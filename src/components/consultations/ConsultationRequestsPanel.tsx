@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
 import { appointmentErrorText, zonedLocalToIso } from '../../services/appointmentsService';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 type Req = { requestId: string; reference: string; fullName: string; email: string; phone: string | null; preferredContact: string; topic: string; modePreference: string;
   preferredWindows: Array<{ date: string; partOfDay: string }>; timezone: string; message: string | null; status: string; decisionReason: string | null;
@@ -39,15 +40,18 @@ export function ConsultationRequestsPanel() {
   const [busy, setBusy] = useState(false);
   const keys = useRef(new Map<string, string>());
   const keyFor = (p: string) => { let k = keys.current.get(p); if (!k) { k = newKey(); keys.current.set(p, k); } return k; };
+  const latest = useLatest();
   const load = useCallback(() => {
+    const wanted = latest();
     setState(s => ({ ...s, status: 'loading' }));
-    call<Req[]>('GET', '/requests?' + new URLSearchParams(status ? { status } : {})).then(items => setState({ status: 'ready', items }))
-      .catch(e => setState({ status: e?.status === 503 ? 'off' : 'error', items: [], error: errorText(e) }));
-  }, [status]);
+    call<Req[]>('GET', '/requests?' + new URLSearchParams(status ? { status } : {})).then(items => { if (wanted()) setState({ status: 'ready', items }); })
+      .catch(e => { if (wanted()) setState({ status: e?.status === 503 ? 'off' : 'error', items: [], error: errorText(e) }); });
+  }, [status, latest]);
+  const reload = useNewest(load);
   useEffect(() => { load(); }, [load]);
   const run = async (purpose: string, fn: (key: string) => Promise<unknown>, text: string) => {
     if (busy) return; setBusy(true); setNotice(null);
-    try { await fn(keyFor(purpose)); keys.current.delete(purpose); setNotice({ error: false, text }); load(); }
+    try { await fn(keyFor(purpose)); keys.current.delete(purpose); setNotice({ error: false, text }); reload(); }
     catch (e) { setNotice({ error: true, text: errorText(e) }); } finally { setBusy(false); }
   };
   if (state.status === 'off') return <p role="status">Consultation requests are not available in this environment.</p>;

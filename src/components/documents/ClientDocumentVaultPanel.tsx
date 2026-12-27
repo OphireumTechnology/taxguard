@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ACCEPTED_TYPES, DOCUMENT_CATEGORIES, documentStatusText, newVaultKey, VaultRequestError, vaultMessage, vaultService, type VaultDocument } from '../../services/vaultService';
 import { getStoredToken } from '../../services/api';
 import { useClientPanelSession } from '../../hooks/useClientPanelSession';
+import { saveBlob } from '../../utils/saveBlob';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 /** Client-actionable statuses. Internal review notes have no client-safe contract (C9). */
@@ -62,7 +63,7 @@ function VaultSession({ clientId }: { clientId: string }) {
   };
   const download = async (d: VaultDocument) => {
     const token = getStoredToken(), valid = () => live.current && getStoredToken() === token;
-    try { const r = await vaultService.download(clientId, d.documentId, d.version); if (valid()) window.open(r.url, '_blank', 'noopener,noreferrer'); }
+    try { const file = await vaultService.download(clientId, d.documentId, d.version); if (valid()) saveBlob(file, d.fileName); }
     catch (err) { if (valid()) setNotice({ error: true, text: vaultMessage(err) }); }
   };
   // Environments without the durable vault keep the existing document views only.

@@ -146,6 +146,43 @@ describe('Master Recovery 20.0 — Read-Only Catalog Schema Readiness Probe & Se
     expect(readiness.registrationTablesVerified).toBe(8);
   });
 
+  const probeWith = (payload: ReturnType<typeof buildHealthyProbeResponse>) => ({
+    rpc: async () => ({ data: payload, error: null }),
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  });
+
+  it('MR32: accepts RPC-only core tables without a direct service_role SELECT (least-privilege grants)', async () => {
+    const leastPrivilege = buildHealthyProbeResponse();
+    for (const t of ['taxguard_durable_jobs', 'taxguard_journal_entries', 'taxguard_retention_policies'] as const) {
+      leastPrivilege.tables[t].serviceRoleSelect = false;
+    }
+    const readiness = await ProviderReadinessRegistry.checkDatabaseSchemaReadiness(probeWith(leastPrivilege));
+    expect(readiness.state).toBe('DATABASE_READY');
+    expect(readiness.verifiedTablesCount).toBe(6);
+  });
+
+  it('MR32: still requires a direct service_role SELECT on core tables the backend reads', async () => {
+    const broken = buildHealthyProbeResponse();
+    broken.tables.taxguard_tenants.serviceRoleSelect = false;
+    const readiness = await ProviderReadinessRegistry.checkDatabaseSchemaReadiness(probeWith(broken));
+    expect(readiness.state).toBe('DATABASE_SCHEMA_INCOMPLETE');
+    expect(readiness.verifiedTablesCount).toBe(5);
+  });
+
+  it('MR32: an RPC-only core table that is missing, lacks RLS or grants clients access still fails closed', async () => {
+    for (const mutate of [
+      (p: ReturnType<typeof buildHealthyProbeResponse>) => { p.tables.taxguard_durable_jobs.exists = false; },
+      (p: ReturnType<typeof buildHealthyProbeResponse>) => { p.tables.taxguard_journal_entries.rowLevelSecurity = false; },
+      (p: ReturnType<typeof buildHealthyProbeResponse>) => { p.tables.taxguard_retention_policies.clientAccess = true; },
+    ]) {
+      const broken = buildHealthyProbeResponse();
+      mutate(broken);
+      const readiness = await ProviderReadinessRegistry.checkDatabaseSchemaReadiness(probeWith(broken));
+      expect(readiness.state).toBe('DATABASE_SCHEMA_INCOMPLETE');
+      expect(readiness.verifiedTablesCount).toBe(5);
+    }
+  });
+
   it('exposes Section 19 separated readinessBreakdown on admin diagnostics while keeping isReady fail-closed', async () => {
     const healthyProbes: HealthProbes = {
       database: async () => ({

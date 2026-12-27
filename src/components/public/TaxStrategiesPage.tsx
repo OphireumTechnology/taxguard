@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { useApp } from '../../context/AppContext';
 import { TaxStrategyRecord, StrategyCategory } from '../../types';
 import {
@@ -478,12 +479,7 @@ export const TaxStrategiesPage: React.FC = () => {
 
       {/* DETAIL MODAL / DOSSIER */}
       {selectedStrategy && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="strategy-dossier-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#020D18]/80 backdrop-blur-sm overflow-y-auto"
-        >
+        <DialogLayer label="Strategy details" onClose={() => setSelectedStrategy(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#020D18]/80 backdrop-blur-sm overflow-y-auto">
           <div className="bg-[#091C33] border border-[#D4A843]/50 rounded-2xl max-w-3xl w-full overflow-hidden max-h-[90vh] flex flex-col relative shadow-2xl">
             {/* Compact visual banner header inside Dossier */}
             {selectedVisual && (
@@ -744,16 +740,12 @@ export const TaxStrategiesPage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* STAFF CONTENT-MANAGEMENT SYSTEM (CMS) MODAL */}
       {isCmsOpen && isStaff && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
-        >
+        <DialogLayer label="Tax strategy record" onClose={() => setIsCmsOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
           <div className="bg-[#0B1E36] border border-[#D4A843]/60 rounded-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#1E3A5F] pb-3">
               <h3 className="font-serif text-xl font-bold text-white flex items-center gap-2">
@@ -923,7 +915,7 @@ export const TaxStrategiesPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

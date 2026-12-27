@@ -1,7 +1,27 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { prepareA10Rationale } from '../../shared/a10ReviewHistory';
+import { formatA10ReviewTime } from '../../shared/a10ReviewTime';
+import { CaseDocumentChoices } from './CaseDocumentChoices';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
+  createA10DecisionRequests,
+  retainA10Drafts,
+  shouldRecheckA10Decision,
+  a10DraftKey,
+  selectedA10Disposition,
+  uniqueA10ReviewHistory,
+  verifiedA10ReviewSnapshot,
+  matchesA10RequestId,
+  confirmedA10Advisory,
+  matchesA10Completion,
+  a10SubmissionError,
+  AiWorkforceRequestError,
   workforceErrorMessage,
+  parseA10EvidenceSelection,
+  matchesA10DecisionReceipt,
+  matchesA10AdvisoryEvidence,
+  verifiedA10GroupCount,
+  verifiedA10Groups,
   type ClientA10InspectionItem,
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
@@ -14,6 +34,7 @@ interface StageThreeDuplicateAdvisoryPanelProps {
   activeStage: number;
 }
 
+const MAX_RATIONALE_LENGTH = 2000;
 const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'] as const;
 
 /**
@@ -25,7 +46,14 @@ const DECISIONS = ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'
  * - Live decision button stays disabled/unavailable while A10's production reviewer role awaits owner approval.
  * - Flags stale evidence whenever document version, release status, or quarantine state changes.
  */
-export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = ({
+export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = props => (
+  <ScopedDuplicateAdvisoryPanel
+    key={JSON.stringify([props.tenantId, props.clientId, props.caseId, props.taxYear])}
+    {...props}
+  />
+);
+
+const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelProps> = ({
   tenantId,
   clientId,
   caseId,
@@ -35,7 +63,11 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
   const [sourceIdsInput, setSourceIdsInput] = useState('');
   const [items, setItems] = useState<ClientA10InspectionItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [decisionRequests] = useState(() => createA10DecisionRequests());
+  const actionInFlight = useRef(false);
+  const pendingSubmission = useRef<{ selection: string; requestId: string } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [rationales, setRationales] = useState<Record<string, string>>({});
   const [selectedDecision, setSelectedDecision] = useState<Record<string, string>>({});
@@ -47,86 +79,221 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
     tax_year: taxYear,
   };
 
+  const advisoryRead = useRef(0);
   const loadAdvisories = useCallback(async () => {
-    if (!tenantId || !clientId || !caseId) return;
-    setLoading(true);
+    const read = ++advisoryRead.current;
+    setItems([]);
+    setAdvisoryReadError(null);
+    const hasScope = Boolean(tenantId && clientId && caseId);
+    setLoading(hasScope);
+    if (!hasScope) return;
     try {
-      const res = await aiWorkforceService.listA10CaseAdvisories(scope);
-      setItems(res.items);
+      const res = await aiWorkforceService.listA10CaseAdvisories({
+        tenant_id: tenantId, client_id: clientId, tax_case_id: caseId, tax_year: taxYear,
+      });
+      if (!Array.isArray(res?.items) || !uniqueA10ReviewHistory(res.items) || res.items.some(item => {
+        const advisory = item?.advisory;
+        return advisory?.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+          advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
+          advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear ||
+          typeof advisory.advisory_id !== 'string' || !advisory.advisory_id.trim() ||
+          typeof advisory.evidence_fingerprint !== 'string' ||
+          (item.stale_evidence ? item.live_decision_available :
+            !/^[a-f0-9]{64}$/.test(advisory.evidence_fingerprint) || verifiedA10GroupCount(advisory) === null) ||
+          typeof advisory.summary !== 'string' ||
+          !Array.isArray(advisory.evidence_pins) || !Array.isArray(advisory.permitted_decisions) ||
+          typeof item.stale_evidence !== 'boolean' || typeof item.live_decision_available !== 'boolean' ||
+          (item.live_decision_available && (advisory.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+            item.live_decision_block_reason !== null)) ||
+          !Array.isArray(item.decisions) || item.decisions.length > 1 ||
+          (item.live_decision_available && item.decisions.length > 0) || item.decisions.some(decision =>
+            typeof decision?.decision !== 'string' || !matchesA10DecisionReceipt(decision, {
+              ...advisory.scope, advisory, advisory_id: advisory.advisory_id, decision: decision.decision,
+              evidence_fingerprint: advisory.evidence_fingerprint,
+            }));
+      })) {
+        throw new Error('The advisory response could not be verified for this case.');
+      }
+      if (read === advisoryRead.current) {
+        // Only the latest verified response can retire drafts. Keep retry IDs
+        // during a temporary review block on an otherwise unchanged snapshot.
+        const current = new Map<string, string>();
+        const editable = new Set<string>();
+        for (const item of res.items) {
+          if (item.decisions.length || item.stale_evidence) continue;
+          const key = a10DraftKey(item.advisory);
+          current.set(item.advisory.advisory_id, key);
+          if (item.live_decision_available) editable.add(key);
+        }
+        decisionRequests.retainSnapshots(current);
+        setRationales(prev => retainA10Drafts(prev, editable));
+        setSelectedDecision(prev => retainA10Drafts(prev, editable));
+        setItems(res.items);
+        return res.items;
+      }
     } catch (error) {
-      setNotice({ error: true, text: workforceErrorMessage(error) });
+      if (read === advisoryRead.current) setAdvisoryReadError(workforceErrorMessage(error));
     } finally {
-      setLoading(false);
+      if (read === advisoryRead.current) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tenantId, clientId, caseId, taxYear]);
+  }, [tenantId, clientId, caseId, taxYear, decisionRequests]);
 
   useEffect(() => {
     void loadAdvisories();
+    return () => { advisoryRead.current++; };
   }, [loadAdvisories]);
 
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
-    const ids = sourceIdsInput
-      .split(/[\s,]+/)
-      .map(s => s.trim())
-      .filter(Boolean);
-    if (ids.length === 0 || ids.length > 10) {
-      setNotice({ error: true, text: 'Enter between 1 and 10 authorized clean evidence source UUIDs.' });
+    if (actionInFlight.current || activeStage !== 3) return;
+    const ids = parseA10EvidenceSelection(sourceIdsInput);
+    if (!ids) {
+      setNotice({ error: true, text: 'Enter 1 to 10 distinct authorized evidence source UUIDs.' });
       return;
     }
 
+    const selection = [...ids].sort().join(',');
+    if (pendingSubmission.current?.selection !== selection) {
+      pendingSubmission.current = { selection, requestId: `a10-${crypto.randomUUID()}` };
+    }
+    const { requestId } = pendingSubmission.current;
+    actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
     try {
       const submitted = await aiWorkforceService.submitA10Job({
-        request_id: `a10-${Date.now()}`,
+        request_id: requestId,
         scope,
         evidence_source_ids: ids,
       });
-      await aiWorkforceService.processA10Job(submitted.job.job_id, tenantId);
+      const job = submitted?.job;
+      if (typeof job?.job_id !== 'string' || !job.job_id.trim() ||
+          job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
+          job.tenant_id !== tenantId || job.client_id !== clientId ||
+          job.tax_case_id !== caseId || job.tax_year !== taxYear) {
+        throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
+      }
+      const submissionError = a10SubmissionError(job, submitted.created);
+      if (submissionError) {
+        throw new AiWorkforceRequestError(submissionError === 'A10_PROCESSING_UNCONFIRMED' ? 503 : 409, submissionError);
+      }
+      const processed = await aiWorkforceService.processA10Job(job.job_id, tenantId);
+      const advisory = processed?.advisory;
+      if (!processed || !matchesA10Completion(job, processed.job, processed.replayed) || !advisory?.advisory_id ||
+          advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== job.job_id ||
+          advisory.agent_id !== 'A10' || advisory.workflow_stage !== 3 ||
+          !matchesA10AdvisoryEvidence(advisory, ids) ||
+          advisory.scope?.tenant_id !== tenantId || advisory.scope.client_id !== clientId ||
+          advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {
+        throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
+      }
+      if (!confirmedA10Advisory(await loadAdvisories(), advisory)) {
+        setNotice({ error: true, text: 'The completed duplicate check could not be verified. Refresh or retry the same selection.' });
+        return;
+      }
+      pendingSubmission.current = null;
       setNotice({
         error: false,
-        text: submitted.created
-          ? 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).'
-          : 'Reused existing idempotent A10 duplicate check job for this exact evidence version set.',
+        text: processed.replayed
+          ? 'Showing the completed A10 advisory for the current evidence versions.'
+          : 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).',
       });
-      await loadAdvisories();
     } catch (error) {
+      if (!(error instanceof AiWorkforceRequestError) ||
+          error.status >= 500 || error.code === 'A10_PROCESSING_UNCONFIRMED') {
+        await loadAdvisories();
+        setNotice({
+          error: true,
+          text: 'The duplicate check could not be confirmed. Check the advisory list before retrying the same evidence selection.',
+        });
+        return;
+      }
+      if (error.code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') pendingSubmission.current = null;
+      if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_JOB_CLAIM_CONFLICT'].includes(error.code)) {
+        await loadAdvisories();
+      }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   };
 
   const handleRecordDecision = async (item: ClientA10InspectionItem) => {
-    if (busy) return;
+    if (actionInFlight.current || activeStage !== 3) return;
+    if (item.stale_evidence || !item.live_decision_available || item.decisions.length !== 0) return;
     const advisoryId = item.advisory.advisory_id;
-    const decision = selectedDecision[advisoryId] || 'ACKNOWLEDGE';
-    const rationale = (rationales[advisoryId] ?? '').trim();
-    if (rationale.length < 10) {
-      setNotice({ error: true, text: 'Enter a review rationale of at least 10 characters.' });
+    const options = DECISIONS.filter(option => item.advisory.permitted_decisions.includes(option));
+    const draftKey = a10DraftKey(item.advisory);
+    const decision = selectedA10Disposition(options, selectedDecision[draftKey]);
+    if (!decision) return;
+    const rationale = prepareA10Rationale(rationales[draftKey]);
+    if (rationale === null) {
+      setNotice({ error: true, text: 'Enter 10 to 2,000 readable characters including a letter or number.' });
       return;
     }
 
+    actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
+    let requestId = '';
     try {
-      await aiWorkforceService.recordDecision(advisoryId, {
-        request_id: `a10-dec-${Date.now()}`,
+      requestId = decisionRequests.requestId(advisoryId, draftKey, decision, rationale);
+      const confirmation = await aiWorkforceService.recordDecision(advisoryId, {
+        request_id: requestId,
         agent_id: 'A10',
         scope,
         expected_evidence_fingerprint: item.advisory.evidence_fingerprint,
         decision,
         rationale,
       });
-      setNotice({ error: false, text: `Recorded human decision (${decision}) bound to exact evidence version fingerprint.` });
-      setRationales(prev => ({ ...prev, [advisoryId]: '' }));
-      await loadAdvisories();
+      if (!await matchesA10RequestId(tenantId, advisoryId, requestId, confirmation?.decision) ||
+          !matchesA10DecisionReceipt(confirmation?.decision, {
+        ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
+      })) {
+        throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
+      }
+      const reread = verifiedA10ReviewSnapshot(await loadAdvisories(), item.advisory, confirmation.decision);
+      if (!matchesA10DecisionReceipt(reread, {
+        ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
+      })) {
+        setNotice({ error: true, text: 'The saved review could not be verified. Refresh the advisory before retrying.' });
+        return;
+      }
+      setNotice({ error: false, text: `Synthetic staging review (${decision}) verified. Production approval remains pending.` });
+      decisionRequests.clear(advisoryId);
+      setRationales(prev => ({ ...prev, [draftKey]: '' }));
     } catch (error) {
+      if (shouldRecheckA10Decision(error, requestId)) {
+        const refreshed = await loadAdvisories();
+        const saved = verifiedA10ReviewSnapshot(refreshed, item.advisory);
+        if (await matchesA10RequestId(tenantId, advisoryId, requestId, saved) &&
+            matchesA10DecisionReceipt(saved, {
+          ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
+        })) {
+          setNotice({ error: false, text: 'The saved synthetic staging review matches this disposition, rationale and evidence version.' });
+          decisionRequests.clear(advisoryId);
+          setRationales(prev => ({ ...prev, [draftKey]: '' }));
+          return;
+        }
+        if (error instanceof AiWorkforceRequestError &&
+            (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE')) {
+          setNotice({ error: true, text: workforceErrorMessage(error) });
+          return;
+        }
+        setNotice({
+          error: true,
+          text: 'The decision could not be confirmed. Check the saved decision before retrying.',
+        });
+        return;
+      }
+      if (error instanceof AiWorkforceRequestError && error.code === 'STALE_EVIDENCE_CONFLICT') {
+        decisionRequests.clear(advisoryId);
+        await loadAdvisories();
+      }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   };
@@ -158,10 +325,15 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
 
       {activeStage !== 3 && (
         <p role="note" className="rounded-lg border border-amber-500/40 bg-amber-950/30 p-2 text-amber-200">
-          Case is currently in Stage {activeStage}. New A10 submissions require Stage 3 active gate; existing case advisories remain visible below.
+          Case is currently in Stage {activeStage}. A10 submissions and review decisions require Stage Three. Existing case advisories remain visible below.
         </p>
       )}
 
+      {advisoryReadError && (
+        <p role="alert" className="text-rose-300">
+          Could not refresh case advisories. {advisoryReadError}
+        </p>
+      )}
       {notice && (
         <p
           role={notice.error ? 'alert' : 'status'}
@@ -176,6 +348,7 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
       )}
 
       <form onSubmit={handleRunDuplicateCheck} className="space-y-2">
+        <CaseDocumentChoices scope={scope} value={sourceIdsInput} onChange={setSourceIdsInput} max={10} disabled={busy} />
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">
             Authorized clean evidence source IDs (1–10 UUIDs, comma or newline separated)
@@ -198,18 +371,26 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
       </form>
 
       <div className="space-y-2">
-        {items.length === 0 && !loading && (
+        {items.length === 0 && !loading && !advisoryReadError && (
           <p className="text-slate-400">No A10 duplicate advisories recorded for this case yet.</p>
         )}
         {items.map(item => {
           const adv = item.advisory;
+          const draftKey = a10DraftKey(adv);
+          const groups = item.stale_evidence ? null : verifiedA10Groups(adv);
+          const submissionFingerprint = adv.structured_data?.submission_request_fingerprint;
+          const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
+          const choice = selectedA10Disposition(options, selectedDecision[draftKey]);
+          const draft = rationales[draftKey] ?? '';
+          const invalidDraft = prepareA10Rationale(draft) === null;
           const decisionDisabled =
-            busy ||
+            busy || activeStage !== 3 || groups === null ||
             alreadyDecided ||
+            !choice ||
             item.stale_evidence ||
             !item.live_decision_available ||
-            (rationales[adv.advisory_id] ?? '').trim().length < 10;
+            invalidDraft;
 
           return (
             <article
@@ -221,14 +402,44 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
                   Advisory {adv.advisory_id.slice(0, 8)} · {adv.status}
                 </span>
                 <span className="text-slate-400">
-                  Fingerprint {adv.evidence_fingerprint.slice(0, 12)}… · {adv.evidence_pins.length} pinned doc(s)
+                  Fingerprint {adv.evidence_fingerprint.slice(0, 12)}… · {adv.evidence_pins.length} pinned source(s)
                 </span>
               </div>
-              <p className="text-white">{adv.summary}</p>
+              <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
+                `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Fraud is not assessed. Human review required.`}</p>
+              {!!groups?.length && (
+                <section aria-label="Matching document groups" className="space-y-2">
+                  {groups.map((records, index) => (
+                    <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
+                      <summary className="cursor-pointer text-slate-200">
+                        Match {index + 1} · {records.length} distinct documents
+                      </summary>
+                      <ul className="mt-2 space-y-2">
+                        {records.map(record => (
+                          <li key={record.id} className="break-all text-slate-200">
+                            Document <code>{record.id}</code> · Version {record.version}
+                            {record.sources.map(source => (
+                              <div key={source} className="text-slate-300">Source <code>{source}</code></div>
+                            ))}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ))}
+                </section>
+              )}
+              {typeof submissionFingerprint === 'string' && /^[0-9a-f]{64}$/.test(submissionFingerprint) && (
+                <details className="text-slate-400">
+                  <summary className="cursor-pointer">Submission reference</summary>
+                  <code className="break-all">{submissionFingerprint}</code>
+                </details>
+              )}
 
               {item.stale_evidence && (
                 <p role="alert" className="rounded border border-amber-500/50 bg-amber-950/40 p-2 text-amber-200">
-                  Stale evidence detected ({item.stale_reason}). Re-run A10 on current document versions before recording any decision.
+                  {item.stale_reason === 'WORKFORCE_EVIDENCE_UNAVAILABLE'
+                    ? 'Evidence verification is temporarily unavailable. Refresh advisories before reviewing.'
+                    : `Stale evidence detected (${item.stale_reason}). Re-run A10 on current document versions before recording any decision.`}
                 </p>
               )}
 
@@ -246,7 +457,10 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
 
               {alreadyDecided ? (
                 <div className="rounded border border-emerald-500/40 bg-emerald-950/20 p-2 text-emerald-200">
-                  <strong>Human decision recorded:</strong> {item.decisions[0].decision} by {item.decisions[0].reviewer_uid} ({item.decisions[0].reviewer_role}) — {item.decisions[0].rationale}
+                  <strong>Synthetic staging review</strong>
+                  <div>Production approval remains pending.</div>
+                  <time dateTime={item.decisions[0].recorded_at}>{formatA10ReviewTime(item.decisions[0].recorded_at)}</time>
+                  <div className="break-all">Decision ID <code>{item.decisions[0].decision_id}</code></div> {item.decisions[0].decision} by {item.decisions[0].reviewer_uid} ({item.decisions[0].reviewer_role}) — {item.decisions[0].rationale}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 pt-1">
@@ -254,31 +468,40 @@ export const StageThreeDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvis
                     <label className="flex items-center gap-1.5">
                       <span>Disposition</span>
                       <select
-                        value={selectedDecision[adv.advisory_id] ?? 'ACKNOWLEDGE'}
-                        onChange={e => setSelectedDecision(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                        disabled={!item.live_decision_available || item.stale_evidence}
+                        value={choice ?? ''}
+                        onChange={e => setSelectedDecision(prev => ({ ...prev, [draftKey]: e.target.value }))}
+                        disabled={busy || !item.live_decision_available || item.stale_evidence}
                         className="rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                       >
-                        {DECISIONS.map(d => (
+                        <option value="" disabled>Select a disposition</option>
+                        {options.map(d => (
                           <option key={d} value={d}>{d}</option>
                         ))}
                       </select>
                     </label>
                     <input
                       type="text"
-                      value={rationales[adv.advisory_id] ?? ''}
-                      onChange={e => setRationales(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                      disabled={!item.live_decision_available || item.stale_evidence}
+                      maxLength={MAX_RATIONALE_LENGTH}
+                      value={draft}
+                      aria-label="Independent reviewer rationale"
+                      aria-invalid={draft.length > 0 && invalidDraft}
+                      onChange={e => setRationales(prev => ({ ...prev, [draftKey]: e.target.value }))}
+                      disabled={busy || !item.live_decision_available || item.stale_evidence}
                       placeholder="Independent reviewer rationale (min 10 chars)"
                       className="flex-1 min-w-[220px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                     />
+                    {draft.length > 0 && invalidDraft && (
+                      <span role="status" className="text-amber-200">
+                        Include a letter or number and at least 10 readable characters. Repeated spaces count once.
+                      </span>
+                    )}
                     <button
                       type="button"
                       disabled={decisionDisabled}
                       onClick={() => void handleRecordDecision(item)}
                       className="rounded-lg border border-[#D4A843] px-3 py-1 font-semibold text-[#D4A843] disabled:opacity-40"
                     >
-                      Record Human Decision
+                      {item.live_decision_available ? 'Record synthetic staging review' : 'Review unavailable'}
                     </button>
                   </div>
                 </div>

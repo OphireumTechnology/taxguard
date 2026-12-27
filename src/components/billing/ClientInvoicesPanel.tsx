@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BillingRequestError, billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type Invoice } from '../../services/billingApiService';
 import { BRAND_ASSETS } from '../../utils/assets';
+import { useLatest } from '../../utils/useLatest';
 
 /** Client view of issued invoices. Payment uses the sandbox provider only (development); no real card is charged. */
 export function ClientInvoicesPanel({ clientId }: { clientId: string }) {
@@ -8,10 +9,12 @@ export function ClientInvoicesPanel({ clientId }: { clientId: string }) {
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [card, setCard] = useState('');
   const keys = useRef<Record<string, string>>({});
+  const latest = useLatest();
   const load = useCallback(() => {
-    billingApi.invoices(clientId).then(r => setState({ status: 'ready', items: r.items }))
-      .catch(e => setState(e instanceof BillingRequestError && e.code === 'BILLING_UNAVAILABLE' ? { status: 'disabled', items: [] } : { status: 'error', items: [], message: billingMessage(e) }));
-  }, [clientId]);
+    const wanted = latest();
+    billingApi.invoices(clientId).then(r => { if (wanted()) setState({ status: 'ready', items: r.items }); })
+      .catch(e => { if (wanted()) setState(e instanceof BillingRequestError && e.code === 'BILLING_UNAVAILABLE' ? { status: 'disabled', items: [] } : { status: 'error', items: [], message: billingMessage(e) }); });
+  }, [clientId, latest]);
   useEffect(() => { load(); }, [load]);
   if (state.status === 'disabled') return null;
   const pay = async (inv: Invoice) => {

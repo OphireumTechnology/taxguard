@@ -14,19 +14,23 @@ export const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'ap
 export const MAX_UPLOAD_BYTES = 26_214_400;
 export const newVaultKey = () => 'vault-' + (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2));
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: BodyInit, headers: Record<string, string> = {}): Promise<T> {
+async function send<T>(method: 'GET' | 'POST', path: string, read: (response: Response) => Promise<T>, body?: BodyInit, headers: Record<string, string> = {}): Promise<T> {
   const token = getStoredToken();
   if (!token) throw new VaultRequestError(401, 'AUTH_REQUIRED');
   const response = await fetch(apiEndpoint('/api/vault' + path), { method, cache: 'no-store', credentials: 'omit', headers: { Authorization: `Bearer ${token}`, ...headers }, ...(body ? { body } : {}) });
-  const data = await response.json().catch(() => null);
+  const answer = response.ok ? await read(response) : null, data = response.ok ? null : await response.json().catch(() => null);
   if (getStoredToken() !== token) throw new VaultRequestError(409, 'SESSION_CHANGED');
   if (!response.ok) {
     if (response.status === 401 || response.status === 403 && data?.code === 'STAFF_MFA_REQUIRED') { clearStoredToken(); if (typeof window !== 'undefined') window.dispatchEvent(new Event('taxguard:session-expired')); }
     throw new VaultRequestError(response.status, typeof data?.code === 'string' ? data.code : undefined);
   }
+  return answer as T;
+}
+const request = <T>(method: 'GET' | 'POST', path: string, body?: BodyInit, headers?: Record<string, string>) => send<T>(method, path, async response => {
+  const data = await response.json().catch(() => null);
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new VaultRequestError(502, 'INVALID_VAULT_RESPONSE');
   return data as T;
-}
+}, body, headers);
 const c = (clientId: string) => '/clients/' + encodeURIComponent(clientId);
 const json = (body: unknown) => ({ body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
 export const vaultService = {
@@ -45,8 +49,13 @@ export const vaultService = {
     const r = json({ decision, rowVersion, note, clientReason });
     return request('POST', `${c(clientId)}/documents/${encodeURIComponent(documentId)}/versions/${version}/review`, r.body, r.headers);
   },
-  download: (clientId: string, documentId: string, version: number) =>
-    request<{ url: string; expiresInSeconds: number; fileName: string }>('POST', `${c(clientId)}/documents/${encodeURIComponent(documentId)}/versions/${version}/download`),
+  /** The bytes that the server compared with the checksum of the upload. There is no link that could give other ones later. */
+  download: (clientId: string, documentId: string, version: number): Promise<Blob> => !clientId || !documentId || !Number.isInteger(version) ? Promise.reject(new VaultRequestError(400, 'DOCUMENT_INPUT_INVALID'))
+    : send('POST', `${c(clientId)}/documents/${encodeURIComponent(documentId)}/versions/${version}/download`, async response => {
+      const file = await response.blob();
+      if (!file.size || !ACCEPTED_TYPES.includes(file.type.split(';')[0].trim())) throw new VaultRequestError(502, 'INVALID_VAULT_RESPONSE');
+      return file;
+    }),
   verifyField: (clientId: string, fieldId: string, decision: 'ACCEPTED' | 'CORRECTED' | 'REJECTED', value?: unknown) => {
     const r = json({ decision, value });
     return request('POST', `${c(clientId)}/extractions/${encodeURIComponent(fieldId)}/verify`, r.body, r.headers);
@@ -61,6 +70,7 @@ const MESSAGES: Record<string, string> = {
   DOCUMENT_TYPE_NOT_ALLOWED: 'Upload a PDF, JPEG, PNG, XLSX or CSV file.', DOCUMENT_TOO_LARGE: 'Files must be 25 MB or smaller.',
   DOCUMENT_CONTENT_MISMATCH: 'The file content does not match its type, or a CSV contains formulas. Export the file again and retry.',
   DOCUMENT_NOT_AVAILABLE: 'This document is not available for download yet (it may still be awaiting its security scan).',
+  DOCUMENT_INTEGRITY_MISMATCH: 'The stored file is not the file that was uploaded. It cannot be opened. The practice administrator can see this in the audit log.',
   MAKER_CHECKER_VIOLATION: 'A different staff member must review a document you uploaded.', DOCUMENT_VERSION_CONFLICT: 'The document changed since it was loaded. Refresh and retry.',
   DOCUMENT_VERSION_IN_PROGRESS: 'The previous version is still being processed.', DOCUMENT_VAULT_UNAVAILABLE: 'Secure document storage is not enabled in this environment.',
   ENGAGEMENT_YEAR_NOT_FOUND: 'Select an open engagement and tax year.', DOCUMENT_INPUT_INVALID: 'Check the file name, category and note, then retry.',

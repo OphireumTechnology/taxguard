@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { SANDBOX_SUCCESS_CARD } from '../server/taxguard/billing/billingStore';
 import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, openModule, selectByText, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
@@ -5,6 +6,7 @@ import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, openModule, sel
 // Practice manager staffing, client document upload -> scan -> staff review, and billing from
 // draft to sandbox payment, through the real UI and server. Synthetic data only.
 let mgr: Session; let mgrToken = ''; let clientToken = ''; let acctToken = '';
+const UPLOADED = Buffer.from('%PDF-1.4\nSynthetic W-2 for E2E only\n%%EOF');
 const ENGAGEMENT = 'Synthetic 2025 individual return';
 beforeAll(async () => {
   mgr = await staffLogin('e2e-mgr');
@@ -26,7 +28,7 @@ describe('clients, engagements and team (practice manager UI)', () => {
     await sees(page, ENGAGEMENT);
     await page.getByRole('button', { name: 'Set active' }).first().click();
     await sees(page, /· active ·/);
-    const team = page.locator('form', { has: page.getByRole('button', { name: 'Assign' }) });
+    const team = page.locator('form', { has: page.getByRole('button', { name: 'Assign', exact: true }) });
     for (const [role, userId] of [['preparer', 'e2e-acct'], ['reviewer', 'e2e-rev'], ['bookkeeper', 'e2e-bk']]) {
       await selectByText(team.getByLabel('Engagement'), ENGAGEMENT);
       await team.getByLabel('Tax year').fill('2025');
@@ -83,7 +85,7 @@ describe('documents: upload, quarantine, scan and independent review', () => {
     await target.locator('option:not([value=""])').first().waitFor({ state: 'attached' });
     const value = await target.locator('option').evaluateAll(os => (os as HTMLOptionElement[]).map(o => o.value).find(v => v));
     await target.selectOption(value!);
-    await form.locator('input[type=file]').setInputFiles({ name: 'synthetic-w2.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nSynthetic W-2 for E2E only\n%%EOF') });
+    await form.locator('input[type=file]').setInputFiles({ name: 'synthetic-w2.pdf', mimeType: 'application/pdf', buffer: UPLOADED });
     await form.getByRole('button', { name: /Upload securely/ }).click();
     await sees(page, 'synthetic-w2.pdf');
     expect(await page.getByRole('button', { name: 'Download synthetic-w2.pdf' }).count()).toBe(0);
@@ -111,8 +113,11 @@ describe('documents: upload, quarantine, scan and independent review', () => {
     expect(detail.body.versions[0]).toMatchObject({ status: 'VERIFIED', reviewedBy: 'e2e-mgr' });
     await client.page.reload();
     await client.page.getByRole('button', { name: 'Download synthetic-w2.pdf' }).waitFor();
-    const download = await api(clientToken, 'POST', `/api/vault/clients/${C}/documents/${documentId}/versions/1/download`);
-    expect(download.status).toBe(200); expect(download.body.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/storage\/v1\/object\/sign\//);
+    // The file itself reaches the disk of the client: exactly the uploaded bytes, under the uploaded name.
+    const [saved] = await Promise.all([client.page.waitForEvent('download'), client.page.getByRole('button', { name: 'Download synthetic-w2.pdf' }).click()]);
+    expect(saved.suggestedFilename()).toBe('synthetic-w2.pdf'); expect(fs.readFileSync((await saved.path())!).equals(UPLOADED)).toBe(true);
+    const direct = await fetch(`${ORIGIN}/api/vault/clients/${C}/documents/${documentId}/versions/1/download`, { method: 'POST', headers: { Authorization: `Bearer ${clientToken}` } });
+    expect(direct.status).toBe(200); expect(direct.headers.get('content-disposition')).toContain('attachment'); expect(Buffer.from(await direct.arrayBuffer()).equals(UPLOADED)).toBe(true);
     expect(realErrors(client)).toEqual([]);
   });
   it('shows an explicitly public replacement reason while API responses conceal staff notes and history', async () => {

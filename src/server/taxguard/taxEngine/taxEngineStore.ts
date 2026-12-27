@@ -4,6 +4,7 @@
  * ruleSetDefinition.ts; the database enforces maker-checker, verified sources, approval, pinning,
  * idempotency, nondeterminism refusal and immutability. Stages 9-18 stay blocked.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 import { definitionHash, evaluateRuleSet, TaxEngineError, TAX_ENGINE_VERSION, validateRuleSet, type CalculationRequest, type RuleSetDefinition } from './ruleSetDefinition';
 import { TaxDecimal } from '../../../taxguard/calculation/TaxDecimal';
@@ -42,6 +43,8 @@ const STATUS: Record<string, number> = { TAX_CONTENT_ROLE_REQUIRED: 403, TAX_CON
   TAX_RETURN_SIGNATURE_NOT_INDEPENDENT: 409, TAX_RETURN_SIGNATURE_NOT_AUTHORIZED: 409, TAX_RETURN_SIGNATURE_CONSENT_REQUIRED: 409,
   TAX_RETURN_SIGNATURE_CONSENT_CHANGED: 409, TAX_RETURN_SIGNATURE_SIGNER_INVALID: 409, TAX_RETURN_SIGNATURE_ALREADY_RELEASED: 409,
   TAX_RETURN_SIGNATURE_NOT_RELEASED: 409, TAX_RETURN_SIGNATURE_HISTORY_IMMUTABLE: 409,
+  TAX_EXTERNAL_ACTOR_REQUIRED: 403, TAX_EXTERNAL_SESSION_REQUIRED: 403, TAX_EXTERNAL_PACKAGE_STALE: 409, TAX_EXTERNAL_PROVIDER_DISABLED: 409,
+  TAX_EXTERNAL_RECEIPT_CONFLICT: 409, TAX_EXTERNAL_REVIEW_CONFLICT: 409, TAX_EXTERNAL_EVIDENCE_INCOMPLETE: 409, TAX_EXTERNAL_PREPARATION_CONFLICT: 409,
   TAX_RETURN_PREPARATION_REFUSED: 409, TAX_RETURN_NOT_DRAFT: 409, TAX_RETURN_NOT_SUBMITTED: 409, TAX_RETURN_STALE: 409, TAX_RETURN_IMMUTABLE: 409,
   TAX_FORM_MAPPING_PREPARER_REQUIRED: 403, TAX_FORM_MAPPING_REFUSED: 409, TAX_FORM_MAPPING_EMPTY: 409, TAX_FORM_MAPPING_IMMUTABLE: 409,
   // Tax research memos (proposal 20261018150000).
@@ -60,6 +63,7 @@ export class TaxEngineStore {
     if (response?.error) {
       const { code, message, details } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new TaxEngineStoreError(message, statusOf(message), details ?? undefined);
+      if (isDatabaseInputError(response.error, args)) throw new TaxEngineStoreError('INPUT_INVALID', 400);
       throw new TaxEngineStoreError('TAX_ENGINE_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;
@@ -202,6 +206,7 @@ export class TaxEngineStore {
   traceConclusion(tenant: string, actor: string, conclusionId: string) {
     return this.call('taxguard_tax_conclusion_trace', { p_tenant: tenant, p_actor: actor, p_conclusion: this.conclusion(conclusionId) });
   }
+  caseEvidence(tenant: string, actor: string, caseId: string) { return this.call('taxguard_tax_case_evidence', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
   traceEvidence(tenant: string, actor: string, caseId: string, ref: string) { return this.call('taxguard_tax_evidence_trace', { p_tenant: tenant, p_actor: actor, p_case: caseId, p_ref: ref }); }
   conclusionReadiness(tenant: string, actor: string, caseId: string) { return this.call('taxguard_tax_conclusion_readiness', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
 
@@ -342,6 +347,22 @@ export class TaxEngineStore {
   }
   signaturePackages(tenant: string, actor: string, returnVersionId: string) {
     return this.call<any[]>('taxguard_tax_return_signature_list', { p_tenant: tenant, p_actor: actor, p_version: this.returnVersion(returnVersionId) });
+  }
+  // Review-only external receipt evidence. No route signs, transmits, or unlocks return use.
+  externalReturnStatus(tenant: string, actor: string, returnVersionId: string) {
+    return this.call('taxguard_external_return_status', { p_tenant: tenant, p_actor: actor, p_version: this.returnVersion(returnVersionId) });
+  }
+  recordExternalSignature(tenant: string, actor: string, sessionHash: string, returnVersionId: string, input: unknown) {
+    return this.call('taxguard_external_signature_record', { p_tenant: tenant, p_actor: actor, p_session_hash: sessionHash,
+      p_version: this.returnVersion(returnVersionId), p_input: input ?? null });
+  }
+  reviewExternalSignature(tenant: string, actor: string, sessionHash: string, returnVersionId: string, input: unknown) {
+    return this.call('taxguard_external_signature_review', { p_tenant: tenant, p_actor: actor, p_session_hash: sessionHash,
+      p_version: this.returnVersion(returnVersionId), p_input: input ?? null });
+  }
+  prepareExternalFiling(tenant: string, actor: string, sessionHash: string, returnVersionId: string, input: unknown) {
+    return this.call('taxguard_external_filing_prepare', { p_tenant: tenant, p_actor: actor, p_session_hash: sessionHash,
+      p_version: this.returnVersion(returnVersionId), p_input: input ?? null });
   }
   // Return comparison (proposal 20261019200000): read-only differences from the previous version and the prior-year return.
   // Variance flags come only from the owner's approved variance policy; none is seeded.

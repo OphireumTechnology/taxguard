@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { documentStatusText, vaultMessage, vaultService, type VaultDocument, type VaultExtraction } from '../../services/vaultService';
+import { saveBlob } from '../../utils/saveBlob';
 
 /** Staff review queue: approve / reject / request replacement, and field-by-field verification of OCR proposals. */
 export function StaffDocumentReviewPanel() {
@@ -28,10 +29,13 @@ export function StaffDocumentReviewPanel() {
     loadFields(d);
   };
   const act = async (op: () => Promise<unknown>, text: string, refreshQueue = true) => {
-    if (busy) return;
+    if (busy || !selected) return;
+    // The reviewer may open another document, of perhaps another client, before the answer comes. That document then stays
+    // open with its own values; only the queue is read again.
+    const key = shown.current, still = () => shown.current === key;
     setBusy(true); setNotice(null);
-    try { await op(); setNotice({ error: false, text }); if (refreshQueue) { shown.current = ''; setSelected(null); load(); } else if (selected) loadFields(selected); }
-    catch (e) { setNotice({ error: true, text: vaultMessage(e) }); }
+    try { await op(); if (refreshQueue) load(); if (!still()) return; setNotice({ error: false, text }); if (refreshQueue) { shown.current = ''; setSelected(null); } else loadFields(selected); }
+    catch (e) { if (still()) setNotice({ error: true, text: vaultMessage(e) }); }
     finally { setBusy(false); }
   };
   return <section aria-labelledby="doc-review-heading" className="tg-manager-card">
@@ -48,8 +52,8 @@ export function StaffDocumentReviewPanel() {
         <td><button type="button" aria-pressed={selected?.documentId === d.documentId} onClick={() => open(d)}>Review</button></td></tr>)}</tbody></table></div>}
     {selected && <div aria-live="polite">
       <h3>{selected.fileName} — {documentStatusText(selected.status)}</h3>
-      <button type="button" onClick={() => vaultService.download(selected.clientId, selected.documentId, selected.version).then(r => window.open(r.url, '_blank', 'noopener,noreferrer'))
-        .catch(e => setNotice({ error: true, text: vaultMessage(e) }))}>Open (short-lived link)</button>
+      <button type="button" onClick={() => vaultService.download(selected.clientId, selected.documentId, selected.version).then(file => saveBlob(file, selected.fileName))
+        .catch(e => setNotice({ error: true, text: vaultMessage(e) }))}>Download this file</button>
       {selected.status === 'PENDING_REVIEW' && !selected.canReview && <p role="status">You uploaded this document; a different staff member must review it.</p>}
       {selected.status !== 'PENDING_REVIEW' && <p role="status">This document is already reviewed. Its proposed values still need a decision before the case can be validated.</p>}
       <h4>Proposed extracted values (not used until verified)</h4>

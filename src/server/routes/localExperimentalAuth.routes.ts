@@ -9,9 +9,11 @@
  *   recovery (`request` + `complete`), session expiration, revocation, and audit logging.
  */
 
+import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -65,7 +67,7 @@ function verifyMfaCode(code: string, totpSecret?: string | null): boolean {
 }
 
 export function createAuthRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   router.get('/local-login-status', async (_req: Request, res: Response) => {
     const localAuthorized = isLocalAuthAuthorized();
@@ -427,6 +429,10 @@ export function createAuthRouter(db: TaxGuardDatabase): Router {
   router.post('/password-recovery/complete', async (req: Request, res: Response) => {
     const token = String(req.body?.token || '').trim();
     const newPassword = String(req.body?.newPassword || '');
+    if (newPassword.length > MAX_PASSWORD_LENGTH) {
+      res.status(400).json({ code: 'PASSWORD_TOO_LONG', error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` });
+      return;
+    }
     if (!token || newPassword.length < 12) {
       res.status(400).json({
         code: 'INVALID_RECOVERY_PAYLOAD',

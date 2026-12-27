@@ -6,8 +6,10 @@
  * security event queries.
  */
 
+import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import crypto from 'crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent, recordAiSecurityEvent } from '../db/database';
 import {
@@ -21,7 +23,7 @@ import {
 } from '../middleware/auth';
 
 export function createStaffAccessRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // --- Staff Invitations ---
   router.get(
@@ -126,6 +128,10 @@ export function createStaffAccessRouter(db: TaxGuardDatabase): Router {
   router.post('/staff-access/invitations/accept', async (req: Request, res: Response) => {
     const token = String(req.body?.token || '').trim();
     const password = String(req.body?.password || '');
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      res.status(400).json({ code: 'PASSWORD_TOO_LONG', error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` });
+      return;
+    }
     if (!token || password.length < 12) {
       res.status(400).json({
         code: 'INVALID_ACCEPTANCE_PAYLOAD',

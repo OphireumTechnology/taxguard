@@ -11,7 +11,8 @@ export const ALLOWED_DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/p
 
 export interface VaultStorage {
   put(path: string, bytes: Buffer, mimeType: string): Promise<void>;
-  signedUrl(path: string, ttlSeconds: number): Promise<string>;
+  /** The stored bytes, never more than MAX_DOCUMENT_BYTES. */
+  read(path: string): Promise<Buffer>;
 }
 export interface MalwareScanner { readonly name: string; scan(bytes: Buffer,context?:{requestId:string;issuedAt:number}): Promise<'CLEAN' | 'INFECTED'> }
 export interface OcrField { fieldKey: string; value: unknown; confidence: number; page?: number }
@@ -51,10 +52,10 @@ export class SupabaseVaultStorage implements VaultStorage {
     const { error } = await this.client.storage.from(this.bucket).upload(path, bytes, { contentType: mimeType, upsert: false });
     if (error) throw new VaultIntegrationError('VAULT_STORAGE_WRITE_FAILED');
   }
-  async signedUrl(path: string, ttlSeconds: number) {
+  async read(path: string) {
     await this.assertPrivate();
-    const { data, error } = await this.client.storage.from(this.bucket).createSignedUrl(path, ttlSeconds);
-    if (error || !data?.signedUrl) throw new VaultIntegrationError('VAULT_STORAGE_SIGN_FAILED');
-    return data.signedUrl;
+    const { data, error } = await this.client.storage.from(this.bucket).download(path);
+    if (error || !data || data.size > MAX_DOCUMENT_BYTES) throw new VaultIntegrationError('VAULT_STORAGE_READ_FAILED');
+    return Buffer.from(await data.arrayBuffer());
   }
 }

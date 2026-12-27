@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { 
   FileText, 
   UploadCloud, 
@@ -14,8 +15,8 @@ import {
   Lock 
 } from 'lucide-react';
 import { DocumentItem, RequiredDocumentChecklistItem } from '../../../types';
-import { getSecureDownloadUrl } from '../../../supabase/storage';
-import { vaultMessage } from '../../../services/vaultService';
+import { saveBlob } from '../../../utils/saveBlob';
+import { vaultMessage, vaultService } from '../../../services/vaultService';
 
 interface DocumentsViewProps {
   documents: DocumentItem[];
@@ -46,13 +47,12 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  // The server vault authorizes every download and returns a short-lived signed URL. When it refuses (not yet scanned,
+  // The server vault authorizes every download and answers with the file it has checked. When it refuses (not yet scanned,
   // not authorized, unavailable), the client is told so; no substitute file is generated.
   const handleDownload = async (docItem: DocumentItem) => {
     setDownloadError(null);
     try {
-      const url = await getSecureDownloadUrl(docItem);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      saveBlob(await vaultService.download(docItem.clientId, docItem.id, docItem.version), docItem.fileName);
     } catch (error) {
       setDownloadError(`${docItem.fileName}: ${vaultMessage(error)}`);
     }
@@ -317,18 +317,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
       {/* Document Detail / Preview Modal */}
       {previewDoc && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-        >
+        <DialogLayer label="Document details" onClose={() => setPreviewDoc(null)} className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div className="bg-[#0A1F38] border border-[#183458] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100">
             <div className="flex items-center justify-between border-b border-[#183458] pb-3">
               <h3 className="font-serif text-base font-bold text-white flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#C6A15B]" />
                 {previewDoc.fileName}
               </h3>
-              <button 
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setPreviewDoc(null)} 
                 className="text-slate-400 hover:text-white"
@@ -364,7 +360,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
     </div>

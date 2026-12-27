@@ -9,6 +9,7 @@ import {
   verifySignedSessionTokenFormat,
 } from '../security/authSecurity';
 import { recordSecurityEvent } from '../audit/auditService';
+import { isAssignedToClient } from '../security/clientScope';
 
 export interface AuthContext {
   sessionId: string;
@@ -81,11 +82,14 @@ export async function authenticateRequest(
   const now = Date.now();
   const absMs = Date.parse(row.absolute_expires_at);
   const idleMs = Date.parse(row.idle_expires_at);
-  if (Number.isFinite(absMs) && absMs <= now) {
+  if (!Number.isFinite(absMs) || !Number.isFinite(idleMs)) {
+    return { ok: false, status: 401, code: 'SESSION_INVALID', error: 'Session expiration metadata is invalid.' };
+  }
+  if (absMs <= now) {
     await db.query(`SELECT * FROM taxguard_revoke_session($1, 'ABSOLUTE_TIMEOUT')`, [row.session_id]);
     return { ok: false, status: 401, code: 'SESSION_ABSOLUTE_EXPIRED', error: 'Maximum session duration exceeded.' };
   }
-  if (Number.isFinite(idleMs) && idleMs <= now) {
+  if (idleMs <= now) {
     await db.query(`SELECT * FROM taxguard_revoke_session($1, 'IDLE_TIMEOUT')`, [row.session_id]);
     return { ok: false, status: 401, code: 'SESSION_IDLE_EXPIRED', error: 'Session expired due to inactivity.' };
   }
@@ -140,7 +144,7 @@ export function requireStaff(db: DbClient) {
         eventType: 'AUTHORIZATION_DENIAL',
         severity: 'MATERIAL',
         actorUid: req.postgresAuth.identityId,
-        details: { path: req.originalUrl, role: req.postgresAuth.role, reason: 'STAFF_ROLE_REQUIRED' },
+        details: { path: req.path, role: req.postgresAuth.role, reason: 'STAFF_ROLE_REQUIRED' },
       });
       return res.status(403).json({ error: 'Staff authorization required.', code: 'STAFF_ROLE_REQUIRED' });
     }
@@ -159,7 +163,7 @@ export function requireAdmin(db: DbClient) {
         eventType: 'AUTHORIZATION_DENIAL',
         severity: 'HIGH',
         actorUid: req.postgresAuth.identityId,
-        details: { path: req.originalUrl, role: req.postgresAuth.role, reason: 'ADMIN_ROLE_REQUIRED' },
+        details: { path: req.path, role: req.postgresAuth.role, reason: 'ADMIN_ROLE_REQUIRED' },
       });
       return res.status(403).json({ error: 'Administrator authorization required.', code: 'AUDIT_ADMIN_REQUIRED' });
     }
@@ -178,7 +182,7 @@ export function requireReviewer(db: DbClient) {
         eventType: 'AUTHORIZATION_DENIAL',
         severity: 'MATERIAL',
         actorUid: req.postgresAuth.identityId,
-        details: { path: req.originalUrl, role: req.postgresAuth.role, reason: 'REVIEWER_ROLE_REQUIRED' },
+        details: { path: req.path, role: req.postgresAuth.role, reason: 'REVIEWER_ROLE_REQUIRED' },
       });
       return res.status(403).json({ error: 'Reviewer authorization required.', code: 'REVIEWER_ROLE_REQUIRED' });
     }
@@ -204,7 +208,7 @@ export async function assertClientAccess(
       eventType: 'CROSS_TENANT_ATTEMPT',
       severity: 'CRITICAL',
       actorUid: req.postgresAuth.identityId,
-      details: { targetTenantId, targetClientId, path: req.originalUrl },
+      details: { targetTenantId, targetClientId, path: req.path },
     });
     res.status(403).json({ error: 'Cross-tenant access denied.', code: 'CROSS_TENANT_DENIED' });
     return false;
@@ -225,14 +229,23 @@ export async function assertClientAccess(
       eventType: 'CROSS_TENANT_ATTEMPT',
       severity: 'CRITICAL',
       actorUid: req.postgresAuth.identityId,
-      details: { targetClientId, ownerTenant: clientRow.rows[0].tenant_id, path: req.originalUrl },
+      details: { targetClientId, ownerTenant: clientRow.rows[0].tenant_id, path: req.path },
     });
     res.status(403).json({ error: 'Cross-tenant client access denied.', code: 'CROSS_TENANT_DENIED' });
     return false;
   }
 
   if (isStaffRole(req.postgresAuth.role)) {
-    return true;
+    if (await isAssignedToClient(db, req.postgresAuth, targetClientId)) return true;
+    await recordSecurityEvent(db, {
+      tenantId: req.postgresAuth.tenantId,
+      eventType: 'UNASSIGNED_CLIENT_ATTEMPT',
+      severity: 'HIGH',
+      actorUid: req.postgresAuth.identityId,
+      details: { targetClientId, role: req.postgresAuth.role, path: req.path },
+    });
+    res.status(403).json({ error: 'You are not assigned to this client.', code: 'CLIENT_NOT_ASSIGNED' });
+    return false;
   }
 
   if (req.postgresAuth.clientId !== targetClientId) {
@@ -241,7 +254,7 @@ export async function assertClientAccess(
       eventType: 'CROSS_CLIENT_ATTEMPT',
       severity: 'HIGH',
       actorUid: req.postgresAuth.identityId,
-      details: { ownClientId: req.postgresAuth.clientId, attemptedClientId: targetClientId, path: req.originalUrl },
+      details: { ownClientId: req.postgresAuth.clientId, attemptedClientId: targetClientId, path: req.path },
     });
     res.status(403).json({ error: 'Access to another taxpayer record is forbidden.', code: 'CROSS_CLIENT_DENIED' });
     return false;

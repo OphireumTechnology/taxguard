@@ -1,4 +1,5 @@
 import React from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import { 
   X, 
   LayoutDashboard, 
@@ -40,11 +41,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
   };
 
   return (
-    <div 
-      className="md:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex justify-end"
-      role="dialog"
-      aria-modal="true"
-    >
+    <DialogLayer label="Portal menu" onClose={onClose} className="md:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex justify-end">
       <div className="w-4/5 max-w-xs bg-[#050E1A] h-full border-l border-[#0B2748] flex flex-col p-5 overflow-y-auto text-slate-100 space-y-5">
         
         {/* Header */}
@@ -174,6 +171,6 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </DialogLayer>
   );
 };

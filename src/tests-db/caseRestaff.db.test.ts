@@ -47,7 +47,7 @@ beforeAll(async () => {
   await practice.assign(T, C, 'cs-mgr', 'cs-assign-preparer', { engagementId: E, taxYear: 2025, role: 'preparer', userId: 'cs-prep', reason: 'Initial staffing' });
   await practice.assign(T, C, 'cs-mgr', 'cs-assign-reviewer', { engagementId: E, taxYear: 2025, role: 'reviewer', userId: 'cs-rev', reason: 'Initial staffing' });
   caseId = (await cases.create(T, C, 'cs-mgr', 'cs-case-key-1', { engagementId: E, taxYear: 2025, returnFamily: '1040' }) as any).caseId;
-  await cases.addNote(T, caseId, 'cs-rev', 'Synthetic note by the original reviewer');
+  await cases.addNote(T, caseId, 'cs-rev', 'cs-note-key-1', 'Synthetic note by the original reviewer');
   const app = express(); app.use(express.json());
   app.use('/cases', createCasesRouter({ store: () => cases, authenticate: (req: any, _res, next) => { req.user = httpUser; next(); } }));
   server = createServer(app); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
