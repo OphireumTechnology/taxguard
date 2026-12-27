@@ -1,0 +1,39 @@
+import { it } from 'vitest';
+import { strictEqual, rejects } from 'node:assert';
+import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
+
+for (const mode of ['retry', 'maker', 'role', 'receipt', 'revoked']) {
+  it('A34 locked decision - ' + mode, async () => {
+    const request = { agent_id: 'A34', reviewer_uid: 'reader', reviewer_role: mode === 'role' ? 'admin' : 'reviewer',
+      decision: 'ACKNOWLEDGE', bound_evidence_versions: [], bound_evidence_fingerprint: 'fp',
+      recorded_at: '2026-12-01T00:00:00.123Z', synthetic_staging_gate_used: false, authoritative_mutation: false,
+      rationale: 'Read the checklist', tenant_id: 'tenant', advisory_id: 'a', client_id: 'c', tax_case_id: 'case',
+      tax_year: 2026, decision_id: 'id' };
+    const original = structuredClone(request);
+    let reads = 0, writes = 0;
+    const sql = { async query(statement: string, params: unknown[]) {
+      strictEqual(statement.includes("000Z$', 'Z'"), true);
+      if (statement.includes('FOR UPDATE')) {
+        if (++reads === 1 && mode === 'retry') {
+          request.reviewer_uid = 'changed';
+          throw Object.assign(new Error('retry'), { code: '40001' });
+        }
+        return { rows: [{ requested_by: mode === 'maker' ? 'READER' : 'maker', pins_match: true,
+          required_reviewer_role: 'REVIEWER', evidence_fingerprint: 'fp', decision_permitted: true,
+          permitted_decisions: mode === 'revoked' ? [] : ['ACKNOWLEDGE'] }] };
+      }
+      writes++;
+      strictEqual(params[9], 'reader');
+      return { rows: [{ ...original, tenant_id: mode === 'receipt' ? 'other' : 'tenant' }] };
+    } };
+    const store = new SqlWorkforceStore({ transaction: (run: (db: typeof sql) => Promise<unknown>) => run(sql) } as never);
+    const result = store.recordDecisionAtomic(request as Parameters<SqlWorkforceStore['recordDecisionAtomic']>[0]);
+    if (mode === 'retry') {
+      strictEqual((await result).reviewer_uid, 'reader');
+      strictEqual(reads, 2);
+    } else await rejects(result, { code: mode === 'receipt' ? 'WORKFORCE_DECISION_UNCONFIRMED' :
+      mode === 'maker' ? 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED' :
+      mode === 'role' ? 'WORKFORCE_REVIEWER_ROLE_DENIED' : 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED' });
+    strictEqual(writes, mode === 'retry' || mode === 'receipt' ? 1 : 0);
+  });
+}
