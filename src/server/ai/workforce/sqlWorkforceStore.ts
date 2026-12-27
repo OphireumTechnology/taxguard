@@ -301,7 +301,7 @@ export class SqlWorkforceStore implements WorkforceStore {
 
     // Bind every retry to the validated reviewer intent, including nested evidence.
     const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision)
-      : decision.agent_id === 'A09' ? structuredClone(decision) : decision;
+      : (decision.agent_id === 'A09' || decision.agent_id === 'A34') ? structuredClone(decision) : decision;
     // A concurrent decision can invalidate the transaction snapshot at insert or commit.
     for (let attempt = 1; ; attempt++) {
       try {
@@ -327,7 +327,8 @@ export class SqlWorkforceStore implements WorkforceStore {
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
              AND (agent_id <> 'A10' OR workflow_stage = 3)
              AND (agent_id <> 'A09' OR (workflow_stage = 2 AND required_reviewer_role = 'REVIEWER'))
-             AND (agent_id NOT IN ('A09', 'A10', 'A11') OR (
+             AND (agent_id <> 'A34' OR (workflow_stage IN (6,10,12,13,14) AND required_reviewer_role = 'REVIEWER'))
+             AND (agent_id NOT IN ('A09', 'A10', 'A11', 'A34') OR (
                human_review_required IS TRUE
                AND authoritative_mutation IS FALSE
                AND external_submission_allowed IS FALSE
@@ -347,14 +348,22 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
 
-      if (decision.agent_id === 'A09' && (advisoryRows.length !== 1 ||
+      if ((decision.agent_id === 'A09' || decision.agent_id === 'A34') && (advisoryRows.length !== 1 ||
           advisoryRows[0].required_reviewer_role !== 'REVIEWER' ||
           advisoryRows[0].decision_permitted !== true || advisoryRows[0].pins_match !== true ||
           decision.synthetic_staging_gate_used !== false || decision.authoritative_mutation !== false)) {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
+      if (decision.agent_id === 'A34') {
+        if (!['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(decision.reviewer_role))
+          throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+        if (!['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision.decision) ||
+            !Array.isArray(advisoryRows[0].permitted_decisions) ||
+            !advisoryRows[0].permitted_decisions.includes(decision.decision))
+          throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
+      }
       const maker = advisoryRows[0].requested_by;
-      if (decision.agent_id === 'A10'
+      if (decision.agent_id === 'A10' || decision.agent_id === 'A34'
         ? !validA10Principal(maker) || !validA10Principal(decision.reviewer_uid) ||
           a10ReviewConflict(maker, decision.reviewer_uid)
         : maker === decision.reviewer_uid) {
@@ -426,7 +435,7 @@ export class SqlWorkforceStore implements WorkforceStore {
 
       const row = inserted.rows[0];
       // Reject an inconsistent RETURNING row while the transaction can still roll back.
-      if (decision.agent_id === 'A10' || decision.agent_id === 'A09') {
+      if (decision.agent_id === 'A10' || decision.agent_id === 'A09' || decision.agent_id === 'A34') {
         const timestamp = row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at;
         if (inserted.rows.length !== 1 || !sameA10Instant(timestamp, decision.recorded_at) ||
             !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at },
@@ -494,38 +503,7 @@ export class SqlWorkforceStore implements WorkforceStore {
 // Project timestamptz as UTC text before the driver converts it to a millisecond Date.
 // Retain the existing three-digit form for exact milliseconds.
 function reviewTimestamp(column: 'recorded_at' | 'created_at'): string {
-  return `regexp_replace(to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '000Z(row: any): WorkforceAdvisoryOutput {
-  return {
-    advisory_id: row.advisory_id,
-    job_id: row.job_id ?? null,
-    agent_id: row.agent_id,
-    agent_name: row.agent_name,
-    batch_id: row.batch_id,
-    workflow_stage: Number(row.workflow_stage),
-    scope: {
-      tenant_id: row.tenant_id,
-      client_id: row.client_id,
-      tax_case_id: row.tax_case_id,
-      tax_year: Number(row.tax_year),
-    },
-    status: row.status,
-    summary: row.summary,
-    findings: row.findings ?? [],
-    structured_data: row.structured_data ?? {},
-    evidence_pins: row.evidence_pins ?? [],
-    evidence_fingerprint: row.evidence_fingerprint,
-    authority_citations: row.authority_citations ?? [],
-    required_reviewer_role: row.required_reviewer_role,
-    permitted_decisions: row.permitted_decisions ?? [],
-    output_audience: row.output_audience,
-    human_review_required: true,
-    authoritative_mutation: false,
-    external_submission_allowed: false,
-    created_at: typeof row.created_at === 'string' ? row.created_at : new Date(row.created_at).toISOString(),
-    requested_by: row.requested_by,
-  };
-}
-, 'Z')`;
+  return `regexp_replace(to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '000Z$', 'Z')`;
 }
 
 function mapAdvisoryRow(row: any): WorkforceAdvisoryOutput {
