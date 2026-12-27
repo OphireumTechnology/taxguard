@@ -2,7 +2,8 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 
-async function save(change = {}, policy = {}, retry = false, rationale = 'Reviewed collection') {
+async function save(change = {}, policy = {}, retry = false, rationale = 'Reviewed collection',
+  onInsert?: (lockedReads: number) => void) {
   const input = {
     agent_id: 'A09', advisory_id: 'a', decision_id: 'd', tenant_id: 't', client_id: 'c',
     tax_case_id: 'case', tax_year: 2026, bound_evidence_fingerprint: 'snapshot',
@@ -15,7 +16,8 @@ async function save(change = {}, policy = {}, retry = false, rationale = 'Review
   let attempts = 0;
   const db = { transaction: async (run: any) => run({ query: async (sql: string, args: unknown[]) => {
     if (sql.includes('FOR UPDATE')) {
-      if (retry && ++attempts === 1) {
+      attempts++;
+      if (retry && attempts === 1) {
         Object.assign(input.bound_evidence_versions[0], { document_version: 2 });
         throw Object.assign(new Error('serialization'), { code: '40001' });
       }
@@ -24,6 +26,7 @@ async function save(change = {}, policy = {}, retry = false, rationale = 'Review
         advisory_created_at: '2026-12-26T01:00:00.000000Z',
         decision_permitted: true, required_reviewer_role: 'REVIEWER', ...policy }] };
     }
+    onInsert?.(attempts);
     return { rows: [{ ...original, ...change }] };
   } }) };
   return new SqlWorkforceStore(db as any).recordDecisionAtomic(input);
@@ -51,5 +54,26 @@ test('A09 checks independent authorship and visible rationale before insert', as
 test('A09 rechecks advisory chronology after serialization failure', async () => {
   for (const advisory_created_at of [null, '2026-12-26T01:00:00.000001Z']) {
     await assert.rejects(save({}, { advisory_created_at }, true), { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
+  }
+});
+
+test('A09 reacquires the advisory lock after an insert deadlock', async () => {
+  const reads: number[] = [];
+  const receipt = await save({}, {}, false, undefined, count => {
+    reads.push(count);
+    if (reads.length === 1) throw Object.assign(new Error('aborted'), { code: '40P01' });
+  });
+  assert.deepEqual(reads, [1, 2]);
+  assert.equal(receipt.decision_id, 'd');
+});
+
+test('A09 limits deadlock attempts and never replays a lost connection', async () => {
+  for (const code of ['40P01', '08006']) {
+    let inserts = 0;
+    await assert.rejects(save({}, {}, false, undefined, () => {
+      inserts++;
+      throw Object.assign(new Error('insert failure'), { code });
+    }), { code: code === '40P01' ? 'WORKFORCE_DECISION_UNCONFIRMED' : code });
+    assert.equal(inserts, code === '40P01' ? 3 : 1);
   }
 });
