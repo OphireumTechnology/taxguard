@@ -309,7 +309,8 @@ export class SqlWorkforceStore implements WorkforceStore {
       } catch (error) {
         // PostgreSQL aborts the deadlock victim. Never replay an ambiguous transport failure.
         if (!(error instanceof Error) || error instanceof WorkforceError || !('code' in error) ||
-            (error.code !== '40001' && !(submitted.agent_id === 'A10' && error.code === '40P01'))) throw error;
+            (error.code !== '40001' && !((submitted.agent_id === 'A10' || submitted.agent_id === 'A34') &&
+              error.code === '40P01'))) throw error;
         if (attempt === 3) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
     }
