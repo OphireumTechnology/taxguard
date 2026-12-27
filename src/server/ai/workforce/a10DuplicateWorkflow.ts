@@ -105,6 +105,8 @@ export function a10CoverageCounts(pins: WorkforceAdvisoryOutput['evidence_pins']
   }
   const sizes = [...documents.values()].map(ids => ids.size);
   return {
+    // Count records beyond one per hash, without selecting an original or recommending deletion.
+    additional_matching_record_count: sizes.reduce((sum, size) => sum + size - 1, 0),
     selected_source_count: pins.length,
     distinct_document_count: new Set(pins.map(pin => pin.document_record_id.toLowerCase())).size,
     duplicate_document_count: sizes.reduce((total, size) => total + (size > 1 ? size : 0), 0),
@@ -112,7 +114,12 @@ export function a10CoverageCounts(pins: WorkforceAdvisoryOutput['evidence_pins']
 }
 
 export function validA10CoverageCounts(data: WorkforceAdvisoryOutput['structured_data'], pins: WorkforceAdvisoryOutput['evidence_pins']) {
-  const entries = Object.entries(a10CoverageCounts(pins));
+  const { additional_matching_record_count, ...original } = a10CoverageCounts(pins);
+  const entries = Object.entries(original);
+  if ('additional_matching_record_count' in data) {
+    return data.additional_matching_record_count === additional_matching_record_count &&
+      entries.every(([key, value]) => data[key] === value);
+  }
   // Earlier advisories omitted the entire breakdown.
   return entries.every(([key]) => !(key in data)) || entries.every(([key, value]) => data[key] === value);
 }
