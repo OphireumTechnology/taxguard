@@ -66,6 +66,14 @@ describe('recoverable verification record', () => {
   });
 });
 
+describe('the comparison with the main branch', () => {
+  it('covers the whole branch, as on GitHub, and not only its last commit', () => {
+    const lines = execFileSync(process.execPath, ['scripts/release/verify.mjs', '--list'], { encoding: 'utf8' }).trim().split('\n'), command = (name: string) => lines.find(l => l.startsWith(name + ' '));
+    expect(command('guard')).toContain('integration-guard.mjs --base origin/main --head HEAD');
+    expect(command('format')).toContain('git diff --check origin/main HEAD');
+  });
+});
+
 describe('evidence about the database functions', () => {
   it('is collected in every suite that calls them, and is judged only after all of them', () => {
     const lines = execFileSync(process.execPath, ['scripts/release/verify.mjs', '--list'], { encoding: 'utf8' }).trim().split('\n'), names = lines.map(l => l.split(' ')[0]);

@@ -32,8 +32,8 @@ const groups = (out, sha) => {
   return [
     [{ name: 'load', command: `npm run -s test:load -- "${at('load.json')}"` }],
     [{ name: 'security', command: `npm run -s test:security -- "${at('security.json')}"` }],
-    [{ name: 'trace', command: 'node scripts/verify-local-traceability.mjs' }, { name: 'branding', command: 'node scripts/verify-branding.mjs' }, { name: 'manifest', command: 'node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs' }, { name: 'format', command: 'git diff --check HEAD~1 HEAD' },
-      { name: 'secrets', command: 'npm run security:secrets' }, { name: 'audit', command: 'npm audit --audit-level=high' }, { name: 'guard', command: 'node scripts/integration-guard.mjs' },
+    [{ name: 'trace', command: 'node scripts/verify-local-traceability.mjs' }, { name: 'branding', command: 'node scripts/verify-branding.mjs' }, { name: 'manifest', command: 'node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs' }, { name: 'format', command: 'git diff --check origin/main HEAD' },
+      { name: 'secrets', command: 'npm run security:secrets' }, { name: 'audit', command: 'npm audit --audit-level=high' }, { name: 'guard', command: 'node scripts/integration-guard.mjs --base origin/main --head HEAD' },
       { name: 'typecheck', command: 'npx tsc --noEmit' }, { name: 'build', command: 'npm run build' }],
     [{ name: 'secrets-build', command: 'node scripts/staging/scan-secrets.mjs --dir dist' }, { name: 'secrets-commits', command: 'node scripts/staging/scan-secrets.mjs --range origin/main..HEAD' },
       { name: 'whitelabel', command: 'npm run security:white-label' }, { name: 'boundary', command: 'node scripts/production-boundary-smoke.mjs' }, { name: 'dependency', command: 'node scripts/production-dependency-smoke.mjs' },
