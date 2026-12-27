@@ -1,5 +1,5 @@
 import { workforceStaffRoles } from '../shared/workforceStaffRoles';
-import { validA10Rationale, validA10ActiveError, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
+import { a10ComparisonKey, validA10Rationale, validA10ActiveError, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
@@ -380,7 +380,7 @@ export function matchesA10DecisionReceipt(
         !validA10DecisionTime(advisory.created_at, row.recorded_at) ||
         !validA10Principal(advisory.requested_by) ||
         typeof row.reviewer_uid !== 'string' ||
-        row.reviewer_uid.trim().toLowerCase() === advisory.requested_by.trim().toLowerCase() ||
+        a10ComparisonKey(row.reviewer_uid) === a10ComparisonKey(advisory.requested_by) ||
         !validA10Actions(advisory.permitted_decisions) ||
         !advisory.permitted_decisions.some(action => action === expected.decision)) return false;
   }
@@ -489,6 +489,12 @@ export function confirmedA10Review(
       item.decisions.length !== 1) return undefined;
   const saved = item.decisions[0];
   if (!saved || saved.synthetic_staging_gate_used !== true || saved.advisory_id !== advisoryId) return undefined;
+  const advisory = item.advisory;
+  if (!advisory.scope) return undefined;
+  const expected = { ...advisory.scope, advisory, advisory_id: advisoryId,
+    evidence_fingerprint: advisory.evidence_fingerprint, decision: saved.decision };
+  if (!matchesA10DecisionReceipt(saved, expected) ||
+      (receipt && !matchesA10DecisionReceipt(receipt, expected))) return undefined;
   if (receipt && (saved.decision_id !== receipt.decision_id ||
       saved.agent_id !== 'A10' || receipt.agent_id !== 'A10' ||
       saved.advisory_id !== receipt.advisory_id || saved.tenant_id !== receipt.tenant_id ||
