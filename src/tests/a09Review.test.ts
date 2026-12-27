@@ -1,3 +1,4 @@
+import { prepareWorkforceRationale } from '../shared/a10ReviewHistory';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { confirmsA09Decision, readA09Review } from '../shared/a09Review';
@@ -79,4 +80,15 @@ test('A09 confirms only matching live decisions for this tenant and advisory', (
     { rationale: 'Different note' }, { recorded_at: '2026-12-01T00:00:00.123Z' }]) {
     assert.equal(check({ ...receipt, ...patch } as typeof receipt), false);
   }
+});
+
+test('collection and reviewer notes follow the locked store rules before submission', () => {
+  for (const agent of ['A09', 'A34']) {
+    for (const draft of [undefined, 'short', '\u200b'.repeat(15), 'a         b', 'a'.repeat(2001), 'review\u202etext']) {
+      assert.equal(prepareWorkforceRationale(agent, draft), null);
+    }
+    assert.equal(prepareWorkforceRationale(agent, '  Checked records  '), 'Checked records');
+    assert.equal(prepareWorkforceRationale(agent, 'a'.repeat(2000))?.length, 2000);
+  }
+  assert.equal(prepareWorkforceRationale('A11', 'a         b'), 'a         b');
 });
