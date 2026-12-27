@@ -142,3 +142,24 @@ it('requires a valid matching submission fingerprint and fresh evidence for A10 
     expect(confirmedA10Advisory([{ ...row, advisory: invalid }], invalid)).toBe(false);
   }
 });
+
+it('rejects ambiguous submission history while allowing unrelated jobs', () => {
+  const submitted = { ...advisory, structured_data: { ...advisory.structured_data,
+    submission_request_fingerprint: 'c'.repeat(64) } };
+  const row = { advisory: submitted, decisions: [], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: null };
+  const other = { ...submitted, advisory_id: 'b', job_id: 'job-b' };
+  expect(confirmedA10Advisory([row, { ...row, advisory: other }], submitted)).toBe(true);
+  for (const collision of [{ job_id: 'JOB-A' }, { advisory_id: 'A' }]) {
+    expect(confirmedA10Advisory([row, { ...row, advisory: { ...other, ...collision } }], submitted)).toBe(false);
+  }
+});
+
+it('rejects identical malformed evidence fingerprints even with a valid submission', () => {
+  for (const evidence_fingerprint of ['', 'a'.repeat(63), 'z'.repeat(64)]) {
+    const invalid = { ...advisory, evidence_fingerprint, structured_data: { ...advisory.structured_data,
+      submission_request_fingerprint: 'c'.repeat(64) } };
+    expect(confirmedA10Advisory([{ advisory: invalid, decisions: [], stale_evidence: false,
+      stale_reason: null, live_decision_available: false, live_decision_block_reason: null }], invalid)).toBe(false);
+  }
+});
