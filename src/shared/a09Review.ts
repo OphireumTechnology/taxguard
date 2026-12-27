@@ -1,4 +1,5 @@
-import type { ClientWorkforceAdvisory, ClientWorkforceScope } from '../services/aiWorkforceService';
+import { validA10DecisionTime } from './a10ReviewTime';
+import type { ClientWorkforceDecision, ClientWorkforceAdvisory, ClientWorkforceScope } from '../services/aiWorkforceService';
 
 const categories = {
   missing: ['EXPECTED', 'MISSING', 'REQUESTED'],
@@ -45,4 +46,21 @@ export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkfor
   const status = missing ? 'EVIDENCE_REQUIRED' : open.length || !rows.length ? 'REVIEW_REQUIRED' : 'ADVISORY';
   if (open.length !== data.mandatory_open || missing !== data.outstanding_evidence || adv.status !== status) return null;
   return { version: data.manifest_version, open: open.length, counts, rows };
+}
+
+export function confirmsA09Decision(
+  receipt: (ClientWorkforceDecision & Partial<ClientWorkforceScope & { bound_evidence_fingerprint: string }>) | undefined,
+  advisory: Pick<ClientWorkforceAdvisory, 'advisory_id' | 'scope' | 'created_at' | 'evidence_fingerprint'>,
+  decision: string,
+  rationale: string,
+): boolean {
+  return receipt?.agent_id === 'A09' && receipt.advisory_id === advisory.advisory_id &&
+    receipt.tenant_id === advisory.scope.tenant_id && receipt.synthetic_staging_gate_used === false &&
+    receipt.client_id === advisory.scope.client_id && receipt.tax_case_id === advisory.scope.tax_case_id &&
+    receipt.tax_year === advisory.scope.tax_year && !!advisory.evidence_fingerprint &&
+    receipt.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
+    receipt.decision === decision && receipt.rationale === rationale &&
+    [receipt.decision_id, receipt.reviewer_uid, receipt.reviewer_role].every(
+      value => typeof value === 'string' && value.trim().length > 0
+    ) && validA10DecisionTime(advisory.created_at, receipt.recorded_at);
 }
