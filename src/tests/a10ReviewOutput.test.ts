@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { a10ReviewOutput } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { a10CoverageCounts, validA10CoverageCounts, a10ReviewOutput } from '../server/ai/workforce/a10DuplicateWorkflow';
 import type { WorkforceAdvisoryOutput } from '../server/ai/workforce/contracts';
 
 const row = {
@@ -24,4 +24,19 @@ it('does not restore blocked options or invent duplicates', () => {
   expect(output.permitted_decisions.length).toBe(0);
   expect(output.structured_data.duplicate_group_count).toBe(0);
   expect(output.findings[0].code).toBe('NO_EXACT_BYTE_DUPLICATE');
+});
+
+it('counts additional matching records once per distinct document beyond each group leader', () => {
+  const pins = ['a','b','c','d','e','f','A'].map((id, i) => ({
+    source_id: String(i), document_record_id: id, document_version: 1,
+    source_hash: (i === 5 ? 'c' : i === 3 || i === 4 ? 'b' : 'a').repeat(64),
+  }));
+  const counts = a10CoverageCounts(pins);
+  expect(counts.additional_matching_record_count).toBe(3);
+  expect(counts.duplicate_document_count).toBe(5);
+  expect(validA10CoverageCounts(counts, pins)).toBe(true);
+  expect(validA10CoverageCounts({ ...counts, additional_matching_record_count: 5 }, pins)).toBe(false);
+  expect(validA10CoverageCounts({ additional_matching_record_count: 3 }, pins)).toBe(false);
+  expect(validA10CoverageCounts({ selected_source_count: 7, distinct_document_count: 6, duplicate_document_count: 5 }, pins)).toBe(true);
+  expect(validA10CoverageCounts({}, pins)).toBe(true);
 });
