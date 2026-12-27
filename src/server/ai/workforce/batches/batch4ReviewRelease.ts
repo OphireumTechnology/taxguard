@@ -120,14 +120,24 @@ export function runA34ReviewerSupport(
   try { checklist = reviewChecklist(payload); }
   catch { throw new WorkforceError('INVALID_REVIEW_CHECKLIST', 400); }
   const { questions, sources, actions, workpapersComplete, unresolvedDiagnostics } = checklist;
-  const docs = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
-    e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year && e.document_status === 'VERIFIED' &&
-    e.quarantine_status === 'CLEAN' && Number.isSafeInteger(e.document_version) && e.document_version > 0 &&
-    (!sources.length || sources.includes(e.source_id)));
+  // Check scope and uniqueness before filtering so a verified row cannot mask a stale copy.
+  const available = new Set<string>();
+  for (const e of ctx.evidence) {
+    if (!e || e.tenant_id !== scope.tenant_id || e.client_id !== scope.client_id ||
+        e.tax_case_id !== scope.tax_case_id || e.tax_year !== scope.tax_year ||
+        !validA10Principal(e.source_id) || available.has(e.source_id))
+      throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+    available.add(e.source_id);
+  }
+  const selected = sources.length ? ctx.evidence.filter(e => sources.includes(e.source_id)) : ctx.evidence;
+  const docs = selected.filter(e => e.document_status === 'VERIFIED' && e.quarantine_status === 'CLEAN' &&
+    Number.isSafeInteger(e.document_version) && e.document_version > 0);
   const ids = new Set(docs.map(e => e.source_id));
-  if (ids.size !== docs.length || sources.some(id => !ids.has(id)))
+  if (sources.length && docs.length !== sources.length)
     throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+  const gaps = selected.length - docs.length;
   const generatedQuestions = [...questions, ...actions.map(a => a.message)];
+  if (gaps) generatedQuestions.push(`Resolve verification or release status for ${gaps} document(s).`);
   if (!docs.length) generatedQuestions.push('Attach a verified case document.');
 
   return {
@@ -136,14 +146,14 @@ export function runA34ReviewerSupport(
     findings: [
       {
         code: generatedQuestions.length ? 'REVIEW_QUESTIONS_IDENTIFIED' : 'REVIEW_SUPPORT_COMPLETE',
-        severity: actions.length || !docs.length ? 'HIGH' : 'INFO',
+        severity: actions.length || gaps || !docs.length ? 'HIGH' : 'INFO',
         summary: generatedQuestions.join(' ') || 'No additional review questions identified.',
         evidence_source_ids: [...ids],
         recommended_human_action: 'Independent reviewer (distinct from preparer) must complete Stage 13/14 attestation.',
       },
     ],
     structured_data: {
-      review_questions: generatedQuestions, verified_count: docs.length,
+      review_questions: generatedQuestions, verified_count: docs.length, unverified_count: gaps,
       evidence_versions: docs.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
       attestation_recorded: false,
       workpapers_complete: workpapersComplete,
