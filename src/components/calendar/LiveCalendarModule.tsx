@@ -676,15 +676,15 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
           <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div>
-              <span className="text-[#7F91A6] block">Date &amp; Time</span>
+              <span className="text-[#94A3B8] block">Date &amp; Time</span>
               <span className="font-bold text-[#F8FAFC]">{formatFriendlyDate(bookingSuccess.date)} at {bookingSuccess.timeSlot}</span>
             </div>
             <div>
-              <span className="text-[#7F91A6] block">Assigned Advisor</span>
+              <span className="text-[#94A3B8] block">Assigned Advisor</span>
               <span className="font-bold text-[#F8FAFC]">{bookingSuccess.accountantName}</span>
             </div>
             <div>
-              <span className="text-[#7F91A6] block">Meeting Format</span>
+              <span className="text-[#94A3B8] block">Meeting Format</span>
               {bookingSuccess.virtualMeetingUrl ? (
                 <a
                   href={bookingSuccess.virtualMeetingUrl}
@@ -789,12 +789,12 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                         className="hidden"
                       />
                       <div className="flex items-center space-x-2.5">
-                        <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#D4A843]' : 'text-[#7F91A6]'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#D4A843]' : 'text-[#94A3B8]'}`} />
                         <div>
                           <div className={`font-semibold ${isSelected ? 'text-[#F8FAFC]' : 'text-slate-200'}`}>
                             {m.title}
                           </div>
-                          <div className="text-[10px] text-[#7F91A6]">{m.sub}</div>
+                          <div className="text-[10px] text-[#94A3B8]">{m.sub}</div>
                         </div>
                       </div>
                       {isSelected && (
@@ -817,7 +817,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 placeholder="Briefly state your primary tax question or filing needs..."
                 value={clientNotes}
                 onChange={e => setClientNotes(e.target.value)}
-                className="w-full p-3 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#7F91A6] focus:border-[#D4A843] outline-none transition-all"
+                className="w-full p-3 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4A843] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] transition-all"
               />
             </div>
           </div>
@@ -1198,7 +1198,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 type="number"
                 value={founderControls.maxMeetingsPerDay || 5}
                 onChange={e => setFounderControls({ ...founderControls, maxMeetingsPerDay: parseInt(e.target.value, 10) })}
-                className="w-full p-2 border border-[rgba(148,163,184,0.18)] rounded-lg text-sm bg-[#071A2E] text-[#F8FAFC] font-mono outline-none"
+                className="w-full p-2 border border-[rgba(148,163,184,0.18)] rounded-lg text-sm bg-[#071A2E] text-[#F8FAFC] font-mono outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
               />
             </div>
           </div>
@@ -1227,19 +1227,19 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Total Appointments</span>
+              <span className="text-[#94A3B8] text-xs block">Total Appointments</span>
               <span className="text-2xl font-bold text-[#F8FAFC]">{adminOverview.totalAppointments}</span>
             </div>
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Active Confirmed</span>
+              <span className="text-[#94A3B8] text-xs block">Active Confirmed</span>
               <span className="text-2xl font-bold text-emerald-400">{adminOverview.confirmedAppointments}</span>
             </div>
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Staff Practitioners</span>
+              <span className="text-[#94A3B8] text-xs block">Staff Practitioners</span>
               <span className="text-2xl font-bold text-[#F8FAFC]">{adminOverview.staffCount}</span>
             </div>
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Active Holds</span>
+              <span className="text-[#94A3B8] text-xs block">Active Holds</span>
               <span className="text-2xl font-bold text-[#D4A843]">{adminOverview.activeHoldsCount}</span>
             </div>
           </div>
@@ -1255,7 +1255,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               <button aria-label="Close"
                 type="button"
                 onClick={() => setRescheduleModalApt(null)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC]"
+                className="text-[#94A3B8] hover:text-[#F8FAFC]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1276,7 +1276,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <select
                   value={newRescheduleTime}
                   onChange={e => setNewRescheduleTime(e.target.value)}
-                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] outline-none"
+                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                 >
                   <option value="09:00">09:00 AM (EDT)</option>
                   <option value="10:00">10:00 AM (EDT)</option>
@@ -1295,7 +1295,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   placeholder="e.g., Client schedule conflict..."
                   value={rescheduleReason}
                   onChange={e => setRescheduleReason(e.target.value)}
-                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] placeholder-[#7F91A6] outline-none"
+                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] placeholder-[#94A3B8] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                 />
               </div>
             </div>

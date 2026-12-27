@@ -787,7 +787,7 @@ export const AuthenticatedClientDashboard: React.FC<AuthenticatedClientDashboard
             <select
               value={selectedTaxYear}
               onChange={(e) => onTaxYearChange?.(Number(e.target.value))}
-              className="bg-transparent font-mono text-xs font-bold text-[#D4A843] cursor-pointer outline-none"
+              className="bg-transparent font-mono text-xs font-bold text-[#D4A843] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] rounded"
               aria-label="Select tax year"
             >
               {Array.from(new Set([selectedTaxYear, ...(dashboardData.documents.data || []).map(doc => doc.taxYear), ...(dashboardData.engagements.data || []).map(record => record.taxYear)])).sort((a, b) => b - a).map(year => <option key={year} value={year} className="bg-[#071A2E] text-slate-200">TY {year}</option>)}

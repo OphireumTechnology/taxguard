@@ -117,7 +117,7 @@ export function CaseDraftReturnPanel({ caseId, taxYear, returnFamily }: { caseId
       </select></label>
       {selected && <p id="case-draft-return-template">{selected.jurisdiction} {selected.jurisdictionCode} · in effect {selected.effectiveFrom} to {selected.effectiveTo ?? 'open'}</p>}
       <p id="case-draft-return-hint">Only the case preparer can prepare. Preparation is refused, and nothing is written, if a required form has no current, non-stale mapping or the case has blocking diagnostics.</p>
-      <button disabled={busy || !template} aria-describedby="case-draft-return-hint">Prepare draft return</button>
+      <button type="submit" disabled={busy || !template} aria-describedby="case-draft-return-hint">Prepare draft return</button>
       <button type="button" disabled={busy} onClick={() => void load()}>Refresh draft returns</button>
     </form>
     <p id="case-draft-return-risk-hint">A risk assessment reads the version's verification, diagnostics and research itself; only the amount at stake is entered. Materiality comes only from the practice's approved policy, and the outcome is never better than human review.</p>

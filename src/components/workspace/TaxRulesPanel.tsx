@@ -92,7 +92,7 @@ export function TaxRulesPanel() {
         <td>{s.status === 'PROPOSED' && <form aria-label={`Verify ${s.source_id}`} onSubmit={e => { e.preventDefault();
             void run(() => taxEngineService.verifySource(s.source_id, (hashes[s.source_id] ?? '').trim()), `Source ${s.source_id} verified.`, () => { setHashes(h => ({ ...h, [s.source_id]: '' })); loadSources(); }); }}>
           <label>Document SHA-256<input value={hashes[s.source_id] ?? ''} maxLength={64} onChange={e => setHashes(h => ({ ...h, [s.source_id]: e.target.value }))} /></label>
-          <button disabled={busy || !isSha256(hashes[s.source_id] ?? '')}>Verify</button></form>}</td>
+          <button type="submit" disabled={busy || !isSha256(hashes[s.source_id] ?? '')}>Verify</button></form>}</td>
       </tr>)}</tbody></table></div>}
 
     <details><summary>Register a source</summary>
@@ -111,7 +111,7 @@ export function TaxRulesPanel() {
         <label>Citation<input value={form.citation} maxLength={300} onChange={e => setForm({ ...form, citation: e.target.value })} /></label>
         <label>Link (https, optional)<input value={form.url} maxLength={500} onChange={e => setForm({ ...form, url: e.target.value })} /></label>
         <label>Tax years (comma-separated)<input value={form.taxYears} onChange={e => setForm({ ...form, taxYears: e.target.value })} /></label>
-        <button disabled={busy || !formValid}>Register source</button>
+        <button type="submit" disabled={busy || !formValid}>Register source</button>
       </form></details>
 
     <h3>Rule sets</h3>
@@ -123,7 +123,7 @@ export function TaxRulesPanel() {
         <p>Paste the rule set definition (JSON). The server validates its structure, steps, outputs and cited sources, then hashes and versions it.</p>
         <label>Definition (JSON)<textarea value={draftJson} rows={8} onChange={e => setDraftJson(e.target.value)} /></label>
         {draftInvalid && <p role="alert">The definition is not a JSON object.</p>}
-        <button disabled={busy || !draftParsed || draftInvalid}>Draft rule set</button>
+        <button type="submit" disabled={busy || !draftParsed || draftInvalid}>Draft rule set</button>
       </form></details>
     {ruleSets.status === 'loading' && <p role="status">Loading rule sets…</p>}
     {ruleSets.status === 'error' && <p role="alert">{ruleSets.message}</p>}
@@ -179,7 +179,7 @@ export function TaxRulesPanel() {
             <label>Evidence reference for the inputs<input value={testForm.evidence} maxLength={128} onChange={e => setTestForm({ ...testForm, evidence: e.target.value })} /></label>
             <label>Expected outputs, one "output = amount" per line<textarea value={testForm.expected} rows={3} onChange={e => setTestForm({ ...testForm, expected: e.target.value })} /></label>
             {(testForm.inputs.trim() && !testInputs) || (testForm.expected.trim() && !testExpected) ? <p role="alert">Each line must read "name = amount", with no repeated names.</p> : null}
-            <button disabled={busy || !testValid}>Add test</button>
+            <button type="submit" disabled={busy || !testValid}>Add test</button>
           </form>}
         </>}
         {rs.status === 'DRAFT' && <button type="button" disabled={busy} onClick={() => run(() => taxEngineService.transition(rs.ruleSetId, 'submit'),

@@ -52,7 +52,7 @@ export function CaseResearchPanel({ caseId, taxYear }: { caseId: string; taxYear
     {sourcesFailed && <LoadFailure what="The verified sources" retry={loadSources} />}
     <form aria-label="Open a research memo" onSubmit={e => { e.preventDefault(); void run(() => taxEngineService.openResearch(caseId, question.trim()), 'Research memo opened.', () => setQuestion('')); }}>
       <label>Research question<textarea required minLength={10} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} /></label>
-      <button disabled={busy || question.trim().length < 10}>Open research memo</button>
+      <button type="submit" disabled={busy || question.trim().length < 10}>Open research memo</button>
     </form>
     {memos.status === 'loading' && memos.items.length === 0 && <p role="status">Loading research…</p>}
     {memos.status === 'error' && <p role="alert">{memos.message} <button type="button" onClick={load}>Retry</button></p>}
@@ -86,11 +86,11 @@ export function CaseResearchPanel({ caseId, taxYear }: { caseId: string; taxYear
             {(d.level === 'SECONDARY' || d.level === 'INTERNAL_GUIDANCE') && <label>Reference<input maxLength={500} value={d.reference} onChange={e => setDraft(m.memo_id, { reference: e.target.value })} /></label>}
             {d.level === 'AI_INFERENCE' && <p role="note">AI inference is recorded as reasoning only. It cites no source and never supports an approval.</p>}
             <label>Note<textarea maxLength={2000} value={d.note} onChange={e => setDraft(m.memo_id, { note: e.target.value })} /></label>
-            <button disabled={busy || d.note.trim().length < 5}>Add citation</button>
+            <button type="submit" disabled={busy || d.note.trim().length < 5}>Add citation</button>
           </form>
           <form aria-label="Submit for review" onSubmit={e => { e.preventDefault(); void run(() => taxEngineService.submitResearch(m.memo_id, (conclusion[m.memo_id] ?? '').trim(), m.version), 'Memo submitted for review.'); }}>
             <label>Conclusion<textarea maxLength={8000} value={conclusion[m.memo_id] ?? ''} onChange={e => setConclusion(c => ({ ...c, [m.memo_id]: e.target.value }))} /></label>
-            <button disabled={busy || (conclusion[m.memo_id] ?? '').trim().length < 10}>Submit for review</button>
+            <button type="submit" disabled={busy || (conclusion[m.memo_id] ?? '').trim().length < 10}>Submit for review</button>
           </form>
         </>}
         {m.status === 'SUBMITTED' && <form aria-label="Review this memo" onSubmit={e => e.preventDefault()}>

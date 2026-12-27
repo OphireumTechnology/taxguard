@@ -8,6 +8,6 @@ export function StandardChartForm({ busy, onCreate }: { busy: boolean; onCreate:
     <h3>Chart of accounts</h3>
     <p role="status">This client has no accounts yet. Create the standard chart to start; the reviewer can add or close accounts later.</p>
     <label>Business type<select required value={target} onChange={e => setTarget(e.target.value)}><option value="">Select a type</option>{RETURNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-    <button disabled={busy || !target}>Create standard chart</button>
+    <button type="submit" disabled={busy || !target}>Create standard chart</button>
   </form>;
 }

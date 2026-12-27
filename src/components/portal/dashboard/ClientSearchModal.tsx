@@ -141,7 +141,7 @@ export const ClientSearchModal: React.FC<ClientSearchModalProps> = ({
             placeholder="Search documents, requests, messages, tax years..."
             aria-label="Search authorized client records"
             autoFocus
-            className="w-full bg-transparent text-white placeholder-slate-400 text-sm outline-none"
+            className="w-full bg-transparent text-white placeholder-slate-400 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] rounded"
           />
           <button aria-label="Close"
             type="button"

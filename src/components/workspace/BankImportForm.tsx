@@ -33,7 +33,7 @@ export function BankImportForm({ clientId, taxYear, accounts, onImported }: { cl
       {accounts.filter(a => a.accountType === 'ASSET' || a.accountType === 'LIABILITY').map(a => <option key={a.id} value={a.id}>{a.accountNumber} {a.accountName}</option>)}</select></label>
     <label>CSV file<input ref={file} type="file" accept=".csv,text/csv,text/plain" onChange={e => { void read(e.target.files?.[0]); }} /></label>
     <label>Transactions to import<textarea rows={5} value={text} onChange={e => setText(e.target.value)} placeholder="Date,Description,Amount,Reference" /></label>
-    <button disabled={busy || !account || !text.trim()}>{busy ? 'Importing…' : 'Import transactions'}</button>
+    <button type="submit" disabled={busy || !account || !text.trim()}>{busy ? 'Importing…' : 'Import transactions'}</button>
     {notice && <div role={notice.error ? 'alert' : 'status'}>{notice.lines.map((l, i) => <p key={i}>{l}</p>)}</div>}
   </form>;
 }

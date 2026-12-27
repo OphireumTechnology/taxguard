@@ -51,7 +51,7 @@ export function SavedLedgerReportsPanel({ clientId, taxYear }: { clientId: strin
       <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); void save(); }}>
         <label className="flex flex-col">Report date (optional)<input type="date" className={input} min={`${taxYear}-01-01`} max={`${taxYear}-12-31`} value={form.asOf} onChange={e => setForm({ ...form, asOf: e.target.value })} /></label>
         <label className="flex flex-col">Note (optional)<input className={input} maxLength={500} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} /></label>
-        <button className={button} disabled={busy}>{busy ? 'Saving…' : 'Save current report'}</button>
+        <button type="submit" className={button} disabled={busy}>{busy ? 'Saving…' : 'Save current report'}</button>
       </form>
       {list.items.length === 0 ? <p role="status">No report has been saved for {taxYear}.</p> : <div className="max-w-full overflow-x-auto"><table className="w-full text-left"><caption className="sr-only">Saved report versions</caption>
         <thead><tr>{['Version', 'Up to', 'Saved', 'By', 'Note', 'View'].map(h => <th key={h} scope="col" className="p-1">{h}</th>)}</tr></thead>

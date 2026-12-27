@@ -78,7 +78,7 @@ function VaultSession({ clientId }: { clientId: string }) {
       <label className="flex flex-col">Category<select aria-label="Category" disabled={busy || replacing !== null} value={category} onChange={e => { setCategory(e.target.value); key.current = newVaultKey(); }} className="rounded border border-slate-600 bg-[#06182B] px-2 py-1">
         {DOCUMENT_CATEGORIES.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></label>
       <label className="flex min-w-0 flex-col">File (PDF, JPEG, PNG, XLSX or CSV, up to 25 MB)<input ref={input} className="max-w-full" disabled={busy} type="file" accept={ACCEPTED_TYPES.join(',')} onChange={e => { setFile(e.target.files?.[0] ?? null); key.current = newVaultKey(); }} /></label>
-      <button disabled={!file || busy} className="rounded-lg bg-[#D4A843] px-3 py-1.5 font-bold text-[#06182B] disabled:opacity-50">{busy ? 'Uploading…' : 'Upload securely'}</button>
+      <button type="submit" disabled={!file || busy} className="rounded-lg bg-[#D4A843] px-3 py-1.5 font-bold text-[#06182B] disabled:opacity-50">{busy ? 'Uploading…' : 'Upload securely'}</button>
     </form>}
     {docs.status === 'loading' && <p role="status">Loading documents…</p>}
     {docs.status === 'error' && <p role="alert">{docs.message} <button type="button" onClick={load}>Retry documents</button></p>}

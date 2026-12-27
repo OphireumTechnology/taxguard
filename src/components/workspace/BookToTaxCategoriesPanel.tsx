@@ -33,7 +33,7 @@ export function BookToTaxCategoriesPanel() {
       <label>Category name<input required minLength={2} maxLength={160} value={form.label} onChange={e => setForm({ ...form, label: e.target.value })} /></label>
       <label>Firm reference (optional)<input maxLength={255} value={form.referenceText} onChange={e => setForm({ ...form, referenceText: e.target.value })} /></label>
       <p>Saving a code that exists changes its name.</p>
-      <button disabled={busy}>{busy ? 'Saving…' : 'Save category'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save category'}</button>
     </form>
     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
   </section>;

@@ -67,6 +67,6 @@ export function StartCalculationForm({ caseId, taxYear, onRecorded }: { caseId: 
       <label>Value<input inputMode="decimal" required={i.required} value={values[i.factPath]?.value ?? ''} onChange={e => change(i.factPath, 'value', e.target.value)} /></label>
       <label>Evidence, such as document:identifier (more than one: separate with commas)<input required={i.required} value={values[i.factPath]?.evidence ?? ''} onChange={e => change(i.factPath, 'evidence', e.target.value)} /></label>
     </fieldset>)}
-    {inputs.length > 0 && <button disabled={busy || !complete}>{busy ? 'Calculating…' : 'Calculate and record'}</button>}
+    {inputs.length > 0 && <button type="submit" disabled={busy || !complete}>{busy ? 'Calculating…' : 'Calculate and record'}</button>}
   </form>;
 }

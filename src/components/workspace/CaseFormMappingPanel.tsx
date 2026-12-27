@@ -73,7 +73,7 @@ export function CaseFormMappingPanel({ caseId, taxYear, returnFamily }: { caseId
       </select></label>
       {selected && <p id="case-form-mapping-rule">{selected.jurisdiction} {selected.jurisdictionCode} · in effect {selected.effectiveFrom} to {selected.effectiveTo ?? 'open'}</p>}
       <p id="case-form-mapping-hint">Only the case preparer can map. Mapping is refused, and nothing is written, if any line cannot be filled from a single approved, current conclusion with an approved calculation.</p>
-      <button disabled={busy || !rule} aria-describedby="case-form-mapping-hint">Map to form</button>
+      <button type="submit" disabled={busy || !rule} aria-describedby="case-form-mapping-hint">Map to form</button>
       <button type="button" disabled={busy} onClick={() => void load()}>Refresh form mappings</button>
     </form>
     {items.status === 'loading' && items.list.length === 0 && <p role="status">Loading form mappings…</p>}
