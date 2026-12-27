@@ -514,7 +514,7 @@ export function confirmedA10Advisory(
 ): boolean {
   const fingerprint = expected.structured_data?.submission_request_fingerprint;
   return typeof fingerprint === 'string' && /^[0-9a-f]{64}$/.test(fingerprint) &&
-    matchesStoredA10Advisory(items, expected);
+    uniqueA10ReviewHistory(items) && matchesStoredA10Advisory(items, expected);
 }
 
 // Historical decisions can predate submission fingerprints.
@@ -532,6 +532,7 @@ function matchesStoredA10Advisory(
     saved.scope.tax_case_id === expected.scope.tax_case_id && saved.scope.tax_year === expected.scope.tax_year &&
     saved.requested_by === expected.requested_by && !!saved.requested_by &&
     sameA10Instant(saved.created_at, expected.created_at) &&
+    typeof saved.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(saved.evidence_fingerprint) &&
     saved.evidence_fingerprint === expected.evidence_fingerprint &&
     saved.structured_data?.submission_request_fingerprint === expected.structured_data?.submission_request_fingerprint &&
     matchesA10ReceiptPins(expected.evidence_pins, saved.evidence_pins) &&
