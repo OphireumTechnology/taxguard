@@ -181,3 +181,21 @@ it('rejects mixed case histories even when the selected advisory and receipt mat
     }
   }
 });
+
+it('binds every same-case decision to its own advisory, evidence and independent reviewer', () => {
+  const submitted = { ...advisory, structured_data: { ...advisory.structured_data,
+    submission_request_fingerprint: 'c'.repeat(64) } };
+  const row = { advisory: submitted, decisions: [receipt], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' };
+  const other = { ...submitted, advisory_id: 'b', job_id: 'job-b' };
+  const second = { ...receipt, advisory_id: 'b', decision_id: 'e' };
+  const history = (decision: typeof second) => [row, { ...row, advisory: other, decisions: [decision] }];
+  expect(confirmedA10Advisory(history(second), submitted)).toBe(true);
+  expect(confirmedA10Review(history(second), 'a', receipt)).toBe(receipt);
+  for (const patch of [{ advisory_id: 'a' }, { bound_evidence_fingerprint: 'd'.repeat(64) },
+    { reviewer_uid: 'staff' }, { bound_evidence_versions: [] }, { decision: 'UNLISTED' }]) {
+    const items = history({ ...second, ...patch });
+    expect(confirmedA10Advisory(items, submitted)).toBe(false);
+    expect(confirmedA10Review(items, 'a', receipt)).toBe(undefined);
+  }
+});
