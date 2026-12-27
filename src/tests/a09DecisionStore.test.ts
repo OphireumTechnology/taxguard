@@ -2,13 +2,13 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 
-async function save(change = {}, policy = {}, retry = false) {
+async function save(change = {}, policy = {}, retry = false, rationale = 'Reviewed collection') {
   const input = {
     agent_id: 'A09', advisory_id: 'a', decision_id: 'd', tenant_id: 't', client_id: 'c',
     tax_case_id: 'case', tax_year: 2026, bound_evidence_fingerprint: 'snapshot',
     bound_evidence_versions: [{ source_id: 's', document_record_id: 'r', document_version: 1, source_hash: 'a'.repeat(64) }],
     reviewer_uid: 'reviewer', reviewer_role: 'reviewer', decision: 'ACKNOWLEDGE',
-    rationale: 'Reviewed collection', synthetic_staging_gate_used: false,
+    rationale, synthetic_staging_gate_used: false,
     authoritative_mutation: false, recorded_at: '2026-12-26T01:00:00.000Z',
   } as const;
   const original = structuredClone(input);
@@ -21,6 +21,7 @@ async function save(change = {}, policy = {}, retry = false) {
       }
       assert.deepEqual(JSON.parse(String(args[6])), original.bound_evidence_versions);
       return { rows: [{ evidence_fingerprint: 'snapshot', pins_match: true, requested_by: 'maker',
+        advisory_created_at: '2026-12-26T01:00:00.000000Z',
         decision_permitted: true, required_reviewer_role: 'REVIEWER', ...policy }] };
     }
     return { rows: [{ ...original, ...change }] };
@@ -38,5 +39,17 @@ test('A09 rejects mismatched receipt before transaction completion', async () =>
   for (const patch of [{ tenant_id: 'other' }, { reviewer_uid: 'other' }, { decision: 'DISMISS' },
     { bound_evidence_versions: [] }, { synthetic_staging_gate_used: true }, { recorded_at: '2026-12-26T01:00:00.000001Z' }]) {
     await assert.rejects(save(patch), /WORKFORCE_DECISION_UNCONFIRMED/);
+  }
+});
+
+test('A09 checks independent authorship and visible rationale before insert', async () => {
+  for (const requested_by of ['REVIEWER', '', null]) {
+    await assert.rejects(save({}, { requested_by }), { code: 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED' });
+  }
+  await assert.rejects(save({}, {}, false, '\u200B'), { code: 'WORKFORCE_INVALID_DECISION_REQUEST' });
+});
+test('A09 rechecks advisory chronology after serialization failure', async () => {
+  for (const advisory_created_at of [null, '2026-12-26T01:00:00.000001Z']) {
+    await assert.rejects(save({}, { advisory_created_at }, true), { code: 'WORKFORCE_DECISION_UNCONFIRMED' });
   }
 });
