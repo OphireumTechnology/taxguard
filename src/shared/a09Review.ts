@@ -12,13 +12,16 @@ export function collectionCategory(status: string) {
 }
 
 export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkforceScope) {
+  const id = (v: unknown): v is string => typeof v === 'string' && !!v && v.length <= 160 &&
+    v.trim() === v && !/[\p{Cc}\p{Cf}]/u.test(v);
+  if (!scope || !id(scope.tenant_id) || !id(scope.client_id) || !id(scope.tax_case_id) ||
+      !Number.isSafeInteger(scope.tax_year) || scope.tax_year < 1000 || scope.tax_year > 9999 ||
+      !adv?.scope) return null;
   if (adv.agent_id !== 'A09' || adv.workflow_stage !== 2 || adv.human_review_required !== true ||
       adv.authoritative_mutation !== false || adv.external_submission_allowed !== false ||
       adv.scope?.tenant_id !== scope.tenant_id || adv.scope.client_id !== scope.client_id ||
       adv.scope.tax_case_id !== scope.tax_case_id || adv.scope.tax_year !== scope.tax_year) return null;
   const data = adv.structured_data?.collection_snapshot as Record<string, unknown> | undefined;
-  const id = (v: unknown): v is string => typeof v === 'string' && !!v && v.length <= 160 &&
-    v.trim() === v && !/[\p{Cc}\p{Cf}]/u.test(v);
   if (!data || !id(data.manifest_id) || typeof data.manifest_version !== 'number' ||
       !Number.isSafeInteger(data.manifest_version) || data.manifest_version < 1 ||
       !Array.isArray(data.requirements) || data.requirements.length > 500) return null;
