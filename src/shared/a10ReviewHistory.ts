@@ -77,3 +77,5 @@ export function prepareWorkforceRationale(agentId: string, draft: unknown): stri
   const trimmed = draft.trim();
   return trimmed.length >= 10 ? trimmed : null;
 }
+
+export const workforceReviewerRoles = Object.freeze(['reviewer', 'senior_reviewer', 'cpa', 'ea', 'compliance', 'admin', 'super_admin', 'practice_manager'] as const);
