@@ -163,3 +163,21 @@ it('rejects identical malformed evidence fingerprints even with a valid submissi
       stale_reason: null, live_decision_available: false, live_decision_block_reason: null }], invalid)).toBe(false);
   }
 });
+
+it('rejects mixed case histories even when the selected advisory and receipt match', () => {
+  const submitted = { ...advisory, structured_data: { ...advisory.structured_data,
+    submission_request_fingerprint: 'c'.repeat(64) } };
+  const row = { advisory: submitted, decisions: [receipt], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' };
+  const other = { ...submitted, advisory_id: 'b', job_id: 'job-b' };
+  for (const patch of [{ tenant_id: 'other' }, { client_id: 'other' }, { tax_case_id: 'other' }, { tax_year: 2025 }]) {
+    const foreign = { ...scope, ...patch };
+    for (const extra of [
+      { ...row, advisory: { ...other, scope: foreign }, decisions: [] },
+      { ...row, advisory: other, decisions: [{ ...receipt, ...foreign, advisory_id: 'b', decision_id: 'e' }] },
+    ]) {
+      expect(confirmedA10Advisory([row, extra], submitted)).toBe(false);
+      expect(confirmedA10Review([row, extra], 'a', receipt)).toBe(undefined);
+    }
+  }
+});
