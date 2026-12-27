@@ -1,3 +1,5 @@
+import { a10ReviewConflict } from './authority';
+import { validA10Principal } from '../../../shared/a10ReviewHistory';
 import { snapshotA10Selection } from '../../../shared/a10Selection';
 import { recheckCollectionAssignment } from './collectionAssignment';
 import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
@@ -405,6 +407,22 @@ export class WorkforceDispatcher {
         throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
       }
       await recheckCollectionAssignment(this.env, actor, freshActor, caseRecord);
+    }
+
+    if (spec.agent_id === 'A34') {
+      const current = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(current, scope, spec.workflow_stages);
+      if (current.active_stage !== advisory.workflow_stage ||
+          advisory.required_reviewer_role !== spec.required_reviewer_role ||
+          !spec.allowed_roles.includes(freshActor.role) ||
+          freshActor.uid !== current.reviewer_uid || !validA10Principal(freshActor.uid) ||
+          [current.client_uid, current.preparer_uid, advisory.requested_by].some(uid =>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid, uid)) ||
+          !(await this.env.isStaffAssigned(freshActor, current))) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
+        spec.agent_id, current.active_stage, spec.authorized_tools);
     }
 
     return this.store.recordDecisionAtomic({
