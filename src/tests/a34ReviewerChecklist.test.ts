@@ -5,7 +5,7 @@ import { runA34ReviewerSupport as review } from '../server/ai/workforce/batches/
 
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 };
 const actor = { uid: 'r', role: 'reviewer', status: 'active', tenant_id: 't' };
-const caseRecord = { ...scope, preparer_uid: 'p', reviewer_uid: 'r', status: 'IN_REVIEW' };
+const caseRecord = { ...scope, active_stage: 6, client_uid: 'client', preparer_uid: 'p', reviewer_uid: 'r', status: 'IN_REVIEW' };
 const evidence = ['doc','other'].map(source_id => ({ ...scope, source_id, document_version: 1,
   quarantine_status: 'CLEAN', document_status: 'VERIFIED' }));
 const run = (extra = {}, changes = {}) => review({ scope, actor, caseRecord, evidence, ...changes } as unknown as Parameters<typeof review>[0],
@@ -30,4 +30,18 @@ test('rejects self-review, closed cases and scope mismatch', () => {
 test('rejects invalid counts, flags and question lists', () => {
   for (const patch of [{ unresolved_diagnostics: -1 }, { unresolved_diagnostics: '0' }, { workpapers_complete: 1 }, { review_questions: [null] }])
     assert.throws(() => run(patch));
+});
+
+test('A34 denies revoked sessions before evidence review', () => {
+  assert.throws(() => run({}, { actor: { ...actor, session_revoked: true } }), { code: 'INDEPENDENT_REVIEW_REQUIRED' });
+});
+for (const patch of [{ preparer_uid: 'R' }, { client_uid: 'R' }, { client_uid: '' }, { active_stage: 3 }]) {
+  test('A34 rejects ' + JSON.stringify(patch), () => {
+    assert.throws(() => run({}, { caseRecord: { ...caseRecord, ...patch } }), { code: 'INDEPENDENT_REVIEW_REQUIRED' });
+  });
+}
+test('stage ten permits assigned independent support without workflow advancement', () => {
+  const result = run({}, { caseRecord: { ...caseRecord, active_stage: 10 } });
+  assert.equal(result.structured_data.workflow_advanced, false);
+  assert.equal(result.structured_data.attestation_recorded, false);
 });
