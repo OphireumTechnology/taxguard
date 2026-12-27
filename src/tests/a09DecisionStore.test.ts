@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 
 async function save(change = {}, policy = {}, retry = false, rationale = 'Reviewed collection',
-  onInsert?: (lockedReads: number) => void) {
+  onInsert?: (lockedReads: number) => void, role = 'reviewer') {
   const input = {
     agent_id: 'A09', advisory_id: 'a', decision_id: 'd', tenant_id: 't', client_id: 'c',
     tax_case_id: 'case', tax_year: 2026, bound_evidence_fingerprint: 'snapshot',
     bound_evidence_versions: [{ source_id: 's', document_record_id: 'r', document_version: 1, source_hash: 'a'.repeat(64) }],
-    reviewer_uid: 'reviewer', reviewer_role: 'reviewer', decision: 'ACKNOWLEDGE',
+    reviewer_uid: 'reviewer', reviewer_role: role as 'reviewer', decision: 'ACKNOWLEDGE',
     rationale, synthetic_staging_gate_used: false,
     authoritative_mutation: false, recorded_at: '2026-12-26T01:00:00.000Z',
   } as const;
@@ -24,7 +24,7 @@ async function save(change = {}, policy = {}, retry = false, rationale = 'Review
       assert.deepEqual(JSON.parse(String(args[6])), original.bound_evidence_versions);
       return { rows: [{ evidence_fingerprint: 'snapshot', pins_match: true, requested_by: 'maker',
         advisory_created_at: '2026-12-26T01:00:00.000000Z',
-        decision_permitted: true, required_reviewer_role: 'REVIEWER', ...policy }] };
+        permitted_decisions: ['ACKNOWLEDGE'], decision_permitted: true, required_reviewer_role: 'REVIEWER', ...policy }] };
     }
     onInsert?.(attempts);
     return { rows: [{ ...original, ...change }] };
@@ -75,5 +75,21 @@ test('A09 limits deadlock attempts and never replays a lost connection', async (
       throw Object.assign(new Error('insert failure'), { code });
     }), { code: code === '40P01' ? 'WORKFORCE_DECISION_UNCONFIRMED' : code });
     assert.equal(inserts, code === '40P01' ? 3 : 1);
+  }
+});
+
+test('A09 enforces reviewer permissions at the locked write', async () => {
+  for (const role of ['accountant', 'bookkeeper', 'client', 'unknown']) {
+    await assert.rejects(save({}, {}, true, undefined, undefined, role),
+      { code: 'WORKFORCE_REVIEWER_ROLE_DENIED' });
+  }
+  for (const role of ['senior_reviewer', 'cpa', 'ea', 'compliance', 'admin', 'super_admin', 'practice_manager']) {
+    assert.equal((await save({}, {}, false, undefined, undefined, role)).reviewer_role, role);
+  }
+});
+test('A09 rejects revoked or malformed locked choices after retry', async () => {
+  for (const permitted_decisions of [[], null, 'ACKNOWLEDGE', ['RETURN_FOR_CORRECTION']]) {
+    await assert.rejects(save({}, { permitted_decisions }, true),
+      { code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED' });
   }
 });
