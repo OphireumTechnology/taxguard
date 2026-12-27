@@ -1,7 +1,7 @@
 import { prepareWorkforceRationale } from '../shared/a10ReviewHistory';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { confirmsA09Decision, readA09Review } from '../shared/a09Review';
+import { confirmsWorkforceDecision, readA09Review } from '../shared/a09Review';
 
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2026 };
 const row = { requirement_id: 'W2', level: 'REQUIRED', status: 'NEEDS_REVIEW', category: 'pending' };
@@ -70,7 +70,7 @@ test('A09 confirms only matching live decisions for this tenant and advisory', (
     reviewer_uid: 'staff', reviewer_role: 'reviewer', synthetic_staging_gate_used: false,
     decision: 'ACKNOWLEDGE', rationale: 'Reviewed documents', recorded_at: '2026-12-01T00:00:00.124Z' } as const;
   const check = (value: typeof receipt | undefined) =>
-    confirmsA09Decision(value, advisory, receipt.decision, receipt.rationale);
+    confirmsWorkforceDecision('A09', value, advisory, receipt.decision, receipt.rationale);
   assert.equal(check(receipt), true);
   assert.equal(check(undefined), false);
   for (const patch of [{ agent_id: 'A10' }, { advisory_id: 'b' }, { tenant_id: undefined },
@@ -91,4 +91,20 @@ test('collection and reviewer notes follow the locked store rules before submiss
     assert.equal(prepareWorkforceRationale(agent, 'a'.repeat(2000))?.length, 2000);
   }
   assert.equal(prepareWorkforceRationale('A11', 'a         b'), 'a         b');
+});
+
+test('A34 confirms only independent, authorized, non-mutating checklist decisions', () => {
+  const advisory = { scope, evidence_fingerprint: 'fp', advisory_id: 'a', created_at: '2026-12-01T00:00:00.000Z',
+    requested_by: 'maker', required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE'] };
+  const receipt = { ...scope, bound_evidence_fingerprint: 'fp', agent_id: 'A34' as const, advisory_id: 'a',
+    decision_id: 'd', reviewer_uid: 'staff', reviewer_role: 'cpa', synthetic_staging_gate_used: false,
+    authoritative_mutation: false, decision: 'ACKNOWLEDGE', rationale: 'Checked evidence', recorded_at: advisory.created_at };
+  const check = (patch = {}, policy = {}) => confirmsWorkforceDecision('A34', { ...receipt, ...patch },
+    { ...advisory, ...policy }, receipt.decision, receipt.rationale);
+  assert.equal(check(), true);
+  for (const patch of [{ reviewer_uid: 'MAKER' }, { reviewer_role: 'admin' }, { tenant_id: 'other' },
+    { authoritative_mutation: true }, { agent_id: 'A09' }, { bound_evidence_fingerprint: 'old' }]) {
+    assert.equal(check(patch), false);
+  }
+  assert.equal(check({}, { permitted_decisions: [] }), false);
 });
