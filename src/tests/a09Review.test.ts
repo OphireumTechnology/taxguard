@@ -65,15 +65,23 @@ test('pending uploads require review without a missing-document request', () => 
 });
 
 test('A09 confirms only matching live decisions for this tenant and advisory', () => {
-  const advisory = { scope, evidence_fingerprint: 'fp', advisory_id: 'a', created_at: '2026-12-01T00:00:00.123001Z' };
+  const advisory = { scope, evidence_fingerprint: 'fp', advisory_id: 'a', created_at: '2026-12-01T00:00:00.123001Z',
+    requested_by: 'maker', required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE'] };
   const receipt = { ...scope, bound_evidence_fingerprint: 'fp', agent_id: 'A09', advisory_id: 'a', decision_id: 'd',
+    authoritative_mutation: false,
     reviewer_uid: 'staff', reviewer_role: 'reviewer', synthetic_staging_gate_used: false,
     decision: 'ACKNOWLEDGE', rationale: 'Reviewed documents', recorded_at: '2026-12-01T00:00:00.124Z' } as const;
   const check = (value: typeof receipt | undefined) =>
     confirmsWorkforceDecision('A09', value, advisory, receipt.decision, receipt.rationale);
   assert.equal(check(receipt), true);
   assert.equal(check(undefined), false);
-  for (const patch of [{ agent_id: 'A10' }, { advisory_id: 'b' }, { tenant_id: undefined },
+  for (const reviewer_role of ['admin', 'compliance', 'practice_manager']) {
+    assert.equal(confirmsWorkforceDecision('A09', { ...receipt, reviewer_role }, advisory, receipt.decision, receipt.rationale), true);
+  }
+  assert.equal(confirmsWorkforceDecision('A09', receipt, { ...advisory, permitted_decisions: [] },
+    receipt.decision, receipt.rationale), false);
+  for (const patch of [{ reviewer_role: 'client' }, { reviewer_uid: 'MAKER' }, { authoritative_mutation: true },
+    { agent_id: 'A10' }, { advisory_id: 'b' }, { tenant_id: undefined },
     { tenant_id: 'other' }, { client_id: 'other' }, { tax_case_id: 'other' }, { tax_year: 2025 },
     { bound_evidence_fingerprint: 'old' }, { synthetic_staging_gate_used: true }, { decision_id: '' },
     { reviewer_uid: ' ' }, { reviewer_role: '' }, { decision: 'RETURN_FOR_CORRECTION' },
