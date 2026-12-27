@@ -45,3 +45,21 @@ for (const stage of [6, 10, 12, 13, 14]) test('independent support without advan
   assert.equal(result.structured_data.workflow_advanced, false);
   assert.equal(result.structured_data.attestation_recorded, false);
 });
+
+test('partial verification cannot complete a whole-selection review', () => {
+  const result = run({ evidence_source_ids: [] }, { evidence: [
+    evidence[0], { ...evidence[1], document_status: 'RELEASED' },
+  ] });
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.equal(result.findings[0]?.severity, 'HIGH');
+  assert.deepEqual(result.findings[0]?.evidence_source_ids, ['doc']);
+  assert.equal(result.structured_data.unverified_count, 1);
+  assert.equal(result.structured_data.verified_count, 1);
+});
+
+for (const patch of [{ tenant_id: 'foreign' }, { source_id: 'doc', document_version: 0 }, { source_id: '' }]) {
+  test('rejects inconsistent review evidence ' + JSON.stringify(patch), () => {
+    assert.throws(() => run({}, { evidence: [evidence[0], { ...evidence[1], ...patch }] }),
+      { code: 'REVIEW_SOURCE_UNAVAILABLE' });
+  });
+}
