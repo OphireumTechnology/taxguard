@@ -482,10 +482,12 @@ export function confirmedA10Review(
   advisoryId: string,
   receipt?: ClientWorkforceDecision,
 ): ClientWorkforceDecision | undefined {
+  if (!uniqueA10ReviewHistory(items)) return undefined;
   const matches = items?.filter(item => item.advisory.advisory_id === advisoryId);
   if (matches?.length !== 1) return undefined;
   const item = matches[0];
   if (!item || item.stale_evidence !== false || item.live_decision_available !== false ||
+      item.stale_reason !== null || item.live_decision_block_reason !== 'CONCURRENT_DECISION_CONFLICT' ||
       item.decisions.length !== 1) return undefined;
   const saved = item.decisions[0];
   if (!saved || saved.synthetic_staging_gate_used !== true || saved.advisory_id !== advisoryId) return undefined;
