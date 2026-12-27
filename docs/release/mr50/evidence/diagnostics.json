@@ -1,0 +1,115 @@
+{
+ "commit": "6020d7ddd29d12b33d5c86b27169a949e5d64f03",
+ "clean": true,
+ "collectedAt": "2026-12-27T02:21:53.633Z",
+ "results": [
+  {
+   "checkId": "DAG01-01",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG01-02",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG01-03",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG02-06",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG02-07",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG03-04",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG03-05",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG04-04",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG05-04",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG06-02",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG07-01",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG07-02",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG07-04",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG08-01",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG08-02",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG08-03",
+   "outcome": "NOT_MEASURED",
+   "reason": "No result from GitHub for this commit"
+  },
+  {
+   "checkId": "DAG09-01",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG09-02",
+   "outcome": "PASS"
+  },
+  {
+   "checkId": "DAG10-01",
+   "outcome": "FINDING",
+   "subjects": [
+    {
+     "subject": "R1",
+     "detail": "P0: Two exposed Google API keys are not revoked"
+    },
+    {
+     "subject": "R2",
+     "detail": "P1: D13: authoritative database not decided"
+    },
+    {
+     "subject": "R3",
+     "detail": "P1: 20 production route groups closed"
+    },
+    {
+     "subject": "R4",
+     "detail": "P1: Filing and the answer of the tax office have no production function. Letters, renewal and the seal of a case file are built, but not approved"
+    },
+    {
+     "subject": "R5",
+     "detail": "P1: Staff access API is closed in production"
+    },
+    {
+     "subject": "R6",
+     "detail": "P1: No staging, no provider, no outside security test"
+    },
+    {
+     "subject": "R7",
+     "detail": "P1: 2025 tax figures not confirmed"
+    }
+   ]
+  }
+ ],
+ "sha256": "0d6461d141d4b4160b9e4036fd818ae029b021c09f81677cb0b22ddaa033f122"
+}
