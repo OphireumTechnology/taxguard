@@ -36,8 +36,13 @@ export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkfor
     rows.push({ key: row.requirement_id, level: row.level, status: row.status, category });
   }
   const open = rows.filter(r => r.level === 'REQUIRED' && r.category !== 'resolved');
-  const missing = open.some(r => r.category !== 'pending');
+  const counts = {
+    missing: open.filter(r => r.category === 'missing').length,
+    correction: open.filter(r => r.category === 'correction').length,
+    pending: open.filter(r => r.category === 'pending').length,
+  };
+  const missing = counts.missing + counts.correction > 0;
   const status = missing ? 'EVIDENCE_REQUIRED' : open.length || !rows.length ? 'REVIEW_REQUIRED' : 'ADVISORY';
   if (open.length !== data.mandatory_open || missing !== data.outstanding_evidence || adv.status !== status) return null;
-  return { version: data.manifest_version, open: open.length, rows };
+  return { version: data.manifest_version, open: open.length, counts, rows };
 }
