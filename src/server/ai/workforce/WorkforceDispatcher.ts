@@ -308,12 +308,15 @@ export class WorkforceDispatcher {
 
   async recordHumanDecision(
     token: string,
-    rawRequest: WorkforceHumanDecisionRequest,
+    submitted: WorkforceHumanDecisionRequest,
   ): Promise<WorkforceHumanDecisionRecord> {
-    const scope = validateScope(rawRequest?.scope);
+    // Bind the human decision and its evidence to the original submission before any await.
+    const scope = validateScope(submitted?.scope);
+    const rawRequest = Object.freeze({ ...submitted, scope: Object.freeze(scope) });
     if (
       typeof rawRequest?.request_id !== 'string' || !rawRequest.request_id.trim() ||
-      !rawRequest?.advisory_id ||
+      typeof rawRequest.advisory_id !== 'string' || !rawRequest.advisory_id.trim() ||
+      typeof rawRequest.decision !== 'string' ||
       typeof rawRequest.expected_evidence_fingerprint !== 'string' || !rawRequest.expected_evidence_fingerprint.trim() ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||
@@ -327,7 +330,7 @@ export class WorkforceDispatcher {
     assertTenantScope(actor, scope);
 
     const advisory = await this.store.getAdvisory(actor.tenant_id, rawRequest.advisory_id);
-    if (!advisory) throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
+    if (!advisory || advisory.advisory_id !== rawRequest.advisory_id) throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
     if (
       advisory.scope.tenant_id !== scope.tenant_id ||
       advisory.scope.client_id !== scope.client_id ||
@@ -393,7 +396,7 @@ export class WorkforceDispatcher {
 
     const freshActor = await this.env.verifyActor(token);
     assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
     }
 
