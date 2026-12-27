@@ -1,4 +1,4 @@
-import { validA10Principal, a10ComparisonKey } from './a10ReviewHistory';
+import { workforceReviewerRoles, validA10Principal, a10ComparisonKey } from './a10ReviewHistory';
 import { validA10DecisionTime } from './a10ReviewTime';
 import type { ClientWorkforceDecision, ClientWorkforceAdvisory, ClientWorkforceScope } from '../services/aiWorkforceService';
 
@@ -57,14 +57,15 @@ export function confirmsWorkforceDecision(
   rationale: string,
 ): boolean {
   if (!receipt || receipt.agent_id !== agent || !advisory?.scope) return false;
-  if (agent === 'A34' && (
+  const roles: readonly string[] = agent === 'A09' ? workforceReviewerRoles : ['reviewer', 'senior_reviewer', 'cpa', 'ea'];
+  if (
     receipt.authoritative_mutation !== false || advisory.required_reviewer_role !== 'REVIEWER' ||
     !validA10Principal(advisory.requested_by) || !validA10Principal(receipt.reviewer_uid) ||
     a10ComparisonKey(advisory.requested_by) === a10ComparisonKey(receipt.reviewer_uid) ||
-    !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(receipt.reviewer_role) ||
+    !roles.includes(receipt.reviewer_role) ||
     !Array.isArray(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(decision) ||
-    !['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision)
-  )) return false;
+    (agent === 'A34' && !['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision))
+  ) return false;
   return receipt.advisory_id === advisory.advisory_id &&
     receipt.tenant_id === advisory.scope.tenant_id && receipt.synthetic_staging_gate_used === false &&
     receipt.client_id === advisory.scope.client_id && receipt.tax_case_id === advisory.scope.tax_case_id &&
