@@ -70,3 +70,10 @@ export function prepareA10Rationale(draft: unknown): string | null {
   const rationale = draft.trim();
   return validA10Rationale(rationale) ? rationale : null;
 }
+
+export function prepareWorkforceRationale(agentId: string, draft: unknown): string | null {
+  if (agentId === 'A09' || agentId === 'A34') return prepareA10Rationale(draft);
+  if (typeof draft !== 'string' || draft.length > 2000) return null;
+  const trimmed = draft.trim();
+  return trimmed.length >= 10 ? trimmed : null;
+}
