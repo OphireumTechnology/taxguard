@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { confirmedA10Review, matchesA10DecisionReceipt, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { verifiedA10Groups, confirmedA10Review, matchesA10DecisionReceipt, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 
 const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const pins = [1, 2].map(n => ({
@@ -71,4 +71,25 @@ it('requires explicit synthetic provenance while the production role is pending'
   expect(matchesA10DecisionReceipt(receipt, {
     ...expected, advisory: { ...advisory, required_reviewer_role: 'UNASSIGNED' }
   })).toBe(false);
+});
+
+it('recomputes additional matches from distinct records and supports legacy snapshots', () => {
+  const evidence_pins = [...pins, { ...pins[0], source_id: pins[0].source_id.slice(0, -1) + '3' }];
+  const check = (extra: Record<string, unknown>) => verifiedA10Groups({
+    ...advisory, evidence_pins, batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER',
+    agent_id: 'A10', status: 'ADVISORY', workflow_stage: 3, human_review_required: true,
+    authoritative_mutation: false, external_submission_allowed: false,
+    structured_data: { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
+      authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
+      duplicate_group_count: 1, duplicate_groups: [{ source_hash: pins[0].source_hash,
+        document_record_ids: pins.map(pin => pin.document_record_id) }], ...extra },
+  });
+  const counts = { selected_source_count: 3, distinct_document_count: 2, duplicate_document_count: 2 };
+  expect(check({})?.length).toBe(1);
+  expect(check(counts)?.length).toBe(1);
+  expect(check({ ...counts, additional_matching_record_count: 1 })?.length).toBe(1);
+  expect(check({ additional_matching_record_count: 1 })).toBe(null);
+  for (const value of [0, 2, '1', null]) {
+    expect(check({ ...counts, additional_matching_record_count: value })).toBe(null);
+  }
 });
