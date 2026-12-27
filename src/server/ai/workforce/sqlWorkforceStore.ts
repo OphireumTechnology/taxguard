@@ -355,6 +355,9 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
       if (decision.agent_id === 'A34') {
+        if (!validA10Rationale(decision.rationale)) {
+          throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
+        }
         if (!['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(decision.reviewer_role))
           throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
         if (!['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision.decision) ||
@@ -374,7 +377,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
       }
       // Recheck the locked row on every transaction attempt, including serialization retries.
-      if (decision.agent_id === 'A10' &&
+      if ((decision.agent_id === 'A10' || decision.agent_id === 'A34') &&
           !validA10DecisionTime(advisoryRows[0].advisory_created_at, decision.recorded_at)) {
         throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
