@@ -404,7 +404,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                 </span>
               </div>
               <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
-                `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Fraud is not assessed. Human review required.`}</p>
+                `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Additional records beyond one per group: ${groups.reduce((sum, group) => sum + group.length - 1, 0)}. Fraud is not assessed. Human review required.`}</p>
               {groups?.map((records, index) => (
                 <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
                   <summary className="cursor-pointer text-slate-200">
