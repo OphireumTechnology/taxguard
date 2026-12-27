@@ -2,12 +2,12 @@ import { it } from 'vitest';
 import { strictEqual, rejects } from 'node:assert';
 import { SqlWorkforceStore } from '../server/ai/workforce/sqlWorkforceStore';
 
-for (const mode of ['retry', 'maker', 'role', 'receipt', 'revoked']) {
+for (const mode of ['retry', 'maker', 'role', 'receipt', 'revoked', 'early', 'missing-time', 'invisible']) {
   it('A34 locked decision - ' + mode, async () => {
     const request = { agent_id: 'A34', reviewer_uid: 'reader', reviewer_role: mode === 'role' ? 'admin' : 'reviewer',
       decision: 'ACKNOWLEDGE', bound_evidence_versions: [], bound_evidence_fingerprint: 'fp',
       recorded_at: '2026-12-01T00:00:00.123Z', synthetic_staging_gate_used: false, authoritative_mutation: false,
-      rationale: 'Read the checklist', tenant_id: 'tenant', advisory_id: 'a', client_id: 'c', tax_case_id: 'case',
+      rationale: mode === 'invisible' ? '\u200B' : 'Read the checklist', tenant_id: 'tenant', advisory_id: 'a', client_id: 'c', tax_case_id: 'case',
       tax_year: 2026, decision_id: 'id' };
     const original = structuredClone(request);
     let reads = 0, writes = 0;
@@ -18,7 +18,9 @@ for (const mode of ['retry', 'maker', 'role', 'receipt', 'revoked']) {
           request.reviewer_uid = 'changed';
           throw Object.assign(new Error('retry'), { code: '40001' });
         }
-        return { rows: [{ requested_by: mode === 'maker' ? 'READER' : 'maker', pins_match: true,
+        return { rows: [{ advisory_created_at: mode === 'missing-time' ? null :
+          mode === 'early' ? '2026-12-01T00:00:00.123001Z' : '2026-12-01T00:00:00.123000Z',
+          requested_by: mode === 'maker' ? 'READER' : 'maker', pins_match: true,
           required_reviewer_role: 'REVIEWER', evidence_fingerprint: 'fp', decision_permitted: true,
           permitted_decisions: mode === 'revoked' ? [] : ['ACKNOWLEDGE'] }] };
       }
@@ -31,7 +33,8 @@ for (const mode of ['retry', 'maker', 'role', 'receipt', 'revoked']) {
     if (mode === 'retry') {
       strictEqual((await result).reviewer_uid, 'reader');
       strictEqual(reads, 2);
-    } else await rejects(result, { code: mode === 'receipt' ? 'WORKFORCE_DECISION_UNCONFIRMED' :
+    } else await rejects(result, { code: mode === 'invisible' ? 'WORKFORCE_INVALID_DECISION_REQUEST' :
+      ['receipt', 'early', 'missing-time'].includes(mode) ? 'WORKFORCE_DECISION_UNCONFIRMED' :
       mode === 'maker' ? 'WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED' :
       mode === 'role' ? 'WORKFORCE_REVIEWER_ROLE_DENIED' : 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED' });
     strictEqual(writes, mode === 'retry' || mode === 'receipt' ? 1 : 0);
