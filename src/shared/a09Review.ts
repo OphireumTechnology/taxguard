@@ -1,3 +1,4 @@
+import { validA10Principal, a10ComparisonKey } from './a10ReviewHistory';
 import { validA10DecisionTime } from './a10ReviewTime';
 import type { ClientWorkforceDecision, ClientWorkforceAdvisory, ClientWorkforceScope } from '../services/aiWorkforceService';
 
@@ -48,13 +49,23 @@ export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkfor
   return { version: data.manifest_version, open: open.length, counts, rows };
 }
 
-export function confirmsA09Decision(
-  receipt: (ClientWorkforceDecision & Partial<ClientWorkforceScope & { bound_evidence_fingerprint: string }>) | undefined,
-  advisory: Pick<ClientWorkforceAdvisory, 'advisory_id' | 'scope' | 'created_at' | 'evidence_fingerprint'>,
+export function confirmsWorkforceDecision(
+  agent: 'A09' | 'A34',
+  receipt: (ClientWorkforceDecision & Partial<ClientWorkforceScope & { bound_evidence_fingerprint: string; authoritative_mutation: boolean }>) | undefined,
+  advisory: Partial<Pick<ClientWorkforceAdvisory, 'requested_by' | 'permitted_decisions' | 'required_reviewer_role'>> & Pick<ClientWorkforceAdvisory, 'advisory_id' | 'scope' | 'created_at' | 'evidence_fingerprint'>,
   decision: string,
   rationale: string,
 ): boolean {
-  return receipt?.agent_id === 'A09' && receipt.advisory_id === advisory.advisory_id &&
+  if (!receipt || receipt.agent_id !== agent || !advisory?.scope) return false;
+  if (agent === 'A34' && (
+    receipt.authoritative_mutation !== false || advisory.required_reviewer_role !== 'REVIEWER' ||
+    !validA10Principal(advisory.requested_by) || !validA10Principal(receipt.reviewer_uid) ||
+    a10ComparisonKey(advisory.requested_by) === a10ComparisonKey(receipt.reviewer_uid) ||
+    !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(receipt.reviewer_role) ||
+    !Array.isArray(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(decision) ||
+    !['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision)
+  )) return false;
+  return receipt.advisory_id === advisory.advisory_id &&
     receipt.tenant_id === advisory.scope.tenant_id && receipt.synthetic_staging_gate_used === false &&
     receipt.client_id === advisory.scope.client_id && receipt.tax_case_id === advisory.scope.tax_case_id &&
     receipt.tax_year === advisory.scope.tax_year && !!advisory.evidence_fingerprint &&
@@ -64,3 +75,6 @@ export function confirmsA09Decision(
       value => typeof value === 'string' && value.trim().length > 0
     ) && validA10DecisionTime(advisory.created_at, receipt.recorded_at);
 }
+
+// Preserve the original A09-only call signature.
+export const confirmsA09Decision = confirmsWorkforceDecision.bind(null, 'A09');
