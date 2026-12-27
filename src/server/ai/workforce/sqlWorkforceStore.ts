@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { validA10Principal, validA10Rationale } from '../../../shared/a10ReviewHistory';
 import { sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 import { a10DecisionReceipt, validA10ReviewOptions } from './a10DuplicateWorkflow';
-import { hasValidA10EvidenceBinding, isWorkforceStaffRole, a10ReviewConflict } from './authority';
+import { hasValidA10EvidenceBinding, isWorkforceStaffRole, a10ReviewConflict, workforceReviewerRoles } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -359,6 +359,13 @@ export class SqlWorkforceStore implements WorkforceStore {
         if (!validA10Rationale(decision.rationale)) {
           throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
         }
+      }
+      if (decision.agent_id === 'A09') {
+        if (!workforceReviewerRoles.includes(decision.reviewer_role))
+          throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+        if (!Array.isArray(advisoryRows[0].permitted_decisions) ||
+            !advisoryRows[0].permitted_decisions.includes(decision.decision))
+          throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
       }
       if (decision.agent_id === 'A34') {
         if (!['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(decision.reviewer_role))
