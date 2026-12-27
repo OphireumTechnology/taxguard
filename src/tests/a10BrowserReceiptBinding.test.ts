@@ -8,6 +8,13 @@ const pins = [1, 2].map(n => ({
   document_version: 2, source_hash: 'b'.repeat(64)
 }));
 const advisory = {
+  scope, agent_id: 'A10', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER',
+  status: 'ADVISORY', workflow_stage: 3, human_review_required: true,
+  authoritative_mutation: false, external_submission_allowed: false,
+  structured_data: { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
+    authoritative_mutation: false, document_deletion_performed: false, tax_record_altered: false,
+    duplicate_group_count: 1, duplicate_groups: [{ source_hash: pins[0]!.source_hash,
+      document_record_ids: pins.map(pin => pin.document_record_id) }] },
   required_reviewer_role: 'PENDING_OWNER_APPROVAL', evidence_pins: pins,
   advisory_id: 'a', requested_by: 'staff', created_at: '2026-12-15T08:00:00Z',
   permitted_decisions: ['ESCALATE'], evidence_fingerprint: 'a'.repeat(64)
@@ -92,4 +99,16 @@ it('recomputes additional matches from distinct records and supports legacy snap
   for (const value of [0, 2, '1', null]) {
     expect(check({ ...counts, additional_matching_record_count: value })).toBe(null);
   }
+});
+
+it('rejects canonically equivalent maker and reviewer identities', () => {
+  expect(matchesA10DecisionReceipt({ ...receipt, reviewer_uid: 'Jose\u0301' },
+    { ...expected, advisory: { ...advisory, requested_by: 'JOSÉ' } })).toBe(false);
+});
+it('requires both saved and returned evidence versions to match the advisory', () => {
+  const item = { advisory, decisions: [receipt], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' };
+  const changed = { ...receipt, bound_evidence_versions: pins.map(pin => ({ ...pin, document_version: 3 })) };
+  expect(confirmedA10Review([item], 'a', changed)).toBe(undefined);
+  expect(confirmedA10Review([{ ...item, decisions: [changed] }], 'a')).toBe(undefined);
 });
