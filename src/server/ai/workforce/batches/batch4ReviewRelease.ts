@@ -1,3 +1,4 @@
+import { a10ComparisonKey, validA10Principal } from '../../../../shared/a10ReviewHistory';
 import { compareAmendment } from '../amendmentComparison';
 import { assessNotice } from '../noticeAssessment';
 import { rejectionPlan } from '../rejectionPlan';
@@ -109,8 +110,11 @@ export function runA34ReviewerSupport(
       record.client_id !== scope.client_id || record.tax_year !== scope.tax_year ||
       actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
       !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
-      !actor.uid.trim() || actor.uid !== record.reviewer_uid || !record.preparer_uid?.trim() ||
-      actor.uid === record.preparer_uid || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
+      actor.session_revoked === true || !validA10Principal(actor.uid) || actor.uid !== record.reviewer_uid ||
+      !validA10Principal(record.preparer_uid) || !validA10Principal(record.client_uid) ||
+      a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid) ||
+      a10ComparisonKey(actor.uid) === a10ComparisonKey(record.client_uid) ||
+      ![6, 10].includes(record.active_stage) || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
     throw new WorkforceError('INDEPENDENT_REVIEW_REQUIRED', 403);
   let checklist: ReturnType<typeof reviewChecklist>;
   try { checklist = reviewChecklist(payload); }
