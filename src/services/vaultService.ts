@@ -98,6 +98,7 @@ const MESSAGES: Record<string, string> = {
   FACT_PROMOTION_UNAVAILABLE: 'Promoting extracted values to certified tax facts is not yet enabled on the durable vault backend.',
   FACT_PROMOTION_FORBIDDEN: 'Promoting verified values to certified tax facts requires an assigned accountant, reviewer, or administrator.',
   FACT_NOT_DISPUTED: 'Only disputed facts may be superseded by a corrected certification.',
+  SUPERSEDED_FACT_SCOPE_MISMATCH: 'The selected disputed fact does not match this engagement and category.',
   SUPERSEDED_FACT_NOT_FOUND: 'The disputed fact selected for replacement could not be found.',
   RETURN_LOCKED: 'The return is locked past approval. Reopen the case before recording new facts.',
 };

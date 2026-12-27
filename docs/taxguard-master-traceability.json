@@ -17,9 +17,9 @@
       "basis": "Traceability rows with bounded source implementation (IMPLEMENTED AND VALIDATED or IMPLEMENTED BUT INSUFFICIENTLY TESTED) out of 230 canonical rows."
     },
     "permanent_database_implementation": {
-      "percent": 9.7,
+      "percent": 9.6,
       "numerator": 14,
-      "denominator": 145,
+      "denominator": 146,
       "basis": "Core migrations in supabase/migrations/ versus total canonical + proposed SQL migrations in DAG order; proposed migrations remain unapplied to live production yialkjanoxqrlcsbykzc."
     },
     "api_integration": {
@@ -6024,8 +6024,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "2205725c08e5365e19a237cf528558f6cb231ca402d5d872468971dd524e8da6",
-      "bytes": 28633,
+      "sha256": "4faf3243ebeef541d414d6cc258c27da12a6e3ce54ef215a6c5275e953adbf21",
+      "bytes": 28754,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -6819,7 +6819,7 @@
     },
     {
       "file": "docs/production/MIGRATION-INSTRUCTIONS.md",
-      "sha256": "e01262368114300ac22cd59407057dceae0435fb8f8dff7757f5fa0cc5a8cbd8",
+      "sha256": "d0ac780af929ac2b995ae087419ce5c7c948a8fb17ee6a68ab4b26dc371885dc",
       "bytes": 5594,
       "headings": [
         "# Applying the database migrations",
@@ -7645,8 +7645,8 @@
     },
     {
       "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
-      "sha256": "5145fd6c7c29ec51a018308df4751e5cd3d77fdb4de348795ed7b5f31bf7cc97",
-      "bytes": 12167,
+      "sha256": "2fe5a409d53736031954e46daff9a367e0d257831095ce710edb0d215cc53eb1",
+      "bytes": 12944,
       "headings": []
     },
     {
@@ -8443,8 +8443,8 @@
     },
     {
       "file": "docs/proposed-migrations/rollback/20261227090000_taxguard_reviewed_facts_lineage.rollback.sql",
-      "sha256": "112c530eca1521ffc39ff78dd9bc2a5a7a8fd62e61d017e2c583ecc1217dad97",
-      "bytes": 627,
+      "sha256": "e4139655fc14e55a8e79eca3a46002ed7db4252cf589a423a1ad129f98e85677",
+      "bytes": 750,
       "headings": []
     },
     {
@@ -9639,13 +9639,14 @@
     },
     {
       "file": "docs/release/antigravity-mr55/01-mr55-implementation-summary.md",
-      "sha256": "697edc2c5818443e3bdc6bbbe4a9f15243139a8064e95fb2c2e53ddb84e48367",
-      "bytes": 7416,
+      "sha256": "340429c63d5c3ff1deede2cb3beddf5ae8f4c66cb8912fb2910215366be9d871",
+      "bytes": 10022,
       "headings": [
         "# MR55 Implementation Summary — Durable R12, Lock Safety, Stage 10 Authority & Positive Edge E2E",
         "## Functional Modules Completed in MR55",
         "## Upstream Branch Check (Read-Only — Untouched)",
-        "## MR56 Checkpoint — Durable Invalidation Trigger, Fact History UI & Full Edge Supersession E2E"
+        "## MR56 Checkpoint — Durable Invalidation Trigger, Fact History UI & Full Edge Supersession E2E",
+        "## MR57 Checkpoint — CI Recovery (`AG-D026`–`AG-D031`) & Post-Approval Recovery Proof"
       ]
     },
     {

@@ -284,4 +284,79 @@ describe('MR55 real multi-connection PostgreSQL concurrency, lineage, and Stage 
     expect(facts.find((f) => f.recordId === corrected.recordId)?.sourceDocumentVersion).toBe(3);
     expect(facts.find((f) => f.recordId === fact.recordId)?.status).toBe('SUPERSEDED');
   });
+
+  it('recovers cleanly after post-approval evidence change: new approval becomes eligible while old approval stays superseded/ineligible', async () => {
+    const { fact: v1Fact } = await seedCaseAndEligibleCalc(scope.clientId, 2021, 'doc_pg_rec', 'ext_pg_rec_v1', '3300.00');
+    const appr1 = await workflow.approveTaxReturn({
+      tenantId: scope.tenantId,
+      clientId: scope.clientId,
+      taxYear: 2021,
+      attestationText: 'Initial approval before evidence change',
+      actorUid: 'usr-reviewer-01',
+      actorRole: 'reviewer',
+    });
+    expect(appr1.status).toBe('APPROVED');
+
+    // Evidence change after approval -> historical approval preserved, eligibility blocked
+    const rej = await fetch(`${baseUrl}/api/vault/clients/${scope.clientId}/documents/doc_pg_rec/review`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ version: 1, decision: 'reject', clientReason: 'Post-approval recovery test' }),
+    });
+    expect(rej.status).toBe(200);
+    const blocked = await evaluateStage10ApprovalEligibility(pool, { tenantId: scope.tenantId, clientId: scope.clientId, taxYear: 2021 });
+    expect(blocked.eligible).toBe(false);
+    expect(blocked.code).toBe('DOCUMENT_CHANGED_AFTER_APPROVAL');
+
+    // Reopen approval/calc via replacement v2, corrected fact supersession, new calc, renewed review, and fresh approval
+    await pool.query(
+      `INSERT INTO taxguard_documents (document_id, version, tenant_id, client_id, engagement_id, tax_year, category, file_name, mime_type, size_bytes, sha256_hash, storage_key, status, quarantine_status, uploaded_by, uploader_role)
+       VALUES ('doc_pg_rec', 2, $1, $2, 'eng_2021_CLIENT-1001', 2021, 'income', 'w2-v2.pdf', 'application/pdf', 100, 'sha_rec_v2', 'k/rec/v2.pdf', 'VERIFIED', 'CLEAN', 'usr-admin-01', 'admin')`,
+      [scope.tenantId, scope.clientId],
+    );
+    await pool.query(
+      `INSERT INTO taxguard_evidence_extractions (field_id, tenant_id, client_id, document_id, doc_version, field_key, proposed_value, verified_value, confidence, decision)
+       VALUES ('ext_pg_rec_v2', $1, $2, 'doc_pg_rec', 2, 'wages', '3400.00'::jsonb, '3400.00'::jsonb, 0.99, 'CORRECTED')`,
+      [scope.tenantId, scope.clientId],
+    );
+    await workflow.recordFactFromExtraction({
+      tenantId: scope.tenantId,
+      clientId: scope.clientId,
+      extractionId: 'ext_pg_rec_v2',
+      category: 'wages',
+      subcategory: 'w2',
+      description: 'Corrected W-2 wages after approval',
+      supersedesRecordId: v1Fact.recordId,
+      actorUid: 'usr-staff-01',
+      actorRole: 'accountant',
+    });
+    const caseRec = await workflow.getOrCreateCase(scope.tenantId, scope.clientId, 2021);
+    await pool.query(
+      `UPDATE taxguard_tax_calculations SET calculation_status = 'CALCULATED', calculated_at = clock_timestamp() + INTERVAL '1 millisecond'
+       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = 2021 AND form_type = '1040'`,
+      [scope.tenantId, scope.clientId],
+    );
+    await pool.query(
+      `INSERT INTO taxguard_professional_reviews (review_id, tenant_id, client_id, tax_year, case_id, preparer_uid, reviewer_uid, checklist_json, workpaper_notes, review_status, signed_off_by, signed_off_at)
+       VALUES ('rev_pg_rec_v2', $1, $2, 2021, $3, 'usr-staff-01', 'usr-reviewer-01', '[]'::jsonb, 'Renewed review after v2', 'APPROVED', 'usr-reviewer-01', clock_timestamp() + INTERVAL '2 milliseconds')`,
+      [scope.tenantId, scope.clientId, caseRec.caseId],
+    );
+    await new Promise((r) => setTimeout(r, 15));
+    const appr2 = await workflow.approveTaxReturn({
+      tenantId: scope.tenantId,
+      clientId: scope.clientId,
+      taxYear: 2021,
+      attestationText: 'Renewed Stage 10 approval after correction',
+      actorUid: 'usr-reviewer-01',
+      actorRole: 'reviewer',
+    });
+    expect(appr2.approvalId).not.toBe(appr1.approvalId);
+
+    // Latest approval is now eligible while historical appr1 remains preserved in DB
+    const recovered = await evaluateStage10ApprovalEligibility(pool, { tenantId: scope.tenantId, clientId: scope.clientId, taxYear: 2021 });
+    expect(recovered.eligible).toBe(true);
+    expect(recovered.approval?.approval_id).toBe(appr2.approvalId);
+    const preserved = await pool.query(`SELECT COUNT(*)::int AS cnt FROM taxguard_approvals WHERE tenant_id = $1 AND client_id = $2 AND tax_year = 2021`, [scope.tenantId, scope.clientId]);
+    expect(preserved.rows[0].cnt).toBe(2);
+  });
 });

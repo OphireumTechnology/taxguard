@@ -7917,7 +7917,7 @@
       "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
       "kind": "proposal",
       "version": "20261227090000",
-      "sha256": "5145fd6c7c29ec51a018308df4751e5cd3d77fdb4de348795ed7b5f31bf7cc97",
+      "sha256": "2fe5a409d53736031954e46daff9a367e0d257831095ce710edb0d215cc53eb1",
       "validTimestamp": true,
       "requiresOwnerReview": true,
       "externalApplicationStatus": "NOT_VERIFIED",
@@ -7929,7 +7929,8 @@
       "referencedDependencies": [
         "supabase/migrations/20260928000000_taxguard_core_schema.sql",
         "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
-        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql"
       ],
       "declaredObjects": [
         "taxguard_reviewed_fact_lineage",
@@ -7944,7 +7945,8 @@
         "REVOKE ALL ON FUNCTION public.taxguard_doc_record_fact(text, text, text, uuid, text, text, text, text) FROM PUBLIC, anon, authenticated;",
         "REVOKE ALL ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) FROM PUBLIC, anon, authenticated;",
         "GRANT EXECUTE ON FUNCTION public.taxguard_doc_record_fact(text, text, text, uuid, text, text, text, text) TO service_role;",
-        "GRANT EXECUTE ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) TO service_role;"
+        "GRANT EXECUTE ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_doc_invalidate_fact_lineage() FROM PUBLIC, anon, authenticated, service_role;"
       ],
       "securityDefinerDeclarations": 3,
       "notValidConstraints": 0,

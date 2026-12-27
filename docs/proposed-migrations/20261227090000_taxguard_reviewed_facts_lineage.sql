@@ -86,7 +86,10 @@ BEGIN
     WHERE tenant_id = p_tenant AND client_id = p_client
       AND document_id = v_ext.document_id AND version = v_ext.document_version
     FOR UPDATE;
-  IF NOT FOUND OR v_doc.status <> 'VERIFIED' OR v_doc.quarantine_status <> 'CLEAN' THEN
+  IF NOT FOUND OR NOT public.taxguard_staff_scope(p_tenant, p_client, p_actor, v_role, v_doc.engagement_id, v_doc.tax_year) THEN
+    RAISE EXCEPTION 'DOCUMENT_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_doc.status <> 'VERIFIED' OR v_doc.quarantine_status <> 'CLEAN' OR length(btrim(COALESCE(v_doc.hash, ''))) < 16 THEN
     RAISE EXCEPTION 'SOURCE_DOCUMENT_NOT_ACCEPTED' USING ERRCODE = 'P0001';
   END IF;
 
@@ -95,7 +98,7 @@ BEGIN
     FROM public.taxguard_extracted_data
     WHERE id = p_field AND tenant_id = p_tenant AND client_id = p_client
     FOR UPDATE;
-  IF NOT FOUND THEN
+  IF NOT FOUND OR v_ext.document_id <> v_doc.document_id OR v_ext.document_version <> v_doc.version THEN
     RAISE EXCEPTION 'EXTRACTION_NOT_FOUND' USING ERRCODE = 'P0001';
   END IF;
   IF v_ext.decision IS NULL OR v_ext.decision NOT IN ('ACCEPTED', 'CORRECTED') THEN
@@ -117,12 +120,15 @@ BEGIN
   END IF;
 
   IF p_supersedes IS NOT NULL AND length(btrim(p_supersedes)) > 0 THEN
-    SELECT record_id, status INTO v_prior
+    SELECT record_id, status, engagement_id, category INTO v_prior
       FROM public.taxguard_reviewed_fact_lineage
       WHERE tenant_id = p_tenant AND client_id = p_client AND tax_year = v_doc.tax_year AND record_id = btrim(p_supersedes)
       FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'SUPERSEDED_FACT_NOT_FOUND' USING ERRCODE = 'P0001';
+    END IF;
+    IF v_prior.engagement_id IS DISTINCT FROM v_doc.engagement_id OR v_prior.category IS DISTINCT FROM v_cat THEN
+      RAISE EXCEPTION 'SUPERSEDED_FACT_SCOPE_MISMATCH' USING ERRCODE = 'P0001';
     END IF;
     IF v_prior.status <> 'DISPUTED' THEN
       RAISE EXCEPTION 'FACT_NOT_DISPUTED' USING ERRCODE = 'P0001';
@@ -215,6 +221,7 @@ BEGIN
     WHERE f.tenant_id = p_tenant AND f.client_id = p_client
       AND (p_tax_year IS NULL OR f.tax_year = p_tax_year)
       AND (p_status IS NULL OR f.status = p_status)
+      AND public.taxguard_staff_scope(p_tenant, p_client, p_actor, v_role, f.engagement_id, f.tax_year)
   );
 END $$;
 
@@ -272,3 +279,4 @@ DROP TRIGGER IF EXISTS trg_taxguard_doc_invalidate_fact_lineage ON public.taxgua
 CREATE TRIGGER trg_taxguard_doc_invalidate_fact_lineage
   AFTER UPDATE OF status, quarantine_status ON public.taxguard_documents
   FOR EACH ROW EXECUTE FUNCTION public.taxguard_doc_invalidate_fact_lineage();
+REVOKE ALL ON FUNCTION public.taxguard_doc_invalidate_fact_lineage() FROM PUBLIC, anon, authenticated, service_role;

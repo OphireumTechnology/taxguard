@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 146,
+    "files": 147,
     "core": 14,
-    "proposals": 131,
-    "tables": 206,
-    "functions": 574,
-    "securityDefinerFunctions": 454,
+    "proposals": 132,
+    "tables": 207,
+    "functions": 577,
+    "securityDefinerFunctions": 457,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -5750,6 +5750,38 @@
     },
     {
       "order": 146,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_reviewed_fact_lineage"
+      ],
+      "functionsAdded": [
+        "taxguard_doc_invalidate_fact_lineage",
+        "taxguard_doc_list_facts",
+        "taxguard_doc_record_fact"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 1,
+      "indexesAdded": 4,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        28,
+        30,
+        76
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 147,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,
