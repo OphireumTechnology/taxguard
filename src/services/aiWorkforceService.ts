@@ -458,7 +458,7 @@ export function verifiedA10ReviewSnapshot(
   expected: ClientWorkforceAdvisory,
   receipt?: ClientWorkforceDecision,
 ): ClientWorkforceDecision | undefined {
-  if (!uniqueA10ReviewHistory(items) || !confirmedA10Advisory(items, expected)) return undefined;
+  if (!uniqueA10ReviewHistory(items) || !matchesStoredA10Advisory(items, expected)) return undefined;
   const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
   if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
   const before = expected.permitted_decisions;
@@ -512,10 +512,20 @@ export function confirmedA10Advisory(
   items: readonly ClientA10InspectionItem[] | undefined,
   expected: ClientWorkforceAdvisory,
 ): boolean {
+  const fingerprint = expected.structured_data?.submission_request_fingerprint;
+  return typeof fingerprint === 'string' && /^[0-9a-f]{64}$/.test(fingerprint) &&
+    matchesStoredA10Advisory(items, expected);
+}
+
+// Historical decisions can predate submission fingerprints.
+function matchesStoredA10Advisory(
+  items: readonly ClientA10InspectionItem[] | undefined,
+  expected: ClientWorkforceAdvisory,
+): boolean {
   if (!expected.job_id || !expected.advisory_id || !expected.scope) return false;
   const rows = items?.filter(({ advisory }) =>
     advisory.advisory_id === expected.advisory_id || advisory.job_id === expected.job_id);
-  if (rows?.length !== 1 || rows[0]?.stale_evidence !== false) return false;
+  if (rows?.length !== 1 || rows[0]?.stale_evidence !== false || rows[0].stale_reason !== null) return false;
   const saved = rows[0].advisory;
   return saved.advisory_id === expected.advisory_id && saved.job_id === expected.job_id &&
     saved.scope?.tenant_id === expected.scope.tenant_id && saved.scope.client_id === expected.scope.client_id &&
