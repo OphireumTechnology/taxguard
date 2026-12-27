@@ -477,6 +477,14 @@ export function verifiedA10ReviewSnapshot(
   return decision;
 }
 
+function coherentA10Scope(items: readonly ClientA10InspectionItem[] | undefined, scope: ClientWorkforceScope): boolean {
+  if (!scope || !validA10Principal(scope.tenant_id) || !validA10Principal(scope.client_id) ||
+      !validA10Principal(scope.tax_case_id) || !Number.isSafeInteger(scope.tax_year) || scope.tax_year <= 0) return false;
+  const matches = (row: Partial<ClientWorkforceScope>) => row?.tenant_id === scope.tenant_id &&
+    row.client_id === scope.client_id && row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  return !!items?.every(item => matches(item.advisory.scope) && item.decisions.every(matches));
+}
+
 export function confirmedA10Review(
   items: readonly ClientA10InspectionItem[] | undefined,
   advisoryId: string,
@@ -492,7 +500,7 @@ export function confirmedA10Review(
   const saved = item.decisions[0];
   if (!saved || saved.synthetic_staging_gate_used !== true || saved.advisory_id !== advisoryId) return undefined;
   const advisory = item.advisory;
-  if (!advisory.scope) return undefined;
+  if (!coherentA10Scope(items, advisory.scope)) return undefined;
   const expected = { ...advisory.scope, advisory, advisory_id: advisoryId,
     evidence_fingerprint: advisory.evidence_fingerprint, decision: saved.decision };
   if (!matchesA10DecisionReceipt(saved, expected) ||
@@ -522,7 +530,7 @@ function matchesStoredA10Advisory(
   items: readonly ClientA10InspectionItem[] | undefined,
   expected: ClientWorkforceAdvisory,
 ): boolean {
-  if (!expected.job_id || !expected.advisory_id || !expected.scope) return false;
+  if (!expected.job_id || !expected.advisory_id || !coherentA10Scope(items, expected.scope)) return false;
   const rows = items?.filter(({ advisory }) =>
     advisory.advisory_id === expected.advisory_id || advisory.job_id === expected.job_id);
   if (rows?.length !== 1 || rows[0]?.stale_evidence !== false || rows[0].stale_reason !== null) return false;
