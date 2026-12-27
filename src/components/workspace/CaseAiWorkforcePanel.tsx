@@ -1,4 +1,4 @@
-import { readA09Review } from '../../shared/a09Review';
+import { confirmsA09Decision, readA09Review } from '../../shared/a09Review';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -129,7 +129,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
     setBusy(true);
     setNotice(null);
     try {
-      await aiWorkforceService.recordDecision(advisory.advisory_id, {
+      const response = await aiWorkforceService.recordDecision(advisory.advisory_id, {
         request_id: `wf-dec-${Date.now()}`,
         agent_id: advisory.agent_id,
         scope,
@@ -137,6 +137,10 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         decision,
         rationale,
       });
+      if (advisory.agent_id === 'A09' && !confirmsA09Decision(response?.decision, advisory, decision, rationale)) {
+        setNotice({ error: true, text: 'Could not confirm the A09 decision. Check the review history before retrying.' });
+        return;
+      }
       setNotice({ error: false, text: `Recorded human decision (${decision}) for ${advisory.agent_id}.` });
       setDecisionNote(prev => ({ ...prev, [advisory.advisory_id]: '' }));
       await load();
