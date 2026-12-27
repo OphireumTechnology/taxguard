@@ -8,7 +8,7 @@ const pins = [1, 2].map(n => ({
   document_version: 2, source_hash: 'b'.repeat(64)
 }));
 const advisory = {
-  scope, agent_id: 'A10', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER',
+  scope, job_id: 'job-a', agent_id: 'A10', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER',
   status: 'ADVISORY', workflow_stage: 3, human_review_required: true,
   authoritative_mutation: false, external_submission_allowed: false,
   structured_data: { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false,
@@ -111,4 +111,18 @@ it('requires both saved and returned evidence versions to match the advisory', (
   const changed = { ...receipt, bound_evidence_versions: pins.map(pin => ({ ...pin, document_version: 3 })) };
   expect(confirmedA10Review([item], 'a', changed)).toBe(undefined);
   expect(confirmedA10Review([{ ...item, decisions: [changed] }], 'a')).toBe(undefined);
+});
+
+it('withholds confirmation for contradictory inspection status and colliding history', () => {
+  const item = { advisory, decisions: [receipt], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' };
+  for (const reason of [null, 'WORKFORCE_DECISION_HISTORY_CONFLICT', 'WORKFORCE_DECISION_BINDING_MISMATCH']) {
+    expect(confirmedA10Review([{ ...item, live_decision_block_reason: reason }], 'a')).toBe(undefined);
+  }
+  expect(confirmedA10Review([{ ...item, stale_reason: 'STALE_EVIDENCE_CONFLICT' }], 'a')).toBe(undefined);
+  const other = { ...item, advisory: { ...advisory, advisory_id: 'b', job_id: 'job-b' },
+    decisions: [{ ...receipt, advisory_id: 'b', decision_id: 'D' }] };
+  expect(confirmedA10Review([item, other], 'a', receipt)).toBe(undefined);
+  expect(confirmedA10Review([item, { ...other, decisions: [],
+    advisory: { ...other.advisory, job_id: 'JOB-A' } }], 'a')).toBe(undefined);
 });
