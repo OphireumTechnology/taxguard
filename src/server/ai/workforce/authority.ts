@@ -387,6 +387,8 @@ export function a10ReviewConflict(a: unknown, b: unknown): boolean {
   return validA10Principal(a) && validA10Principal(b) && a10ComparisonKey(a) === a10ComparisonKey(b);
 }
 
+export const workforceReviewerRoles: readonly WorkforceStaffRole[] = Object.freeze(['reviewer', 'senior_reviewer', 'cpa', 'ea', 'compliance', 'admin', 'super_admin', 'practice_manager'] as const);
+
 const staffRoles: readonly WorkforceStaffRole[] = workforceStaffRoles;
 
 export function isWorkforceStaffRole(role: unknown): role is WorkforceStaffRole {
@@ -492,7 +494,7 @@ export function assertDecisionAuthority(params: {
 
   const roleMap: Record<'PREPARER' | 'REVIEWER' | 'CPA_EA', readonly WorkforceStaffRole[]> = {
     PREPARER: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
-    REVIEWER: ['reviewer', 'senior_reviewer', 'cpa', 'ea', 'compliance', 'admin', 'super_admin', 'practice_manager'],
+    REVIEWER: workforceReviewerRoles,
     CPA_EA: ['cpa', 'ea', 'senior_reviewer'],
   };
 
