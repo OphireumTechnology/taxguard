@@ -1,5 +1,5 @@
 import { workforceStaffRoles } from '../../../shared/workforceStaffRoles';
-import { a10ComparisonKey, validA10Principal } from '../../../shared/a10ReviewHistory';
+import { workforceReviewerRoles as sharedReviewerRoles, a10ComparisonKey, validA10Principal } from '../../../shared/a10ReviewHistory';
 import { createHash } from 'node:crypto';
 import type { AgentId, AICaseScope, Json } from '../../../ai/types';
 import {
@@ -387,7 +387,7 @@ export function a10ReviewConflict(a: unknown, b: unknown): boolean {
   return validA10Principal(a) && validA10Principal(b) && a10ComparisonKey(a) === a10ComparisonKey(b);
 }
 
-export const workforceReviewerRoles: readonly WorkforceStaffRole[] = Object.freeze(['reviewer', 'senior_reviewer', 'cpa', 'ea', 'compliance', 'admin', 'super_admin', 'practice_manager'] as const);
+export const workforceReviewerRoles: readonly WorkforceStaffRole[] = sharedReviewerRoles;
 
 const staffRoles: readonly WorkforceStaffRole[] = workforceStaffRoles;
 
