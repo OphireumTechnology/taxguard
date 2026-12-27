@@ -261,10 +261,16 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               </p>
             )}
             {review && (
-              <details open={review.open > 0}>
-                <summary>Revision {review.version} · {review.open} mandatory items open</summary>
+              <details open={review.open > 0 || !review.rows.length}>
+                <summary>Revision {review.version} · {review.rows.length === 0 ? 'Requirement list unconfirmed' :
+                  `${review.open} mandatory items open`}</summary>
                 {review.rows.length === 0 ? <p>Confirm the requirement list before review.</p> : (
                   <div className="max-h-72 overflow-auto">
+                    {review.open > 0 && (
+                      <p className="py-2 text-sm">
+                        Required items · {review.counts.missing} missing · {review.counts.correction} need correction · {review.counts.pending} awaiting review
+                      </p>
+                    )}
                     <table className="w-full text-left text-sm">
                       <caption>Stage Two requirements at the time of this advisory</caption>
                       <thead><tr><th>Requirement</th><th>Level</th><th>Status</th><th>Review category</th></tr></thead>
