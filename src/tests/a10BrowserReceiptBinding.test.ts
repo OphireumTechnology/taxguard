@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { verifiedA10Groups, confirmedA10Review, matchesA10DecisionReceipt, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
+import { confirmedA10Advisory, verifiedA10Groups, confirmedA10Review, matchesA10DecisionReceipt, type ClientWorkforceAdvisory } from '../services/aiWorkforceService';
 
 const scope = { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const pins = [1, 2].map(n => ({
@@ -125,4 +125,20 @@ it('withholds confirmation for contradictory inspection status and colliding his
   expect(confirmedA10Review([item, other], 'a', receipt)).toBe(undefined);
   expect(confirmedA10Review([item, { ...other, decisions: [],
     advisory: { ...other.advisory, job_id: 'JOB-A' } }], 'a')).toBe(undefined);
+});
+
+it('requires a valid matching submission fingerprint and fresh evidence for A10 confirmation', () => {
+  const withFingerprint = (submission_request_fingerprint: unknown) => ({
+    ...advisory, structured_data: { ...advisory.structured_data, submission_request_fingerprint }
+  });
+  const submitted = withFingerprint('c'.repeat(64));
+  const row = { advisory: submitted, decisions: [], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: null };
+  expect(confirmedA10Advisory([row], submitted)).toBe(true);
+  expect(confirmedA10Advisory([row], withFingerprint('d'.repeat(64)))).toBe(false);
+  expect(confirmedA10Advisory([{ ...row, stale_reason: 'STALE_EVIDENCE_CONFLICT' }], submitted)).toBe(false);
+  for (const value of [undefined, null, '', 'a'.repeat(63), 'Z'.repeat(64), 42]) {
+    const invalid = withFingerprint(value);
+    expect(confirmedA10Advisory([{ ...row, advisory: invalid }], invalid)).toBe(false);
+  }
 });
