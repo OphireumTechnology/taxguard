@@ -1,5 +1,5 @@
 import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
-import { confirmsA09Decision, readA09Review } from '../../shared/a09Review';
+import { confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -138,8 +138,9 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         decision,
         rationale,
       });
-      if (advisory.agent_id === 'A09' && !confirmsA09Decision(response?.decision, advisory, decision, rationale)) {
-        setNotice({ error: true, text: 'Could not confirm the A09 decision. Check the review history before retrying.' });
+      if ((advisory.agent_id === 'A09' || advisory.agent_id === 'A34') &&
+          !confirmsWorkforceDecision(advisory.agent_id, response?.decision, advisory, decision, rationale)) {
+        setNotice({ error: true, text: `Could not confirm the ${advisory.agent_id} decision. Check the review history before retrying.` });
         return;
       }
       setNotice({ error: false, text: `Recorded human decision (${decision}) for ${advisory.agent_id}.` });
