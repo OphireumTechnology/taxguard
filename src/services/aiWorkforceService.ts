@@ -482,12 +482,19 @@ function coherentA10Scope(items: readonly ClientA10InspectionItem[] | undefined,
       !validA10Principal(scope.tax_case_id) || !Number.isSafeInteger(scope.tax_year) || scope.tax_year <= 0) return false;
   const matches = (row: Partial<ClientWorkforceScope>) => row?.tenant_id === scope.tenant_id &&
     row.client_id === scope.client_id && row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
-  return !!items?.every(({ advisory, decisions }) =>
-    matches(advisory.scope) && decisions.every(receipt =>
+  return !!items?.every(({ advisory, decisions, live_decision_available, live_decision_block_reason }) => {
+    if (!matches(advisory.scope) ||
+        live_decision_block_reason === 'WORKFORCE_DECISION_HISTORY_CONFLICT' ||
+        live_decision_block_reason === 'WORKFORCE_DECISION_BINDING_MISMATCH') return false;
+    // A persisted disposition closes the review even if the advisory is now stale.
+    if (decisions.length === 0) return live_decision_block_reason !== 'CONCURRENT_DECISION_CONFLICT';
+    return live_decision_available === false && live_decision_block_reason === 'CONCURRENT_DECISION_CONFLICT' &&
+      decisions.every(receipt =>
       matchesA10DecisionReceipt(receipt, {
         ...scope, advisory, advisory_id: advisory.advisory_id,
         evidence_fingerprint: advisory.evidence_fingerprint, decision: receipt.decision,
-      })));
+      }));
+  });
 }
 
 export function confirmedA10Review(
