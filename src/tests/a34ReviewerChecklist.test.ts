@@ -76,3 +76,17 @@ test('A34 separates verified sources from distinct records and rejects conflicti
     assert.throws(() => run({}, { evidence: [rows[0], { ...rows[1], document_record_id: 'RECORD', ...patch }] }),
       { code: 'REVIEW_SOURCE_UNAVAILABLE' });
 });
+
+test('A34 enforces the dispatcher selection boundary', () => {
+  const rows = Array.from({ length: 51 }, (_, i) => ({ ...evidence[0], source_id: 'doc' + i }));
+  const ids = rows.map(row => row.source_id);
+  assert.equal(run({ evidence_source_ids: ids.slice(0, 50) }, { evidence: rows.slice(0, 50) }).structured_data.verified_count, 50);
+  assert.throws(() => run({ evidence_source_ids: ids }, { evidence: rows }), { code: 'INVALID_REVIEW_CHECKLIST' });
+});
+
+test('A34 rejects duplicate selections and invisible questions', () => {
+  for (const ids of [['doc', 'doc'], ['doc', 'DOC'], ['é', 'e\u0301']])
+    assert.throws(() => run({ evidence_source_ids: ids }), { code: 'INVALID_REVIEW_CHECKLIST' });
+  for (const question of [' \u200b ', 'first\u2028second', '\0'])
+    assert.throws(() => run({ review_questions: [question] }), { code: 'INVALID_REVIEW_CHECKLIST' });
+});
