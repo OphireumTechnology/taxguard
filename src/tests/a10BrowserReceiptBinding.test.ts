@@ -217,3 +217,23 @@ it('withholds submission confirmation for reopened or inconsistent decision hist
     expect(confirmedA10Advisory([{ ...closed, ...patch }], submitted)).toBe(false);
   }
 });
+
+it('reconciles duplicate reports and reviewer permissions before confirming a submission', () => {
+  const submitted = { ...advisory, permitted_decisions: ['ESCALATE', 'DISMISS'],
+    structured_data: { ...advisory.structured_data, submission_request_fingerprint: 'c'.repeat(64) } };
+  const row = { advisory: { ...submitted, permitted_decisions: ['DISMISS', 'ESCALATE'] },
+    decisions: [], stale_evidence: false, stale_reason: null, live_decision_available: false,
+    live_decision_block_reason: 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL' };
+  expect(confirmedA10Advisory([row], submitted)).toBe(true);
+  for (const patch of [
+    { structured_data: { ...submitted.structured_data, duplicate_group_count: 0, duplicate_groups: [] } },
+    { structured_data: { ...submitted.structured_data, fraud_assessed: true } },
+    { required_reviewer_role: 'UNASSIGNED' },
+    { permitted_decisions: ['ESCALATE', 'ACKNOWLEDGE'] },
+    { permitted_decisions: ['ESCALATE', 'ESCALATE'] },
+  ]) {
+    const changed = { ...submitted, ...patch };
+    expect(confirmedA10Advisory([row], changed)).toBe(false);
+    expect(confirmedA10Advisory([{ ...row, advisory: changed }], submitted)).toBe(false);
+  }
+});
