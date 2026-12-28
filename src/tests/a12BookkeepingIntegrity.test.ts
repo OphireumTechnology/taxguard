@@ -30,3 +30,15 @@ test('A12 preserves evidence requests and explains non-posting classifications',
   assert.match(data.proposals[1].rationale, /Accountant/);
   assert.equal(data.ledger_posted, false);
 });
+
+test('A12 ignores embedded words and escalates competing account matches', () => {
+  const result = run(['CURRENT BALANCE', 'RELEASE FEE', 'ADP / Software', 'Cloud-SaaS', 'Client meals']
+    .map((description, i) => ({ ...row, description, transaction_id: String(i) })));
+  const data = JSON.parse(JSON.stringify(result.structured_data));
+  assert.deepEqual(data.proposals.map((p: { account_code: string }) => p.account_code),
+    ['6999', '6999', '6999', '6300', '6410']);
+  assert.equal(data.suspense_count, 3);
+  assert.match(data.proposals[2].rationale, /Multiple accounts/);
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.equal(data.ledger_posted, false);
+});
