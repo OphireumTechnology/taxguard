@@ -177,3 +177,22 @@ test('A09 checks scope independently of a matching snapshot and fingerprint', ()
   for (const patch of [{ tenant_id: '' }, { tax_case_id: ' case' }])
     assert.throws(() => review({ ...scope, ...patch }), { code: 'COLLECTION_REVIEW_UNAVAILABLE' });
 });
+
+test('A09 and A34 confirm only the dispatcher-prepared audit note and valid identifiers', () => {
+  for (const agent of ['A09', 'A34'] as const) {
+    const advisory = { scope, advisory_id: 'a', requested_by: 'maker', evidence_fingerprint: 'fp',
+      created_at: '2026-12-01T00:00:00Z', required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE'] };
+    const check = (draft: string, rationale: string, decision_id = 'd', advisory_id = 'a') =>
+      confirmsWorkforceDecision(agent, { ...scope, agent_id: agent, decision_id, advisory_id,
+        bound_evidence_fingerprint: 'fp', reviewer_uid: 'staff', reviewer_role: 'reviewer',
+        recorded_at: advisory.created_at, synthetic_staging_gate_used: false, authoritative_mutation: false,
+        decision: 'ACKNOWLEDGE', rationale }, { ...advisory, advisory_id }, 'ACKNOWLEDGE', draft);
+    const note = 'Reviewed source documents';
+    assert.equal(check('  ' + note + '  ', note), true);
+    assert.equal(check(note, note + ' '), false);
+    for (const invalid of ['', 'short', 'a         b', 'a'.repeat(2001), note + '\u202e'])
+      assert.equal(check(invalid, invalid), false);
+    assert.equal(check(note, note, ' d'), false);
+    assert.equal(check(note, note, 'd', 'a\u200b'), false);
+  }
+});
