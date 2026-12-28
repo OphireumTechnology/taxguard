@@ -9,6 +9,11 @@ const categories = {
   resolved: ['COLLECTION_ACCEPTED', 'SATISFIED', 'WAIVED', 'NOT_APPLICABLE'],
 };
 
+// Compare normalized IDs only for collision detection. Preserve originals for audit.
+export function requirementComparisonKey(id: string): string {
+  return a10ComparisonKey(id);
+}
+
 export function collectionCategory(status: string) {
   return Object.entries(categories).find(([, statuses]) => statuses.includes(status))?.[0];
 }
@@ -30,11 +35,11 @@ export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkfor
   const seen = new Set<string>();
   const rows: { key: string; level: string; status: string; category: string }[] = [];
   for (const row of data.requirements) {
-    if (!id(row?.requirement_id) || seen.has(row.requirement_id.toLowerCase()) ||
+    if (!id(row?.requirement_id) || seen.has(requirementComparisonKey(row.requirement_id)) ||
         !['REQUIRED','CONDITIONAL','OPTIONAL','INFORMATIONAL'].includes(row.level)) return null;
     const category = collectionCategory(row.status);
     if (!category || category !== row.category) return null;
-    seen.add(row.requirement_id.toLowerCase());
+    seen.add(requirementComparisonKey(row.requirement_id));
     rows.push({ key: row.requirement_id, level: row.level, status: row.status, category });
   }
   const open = rows.filter(r => r.level === 'REQUIRED' && r.category !== 'resolved');
