@@ -22,3 +22,13 @@ it('enforces dense string selections and the ten-document limit', () => {
   const ten = Object.freeze(Array.from({ length: 10 }, (_, i) => String(i)));
   deepStrictEqual(snapshotA10Selection(ten), ten);
 });
+
+it('rejects repeated and ambiguous source identities before authorization', () => {
+  for (const ids of [['a', 'a'], ['A', 'a'], ['é', 'e\u0301'], [''], [' a'], ['a\u200b']])
+    strictEqual(snapshotA10Selection(ids), null);
+});
+
+it('preserves original spelling and order for distinct sources', () => {
+  const ids = ['Z', 'e\u0301', 'a'];
+  deepStrictEqual(snapshotA10Selection(ids), ids);
+});
