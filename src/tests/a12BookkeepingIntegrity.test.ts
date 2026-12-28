@@ -42,3 +42,15 @@ test('A12 ignores embedded words and escalates competing account matches', () =>
   assert.equal(result.status, 'REVIEW_REQUIRED');
   assert.equal(data.ledger_posted, false);
 });
+
+test('A12 preserves assigned accounts and keeps suspense eligible for review', () => {
+  const assigned = { ...row, account_code: ' 6200 ' };
+  assert.equal(run([assigned]).findings[0]?.code, 'BOOKKEEPING_ALREADY_ASSIGNED');
+  const data = JSON.parse(JSON.stringify(run([assigned, { ...row, transaction_id: 't2', account_code: '6999' },
+    { ...row, transaction_id: 't3', account_code: null }]).structured_data));
+  assert.equal(data.already_assigned_count, 1);
+  assert.deepEqual(data.proposals.map((p: { transaction_id: string }) => p.transaction_id), ['t2', 't3']);
+  assert.equal(data.ledger_posted, false);
+  assert.throws(() => run([assigned, row]), /BOOKKEEPING_DUPLICATE_TRANSACTION/);
+  assert.throws(() => run([{ ...row, account_code: {} }]), /BOOKKEEPING_INVALID_ROW/);
+});
