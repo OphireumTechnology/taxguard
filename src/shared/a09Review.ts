@@ -54,18 +54,24 @@ export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkfor
   return { version: data.manifest_version, open: open.length, counts, rows };
 }
 
-function matchesCollectionVersions(pins: ClientWorkforceAdvisory['evidence_pins'] | undefined, versions: unknown) {
+function matchesReviewVersions(pins: ClientWorkforceAdvisory['evidence_pins'] | undefined, versions: unknown) {
   // Older projections omit both lists. Never accept a one-sided omission.
   if (pins === undefined && versions === undefined) return true;
   if (!Array.isArray(pins) || pins.length > 50 || !Array.isArray(versions) ||
       versions.length !== pins.length) return false;
   const pending = new Map<string, typeof pins[number]>();
+  const documents = new Map<string, typeof pins[number]>();
   for (const pin of pins) {
     if (!validA10Principal(pin?.source_id) || !validA10Principal(pin.document_record_id) ||
         !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
         typeof pin.source_hash !== 'string' || !/^[a-f0-9]{64}$/.test(pin.source_hash)) return false;
     const key = a10ComparisonKey(pin.source_id);
     if (pending.has(key)) return false;
+    const document = a10ComparisonKey(pin.document_record_id);
+    const previous = documents.get(document);
+    if (previous && (previous.document_version !== pin.document_version ||
+        previous.source_hash !== pin.source_hash)) return false;
+    documents.set(document, pin);
     pending.set(key, pin);
   }
   for (const version of versions) {
@@ -90,7 +96,7 @@ export function confirmsWorkforceDecision(
   rationale: string,
 ): boolean {
   if (!receipt || receipt.agent_id !== agent || !advisory?.scope) return false;
-  if (agent === 'A09' && !matchesCollectionVersions(advisory.evidence_pins, receipt.bound_evidence_versions)) return false;
+  if (!matchesReviewVersions(advisory.evidence_pins, receipt.bound_evidence_versions)) return false;
   const prepared = prepareWorkforceRationale(agent, rationale);
   if (!prepared || receipt.rationale !== prepared ||
       !validA10Principal(advisory.advisory_id) || !validA10Principal(receipt.decision_id)) return false;
