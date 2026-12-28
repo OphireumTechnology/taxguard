@@ -1,4 +1,4 @@
-import { workforceReviewerRoles, validA10Principal, a10ComparisonKey } from './a10ReviewHistory';
+import { prepareWorkforceRationale, workforceReviewerRoles, validA10Principal, a10ComparisonKey } from './a10ReviewHistory';
 import { validA10DecisionTime } from './a10ReviewTime';
 import type { ClientWorkforceDecision, ClientWorkforceAdvisory, ClientWorkforceScope } from '../services/aiWorkforceService';
 
@@ -91,6 +91,9 @@ export function confirmsWorkforceDecision(
 ): boolean {
   if (!receipt || receipt.agent_id !== agent || !advisory?.scope) return false;
   if (agent === 'A09' && !matchesCollectionVersions(advisory.evidence_pins, receipt.bound_evidence_versions)) return false;
+  const prepared = prepareWorkforceRationale(agent, rationale);
+  if (!prepared || receipt.rationale !== prepared ||
+      !validA10Principal(advisory.advisory_id) || !validA10Principal(receipt.decision_id)) return false;
   const roles: readonly string[] = agent === 'A09' ? workforceReviewerRoles : ['reviewer', 'senior_reviewer', 'cpa', 'ea'];
   if (
     receipt.authoritative_mutation !== false || advisory.required_reviewer_role !== 'REVIEWER' ||
@@ -110,10 +113,7 @@ export function confirmsWorkforceDecision(
     receipt.client_id === advisory.scope.client_id && receipt.tax_case_id === advisory.scope.tax_case_id &&
     receipt.tax_year === advisory.scope.tax_year && !!advisory.evidence_fingerprint &&
     receipt.bound_evidence_fingerprint === advisory.evidence_fingerprint &&
-    receipt.decision === decision && receipt.rationale === rationale &&
-    [receipt.decision_id, receipt.reviewer_uid, receipt.reviewer_role].every(
-      value => typeof value === 'string' && value.trim().length > 0
-    ) && validA10DecisionTime(advisory.created_at, receipt.recorded_at);
+    receipt.decision === decision && validA10DecisionTime(advisory.created_at, receipt.recorded_at);
 }
 
 // Preserve the original A09-only call signature.
