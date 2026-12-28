@@ -173,6 +173,13 @@ export function runA13Reconciliation(
     return total;
   }
 
+  // Repeated references still need review. Suggest only unambiguous signed amounts.
+  function uniqueAmounts(lines: Line[]) {
+    const amounts = new Map<number, string | null>();
+    for (const { cents, id } of lines) amounts.set(cents, amounts.has(cents) ? null : id);
+    return amounts;
+  }
+
   const rowsProvided = payload.bank_rows !== undefined || payload.ledger_rows !== undefined;
   const bank = indexRows(rowsProvided ? payload.bank_rows : []);
   const ledger = indexRows(rowsProvided ? payload.ledger_rows : []);
@@ -188,7 +195,18 @@ export function runA13Reconciliation(
       const ledgerTotal = groupTotal(right);
       const difference = bankTotal - ledgerTotal;
       if (!Number.isSafeInteger(difference)) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+      const suggestedPairs: Json[] = [];
+      if (left.length && right.length && (left.length > 1 || right.length > 1)) {
+        const ledgerByAmount = uniqueAmounts(right);
+        for (const [amount, bankId] of uniqueAmounts(left)) {
+          const ledgerId = ledgerByAmount.get(amount);
+          if (bankId && ledgerId) {
+            suggestedPairs.push({ bank_id: bankId, ledger_id: ledgerId, amount_cents: amount });
+          }
+        }
+      }
       exceptions.push({
+        suggested_pairs: suggestedPairs,
         bank_total_cents: bankTotal,
         ledger_total_cents: ledgerTotal,
         bank_minus_ledger_cents: difference,
