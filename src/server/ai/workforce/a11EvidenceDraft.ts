@@ -45,6 +45,8 @@ async function buildDraft(env: EvidenceReader, token: string,
     const fresh = await authorize();
     if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
         fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
+        fresh.record.client_uid !== record.client_uid || fresh.record.status !== record.status ||
+        fresh.record.reviewer_uid !== record.reviewer_uid ||
         fresh.record.preparer_uid !== record.preparer_uid ||
         fresh.record.engagement_id !== record.engagement_id) {
       throw new WorkforceError(conflictCode, 409);
