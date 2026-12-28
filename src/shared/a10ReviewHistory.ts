@@ -61,7 +61,7 @@ export function validA10Rationale(value: unknown): value is string {
   if (/[\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(value) ||
       /\p{Cc}/u.test(value.replace(/[\r\n\t]/g, ''))) return false;
   const visible = value.replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\s+/gu, ' ').trim();
-  return Array.from(visible).length >= 10 && /[\p{L}\p{N}]/u.test(visible);
+  return Array.from(visible.normalize('NFC').replace(/\p{M}/gu, '')).length >= 10 && /[\p{L}\p{N}]/u.test(visible);
 }
 
 // Validate the exact text sent to the API and used for retry identity.
@@ -72,7 +72,7 @@ export function prepareA10Rationale(draft: unknown): string | null {
 }
 
 export function prepareWorkforceRationale(agentId: string, draft: unknown): string | null {
-  if (agentId === 'A09' || agentId === 'A34') return prepareA10Rationale(draft);
+  if (agentId === 'A09' || agentId === 'A10' || agentId === 'A34') return prepareA10Rationale(draft);
   if (typeof draft !== 'string' || draft.length > 2000) return null;
   const trimmed = draft.trim();
   return trimmed.length >= 10 ? trimmed : null;
