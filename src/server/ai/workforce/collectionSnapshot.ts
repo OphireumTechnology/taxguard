@@ -38,7 +38,8 @@ export function assertCollectionReview(
   const collection = collectionSnapshot(record);
   const scope = advisory?.scope;
   if (!record || !validId(record.tenant_id) || !validId(record.tax_case_id) ||
-      record.active_stage !== 2 || !collection?.requirements.length ||
+      record.active_stage !== 2 || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status) ||
+      !collection?.requirements.length ||
       !scope || advisory.agent_id !== 'A09' || advisory.workflow_stage !== 2 ||
       advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
       advisory.external_submission_allowed !== false || !Array.isArray(advisory.evidence_pins) ||
