@@ -79,6 +79,9 @@ function matchesCollectionVersions(pins: ClientWorkforceAdvisory['evidence_pins'
   return pending.size === 0;
 }
 
+// A narrowed advisory may remove actions but cannot extend the dispatcher policy.
+const collectionActions = new Set(['ACKNOWLEDGE', 'DISMISS', 'RETURN_FOR_CORRECTION']);
+
 export function confirmsWorkforceDecision(
   agent: 'A09' | 'A34',
   receipt: (ClientWorkforceDecision & Partial<ClientWorkforceScope & { bound_evidence_versions: unknown; bound_evidence_fingerprint: string; authoritative_mutation: boolean }>) | undefined,
@@ -95,6 +98,11 @@ export function confirmsWorkforceDecision(
     a10ComparisonKey(advisory.requested_by) === a10ComparisonKey(receipt.reviewer_uid) ||
     !roles.includes(receipt.reviewer_role) ||
     !Array.isArray(advisory.permitted_decisions) || !advisory.permitted_decisions.includes(decision) ||
+    (agent === 'A09' && (
+      advisory.permitted_decisions.length > collectionActions.size ||
+      new Set(advisory.permitted_decisions).size !== advisory.permitted_decisions.length ||
+      !advisory.permitted_decisions.every(action => collectionActions.has(action))
+    )) ||
     (agent === 'A34' && !['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision))
   ) return false;
   return receipt.advisory_id === advisory.advisory_id &&
