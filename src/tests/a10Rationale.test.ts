@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual } from 'node:assert';
-import { prepareA10Rationale, prepareWorkforceRationale, validA10Rationale } from '../shared/a10ReviewHistory';
+import { validA10Actions, prepareA10Rationale, prepareWorkforceRationale, validA10Rationale } from '../shared/a10ReviewHistory';
 
 it('rejects invisible padding, repeated whitespace and symbol-only explanations', () => {
   for (const value of ['OK' + '\u200b'.repeat(12), 'OK          yes', '..........', '😀😀😀😀😀A', null, 42]) {
@@ -47,4 +47,21 @@ it('does not count combining mark padding toward the review minimum', () => {
   const padded = 'OK' + '\u0301'.repeat(10);
   strictEqual(validA10Rationale(padded), false);
   strictEqual(prepareA10Rationale(padded), null);
+});
+
+it('validates the actual A10 decision list without invoking substituted readers', () => {
+  const forged = Object.defineProperty(['APPROVE'], Symbol.iterator, {
+    value: function* () { yield 'DISMISS'; },
+  });
+  strictEqual(validA10Actions(forged), false);
+  const getter = Object.defineProperty(['DISMISS'], 0, {
+    get() { throw new Error('unexpected action read'); },
+  });
+  strictEqual(validA10Actions(getter), false);
+});
+
+it('accepts frozen decision subsets and rejects unknown, repeated or missing actions', () => {
+  strictEqual(validA10Actions(Object.freeze(['ESCALATE', 'RETURN_FOR_CORRECTION'])), true);
+  for (const list of [[], Array(1), ['APPROVE'], ['DISMISS', 'DISMISS'], ['ACKNOWLEDGE', null]])
+    strictEqual(validA10Actions(list), false);
 });
