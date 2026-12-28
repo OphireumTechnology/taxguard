@@ -199,3 +199,21 @@ it('binds every same-case decision to its own advisory, evidence and independent
     expect(confirmedA10Review(items, 'a', receipt)).toBe(undefined);
   }
 });
+
+it('withholds submission confirmation for reopened or inconsistent decision history', () => {
+  const submitted = { ...advisory, structured_data: { ...advisory.structured_data,
+    submission_request_fingerprint: 'c'.repeat(64) } };
+  const closed = { advisory: submitted, decisions: [receipt], stale_evidence: false, stale_reason: null,
+    live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' };
+  expect(confirmedA10Advisory([closed], submitted)).toBe(true);
+  for (const patch of [
+    { live_decision_available: true },
+    { live_decision_available: true, live_decision_block_reason: null },
+    { live_decision_block_reason: 'A10_LIVE_DECISION_PENDING_OWNER_APPROVAL' },
+    { decisions: [] },
+    { decisions: [], live_decision_block_reason: 'WORKFORCE_DECISION_HISTORY_CONFLICT' },
+    { decisions: [], live_decision_block_reason: 'WORKFORCE_DECISION_BINDING_MISMATCH' },
+  ]) {
+    expect(confirmedA10Advisory([{ ...closed, ...patch }], submitted)).toBe(false);
+  }
+});
