@@ -34,7 +34,7 @@ export function runA12Bookkeeping(
           recommended_human_action: 'Select uncategorized ledger lines before running bookkeeping classification.',
         },
       ],
-      structured_data: { proposals: [], ledger_posted: false },
+      structured_data: { proposals: [], already_assigned_count: 0, suspense_count: 0, ledger_posted: false },
     };
   }
 
@@ -74,6 +74,12 @@ export function runA12Bookkeeping(
     }
     if (seen.has(id)) throw new WorkforceError('BOOKKEEPING_DUPLICATE_TRANSACTION', 400);
     seen.add(id);
+    // Validate the entire import before excluding already assigned rows.
+    const code = rec.account_code;
+    if (code != null && typeof code !== 'string') {
+      throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
+    }
+    if (typeof code === 'string' && code.trim() && code.trim() !== '6999') continue;
     const { ambiguous, ...suggestion } = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
@@ -90,6 +96,20 @@ export function runA12Bookkeeping(
     });
   }
 
+  const assigned = txns.length - proposals.length;
+  if (!proposals.length) {
+    return {
+      status: 'ADVISORY',
+      summary: 'All supplied transactions already have account assignments.',
+      findings: [{
+        code: 'BOOKKEEPING_ALREADY_ASSIGNED', severity: 'INFO',
+        summary: `Preserved ${assigned} existing account assignment(s).`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Select uncategorized transactions to request proposals.',
+      }],
+      structured_data: { proposals, already_assigned_count: assigned, suspense_count: 0, ledger_posted: false },
+    };
+  }
   return {
     status: suspenseCount > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: `Generated ${proposals.length} classification proposal(s) (${suspenseCount} routed to suspense for accountant judgment). No ledger entries posted.`,
@@ -102,7 +122,7 @@ export function runA12Bookkeeping(
         recommended_human_action: 'Accountant must review and post approved classifications via authoritative ledger service.',
       },
     ],
-    structured_data: { proposals, suspense_count: suspenseCount, ledger_posted: false },
+    structured_data: { proposals, already_assigned_count: assigned, suspense_count: suspenseCount, ledger_posted: false },
   };
 }
 
