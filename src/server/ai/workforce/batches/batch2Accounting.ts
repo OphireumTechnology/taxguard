@@ -38,24 +38,23 @@ export function runA12Bookkeeping(
     };
   }
 
-  const classifyAccount = (desc: string, amountCents: number): { account_code: string; account_name: string; category: string } => {
-    const d = desc.toUpperCase();
-    if (amountCents > 0 && (d.includes('CLIENT') || d.includes('INVOICE') || d.includes('REVENUE') || d.includes('DEPOSIT'))) {
-      return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' };
-    }
-    if (d.includes('PAYROLL') || d.includes('ADP') || d.includes('GUSTO')) {
-      return { account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' };
-    }
-    if (d.includes('RENT') || d.includes('LEASE')) {
-      return { account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' };
-    }
-    if (d.includes('MEAL') || d.includes('RESTAURANT') || d.includes('CAFE')) {
-      return { account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' };
-    }
-    if (d.includes('SOFTWARE') || d.includes('SAAS') || d.includes('CLOUD')) {
-      return { account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' };
-    }
-    return { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required', category: 'SUSPENSE' };
+  const classifyAccount = (desc: string, amountCents: number): { account_code: string; account_name: string; category: string; ambiguous?: boolean } => {
+    const words = new Set(desc.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+    const has = (...terms: string[]) => terms.some(term => words.has(term));
+    const candidates = [];
+    if (amountCents > 0 && has('CLIENT', 'INVOICE', 'REVENUE', 'DEPOSIT'))
+      candidates.push({ account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' });
+    if (has('PAYROLL', 'ADP', 'GUSTO'))
+      candidates.push({ account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' });
+    if (has('RENT', 'RENTAL', 'LEASE'))
+      candidates.push({ account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' });
+    if (has('MEAL', 'MEALS', 'RESTAURANT', 'CAFE'))
+      candidates.push({ account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' });
+    if (has('SOFTWARE', 'SAAS', 'CLOUD'))
+      candidates.push({ account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' });
+    if (candidates.length === 1) return candidates[0]!;
+    return { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required',
+      category: 'SUSPENSE', ambiguous: candidates.length > 1 };
   };
 
   const proposals: Json[] = [];
@@ -75,14 +74,15 @@ export function runA12Bookkeeping(
     }
     if (seen.has(id)) throw new WorkforceError('BOOKKEEPING_DUPLICATE_TRANSACTION', 400);
     seen.add(id);
-    const suggestion = classifyAccount(desc, amountCents);
+    const { ambiguous, ...suggestion } = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
       amount_cents: amountCents,
       ...suggestion,
       rationale: suggestion.category === 'SUSPENSE'
-        ? 'No supported descriptor matched. Accountant classification required.'
+        ? ambiguous ? 'Multiple accounts matched. Accountant classification required.'
+          : 'No supported descriptor matched. Accountant classification required.'
         : suggestion.category === 'INCOME'
           ? 'Positive amount with a revenue-related descriptor. Confirm source before posting.'
           : 'Descriptor matched ' + suggestion.account_name + '. Confirm business purpose before posting.',
