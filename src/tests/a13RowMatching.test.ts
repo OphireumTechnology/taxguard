@@ -56,3 +56,24 @@ test('keeps equal split totals ambiguous and refuses unsafe output cents', () =>
   assert.throws(() => run({ bank_rows: bank_rows.slice(0,2), ledger_rows: [] }), /INVALID_CENT/);
   assert.throws(() => run({ bank_rows: [line('a','x',max)], ledger_rows: [line('b','x',-1)] }), /INVALID_CENT/);
 });
+
+test('suggests unique signed pairs within a repeated reference without clearing the group', () => {
+  const result = run({
+    bank_rows: [line('a','x',10), line('b','x',-10), line('c','x',5), line('d','x',5)],
+    ledger_rows: [line('e','x',5), line('f','x',-10), line('g','x',10), line('h','x',10)],
+  });
+  const data = JSON.parse(JSON.stringify(result.structured_data));
+  assert.deepEqual(data.candidate_matches, []);
+  assert.deepEqual(data.row_exceptions[0].suggested_pairs,
+    [{ bank_id: 'b', ledger_id: 'f', amount_cents: -10 }]);
+  assert.equal(data.row_exceptions[0].bank_minus_ledger_cents, -5);
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.equal(data.period_closed, false);
+});
+
+test('opposite signs and unrelated references cannot produce suggestions', () => {
+  const result = run({ bank_rows: [line('a','x',8), line('b','x',2)],
+    ledger_rows: [line('c','x',-8), line('d','y',2)] });
+  const data = JSON.parse(JSON.stringify(result.structured_data));
+  for (const group of data.row_exceptions) assert.deepEqual(group.suggested_pairs, []);
+});
