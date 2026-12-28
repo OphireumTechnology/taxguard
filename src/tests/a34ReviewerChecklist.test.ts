@@ -90,3 +90,17 @@ test('A34 rejects duplicate selections and invisible questions', () => {
   for (const question of [' \u200b ', 'first\u2028second', '\0'])
     assert.throws(() => run({ review_questions: [question] }), { code: 'INVALID_REVIEW_CHECKLIST' });
 });
+
+test('A34 assigns each blocked source one remediation without citing blocked IDs', () => {
+  const result = run({ evidence_source_ids: [] }, { evidence: [
+    evidence[0],
+    { ...evidence[1], quarantine_status: 'BLOCKED', document_status: 'RELEASED', document_version: 0 },
+    { ...evidence[1], source_id: 'pending', document_status: 'RELEASED', document_version: 0 },
+    { ...evidence[1], source_id: 'stale', document_version: 0 },
+  ] });
+  assert.deepEqual(result.structured_data.evidence_blockers, { quarantine: 1, verification: 1, invalid_version: 1 });
+  assert.equal(result.structured_data.unverified_count, 3);
+  assert.deepEqual(result.findings[0]?.evidence_source_ids, ['doc']);
+  assert.match(result.findings[0]!.summary, /quarantine review.*verification status.*valid document version/);
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+});
