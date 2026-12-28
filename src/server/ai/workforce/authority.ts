@@ -507,14 +507,22 @@ export function assertDecisionAuthority(params: {
 export const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function hasValidA10Pins(pins: unknown): boolean {
-  if (!Array.isArray(pins) || pins.length < 1 || pins.length > 10) return false;
+  return Array.isArray(pins) && pins.length >= 1 && pins.length <= 10 && validStoredPins(pins, WORKFORCE_UUID_PATTERN);
+}
+
+export function hasValidA09Pins(pins: unknown): boolean {
+  // A manifest-only review has no selected documents.
+  return Array.isArray(pins) && pins.length <= 50 && validStoredPins(pins, UUID_PATTERN);
+}
+
+function validStoredPins(pins: readonly EvidenceVersionPin[], sourcePattern: RegExp): boolean {
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceVersionPin>();
   for (const pin of pins) {
     // Validate the stored JSON shape independently of the digest. JSONB can reorder keys.
     if (!pin || typeof pin !== 'object' || Array.isArray(pin) ||
         Object.keys(pin).sort().join(',') !== 'document_record_id,document_version,source_hash,source_id' ||
-        typeof pin.source_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(pin.source_id) ||
+        typeof pin.source_id !== 'string' || !sourcePattern.test(pin.source_id) ||
         typeof pin.document_record_id !== 'string' || !UUID_PATTERN.test(pin.document_record_id) ||
         !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
         typeof pin.source_hash !== 'string' || !/^[0-9a-f]{64}$/.test(pin.source_hash)) return false;
