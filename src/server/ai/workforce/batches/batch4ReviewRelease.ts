@@ -122,12 +122,22 @@ export function runA34ReviewerSupport(
   const { questions, sources, actions, workpapersComplete, unresolvedDiagnostics } = checklist;
   // Check scope and uniqueness before filtering so a verified row cannot mask a stale copy.
   const available = new Set<string>();
+  const records = new Map<string, typeof ctx.evidence[number]>();
   for (const e of ctx.evidence) {
     if (!e || e.tenant_id !== scope.tenant_id || e.client_id !== scope.client_id ||
         e.tax_case_id !== scope.tax_case_id || e.tax_year !== scope.tax_year ||
-        !validA10Principal(e.source_id) || available.has(e.source_id))
+        !validA10Principal(e.source_id) || available.has(a10ComparisonKey(e.source_id)))
       throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
-    available.add(e.source_id);
+    available.add(a10ComparisonKey(e.source_id));
+    if (e.document_record_id !== undefined) {
+      if (!validA10Principal(e.document_record_id)) throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+      const key = a10ComparisonKey(e.document_record_id);
+      const prior = records.get(key);
+      if (prior && (prior.document_version !== e.document_version || prior.source_hash !== e.source_hash ||
+          prior.document_status !== e.document_status || prior.quarantine_status !== e.quarantine_status))
+        throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+      records.set(key, e);
+    }
   }
   const selected = sources.length ? ctx.evidence.filter(e => sources.includes(e.source_id)) : ctx.evidence;
   const docs = selected.filter(e => e.document_status === 'VERIFIED' && e.quarantine_status === 'CLEAN' &&
@@ -153,6 +163,8 @@ export function runA34ReviewerSupport(
       },
     ],
     structured_data: {
+      distinct_verified_document_count: docs.every(e => validA10Principal(e.document_record_id))
+        ? new Set(docs.map(e => a10ComparisonKey(e.document_record_id))).size : null,
       review_questions: generatedQuestions, verified_count: docs.length, unverified_count: gaps,
       evidence_versions: docs.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
       attestation_recorded: false,
