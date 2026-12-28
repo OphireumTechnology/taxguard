@@ -63,3 +63,16 @@ for (const patch of [{ tenant_id: 'foreign' }, { source_id: 'doc', document_vers
       { code: 'REVIEW_SOURCE_UNAVAILABLE' });
   });
 }
+
+test('A34 separates verified sources from distinct records and rejects conflicting aliases', () => {
+  const rows = evidence.map(e => ({ ...e, document_record_id: 'record', source_hash: 'a'.repeat(64) }));
+  const all = { evidence_source_ids: [] };
+  const result = run(all, { evidence: rows });
+  assert.equal(result.structured_data.verified_count, 2);
+  assert.equal(result.structured_data.distinct_verified_document_count, 1);
+  assert.equal(run(all).structured_data.distinct_verified_document_count, null);
+  for (const patch of [{ document_version: 2 }, { source_hash: 'b'.repeat(64) },
+    { source_id: 'DOC' }, { document_status: 'RELEASED' }, { quarantine_status: 'BLOCKED' }])
+    assert.throws(() => run({}, { evidence: [rows[0], { ...rows[1], document_record_id: 'RECORD', ...patch }] }),
+      { code: 'REVIEW_SOURCE_UNAVAILABLE' });
+});
