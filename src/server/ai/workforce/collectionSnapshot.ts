@@ -1,7 +1,7 @@
 import { sha256Json } from './authority';
 import { WorkforceError, type WorkforceAdvisoryOutput, type WorkforceCaseRecord } from './contracts';
 
-import { collectionCategory } from '../../../shared/a09Review';
+import { collectionCategory, requirementComparisonKey } from '../../../shared/a09Review';
 
 export function collectionSnapshot(record: WorkforceCaseRecord | null) {
   const manifest = record?.stageTwoManifest;
@@ -15,10 +15,10 @@ export function collectionSnapshot(record: WorkforceCaseRecord | null) {
       manifest.manifestVersion < 1 || !Array.isArray(manifest.requirements) || manifest.requirements.length > 500) throw invalid();
   const seen = new Set<string>();
   const requirements = Array.from(manifest.requirements, row => {
-    if (!row || !validId(row.requirementId) || seen.has(row.requirementId.toLowerCase()) ||
+    if (!row || !validId(row.requirementId) || seen.has(requirementComparisonKey(row.requirementId)) ||
         row.engagementId !== record.engagement_id || row.taxYear !== record.tax_year ||
         !['REQUIRED','CONDITIONAL','OPTIONAL','INFORMATIONAL'].includes(row.requirementLevel)) throw invalid();
-    seen.add(row.requirementId.toLowerCase());
+    seen.add(requirementComparisonKey(row.requirementId));
     const category = collectionCategory(row.status);
     if (!category) throw invalid();
     return { requirement_id: row.requirementId, level: row.requirementLevel, status: row.status, category };
