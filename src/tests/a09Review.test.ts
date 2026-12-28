@@ -135,7 +135,7 @@ test('rejects canonically equivalent requirement IDs without changing stored IDs
 
 test('A09 checks scope independently of a matching snapshot and fingerprint', () => {
   function review(current: typeof scope) {
-    const record = { ...current, engagement_id: 'e', active_stage: 2,
+    const record = { ...current, status: 'ACTIVE', engagement_id: 'e', active_stage: 2,
       stageTwoManifest: { engagementId: 'e', clientId: current.client_id, taxYear: current.tax_year,
         manifestId: 'm', manifestVersion: 1, requirements: [{ engagementId: 'e', taxYear: current.tax_year,
           requirementId: 'W2', requirementLevel: 'REQUIRED', status: 'MISSING' }] }
