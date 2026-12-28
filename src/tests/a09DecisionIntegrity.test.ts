@@ -49,3 +49,23 @@ test('rechecks case status at disposition even when the A09 manifest is unchange
     assert.throws(() => assertCollectionReview({ ...record, status } as WorkforceCaseRecord, saved),
       { code: 'COLLECTION_REVIEW_UNAVAILABLE' });
 });
+
+test('A09 verifies stored versions even when the supplied fingerprint matches', () => {
+  const pin = { source_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    document_record_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    document_version: 1, source_hash: 'a'.repeat(64) };
+  const second = { ...pin, source_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' };
+  const collection = collectionSnapshot(record);
+  function check(pins: unknown[]) {
+    assertCollectionReview(record, { ...receipt(record), evidence_pins: pins,
+      evidence_fingerprint: sha256Json({ scope, collection, fingerprint: sha256Json(pins) })
+    } as unknown as WorkforceAdvisoryOutput);
+  }
+  check([]);
+  check([pin, second]);
+  for (const pins of [[null], [{ ...pin, document_version: 0 }], [{ ...pin, source_hash: 'bad' }],
+    [pin, { ...pin, source_id: pin.source_id.toUpperCase() }],
+    [pin, { ...second, document_version: 2 }], [pin, { ...second, source_hash: 'b'.repeat(64) }]]) {
+    assert.throws(() => check(pins), { code: 'STALE_EVIDENCE_CONFLICT' });
+  }
+});
