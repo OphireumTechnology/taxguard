@@ -76,6 +76,16 @@ test('A09 confirms only matching live decisions for this tenant and advisory', (
   const check = (value: typeof receipt | undefined) =>
     confirmsWorkforceDecision('A09', value, advisory, receipt.decision, receipt.rationale);
   assert.equal(check(receipt), true);
+  const pins = ['s1', 's2'].map(source_id => ({ source_id, document_record_id: 'doc-' + source_id,
+    document_version: 1, source_hash: 'b'.repeat(64) }));
+  const verify = (bound_evidence_versions: unknown) => confirmsWorkforceDecision('A09',
+    { ...receipt, bound_evidence_versions }, { ...advisory, evidence_pins: pins },
+    receipt.decision, receipt.rationale);
+  assert.equal(verify([...pins].reverse()), true);
+  for (const versions of [undefined, [], [pins[0], pins[0]], [null, pins[1]],
+    [{ ...pins[0], document_version: 2 }, pins[1]],
+    [{ ...pins[0], source_hash: 'c'.repeat(64) }, pins[1]],
+    [{ ...pins[0], document_record_id: 'other' }, pins[1]]]) assert.equal(verify(versions), false);
   assert.equal(check(undefined), false);
   for (const reviewer_role of ['admin', 'compliance', 'practice_manager']) {
     assert.equal(confirmsWorkforceDecision('A09', { ...receipt, reviewer_role }, advisory, receipt.decision, receipt.rationale), true);
