@@ -135,6 +135,20 @@ test('A34 confirms only independent, authorized, non-mutating checklist decision
   const check = (patch = {}, policy = {}) => confirmsWorkforceDecision('A34', { ...receipt, ...patch },
     { ...advisory, ...policy }, receipt.decision, receipt.rationale);
   assert.equal(check(), true);
+  const pin = { source_id: 'one', document_record_id: 'doc', document_version: 1, source_hash: 'b'.repeat(64) };
+  const other = { ...pin, source_id: 'two' };
+  const policy = { evidence_pins: [pin, other] };
+  assert.equal(check({ bound_evidence_versions: [other, pin] }, policy), true);
+  assert.equal(check({}, policy), false);
+  assert.equal(check({ bound_evidence_versions: [pin] }), false);
+  for (const versions of [[pin, pin], [pin], [pin, { ...other, document_record_id: 'different' }],
+    [pin, { ...other, document_version: 2 }], [pin, { ...other, source_hash: 'a'.repeat(64) }]]) {
+    assert.equal(check({ bound_evidence_versions: versions }, policy), false);
+  }
+  for (const change of [{ document_version: 2 }, { source_hash: 'a'.repeat(64) }]) {
+    const versions = [pin, { ...other, document_record_id: 'DOC', ...change }];
+    assert.equal(check({ bound_evidence_versions: versions }, { evidence_pins: versions }), false);
+  }
   for (const patch of [{ reviewer_uid: 'MAKER' }, { reviewer_role: 'admin' }, { tenant_id: 'other' },
     { authoritative_mutation: true }, { agent_id: 'A09' }, { bound_evidence_fingerprint: 'old' }]) {
     assert.equal(check(patch), false);
