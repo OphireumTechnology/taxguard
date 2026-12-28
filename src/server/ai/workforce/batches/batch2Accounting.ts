@@ -166,6 +166,13 @@ export function runA13Reconciliation(
     return index;
   }
 
+  // Sum signed rows exactly even when large entries cancel within a group.
+  function groupTotal(lines: Line[]) {
+    const total = Number(lines.reduce((sum, line) => sum + BigInt(line.cents), 0n));
+    if (!Number.isSafeInteger(total)) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+    return total;
+  }
+
   const rowsProvided = payload.bank_rows !== undefined || payload.ledger_rows !== undefined;
   const bank = indexRows(rowsProvided ? payload.bank_rows : []);
   const ledger = indexRows(rowsProvided ? payload.ledger_rows : []);
@@ -177,7 +184,14 @@ export function runA13Reconciliation(
     if (left.length === 1 && right.length === 1 && left[0].cents === right[0].cents) {
       candidates.push({ bank_id: left[0].id, ledger_id: right[0].id, amount_cents: left[0].cents });
     } else {
+      const bankTotal = groupTotal(left);
+      const ledgerTotal = groupTotal(right);
+      const difference = bankTotal - ledgerTotal;
+      if (!Number.isSafeInteger(difference)) throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
       exceptions.push({
+        bank_total_cents: bankTotal,
+        ledger_total_cents: ledgerTotal,
+        bank_minus_ledger_cents: difference,
         bank_ids: left.map(line => line.id),
         ledger_ids: right.map(line => line.id),
         reason: !left.length || !right.length ? 'UNMATCHED' :
