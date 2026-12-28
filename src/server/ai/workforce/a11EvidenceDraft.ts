@@ -76,12 +76,13 @@ async function buildDraft(env: EvidenceReader, token: string,
     workflowStage: record.active_stage,
     payload: { evidence_source_ids: ids, case_facts: facts, evidence_versions: evidence.map((row, i) => ({ ...row, source_id: ids[i] })) },
   });
-  // A document pin alone cannot detect changed facts or a reassigned preparer.
+  // Bind separate preview and submit requests to the same case and assignments.
   const chain = draft.structuredResult?.chainHash;
   const reviewFingerprint = draft.status === 'REVIEW_REQUIRED' &&
     typeof chain === 'string' && /^[a-f0-9]{64}$/.test(chain)
-    ? sha256Json(['A11', record.case_record_id, record.engagement_id, record.active_stage,
-      record.preparer_uid, snapshot.fingerprint, chain])
+    ? sha256Json(['A11-review-v2', scope.tenant_id, scope.client_id, scope.tax_case_id, scope.tax_year,
+      record.case_record_id, record.engagement_id, record.active_stage, record.status,
+      record.client_uid, record.preparer_uid, record.reviewer_uid ?? null, snapshot.fingerprint, chain])
     : null;
   if (expectedReview !== undefined && (!reviewFingerprint || expectedReview !== reviewFingerprint)) {
     throw new WorkforceError('WORKFORCE_REVIEW_CHANGED', 409);
