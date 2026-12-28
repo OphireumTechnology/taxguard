@@ -3,13 +3,16 @@ import { WorkforceError, type WorkforceAdvisoryOutput, type WorkforceCaseRecord 
 
 import { collectionCategory, requirementComparisonKey } from '../../../shared/a09Review';
 
+const validId = (v: unknown) => typeof v === 'string' && v.length <= 160 && !!v.trim() &&
+    v === v.trim() && !/[\p{Cc}\p{Cf}]/u.test(v);
+
 export function collectionSnapshot(record: WorkforceCaseRecord | null) {
   const manifest = record?.stageTwoManifest;
   if (!record || manifest === undefined) return null;
   const invalid = () => new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
-  const validId = (v: unknown) => typeof v === 'string' && v.length <= 160 && !!v.trim() &&
-    v === v.trim() && !/[\p{Cc}\p{Cf}]/u.test(v);
-  if (!manifest || !validId(manifest.manifestId) || !validId(record.engagement_id) ||
+
+  if (!validId(record.client_id) || !Number.isSafeInteger(record.tax_year) ||
+      record.tax_year < 1000 || record.tax_year > 9999 || !manifest || !validId(manifest.manifestId) || !validId(record.engagement_id) ||
       manifest.engagementId !== record.engagement_id || manifest.clientId !== record.client_id ||
       manifest.taxYear !== record.tax_year || !Number.isSafeInteger(manifest.manifestVersion) ||
       manifest.manifestVersion < 1 || !Array.isArray(manifest.requirements) || manifest.requirements.length > 500) throw invalid();
@@ -33,9 +36,10 @@ export function assertCollectionReview(
   advisory: WorkforceAdvisoryOutput,
 ) {
   const collection = collectionSnapshot(record);
-  const scope = advisory.scope;
-  if (!record || record.active_stage !== 2 || !collection?.requirements.length ||
-      advisory.agent_id !== 'A09' || advisory.workflow_stage !== 2 ||
+  const scope = advisory?.scope;
+  if (!record || !validId(record.tenant_id) || !validId(record.tax_case_id) ||
+      record.active_stage !== 2 || !collection?.requirements.length ||
+      !scope || advisory.agent_id !== 'A09' || advisory.workflow_stage !== 2 ||
       advisory.human_review_required !== true || advisory.authoritative_mutation !== false ||
       advisory.external_submission_allowed !== false || !Array.isArray(advisory.evidence_pins) ||
       scope?.tenant_id !== record.tenant_id || scope.client_id !== record.client_id ||
