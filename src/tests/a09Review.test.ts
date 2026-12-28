@@ -76,6 +76,19 @@ test('A09 confirms only matching live decisions for this tenant and advisory', (
   const check = (value: typeof receipt | undefined) =>
     confirmsWorkforceDecision('A09', value, advisory, receipt.decision, receipt.rationale);
   assert.equal(check(receipt), true);
+  const confirmAction = (decision: string, permitted_decisions: string[]) =>
+    confirmsWorkforceDecision('A09', { ...receipt, decision }, { ...advisory, permitted_decisions },
+      decision, receipt.rationale);
+  const allowed = ['ACKNOWLEDGE', 'DISMISS', 'RETURN_FOR_CORRECTION'];
+  for (const action of allowed) {
+    assert.equal(confirmAction(action, allowed), true);
+    assert.equal(confirmAction(action, [action]), true);
+    assert.equal(confirmAction(action, [action, action]), false);
+  }
+  for (const action of ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'ESCALATE', '']) {
+    assert.equal(confirmAction(action, [action]), false);
+    assert.equal(confirmAction('ACKNOWLEDGE', ['ACKNOWLEDGE', action]), false);
+  }
   const pins = ['s1', 's2'].map(source_id => ({ source_id, document_record_id: 'doc-' + source_id,
     document_version: 1, source_hash: 'b'.repeat(64) }));
   const verify = (bound_evidence_versions: unknown) => confirmsWorkforceDecision('A09',
