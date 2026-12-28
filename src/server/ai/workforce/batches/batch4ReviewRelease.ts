@@ -140,14 +140,23 @@ export function runA34ReviewerSupport(
     }
   }
   const selected = sources.length ? ctx.evidence.filter(e => sources.includes(e.source_id)) : ctx.evidence;
-  const docs = selected.filter(e => e.document_status === 'VERIFIED' && e.quarantine_status === 'CLEAN' &&
-    Number.isSafeInteger(e.document_version) && e.document_version > 0);
+  // Count each blocked source once, with quarantine taking precedence.
+  const blockers = { quarantine: 0, verification: 0, invalid_version: 0 };
+  const docs = selected.filter(e => {
+    if (e.quarantine_status !== 'CLEAN') blockers.quarantine++;
+    else if (e.document_status !== 'VERIFIED') blockers.verification++;
+    else if (!Number.isSafeInteger(e.document_version) || e.document_version <= 0) blockers.invalid_version++;
+    else return true;
+    return false;
+  });
   const ids = new Set(docs.map(e => e.source_id));
   if (sources.length && docs.length !== sources.length)
     throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
   const gaps = selected.length - docs.length;
   const generatedQuestions = [...questions, ...actions.map(a => a.message)];
-  if (gaps) generatedQuestions.push(`Resolve verification or release status for ${gaps} document(s).`);
+  if (blockers.quarantine) generatedQuestions.push(`Request a quarantine review for ${blockers.quarantine} source(s).`);
+  if (blockers.verification) generatedQuestions.push(`Confirm verification status for ${blockers.verification} source(s).`);
+  if (blockers.invalid_version) generatedQuestions.push(`Obtain a valid document version for ${blockers.invalid_version} source(s).`);
   if (!docs.length) generatedQuestions.push('Attach a verified case document.');
 
   return {
@@ -165,7 +174,7 @@ export function runA34ReviewerSupport(
     structured_data: {
       distinct_verified_document_count: docs.every(e => validA10Principal(e.document_record_id))
         ? new Set(docs.map(e => a10ComparisonKey(e.document_record_id))).size : null,
-      review_questions: generatedQuestions, verified_count: docs.length, unverified_count: gaps,
+      review_questions: generatedQuestions, verified_count: docs.length, unverified_count: gaps, evidence_blockers: blockers,
       evidence_versions: docs.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
       attestation_recorded: false,
       workpapers_complete: workpapersComplete,
