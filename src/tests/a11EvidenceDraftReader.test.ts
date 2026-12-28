@@ -301,3 +301,18 @@ for (const patch of [{ client_uid: 'replacement' }, { reviewer_uid: 'replacement
     strictEqual(reads, 1);
   });
 }
+
+for (const change of [{ client_uid: 'another-client' }, { reviewer_uid: 'another-reviewer' },
+  { status: 'IN_REVIEW' }] as const) {
+  it('requires a fresh A11 preview after ' + JSON.stringify(change), async () => {
+    const first = await dispatchA11EvidenceDraft(reader, 'test', request);
+    if (!first.reviewFingerprint) throw new Error('Missing review fingerprint');
+    const changed: typeof reader = {
+      ...reader,
+      loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!, ...change }),
+    };
+    const pinned = { ...request, expectedReviewFingerprint: first.reviewFingerprint };
+    await rejects(dispatchA11EvidenceDraft(changed, 'test', pinned), { code: 'WORKFORCE_REVIEW_CHANGED' });
+    strictEqual((await dispatchA11EvidenceDraft(reader, 'test', pinned)).reviewFingerprint, first.reviewFingerprint);
+  });
+}
