@@ -145,9 +145,21 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
     // A lost acknowledgement can follow a committed insert. Never replay the write.
     if (!transientTransportFailure(error)) throw error;
   }
-  await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
-  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['getAdvisory']);
-  const stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  async function authorizeReadback() {
+    await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
+    assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['getAdvisory']);
+  }
+  await authorizeReadback();
+  let stored: Awaited<ReturnType<typeof store.getAdvisory>>;
+  try {
+    stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  } catch (error) {
+    if (!transientTransportFailure(error)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await authorizeReadback();
+    stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  }
+  await authorizeReadback();
   if (!stored || digest(stored) !== expectedDigest) {
     throw new WorkforceError('WORKFORCE_SNAPSHOT_READBACK_FAILED', 500);
   }
