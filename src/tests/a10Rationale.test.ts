@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { strictEqual } from 'node:assert';
-import { prepareA10Rationale, validA10Rationale } from '../shared/a10ReviewHistory';
+import { prepareA10Rationale, prepareWorkforceRationale, validA10Rationale } from '../shared/a10ReviewHistory';
 
 it('rejects invisible padding, repeated whitespace and symbol-only explanations', () => {
   for (const value of ['OK' + '\u200b'.repeat(12), 'OK          yes', '..........', '😀😀😀😀😀A', null, 42]) {
@@ -34,4 +34,17 @@ it('blocks unusable drafts before allocating a decision request', () => {
   for (const draft of [undefined, '', 'OK' + '\u200b'.repeat(12), 'OK          yes', 'a'.repeat(2000) + ' ']) {
     strictEqual(prepareA10Rationale(draft), null);
   }
+});
+
+it('applies A10 validation at the workforce decision boundary', () => {
+  for (const draft of ['..........', 'OK' + '\u200b'.repeat(12), 'Evidence matches\0'])
+    strictEqual(prepareWorkforceRationale('A10', draft), null);
+  const draft = 'Resume\u0301 checked twice';
+  strictEqual(prepareWorkforceRationale('A10', draft), draft);
+});
+
+it('does not count combining mark padding toward the review minimum', () => {
+  const padded = 'OK' + '\u0301'.repeat(10);
+  strictEqual(validA10Rationale(padded), false);
+  strictEqual(prepareA10Rationale(padded), null);
 });
