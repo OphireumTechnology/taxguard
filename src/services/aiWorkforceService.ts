@@ -460,11 +460,7 @@ export function verifiedA10ReviewSnapshot(
 ): ClientWorkforceDecision | undefined {
   if (!uniqueA10ReviewHistory(items) || !matchesStoredA10Advisory(items, expected)) return undefined;
   const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
-  if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
-  const before = expected.permitted_decisions;
-  const after = saved.advisory.permitted_decisions;
-  if (!validA10Actions(before) || !validA10Actions(after) || before.length !== after.length ||
-      !before.every(action => after.some(candidate => candidate === action))) return undefined;
+  if (!saved) return undefined;
   const decision = confirmedA10Review(items, expected.advisory_id, receipt);
   if (!decision) return undefined;
   const intent = {
@@ -547,6 +543,14 @@ function matchesStoredA10Advisory(
     advisory.advisory_id === expected.advisory_id || advisory.job_id === expected.job_id);
   if (rows?.length !== 1 || rows[0]?.stale_evidence !== false || rows[0].stale_reason !== null) return false;
   const saved = rows[0].advisory;
+  const before = expected.permitted_decisions;
+  const after = saved.permitted_decisions;
+  if (expected.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+      saved.required_reviewer_role !== expected.required_reviewer_role ||
+      !validA10Actions(before) || !validA10Actions(after) || before.length !== after.length ||
+      !before.every(action => after.some(candidate => candidate === action))) return false;
+  // Both reports must independently reproduce the groups from the same pinned records.
+  if (verifiedA10GroupCount(expected) === null) return false;
   return saved.advisory_id === expected.advisory_id && saved.job_id === expected.job_id &&
     saved.scope?.tenant_id === expected.scope.tenant_id && saved.scope.client_id === expected.scope.client_id &&
     saved.scope.tax_case_id === expected.scope.tax_case_id && saved.scope.tax_year === expected.scope.tax_year &&
