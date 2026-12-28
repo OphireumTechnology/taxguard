@@ -1,4 +1,4 @@
-import { sha256Json } from './authority';
+import { hasValidA09Pins, sha256Json } from './authority';
 import { WorkforceError, type WorkforceAdvisoryOutput, type WorkforceCaseRecord } from './contracts';
 
 import { collectionCategory, requirementComparisonKey } from '../../../shared/a09Review';
@@ -50,7 +50,7 @@ export function assertCollectionReview(
   const status = collection.outstanding_evidence ? 'EVIDENCE_REQUIRED'
     : collection.mandatory_open ? 'REVIEW_REQUIRED' : 'ADVISORY';
   const fingerprint = sha256Json(advisory.evidence_pins);
-  if (advisory.status !== status ||
+  if (!hasValidA09Pins(advisory.evidence_pins) || advisory.status !== status ||
       sha256Json(advisory.structured_data?.collection_snapshot ?? null) !== sha256Json(collection) ||
       advisory.evidence_fingerprint !== sha256Json({ scope, collection, fingerprint })) {
     throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
