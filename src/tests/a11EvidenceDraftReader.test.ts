@@ -282,3 +282,22 @@ it('accepts a pinned preparer preview and rejects unauthorized or changed submis
   strictEqual(receipt.reviewFingerprint, preview.reviewFingerprint);
   strictEqual(writes, 1);
 });
+
+for (const patch of [{ client_uid: 'replacement' }, { reviewer_uid: 'replacement' }]) {
+  it('withholds A11 drafts after case reassignment ' + JSON.stringify(patch), async () => {
+    let reads = 0;
+    const env: typeof reader = {
+      ...reader,
+      loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!, ...(reads ? patch : {}) }),
+      loadEvidence: async () => { reads++; return [row]; },
+    };
+    await rejects(dispatchA11EvidenceDraft(env, 'test', request), { code: 'WORKFORCE_DRAFT_CONTEXT_CHANGED' });
+    strictEqual(reads, 1);
+    reads = 0;
+    await rejects(dispatchA11EvidenceDraft({ ...env, loadEvidence: async () => {
+      reads++;
+      throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+    } }, 'test', request), { code: 'WORKFORCE_RETRY_CONTEXT_CHANGED' });
+    strictEqual(reads, 1);
+  });
+}
