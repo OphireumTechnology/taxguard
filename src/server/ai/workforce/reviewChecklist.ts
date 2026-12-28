@@ -1,3 +1,5 @@
+import { a10ComparisonKey } from '../../../shared/a10ReviewHistory';
+
 export function reviewChecklist(payload: Readonly<Record<string, unknown>>) {
   const { workpapers_complete: complete, unresolved_diagnostics: count } = payload;
   if (complete !== undefined && typeof complete !== 'boolean') throw new TypeError('INVALID_WORKPAPER_FLAG');
@@ -8,14 +10,17 @@ export function reviewChecklist(payload: Readonly<Record<string, unknown>>) {
     if (!Array.isArray(value) || value.length > limit) throw new TypeError('INVALID_REVIEW_LIST');
     const unique = new Set<string>();
     for (const entry of value) {
-      if (typeof entry !== 'string' || !entry.trim() || entry.length > length || /[\r\n]/.test(entry))
+      if (typeof entry !== 'string' || !entry.replace(/[\s\p{Cf}]/gu, '') || entry.length > length || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(entry))
         throw new TypeError('INVALID_REVIEW_ENTRY');
       unique.add(entry.trim());
     }
     return [...unique];
   }
   const questions = list(payload.review_questions, 20, 180);
-  const sources = list(payload.evidence_source_ids, 100, 128);
+  const sources = list(payload.evidence_source_ids, 50, 128);
+  if (Array.isArray(payload.evidence_source_ids) &&
+      new Set(sources.map(a10ComparisonKey)).size !== payload.evidence_source_ids.length)
+    throw new TypeError('DUPLICATE_REVIEW_SOURCE');
   const actions: Array<{ code: string; message: string }> = [];
   if (complete !== true) actions.push({ code: 'A34_WORKPAPERS_INCOMPLETE', message: 'Confirm workpapers against verified documents.' });
   if (count === undefined) actions.push({ code: 'A34_DIAGNOSTICS_UNKNOWN', message: 'Obtain a current diagnostic count.' });
