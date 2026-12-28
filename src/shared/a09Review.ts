@@ -54,14 +54,40 @@ export function readA09Review(adv: ClientWorkforceAdvisory, scope: ClientWorkfor
   return { version: data.manifest_version, open: open.length, counts, rows };
 }
 
+function matchesCollectionVersions(pins: ClientWorkforceAdvisory['evidence_pins'] | undefined, versions: unknown) {
+  // Older projections omit both lists. Never accept a one-sided omission.
+  if (pins === undefined && versions === undefined) return true;
+  if (!Array.isArray(pins) || pins.length > 50 || !Array.isArray(versions) ||
+      versions.length !== pins.length) return false;
+  const pending = new Map<string, typeof pins[number]>();
+  for (const pin of pins) {
+    if (!validA10Principal(pin?.source_id) || !validA10Principal(pin.document_record_id) ||
+        !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
+        typeof pin.source_hash !== 'string' || !/^[a-f0-9]{64}$/.test(pin.source_hash)) return false;
+    const key = a10ComparisonKey(pin.source_id);
+    if (pending.has(key)) return false;
+    pending.set(key, pin);
+  }
+  for (const version of versions) {
+    if (!validA10Principal(version?.source_id)) return false;
+    const key = a10ComparisonKey(version.source_id);
+    const pin = pending.get(key);
+    if (!pin || pin.source_id !== version.source_id || pin.document_record_id !== version.document_record_id ||
+        pin.document_version !== version.document_version || pin.source_hash !== version.source_hash) return false;
+    pending.delete(key);
+  }
+  return pending.size === 0;
+}
+
 export function confirmsWorkforceDecision(
   agent: 'A09' | 'A34',
-  receipt: (ClientWorkforceDecision & Partial<ClientWorkforceScope & { bound_evidence_fingerprint: string; authoritative_mutation: boolean }>) | undefined,
-  advisory: Partial<Pick<ClientWorkforceAdvisory, 'requested_by' | 'permitted_decisions' | 'required_reviewer_role'>> & Pick<ClientWorkforceAdvisory, 'advisory_id' | 'scope' | 'created_at' | 'evidence_fingerprint'>,
+  receipt: (ClientWorkforceDecision & Partial<ClientWorkforceScope & { bound_evidence_versions: unknown; bound_evidence_fingerprint: string; authoritative_mutation: boolean }>) | undefined,
+  advisory: Partial<Pick<ClientWorkforceAdvisory, 'evidence_pins' | 'requested_by' | 'permitted_decisions' | 'required_reviewer_role'>> & Pick<ClientWorkforceAdvisory, 'advisory_id' | 'scope' | 'created_at' | 'evidence_fingerprint'>,
   decision: string,
   rationale: string,
 ): boolean {
   if (!receipt || receipt.agent_id !== agent || !advisory?.scope) return false;
+  if (agent === 'A09' && !matchesCollectionVersions(advisory.evidence_pins, receipt.bound_evidence_versions)) return false;
   const roles: readonly string[] = agent === 'A09' ? workforceReviewerRoles : ['reviewer', 'senior_reviewer', 'cpa', 'ea'];
   if (
     receipt.authoritative_mutation !== false || advisory.required_reviewer_role !== 'REVIEWER' ||
