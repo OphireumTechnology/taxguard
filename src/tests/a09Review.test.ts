@@ -1,4 +1,5 @@
 import { prepareWorkforceRationale } from '../shared/a10ReviewHistory';
+import { collectionSnapshot } from '../server/ai/workforce/collectionSnapshot';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { confirmsWorkforceDecision, readA09Review } from '../shared/a09Review';
@@ -115,4 +116,18 @@ test('A34 confirms only independent, authorized, non-mutating checklist decision
     assert.equal(check(patch), false);
   }
   assert.equal(check({}, { permitted_decisions: [] }), false);
+});
+
+test('rejects canonically equivalent requirement IDs without changing stored IDs', () => {
+  const ids = ['CAFÉ', 'cafe\u0301'];
+  const snapshot = (keys: string[]) => collectionSnapshot({
+    engagement_id: 'e', client_id: 'c', tax_year: 2026,
+    stageTwoManifest: { engagementId: 'e', clientId: 'c', taxYear: 2026,
+      manifestId: 'm', manifestVersion: 9, requirements: keys.map(requirementId => ({
+        requirementId, engagementId: 'e', taxYear: 2026, requirementLevel: 'REQUIRED', status: 'NEEDS_REVIEW'
+      })) }
+  } as unknown as Parameters<typeof collectionSnapshot>[0]);
+  assert.equal(snapshot(ids.slice(1))?.requirements[0]?.requirement_id, ids[1]);
+  assert.equal(read({ requirements: ids.map(requirement_id => ({ ...row, requirement_id })), mandatory_open: 2 }), null);
+  assert.throws(() => snapshot(ids), { code: 'INVALID_COLLECTION_MANIFEST' });
 });
