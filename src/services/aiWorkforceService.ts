@@ -301,6 +301,23 @@ export function verifiedA10Groups(advisory: ClientWorkforceAdvisory) {
       Object.entries(coverage).some(([key, value]) => data[key] !== value)) return null;
   const count = groups.size;
   if (data.duplicate_group_count !== count || data.duplicate_groups.length !== count) return null;
+  // Legacy projections omit findings. When present, each hash group must
+  // account for exactly one finding and all its selected source references.
+  if ('findings' in advisory) {
+    const findings = advisory.findings;
+    if (!Array.isArray(findings) || findings.length !== Math.max(1, count)) return null;
+    const remaining = new Set(groups.keys());
+    for (const finding of findings) {
+      const sources = finding?.evidence_source_ids;
+      if (!Array.isArray(sources) || !sources.length ||
+          finding.code !== (count ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE') ||
+          finding.severity !== (count ? 'WARNING' : 'INFO')) return null;
+      const hash = pins.find(pin => pin.source_id === sources[0])?.source_hash;
+      if (!hash || (count && !remaining.delete(hash))) return null;
+      const expected = count ? pins.filter(pin => pin.source_hash === hash) : pins;
+      if (sources.length !== expected.length || !expected.every(pin => sources.includes(pin.source_id))) return null;
+    }
+  }
   for (const group of data.duplicate_groups) {
     const ids = groups.get(group?.source_hash);
     if (!ids || !Array.isArray(group.document_record_ids) || group.document_record_ids.length !== ids.size) return null;
