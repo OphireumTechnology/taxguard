@@ -1,5 +1,6 @@
 import { prepareWorkforceRationale } from '../shared/a10ReviewHistory';
-import { collectionSnapshot } from '../server/ai/workforce/collectionSnapshot';
+import { sha256Json } from '../server/ai/workforce/authority';
+import { assertCollectionReview, collectionSnapshot } from '../server/ai/workforce/collectionSnapshot';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { confirmsWorkforceDecision, readA09Review } from '../shared/a09Review';
@@ -130,4 +131,26 @@ test('rejects canonically equivalent requirement IDs without changing stored IDs
   assert.equal(snapshot(ids.slice(1))?.requirements[0]?.requirement_id, ids[1]);
   assert.equal(read({ requirements: ids.map(requirement_id => ({ ...row, requirement_id })), mandatory_open: 2 }), null);
   assert.throws(() => snapshot(ids), { code: 'INVALID_COLLECTION_MANIFEST' });
+});
+
+test('A09 checks scope independently of a matching snapshot and fingerprint', () => {
+  function review(current: typeof scope) {
+    const record = { ...current, engagement_id: 'e', active_stage: 2,
+      stageTwoManifest: { engagementId: 'e', clientId: current.client_id, taxYear: current.tax_year,
+        manifestId: 'm', manifestVersion: 1, requirements: [{ engagementId: 'e', taxYear: current.tax_year,
+          requirementId: 'W2', requirementLevel: 'REQUIRED', status: 'MISSING' }] }
+    } as unknown as Parameters<typeof collectionSnapshot>[0];
+    const collection = collectionSnapshot(record);
+    assertCollectionReview(record, { scope: current, agent_id: 'A09', workflow_stage: 2,
+      status: 'EVIDENCE_REQUIRED', evidence_pins: [], human_review_required: true,
+      authoritative_mutation: false, external_submission_allowed: false,
+      structured_data: { collection_snapshot: collection },
+      evidence_fingerprint: sha256Json({ scope: current, collection, fingerprint: sha256Json([]) })
+    } as unknown as Parameters<typeof assertCollectionReview>[1]);
+  }
+  review(scope);
+  for (const patch of [{ client_id: ' ' }, { tax_year: 0 }, { tax_year: 2026.5 }])
+    assert.throws(() => review({ ...scope, ...patch }), { code: 'INVALID_COLLECTION_MANIFEST' });
+  for (const patch of [{ tenant_id: '' }, { tax_case_id: ' case' }])
+    assert.throws(() => review({ ...scope, ...patch }), { code: 'COLLECTION_REVIEW_UNAVAILABLE' });
 });
