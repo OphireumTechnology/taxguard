@@ -237,3 +237,21 @@ it('reconciles duplicate reports and reviewer permissions before confirming a su
     expect(confirmedA10Advisory([{ ...row, advisory: changed }], submitted)).toBe(false);
   }
 });
+
+it('reconciles A10 finding sources and severity with duplicate and distinct records', () => {
+  const finding = { code: 'EXACT_BYTE_DUPLICATE_DETECTED', severity: 'WARNING' as const,
+    summary: 'Match', recommended_human_action: 'Inspect', evidence_source_ids: pins.map(p => p.source_id) };
+  const report = { ...advisory, findings: [finding] };
+  expect(verifiedA10Groups(report)?.length).toBe(1);
+  for (const findings of [[], [finding, finding], [{ ...finding, severity: 'INFO' as const }],
+    [{ ...finding, code: 'NO_EXACT_BYTE_DUPLICATE' }],
+    [{ ...finding, evidence_source_ids: [pins[0]!.source_id, pins[0]!.source_id] }]]) {
+    expect(verifiedA10Groups({ ...report, findings })).toBe(null);
+  }
+  const distinct = { ...report, evidence_pins: pins.map((pin, i) =>
+    i ? { ...pin, source_hash: 'c'.repeat(64) } : pin),
+    structured_data: { ...report.structured_data, duplicate_group_count: 0, duplicate_groups: [] } };
+  expect(verifiedA10Groups(distinct)).toBe(null);
+  expect(verifiedA10Groups({ ...distinct, findings: [{ ...finding,
+    code: 'NO_EXACT_BYTE_DUPLICATE', severity: 'INFO' }] })?.length).toBe(0);
+});
