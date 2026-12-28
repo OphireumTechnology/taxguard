@@ -46,8 +46,17 @@ export const A10_REVIEW_ACTIONS = Object.freeze([
 
 export function validA10Actions(value: unknown): value is readonly (typeof A10_REVIEW_ACTIONS)[number][] {
   if (!Array.isArray(value) || !value.length || value.length > A10_REVIEW_ACTIONS.length) return false;
-  const actions = new Set(value);
-  return actions.size === value.length && [...actions].every(action => A10_REVIEW_ACTIONS.includes(action));
+  // Inspect the same indexed actions the reviewer sees without invoking custom readers.
+  if (Object.getPrototypeOf(value) !== Array.prototype ||
+      Reflect.ownKeys(value).length !== value.length + 1) return false;
+  const seen = new Set<string>();
+  for (let index = 0; index < value.length; index++) {
+    const slot = Object.getOwnPropertyDescriptor(value, index);
+    if (!slot?.enumerable || !('value' in slot) ||
+        !A10_REVIEW_ACTIONS.includes(slot.value) || seen.has(slot.value)) return false;
+    seen.add(slot.value);
+  }
+  return true;
 }
 
 // A reclaimed job may still carry the last evidence outage until completion.
