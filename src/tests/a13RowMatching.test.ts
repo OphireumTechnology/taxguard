@@ -32,3 +32,27 @@ test('protect exact cents and preserve balance-only calls', () => {
   assert.throws(() => run({ bank_ending_balance_cents: Number.MAX_SAFE_INTEGER,
     deposits_in_transit_cents: 1, outstanding_checks_cents: 1 }), /INVALID_CENT/);
 });
+
+test('reports signed group differences without netting away exceptions', () => {
+  const result = run({
+    bank_rows: [line('a','x',-75), line('b','y',25)],
+    ledger_rows: [line('c','x',-50)],
+  });
+  const data = JSON.parse(JSON.stringify(result.structured_data));
+  assert.deepEqual(data.row_exceptions.map((e: Record<string, number>) =>
+    [e.bank_total_cents, e.ledger_total_cents, e.bank_minus_ledger_cents]),
+    [[-75, -50, -25], [25, 0, 25]]);
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+});
+
+test('keeps equal split totals ambiguous and refuses unsafe output cents', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const bank_rows = [line('a','x',max), line('b','x',2), line('c','x',-max)];
+  const result = run({ bank_rows, ledger_rows: [line('d','x',2)] });
+  const data = JSON.parse(JSON.stringify(result.structured_data));
+  assert.equal(data.row_exceptions[0].bank_minus_ledger_cents, 0);
+  assert.equal(data.row_exceptions[0].reason, 'AMBIGUOUS');
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.throws(() => run({ bank_rows: bank_rows.slice(0,2), ledger_rows: [] }), /INVALID_CENT/);
+  assert.throws(() => run({ bank_rows: [line('a','x',max)], ledger_rows: [line('b','x',-1)] }), /INVALID_CENT/);
+});
