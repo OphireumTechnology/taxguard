@@ -1049,6 +1049,11 @@ export function runA29ReturnPreparation(
     forms.set(id, { dependencies: [...new Set(deps.map(formId))], source: source ?? null });
   }
 
+  const required = payload.required_forms;
+  if (required !== undefined && (!Array.isArray(required) || !required.length || required.length > 100))
+    throw new WorkforceError('RETURN_INVALID_REQUIRED_FORMS', 400);
+  const requiredIds = new Set<string>(Array.isArray(required) ? required.map(formId) : []);
+  const blockers = new Map<string, string[]>();
   const visiting = new Set<string>();
   const resolved = new Map<string, boolean>();
   const missing = new Set<string>();
@@ -1059,19 +1064,26 @@ export function runA29ReturnPreparation(
     const form = forms.get(id);
     if (!form) {
       missing.add(id);
+      blockers.set(id, [id]);
       return false;
     }
     visiting.add(id);
     const blocked = form.dependencies.filter(dep => !visit(dep));
     visiting.delete(id);
     const mapped = form.source !== null && blocked.length === 0;
+    const roots = new Set(blocked.flatMap(dep => blockers.get(dep) ?? []));
+    if (!form.source) roots.add(id);
+    blockers.set(id, [...roots]);
     resolved.set(id, mapped);
-    checklist.push({ form_id: id, depends_on: form.dependencies, blocked_by: blocked,
+    checklist.push({ form_id: id, depends_on: form.dependencies, blocked_by: blocked, root_blockers: [...roots],
       mapping_source_id: form.source, mapping_chain_complete: mapped });
     return mapped;
   }
   for (const id of forms.keys()) visit(id);
+  const omitted = [...requiredIds].filter(id => !forms.has(id));
+  for (const id of omitted) missing.add(id);
   const checks = {
+    required_forms_selected: omitted.length === 0,
     verified_facts_complete: confirmed('verified_facts_complete'),
     approved_calculation_run: confirmed('approved_calculation_run'),
     form_mapping_complete: confirmed('form_mapping_complete'),
@@ -1094,6 +1106,8 @@ export function runA29ReturnPreparation(
       recommended_human_action: 'Verify the approved calculation and facts against the case, then review dependencies in checklist order.',
     }],
     structured_data: { checks, unmet_prerequisites: unmet, checklist, missing_forms: [...missing],
+      required_forms_checked: required !== undefined, omitted_required_forms: omitted,
+      unmapped_forms: [...forms].filter(([, form]) => !form.source).map(([id]) => id),
       return_written: false, filing_authorized: false },
   };
 }
