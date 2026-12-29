@@ -1237,31 +1237,54 @@ export function runA31ReturnDiagnostics(
       missing.push('snapshot_source_id');
       return;
     }
-    const doc = ctx.evidence.find(e => e.source_id === id && e.tenant_id === ctx.scope.tenant_id &&
+    const matches = ctx.evidence.filter(e => e.source_id === id && e.tenant_id === ctx.scope.tenant_id &&
       e.client_id === ctx.scope.client_id && e.tax_case_id === ctx.scope.tax_case_id && e.tax_year === ctx.scope.tax_year &&
       e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
       Number.isSafeInteger(e.document_version) && e.document_version > 0);
-    if (!doc || typeof id !== 'string' || !id.trim()) throw new WorkforceError('DIAG_SOURCE_UNAVAILABLE', 403);
+    const doc = matches[0];
+    if (matches.length !== 1 || !doc || typeof id !== 'string' || !id.trim()) throw new WorkforceError('DIAG_SOURCE_UNAVAILABLE', 403);
     if (cited.has(id)) throw new WorkforceError('DIAG_DUPLICATE_SOURCE', 400);
     cited.set(id, doc.document_version);
   }
   cite(payload.snapshot_source_id);
   const rows = payload.w2_workpapers;
   let sum: number | null = null;
-  if (rows !== undefined || withheld === true || (count ?? 0) > 0 || payload.reported_w2_withholding_cents !== undefined) {
+  const checkWages = payload.w2_wages_cents !== undefined ||
+    (Array.isArray(rows) && rows.some(row => row?.wages_cents !== undefined));
+  const wages = checkWages ? amount('w2_wages_cents') : null;
+  let wageSum: number | null = null;
+  if (checkWages || rows !== undefined || withheld === true || (count ?? 0) > 0 || payload.reported_w2_withholding_cents !== undefined) {
     const reported = amount('reported_w2_withholding_cents');
     if (rows === undefined) missing.push('w2_workpapers');
     else {
       if (!Array.isArray(rows) || rows.length > 100) throw new WorkforceError('DIAG_INVALID_WORKPAPERS', 400);
       sum = 0;
+      let subtotal = 0;
+      let complete = true;
       for (const row of rows) {
         if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.source_id !== 'string' ||
-            Object.keys(row).some(k => !['source_id', 'withholding_cents'].includes(k)))
+            Object.keys(row).some(k => !['source_id', 'withholding_cents', 'wages_cents'].includes(k)))
           throw new WorkforceError('DIAG_INVALID_WORKPAPER', 400);
         cite(row.source_id);
         const cents = intOr(row.withholding_cents, -1);
         if (cents < 0 || !Number.isSafeInteger(sum + cents)) throw new WorkforceError('DIAG_INVALID_AMOUNT', 400);
         sum += cents;
+        if (checkWages) {
+          if (row.wages_cents === undefined) complete = false;
+          else {
+            const value = intOr(row.wages_cents, -1);
+            if (value < 0 || !Number.isSafeInteger(subtotal + value))
+              throw new WorkforceError('DIAG_INVALID_AMOUNT', 400);
+            subtotal += value;
+          }
+        }
+      }
+      if (checkWages && !complete) missing.push('w2_workpapers.wages_cents');
+      if (checkWages && complete) {
+        wageSum = subtotal;
+        if (wages !== null && wages !== subtotal)
+          issues.push({ code: 'DIAG_W2_WAGE_MISMATCH', severity: 'CRITICAL',
+            message: 'Reconcile reported W-2 wages against the verified workpapers.' });
       }
       if ((count !== null && rows.length !== count) || (reported !== null && sum !== reported) ||
           (withheld !== undefined && withheld !== (sum > 0)))
@@ -1309,6 +1332,8 @@ export function runA31ReturnDiagnostics(
     structured_data: { diagnostic_count: issues.length, blocking_count: criticalCount, diagnostics: issues,
       blocking_codes: issues.filter(i => i.severity === 'CRITICAL').map(i => i.code),
       warning_codes: issues.filter(i => i.severity === 'WARNING').map(i => i.code),
+      w2_wage_sum_cents: wageSum,
+      w2_wage_variance_cents: wageSum === null || wages === null ? null : wageSum - wages,
       missing_inputs: missing, w2_withholding_sum_cents: sum, filing_authorized: false,
       evidence_versions: [...cited].map(([source_id, document_version]) => ({ source_id, document_version })) },
   };
