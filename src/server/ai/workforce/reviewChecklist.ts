@@ -1,4 +1,4 @@
-import { a10ComparisonKey } from '../../../shared/a10ReviewHistory';
+import { a10ComparisonKey, validA10Principal } from '../../../shared/a10ReviewHistory';
 
 export function reviewChecklist(payload: Readonly<Record<string, unknown>>) {
   const { workpapers_complete: complete, unresolved_diagnostics: count } = payload;
@@ -10,13 +10,15 @@ export function reviewChecklist(payload: Readonly<Record<string, unknown>>) {
     if (!Array.isArray(value) || value.length > limit) throw new TypeError('INVALID_REVIEW_LIST');
     const unique = new Set<string>();
     for (const entry of value) {
-      if (typeof entry !== 'string' || !entry.replace(/[\s\p{Cf}]/gu, '') || entry.length > length || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(entry))
+      if (typeof entry !== 'string' || !entry.replace(/[\s\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, '') || entry.length > length || /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(entry))
         throw new TypeError('INVALID_REVIEW_ENTRY');
       unique.add(entry.trim());
     }
     return [...unique];
   }
   const questions = list(payload.review_questions, 20, 180);
+  if (Array.isArray(payload.evidence_source_ids) && !payload.evidence_source_ids.every(validA10Principal))
+    throw new TypeError('INVALID_REVIEW_SOURCE');
   const sources = list(payload.evidence_source_ids, 50, 128);
   if (Array.isArray(payload.evidence_source_ids) &&
       new Set(sources.map(a10ComparisonKey)).size !== payload.evidence_source_ids.length)
