@@ -39,7 +39,7 @@ export function runA33RiskMateriality(ctx: SpecializedAgentContext): Specialized
   const result = assessMateriality(ctx.payload);
   if (!result.complete || result.relative === null || !result.relativeTier || result.bps === null) {
     return {
-      status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED', riskLevel: 'HIGH',
+      status: 'UNAVAILABLE_HUMAN_REVIEW_REQUIRED', riskLevel: result.complete && result.absoluteTier === 'CRITICAL' ? 'CRITICAL' : 'HIGH',
       summary: 'Relative materiality unavailable. CPA/EA review required.',
       findings: [{ code: 'A33_RATIO_UNAVAILABLE', severity: 'HIGH', message: 'Confirm income and risk signals.' }],
       authorityCitations: ['TaxGuard OV-09'],
