@@ -666,6 +666,10 @@ export function runA25PayrollTax(
   const sources = new Set(ctx.evidence.map(e => e.source_id));
   let wages = 0;
   let withholding = 0;
+  let registerWages = 0;
+  let registerTax = 0;
+  let grossWageVariance = 0;
+  let grossTaxVariance = 0;
   function cents(value: unknown): number {
     const n = intOr(value, -1);
     if (n < 0) throw new WorkforceError('PAYROLL_INVALID_CENTS', 400);
@@ -687,8 +691,14 @@ export function runA25PayrollTax(
       const tax = cents(row.form_941_federal_withholding_cents);
       wages = cents(wages + reported);
       withholding = cents(withholding + tax);
-      const wageDiff = reported - cents(row.payroll_wages_cents);
-      const taxDiff = tax - cents(row.payroll_federal_withholding_cents);
+      const payrollWages = cents(row.payroll_wages_cents);
+      const payrollTax = cents(row.payroll_federal_withholding_cents);
+      registerWages = cents(registerWages + payrollWages);
+      registerTax = cents(registerTax + payrollTax);
+      const wageDiff = reported - payrollWages;
+      const taxDiff = tax - payrollTax;
+      grossWageVariance = cents(grossWageVariance + Math.abs(wageDiff));
+      grossTaxVariance = cents(grossTaxVariance + Math.abs(taxDiff));
       if (wageDiff || taxDiff) affected.push(q);
       periods.push({ quarter: q, wage_variance_cents: wageDiff, federal_withholding_variance_cents: taxDiff,
         form_941_source_id: row.form_941_source_id, payroll_source_id: row.payroll_source_id });
@@ -697,9 +707,13 @@ export function runA25PayrollTax(
   const missing = [1, 2, 3, 4].filter(q => !seen.has(q));
   const rollupDiff = missing.length ? null : wages - form941Wages;
   const taxVariance = missing.length || w3Tax === undefined ? null : withholding - cents(w3Tax);
+  const registerWageDiff = missing.length ? null : registerWages - w3Wages;
+  const registerTaxDiff = missing.length || w3Tax === undefined ? null : registerTax - cents(w3Tax);
+  const offsets = grossWageVariance > Math.abs(wages - registerWages) ||
+    grossTaxVariance > Math.abs(withholding - registerTax);
   const mismatch = Boolean(variance || rollupDiff || taxVariance || affected.length);
   const incomplete = taxVariance === null;
-  const summary = `Annual wage variance: ${variance} cents. Federal withholding variance: ${taxVariance === null ? 'unverified' : taxVariance + ' cents'}. Quarterly wage rollup difference: ${rollupDiff ?? 'unverified'}. Flagged quarters: ${affected.join(', ') || 'none'}. Missing quarters: ${missing.join(', ') || 'none'}.`;
+  const summary = `Annual wage variance: ${variance} cents. Federal withholding variance: ${taxVariance === null ? 'unverified' : taxVariance + ' cents'}. Quarterly wage rollup difference: ${rollupDiff ?? 'unverified'}. Flagged quarters: ${affected.join(', ') || 'none'}. ${offsets ? "Opposing quarterly differences require separate review. " : ""}Missing quarters: ${missing.join(', ') || 'none'}.`;
   const citations = ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'];
   return {
     status: mismatch ? 'REVIEW_REQUIRED' : incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
@@ -716,6 +730,11 @@ export function runA25PayrollTax(
     structured_data: { form_941_wages_cents: form941Wages, form_w3_wages_cents: w3Wages, variance_cents: variance,
       tax_year: ctx.scope.tax_year, periods, affected_quarters: affected, missing_quarters: missing,
       quarterly_rollup_variance_cents: rollupDiff, federal_withholding_variance_cents: taxVariance,
+      register_minus_w3_wages_cents: registerWageDiff,
+      register_minus_w3_withholding_cents: registerTaxDiff,
+      observed_absolute_wage_variance_cents: grossWageVariance,
+      observed_absolute_withholding_variance_cents: grossTaxVariance,
+      offsetting_quarter_variances: offsets,
       filing_authorized: false },
     authority_citations: citations,
   };
