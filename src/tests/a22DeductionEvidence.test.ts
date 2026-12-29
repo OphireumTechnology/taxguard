@@ -26,3 +26,21 @@ test('A22 withholds unresolved totals and rejects invalid evidence and cents', (
   assert.throws(() => run(2024, { mortgage_interest_cents: -1 }), /INVALID_AMOUNT/);
   assert.throws(() => run(2024, { mortgage_interest_cents: Number.MAX_SAFE_INTEGER }), /OVERFLOW/);
 });
+
+test('A22 separates linked and missing evidence after applying the cap', () => {
+  const result = run(2024, { mortgage_interest_cents: 250,
+    deduction_evidence: { mortgage_interest_cents: 'doc' } });
+  const data = JSON.parse(JSON.stringify(result.structured_data));
+  assert.equal(data.linked_candidate_subtotal_cents, 250);
+  assert.equal(data.unlinked_candidate_subtotal_cents, 1000000);
+  assert.deepEqual(data.candidates[0].review_reasons, ['MISSING_EVIDENCE', 'SALT_CAP_APPLIED']);
+  assert.equal(data.filing_authorized, false);
+  assert.equal(result.status, 'EVIDENCE_REQUIRED');
+});
+test('A22 keeps unresolved amounts out of subtotals and omits unrelated evidence', () => {
+  const result = run(2026, { charitable_contributions_cents: 300 });
+  assert.deepEqual(result.findings[0].evidence_source_ids, []);
+  assert.equal(result.structured_data.candidate_amounts_complete, false);
+  assert.equal(result.structured_data.unlinked_candidate_subtotal_cents, 300);
+  assert.equal(result.structured_data.total_itemized_cents, null);
+});
