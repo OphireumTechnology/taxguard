@@ -34,3 +34,27 @@ test('rejects evidence outside scope or unavailable for mapping', () => {
     { quarantine_status: 'PENDING' }, { document_status: 'SUPERSEDED' }, { document_version: 0 }])
     assert.throws(() => run({}, 2025, overrides));
 });
+
+test('A30 withholds stale facts while retaining independently pinned lines', () => {
+  const result = run({ fact_values: { deduction_cents: 0, agi_cents: 250 },
+    fact_source_ids: { deduction_cents: 'doc', agi_cents: 'doc' },
+    fact_source_versions: { deduction_cents: 2, agi_cents: 3 } });
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.deepEqual(result.structured_data.version_conflicts, [{ fact_key: 'deduction_cents',
+    source_id: 'doc', reason: 'VERSION_CHANGED', expected_version: 2, available_version: 3 }]);
+  assert.deepEqual((result.structured_data.mapped_lines as { fact_key: string }[]).map(x => x.fact_key), ['agi_cents']);
+});
+test('A30 rejects malformed and orphan versions and withholds missing pins', () => {
+  for (const versions of [{ unknown: 3 }, { deduction_cents: 0 }, { deduction_cents: '3' }])
+    assert.throws(() => run({ fact_source_versions: versions }), /INVALID_VERSION/);
+  assert.deepEqual(run({ fact_source_versions: {} }).structured_data.mapped_lines, []);
+});
+test('A30 never selects an ambiguous evidence version by array order', () => {
+  const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 };
+  const evidence = [3, 2].map(document_version => ({ ...scope, document_version,
+    source_id: 'doc', document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
+  const result = mapFacts({ scope, evidence } as unknown as Parameters<typeof mapFacts>[0],
+    { fact_values: { agi_cents: 1 }, fact_source_ids: { agi_cents: 'doc' } });
+  assert.deepEqual(result.structured_data.mapped_lines, []);
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+});
