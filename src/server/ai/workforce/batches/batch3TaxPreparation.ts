@@ -603,12 +603,22 @@ export function runA24Depreciation(
   else if (Number(date.slice(0, 4)) !== ctx.scope.tax_year) gaps.push('OUTSIDE_FIRST_YEAR');
   if (convention !== 'HY') gaps.push('VERIFY_CONVENTION');
   if (![5, 7].includes(recoveryYears)) gaps.push('VERIFY_RECOVERY_CLASS');
+  const use = payload.business_use_bps;
+  if (use !== undefined && (typeof use !== 'number' || !Number.isSafeInteger(use) || use < 0 || use > 10000)) {
+    throw new WorkforceError('DEPRECIATION_INVALID_BUSINESS_USE', 400);
+  }
+  // Allocate to cents without multiplying a potentially large basis by 10000.
+  const rate = typeof use === 'number' ? use : 10000;
+  const remainderCents = costBasis % 10000;
+  const businessBasis = ((costBasis - remainderCents) / 10000) * rate +
+    Math.round(remainderCents * rate / 10000);
+  if (rate !== 10000) gaps.push(rate === 0 ? 'NO_BUSINESS_USE' : 'VERIFY_MIXED_USE_TREATMENT');
   const options: Json[] = [];
   // Full calendar tax year, hypothetical 100% business use, no bonus or section 179.
   // Divide once per option so the annual reference never introduces double rounding.
   function roundedShare(divisor: number): number {
-    const remainder = costBasis % divisor;
-    return (costBasis - remainder) / divisor + (2 * remainder >= divisor ? 1 : 0);
+    const remainder = businessBasis % divisor;
+    return (businessBasis - remainder) / divisor + (2 * remainder >= divisor ? 1 : 0);
   }
   const annualStraightLine = roundedShare(recoveryYears);
   if (!gaps.length) {
@@ -624,14 +634,16 @@ export function runA24Depreciation(
       {
         code: gaps.length ? 'DEPRECIATION_REVIEW_GAPS' : 'DEPRECIATION_SCHEDULE_PROPOSED',
         severity: gaps.length ? 'WARNING' : 'INFO',
-        summary: `Scenarios assume full calendar year, 100% business use and no bonus or section 179. Straight-line reference ${annualStraightLine} cents/yr. Confirm placed-in-service convention (HY/MQ/MM) and §179 limits.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: `${rate === 10000 ? "Scenarios assume a full calendar year, 100% business use and no bonus or section 179." : "First-year options withheld pending business-use review."} Straight-line reference ${annualStraightLine} cents/yr. Confirm placed-in-service convention (HY/MQ/MM) and §179 limits.`,
+        evidence_source_ids: typeof source === 'string' ? [source] : [],
         authority_citations: ['IRC §168 (MACRS)', 'IRC §179', 'IRS Pub. 946'],
         recommended_human_action: 'Preparer must confirm MACRS table convention and Form 4562 elections.',
       },
     ],
     structured_data: { tax_year: ctx.scope.tax_year, placed_in_service_date: date ?? null,
       asset_source_id: source ?? null, convention: convention ?? null, first_year_options: options,
+      business_use_bps: rate, business_use_assumed: use === undefined,
+      business_basis_cents: businessBasis, nonbusiness_basis_cents: costBasis - businessBasis,
       review_gaps: gaps, election_applied: false, cost_basis_cents: costBasis, recovery_period_years: recoveryYears, annual_straight_line_cents: annualStraightLine },
     authority_citations: ['IRC §168', 'IRC §179', 'IRS Pub. 946'],
   };
