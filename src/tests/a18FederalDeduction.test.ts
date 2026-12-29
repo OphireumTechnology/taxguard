@@ -28,3 +28,23 @@ test('A18 routes missing status to review and rejects invalid amounts', () => {
     assert.throws(() => run(2026, 'HOH', { itemized_deductions_cents: value }), /INVALID_DEDUCTION/);
   }
 });
+
+test('A18 sends equal taxable outcomes to human review with supporting facts', () => {
+  for (const [adjustments, itemized] of [[0, 1610000], [4900000, 200000]]) {
+    const result = run(2026, 'SINGLE', {
+      above_the_line_adjustments_cents: adjustments, itemized_deductions_cents: itemized,
+    });
+    assert.equal(result.status, 'REVIEW_REQUIRED');
+    assert.equal(result.findings[0].code, 'FEDERAL_DEDUCTION_TIE');
+    assert.equal(result.structured_data.recommended_method, null);
+    assert.equal(result.structured_data.above_the_line_adjustments_cents, adjustments);
+    assert.equal(result.structured_data.taxable_income_difference_cents, 0);
+  }
+});
+
+test('A18 measures the actual taxable difference after applying the zero floor', () => {
+  const result = run(2026, 'SINGLE', { gross_income_cents: 1610001, itemized_deductions_cents: 2000000 });
+  assert.equal(result.status, 'ADVISORY');
+  assert.equal(result.structured_data.recommended_method, 'ITEMIZED');
+  assert.equal(result.structured_data.taxable_income_difference_cents, 1);
+});
