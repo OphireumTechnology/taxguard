@@ -137,19 +137,23 @@ export function runA18FederalTax(
   const standardResult = agi > stdDed ? agi - stdDed : 0;
   const itemizedResult = agi > itemized ? agi - itemized : 0;
   const taxableIncome = Math.min(standardResult, itemizedResult);
+  const tied = standardResult === itemizedResult;
+  const comparison = tied
+    ? 'Both methods produce the same taxable income. Review eligibility before selecting a method.'
+    : `Base deduction comparison favors ${deductionMethod}. Confirm eligibility and special rules before using this estimate.`;
   const citations = ['IRC §61', 'IRC §62', 'IRC §63'];
   if (ctx.scope.tax_year >= 2025) {
     citations.push('https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers');
   }
 
   return {
-    status: 'ADVISORY',
-    summary: `Federal analysis (${ctx.scope.tax_year}, ${filingStatus}): AGI ${agi} cents, ${deductionMethod} deduction ${chosenDeduction} cents, taxable income ${taxableIncome} cents.`,
+    status: tied ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary: tied ? comparison : `Federal analysis (${ctx.scope.tax_year}, ${filingStatus}): AGI ${agi} cents, ${deductionMethod} deduction ${chosenDeduction} cents, taxable income ${taxableIncome} cents.`,
     findings: [
       {
-        code: 'FEDERAL_TREATMENT_ANALYZED',
+        code: tied ? 'FEDERAL_DEDUCTION_TIE' : 'FEDERAL_TREATMENT_ANALYZED',
         severity: 'INFO',
-        summary: `Base deduction comparison favors ${deductionMethod}. Confirm eligibility and special rules before using this estimate.`,
+        summary: comparison,
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         authority_citations: citations,
         recommended_human_action: 'Preparer/CPA must confirm federal filing status and verify against deterministic tax engine run.',
@@ -165,7 +169,9 @@ export function runA18FederalTax(
       eligibility_verified: false,
       standard_deduction_cents: stdDed,
       itemized_deductions_cents: itemized,
-      recommended_method: deductionMethod,
+      above_the_line_adjustments_cents: adjustments,
+      taxable_income_difference_cents: Math.abs(standardResult - itemizedResult),
+      recommended_method: tied ? null : deductionMethod,
       taxable_income_cents: taxableIncome,
     },
     authority_citations: citations,
