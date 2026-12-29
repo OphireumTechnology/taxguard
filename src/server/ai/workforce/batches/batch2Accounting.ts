@@ -443,7 +443,7 @@ export function runA16BookToTax(
     throw new WorkforceError('BOOK_TO_TAX_INVALID_INCOME', 400);
   }
   const fields = ['book_net_income_cents', 'business_meals_cents', 'penalties_cents',
-    'book_depreciation_cents', 'tax_depreciation_cents'];
+    'book_depreciation_cents', 'tax_depreciation_cents', 'reported_taxable_income_cents'];
   const links = payload.adjustment_evidence === undefined ? {} : payload.adjustment_evidence;
   if (!links || typeof links !== 'object' || Array.isArray(links)) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_EVIDENCE', 400);
@@ -452,7 +452,7 @@ export function runA16BookToTax(
   const sources = new Map<string, string[]>();
   for (const [field, ids] of Object.entries(links)) {
     if (!fields.includes(field) || payload[field] === undefined || !Array.isArray(ids) ||
-        ids.some(id => typeof id !== 'string' || !authorized.has(id))) {
+        Array.from(ids).some(id => typeof id !== 'string' || !authorized.has(id))) {
       throw new WorkforceError('BOOK_TO_TAX_INVALID_EVIDENCE', 400);
     }
     sources.set(field, [...new Set<string>(ids)]);
@@ -484,6 +484,25 @@ export function runA16BookToTax(
   adjust('PERMANENT', nondeductiblePenalties, ['penalties_cents']);
   adjust('TEMPORARY', depreciationTimingDiff, ['book_depreciation_cents', 'tax_depreciation_cents']);
 
+  const reported = payload.reported_taxable_income_cents;
+  let variance: number | null = null;
+  if (reported !== undefined) {
+    if (!isInt(reported)) throw new WorkforceError('BOOK_TO_TAX_INVALID_INCOME', 400);
+    variance = reported - estimatedTaxableIncome;
+    if (!isInt(variance)) throw new WorkforceError('BOOK_TO_TAX_OVERFLOW', 400);
+  }
+  const cited = [...new Set([...sources.values()].flat())];
+  const differences: WorkforceDomainHandlerResult['findings'][number][] = [];
+  if (variance !== null && variance !== 0) {
+    differences.push({
+      code: 'BOOK_TO_TAX_UNEXPLAINED_DIFFERENCE',
+      severity: 'HIGH',
+      summary: `Reported taxable income differs from the proposed bridge by ${variance} cents (reported minus proposed).`,
+      evidence_source_ids: cited,
+      recommended_human_action: 'Reconcile the reported amount and adjustment workpapers before mapping the return.',
+    });
+  }
+
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Computed M-1 book-to-tax bridge: book income ${bookNetIncome} cents → advisory taxable income ${estimatedTaxableIncome} cents.`,
@@ -492,12 +511,16 @@ export function runA16BookToTax(
         code: 'BOOK_TO_TAX_BRIDGE_PROPOSED',
         severity: missing.length ? 'WARNING' : 'INFO',
         summary: `Permanent add-backs: meals 50% (${mealsAddback} cents), penalties (${nondeductiblePenalties} cents); temporary depreciation diff: ${depreciationTimingDiff} cents.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: [...new Set(fields.slice(0, -1).flatMap(field => sources.get(field) ?? []))],
         authority_citations: ['IRC §274(n) (50% Meals Limitation)', 'IRC §162(f) (Fines & Penalties)', 'IRC §168 (MACRS Depreciation)'],
         recommended_human_action: 'Check evidence for all supplied inputs. Tax professional must verify M-1/M-3 permanent and timing adjustments before return mapping.',
       },
+      ...differences,
     ],
     structured_data: {
+      reported_taxable_income_cents: reported ?? null,
+      reported_income_evidence_source_ids: sources.get('reported_taxable_income_cents') ?? [],
+      reported_minus_bridge_cents: variance,
       book_net_income_cents: bookNetIncome,
       book_income_evidence_source_ids: sources.get('book_net_income_cents') ?? [],
       adjustment_bridge: bridge,
