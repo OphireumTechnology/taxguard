@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runA28CalculationVerification as verify } from '../server/ai/workforce/batches/batch3TaxPreparation';
 
 function run(extra: Record<string, unknown> = {}) {
-  return verify({ evidence: [{ source_id: 'snapshot' }] } as unknown as Parameters<typeof verify>[0], {
+  return verify({ evidence: [{ source_id: 'snapshot' }, { source_id: 'output' }] } as unknown as Parameters<typeof verify>[0], {
     snapshot_source_id: 'snapshot', engine_version: 'v1', rule_set_id: 'annual',
     computed_total_tax_cents: 100, total_payments_and_credits_cents: 120,
     reported_balance_due_cents: 0, reported_refund_cents: 20,
@@ -34,4 +34,21 @@ test('rejects unknown sources, malformed amounts and overflow', () => {
   assert.throws(() => run({ snapshot_source_id: 'other' }));
   for (const value of [null, -1, 0.5, '0']) assert.throws(() => run({ reported_balance_due_cents: value }));
   assert.throws(() => run({ tax_components_cents: [Number.MAX_SAFE_INTEGER, 1] }));
+});
+
+const output = { source_id: 'output', snapshot_source_id: 'snapshot', engine_version: 'v1', rule_set_id: 'annual',
+  computed_total_tax_cents: 100, total_payments_and_credits_cents: 120, balance_due_cents: 0, refund_cents: 20 };
+test('A28 detects equal shifts in comparison tax and payments despite identical refund', () => {
+  const result = run({ comparison_output: { ...output, computed_total_tax_cents: 101, total_payments_and_credits_cents: 121 } });
+  assert.equal(result.findings[0]?.severity, 'CRITICAL');
+  assert.deepEqual(result.structured_data.discrepancies, [
+    'comparison_output.computed_total_tax_cents', 'comparison_output.total_payments_and_credits_cents']);
+  const match = run({ comparison_output: output });
+  assert.deepEqual(match.findings[0]?.evidence_source_ids, ['snapshot', 'output']);
+  assert.equal(match.structured_data.engine_replayed, false);
+});
+test('A28 rejects unrelated comparison evidence, inconsistent versions and missing amounts', () => {
+  for (const patch of [{ source_id: 'outside' }, { source_id: 'snapshot' }, { engine_version: 'v2' },
+    { rule_set_id: 'other' }, { snapshot_source_id: 'other' }, { balance_due_cents: undefined }])
+    assert.throws(() => run({ comparison_output: { ...output, ...patch } }), /CALC_/);
 });
