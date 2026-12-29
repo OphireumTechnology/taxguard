@@ -104,3 +104,15 @@ test('A34 assigns each blocked source one remediation without citing blocked IDs
   assert.match(result.findings[0]!.summary, /quarantine review.*verification status.*valid document version/);
   assert.equal(result.status, 'REVIEW_REQUIRED');
 });
+
+test('both A34 paths require exact source IDs and visible review questions', () => {
+  for (const payload of [
+    { evidence_source_ids: [' doc '] },
+    { evidence_source_ids: ['d\u200boc'] },
+    { review_questions: ['\ufe0f'] },
+    { review_questions: ['bad\ud800'] },
+  ]) {
+    assert.throws(() => run(payload), { code: 'INVALID_REVIEW_CHECKLIST' });
+    assert.throws(() => dispatchSpecializedAgent({ agentId: 'A34', payload } as unknown as Parameters<typeof dispatchSpecializedAgent>[0]), TypeError);
+  }
+});
