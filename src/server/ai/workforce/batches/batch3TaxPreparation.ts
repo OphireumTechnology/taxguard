@@ -372,21 +372,41 @@ export function runA21IndividualTax(
   const required = triggers.length ? true :
     !supported || payload.schedule_se_line_4c_cents === undefined ||
     payload.church_employee_income_cents === undefined ? null : false;
-  const review = required !== false || !incomeComplete;
+  // Compare only the same three income categories, never a full return total.
+  const reported = payload.reported_income_subtotal_cents === undefined
+    ? null : cents('reported_income_subtotal_cents', true);
+  const difference = reported !== null && incomeComplete ? totalIncome - reported : null;
+  if (difference !== null && !Number.isSafeInteger(difference)) {
+    throw new WorkforceError('INDIVIDUAL_DIFFERENCE_OVERFLOW', 400);
+  }
+  const mismatch = difference !== null && difference !== 0;
+  const checklist = missing.map(field => 'CONFIRM_' + field.toUpperCase());
+  if (mismatch) checklist.push('RECONCILE_INCOME_SUBTOTAL');
+  if (!supported) checklist.push('VERIFY_SCHEDULE_SE_YEAR_RULES');
+  if (required) checklist.push('REVIEW_SCHEDULE_SE_EXCEPTIONS');
+  const review = required !== false || !incomeComplete || mismatch;
   const citations = supported ? ['https://www.irs.gov/instructions/i1040sse', 'Form 1040 Instructions'] : ['Form 1040 Instructions'];
 
   return {
     status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: `Reported income subtotal is ${totalIncome} cents. Schedule SE threshold check is ${required === null ? 'unresolved' : required ? 'triggered' : 'below both thresholds'}.`,
     findings: [{
-      code: required ? 'SCHEDULE_SE_TRIGGERED' : review ? 'INDIVIDUAL_INPUT_REVIEW' : 'INDIVIDUAL_INCOME_SUMMARIZED',
+      code: required ? 'SCHEDULE_SE_TRIGGERED' : mismatch ? 'INDIVIDUAL_RECONCILIATION_REQUIRED' : review ? 'INDIVIDUAL_INPUT_REVIEW' : 'INDIVIDUAL_INCOME_SUMMARIZED',
       severity: review ? 'WARNING' : 'INFO',
       summary: `Missing inputs: ${missing.join(', ') || 'none'}. ${supported ? 'Check applicable exceptions.' : 'Verify Schedule SE rules for this year.'}`,
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
       authority_citations: citations,
       recommended_human_action: 'Reconcile income documents and verify Schedule SE inputs and exceptions before filing.',
-    }],
+    }, ...(mismatch ? [{
+      code: 'INDIVIDUAL_SUBTOTAL_MISMATCH',
+      severity: 'WARNING' as const,
+      summary: `Calculated income minus reported subtotal is ${difference} cents.`,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: 'Reconcile wages, Schedule C net and investment income against the reported subtotal.',
+    }] : [])],
     structured_data: { tax_year: ctx.scope.tax_year, total_income_cents: totalIncome,
+      reported_income_subtotal_cents: reported, subtotal_difference_cents: difference,
+      review_checklist: checklist,
       income_inputs_complete: incomeComplete, missing_inputs: missing, schedule_se_required: required,
       threshold_reasons: triggers, schedule_se_year_supported: supported, filing_authorized: false },
     authority_citations: citations,
