@@ -962,6 +962,27 @@ export function runA28CalculationVerification(
   }
   const taxSum = reconcile('tax_components_cents', tax);
   const paidSum = reconcile('payment_components_cents', paid);
+  const comparison = payload.comparison_output;
+  let comparisonSource: string | null = null;
+  const variances: Record<string, number> = {};
+  if (comparison !== undefined) {
+    if (!comparison || typeof comparison !== 'object' || Array.isArray(comparison))
+      throw new WorkforceError('CALC_INVALID_COMPARISON', 400);
+    const other = comparison as Record<string, unknown>;
+    const id = other.source_id;
+    if (typeof id !== 'string' || !id.trim() || id === snapshot || !sources.includes(id))
+      throw new WorkforceError('CALC_COMPARISON_OUT_OF_SCOPE', 403);
+    if (!snapshot || !engine || !rules || other.snapshot_source_id !== snapshot ||
+        other.engine_version !== engine || other.rule_set_id !== rules)
+      throw new WorkforceError('CALC_COMPARISON_CONTEXT_MISMATCH', 400);
+    comparisonSource = id;
+    const expected = { computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
+      balance_due_cents: expectedDue, refund_cents: expectedRefund };
+    for (const [key, value] of Object.entries(expected)) {
+      variances[key] = amount(other[key]) - value;
+      if (variances[key] !== 0) differences.push('comparison_output.' + key);
+    }
+  }
   const mismatch = differences.length > 0;
   const complete = !mismatch && gaps.length === 0;
   const summary = mismatch ? `Calculation discrepancies in ${differences.join(', ')}.`
@@ -974,13 +995,15 @@ export function runA28CalculationVerification(
       code: mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : complete ? 'CALCULATION_VERIFIED_ADVISORY' : 'CALCULATION_VERIFICATION_INCOMPLETE',
       severity: mismatch ? 'CRITICAL' : complete ? 'INFO' : 'WARNING',
       summary,
-      evidence_source_ids: snapshot ? [snapshot] : [],
+      evidence_source_ids: [snapshot, comparisonSource].filter((id): id is string => id !== null),
       recommended_human_action: 'Confirm snapshot approval and reproduce the calculation using the recorded engine and rules before accepting.',
     }],
     structured_data: {
       verified_tie_out: due === expectedDue && refund === expectedRefund,
       components_and_balances_match: complete, engine_replayed: false, filing_authorized: false,
       snapshot_source_id: snapshot, engine_version: engine, rule_set_id: rules,
+      comparison_source_id: comparisonSource,
+      comparison_minus_expected_cents: comparisonSource ? variances : null,
       missing_inputs: gaps, discrepancies: differences,
       tax_component_sum_cents: taxSum, payment_component_sum_cents: paidSum,
       computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
