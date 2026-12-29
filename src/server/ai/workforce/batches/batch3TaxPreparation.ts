@@ -285,8 +285,23 @@ export function runA20EntityTax(
   const issues: string[] = [];
   if (!shareholderCount) issues.push('OWNER_COUNT_REQUIRED');
   if (entityType === 'LLC') issues.push(proposed ? 'VERIFY_LLC_CLASSIFICATION' : 'LLC_CLASSIFICATION_REQUIRED');
-  if (classification === 'S_CORP' || (entityType === 'LLC' && classification === 'C_CORP')) {
+  const needsElection = classification === 'S_CORP' || (entityType === 'LLC' && classification === 'C_CORP');
+  const effective = payload.election_effective_date;
+  let timing = 'UNKNOWN';
+  if (effective !== undefined) {
+    if (!needsElection || !source || typeof effective !== 'string' ||
+        !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(effective) ||
+        !Number.isFinite(Date.parse(effective)) || new Date(effective).toISOString().slice(0, 10) !== effective) {
+      throw new WorkforceError('ENTITY_INVALID_ELECTION_DATE', 400);
+    }
+    const year = Number(effective.slice(0, 4));
+    timing = year > ctx.scope.tax_year ? 'AFTER_YEAR' : year < ctx.scope.tax_year ? 'BEFORE_YEAR' : 'IN_YEAR';
+    if (timing === 'AFTER_YEAR') issues.push('ELECTION_AFTER_TAX_YEAR_REVIEW');
+    if (timing === 'IN_YEAR' && !effective.endsWith('-01-01')) issues.push('VERIFY_ELECTION_PERIOD_BOUNDARIES');
+  }
+  if (needsElection) {
     issues.push(source ? 'VERIFY_ELECTION_EFFECTIVE_DATE' : 'ELECTION_EVIDENCE_REQUIRED');
+    if (source && effective === undefined) issues.push('ELECTION_EFFECTIVE_DATE_REQUIRED');
   }
   if (classification === 'DISREGARDED' && shareholderCount > 1) issues.push('VERIFY_DISREGARDED_OWNER_COUNT');
   const family = classification === 'S_CORP' ? '1120-S' : classification === 'C_CORP' ? '1120' :
@@ -314,7 +329,8 @@ export function runA20EntityTax(
       },
     ],
     structured_data: { entity_type: entityType, owner_count: shareholderCount || null, issues,
-      tax_year: ctx.scope.tax_year, proposed_return_family: family, election_source_id: source ?? null,
+      tax_year: ctx.scope.tax_year, proposed_return_family: timing === 'AFTER_YEAR' ? null : family,
+      election_effective_date: typeof effective === 'string' ? effective : null, election_calendar_timing: timing, election_source_id: source ?? null,
       election_verified: false, filing_authorized: false },
     authority_citations: ['IRC §1361', 'IRC §701', 'Treas. Reg. §301.7701-3'],
   };
