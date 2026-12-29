@@ -29,3 +29,21 @@ test('A19 rejects unauthorized evidence, duplicates, unrelated states and overfl
   assert.throws(() => run({ state_adjustments: [{ ...row, state: 'TX' }] }), /INVALID_ADJUSTMENT/);
   assert.throws(() => run({ state_adjustments: [row, { ...row, adjustment_id: 'b', amount_cents: Number.MAX_SAFE_INTEGER }] }), /OVERFLOW/);
 });
+
+test('A19 keeps offsetting amounts visible only in the affected jurisdiction', () => {
+  const result = run({ state_adjustments: [row, { ...row, adjustment_id: 'b', kind: 'SUBTRACTION' }] });
+  const [ca, ny] = JSON.parse(JSON.stringify(result.structured_data.checklist));
+  assert.equal(ny.additions_cents, 50);
+  assert.equal(ny.subtractions_cents, 50);
+  assert.equal(ny.net_adjustment_cents, 0);
+  assert.ok(ny.review_items.includes('RECONCILE_OFFSETTING_ADJUSTMENTS'));
+  assert.equal(ca.additions_cents, 0);
+  assert.ok(!ca.review_items.includes('RECONCILE_OFFSETTING_ADJUSTMENTS'));
+});
+
+test('A19 rejects gross overflow even when an offset keeps the net safe', () => {
+  assert.throws(() => run({ state_adjustments: [
+    row, { ...row, adjustment_id: 'b', kind: 'SUBTRACTION' },
+    { ...row, adjustment_id: 'c', amount_cents: Number.MAX_SAFE_INTEGER },
+  ] }), /STATE_ADJUSTMENT_OVERFLOW/);
+});
