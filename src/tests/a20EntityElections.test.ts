@@ -26,3 +26,23 @@ test('A20 rejects invalid amounts, owner counts, classifications and evidence', 
     assert.throws(() => run(fields), /ENTITY_INVALID/);
   }
 });
+
+const election = { llc_tax_classification: 'S_CORP', election_source_id: 'doc', owner_count: 2 };
+test('A20 withholds future election proposals and flags period boundaries', () => {
+  const future = run({ ...election, election_effective_date: '2027-01-01' });
+  assert.equal(future.structured_data.proposed_return_family, null);
+  assert.match(future.findings[0].summary, /AFTER_TAX_YEAR/);
+  assert.match(run(election).findings[0].summary, /EFFECTIVE_DATE_REQUIRED/);
+  const current = run({ ...election, election_effective_date: '2026-07-01' });
+  assert.match(current.findings[0].summary, /PERIOD_BOUNDARIES/);
+  assert.equal(current.structured_data.filing_authorized, false);
+  const prior = run({ ...election, election_effective_date: '2024-02-29' });
+  assert.equal(prior.structured_data.election_calendar_timing, 'BEFORE_YEAR');
+  assert.equal(prior.structured_data.election_verified, false);
+});
+test('A20 requires a real calendar date and linked election evidence', () => {
+  for (const value of ['2026-02-29', '2026-04-31', '2026-1-1', null, 2026]) {
+    assert.throws(() => run({ ...election, election_effective_date: value }), /INVALID_ELECTION_DATE/);
+  }
+  assert.throws(() => run({ entity_type: 'S_CORP', election_effective_date: '2026-01-01' }), /INVALID_ELECTION_DATE/);
+});
