@@ -33,7 +33,7 @@ export function runA17TaxResearch(
   if (!issue) throw new WorkforceError('TAX_RESEARCH_ISSUE_REQUIRED', 400);
   const raw = payload.authority_citations;
   if (raw !== undefined && (!Array.isArray(raw) || raw.length > 50 ||
-      raw.some(x => typeof x !== 'string' || !x.trim() || x.length > 300))) {
+      Array.from(raw).some(x => typeof x !== 'string' || !x.trim() || x.length > 300))) {
     throw new WorkforceError('TAX_RESEARCH_INVALID_CITATIONS', 400);
   }
   const authorities = [...new Set(strArray(raw).map(x => x.trim()))];
@@ -51,6 +51,32 @@ export function runA17TaxResearch(
   const gaps = ['AUTHORITY_VERSION_UNVERIFIED'];
   if (!jurisdiction) gaps.push('JURISDICTION_REQUIRED');
   if (!date) gaps.push('RESEARCH_DATE_REQUIRED');
+  // Candidate metadata can expose conflicts but cannot establish authority approval.
+  const versions = payload.candidate_versions;
+  const checks: Json[] = [];
+  if (versions !== undefined) {
+    const invalid = () => new WorkforceError('TAX_RESEARCH_INVALID_VERSION', 400);
+    if (!Array.isArray(versions) || versions.length > 50) throw invalid();
+    const validDate = (v: unknown): v is string => typeof v === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) &&
+      new Date(v).toISOString().slice(0, 10) === v;
+    const seen = new Set<string>();
+    for (const version of versions) {
+      if (!version || typeof version !== 'object' || Array.isArray(version)) throw invalid();
+      const { citation, jurisdiction: region, effective_from: start, effective_through: end } = version;
+      if (!authorities.includes(citation) || seen.has(citation) ||
+          typeof region !== 'string' || !/^[A-Z][A-Z0-9_-]{1,31}$/.test(region) ||
+          !validDate(start) || (end != null && (!validDate(end) || end < start))) throw invalid();
+      seen.add(citation);
+      const conflicts: string[] = [];
+      if (jurisdiction && jurisdiction !== region) conflicts.push('AUTHORITY_JURISDICTION_MISMATCH');
+      if (typeof date === 'string' && date < start) conflicts.push('AUTHORITY_NOT_YET_EFFECTIVE');
+      if (typeof date === 'string' && end != null && date > end) conflicts.push('AUTHORITY_EXPIRED');
+      for (const conflict of conflicts) if (!gaps.includes(conflict)) gaps.push(conflict);
+      checks.push({ citation, jurisdiction: region, effective_from: start, effective_through: end ?? null, conflicts });
+    }
+    if (seen.size < authorities.length) gaps.push('AUTHORITY_VERSION_MISSING');
+  }
   const missing = !authorities.length;
   if (missing) gaps.push('CITATION_REQUIRED');
   return {
@@ -65,7 +91,7 @@ export function runA17TaxResearch(
       recommended_human_action: 'Confirm jurisdiction, effective dates and approved source versions before adopting a position.',
     }],
     structured_data: { tax_issue: issue, tax_year: year, jurisdiction: jurisdiction ?? null,
-      research_date: date ?? null, review_gaps: gaps, authority_count: authorities.length,
+      research_date: date ?? null, candidate_version_checks: checks, review_gaps: gaps, authority_count: authorities.length,
       authorities, authority_verified: false, position_approved: false },
     authority_citations: authorities,
   };
