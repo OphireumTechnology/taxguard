@@ -847,6 +847,8 @@ export function runA27TaxPlanning(
   const rules = payload.rule_set === undefined ? null : label(payload.rule_set, 100);
   const assumptions = payload.assumptions === undefined ? null : label(payload.assumptions, 500);
   const rows: Json[] = [];
+  const missingCosts: string[] = [];
+  const combinedCosts: { strategy_name: string; total_cost_cents: number }[] = [];
   const names = new Set<string>();
   function compare(name: string, tax: number, cost: unknown) {
     const expense = cost === undefined ? null : intOr(cost, -1);
@@ -855,6 +857,8 @@ export function runA27TaxPlanning(
         (expense !== null && (expense < 0 || !Number.isSafeInteger(tax + expense))))
       throw new WorkforceError('TAX_PLANNING_INVALID_SCENARIO', 400);
     names.add(key);
+    if (expense === null) missingCosts.push(name);
+    else combinedCosts.push({ strategy_name: name, total_cost_cents: tax + expense });
     const savings = baselineTax - tax;
     rows.push({ strategy_name: name, scenario_tax_cents: tax, estimated_savings_cents: savings,
       implementation_cost_cents: expense, net_benefit_cents: expense === null ? null : savings - expense,
@@ -874,21 +878,29 @@ export function runA27TaxPlanning(
   if (!rules) gaps.push('rule_set');
   if (!assumptions) gaps.push('assumptions');
   if (!ctx.evidence.length) gaps.push('baseline_evidence');
+  // Keep the unchanged baseline in contention and never impute zero cost.
+  const comparable = !gaps.length && !missingCosts.length;
+  const lowest = comparable ? Math.min(baselineTax, ...combinedCosts.map(row => row.total_cost_cents)) : null;
+  const leaders = combinedCosts.filter(row => row.total_cost_cents === lowest).map(row => row.strategy_name);
   const delta = baselineTax - scenarioTax;
   const change = delta === 0 ? 'unchanged' : `${Math.abs(delta)} cents ${delta > 0 ? 'lower' : 'higher'}`;
-  const summary = `${rows.length} scenario(s) compared. Tax under "${strategyName}" is ${change}. CPA/EA review required.`;
+  const summary = `${rows.length} scenario(s) compared. Tax under "${strategyName}" is ${change}. ${missingCosts.length ? "Some implementation costs are missing. " : ""}CPA/EA review required.`;
   return {
     status: 'REVIEW_REQUIRED',
     summary,
     findings: [{
       code: 'PLANNING_SCENARIO_COMPARED',
-      severity: gaps.length ? 'WARNING' : 'INFO',
+      severity: gaps.length || missingCosts.length ? 'WARNING' : 'INFO',
       summary: gaps.length ? `Incomplete comparison. Verify ${gaps.join(', ')}.` : summary,
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
       recommended_human_action: 'Verify the approved baseline, calculator results, common assumptions and incremental costs before client presentation.',
     }],
     structured_data: { strategy_name: strategyName, baseline_tax_cents: baselineTax,
       scenario_tax_cents: scenarioTax, estimated_savings_cents: delta, comparisons: rows,
+      combined_costs: combinedCosts, missing_costs_for: missingCosts,
+      lowest_total_cost_cents: lowest, lowest_cost_strategies: leaders,
+      baseline_among_lowest: lowest === null ? null : lowest === baselineTax,
+      maximum_net_benefit_cents: lowest === null ? null : baselineTax - lowest,
       rule_set: rules, assumptions, missing_inputs: gaps, presentation_authorized: false },
   };
 }
