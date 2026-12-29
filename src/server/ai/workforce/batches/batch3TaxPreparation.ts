@@ -202,7 +202,7 @@ export function runA19StateTax(
   const adjustments = payload.state_adjustments === undefined ? [] : payload.state_adjustments;
   if (!Array.isArray(adjustments)) throw new WorkforceError('STATE_INVALID_ADJUSTMENTS', 400);
   const evidence = new Set(ctx.evidence.map(e => e.source_id));
-  const totals = new Map<string, number>();
+  const totals = new Map<string, { additions: number; subtractions: number }>();
   const ids = new Set<string>();
   const proposals: Json[] = [];
   for (const row of adjustments) {
@@ -215,18 +215,24 @@ export function runA19StateTax(
     if (!evidence.has(row.source_id)) throw new WorkforceError('STATE_INVALID_EVIDENCE', 400);
     ids.add(id);
     const effect = row.kind === 'ADDITION' ? row.amount_cents : -row.amount_cents;
-    const total = (totals.get(state) ?? 0) + effect;
-    if (!Number.isSafeInteger(total)) throw new WorkforceError('STATE_ADJUSTMENT_OVERFLOW', 400);
-    totals.set(state, total);
+    const gross = totals.get(state) ?? { additions: 0, subtractions: 0 };
+    const category = row.kind === 'ADDITION' ? 'additions' : 'subtractions';
+    gross[category] += row.amount_cents;
+    if (!Number.isSafeInteger(gross[category])) throw new WorkforceError('STATE_ADJUSTMENT_OVERFLOW', 400);
+    totals.set(state, gross);
     proposals.push({ state, adjustment_id: id, kind: row.kind, effect_cents: effect, source_id: row.source_id });
   }
   const missingState = !residentState;
   const checklist = [...states].map(state => ({
-    state, net_adjustment_cents: totals.get(state) ?? 0,
+    state,
+    additions_cents: totals.get(state)?.additions ?? 0,
+    subtractions_cents: totals.get(state)?.subtractions ?? 0,
+    net_adjustment_cents: (totals.get(state)?.additions ?? 0) - (totals.get(state)?.subtractions ?? 0),
     review_items: [
       ...(missingState ? ['CONFIRM_RESIDENCY'] : state !== residentState ? ['CHECK_SOURCE_FILING_THRESHOLD'] :
         nonResidentStates.length ? ['CHECK_OTHER_STATE_CREDIT'] : []),
       ...(totals.has(state) ? ['VERIFY_ADJUSTMENT_AUTHORITY'] : []),
+      ...(totals.get(state)?.additions && totals.get(state)?.subtractions ? ['RECONCILE_OFFSETTING_ADJUSTMENTS'] : []),
       'VERIFY_CONFORMITY',
     ],
   }));
