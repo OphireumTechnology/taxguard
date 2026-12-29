@@ -265,6 +265,8 @@ export function runA14JournalEntry(
   let totalCredits = 0;
   const normalizedLines: Json[] = [];
   const evidenceIds = new Set(ctx.evidence.map(e => e.source_id));
+  const cited = new Set<string>();
+  const netByAccount = new Map<string, number>();
   let unsupportedLines = 0;
 
   for (const line of rawLines) {
@@ -282,9 +284,11 @@ export function runA14JournalEntry(
       throw new WorkforceError('JOURNAL_ENTRY_TOTAL_OVERFLOW', 400);
     }
     const refs = l.evidence_source_ids === undefined ? [] : l.evidence_source_ids;
-    if (!Array.isArray(refs) || refs.some(id => typeof id !== 'string' || !evidenceIds.has(id))) {
+    if (!Array.isArray(refs) || Array.from(refs).some(id => typeof id !== 'string' || !evidenceIds.has(id))) {
       throw new WorkforceError('JOURNAL_ENTRY_INVALID_EVIDENCE', 400);
     }
+    for (const ref of refs) cited.add(ref);
+    netByAccount.set(accountCode, (netByAccount.get(accountCode) ?? 0) + (debit - credit));
     if (!refs.length) unsupportedLines++;
     normalizedLines.push({ evidence_source_ids: [...new Set<string>(refs)], account_code: accountCode, debit_cents: debit, credit_cents: credit, memo: typeof l.memo === 'string' ? l.memo.slice(0, 200) : '' });
   }
@@ -297,20 +301,28 @@ export function runA14JournalEntry(
     });
   }
 
+  const accountEffects = Array.from(netByAccount, ([account_code, net_debit_cents]) =>
+    ({ account_code, net_debit_cents }));
+  const noEffect = accountEffects.every(account => account.net_debit_cents === 0);
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. ${unsupportedLines} lines lack evidence references. Accountant review required.`,
+    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. ${unsupportedLines} lines lack evidence references. ${noEffect ? "No account balance changes. " : ""}Accountant review required.`,
     findings: [
       {
-        code: unsupportedLines ? 'JOURNAL_LINE_EVIDENCE_REQUIRED' : 'BALANCED_JOURNAL_PROPOSAL_READY',
-        severity: unsupportedLines ? 'WARNING' : 'INFO',
+        code: unsupportedLines ? 'JOURNAL_LINE_EVIDENCE_REQUIRED' :
+          noEffect ? 'JOURNAL_NO_NET_CHANGE' : 'BALANCED_JOURNAL_PROPOSAL_READY',
+        severity: unsupportedLines || noEffect ? 'WARNING' : 'INFO',
         summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
+        evidence_source_ids: [...cited],
+        recommended_human_action: noEffect
+          ? 'Check for offsetting lines and confirm the intended adjustment against supporting workpapers.'
+          : 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
       },
     ],
     structured_data: {
       balanced: true,
+      account_effects: accountEffects,
+      no_net_change: noEffect,
       total_debits_cents: totalDebits,
       total_credits_cents: totalCredits,
       lines: normalizedLines,
