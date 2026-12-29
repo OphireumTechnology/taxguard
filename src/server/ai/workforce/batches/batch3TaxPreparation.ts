@@ -1129,6 +1129,13 @@ export function runA30FormMapping(
   const facts = fields(payload.fact_values);
   const prior = fields(payload.previous_values);
   const refs = fields(payload.fact_source_ids);
+  const versions = fields(payload.fact_source_versions);
+  for (const [key, version] of Object.entries(versions)) {
+    if (!Object.prototype.hasOwnProperty.call(refs, key) || typeof version !== 'number' ||
+        !Number.isSafeInteger(version) || version < 1)
+      throw new WorkforceError('MAPPING_INVALID_VERSION', 400);
+  }
+  const conflicts: Json[] = [];
   const scope = ctx.scope;
   const year = scope.tax_year;
   const supported = formId === 'FORM_1040' && (year === 2024 || year === 2025);
@@ -1146,12 +1153,27 @@ export function runA30FormMapping(
     const value = facts[key];
     const previous = prior[key];
     const source = refs[key];
-    const evidence = ctx.evidence.find(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
+    const matches = ctx.evidence.filter(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
       e.tax_case_id === scope.tax_case_id && e.client_id === scope.client_id && e.tax_year === year &&
       e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
       Number.isSafeInteger(e.document_version) && e.document_version > 0);
-    if (source !== undefined && !evidence) throw new WorkforceError('MAPPING_SOURCE_UNAVAILABLE', 403);
-    if (!supported || !line || !evidence || typeof value !== 'number' || !Number.isSafeInteger(value) ||
+    const evidence = matches[0];
+    if (source !== undefined && (typeof source !== 'string' || !source.trim() || !evidence)) throw new WorkforceError('MAPPING_SOURCE_UNAVAILABLE', 403);
+    if (evidence && source !== undefined) {
+      const expected = versions[key];
+      const reason = matches.length > 1 ? 'AMBIGUOUS_SOURCE' :
+        payload.fact_source_versions === undefined ? null :
+        expected === undefined ? 'VERSION_REQUIRED' :
+        expected !== evidence.document_version ? 'VERSION_CHANGED' : null;
+      if (reason) {
+        conflicts.push({ fact_key: key, source_id: evidence.source_id, reason,
+          expected_version: typeof expected === 'number' ? expected : null,
+          available_version: matches.length === 1 ? evidence.document_version : null });
+        unresolved.push(key);
+        continue;
+      }
+    }
+    if (source === undefined || !supported || !line || !evidence || typeof value !== 'number' || !Number.isSafeInteger(value) ||
         (previous !== undefined && (typeof previous !== 'number' || !Number.isSafeInteger(previous)))) {
       unresolved.push(key);
       continue;
@@ -1174,6 +1196,7 @@ export function runA30FormMapping(
       recommended_human_action: 'Check amounts against the cited document versions and confirm the current return before applying changes.',
     }],
     structured_data: { form_id: formId, schema_version: supported ? `FORM_1040:${year}:v1` : null,
+      version_conflicts: conflicts, version_check_requested: payload.fact_source_versions !== undefined,
       mapped_lines: mapped, unmapped_keys: unresolved, return_mutated: false },
   };
 }
