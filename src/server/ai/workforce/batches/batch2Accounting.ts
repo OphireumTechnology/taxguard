@@ -372,11 +372,36 @@ export function runA15FinancialStatement(
       });
     }
   }
+  const opening = payload.beginning_cash_cents;
+  const change = payload.net_change_in_cash_cents;
+  const closing = payload.ending_cash_cents;
+  let cashComparison: Json = null;
+  if (opening !== undefined || change !== undefined || closing !== undefined) {
+    if (!isInt(opening) || !isInt(change) || !isInt(closing)) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_TOTALS', 400);
+    }
+    const expected = opening + change;
+    const difference = closing - expected;
+    if (!isInt(expected) || !isInt(difference)) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_UNSAFE_ARITHMETIC', 400);
+    }
+    cashComparison = {
+      beginning_cash_cents: opening, net_change_in_cash_cents: change,
+      ending_cash_cents: closing, expected_ending_cash_cents: expected, difference_cents: difference,
+    };
+    if (difference !== 0) discrepancies.push({
+      code: 'ENDING_CASH_MISMATCH',
+      severity: 'HIGH',
+      summary: `Ending cash is ${closing} cents. Beginning cash plus net change is ${expected} cents, a difference of ${difference} cents.`,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: 'Reconcile opening and closing cash balances with the cash flow statement for the same period and cash accounts.',
+    });
+  }
   const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : 0;
 
   return {
     status: balanceSheetDiff !== 0 || discrepancies.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: discrepancies.length ? `Accountant review required for ${discrepancies.length} net income discrepancies. Balance sheet difference is ${balanceSheetDiff} cents.` :
+    summary: discrepancies.length ? `Accountant review required for ${discrepancies.length} statement discrepancies. Balance sheet difference is ${balanceSheetDiff} cents.` :
       balanceSheetDiff !== 0
         ? `Balance sheet out of balance by ${balanceSheetDiff} cents (A=${assets}, L+E=${liabilities + equity}). Net income: ${netIncome} cents.`
         : `Balance sheet ties exactly (A=L+E=${assets} cents); net income ${netIncome} cents (${marginPct}% margin).`,
@@ -394,6 +419,7 @@ export function runA15FinancialStatement(
       ...discrepancies,
     ],
     structured_data: {
+      cash_comparison: cashComparison,
       income_comparisons: comparisons,
       total_revenue_cents: revenue,
       total_expenses_cents: expenses,
