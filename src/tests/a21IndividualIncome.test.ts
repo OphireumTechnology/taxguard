@@ -24,3 +24,20 @@ test('A21 rejects malformed amounts and unsafe totals', () => {
   for (const value of [-1, null, '0', 1.5]) assert.throws(() => run({ w2_wages_cents: value }), /INVALID_CENTS/);
   assert.throws(() => run({ w2_wages_cents: Number.MAX_SAFE_INTEGER }), /OVERFLOW/);
 });
+
+const clear = { schedule_se_line_4c_cents: 0, church_employee_income_cents: 0 };
+test('A21 reconciles the three-category subtotal independently of SE thresholds', () => {
+  const result = run({ ...clear, reported_income_subtotal_cents: 59901 });
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.equal(result.structured_data.subtotal_difference_cents, -1);
+  assert.deepEqual(result.structured_data.review_checklist, ['RECONCILE_INCOME_SUBTOTAL']);
+  assert.ok(result.findings.some(f => f.code === 'INDIVIDUAL_SUBTOTAL_MISMATCH'));
+  assert.equal(run({ ...clear, reported_income_subtotal_cents: 59900 }).status, 'ADVISORY');
+});
+test('A21 defers incomplete comparisons and rejects unsafe differences', () => {
+  const partial = run({ ...clear, investment_income_cents: undefined, reported_income_subtotal_cents: 0 });
+  assert.equal(partial.structured_data.subtotal_difference_cents, null);
+  assert.deepEqual(partial.structured_data.review_checklist, ['CONFIRM_INVESTMENT_INCOME_CENTS']);
+  assert.throws(() => run({ reported_income_subtotal_cents: Number.MIN_SAFE_INTEGER }), /DIFFERENCE_OVERFLOW/);
+  assert.throws(() => run({ reported_income_subtotal_cents: null }), /INVALID_CENTS/);
+});
