@@ -192,22 +192,29 @@ export function runA35QualityControl(
   const { actor, scope, caseRecord: record } = ctx;
   if (!record || record.tenant_id !== scope.tenant_id || record.client_id !== scope.client_id ||
       record.tax_case_id !== scope.tax_case_id || record.tax_year !== scope.tax_year ||
-      actor.tenant_id !== scope.tenant_id || actor.status !== 'active' || !actor.uid.trim() ||
-      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) || actor.uid === record.preparer_uid)
+      actor.tenant_id !== scope.tenant_id || actor.status !== 'active' || actor.session_revoked === true ||
+      !validA10Principal(actor.uid) || !validA10Principal(record.preparer_uid) ||
+      (['reviewer', 'senior_reviewer'].includes(actor.role) && actor.uid !== record.reviewer_uid) ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) || a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid))
     throw new WorkforceError('QC_INDEPENDENT_ACCESS_REQUIRED', 403);
   let report: ReturnType<typeof qualityChecks>;
   try { report = qualityChecks(payload); }
   catch { throw new WorkforceError('QC_INVALID_INPUT', 400); }
-  const matches = ctx.evidence.filter(e => e.source_id === report.source && e.tenant_id === scope.tenant_id &&
-    e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
-    e.document_status === 'VERIFIED' && e.quarantine_status === 'CLEAN');
+  // Resolve uniqueness before eligibility so a blocked copy cannot be masked.
+  const matches = report.source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+    a10ComparisonKey(e.source_id) === a10ComparisonKey(report.source!)) : [];
   const doc = matches[0];
-  if (report.source && (!doc || matches.length !== 1)) throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
+  if (report.source && (!doc || matches.length !== 1 || !validA10Principal(doc.source_id) ||
+      doc.source_id !== report.source || doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+      doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+      doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+      !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
+    throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
   const checks = {
     ...report.checks,
     reviewed_version_matches: !!doc && report.version !== null && doc.document_version === report.version,
-    independent_review_assignment: !!record.preparer_uid?.trim() && !!record.reviewer_uid?.trim() &&
-      record.preparer_uid !== record.reviewer_uid,
+    independent_review_assignment: validA10Principal(record.reviewer_uid) &&
+      a10ComparisonKey(record.preparer_uid) !== a10ComparisonKey(record.reviewer_uid),
     case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status),
   };
   const failed = failedQualityChecks(checks);
