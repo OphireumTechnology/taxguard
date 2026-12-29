@@ -29,3 +29,23 @@ test('A15 rejects invalid or unsafe comparisons', () => {
   assert.throws(() => run({ reported_net_income_cents: Number.MAX_SAFE_INTEGER }), /UNSAFE_ARITHMETIC/);
   assert.throws(() => run({ total_equity_cents: Number.MAX_SAFE_INTEGER }), /UNSAFE_ARITHMETIC/);
 });
+
+test('A15 checks closing cash independently of income and balance sheet totals', () => {
+  const cash = { beginning_cash_cents: 25, net_change_in_cash_cents: -25, ending_cash_cents: 0 };
+  assert.equal(run({}).structured_data.cash_comparison, null);
+  assert.equal(run(cash).status, 'ADVISORY');
+  const result = run({ ...cash, ending_cash_cents: -2 });
+  assert.equal(result.status, 'REVIEW_REQUIRED');
+  assert.deepEqual(result.structured_data.cash_comparison,
+    { ...cash, ending_cash_cents: -2, expected_ending_cash_cents: 0, difference_cents: -2 });
+  assert.deepEqual(result.findings.find(f => f.code === 'ENDING_CASH_MISMATCH')?.evidence_source_ids, ['statement']);
+});
+
+test('A15 rejects incomplete cash comparisons and unsafe signed variances', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  assert.throws(() => run({ ending_cash_cents: 0 }), /INVALID_TOTALS/);
+  for (const [change, closing] of [[1, 0], [0, -1]]) {
+    assert.throws(() => run({ beginning_cash_cents: max, net_change_in_cash_cents: change,
+      ending_cash_cents: closing }), /UNSAFE_ARITHMETIC/);
+  }
+});
