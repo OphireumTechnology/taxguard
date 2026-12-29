@@ -248,18 +248,28 @@ export function runA36SignatureReadiness(
   try { report = signatureChecklist(payload); }
   catch { throw new WorkforceError('INVALID_SIGNATURE_INPUT', 400); }
   const { scope, actor, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       caseRecord.tenant_id !== scope.tenant_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_year !== scope.tax_year ||
       !['accountant', 'operations', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role))
     throw new WorkforceError('SIGNATURE_SCOPE_DENIED', 403);
+  const records = new Set<string>();
   const docs = report.ids.map(id => {
-    const matches = ctx.evidence.filter(e => e.source_id === id && e.tenant_id === scope.tenant_id &&
-      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
-      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
-      Number.isSafeInteger(e.document_version) && e.document_version > 0);
+    // A blocked or stale alias must not disappear during eligibility filtering.
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
     const doc = matches[0];
-    if (!doc || matches.length !== 1) throw new WorkforceError('SIGNATURE_SOURCE_UNAVAILABLE', 403);
+    if (!doc || matches.length !== 1 || !validA10Principal(id) || doc.source_id !== id ||
+        doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+        doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+        doc.quarantine_status !== 'CLEAN' || doc.document_status !== 'VERIFIED' ||
+        !Number.isSafeInteger(doc.document_version) || doc.document_version <= 0)
+      throw new WorkforceError('SIGNATURE_SOURCE_UNAVAILABLE', 403);
+    if (doc.document_record_id !== undefined) {
+      if (!validA10Principal(doc.document_record_id) || records.has(a10ComparisonKey(doc.document_record_id)))
+        throw new WorkforceError('SIGNATURE_SOURCE_UNAVAILABLE', 403);
+      records.add(a10ComparisonKey(doc.document_record_id));
+    }
     return doc;
   });
   const checks = {
