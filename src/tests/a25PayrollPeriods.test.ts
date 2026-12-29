@@ -32,3 +32,22 @@ test('A25 rejects duplicate quarters, other years, invalid evidence and unsafe c
     assert.throws(() => run({ quarterly_payroll: [rows[0], { ...rows[1], ...patch }] }), /PAYROLL_INVALID/);
   }
 });
+
+test('A25 quantifies opposing differences and compares register totals directly with W-3', () => {
+  const data = run({ quarterly_payroll: rows.map(row => ({ ...row,
+    payroll_wages_cents: [110, 93, 100, 100][row.quarter - 1],
+    payroll_federal_withholding_cents: row.quarter === 2 ? 8 : 10 })) }).structured_data;
+  assert.equal(data.register_minus_w3_wages_cents, 3);
+  assert.equal(data.register_minus_w3_withholding_cents, -2);
+  assert.equal(data.observed_absolute_wage_variance_cents, 17);
+  assert.equal(data.observed_absolute_withholding_variance_cents, 2);
+  assert.equal(data.offsetting_quarter_variances, true);
+});
+test('A25 withholds incomplete register comparisons and rejects unsafe register totals', () => {
+  const partial = run({ quarterly_payroll: rows.slice(1) }).structured_data;
+  assert.equal(partial.register_minus_w3_wages_cents, null);
+  assert.equal(partial.register_minus_w3_withholding_cents, null);
+  assert.throws(() => run({ quarterly_payroll: rows.map(row => ({
+    ...row, payroll_wages_cents: Number.MAX_SAFE_INTEGER,
+  })) }), /INVALID_CENTS/);
+});
