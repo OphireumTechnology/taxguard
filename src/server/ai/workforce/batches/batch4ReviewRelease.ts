@@ -308,7 +308,7 @@ export function runA37FilingReadiness(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
       caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
       caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
@@ -317,14 +317,25 @@ export function runA37FilingReadiness(
   try { report = filingChecklist(payload); }
   catch { throw new WorkforceError('INVALID_FILING_INPUT', 400); }
   const ids: string[] = [];
+  const usedDocuments = new Set<string>();
   const records = report.records.map(row => {
     if (!row.source_id) return { ...row, document_version: null };
-    const matches = ctx.evidence.filter(e => e.source_id === row.source_id && e.tenant_id === scope.tenant_id &&
-      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+    const id = row.source_id;
+    // Detect conflicting aliases before filtering by scope or verification.
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
     const doc = matches[0];
-    if (!doc || matches.length !== 1 || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+    if (!doc || matches.length !== 1 || !validA10Principal(id) || doc.source_id !== id ||
+        doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+        doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+        doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
         !Number.isSafeInteger(doc.document_version) || doc.document_version < 1)
       throw new WorkforceError('FILING_SOURCE_UNAVAILABLE', 403);
+    if (doc.document_record_id !== undefined) {
+      if (!validA10Principal(doc.document_record_id) || usedDocuments.has(a10ComparisonKey(doc.document_record_id)))
+        throw new WorkforceError('FILING_SOURCE_UNAVAILABLE', 403);
+      usedDocuments.add(a10ComparisonKey(doc.document_record_id));
+    }
     ids.push(doc.source_id);
     return { ...row, document_version: doc.document_version };
   });
