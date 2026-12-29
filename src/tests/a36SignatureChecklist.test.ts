@@ -5,7 +5,7 @@ import { runA36SignatureReadiness as readiness } from '../server/ai/workforce/ba
 import { signatureChecklist } from '../server/ai/workforce/signatureChecklist';
 
 const scope = { tenant_id: 't', tax_case_id: 'case', client_id: 'client', tax_year: 2025 };
-const actor = { tenant_id: 't', role: 'reviewer', status: 'active' };
+const actor = { uid: 'staff', tenant_id: 't', role: 'reviewer', status: 'active' };
 const caseRecord = { ...scope, status: 'READY' };
 const evidence = ['return', 'package', 'consent'].map(source_id => ({ ...scope, source_id, document_version: 2,
   document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
@@ -37,4 +37,18 @@ test('rejects ambiguous identity, invalid counts, reused and foreign evidence', 
   assert.throws(() => run({ open_exceptions: '0' }));
   assert.throws(() => run({ consent_source_id: 'package' }));
   assert.throws(() => run({}, { evidence: evidence.map(d => ({ ...d, tenant_id: 'other' })) }));
+});
+
+test('signature evidence requires a valid active principal', () => {
+  for (const patch of [{ session_revoked: true }, { uid: '' }])
+    assert.throws(() => run({}, { actor: { ...actor, ...patch } }), { code: 'SIGNATURE_SCOPE_DENIED' });
+});
+test('rejects ambiguous consent and reuse of a document across signature roles', () => {
+  for (const patch of [{ quarantine_status: 'BLOCKED' }, { source_id: 'CONSENT' }, { tenant_id: 'foreign' }])
+    assert.throws(() => run({}, { evidence: [...evidence, { ...evidence[2], ...patch }] }),
+      { code: 'SIGNATURE_SOURCE_UNAVAILABLE' });
+  const rows = evidence.map(d => ({ ...d, document_record_id: d.source_id }));
+  assert.equal(run({}, { evidence: rows }).status, 'ADVISORY');
+  assert.throws(() => run({}, { evidence: rows.map(d => d.source_id === 'consent'
+    ? { ...d, document_record_id: 'PACKAGE' } : d) }), { code: 'SIGNATURE_SOURCE_UNAVAILABLE' });
 });
