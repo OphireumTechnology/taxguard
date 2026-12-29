@@ -428,6 +428,8 @@ export function runA22Deduction(
   const gaps: string[] = [];
   const candidates: Json[] = [];
   let total = 0;
+  let linkedSubtotal = 0;
+  let unlinkedSubtotal = 0;
   let cap: number | null = null;
   let saltPaid = 0;
   let allowable: number | null = 0;
@@ -465,7 +467,15 @@ export function runA22Deduction(
     }
     total += amount ?? 0;
     if (!Number.isSafeInteger(total)) throw new WorkforceError('DEDUCTION_OVERFLOW', 400);
-    candidates.push({ field, paid_cents: paid, candidate_cents: amount, source_id: source ?? null,
+    const reasons: string[] = [];
+    if (paid && !source) reasons.push('MISSING_EVIDENCE');
+    if (amount === null) reasons.push('UNRESOLVED_SALT_CAP');
+    else {
+      if (amount < paid) reasons.push('SALT_CAP_APPLIED');
+      if (source) linkedSubtotal += amount;
+      else unlinkedSubtotal += amount;
+    }
+    candidates.push({ review_reasons: reasons, field, paid_cents: paid, candidate_cents: amount, source_id: source ?? null,
       excluded_by_cap_cents: amount === null ? null : paid - amount });
   }
   if (!candidates.length) gaps.push('MISSING_EXPENSES');
@@ -477,13 +487,15 @@ export function runA22Deduction(
       code: gaps.length ? 'DEDUCTION_INPUTS_REQUIRED' : saltPaid > (cap ?? 0) ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
       severity: gaps.length ? 'WARNING' : 'INFO',
       summary: gaps.join(', ') || 'Expense eligibility requires preparer verification.',
-      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      evidence_source_ids: [...new Set(Object.values(links).filter((id): id is string => typeof id === 'string'))],
       authority_citations: citations,
       recommended_human_action: 'Verify expense eligibility, documentation and applicable limits before itemizing.',
     }],
     structured_data: { tax_year: year, salt_paid_cents: saltPaid, salt_cap_cents: cap,
       allowable_salt_cents: allowable, total_itemized_cents: allowable === null || !candidates.length ? null : total,
-      candidates, gaps, eligibility_verified: false },
+      linked_candidate_subtotal_cents: linkedSubtotal, unlinked_candidate_subtotal_cents: unlinkedSubtotal,
+      candidate_amounts_complete: allowable !== null && candidates.length > 0,
+      candidates, gaps, filing_authorized: false, eligibility_verified: false },
     authority_citations: citations,
   };
 }
