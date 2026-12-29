@@ -23,3 +23,21 @@ test('A17 requests missing sources', () => {
   assert.equal(run({}).status, 'EVIDENCE_REQUIRED');
   assert.equal(run({ authority_citations: ['A'] }).status, 'REVIEW_REQUIRED');
 });
+
+const candidate = { citation: 'A', jurisdiction: 'US', effective_from: '2023-01-01', effective_through: '2024-02-29' };
+const scoped = { jurisdiction: 'US', research_date: '2024-02-29', authority_citations: ['A'] };
+test('A17 checks inclusive dates and jurisdiction without approving candidate metadata', () => {
+  const check = (patch: Record<string, unknown>) => run({ ...scoped, candidate_versions: [{ ...candidate, ...patch }] }).structured_data;
+  assert.deepEqual(check({}).review_gaps, ['AUTHORITY_VERSION_UNVERIFIED']);
+  assert.equal(check({}).authority_verified, false);
+  assert.deepEqual(check({ jurisdiction: 'CA', effective_through: '2024-02-28' }).review_gaps,
+    ['AUTHORITY_VERSION_UNVERIFIED', 'AUTHORITY_JURISDICTION_MISMATCH', 'AUTHORITY_EXPIRED']);
+  assert.deepEqual(check({ effective_from: '2024-03-01', effective_through: null }).review_gaps,
+    ['AUTHORITY_VERSION_UNVERIFIED', 'AUTHORITY_NOT_YET_EFFECTIVE']);
+});
+test('A17 rejects ambiguous, unlinked or invalid version windows', () => {
+  for (const candidate_versions of [[candidate, candidate], [{ ...candidate, citation: 'B' }],
+    [{ ...candidate, effective_from: '2024-02-30' }], [{ ...candidate, effective_through: '2022-12-31' }]])
+    assert.throws(() => run({ ...scoped, candidate_versions }), /INVALID_VERSION/);
+  assert.throws(() => run({ authority_citations: Array(1) }), /INVALID_CITATIONS/);
+});
