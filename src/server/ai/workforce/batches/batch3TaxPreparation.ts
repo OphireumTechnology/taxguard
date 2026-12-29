@@ -764,6 +764,25 @@ export function runA26EstimatedTax(
   const projected = cents('projected_current_tax_cents');
   const withholding = cents('expected_withholding_cents');
   const paid = cents('estimated_payments_cents');
+  const receipts = payload.payment_receipts;
+  let receiptTotal: number | null = null;
+  const receiptSources = new Set<string>();
+  if (receipts !== undefined) {
+    if (!Array.isArray(receipts)) throw new WorkforceError('ESTIMATED_TAX_INVALID_RECEIPTS', 400);
+    const sources = new Set(ctx.evidence.map(e => e.source_id));
+    receiptTotal = 0;
+    for (const row of receipts) {
+      const id = row?.source_id;
+      if (typeof id !== 'string' || !id.trim() || !sources.has(id) || receiptSources.has(id) ||
+          row.tax_year !== ctx.scope.tax_year || !Number.isSafeInteger(row.amount_cents) || row.amount_cents <= 0) {
+        throw new WorkforceError('ESTIMATED_TAX_INVALID_RECEIPT', 400);
+      }
+      receiptSources.add(id);
+      receiptTotal += row.amount_cents;
+      if (!Number.isSafeInteger(receiptTotal)) throw new WorkforceError('ESTIMATED_TAX_INVALID_AMOUNT', 400);
+    }
+    if (payload.estimated_payments_cents !== undefined && receiptTotal !== paid) gaps.push('payment_receipt_mismatch');
+  }
   const priorEligible = payload.prior_return_full_year === true;
   const prior = priorEligible ? cents('prior_year_tax_cents') : 0;
   const agi = priorEligible ? cents('prior_year_agi_cents') : 0;
@@ -782,11 +801,11 @@ export function runA26EstimatedTax(
   if (allocated !== balance || schedule.some(v => !Number.isSafeInteger(v) || v < 0))
     throw new WorkforceError('ESTIMATED_TAX_INVALID_SCHEDULE', 500);
   if (!ctx.evidence.length) gaps.push('case_evidence');
-  const summary = gaps.length ? 'Estimated tax worksheet incomplete. Verify missing inputs before proposing payments.'
+  const summary = gaps.includes('payment_receipt_mismatch') ? 'Receipt amounts disagree with reported payments. Reconcile before preparing vouchers.' : gaps.length ? 'Estimated tax worksheet incomplete. Verify missing inputs before proposing payments.'
     : `Estimated tax remaining after withholding and payments is ${balance} cents. Professional review required.`;
   const citations = ['IRC §6654(d), (e)'];
   return {
-    status: 'ADVISORY',
+    status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
     summary,
     findings: [{
       code: gaps.length ? 'ESTIMATED_TAX_DATA_REQUIRED' : 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
@@ -797,6 +816,9 @@ export function runA26EstimatedTax(
       recommended_human_action: 'Confirm approved totals, prior return eligibility, special rules and payment dates before preparing vouchers.',
     }],
     structured_data: {
+      receipt_source_ids: [...receiptSources], receipt_total_cents: receiptTotal,
+      receipt_minus_reported_cents: receiptTotal === null || payload.estimated_payments_cents === undefined
+        ? null : receiptTotal - paid,
       missing_inputs: gaps, payment_authorized: false,
       assumptions: 'Regular individual method, projected tax net of credits, even withholding, payments applied earliest first. No penalty calculation.',
       safe_harbor_target_cents: gaps.length ? null : target,
