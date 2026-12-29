@@ -26,3 +26,25 @@ test('A23 rejects invalid counts, overflow and malformed income', () => {
   }
   assert.throws(() => run(2026, { modified_agi_cents: '0' }), /INVALID_INCOME/);
 });
+
+const compareCredit = (amount: unknown, extra: Record<string, unknown> = {}) => runA23Credit(
+  { scope: { tax_year: 2026 }, evidence: [{ source_id: 'calc' }] } as unknown as Parameters<typeof runA23Credit>[0],
+  { qualifying_children_under_17: 1, filing_status: 'SINGLE', modified_agi_cents: 20000001,
+    engine_source_id: 'calc', engine_pre_limit_ctc_cents: amount, ...extra },
+);
+test('A23 compares after phaseout without authorizing matched claims', () => {
+  const result = compareCredit(215001);
+  assert.equal(result.findings[0].code, 'CTC_ENGINE_MISMATCH');
+  assert.equal(result.structured_data.screening_minus_engine_cents, -1);
+  const match = compareCredit(215000);
+  assert.equal(match.structured_data.reconciliation, 'MATCH');
+  assert.equal(match.status, 'REVIEW_REQUIRED');
+  assert.equal(match.structured_data.filing_authorized, false);
+});
+test('A23 rejects unlinked comparisons and never treats missing facts as zero', () => {
+  assert.throws(() => compareCredit(0, { engine_source_id: 'other' }), /INVALID_ENGINE_SOURCE/);
+  for (const value of [undefined, -1, 1.1, '0']) assert.throws(() => compareCredit(value), /INVALID_ENGINE_AMOUNT/);
+  const partial = compareCredit(0, { modified_agi_cents: undefined });
+  assert.equal(partial.structured_data.reconciliation, 'UNRESOLVED');
+  assert.equal(partial.status, 'EVIDENCE_REQUIRED');
+});
