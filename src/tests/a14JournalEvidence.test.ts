@@ -29,3 +29,20 @@ test('A14 identifies unsupported lines and never grants posting authority', () =
   assert.equal(result.structured_data.posting_authorized, false);
   assert.equal(result.structured_data.posted_to_ledger, false);
 });
+
+test('A14 flags fully supported offsetting entries even across several accounts', () => {
+  const result = run([debit, credit, { ...credit, account_code: '101' }, { ...debit, account_code: '202' }]
+    .map(line => ({ ...line, evidence_source_ids: ['doc'] })));
+  assert.equal(result.findings[0]?.code, 'JOURNAL_NO_NET_CHANGE');
+  assert.equal(result.structured_data.no_net_change, true);
+  assert.equal(result.structured_data.posting_authorized, false);
+});
+
+test('A14 aggregates signed account effects and cites only referenced sources', () => {
+  const result = run([debit, debit, { ...credit, credit_cents: 2 }]);
+  assert.deepEqual(result.structured_data.account_effects, [
+    { account_code: '101', net_debit_cents: 2 }, { account_code: '202', net_debit_cents: -2 },
+  ]);
+  assert.deepEqual(result.findings[0]?.evidence_source_ids, []);
+  assert.throws(() => run([{ ...debit, evidence_source_ids: Array(1) }, credit]), /INVALID_EVIDENCE/);
+});
