@@ -532,15 +532,31 @@ export function runA23Credit(
     reduction = Math.min(maximum, units * 5000);
     candidate = maximum - reduction;
   }
+  // Compare like-for-like child-only estimates before liability limits.
+  const reference = payload.engine_source_id;
+  const estimate = payload.engine_pre_limit_ctc_cents;
+  let delta: number | null = null;
+  if (reference !== undefined || estimate !== undefined) {
+    if (typeof reference !== 'string' || !reference.trim() ||
+        !ctx.evidence.some(e => e.source_id === reference)) {
+      throw new WorkforceError('CREDIT_INVALID_ENGINE_SOURCE', 400);
+    }
+    if (typeof estimate !== 'number' || !Number.isSafeInteger(estimate) || estimate < 0) {
+      throw new WorkforceError('CREDIT_INVALID_ENGINE_AMOUNT', 400);
+    }
+    if (candidate !== null) delta = candidate - estimate;
+  }
+  const mismatch = delta !== null && delta !== 0;
   const references = ['IRC §24', 'IRC §6695(g)'];
   if (perChild) references.push('Schedule 8812 (' + year + '), Part I');
   return {
     status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
-    summary: gaps.length ? 'Child credit screening requires ' + gaps.join(', ') :
+    summary: gaps.length ? 'Child credit screening requires ' + gaps.join(', ') : mismatch ?
+      `Child-only estimate differs from the referenced calculation by ${delta} cents. Reconcile before claiming.` :
       `Child-only estimate before liability limits is ${candidate} cents after a ${reduction} cent reduction.`,
     findings: [{
-      code: gaps.length ? 'CREDIT_INPUTS_REQUIRED' : reduction ? 'CTC_PHASEOUT_APPLIED' : 'TAX_CREDITS_SCREENED',
-      severity: gaps.length || reduction ? 'WARNING' : 'INFO',
+      code: gaps.length ? 'CREDIT_INPUTS_REQUIRED' : mismatch ? 'CTC_ENGINE_MISMATCH' : reduction ? 'CTC_PHASEOUT_APPLIED' : 'TAX_CREDITS_SCREENED',
+      severity: gaps.length || mismatch || reduction ? 'WARNING' : 'INFO',
       summary: 'Verify qualifying children, modified AGI, other dependents and liability limits before claiming a credit.',
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
       authority_citations: references,
@@ -549,7 +565,11 @@ export function runA23Credit(
     structured_data: { tax_year: year, qualifying_children: typeof children === 'number' ? children : null,
       maximum_ctc_cents: maximum, phaseout_reduction_cents: reduction, advisory_ctc_cents: candidate,
       form_8867_due_diligence_required: typeof children === 'number' ? children > 0 : null,
-      gaps, eligibility_verified: false },
+      engine_source_id: typeof reference === 'string' ? reference : null,
+      engine_pre_limit_ctc_cents: typeof estimate === 'number' ? estimate : null,
+      screening_minus_engine_cents: delta,
+      reconciliation: delta === null ? 'UNRESOLVED' : mismatch ? 'MISMATCH' : 'MATCH',
+      gaps, eligibility_verified: false, filing_authorized: false },
     authority_citations: references,
   };
 }
