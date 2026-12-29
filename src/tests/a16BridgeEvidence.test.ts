@@ -33,3 +33,21 @@ test('A16 distinguishes omitted values from invalid cents and rejects unsafe run
   assert.throws(() => run({ book_net_income_cents: Number.MAX_SAFE_INTEGER, penalties_cents: 1,
     tax_depreciation_cents: 1 }), /OVERFLOW/);
 });
+
+test('A16 distinguishes absent, matched and unexplained reported income', () => {
+  assert.equal(run({}).structured_data.reported_minus_bridge_cents, null);
+  assert.equal(run({ reported_taxable_income_cents: -100 }).structured_data.reported_minus_bridge_cents, 0);
+  const result = run({ reported_taxable_income_cents: 0, penalties_cents: 10,
+    adjustment_evidence: { reported_taxable_income_cents: ['books'] } });
+  assert.equal(result.structured_data.reported_minus_bridge_cents, 90);
+  assert.deepEqual(result.findings[0]?.evidence_source_ids, []);
+  assert.deepEqual(result.findings[1]?.evidence_source_ids, ['books']);
+  assert.equal(result.findings[1]?.severity, 'HIGH');
+  assert.equal(result.structured_data.authoritative_return_updated, false);
+});
+
+test('A16 rejects invalid comparisons and sparse source references', () => {
+  assert.throws(() => run({ reported_taxable_income_cents: '0' }), /INVALID_INCOME/);
+  assert.throws(() => run({ reported_taxable_income_cents: Number.MAX_SAFE_INTEGER }), /OVERFLOW/);
+  assert.throws(() => run({ adjustment_evidence: { book_net_income_cents: Array(1) } }), /INVALID_EVIDENCE/);
+});
