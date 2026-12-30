@@ -4,7 +4,7 @@ import { runA46Deadline as review } from '../server/ai/workforce/batches/batch5P
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
-const ctx = { scope, caseRecord: scope, actor: { tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [] };
+const ctx = { scope, caseRecord: scope, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [] };
 const calendar = { tax_year: 2025, entity_type: '1065', jurisdiction: 'US', source_id: 'cal-1',
   filing_date: '2026-03-16', payment_date: '2026-03-01', extension_date: '2026-09-15' };
 const payload = { entity_type: '1065', as_of_date: '2026-03-02', calendar };
@@ -34,4 +34,23 @@ test('reject invalid dates, mismatched year and reversed extension', () => {
 test('reject mismatched tenant and inactive staff', () => {
   assert.throws(() => review({ ...ctx, caseRecord: { ...scope, tenant_id: 'other' } } as any, payload));
   assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, status: 'inactive' } } as any, payload));
+});
+
+test('filed cases retain payment exposure without escalating a recorded filing', () => {
+  const filed = { ...ctx, caseRecord: { ...scope, status: 'FILED' } };
+  const data = review(filed as any, payload).structured_data;
+  assert.deepEqual((data.alerts as any[]).map(a => a.state), ['OVERDUE', 'FILED']);
+  assert.equal(data.escalation_triggered, true);
+  assert.equal(review(filed as any, { ...payload, calendar: { ...calendar, payment_date: '2026-05-01' } })
+    .structured_data.escalation_triggered, false);
+});
+test('versioned calendars require unique scoped evidence and active staff', () => {
+  const row = { ...scope, source_id: calendar.source_id, document_status: 'VERIFIED', quarantine_status: 'CLEAN', document_version: 2 };
+  const input = { ...payload, calendar_document_version: 2 };
+  const result = review({ ...ctx, evidence: [row] } as any, input);
+  assert.deepEqual(result.findings[0]?.evidence_source_ids, ['cal-1']);
+  assert.equal(result.structured_data.calendar_verified, false);
+  for (const evidence of [[], [row, row], [{ ...row, tenant_id: 'foreign' }], [{ ...row, document_version: 1 }]])
+    assert.throws(() => review({ ...ctx, evidence } as any, input), { code: 'DEADLINE_SOURCE_UNAVAILABLE' });
+  assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, session_revoked: true } } as any, payload));
 });
