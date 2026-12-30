@@ -33,12 +33,25 @@ export function assessAccess(p: Readonly<Record<string, unknown>>, tenant: strin
     if (!Array.isArray(rows) || !rows.length || rows.length > 500 ||
         !Array.isArray(policy) || !policy.length || policy.length > 100) return invalid();
     const allowed = new Map<string, Set<string>>();
+    const conflicts = new Map<string, string[][]>();
     const seen = new Set<string>();
     for (const rule of policy) {
       if (rule?.tenant_id !== tenant) throw new Error('ACCESS_SCOPE_DENIED');
       const role = token(rule.role);
       if (allowed.has(role)) return invalid();
-      allowed.set(role, grants(rule.allowed_grants));
+      const permitted = grants(rule.allowed_grants);
+      const pairs = rule.incompatible_grant_pairs === undefined ? [] : rule.incompatible_grant_pairs;
+      if (!Array.isArray(pairs) || pairs.length > 128) return invalid();
+      const unique = new Map<string, string[]>();
+      for (const pair of pairs) {
+        const names = [...grants(pair)].sort();
+        if (names.length !== 2 || names.some(name => !permitted.has(name))) return invalid();
+        const key = JSON.stringify(names);
+        if (unique.has(key)) return invalid();
+        unique.set(key, names);
+      }
+      conflicts.set(role, [...unique.values()]);
+      allowed.set(role, permitted);
     }
     for (const row of rows) {
       if (row?.tenant_id !== tenant) throw new Error('ACCESS_SCOPE_DENIED');
@@ -47,14 +60,17 @@ export function assessAccess(p: Readonly<Record<string, unknown>>, tenant: strin
           typeof row.credential_expired !== 'boolean') return invalid();
       seen.add(subject);
       const cases = count(row.active_case_count);
-      const rule = allowed.get(token(row.role));
+      const role = token(row.role);
+      const rule = allowed.get(role);
       const actual = grants(row.grants);
       const excess = [...actual].filter(g => !rule?.has(g)).length;
       const reasons: string[] = [];
       if (!rule) reasons.push('UNKNOWN_ROLE');
       if (excess) reasons.push('UNEXPECTED_GRANT');
       if (!row.active && actual.size) reasons.push('INACTIVE_GRANT');
-      if (!rule || excess || (!row.active && actual.size)) drift++;
+      const conflict = conflicts.get(role)?.some(pair => pair.every(name => actual.has(name)));
+      if (conflict) reasons.push('INCOMPATIBLE_GRANTS');
+      if (!rule || conflict || excess || (!row.active && actual.size)) drift++;
       if (!row.active && cases) { orphaned++; reasons.push('REASSIGN_CASES'); }
       if (row.credential_expired) { expired++; reasons.push('EXPIRED_CREDENTIAL'); }
       if (row.active && !row.mfa_enrolled) { noMfa++; reasons.push('MFA_REQUIRED'); }
