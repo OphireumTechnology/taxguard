@@ -135,7 +135,8 @@ export function runA55AccessControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('ACCESS_SCOPE_DENIED', 403);
   let result: ReturnType<typeof assessAccess>;
   try { result = assessAccess(payload, ctx.actor.tenant_id); }
