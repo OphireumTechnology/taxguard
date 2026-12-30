@@ -143,7 +143,7 @@ export function runA59ProviderIntegration(ctx: SpecializedAgentContext): Special
 
 export function runA60PracticeIntelligence(ctx: SpecializedAgentContext): SpecializedAgentOutput {
   if (!ctx.tenantId?.trim() || !practiceRoles.some(role => role === ctx.actorRole)) throw new Error('PRACTICE_SCOPE_DENIED');
-  const report = practiceReport(ctx.payload);
+  const report = practiceReport(ctx.payload, ctx.tenantId);
   if (!report) throw new Error('INVALID_PRACTICE_METRICS');
   const { high, summary, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {
