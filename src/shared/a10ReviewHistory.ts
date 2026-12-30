@@ -3,11 +3,23 @@ export function a10ComparisonKey(value: string): string {
   return value.normalize('NFC').toLowerCase().normalize('NFC');
 }
 
+// Validate the indexed records consumed by the UI without invoking accessors or custom iterators.
+function historyField(record: unknown, key: string | number): unknown {
+  if (!record || typeof record !== 'object') return undefined;
+  const field = Object.getOwnPropertyDescriptor(record, key);
+  return field?.enumerable && 'value' in field ? field.value : undefined;
+}
+
+function historyArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value) && Object.getPrototypeOf(value) === Array.prototype &&
+    Reflect.ownKeys(value).length === value.length + 1;
+}
+
 export function uniqueA10ReviewHistory(items: readonly {
   advisory: { advisory_id: string; job_id: string | null };
   decisions: readonly { decision_id: string }[];
 }[] | undefined): boolean {
-  if (!Array.isArray(items)) return false;
+  if (!historyArray(items)) return false;
   const advisories = new Set<string>();
   const jobs = new Set<string>();
   const decisions = new Set<string>();
@@ -18,14 +30,15 @@ export function uniqueA10ReviewHistory(items: readonly {
     ids.add(key);
     return true;
   }
-  for (const item of items) {
-    if (!claim(advisories, item?.advisory?.advisory_id)) return false;
-    const job = item.advisory.job_id;
+  for (let i = 0; i < items.length; i++) {
+    const item = historyField(items, i);
+    const advisory = historyField(item, 'advisory');
+    if (!claim(advisories, historyField(advisory, 'advisory_id'))) return false;
+    const job = historyField(advisory, 'job_id');
     if (job !== null && !claim(jobs, job)) return false;
-    if (!Array.isArray(item.decisions) || item.decisions.length > 1) return false;
-    for (const decision of item.decisions) {
-      if (!claim(decisions, decision?.decision_id)) return false;
-    }
+    const records = historyField(item, 'decisions');
+    if (!historyArray(records) || records.length > 1) return false;
+    if (records.length && !claim(decisions, historyField(historyField(records, 0), 'decision_id'))) return false;
   }
   return true;
 }
