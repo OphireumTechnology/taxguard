@@ -53,7 +53,8 @@ export function runA52Compliance(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === actor.role) ||
       (payload.control_decisions !== undefined && (!caseRecord || caseRecord.tenant_id !== scope.tenant_id ||
         caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
