@@ -212,7 +212,8 @@ export function runA58SystemHealth(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !['admin','super_admin'].includes(ctx.actor.role)) throw new WorkforceError('HEALTH_SCOPE_DENIED', 403);
   const { dbReady, authReady, failedJobs, http5xx, critical, degraded, summary, trend } = healthAssessment(payload);
   return {
@@ -223,7 +224,7 @@ export function runA58SystemHealth(
       severity: critical ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
       summary,
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
-      recommended_human_action: degraded ? 'Investigate missing probes, errors and queue growth.' : 'Continue monitoring.',
+      recommended_human_action: degraded ? 'Check worker readiness, queue progress, missing probes and errors.' : 'Continue monitoring.',
     }],
     structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: http5xx, ...trend },
   };
