@@ -186,7 +186,8 @@ export function runA57HallucinationVerification(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (actor.status !== 'active' || !actor.tenant_id || actor.tenant_id !== scope.tenant_id ||
+  if (actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || !actor.tenant_id || actor.tenant_id !== scope.tenant_id ||
       !CLAIM_ROLES.some(role => role === actor.role)) throw new WorkforceError('CLAIM_SCOPE_DENIED', 403);
   const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) => row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
     row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
