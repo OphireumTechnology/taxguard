@@ -539,7 +539,8 @@ export function runA42Amendment(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('AMENDMENT_SCOPE_DENIED', 403);
@@ -547,14 +548,27 @@ export function runA42Amendment(
   try { comparison = compareAmendment(payload); }
   catch { throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400); }
   const { originalTax, correctedTax, varianceCents: netChange, changes, steps, filing, procedure } = comparison;
-  for (const change of changes) {
-    const matches = ctx.evidence.filter(e => e.source_id === change.source && e.document_version === change.version &&
-      e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
-      e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+  function verifiedSource(id: string, version: number) {
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
     const doc = matches[0];
-    if (!doc || matches.length !== 1 || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN')
+    if (!validA10Principal(id) || !doc || matches.length !== 1 || doc.source_id !== id ||
+        doc.document_version !== version || doc.tenant_id !== scope.tenant_id ||
+        doc.client_id !== scope.client_id || doc.tax_case_id !== scope.tax_case_id ||
+        doc.tax_year !== scope.tax_year || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN')
       throw new WorkforceError('AMENDMENT_SOURCE_UNAVAILABLE', 403);
+    return doc;
   }
+  const original = payload.original_filing_source_id;
+  const ids = new Set<string>();
+  if (original !== undefined) {
+    if (!validA10Principal(original) || original.length > 128 || filing === null)
+      throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400);
+    ids.add(verifiedSource(original, filing).source_id);
+  } else if (filing !== null) {
+    steps.unshift('OBTAIN_ORIGINAL_FILING_SOURCE');
+  }
+  for (const change of changes) ids.add(verifiedSource(change.source, change.version).source_id);
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Amendment analysis: tax delta ${netChange} cents (${originalTax} → ${correctedTax}). CPA/EA review required before preparing amended return.`,
@@ -563,12 +577,13 @@ export function runA42Amendment(
         code: 'AMENDMENT_WORKFLOW_IDENTIFIED',
         severity: 'HIGH',
         summary: `Tax change of ${netChange} cents. ${changes.length} changed items require verification.`,
-        evidence_source_ids: [...new Set(changes.map(item => item.source))],
+        evidence_source_ids: [...ids],
         authority_citations: ['IRC §6511 (Refund Statute of Limitations)', 'Form 1040-X / 1120-X Instructions'],
         recommended_human_action: 'CPA/EA must verify statute of limitations and authorize formal amended return engagement.',
       },
     ],
-    structured_data: { original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, changes, steps, filing, procedure, amendment_filed: false },
+    structured_data: { original_filing_source_id: original ?? null, original_version_matched: original !== undefined,
+      original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, changes, steps, filing, procedure, amendment_filed: false },
     authority_citations: ['IRC §6511'],
   };
 }
