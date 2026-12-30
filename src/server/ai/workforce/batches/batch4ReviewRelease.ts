@@ -436,7 +436,8 @@ export function runA40RejectionResolution(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { scope, actor, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.client_id !== scope.client_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('REJECTION_SCOPE_DENIED', 403);
@@ -445,16 +446,23 @@ export function runA40RejectionResolution(
   catch { throw new WorkforceError('INVALID_REJECTION_INPUT', 400); }
   function evidence(id: unknown) {
     if (id === undefined) return null;
-    const matches = ctx.evidence.filter(e => e.source_id === id && e.tenant_id === scope.tenant_id &&
-      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+    if (!validA10Principal(id)) throw new WorkforceError('INVALID_REJECTION_INPUT', 400);
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
     const doc = matches[0];
-    if (matches.length !== 1 || !doc || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+    if (matches.length !== 1 || !doc || doc.source_id !== id || doc.tenant_id !== scope.tenant_id ||
+        doc.client_id !== scope.client_id || doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+        (doc.document_record_id !== undefined && !validA10Principal(doc.document_record_id)) ||
+        doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
         !Number.isSafeInteger(doc.document_version) || doc.document_version < 1)
       throw new WorkforceError('REJECTION_SOURCE_UNAVAILABLE', 403);
     return doc;
   }
   const notice = evidence(plan.notice);
   const snapshot = evidence(plan.snapshot);
+  if (notice?.document_record_id && snapshot?.document_record_id &&
+      a10ComparisonKey(notice.document_record_id) === a10ComparisonKey(snapshot.document_record_id))
+    throw new WorkforceError('REJECTION_SOURCE_UNAVAILABLE', 403);
   const gaps: string[] = [];
   if (!notice) gaps.push('REJECTION_NOTICE_REQUIRED');
   if (!snapshot) gaps.push('RETURN_SNAPSHOT_REQUIRED');
@@ -469,7 +477,9 @@ export function runA40RejectionResolution(
       evidence_source_ids: [notice, snapshot].flatMap(doc => doc ? [doc.source_id] : []),
       recommended_human_action: plan.known ? 'Preparer must verify the rejection and document changes.' : 'Escalate for CPA/EA review.',
     }],
-    structured_data: { rejection_code: plan.code, diagnosis_category: plan.category, recommended_remediation: plan.remediation,
+    structured_data: {
+      next_action: gaps.length ? 'COLLECT_EVIDENCE' : plan.known ? 'PREPARER_REVIEW' : 'CPA_EA_ESCALATION',
+      rejection_code: plan.code, diagnosis_category: plan.category, recommended_remediation: plan.remediation,
       correction_steps: plan.steps, evidence_gaps: gaps, rejected_return_version: plan.version ?? null,
       notice_version: notice?.document_version ?? null, snapshot_version: snapshot?.document_version ?? null,
       return_modified: false, resubmission_authorized: false },
