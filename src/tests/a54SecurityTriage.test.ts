@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runA54Security as review } from '../server/ai/workforce/batches/batch6AdminGovernance';
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
-const ctx = { scope: { tenant_id: 'firm' }, actor: { tenant_id: 'firm', status: 'active', role: 'compliance' } };
+const ctx = { scope: { tenant_id: 'firm' }, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'compliance' } };
 const dispatch = (payload: unknown, actorRole = 'compliance') => dispatchSpecializedAgent({
   agentId: 'A54', tenantId: 'firm', actorRole, payload,
 } as any);
@@ -40,4 +40,28 @@ test('deny unauthorized roles, inactive actors and foreign records', () => {
   assert.throws(() => dispatch({ auth_denials_24h: 0 }, 'client'));
   assert.throws(() => dispatch({ security_events: [{ ...event(1), tenant_id: 'other' }] }));
   assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, status: 'inactive' } } as any, { auth_denials_24h: 1 }));
+});
+
+test('refer five distinct subjects in ten minutes without disclosing their identities', () => {
+  const now = Date.now() - 1000;
+  const rows = [10, 2, 0, 6, 3].map(i => ({ ...event(i), subject_ref: 'private_' + i,
+    occurred_at: new Date(now - i * 60000).toISOString() }));
+  const input = { security_events: [...rows, rows[0], event(1500)] };
+  const result = dispatch(input);
+  assert.equal(result.riskLevel, 'HIGH');
+  assert.doesNotMatch(JSON.stringify(result), /private_/);
+  for (const data of [result.structuredResult, review(ctx as any, input).structured_data]) {
+    assert.equal(data.peak_failed_subjects_10m, 5);
+    assert.equal(data.multi_subject_burst, true);
+    assert.equal(data.burst_subjects, 0);
+  }
+  rows[0]!.occurred_at = new Date(now - 600001).toISOString();
+  assert.equal(dispatch(input).structuredResult.peak_failed_subjects_10m, 4);
+  assert.equal(dispatch(input).structuredResult.multi_subject_burst, false);
+});
+
+test('deny revoked or unidentified security reviewers', () => {
+  for (const patch of [{ uid: '' }, { session_revoked: true }])
+    assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, ...patch } } as any, { auth_denials_24h: 0 }),
+      /SECURITY_SCOPE_DENIED/);
 });
