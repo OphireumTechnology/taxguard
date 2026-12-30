@@ -1,3 +1,4 @@
+import { validA10Principal } from '../../../../shared/a10ReviewHistory';
 import { practiceReport, practiceRoles } from '../practiceReport';
 import { providerAssessment } from '../providerAssessment';
 import { healthAssessment } from '../healthAssessment';
@@ -25,7 +26,8 @@ export function runA51AuditTrail(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('AUDIT_SCOPE_DENIED', 403);
   let report: ReturnType<typeof inspectAudit>;
   try { report = inspectAudit(payload, ctx.actor.tenant_id); }
