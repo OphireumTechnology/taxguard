@@ -4,7 +4,7 @@ import { runA48PaymentReconciliation as review } from '../server/ai/workforce/ba
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
-const ctx = { scope, caseRecord: scope, actor: { tenant_id: 'firm', status: 'active', role: 'accountant' } };
+const ctx = { scope, caseRecord: scope, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'accountant' } };
 const row = { ...scope, payment_id: 'p1', invoice_id: 'i1', status: 'SETTLED', amount_cents: 500 };
 const payload = { invoice_total_cents: 500, invoice_id: 'i1', payments: [row] };
 const dispatch = (input: unknown, actorRole = 'accountant') => dispatchSpecializedAgent({
@@ -40,4 +40,26 @@ test('deny foreign receipts, inactive staff and clients', () => {
   assert.throws(() => dispatch({ ...payload, payments: [{ ...row, client_id: 'other' }] }));
   assert.throws(() => dispatch(payload, 'client'));
   assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, status: 'inactive' } } as any, payload));
+});
+
+test('net partial refunds once and exclude exhausted receipts', () => {
+  const input = { ...payload, payments: [{ ...row, refunded_cents: 125 }] };
+  const data = dispatch(input).structuredResult;
+  assert.equal(data.balanceCents, 125);
+  assert.equal(data.paymentsReceivedCents, 375);
+  assert.equal(review(ctx as any, input).structured_data.deducted_refunds_cents, 125);
+  assert.deepEqual(dispatch(input).structuredResult, data);
+  for (const refunded_cents of [-1, 501, 0.1, '1'])
+    assert.throws(() => dispatch({ ...payload, payments: [{ ...row, refunded_cents }] }));
+  assert.deepEqual(dispatch({ ...payload, payments: [{ ...row, refunded_cents: 500 }] }).structuredResult.matched_payment_ids, []);
+});
+test('never combine different or one-sided currencies and deny revoked accounting staff', () => {
+  const input = { ...payload, invoice_currency: 'USD' };
+  assert.deepEqual(dispatch(input).structuredResult.discrepancies, ['CURRENCY_REQUIRED']);
+  const mixed = { ...input, payments: [{ ...row, currency: 'EUR' }] };
+  assert.deepEqual(review(ctx as any, mixed).structured_data.discrepancies, ['CURRENCY_MISMATCH']);
+  assert.equal(dispatch(mixed).structuredResult.paymentsReceivedCents, 0);
+  assert.equal(dispatch({ ...input, payments: [{ ...row, currency: 'USD' }] }).structuredResult.balanceCents, 0);
+  assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, session_revoked: true } } as any, payload),
+    { code: 'PAYMENT_SCOPE_DENIED' });
 });
