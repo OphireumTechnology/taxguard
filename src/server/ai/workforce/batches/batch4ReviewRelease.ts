@@ -492,28 +492,41 @@ export function runA41TaxNotice(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('NOTICE_SCOPE_DENIED', 403);
   let notice: ReturnType<typeof assessNotice>;
   try { notice = assessNotice(payload); }
   catch { throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400); }
-  const matches = ctx.evidence.filter(e => e.source_id === notice.source && e.tenant_id === scope.tenant_id &&
-    e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+  const expected = payload.notice_document_version;
+  if (expected !== undefined && (typeof expected !== 'number' || !Number.isSafeInteger(expected) || expected < 1))
+    throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400);
+  const source = notice.source;
+  const matches = source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+    a10ComparisonKey(e.source_id) === a10ComparisonKey(source)) : [];
   const doc = matches[0];
-  if (notice.source && (!doc || matches.length !== 1 || !['RELEASED', 'VERIFIED'].includes(doc.document_status) ||
+  if (source && (!validA10Principal(source) || !doc || matches.length !== 1 || doc.source_id !== source ||
+      doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+      doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year || !['RELEASED', 'VERIFIED'].includes(doc.document_status) ||
       doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
     throw new WorkforceError('NOTICE_SOURCE_UNAVAILABLE', 403);
-  const due = doc ? notice.proposed : null;
+  const nextAction = !doc ? 'OBTAIN_NOTICE'
+    : expected !== undefined && expected !== doc.document_version ? 'REFRESH_NOTICE_METADATA'
+    : notice.kind === 'MANUAL_CLASSIFICATION' ? 'CLASSIFY_NOTICE'
+    : !notice.proposed ? 'VERIFY_PRINTED_DATE' : 'CPA_EA_REVIEW';
+  const due = nextAction === 'CPA_EA_REVIEW' ? notice.proposed : null;
   const summary = due ? `${notice.code} candidate date ${due} requires CPA/EA verification.`
     : 'Immediately verify the notice and applicable deadline. No deadline inferred.';
   return {
     status: due ? 'REVIEW_REQUIRED' : 'EVIDENCE_REQUIRED',
     summary,
     findings: [{ code: 'GOVERNMENT_NOTICE_CLASSIFIED', severity: due ? notice.severity : 'CRITICAL',
-      summary, evidence_source_ids: doc ? [doc.source_id] : [], recommended_human_action: notice.action }],
-    structured_data: { notice_code: notice.code, notice_date: notice.date, deadline_kind: notice.kind,
+      summary, evidence_source_ids: doc ? [doc.source_id] : [], recommended_human_action: nextAction === 'REFRESH_NOTICE_METADATA'
+        ? 'Immediately recheck the code and printed date against the current notice version.' : notice.action }],
+    structured_data: { next_action: nextAction, requested_document_version: expected ?? null,
+      notice_code: notice.code, notice_date: notice.date, deadline_kind: notice.kind,
       proposed_due_date: due, calculated_due_date: null, response_window_days: null,
       printed_interval_days: due ? notice.days : null, document_version: doc?.document_version ?? null,
       deadline_confirmed: false, response_sent: false },
