@@ -1,3 +1,5 @@
+import { a10ComparisonKey } from '../../../shared/a10ReviewHistory';
+
 export function assessControls(p: Readonly<Record<string, unknown>>, scope: {
   tenant_id: string; client_id: string; tax_case_id: string; tax_year: number;
 }) {
@@ -48,7 +50,7 @@ export function assessControls(p: Readonly<Record<string, unknown>>, scope: {
       const author = id(row.maker_uid);
       const completed = gates(row.completed_gates);
       const missing = [...required].filter(g => !completed.has(g));
-      if (row.checker_uid == null || id(row.checker_uid) === author) {
+      if (row.checker_uid == null || a10ComparisonKey(id(row.checker_uid)) === a10ComparisonKey(author)) {
         maker++;
         actions.push({ decision_id, action: 'OBTAIN_INDEPENDENT_REVIEW', missing_gates: [] });
       }
