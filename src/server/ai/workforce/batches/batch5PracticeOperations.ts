@@ -147,26 +147,51 @@ export function runA46Deadline(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('DEADLINE_SCOPE_DENIED', 403);
   let draft: ReturnType<typeof deadlineDraft>;
   try { draft = deadlineDraft(payload, scope.tax_year); }
   catch { throw new WorkforceError('DEADLINE_INVALID_INPUT', 400); }
-  const { entityType, primary, extension, details, first } = draft;
-  const urgent = first.days <= 14;
+  const { entityType, primary, extension, details } = draft;
+  const version = payload.calendar_document_version;
+  const refs: string[] = [];
+  if (version !== undefined) {
+    if (details.estimated || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+      throw new WorkforceError('DEADLINE_INVALID_INPUT', 400);
+    const rows = ctx.evidence.filter(row => typeof row.source_id === 'string' &&
+      row.source_id.toLowerCase() === details.source.toLowerCase());
+    const row = rows[0];
+    if (!row || rows.length !== 1 || row.source_id !== details.source || row.document_version !== version ||
+        row.tenant_id !== scope.tenant_id || row.client_id !== scope.client_id ||
+        row.tax_case_id !== scope.tax_case_id || row.tax_year !== scope.tax_year ||
+        row.document_status !== 'VERIFIED' || row.quarantine_status !== 'CLEAN')
+      throw new WorkforceError('DEADLINE_SOURCE_UNAVAILABLE', 403);
+    refs.push(row.source_id);
+  }
+  // Filing does not settle payment. Retain the filing date for reconciliation.
+  const filed = caseRecord.status === 'FILED';
+  const alerts = details.alerts.map(item => filed && item.kind === 'FILING'
+    ? { ...item, state: 'FILED' } : item);
+  const urgent = alerts.some(item => item.state !== 'FILED' && item.days <= 14);
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Unverified ${entityType} deadline draft as of ${details.as_of_date}. Check calendar and case status.`,
-    findings: details.alerts.map(item => ({
+    findings: alerts.map(item => item.state === 'FILED' ? {
+      code: 'DEADLINE_FILING_RECORDED', severity: 'INFO' as const,
+      summary: 'Case marked filed. Confirm acceptance and review payment separately.',
+      evidence_source_ids: refs, recommended_human_action: 'Reconcile the filing receipt.',
+    } : ({
       code: item.days <= 14 ? 'DEADLINE_ESCALATION_WINDOW' : 'DEADLINE_TRACKED_ADVISORY',
       severity: item.days <= 14 ? 'HIGH' as const : 'INFO' as const,
       summary: `${item.kind} ${item.due} — ${item.state} if outstanding.`,
-      evidence_source_ids: [],
+      evidence_source_ids: refs,
       recommended_human_action: details.assumption,
     })),
-    structured_data: { ...details, entity_type: entityType, primary_deadline: primary,
+    structured_data: { ...details, alerts, calendar_document_version: version ?? null,
+      entity_type: entityType, primary_deadline: primary,
       extension_deadline: extension, days_remaining: details.alerts.find(a => a.kind === 'FILING')!.days,
       escalation_triggered: urgent },
   };
