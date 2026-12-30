@@ -65,3 +65,23 @@ it('accepts frozen decision subsets and rejects unknown, repeated or missing act
   for (const list of [[], Array(1), ['APPROVE'], ['DISMISS', 'DISMISS'], ['ACKNOWLEDGE', null]])
     strictEqual(validA10Actions(list), false);
 });
+
+it('collapses whitespace separated by standalone marks before counting readable text', () => {
+  const draft = 'OK' + ' \u0301'.repeat(10) + ' yes';
+  strictEqual(validA10Rationale(draft), false);
+  strictEqual(prepareWorkforceRationale('A10', draft), null);
+});
+
+it('rejects directional controls and disallowed controls before trimming the draft', () => {
+  for (const control of ['\u061c', '\u200e', '\u200f', '\v', '\f']) {
+    const draft = control + 'Evidence checked twice';
+    strictEqual(validA10Rationale(draft), false);
+    strictEqual(prepareWorkforceRationale('A10', draft), null);
+  }
+});
+
+it('retains natural right-to-left review text and exact retry identity', () => {
+  const draft = 'تم التحقق من المستندات';
+  strictEqual(prepareWorkforceRationale('A10', '\t' + draft + '\n'), draft);
+  strictEqual(prepareA10Rationale(draft), draft);
+});
