@@ -21,9 +21,10 @@ export function governanceReview(p: Readonly<Record<string, unknown>>, tenant: s
   const stops = metric('active_kill_switches');
   const registry = p.registry_snapshot;
   const events = p.usage_events;
-  const rules = new Map<string, { model: string; prompt: string; limit: number; enabled: boolean }>();
+  const rules = new Map<string, { model: string; prompt: string; limit: number; runLimit: number | null; enabled: boolean }>();
   const seen = new Map<string, string>();
-  const usage = new Map<string, number>();
+  const usage = new Map<string, { tokens: number; runs: number }>();
+  const overages: { agent_id: string; excess_tokens: number; excess_runs: number }[] = [];
   const proposals = new Map<string, Set<string>>();
   function flag(name: string, action: string) {
     const actions = proposals.get(name) ?? new Set<string>();
@@ -41,7 +42,7 @@ export function governanceReview(p: Readonly<Record<string, unknown>>, tenant: s
       const name = agent(row);
       if (rules.has(name) || typeof row.enabled !== 'boolean' || row.window_id !== window) return invalid();
       rules.set(name, { model: token(row.model_version), prompt: token(row.prompt_version),
-        limit: count(row.token_limit), enabled: row.enabled });
+        limit: count(row.token_limit), runLimit: row.run_limit === undefined ? null : count(row.run_limit), enabled: row.enabled });
       if (name === 'A39' && row.enabled) flag(name, 'ESCALATE_RESERVED_CONFIGURATION');
     }
     for (const row of events) {
@@ -65,10 +66,21 @@ export function governanceReview(p: Readonly<Record<string, unknown>>, tenant: s
       if (!rule) continue;
       if (model !== rule.model) { models++; flag(name, 'REVIEW_MODEL_VERSION'); }
       if (prompt !== rule.prompt) { prompts++; flag(name, 'REVIEW_PROMPT_VERSION'); }
-      usage.set(name, count((usage.get(name) ?? 0) + tokens));
+      const total = usage.get(name) ?? { tokens: 0, runs: 0 };
+      total.tokens = count(total.tokens + tokens);
+      total.runs++;
+      usage.set(name, total);
     }
-    for (const [name, tokens] of usage) {
-      if (tokens > rules.get(name)!.limit) { breaches++; flag(name, 'REVIEW_TOKEN_BUDGET'); }
+    for (const [name, total] of usage) {
+      const rule = rules.get(name)!;
+      const excess_tokens = Math.max(0, total.tokens - rule.limit);
+      const excess_runs = rule.runLimit === null ? 0 : Math.max(0, total.runs - rule.runLimit);
+      if (excess_tokens) flag(name, 'REVIEW_TOKEN_BUDGET');
+      if (excess_runs) flag(name, 'REVIEW_RUN_LIMIT');
+      if (excess_tokens || excess_runs) {
+        breaches++;
+        overages.push({ agent_id: name, excess_tokens, excess_runs });
+      }
     }
   }
   const modelAlerts = Math.max(models, metric('unapproved_model_attempts'));
@@ -79,7 +91,7 @@ export function governanceReview(p: Readonly<Record<string, unknown>>, tenant: s
     '. Active stops: ' + stops + '. Model alerts: ' + modelAlerts + '. Budget alerts: ' + budgetAlerts +
     (missing.length ? '. Some counters were unavailable.' : '.');
   return { severity, summary, data: { active_kill_switches: stops, unapproved_model_attempts: modelAlerts,
-    budget_breaches: budgetAlerts, prompt_mismatches: prompts, unauthorized_runs: blocked, missing_counters: missing,
+    budget_breaches: budgetAlerts, overages, prompt_mismatches: prompts, unauthorized_runs: blocked, missing_counters: missing,
     inspected_runs: seen.size, duplicate_deliveries: retries, registry_verified: false, commissioning_changed: false,
     proposals: Array.from(proposals, ([agent_id, actions]) => ({ agent_id, actions: [...actions] })) } };
 }
