@@ -4,7 +4,7 @@ import { runA44Appointment as review } from '../server/ai/workforce/batches/batc
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
-const ctx = { scope, caseRecord: scope, actor: { tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [] };
+const ctx = { scope, caseRecord: scope, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [] };
 const dispatch = (payload: unknown) => dispatchSpecializedAgent({ agentId: 'A44', payload } as any);
 const at = (time: string) => '2099-01-02T' + time + 'Z';
 const payload = {
@@ -34,4 +34,22 @@ test('reject invalid dates, missing offsets, inverted windows and invalid durati
 test('deny foreign case and inactive staff', () => {
   assert.throws(() => review({ ...ctx, caseRecord: { ...scope, tenant_id: 'other' } } as any, payload));
   assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, status: 'inactive' } } as any, payload));
+});
+
+test('reserve setup and follow-up inside free windows without crossing busy time', () => {
+  const input = { ...payload, preferred_slots_iso: ['10:00', '10:25', '11:00', '11:10', '11:20'].map(at),
+    buffer_before_minutes: 10, buffer_after_minutes: 20 };
+  const data = review(ctx as any, input).structured_data;
+  assert.deepEqual(data.candidate_slots, [at('11:10:00.000')]);
+  const proposal = dispatch(input).structuredResult;
+  assert.deepEqual(proposal.slots, data.candidate_slots);
+  assert.equal(proposal.bufferAfterMinutes, 20);
+  assert.equal(data.buffer_before_minutes, 10);
+  assert.deepEqual(dispatch({ ...payload, buffer_after_minutes: 1 }).structuredResult.slots, []);
+});
+test('reject malformed buffers and revoked staff', () => {
+  for (const value of [-1, 481, 0.1, null, '10'])
+    assert.throws(() => dispatch({ ...payload, buffer_before_minutes: value }));
+  assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, session_revoked: true } } as any, payload),
+    { code: 'APPOINTMENT_SCOPE_DENIED' });
 });
