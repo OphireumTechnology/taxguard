@@ -237,7 +237,8 @@ export function runA48PaymentReconciliation(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !ACCOUNTING_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
