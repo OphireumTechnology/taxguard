@@ -265,9 +265,10 @@ export function runA60PracticeIntelligence(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !practiceRoles.some(role => role === ctx.actor.role)) throw new WorkforceError('PRACTICE_SCOPE_DENIED', 403);
-  const report = practiceReport(payload);
+  const report = practiceReport(payload, ctx.scope.tenant_id);
   if (!report) throw new WorkforceError('INVALID_PRACTICE_METRICS', 400);
   const { high, summary, action, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {
