@@ -1,4 +1,4 @@
-import { validA10Principal } from '../../../../shared/a10ReviewHistory';
+import { a10ComparisonKey, validA10Principal } from '../../../../shared/a10ReviewHistory';
 import { RENEWAL_ROLES, renewalPlan } from '../renewalPlan';
 import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
@@ -269,7 +269,8 @@ export function runA49Archive(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !ARCHIVE_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('ARCHIVE_SCOPE_DENIED', 403);
@@ -281,9 +282,19 @@ export function runA49Archive(
     e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
     ['FINAL_RETURN', 'FINAL_RETURN_COPY', 'SIGNED_RETURN_PDF'].includes(e.document_type?.toUpperCase() ?? ''));
   const doc = candidates.length === 1 ? candidates[0] : undefined;
-  const pin = doc && checks.final_return_copy && doc.document_status === 'VERIFIED' &&
+  const unique = doc && validA10Principal(doc.source_id) && validA10Principal(doc.document_record_id) &&
+    !ctx.evidence.some(other => other !== doc && (
+      (typeof other.source_id === 'string' && a10ComparisonKey(other.source_id) === a10ComparisonKey(doc.source_id)) ||
+      (typeof other.document_record_id === 'string' &&
+        a10ComparisonKey(other.document_record_id) === a10ComparisonKey(doc.document_record_id!))));
+  const expected = result.expected;
+  const changed = expected && unique && (expected.source_id !== doc.source_id ||
+    expected.document_version !== doc.document_version || expected.source_hash !== doc.source_hash ||
+    expected.document_record_id !== doc.document_record_id);
+  if (changed) missing.push('refresh_final_return_review');
+  const pin = doc && unique && !changed && checks.final_return_copy && doc.document_status === 'VERIFIED' &&
     doc.quarantine_status === 'CLEAN' && Number.isSafeInteger(doc.document_version) && doc.document_version > 0 &&
-    doc.source_id?.trim() && doc.source_hash?.trim() && doc.document_record_id?.trim()
+    validA10Principal(doc.source_hash)
     ? { source_id: doc.source_id, document_version: doc.document_version,
         document_record_id: doc.document_record_id, source_hash: doc.source_hash } : null;
   if (!pin) missing.push('verified_final_return');
@@ -298,7 +309,7 @@ export function runA49Archive(
       recommended_human_action: 'Confirm retention category, final return version and sealed audit trail.',
     }],
     structured_data: { checks, missing_artifacts: missing, retention_category: category,
-      final_return_pin: pin, policy_verified: false, case_archived: false },
+      final_return_pin: pin, prior_pin_matched: expected ? Boolean(pin) : null, policy_verified: false, case_archived: false },
     authority_citations: ['IRC §6107(b)'],
   };
 }
