@@ -67,17 +67,17 @@ export function validA10ActiveError(code: unknown): boolean {
 // Count readable text without changing the exact rationale bound to the receipt.
 export function validA10Rationale(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 2000) return false;
-  if (/[\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(value) ||
+  if (/[\p{Cs}\p{Bidi_Control}]/u.test(value) ||
       /\p{Cc}/u.test(value.replace(/[\r\n\t]/g, ''))) return false;
-  const visible = value.replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\s+/gu, ' ').trim();
-  return Array.from(visible.normalize('NFC').replace(/\p{M}/gu, '')).length >= 10 && /[\p{L}\p{N}]/u.test(visible);
+  // Remove standalone marks before collapsing spaces so they cannot split padding.
+  const visible = value.replace(/\p{Default_Ignorable_Code_Point}/gu, '').normalize('NFC')
+    .replace(/\p{M}/gu, '').replace(/\s+/gu, ' ').trim();
+  return Array.from(visible).length >= 10 && /[\p{L}\p{N}]/u.test(visible);
 }
 
 // Validate the exact text sent to the API and used for retry identity.
 export function prepareA10Rationale(draft: unknown): string | null {
-  if (typeof draft !== 'string' || draft.length > 2000) return null;
-  const rationale = draft.trim();
-  return validA10Rationale(rationale) ? rationale : null;
+  return validA10Rationale(draft) ? draft.trim() : null;
 }
 
 export function prepareWorkforceRationale(agentId: string, draft: unknown): string | null {
