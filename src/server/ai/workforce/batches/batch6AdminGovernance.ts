@@ -235,9 +235,17 @@ export function runA59ProviderIntegration(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
-  const { operational, unavailable, invalid, review, summary } = providerAssessment(payload);
+  const { remediation, missing, operational, unavailable, invalid, review, summary } = (() => {
+    try { return providerAssessment(payload, ctx.actor.tenant_id); }
+    catch (error) {
+      if (error instanceof Error && error.message === 'PROVIDER_SCOPE_DENIED')
+        throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
+      throw new WorkforceError('INVALID_PROVIDER_INVENTORY', 400);
+    }
+  })();
   return {
     status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary,
@@ -248,7 +256,7 @@ export function runA59ProviderIntegration(
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
       recommended_human_action: review ? 'Verify approved inventory and repeat provider probes.' : 'Continue monitoring.',
     }],
-    structured_data: { operational_providers: operational, unavailable_providers: unavailable, invalid_count: invalid, credentials_exposed: false },
+    structured_data: { remediation, missing_required: missing, operational_providers: operational, unavailable_providers: unavailable, invalid_count: invalid, credentials_exposed: false },
   };
 }
 
