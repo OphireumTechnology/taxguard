@@ -1,9 +1,13 @@
 export function clientDraft(p: Readonly<Record<string, unknown>>, year: number) {
   function label(value: unknown) {
-    if (typeof value !== 'string' || !value.trim() || value.length > 120 ||
-        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>@]|https?:|www\./iu.test(value))
+    if (typeof value !== 'string' || value.length > 120 ||
+        /[\p{Default_Ignorable_Code_Point}\p{Cs}]/u.test(value))
       throw new Error('COMMUNICATION_INVALID_INPUT');
-    return value.trim();
+    const normalized = value.normalize('NFKC');
+    if (!normalized.trim() || normalized.length > 120 ||
+        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>@]|https?:|www\./iu.test(normalized))
+      throw new Error('COMMUNICATION_INVALID_INPUT');
+    return value.trim().replace(/ +/g, ' ');
   }
   if (!Number.isInteger(year) || year < 1900 || year > 9999 ||
       (p.recipient_role !== undefined && p.recipient_role !== 'client'))
@@ -11,7 +15,13 @@ export function clientDraft(p: Readonly<Record<string, unknown>>, year: number) 
   const topic = label(p.topic);
   const raw = p.requested_items === undefined ? [] : p.requested_items;
   if (!Array.isArray(raw) || raw.length > 25) throw new Error('COMMUNICATION_INVALID_INPUT');
-  const items = [...new Set(Array.from(raw, label))];
+  const unique = new Map<string, string>();
+  for (const entry of raw) {
+    const item = label(entry);
+    const key = item.normalize('NFKC').toLowerCase().replace(/ +/g, ' ');
+    if (!unique.has(key)) unique.set(key, item);
+  }
+  const items = [...unique.values()];
   const template = items.length ? 'DOCUMENT_REMINDER' : 'CASE_UPDATE';
   const checklist = ['Confirm the client and engagement year', 'Verify the portal recipient and access',
     'Check the template and case status', 'Obtain staff approval before sending'];
