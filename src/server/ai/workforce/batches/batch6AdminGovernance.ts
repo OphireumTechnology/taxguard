@@ -83,7 +83,8 @@ export function runA53Privacy(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('PRIVACY_SCOPE_DENIED', 403);
   let result: ReturnType<typeof inspectPrivacy>;
   try { result = inspectPrivacy(payload, ctx.actor.tenant_id); }
