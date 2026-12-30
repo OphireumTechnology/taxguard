@@ -371,7 +371,8 @@ export function runA38FilingManifest(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { scope, actor, caseRecord } = ctx;
-  if (!caseRecord || actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+       actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
       !['cpa', 'ea', 'senior_reviewer'].includes(actor.role) ||
       caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
       caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
@@ -380,14 +381,17 @@ export function runA38FilingManifest(
   try { draft = filingHandoff(scope, payload); }
   catch { throw new WorkforceError('INVALID_FILING_HANDOFF', 400); }
   const { forms, checksum: manifestHash, blockers, source, version } = draft;
-  const matches = ctx.evidence.filter(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
-    e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year);
+  const matches = source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+    a10ComparisonKey(e.source_id) === a10ComparisonKey(source)) : [];
   const doc = matches[0];
-  if (source && (matches.length !== 1 || !doc || doc.document_status !== 'VERIFIED' ||
+  if (source && (!validA10Principal(source) || matches.length !== 1 || !doc || doc.source_id !== source ||
+      doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+      doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year || doc.document_status !== 'VERIFIED' ||
       doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
     throw new WorkforceError('HANDOFF_SOURCE_UNAVAILABLE', 403);
-  if (doc && doc.document_version !== version) blockers.push('STALE_PACKAGE');
+  if (doc && version !== undefined && doc.document_version !== version) blockers.push('STALE_PACKAGE');
   if (caseRecord.status !== 'READY') blockers.push('CASE_NOT_READY');
+  const needsCorrection = blockers.length > 0;
   blockers.push('EXPLICIT_FILER_AUTHORIZATION_REQUIRED');
   return {
     status: 'REVIEW_REQUIRED',
@@ -395,7 +399,7 @@ export function runA38FilingManifest(
     findings: [
       {
         code: 'FILING_MANIFEST_PREPARED_TRANSMISSION_BLOCKED',
-        severity: 'INFO',
+        severity: needsCorrection ? 'WARNING' : 'INFO',
         summary: 'Package manifest assembled for authorized human filer inspection; no external transmission occurred.',
         evidence_source_ids: doc ? [doc.source_id] : [],
         authority_citations: ['TaxGuard OV-10 (Live Filing Disabled)'],
@@ -403,6 +407,7 @@ export function runA38FilingManifest(
       },
     ],
     structured_data: {
+      handoff_status: needsCorrection ? 'CORRECTION_REQUIRED' : 'AWAITING_FILER_REVIEW',
       included_forms: forms,
       manifest_sha256: manifestHash, manifest_schema: 'A38-v2', blockers,
       requested_package_version: version ?? null, evidence_version: doc?.document_version ?? null,
