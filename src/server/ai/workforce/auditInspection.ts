@@ -32,17 +32,25 @@ export function inspectAudit(p: Readonly<Record<string, unknown>>, tenant: strin
     const model = p.expected_sequence;
     if (!Array.isArray(model) || !model.length || model.length > 64) return invalid();
     const expected = Array.from(model, id);
+    // A later duplicate also makes earlier references ambiguous.
+    const ids = new Set<string>();
+    const ambiguous = new Set<string>();
+    for (const row of rows) {
+      if (!row || row.tenant_id !== tenant) throw new Error('AUDIT_SCOPE_DENIED');
+      const event = id(row.event_id);
+      if (ids.has(event)) ambiguous.add(event);
+      ids.add(event);
+    }
     const seen = new Map<string, { correlation: string; kind: string }>();
     const streams = new Map<string, { position: number; last: string }>();
     for (const row of rows) {
-      if (!row || row.tenant_id !== tenant) throw new Error('AUDIT_SCOPE_DENIED');
       const event = id(row.event_id);
       const kind = id(row.event_type);
       if (seen.has(event)) { flag('DUPLICATE_EVENT', event); continue; }
       const correlation = row.correlation_id == null || row.correlation_id === '' ? '' : id(row.correlation_id);
       if (kind === 'DECISION') {
         const proposal = row.proposal_event_id == null ? undefined : seen.get(id(row.proposal_event_id));
-        if (!correlation || proposal?.kind !== 'PROPOSAL' || proposal.correlation !== correlation) {
+        if (!correlation || ambiguous.has(row.proposal_event_id) || proposal?.kind !== 'PROPOSAL' || proposal.correlation !== correlation) {
           unlinked++;
           flag('UNLINKED_DECISION', event);
         }
