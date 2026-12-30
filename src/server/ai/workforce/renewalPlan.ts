@@ -25,6 +25,7 @@ export function renewalPlan(p: Readonly<Record<string, unknown>>, scope: {
   const { tenant_id, client_id, tax_case_id, tax_year } = scope;
   if (![tenant_id, client_id, tax_case_id].every(v => typeof v === 'string' && v.trim()) ||
       !Number.isInteger(tax_year) || tax_year < 1900 || tax_year > 9998) return invalid();
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return invalid();
   const next = tax_year + 1;
   const requested = labels(p.prior_service_codes).map(code);
   const catalog = new Map<string, boolean>();
@@ -38,7 +39,8 @@ export function renewalPlan(p: Readonly<Record<string, unknown>>, scope: {
     }
   }
   const blockers: string[] = [];
-  if (!prior?.engagement_id?.trim()) blockers.push('VERIFY_PRIOR_ENGAGEMENT');
+  if (typeof prior?.engagement_id !== 'string' || !prior.engagement_id.trim() ||
+      prior.engagement_id !== prior.engagement_id.trim() || /\p{C}/u.test(prior.engagement_id)) blockers.push('VERIFY_PRIOR_ENGAGEMENT');
   else if (!['FILED', 'CLOSED'].includes(prior.status)) blockers.push('REVIEW_CASE_STATUS');
   if (!requested.length) blockers.push('CONFIRM_SERVICE_SCOPE');
   if (!catalog.size) blockers.push('OBTAIN_CURRENT_CATALOG');
@@ -50,6 +52,8 @@ export function renewalPlan(p: Readonly<Record<string, unknown>>, scope: {
   return {
     next, carryovers: labels(p.carryover_items), docs: labels(p.prior_year_document_types),
     details: { blockers, proposed_services: services, unavailable_services: unavailable,
+      inactive_services: unavailable.filter(key => catalog.has(key)),
+      unlisted_services: unavailable.filter(key => !catalog.has(key)),
       proposal_key: 'A50:' + key, catalog_verified: false, client_confirmed: false,
       checklist: [...blockers, 'VERIFY_SERVICE_TERMS', 'REVIEW_CARRYOVERS', 'OBTAIN_STAFF_APPROVAL', 'REQUEST_CLIENT_CONFIRMATION'] },
   };
