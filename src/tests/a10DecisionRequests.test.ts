@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { retainA10Drafts, a10DraftKey, selectedA10Disposition, createA10DecisionRequests } from '../services/aiWorkforceService';
+import { AiWorkforceRequestError, lostA10Access, shouldRecheckA10Decision, retainA10Drafts, a10DraftKey, selectedA10Disposition, createA10DecisionRequests } from '../services/aiWorkforceService';
 
 it('preserves a pending A10 request across retries and interleaved advisories', () => {
   let seq = 0;
@@ -50,4 +50,20 @@ it('removes retired reviewer notes and choices without mutating prior state', ()
   expect(drafts.closed).toBe('DISMISS');
   expect(retainA10Drafts(retained, new Set(['open']))).toBe(retained);
   expect(Object.keys(retainA10Drafts(retained, new Set())).length).toBe(0);
+});
+
+it('stops decision reconciliation on access loss and keeps transient failures recoverable', () => {
+  for (const error of [
+    new AiWorkforceRequestError(401, 'WORKFORCE_AUTH_REQUIRED'),
+    new AiWorkforceRequestError(403, 'FORBIDDEN'),
+    new AiWorkforceRequestError(409, 'SESSION_CHANGED'),
+    new AiWorkforceRequestError(503, 'SESSION_CHANGED'),
+  ]) {
+    expect(lostA10Access(error)).toBe(true);
+    expect(shouldRecheckA10Decision(error, 'request')).toBe(false);
+  }
+  for (const error of [new TypeError('network'), new AiWorkforceRequestError(503, 'UNAVAILABLE')]) {
+    expect(lostA10Access(error)).toBe(false);
+    expect(shouldRecheckA10Decision(error, 'request')).toBe(true);
+  }
 });
