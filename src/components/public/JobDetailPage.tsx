@@ -31,7 +31,7 @@ export const JobDetailPage: React.FC = () => {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4 text-slate-100">
         <p className="text-sm text-slate-400">No job listing currently selected.</p>
-        <button
+        <button type="button"
           onClick={() => setCurrentPage('careers')}
           className="px-5 py-2.5 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B]"
         >
@@ -96,7 +96,7 @@ export const JobDetailPage: React.FC = () => {
       
       {/* Back button & Title */}
       <section className="pt-10 max-w-4xl mx-auto px-4 sm:px-6">
-        <button
+        <button type="button"
           onClick={() => setCurrentPage('careers')}
           className="inline-flex items-center gap-2 text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] transition-colors mb-6"
         >
@@ -135,7 +135,7 @@ export const JobDetailPage: React.FC = () => {
 
           <div className="pt-2">
             {isPositionOpen ? (
-              <button
+              <button type="button"
                 onClick={() => {
                   setSubmitError(null);
                   setIsModalOpen(true);
@@ -197,7 +197,7 @@ export const JobDetailPage: React.FC = () => {
             <p className="text-xs text-slate-400 mt-0.5">Submit your credentials directly to Desmond Hinds and our hiring team.</p>
           </div>
           {isPositionOpen ? (
-            <button
+            <button type="button"
               onClick={() => {
                 setSubmitError(null);
                 setIsModalOpen(true);
@@ -218,7 +218,7 @@ export const JobDetailPage: React.FC = () => {
       {isModalOpen && (
         <DialogLayer label={`Apply: ${selectedJob.title}`} onClose={() => setIsModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
-            <button aria-label="Close"
+            <button type="button" aria-label="Close"
               onClick={() => setIsModalOpen(false)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white"
             >
@@ -317,7 +317,7 @@ export const JobDetailPage: React.FC = () => {
                   We have received your application for {selectedJob.title}. Our team will review your qualifications and contact you.
                 </p>
                 <div className="text-xs font-mono text-[#C6A15B]">Tracking ID: {submittedAppId}</div>
-                <button
+                <button type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="w-full py-2.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B]"
                 >

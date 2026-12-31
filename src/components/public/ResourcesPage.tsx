@@ -76,7 +76,7 @@ export const ResourcesPage: React.FC = () => {
               Ensure you gather all W-2s, 1099s, expense logs, healthcare forms, and mortgage statements before your consultation.
             </p>
           </div>
-          <button
+          <button type="button"
             onClick={() => {
               const element = document.createElement("a");
               const file = new Blob([
@@ -114,7 +114,7 @@ export const ResourcesPage: React.FC = () => {
         {/* Category Pills */}
         <div className="flex flex-wrap gap-2 justify-center pb-4">
           {categories.map((cat) => (
-            <button
+            <button type="button"
               key={cat}
               onClick={() => setActiveCategory(cat)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -140,7 +140,7 @@ export const ResourcesPage: React.FC = () => {
                 key={idx}
                 className="rounded-2xl bg-[#0D2340] border border-[#1E3A5F] overflow-hidden transition-all"
               >
-                <button
+                <button type="button"
                   onClick={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
                   className="w-full p-5 text-left flex items-center justify-between gap-4 hover:bg-[#132E52] transition-colors"
                 >
@@ -172,7 +172,7 @@ export const ResourcesPage: React.FC = () => {
             Our team is available to provide clarity on any personal or business tax inquiries.
           </p>
           <div className="pt-1">
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('contact')}
               className="px-5 py-2.5 rounded-lg text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A]"
             >

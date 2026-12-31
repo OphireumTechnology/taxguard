@@ -230,14 +230,14 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
               <span>Support: {COMPANY_CONTACT.phoneDisplay}</span>
             </a>
             <span className="text-slate-600">&bull;</span>
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('security')}
               className="hover:text-slate-200 transition-colors underline"
             >
               Security Policy
             </button>
             <span className="text-slate-600">&bull;</span>
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('privacy')}
               className="hover:text-slate-200 transition-colors underline"
             >

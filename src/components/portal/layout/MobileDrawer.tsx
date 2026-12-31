@@ -72,7 +72,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
         {/* 6 Consolidated Navigation Modules */}
         <div className="flex-1 space-y-2 text-xs">
           
-          <button
+          <button type="button"
             onClick={() => handleNav('overview')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
               activeTab === 'overview' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
@@ -83,7 +83,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
           </button>
 
           <div className="space-y-1">
-            <button
+            <button type="button"
               onClick={() => handleNav('workspace')}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
                 activeTab === 'workspace' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
@@ -93,16 +93,16 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
               <span>Tax Workspace</span>
             </button>
             <div className="pl-6 space-y-1 text-[11px] text-slate-400">
-              <button onClick={() => handleNav('workspace', 'intake')} className="block w-full text-left py-1 hover:text-white">Intake Organizer</button>
-              <button onClick={() => handleNav('workspace', 'documents')} className="block w-full text-left py-1 hover:text-white">Document Vault</button>
-              <button onClick={() => handleNav('workspace', 'books_records')} className="block w-full text-left py-1 hover:text-white">Books &amp; Records</button>
-              <button onClick={() => handleNav('workspace', 'return_review')} className="block w-full text-left py-1 hover:text-white text-[#E2BD67]">Return Review</button>
-              <button onClick={() => handleNav('workspace', 'filing_status')} className="block w-full text-left py-1 hover:text-white">Filing Status</button>
-              <button onClick={() => handleNav('workspace', 'business_closure')} className="block w-full text-left py-1 text-rose-400 hover:text-rose-300">Business Closure</button>
+              <button type="button" onClick={() => handleNav('workspace', 'intake')} className="block w-full text-left py-1 hover:text-white">Intake Organizer</button>
+              <button type="button" onClick={() => handleNav('workspace', 'documents')} className="block w-full text-left py-1 hover:text-white">Document Vault</button>
+              <button type="button" onClick={() => handleNav('workspace', 'books_records')} className="block w-full text-left py-1 hover:text-white">Books &amp; Records</button>
+              <button type="button" onClick={() => handleNav('workspace', 'return_review')} className="block w-full text-left py-1 hover:text-white text-[#E2BD67]">Return Review</button>
+              <button type="button" onClick={() => handleNav('workspace', 'filing_status')} className="block w-full text-left py-1 hover:text-white">Filing Status</button>
+              <button type="button" onClick={() => handleNav('workspace', 'business_closure')} className="block w-full text-left py-1 text-rose-400 hover:text-rose-300">Business Closure</button>
             </div>
           </div>
 
-          <button
+          <button type="button"
             onClick={() => handleNav('approvals')}
             className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-left ${
               activeTab === 'approvals' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
@@ -115,7 +115,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             <span className="px-1.5 py-0.5 rounded-full bg-[#C99A3D] text-[#06172C] text-[10px] font-bold">1 Action</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => handleNav('messages')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
               activeTab === 'messages' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
@@ -125,7 +125,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             <span>Messages &amp; Inquiries</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => handleNav('billing')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
               activeTab === 'billing' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
@@ -135,7 +135,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             <span>Billing</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => handleNav('profile_security')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
               activeTab === 'profile_security' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
@@ -148,7 +148,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
 
         {/* Support & Logout */}
         <div className="border-t border-[#0B2748] pt-4 space-y-2">
-          <button
+          <button type="button"
             onClick={() => {
               onClose();
               onOpenHelp();
@@ -159,7 +159,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             <span>Advisory Assistance</span>
           </button>
 
-          <button
+          <button type="button"
             onClick={() => {
               logout();
               setCurrentPage('home');

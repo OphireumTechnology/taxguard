@@ -231,7 +231,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                 <div className="mt-1 text-xs text-[#A9B7C8]">
                   Build a modular estimate from individual catalog services
                 </div>
-                <div className="mt-1 text-[11px] text-[#7F91A6]">No monthly subscription</div>
+                <div className="mt-1 text-[11px] text-[#94A3B8]">No monthly subscription</div>
               </button>
             </div>
           </div>
@@ -472,7 +472,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                 <div className="text-xs font-semibold text-[#A9B7C8]">
                   Estimated first-month / initial cost
                 </div>
-                <div className="text-[11px] text-[#7F91A6]">
+                <div className="text-[11px] text-[#94A3B8]">
                   Includes Month 1 recurring + onboarding &amp; selected non-recurring items
                 </div>
               </div>

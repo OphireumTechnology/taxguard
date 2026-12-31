@@ -378,7 +378,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
     }
 
     return (
-      <DashboardApplicationShell workspace="client" title="Client Onboarding" navigation={<button className="m-3 p-3 text-sm" onClick={refreshAuthority}>Refresh workflow</button>}>
+      <DashboardApplicationShell workspace="client" title="Client Onboarding" navigation={<button type="button" className="m-3 p-3 text-sm" onClick={refreshAuthority}>Refresh workflow</button>}>
       <StageOneIdentityWizard
         initialClientId={clientId}
         taxYear={selectedTaxYear}

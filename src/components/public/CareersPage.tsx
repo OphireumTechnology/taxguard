@@ -182,7 +182,7 @@ export const CareersPage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             {departments.map((dept) => (
-              <button
+              <button type="button"
                 key={dept}
                 onClick={() => setSelectedDept(dept)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -237,7 +237,7 @@ export const CareersPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-row md:flex-col items-center gap-3">
-                  <button
+                  <button type="button"
                     onClick={() => {
                       setSelectedJob(job);
                       setCurrentPage('job_detail');
@@ -246,7 +246,7 @@ export const CareersPage: React.FC = () => {
                   >
                     View Details
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleOpenApply(job)}
                     className="w-full md:w-40 py-2.5 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] shadow-md"
                   >
@@ -264,7 +264,7 @@ export const CareersPage: React.FC = () => {
         <DialogLayer label={`Apply for: ${applyingJob.title}`} onClose={() => setApplyingJob(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
             
-            <button aria-label="Close"
+            <button type="button" aria-label="Close"
               onClick={() => setApplyingJob(null)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#132E52]"
             >
@@ -369,7 +369,7 @@ export const CareersPage: React.FC = () => {
                 <div className="p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-xs text-[#C6A15B] font-mono">
                   Application ID: {submittedAppId}
                 </div>
-                <button
+                <button type="button"
                   onClick={() => setApplyingJob(null)}
                   className="w-full py-2.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A]"
                 >

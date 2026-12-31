@@ -84,7 +84,7 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
       <label className="block">Title<input value={form.title} minLength={3} maxLength={200} onChange={e => { setForm({ ...form, title: e.target.value }); keys.current.delete('create'); }} /></label>
       <label className="block">Summary<textarea value={form.summary} maxLength={2000} onChange={e => { setForm({ ...form, summary: e.target.value }); keys.current.delete('create'); }} /></label>
       <label><input type="checkbox" checked={form.acknowledged} onChange={e => setForm({ ...form, acknowledged: e.target.checked })} /> The disclaimer above was presented and acknowledged</label>
-      <button disabled={busy}>Open matter</button>
+      <button type="submit" disabled={busy}>Open matter</button>
     </form>
   </section>;
 }
@@ -101,16 +101,16 @@ function MatterActions({ matter: m, busy, onAction, onEdit }: { matter: Matter; 
       {(['externalAttorney', 'lawFirm', 'attorneyBarNumber'] as const).map(k => <label key={k}>{k === 'externalAttorney' ? 'External attorney' : k === 'lawFirm' ? 'Law firm' : 'Bar number'}
         <input value={counsel[k]} maxLength={200} onChange={e => { setCounsel({ ...counsel, [k]: e.target.value }); onEdit('counsel'); }} /></label>)}
       <label>Filing deadline<input type="date" value={counsel.filingDeadline} onChange={e => { setCounsel({ ...counsel, filingDeadline: e.target.value }); onEdit('counsel'); }} /></label>
-      <button disabled={busy}>Save counsel details</button>
+      <button type="submit" disabled={busy}>Save counsel details</button>
     </form>
     <form aria-label="Reference a document" onSubmit={e => { e.preventDefault(); onAction('evidence', 'documents', { documentId: evidence.documentId.trim(), version: Number(evidence.version) }, 'Document referenced.'); }}>
       <label>Vault document ID<input value={evidence.documentId} maxLength={128} onChange={e => { setEvidence({ ...evidence, documentId: e.target.value }); onEdit('evidence'); }} /></label>
       <label>Version<input type="number" min={1} value={evidence.version} onChange={e => { setEvidence({ ...evidence, version: e.target.value }); onEdit('evidence'); }} /></label>
-      <button disabled={busy || !evidence.documentId.trim()}>Reference document</button>
+      <button type="submit" disabled={busy || !evidence.documentId.trim()}>Reference document</button>
     </form>
     <form aria-label="Cancel matter" onSubmit={e => { e.preventDefault(); onAction('cancel', 'status', { version: m.version, action: 'cancel', reason: reason.trim() }, 'Matter cancelled.'); }}>
       <label>Cancellation reason<input value={reason} maxLength={500} onChange={e => { setReason(e.target.value); onEdit('cancel'); }} /></label>
-      <button disabled={busy || reason.trim().length < 5}>Cancel matter</button>
+      <button type="submit" disabled={busy || reason.trim().length < 5}>Cancel matter</button>
     </form>
   </div>;
 }

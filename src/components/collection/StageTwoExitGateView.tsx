@@ -204,7 +204,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
 
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {!isGateCleared && (
-              <button
+              <button type="button"
                 onClick={() => setCertModalOpen(true)}
                 disabled={!completeness.isComplete}
                 className="w-full sm:w-auto px-5 py-2.5 bg-[#D4A843] hover:bg-[#c49a3c] disabled:opacity-40 disabled:hover:bg-[#D4A843] text-[#06182B] rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
@@ -215,7 +215,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
             )}
 
             {isGateCleared && onNavigateToStageThree && (
-              <button
+              <button type="button"
                 onClick={onNavigateToStageThree}
                 className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
               >
@@ -458,7 +458,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                     </td>
 
                     <td className="p-3 text-right">
-                      <button
+                      <button type="button"
                         onClick={() => {
                           setTargetReqForTieOut(req);
                           setTieOutDocId(uploads[0]?.documentId || '');
@@ -507,7 +507,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                   TG-COL-027: Authoritative service transition from Stage 02 to Stage 03.
                 </p>
               </div>
-              <button aria-label="Close"
+              <button type="button" aria-label="Close"
                 onClick={() => setCertModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -573,7 +573,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
                   Link requirement {targetReqForTieOut.title} to authoritative source.
                 </p>
               </div>
-              <button aria-label="Close"
+              <button type="button" aria-label="Close"
                 onClick={() => setTieOutModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >

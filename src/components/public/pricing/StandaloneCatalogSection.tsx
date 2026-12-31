@@ -267,7 +267,7 @@ export const StandaloneCatalogSection: React.FC<StandaloneCatalogSectionProps> =
                   </h3>
                   <p className="text-xs sm:text-sm text-[#A9B7C8] mt-1">{category.description}</p>
                 </div>
-                <span className="text-xs text-[#7F91A6] tabular-nums shrink-0">
+                <span className="text-xs text-[#94A3B8] tabular-nums shrink-0">
                   {services.length} {services.length === 1 ? 'service' : 'services'}
                 </span>
               </div>

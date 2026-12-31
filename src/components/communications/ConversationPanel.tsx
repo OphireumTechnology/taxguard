@@ -114,7 +114,7 @@ export function ConversationPanel({ clientId, mode, canArchive = false, engageme
           <label className="block">{mode === 'staff' && reply.internal ? 'Internal note' : 'Reply'}<textarea required maxLength={5000} value={reply.body} disabled={busy}
             onChange={e => setReply({ ...reply, body: e.target.value, key: newCommKey() })} className="w-full" /></label>
           {mode === 'staff' && <label><input type="checkbox" checked={reply.internal} disabled={busy} onChange={e => setReply({ ...reply, internal: e.target.checked, key: newCommKey() })} /> Internal note (not visible to the client)</label>}
-          <button disabled={busy || !reply.body.trim()}>{busy ? 'Sending…' : mode === 'staff' && reply.internal ? 'Record internal note' : 'Send message'}</button>
+          <button type="submit" disabled={busy || !reply.body.trim()}>{busy ? 'Sending…' : mode === 'staff' && reply.internal ? 'Record internal note' : 'Send message'}</button>
         </form> : <p>This conversation is {thread.status.toLowerCase()}. {mode === 'client' ? 'Start a new conversation if you need more help.' : ''}</p>}
         {mode === 'staff' && <div className="flex flex-wrap gap-2">
           {thread.status === 'ACTIVE' && <button type="button" disabled={busy} onClick={() => setStatus('RESOLVED')}>Mark resolved</button>}
@@ -131,7 +131,7 @@ export function ConversationPanel({ clientId, mode, canArchive = false, engageme
       <label className="block">Topic<select value={draft.category} disabled={busy} onChange={e => setDraft({ ...draft, category: e.target.value as ThreadCategory, key: newCommKey() })}>
         {THREAD_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label className="block">Message<textarea required maxLength={5000} value={draft.body} disabled={busy} onChange={e => setDraft({ ...draft, body: e.target.value, key: newCommKey() })} className="w-full" /></label>
-      <button disabled={busy}>{busy ? 'Sending…' : 'Start conversation'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Start conversation'}</button>
     </form>
   </section>;
 }

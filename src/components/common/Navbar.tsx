@@ -225,7 +225,7 @@ export const Navbar: React.FC = () => {
                   role="menu"
                   className="absolute left-0 mt-2 w-80 rounded-xl bg-[#0B2748] border border-[#1E3A5F] shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 text-slate-100"
                 >
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('services')}
                     className="w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors group flex items-start gap-3"
@@ -243,7 +243,7 @@ export const Navbar: React.FC = () => {
 
                   <div className="h-px bg-[#1E3A5F]/70 my-1" />
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('services')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -255,7 +255,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('services')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -267,7 +267,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('services')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -279,7 +279,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('services')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -322,7 +322,7 @@ export const Navbar: React.FC = () => {
                   role="menu"
                   className="absolute left-0 mt-2 w-80 rounded-xl bg-[#0B2748] border border-[#1E3A5F] shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 text-slate-100"
                 >
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('industries')}
                     className="w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors group flex items-start gap-3"
@@ -353,7 +353,7 @@ export const Navbar: React.FC = () => {
                     ].map((sec, idx) => {
                       const IconComp = sec.icon;
                       return (
-                        <button
+                        <button type="button"
                           key={idx}
                           role="menuitem"
                           onClick={() => handleNavClick('industries')}
@@ -399,7 +399,7 @@ export const Navbar: React.FC = () => {
                   role="menu"
                   className="absolute left-0 mt-2 w-80 rounded-xl bg-[#0B2748] border border-[#1E3A5F] shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 text-slate-100"
                 >
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('tax_strategies')}
                     className="w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors group flex items-start gap-3"
@@ -417,7 +417,7 @@ export const Navbar: React.FC = () => {
 
                   <div className="h-px bg-[#1E3A5F]/70 my-1" />
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('tax_strategies')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -429,7 +429,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('tax_strategies')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -441,7 +441,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('tax_strategies')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -453,7 +453,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('tax_strategies')}
                     className="w-full text-left p-2 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5"
@@ -498,7 +498,7 @@ export const Navbar: React.FC = () => {
                 >
                   {/* Shown in More only on lg screens where Industries is not in top bar */}
                   <div className="xl:hidden">
-                    <button
+                    <button type="button"
                       role="menuitem"
                       onClick={() => handleNavClick('industries')}
                       className={`w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5 ${currentPage === 'industries' ? 'bg-[#132E52]' : ''}`}
@@ -513,7 +513,7 @@ export const Navbar: React.FC = () => {
                     <div className="h-px bg-[#1E3A5F]/70 my-1" />
                   </div>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('resources')}
                     className={`w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5 ${currentPage === 'resources' ? 'bg-[#132E52]' : ''}`}
@@ -525,7 +525,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('contact')}
                     className={`w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5 ${currentPage === 'contact' ? 'bg-[#132E52]' : ''}`}
@@ -555,7 +555,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </a>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('pricing')}
                     className={`w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5 ${currentPage === 'pricing' ? 'bg-[#132E52]' : ''}`}
@@ -567,7 +567,7 @@ export const Navbar: React.FC = () => {
                     </div>
                   </button>
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('careers')}
                     className={`w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5 ${currentPage === 'careers' ? 'bg-[#132E52]' : ''}`}
@@ -581,7 +581,7 @@ export const Navbar: React.FC = () => {
 
                   <div className="h-px bg-[#1E3A5F]/70 my-1" />
 
-                  <button
+                  <button type="button"
                     role="menuitem"
                     onClick={() => handleNavClick('founder')}
                     className={`w-full text-left p-2.5 rounded-lg hover:bg-[#132E52] transition-colors flex items-start gap-2.5 ${currentPage === 'founder' ? 'bg-[#132E52]' : ''}`}

@@ -71,37 +71,37 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-xs text-[#A8B8CC]">
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   Individual Tax Preparation (1040)
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   Prior-Year & Amended Returns (1040X)
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   LLC, S-Corp & Partnership Returns
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   Monthly & Quarterly Bookkeeping
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   Estate Planning Coordination
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   Credit Restoration & Consulting
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   IRS Transcript Review & Analysis
                 </button>
               </li>
@@ -115,42 +115,42 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-xs text-[#A8B8CC]">
               <li>
-                <button onClick={() => handleNav('about')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('about')} className="hover:text-white transition-colors text-left">
                   About {COMPANY_BRANDING.displayName}
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('founder')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('founder')} className="hover:text-white transition-colors text-left">
                   Meet Desmond Hinds, Founder
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('industries')} className="hover:text-white transition-colors text-[#E4C567] text-left">
+                <button type="button" onClick={() => handleNav('industries')} className="hover:text-white transition-colors text-[#E4C567] text-left">
                   Specialized Industries (8 Sectors)
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('tax_strategies')} className="hover:text-white transition-colors text-[#E4C567] text-left">
+                <button type="button" onClick={() => handleNav('tax_strategies')} className="hover:text-white transition-colors text-[#E4C567] text-left">
                   Tax Strategies Catalog (16 Domains)
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('pricing')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('pricing')} className="hover:text-white transition-colors text-left">
                   Pricing & Service Plans
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('book_consultation')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('book_consultation')} className="hover:text-white transition-colors text-left">
                   Book a Consultation
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('careers')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('careers')} className="hover:text-white transition-colors text-left">
                   Careers & Recruitment
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('resources')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('resources')} className="hover:text-white transition-colors text-left">
                   Tax Resources & FAQ
                 </button>
               </li>
@@ -188,32 +188,32 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-xs text-[#A8B8CC]">
               <li>
-                <button onClick={() => handleNav('privacy')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('privacy')} className="hover:text-white transition-colors text-left">
                   Privacy Policy (GLBA Notice)
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('terms')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('terms')} className="hover:text-white transition-colors text-left">
                   Terms of Service
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('security')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('security')} className="hover:text-white transition-colors text-left">
                   Security & Data Handling
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('disclaimers')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('disclaimers')} className="hover:text-white transition-colors text-left">
                   Professional Disclaimers
                 </button>
               </li>
               <li>
-                <button onClick={() => handleNav('accessibility')} className="hover:text-white transition-colors text-left">
+                <button type="button" onClick={() => handleNav('accessibility')} className="hover:text-white transition-colors text-left">
                   Accessibility Statement
                 </button>
               </li>
               <li>
-                <button onClick={() => setCookieModalOpen(true)} className="hover:text-[#D4AF37] transition-colors text-left">
+                <button type="button" onClick={() => setCookieModalOpen(true)} className="hover:text-[#D4AF37] transition-colors text-left">
                   Cookie Preferences
                 </button>
               </li>
@@ -235,11 +235,11 @@ export const Footer: React.FC = () => {
           </p>
           <p>
             <strong className="text-[#E4C567]">Financial Privacy (GLBA Notice):</strong> {COMPANY_BRANDING.legalName} protects nonpublic personal financial information in accordance with the Gramm-Leach-Bliley Act (GLBA) and Internal Revenue Code Section 7216. Review our{' '}
-            <button onClick={() => handleNav('privacy')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+            <button type="button" onClick={() => handleNav('privacy')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
               Privacy Policy
             </button>{' '}
             and{' '}
-            <button onClick={() => handleNav('terms')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+            <button type="button" onClick={() => handleNav('terms')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
               Terms of Service
             </button>.
           </p>
@@ -254,11 +254,11 @@ export const Footer: React.FC = () => {
             © {new Date().getFullYear()} {COMPANY_BRANDING.legalName}. All rights reserved.
           </div>
           <div className="flex items-center gap-3 text-[#A8B8CC]">
-            <button onClick={() => handleNav('privacy')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Privacy Policy</button>
+            <button type="button" onClick={() => handleNav('privacy')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Privacy Policy</button>
             <span aria-hidden="true">•</span>
-            <button onClick={() => handleNav('terms')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Terms of Service</button>
+            <button type="button" onClick={() => handleNav('terms')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Terms of Service</button>
             <span aria-hidden="true">•</span>
-            <button onClick={() => handleNav('disclaimers')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Disclaimers</button>
+            <button type="button" onClick={() => handleNav('disclaimers')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Disclaimers</button>
             <span aria-hidden="true">•</span>
             <span>Columbia, SC</span>
           </div>

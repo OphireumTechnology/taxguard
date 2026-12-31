@@ -420,7 +420,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           <p className="text-xs text-[#A9B7C8] mt-1">
             or choose an authorized source above. Supported formats: PDF, CSV, Excel, Word, Text, Images
           </p>
-          <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-mono text-[#7F91A6]">
+          <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-mono text-[#94A3B8]">
             <span>Automated SHA-256 verification</span>
             <span>&bull;</span>
             <span>Local sandbox inspection</span>
@@ -547,7 +547,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
             }`}
           >
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#7F91A6] font-semibold">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">
               Not Accounting Related
             </div>
             <div className="text-2xl font-bold font-mono text-[#A9B7C8] mt-1">
@@ -559,13 +559,13 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
         {/* Filter and Search Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <div className="relative w-full sm:w-80">
-            <Search className="w-3.5 h-3.5 text-[#7F91A6] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search filename or extracted vendor..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#7F91A6] focus:outline-none focus:border-[#D4A843]"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#D4A843]"
             />
           </div>
 
@@ -607,7 +607,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                       </span>
                     )}
                     {!doc.isAccountingRelevant && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono text-[#7F91A6] bg-slate-900 border border-slate-800 rounded">
+                      <span className="px-2 py-0.2 text-[9px] font-mono text-[#94A3B8] bg-slate-900 border border-slate-800 rounded">
                         Non-Accounting
                       </span>
                     )}
@@ -651,7 +651,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           ))}
 
           {filteredDocs.length === 0 && (
-            <div className="p-8 text-center bg-[#06182B]/40 border border-dashed border-slate-800 rounded-xl text-xs text-[#7F91A6]">
+            <div className="p-8 text-center bg-[#06182B]/40 border border-dashed border-slate-800 rounded-xl text-xs text-[#94A3B8]">
               No documents in the import queue match your active filter.
             </div>
           )}
@@ -672,7 +672,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               <button aria-label="Close"
                 type="button"
                 onClick={() => setCloudModalOpen(false)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -730,7 +730,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               <button aria-label="Close"
                 type="button"
                 onClick={() => setEmailModalOpen(false)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -787,7 +787,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               <button aria-label="Close"
                 type="button"
                 onClick={() => setSelectedDocForDetails(null)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -854,7 +854,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </div>
             )}
 
-            <div className="text-[10px] text-[#7F91A6] font-mono break-all bg-[#06182B] p-2.5 rounded-lg border border-slate-800">
+            <div className="text-[10px] text-[#94A3B8] font-mono break-all bg-[#06182B] p-2.5 rounded-lg border border-slate-800">
               SHA-256 Digest: {selectedDocForDetails.sha256}
             </div>
 
@@ -889,7 +889,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               <button aria-label="Close"
                 type="button"
                 onClick={() => setReviewModalOpen(false)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>

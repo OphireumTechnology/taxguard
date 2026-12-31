@@ -230,7 +230,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
             </div>
 
             {/* Source panel toggle */}
-            <button
+            <button type="button"
               onClick={() => setShowSourcesPanel(!showSourcesPanel)}
               className={`px-3 py-1 border border-black text-xs font-medium flex items-center gap-1.5 transition-colors ${
                 showSourcesPanel ? 'bg-black text-white' : 'bg-white text-black hover:bg-neutral-100'
@@ -241,7 +241,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
             </button>
 
             {messages.length > 0 && (
-              <button
+              <button type="button"
                 onClick={handleClearConversation}
                 className="px-2.5 py-1 border border-neutral-300 text-neutral-600 hover:text-black hover:border-black text-xs flex items-center gap-1"
                 title="Clear current transcript"
@@ -289,7 +289,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {SUGGESTED_QUESTIONS.map((q, idx) => (
-                      <button
+                      <button type="button"
                         key={idx}
                         onClick={() => handleSendMessage(q)}
                         className="text-left p-3 border border-neutral-300 hover:border-black hover:bg-neutral-50 text-xs text-black font-medium transition-all group flex items-start justify-between"
@@ -400,7 +400,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                   {msg.sender === 'assistant' && (
                     <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 text-xs">
                       <div className="flex items-center gap-2">
-                        <button
+                        <button type="button"
                           onClick={() => handleCopyText(msg.id, msg.text)}
                           className="px-2 py-1 border border-neutral-300 hover:border-black text-[11px] text-black inline-flex items-center gap-1 transition-colors"
                           title="Copy answer text"
@@ -418,7 +418,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                           )}
                         </button>
 
-                        <button
+                        <button type="button"
                           onClick={() => handlePrintMessage(msg.text)}
                           className="px-2 py-1 border border-neutral-300 hover:border-black text-[11px] text-black inline-flex items-center gap-1 transition-colors"
                           title="Print answer transcript"
@@ -431,7 +431,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                       {/* Feedback buttons */}
                       <div className="flex items-center gap-1.5 text-[11px] text-neutral-600">
                         <span>Helpful?</span>
-                        <button
+                        <button type="button"
                           onClick={() => handleFeedback(msg.id, 'positive')}
                           className={`p-1 border ${
                             msg.feedback === 'positive' 
@@ -442,7 +442,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                         >
                           <ThumbsUp className="w-3 h-3" />
                         </button>
-                        <button
+                        <button type="button"
                           onClick={() => handleFeedback(msg.id, 'negative')}
                           className={`p-1 border ${
                             msg.feedback === 'negative' 
@@ -501,7 +501,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between text-[10px] text-neutral-500 font-mono gap-1">
               <span>Press Enter to send · Shift+Enter for new line</span>
-              <span>Need custom advice? <button onClick={onOpenConsultation} className="text-black font-semibold underline hover:text-neutral-700">Schedule Practice Consultation</button></span>
+              <span>Need custom advice? <button type="button" onClick={onOpenConsultation} className="text-black font-semibold underline hover:text-neutral-700">Schedule Practice Consultation</button></span>
             </div>
           </div>
         </div>
@@ -514,7 +514,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                 <BookOpen className="w-4 h-4 text-black" />
                 <span>Approved Authorities</span>
               </h3>
-              <button
+              <button type="button"
                 onClick={() => setShowSourcesPanel(false)}
                 className="text-neutral-500 hover:text-black text-xs"
               >

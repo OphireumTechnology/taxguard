@@ -156,7 +156,7 @@ export const ContactPage: React.FC = () => {
                 <span>All documents transmitted via our secure client portal are encrypted in transit and at rest.</span>
               </div>
 
-              <button
+              <button type="button"
                 onClick={() => setCurrentPage('book_consultation')}
                 className="w-full py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center justify-center gap-2"
               >
@@ -402,7 +402,7 @@ export const ContactPage: React.FC = () => {
                     Your e-mail application should have opened with your message to <strong className="text-white">{PRACTICE_CONTACT.email}</strong>. The practice receives it only after you send it there.
                     If nothing opened, e-mail <a className="underline" href={`mailto:${PRACTICE_CONTACT.email}`}>{PRACTICE_CONTACT.email}</a> or call <a className="underline whitespace-nowrap" href={PRACTICE_CONTACT.phoneHref}>{PRACTICE_CONTACT.phone}</a>.
                   </p>
-                  <button
+                  <button type="button"
                     onClick={() => {
                       setIsSent(false);
                       setMessage('');

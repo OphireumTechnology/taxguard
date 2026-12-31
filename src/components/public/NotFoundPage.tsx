@@ -26,7 +26,7 @@ export const NotFoundPage: React.FC = () => {
       </div>
 
       <div className="pt-4 flex flex-wrap justify-center gap-4">
-        <button
+        <button type="button"
           onClick={() => setCurrentPage('home')}
           className="px-6 py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center gap-2 shadow-lg"
         >
@@ -47,7 +47,7 @@ export const NotFoundPage: React.FC = () => {
           Client Portal Login
         </a>
 
-        <button
+        <button type="button"
           onClick={() => setCurrentPage('contact')}
           className="px-6 py-3 rounded-xl font-semibold text-xs text-slate-300 hover:text-white border border-[#1E3A5F] transition-all flex items-center gap-2"
         >

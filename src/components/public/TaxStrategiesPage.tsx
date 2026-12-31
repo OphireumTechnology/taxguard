@@ -331,14 +331,14 @@ export const TaxStrategiesPage: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search strategies by name, IRS code (e.g. § 179, § 1031, § 280A), objective, or entity type..."
-                className="w-full pl-11 pr-10 py-3 rounded-xl bg-[#06182B]/95 border border-slate-700/80 text-sm text-[#F8FAFC] placeholder-[#7F91A6] focus:outline-none focus:border-[#D4A843] focus:ring-2 focus:ring-[#D4A843]/25 transition"
+                className="w-full pl-11 pr-10 py-3 rounded-xl bg-[#06182B]/95 border border-slate-700/80 text-sm text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#D4A843] focus:ring-2 focus:ring-[#D4A843]/25 transition"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search query"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#7F91A6] hover:text-[#F8FAFC] hover:bg-[#102D4F] transition"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#102D4F] transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -423,7 +423,7 @@ export const TaxStrategiesPage: React.FC = () => {
 
           {filteredStrategies.length === 0 && (
             <div className="text-center py-16 bg-[#091E36]/90 rounded-2xl border border-slate-700/60 space-y-4">
-              <BookOpen className="w-10 h-10 text-[#7F91A6] mx-auto" />
+              <BookOpen className="w-10 h-10 text-[#94A3B8] mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#F8FAFC]">
                   No strategies match your criteria

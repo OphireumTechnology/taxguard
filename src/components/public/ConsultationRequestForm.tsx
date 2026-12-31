@@ -164,6 +164,6 @@ export function ConsultationRequestForm() {
       <label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={e => set({ website: e.target.value })} /></label>
     </div>
     {consent && <label className="flex gap-2"><input type="checkbox" checked={f.agreed} onChange={e => set({ agreed: e.target.checked })} /><span>{consent.text}</span></label>}
-    <button disabled={!consent || state.status === 'sending'} className="rounded-lg bg-[#D4A843] px-4 py-2 font-bold text-[#06182B] disabled:opacity-50">{state.status === 'sending' ? 'Sending…' : 'Send request'}</button>
+    <button type="submit" disabled={!consent || state.status === 'sending'} className="rounded-lg bg-[#D4A843] px-4 py-2 font-bold text-[#06182B] disabled:opacity-50">{state.status === 'sending' ? 'Sending…' : 'Send request'}</button>
   </form>;
 }
