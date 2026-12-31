@@ -135,7 +135,7 @@ function AppointmentDetail({ appointment: a, loaded, isClient, busy, clientId, o
     </div>}
     {open && (!isClient || !started) && <form aria-label="Cancel appointment" onSubmit={e => { e.preventDefault(); act('cancel', 'Appointment cancelled.'); }}>
       <label>Cancellation reason (required)<input value={reason} minLength={5} maxLength={500} required onChange={e => { setReason(e.target.value); onInputChange('cancel'); }} /></label>
-      <button disabled={busy || reason.trim().length < 5}>Cancel appointment</button>
+      <button type="submit" disabled={busy || reason.trim().length < 5}>Cancel appointment</button>
     </form>}
     {open && !isClient && <form aria-label="Reschedule appointment" onSubmit={e => { e.preventDefault();
       const startsAt = zonedLocalToIso(move.local, move.timezone);
@@ -147,7 +147,7 @@ function AppointmentDetail({ appointment: a, loaded, isClient, busy, clientId, o
       <label>Time zone<input value={move.timezone} required onChange={e => { setMove({ ...move, timezone: e.target.value }); onInputChange('reschedule'); }} /></label>
       <label>Responsible staff UID (blank keeps the current one)<input value={move.staffUid} maxLength={128} onChange={e => { setMove({ ...move, staffUid: e.target.value }); onInputChange('reschedule'); }} /></label>
       {move.local && !zonedLocalToIso(move.local, move.timezone) && <p role="alert">That local time does not exist in this time zone (or the zone is invalid).</p>}
-      <button disabled={busy}>Reschedule</button>
+      <button type="submit" disabled={busy}>Reschedule</button>
     </form>}
     {open && !isClient && <form aria-label="Edit appointment details" onSubmit={e => { e.preventDefault();
       onAction('update', key => appointmentsService.update(clientId, a.appointmentId, a.version, { agenda: edit.agenda || null, internalNote: edit.internalNote || null,
@@ -156,7 +156,7 @@ function AppointmentDetail({ appointment: a, loaded, isClient, busy, clientId, o
       <label>Internal note (staff only)<textarea maxLength={2000} value={edit.internalNote} onChange={e => { setEdit({ ...edit, internalNote: e.target.value }); onInputChange('update'); }} /></label>
       {a.mode === 'IN_PERSON' ? <label>Location<input maxLength={300} value={edit.location} onChange={e => { setEdit({ ...edit, location: e.target.value }); onInputChange('update'); }} /></label>
         : <label>Meeting link (https)<input type="url" maxLength={500} value={edit.meetingUrl} onChange={e => { setEdit({ ...edit, meetingUrl: e.target.value }); onInputChange('update'); }} /></label>}
-      <button disabled={busy}>Save details</button>
+      <button type="submit" disabled={busy}>Save details</button>
     </form>}
   </div>;
 }
@@ -199,6 +199,6 @@ function AppointmentForm({ isClient, fixedClientId, defaultStaff, busy, onSubmit
       <label className="block">Internal note (staff only)<textarea maxLength={2000} value={f.internalNote} onChange={e => set({ internalNote: e.target.value })} /></label>
       <label><input type="checkbox" checked={f.confirm} onChange={e => set({ confirm: e.target.checked })} /> Confirm now (needs a responsible staff member)</label>
     </>}
-    <button disabled={busy}>{busy ? 'Saving…' : isClient ? 'Request appointment' : 'Book appointment'}</button>
+    <button type="submit" disabled={busy}>{busy ? 'Saving…' : isClient ? 'Request appointment' : 'Book appointment'}</button>
   </form>;
 }

@@ -126,13 +126,13 @@ export const TaxGuardDiscrepanciesView: React.FC<{ userRole: string }> = ({ user
                         className="w-full p-2 text-xs border border-slate-300 rounded-xs focus:ring-1 focus:ring-[#C99A32]"
                       />
                       <div className="flex justify-end gap-2">
-                        <button
+                        <button type="button"
                           onClick={() => setResolvingId(null)}
                           className="px-3 py-1 border border-slate-300 text-xs font-medium rounded-xs"
                         >
                           Cancel
                         </button>
-                        <button
+                        <button type="button"
                           onClick={() => handleResolve(d.id)}
                           disabled={!resolutionNotes}
                           className="px-3 py-1 bg-[#061A2F] text-white text-xs font-bold uppercase rounded-xs disabled:opacity-50"
@@ -142,7 +142,7 @@ export const TaxGuardDiscrepanciesView: React.FC<{ userRole: string }> = ({ user
                       </div>
                     </div>
                   ) : (
-                    <button
+                    <button type="button"
                       onClick={() => { setResolvingId(d.id); setResolutionNotes(''); }}
                       className="px-3 py-1 bg-[#0A2544] hover:bg-[#061A2F] text-white text-xs font-semibold rounded-xs transition-colors"
                     >

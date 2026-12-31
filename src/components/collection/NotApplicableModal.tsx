@@ -68,7 +68,7 @@ export const NotApplicableModal: React.FC<NotApplicableModalProps> = ({
             <AlertTriangle className="w-5 h-5 text-amber-400" />
             <span>Mark Requirement as Not Applicable</span>
           </div>
-          <button aria-label="Close" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
+          <button type="button" aria-label="Close" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>

@@ -147,7 +147,7 @@ export const AccountingView: React.FC = () => {
           notice.type === 'success' ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300' : 'bg-blue-950/60 border-blue-500/40 text-blue-300'
         }`}>
           <span>{notice.message}</span>
-          <button onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">&times;</button>
+          <button type="button" onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">&times;</button>
         </div>
       )}
 

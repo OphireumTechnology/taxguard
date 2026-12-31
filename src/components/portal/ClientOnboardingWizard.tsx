@@ -363,7 +363,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
             const Icon = tab.icon;
             const isActive = activeSection === tab.id;
             return (
-              <button
+              <button type="button"
                 key={tab.id}
                 onClick={() => setActiveSection(tab.id as any)}
                 className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
@@ -1010,7 +1010,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                     </span>
 
                     {!isLocked && (
-                      <button
+                      <button type="button"
                         onClick={() => {
                           const updated = dossier.documentChecklist.map(c => 
                             c.id === item.id ? { ...c, status: 'uploaded' as const, uploadedDocumentId: `doc_${Date.now()}` } : c
@@ -1114,7 +1114,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                       {availableSlots.map(slot => {
                         const isSelected = selectedSlot?.slotKey === slot.slotKey || heldSlotKey === slot.slotKey;
                         return (
-                          <button
+                          <button type="button"
                             key={slot.slotKey}
                             disabled={isLocked || isHolding}
                             onClick={() => handleHoldSlot(slot)}
@@ -1278,7 +1278,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                   <span>Submitted & Locked</span>
                 </div>
               ) : (
-                <button
+                <button type="button"
                   onClick={handleSubmitDossier}
                   disabled={isSaving || !dossier.engagementConsent.electronicSignatureName}
                   className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm transition-all shadow-md disabled:opacity-50 flex items-center space-x-2 shrink-0"
@@ -1293,7 +1293,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
 
         {/* Footer Navigation Buttons */}
         <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between">
-          <button
+          <button type="button"
             onClick={() => {
               const curIdx = SECTION_TABS.findIndex(t => t.id === activeSection);
               if (curIdx > 0) setActiveSection(SECTION_TABS[curIdx - 1].id as any);
@@ -1307,7 +1307,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
 
           <div className="flex items-center space-x-3">
             {!isLocked && (
-              <button
+              <button type="button"
                 onClick={() => {
                   // Save current active section
                   const sectionDataMap: Record<string, any> = {
@@ -1330,7 +1330,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
               </button>
             )}
 
-            <button
+            <button type="button"
               onClick={() => {
                 const curIdx = SECTION_TABS.findIndex(t => t.id === activeSection);
                 if (curIdx < SECTION_TABS.length - 1) {

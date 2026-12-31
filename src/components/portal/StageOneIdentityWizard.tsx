@@ -531,7 +531,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => {
                 if (onNavigateToDashboard) {
                   onNavigateToDashboard();
@@ -550,7 +550,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-[#1E3A5F] pb-2 text-xs font-semibold">
-        <button
+        <button type="button"
           onClick={() => setActiveTab('profile')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'profile' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -560,7 +560,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           <span>1. Taxpayer & Entity</span>
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('tin')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'tin' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -573,7 +573,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           )}
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('addresses')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'addresses' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -583,7 +583,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           <span>3. Addresses</span>
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('representative')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'representative' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -593,7 +593,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           <span>4. Authorized Rep</span>
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('documents')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'documents' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -608,7 +608,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           )}
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('duplicate')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'duplicate' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -623,7 +623,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           )}
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('consent')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'consent' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
@@ -633,7 +633,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           <span>7. IRC § 7216 Consent</span>
         </button>
 
-        <button
+        <button type="button"
           onClick={() => setActiveTab('readiness')}
           className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
             activeTab === 'readiness' ? 'bg-amber-400 text-slate-900 font-bold shadow-md' : 'bg-amber-950/40 text-amber-300 hover:bg-amber-900/50'
@@ -1180,7 +1180,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                           </div>
                         </div>
                       </div>
-                      <button
+                      <button type="button"
                         onClick={() => {
                           const remaining = dossier.supportingDocs.filter((_, i) => i !== idx);
                           updateDossier({ ...dossier, supportingDocs: remaining });
@@ -1240,7 +1240,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   Real-time cross-verification across TIN, Legal Name, Email, Telephone, and Physical Address.
                 </p>
               </div>
-              <button
+              <button type="button"
                 onClick={handleRunDuplicateCheck}
                 disabled={isSimulatingCheck}
                 className="px-3 py-1.5 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#07172B] font-bold text-xs flex items-center gap-1.5 transition-all"
@@ -1562,7 +1562,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                 </div>
 
                 {isStageOneCompleted ? (
-                  <button
+                  <button type="button"
                     onClick={() => {
                       if (onNavigateToDashboard) {
                         onNavigateToDashboard();
@@ -1576,7 +1576,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (
-                  <button
+                  <button type="button"
                     onClick={handleAttemptExitGate}
                     disabled={!readiness.isReady}
                     className={`px-6 py-3 rounded-xl font-bold text-xs transition-all shadow-xl flex items-center gap-2 ${

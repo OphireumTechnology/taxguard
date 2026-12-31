@@ -102,7 +102,7 @@ export const PublicV2AboutPage: React.FC<PublicV2AboutPageProps> = ({
               </ul>
             </div>
 
-            <button
+            <button type="button"
               onClick={onOpenConsultation}
               className="w-full py-2.5 bg-black text-white text-xs font-medium hover:bg-neutral-800 transition-colors text-center"
             >
@@ -119,13 +119,13 @@ export const PublicV2AboutPage: React.FC<PublicV2AboutPageProps> = ({
           <p className="text-xs text-neutral-600 mt-1">Schedule a confidential consultation or test our educational assistant.</p>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
-          <button
+          <button type="button"
             onClick={() => onNavigate('/public-v2/accounting-assistant')}
             className="px-5 py-2.5 bg-white text-black border border-black text-xs font-medium hover:bg-neutral-50 transition-colors"
           >
             Ask Assistant
           </button>
-          <button
+          <button type="button"
             onClick={onOpenConsultation}
             className="px-5 py-2.5 bg-black text-white text-xs font-medium hover:bg-neutral-800 transition-colors"
           >

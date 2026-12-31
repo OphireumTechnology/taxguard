@@ -474,7 +474,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
             <div className="text-slate-400">Advisor: <strong>{room?.hostName || 'Not recorded'}</strong></div>
           </div>
 
-          <button
+          <button type="button"
             onClick={() => {
               stopAllMedia();
               setStage('pre_call');
@@ -574,7 +574,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
           <div className="bg-[#B98B32] text-[#06172C] px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-2 shadow-lg animate-bounce">
             <Users className="w-4 h-4" />
             <span>{waitingParticipants[0].userName} is in the waiting room</span>
-            <button
+            <button type="button"
               disabled={isAdmitting === waitingParticipants[0].id}
               onClick={() => handleAdmitClient(waitingParticipants[0].id)}
               className="px-2.5 py-0.5 rounded-lg bg-[#06172C] text-[#E2B957] text-[11px] font-bold hover:bg-[#0D2746]"
@@ -592,7 +592,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
           </div>
 
           {isHost ? (
-            <button
+            <button type="button"
               onClick={() => setShowEndModal(true)}
               className="px-3.5 py-1.5 rounded-xl bg-[#B42318] hover:bg-[#912018] text-white font-bold text-xs flex items-center gap-1.5 shadow-md"
             >
@@ -600,7 +600,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               <span>End Consultation</span>
             </button>
           ) : (
-            <button
+            <button type="button"
               onClick={() => {
                 stopAllMedia();
                 setStage('post_call');
@@ -680,7 +680,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
           {/* Bottom Floating Controls Bar */}
           <div className="flex items-center justify-center gap-3 py-2">
             <div className="bg-[#081E36]/95 backdrop-blur-md px-6 py-3 rounded-full border border-[#244567] shadow-2xl flex items-center gap-3">
-              <button
+              <button type="button"
                 onClick={handleToggleAudio}
                 className={`p-3 rounded-full transition-all ${
                   audioMuted ? 'bg-[#B42318] text-white' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
@@ -690,7 +690,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 {audioMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
               </button>
 
-              <button
+              <button type="button"
                 onClick={handleToggleVideo}
                 className={`p-3 rounded-full transition-all ${
                   videoMuted ? 'bg-[#B42318] text-white' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
@@ -700,7 +700,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 {videoMuted ? <CameraOff className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
               </button>
 
-              <button
+              <button type="button"
                 onClick={handleToggleScreenShare}
                 className={`p-3 rounded-full transition-all ${
                   screenSharing ? 'bg-[#C99A3D] text-[#06172C]' : 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
@@ -713,7 +713,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               <div className="w-[1px] h-6 bg-[#244567] mx-1" />
 
               {/* Open Watermarked Document Review */}
-              <button
+              <button type="button"
                 onClick={() => setActiveSidePanel(activeSidePanel === 'document' ? 'none' : 'document')}
                 className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
                   activeSidePanel === 'document'
@@ -726,7 +726,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               </button>
 
               {/* Open In-Call Encrypted Chat */}
-              <button
+              <button type="button"
                 onClick={() => setActiveSidePanel(activeSidePanel === 'chat' ? 'none' : 'chat')}
                 className={`p-3 rounded-full transition-all relative ${
                   activeSidePanel === 'chat'
@@ -754,7 +754,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 <FileText className="w-4 h-4" />
                 <span>Watermarked Document Review</span>
               </span>
-              <button aria-label="Close"
+              <button type="button" aria-label="Close"
                 onClick={() => setActiveSidePanel('none')}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -783,7 +783,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                 <MessageSquare className="w-4 h-4" />
                 <span>Session Chat &bull; Encrypted</span>
               </span>
-              <button aria-label="Close"
+              <button type="button" aria-label="Close"
                 onClick={() => setActiveSidePanel('none')}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
@@ -852,7 +852,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                   Record closing advisor notes and follow-up deliverables for the client dossier.
                 </p>
               </div>
-              <button aria-label="Close"
+              <button type="button" aria-label="Close"
                 onClick={() => setShowEndModal(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700"
               >
@@ -889,7 +889,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
             </div>
 
             <div className="pt-3 border-t border-[#D8C9A5] flex items-center justify-end gap-3">
-              <button
+              <button type="button"
                 onClick={() => setShowEndModal(false)}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-[#52657B] hover:bg-[#F4E7C3]"
               >
