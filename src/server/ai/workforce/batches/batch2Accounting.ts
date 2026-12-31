@@ -345,11 +345,8 @@ export function runA13Reconciliation(
 }
 
 /** A14: Journal Entry Agent — proposes strictly balanced debit=credit entries in integer cents; never posts. */
-export function runA14JournalEntry(
-  ctx: WorkforceAgentContext,
-  payload: Readonly<Record<string, unknown>>,
-): WorkforceDomainHandlerResult {
-  const rawLines = Array.isArray(payload.lines) ? payload.lines : [];
+function assessJournalLines(lines: unknown, evidenceIds: ReadonlySet<string>) {
+  const rawLines = Array.isArray(lines) ? lines : [];
   if (rawLines.length < 2) {
     throw new WorkforceError('JOURNAL_ENTRY_MINIMUM_TWO_LINES_REQUIRED', 400);
   }
@@ -357,13 +354,12 @@ export function runA14JournalEntry(
   let totalDebits = 0;
   let totalCredits = 0;
   const normalizedLines: Json[] = [];
-  const evidenceIds = new Set(ctx.evidence.map(e => e.source_id));
   const cited = new Set<string>();
   const netByAccount = new Map<string, number>();
   let unsupportedLines = 0;
 
   for (const line of rawLines) {
-    if (!line || typeof line !== 'object') throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
+    if (!line || typeof line !== 'object' || Array.isArray(line)) throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
     const l = line as Record<string, unknown>;
     const accountCode = typeof l.account_code === 'string' && l.account_code.trim() ? l.account_code.trim() : null;
     const debit = isInt(l.debit_cents) && l.debit_cents >= 0 ? l.debit_cents : null;
@@ -397,21 +393,76 @@ export function runA14JournalEntry(
   const accountEffects = Array.from(netByAccount, ([account_code, net_debit_cents]) =>
     ({ account_code, net_debit_cents }));
   const noEffect = accountEffects.every(account => account.net_debit_cents === 0);
+  const approvalBlockers: string[] = [];
+  if (unsupportedLines) approvalBlockers.push('JOURNAL_LINE_EVIDENCE_REQUIRED');
+  if (noEffect) approvalBlockers.push('JOURNAL_NO_NET_CHANGE');
+  return { totalDebits, totalCredits, normalizedLines, cited, accountEffects, unsupportedLines, noEffect, approvalBlockers };
+}
+
+/**
+ * Recompute eligibility for approval of an advisory proposal from its stored lines
+ * and authorized evidence pins, not from caller-supplied or previously stored flags.
+ * Approval is a review disposition, never permission to post to the ledger.
+ */
+export function a14JournalApprovalBlockers(
+  data: Readonly<Record<string, unknown>>,
+  pins: readonly { source_id: string }[],
+): string[] {
+  const invalid = ['JOURNAL_INVALID_STORED_PROPOSAL'];
+  try {
+    if (!data || !Array.isArray(pins) ||
+        pins.some(pin => !pin || typeof pin.source_id !== 'string' || !pin.source_id)) return invalid;
+    const verified = assessJournalLines(data.lines, new Set(pins.map(pin => pin.source_id)));
+    const effects = data.account_effects;
+    if (data.balanced !== true || data.posting_authorized !== false || data.posted_to_ledger !== false ||
+        (data.account_catalog_verified !== undefined && data.account_catalog_verified !== false) ||
+        data.total_debits_cents !== verified.totalDebits || data.total_credits_cents !== verified.totalCredits ||
+        data.lines_without_evidence !== verified.unsupportedLines || data.no_net_change !== verified.noEffect ||
+        !Array.isArray(effects) || effects.length !== verified.accountEffects.length ||
+        verified.accountEffects.some((expected, i) => {
+          const actual = effects[i];
+          return !actual || actual.account_code !== expected.account_code ||
+            actual.net_debit_cents !== expected.net_debit_cents;
+        })) return invalid;
+    return verified.approvalBlockers;
+  } catch {
+    return invalid;
+  }
+}
+
+export function runA14JournalEntry(
+  ctx: WorkforceAgentContext,
+  payload: Readonly<Record<string, unknown>>,
+): WorkforceDomainHandlerResult {
+  const { totalDebits, totalCredits, normalizedLines, cited, accountEffects,
+    unsupportedLines, noEffect, approvalBlockers } =
+    assessJournalLines(payload.lines, new Set(ctx.evidence.map(e => e.source_id)));
+  const findings: WorkforceDomainHandlerResult['findings'][number][] = [];
+  if (unsupportedLines) findings.push({
+    code: 'JOURNAL_LINE_EVIDENCE_REQUIRED',
+    severity: 'WARNING',
+    summary: `${unsupportedLines} journal lines lack authorized evidence references. Approval is blocked until corrected.`,
+    evidence_source_ids: [...cited],
+    recommended_human_action: 'Supply the supporting workpaper references for each affected line and generate a new proposal.',
+  });
+  if (noEffect) findings.push({
+    code: 'JOURNAL_NO_NET_CHANGE',
+    severity: 'WARNING',
+    summary: 'All account effects cancel; approval of this adjusting journal proposal is blocked.',
+    evidence_source_ids: [...cited],
+    recommended_human_action: 'Check for offsetting lines and correct the intended adjustment against supporting workpapers.',
+  });
+  if (!findings.length) findings.push({
+    code: 'BALANCED_JOURNAL_PROPOSAL_READY',
+    severity: 'INFO',
+    summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
+    evidence_source_ids: [...cited],
+    recommended_human_action: 'Accountant must verify the approved account catalog and supporting workpapers before any separate authoritative ledger workflow.',
+  });
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. ${unsupportedLines} lines lack evidence references. ${noEffect ? "No account balance changes. " : ""}Accountant review required.`,
-    findings: [
-      {
-        code: unsupportedLines ? 'JOURNAL_LINE_EVIDENCE_REQUIRED' :
-          noEffect ? 'JOURNAL_NO_NET_CHANGE' : 'BALANCED_JOURNAL_PROPOSAL_READY',
-        severity: unsupportedLines || noEffect ? 'WARNING' : 'INFO',
-        summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
-        evidence_source_ids: [...cited],
-        recommended_human_action: noEffect
-          ? 'Check for offsetting lines and confirm the intended adjustment against supporting workpapers.'
-          : 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
-      },
-    ],
+    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. ${unsupportedLines} lines lack evidence references. ${noEffect ? 'No account balance changes. ' : ''}${approvalBlockers.length ? 'Approval blocked. ' : ''}Account catalog is not independently verified; accountant review required.`,
+    findings,
     structured_data: {
       balanced: true,
       account_effects: accountEffects,
@@ -420,6 +471,8 @@ export function runA14JournalEntry(
       total_credits_cents: totalCredits,
       lines: normalizedLines,
       lines_without_evidence: unsupportedLines,
+      approval_blockers: approvalBlockers,
+      account_catalog_verified: false,
       posting_authorized: false,
       posted_to_ledger: false,
     },
