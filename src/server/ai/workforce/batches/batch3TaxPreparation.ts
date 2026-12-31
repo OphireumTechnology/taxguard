@@ -130,12 +130,13 @@ export function runA17TaxResearch(
   };
 }
 
-/** A18: Federal Tax Agent — analyzes federal gross income, AGI, deduction comparison, and taxable income deterministically. */
+/** A18: Reference-only federal scenarios, with case-fact evidence and a CPA/EA review gate. */
 export function runA18FederalTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : 'UNKNOWN';
+  if (filingStatus.length > 32) throw new WorkforceError('FEDERAL_TAX_INVALID_FILING_STATUS', 400);
   const grossIncome = intOr(payload.gross_income_cents, -1);
   if (grossIncome < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_INCOME', 400);
   function optionalCents(field: string): number {
@@ -146,51 +147,114 @@ export function runA18FederalTax(
   }
   const adjustments = optionalCents('above_the_line_adjustments_cents');
   const itemized = optionalCents('itemized_deductions_cents');
+
+  // The dispatcher resolves document versions in the current authorized case.
+  // A selected document is not proof of a particular fact unless the caller
+  // explicitly links it, and a link itself never verifies the fact or tax law.
+  const factFields = ['filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents',
+    'itemized_deductions_cents'] as const;
+  const present = (field: typeof factFields[number]): boolean =>
+    field === 'filing_status' ? filingStatus !== 'UNKNOWN' && filingStatus.length > 0 : payload[field] !== undefined;
+  const sourceMap = new Map(ctx.evidence.map(e => [e.source_id, e]));
+  const links = new Map<string, string[]>();
+  const rawLinks = payload.fact_evidence;
+  if (rawLinks !== undefined) {
+    if (!rawLinks || typeof rawLinks !== 'object' || Array.isArray(rawLinks)) {
+      throw new WorkforceError('FEDERAL_TAX_INVALID_FACT_EVIDENCE', 400);
+    }
+    for (const [field, raw] of Object.entries(rawLinks)) {
+      const fact = factFields.find(f => f === field);
+      if (!fact || !present(fact) || !Array.isArray(raw) || raw.length > 50 ||
+          Array.from(raw).some(id => typeof id !== 'string' || !sourceMap.has(id))) {
+        throw new WorkforceError('FEDERAL_TAX_INVALID_FACT_EVIDENCE', 400);
+      }
+      links.set(field, [...new Set(raw as string[])].sort());
+    }
+  }
+  const missingFacts = factFields.filter(field => !present(field));
+  const missingEvidence = factFields.filter(field => present(field) && !links.get(field)?.length);
+  const factEvidence = factFields.filter(present).map(field => ({
+    field,
+    evidence_source_ids: links.get(field) ?? [],
+    evidence_pins: (links.get(field) ?? []).map(id => {
+      const e = sourceMap.get(id)!;
+      return { source_id: e.source_id, document_record_id: e.document_record_id,
+        document_version: e.document_version, source_hash: e.source_hash };
+    }),
+  }));
+  const citedIds = [...new Set(factEvidence.flatMap(f => f.evidence_source_ids))].sort();
+  const gaps = ['APPROVED_FEDERAL_RULE_SET_REQUIRED', 'DEDUCTION_ELIGIBILITY_UNVERIFIED'];
+  if (missingFacts.length) gaps.push('FEDERAL_FACTS_MISSING');
+  if (missingEvidence.length) gaps.push('FEDERAL_FACT_EVIDENCE_REQUIRED');
+  const facts = {
+    fact_evidence: factEvidence, missing_facts: missingFacts, facts_without_evidence: missingEvidence,
+    assumed_zero_inputs: missingFacts.filter(f => f !== 'filing_status'),
+    review_gaps: gaps, facts_verified: false, authority_verified: false,
+    rule_set_approved: false, position_approved: false, eligibility_verified: false,
+    calculation_mode: 'REFERENCE_ONLY', return_use: 'BLOCKED',
+  };
   const yearTable = STANDARD_DEDUCTION_CENTS[ctx.scope.tax_year];
   if (!yearTable || !yearTable[filingStatus]) {
     return {
       status: 'REVIEW_REQUIRED',
-      summary: `Federal authority table unavailable for tax year ${ctx.scope.tax_year} / filing status ${filingStatus}; routed to CPA/EA.`,
+      summary: `Federal reference table unavailable for tax year ${ctx.scope.tax_year} / filing status ${filingStatus}; routed to CPA/EA.`,
       findings: [
         {
           code: 'MISSING_FEDERAL_YEAR_AUTHORITY',
           severity: 'HIGH',
-          summary: `No verified standard deduction authority table loaded for ${ctx.scope.tax_year} (${filingStatus}).`,
-          evidence_source_ids: ctx.evidence.map(e => e.source_id),
-          recommended_human_action: 'CPA/EA must supply authoritative IRS inflation-adjusted figures for this tax year.',
+          summary: `No applicable reference standard deduction value available for ${ctx.scope.tax_year} (${filingStatus}).`,
+          evidence_source_ids: citedIds,
+          recommended_human_action: 'CPA/EA must confirm filing status and commission an approved rule set for this case year.',
         },
       ],
-      structured_data: { tax_year: ctx.scope.tax_year, filing_status: filingStatus, authority_missing: true },
+      structured_data: { tax_year: ctx.scope.tax_year, filing_status: filingStatus, authority_missing: true,
+        ...facts, review_gaps: [...gaps, 'FEDERAL_REFERENCE_TABLE_UNAVAILABLE'] },
     };
   }
   const stdDed = yearTable[filingStatus];
   const agi = grossIncome - adjustments;
   const chosenDeduction = Math.max(stdDed, itemized);
   const deductionMethod = itemized > stdDed ? 'ITEMIZED' : 'STANDARD';
-  const standardResult = agi > stdDed ? agi - stdDed : 0;
-  const itemizedResult = agi > itemized ? agi - itemized : 0;
+  // Clamp before subtracting: even valid cents at the signed safe-integer
+  // boundary must not produce an unsafe intermediate.
+  const standardResult = Math.max(0, Math.max(0, agi) - stdDed);
+  const itemizedResult = Math.max(0, Math.max(0, agi) - itemized);
   const taxableIncome = Math.min(standardResult, itemizedResult);
   const tied = standardResult === itemizedResult;
   const comparison = tied
-    ? 'Both methods produce the same taxable income. Review eligibility before selecting a method.'
-    : `Base deduction comparison favors ${deductionMethod}. Confirm eligibility and special rules before using this estimate.`;
+    ? 'Both reference scenarios produce the same taxable income. Review eligibility before selecting a method.'
+    : `Reference-only deduction comparison favors ${deductionMethod} under the supplied assumptions. Confirm facts, eligibility and approved rules before use.`;
   const citations = ['IRC §61', 'IRC §62', 'IRC §63'];
   if (ctx.scope.tax_year >= 2025) {
     citations.push('https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers');
   }
 
   return {
-    status: tied ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: tied ? comparison : `Federal analysis (${ctx.scope.tax_year}, ${filingStatus}): AGI ${agi} cents, ${deductionMethod} deduction ${chosenDeduction} cents, taxable income ${taxableIncome} cents.`,
+    status: 'REVIEW_REQUIRED',
+    summary: tied ? comparison : `Unapproved federal scenario (${ctx.scope.tax_year}, ${filingStatus}): AGI ${agi} cents, ${deductionMethod} deduction ${chosenDeduction} cents, taxable income ${taxableIncome} cents. Not for return use.`,
     findings: [
       {
         code: tied ? 'FEDERAL_DEDUCTION_TIE' : 'FEDERAL_TREATMENT_ANALYZED',
         severity: 'INFO',
         summary: comparison,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: citedIds,
         authority_citations: citations,
-        recommended_human_action: 'Preparer/CPA must confirm federal filing status and verify against deterministic tax engine run.',
+        recommended_human_action: 'Preparer/CPA must confirm the facts and run the independently approved deterministic tax engine before using these scenarios.',
       },
+      {
+        code: 'FEDERAL_RULE_SET_UNAPPROVED',
+        severity: 'HIGH',
+        summary: 'Reference constants and case-document links are not an approved federal rule set or verified facts.',
+        evidence_source_ids: [],
+        recommended_human_action: 'Commission and independently approve the correct case-year rule set; do not use this output in a return.',
+      },
+      ...(missingFacts.length || missingEvidence.length ? [{
+        code: 'FEDERAL_FACT_REVIEW_REQUIRED',
+        severity: 'HIGH' as const,
+        summary: 'One or more facts were omitted or lack linked case evidence.',
+        evidence_source_ids: citedIds,
+        recommended_human_action: 'Confirm missing inputs (including explicit zero) and attach supporting evidence to each provided fact.',
+      }] : []),
     ],
     structured_data: {
       filing_status: filingStatus,
@@ -199,13 +263,13 @@ export function runA18FederalTax(
       tax_year: ctx.scope.tax_year,
       standard_taxable_income_cents: standardResult,
       itemized_taxable_income_cents: itemizedResult,
-      eligibility_verified: false,
       standard_deduction_cents: stdDed,
       itemized_deductions_cents: itemized,
       above_the_line_adjustments_cents: adjustments,
       taxable_income_difference_cents: Math.abs(standardResult - itemizedResult),
       recommended_method: tied ? null : deductionMethod,
       taxable_income_cents: taxableIncome,
+      ...facts,
     },
     authority_citations: citations,
   };
@@ -1391,8 +1455,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A18', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Federal Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents', 'itemized_deductions_cents'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents', 'itemized_deductions_cents', 'fact_evidence'],
     authorized_tools: ['tax_authority.search', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA18FederalTax',
