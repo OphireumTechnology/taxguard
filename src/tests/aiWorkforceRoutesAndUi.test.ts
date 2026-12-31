@@ -52,11 +52,14 @@ class RouteTestStore implements WorkforceStore {
     const j = this.jobs.get(jobId);
     return j && j.tenant_id === tenantId ? j : null;
   }
-  async updateJobStatus(tenantId: string, jobId: string, status: WorkforceJobStatus, patch?: { advisory_id?: string | null; error_code?: string | null }) {
+  async updateJobStatus(tenantId: string, jobId: string, status: WorkforceJobStatus, patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string }) {
     const j = await this.getJob(tenantId, jobId);
     if (!j) throw new WorkforceError('WORKFORCE_JOB_NOT_FOUND', 404);
+    // As in the database: only a job in progress carries the claim of its worker.
+    const { processing_claim: _ended, ...payload } = j.metadata_payload;
     const updated: WorkforceJobRecord = {
       ...j,
+      metadata_payload: status === 'PROCESSING' && patch?.claim_id ? { ...payload, processing_claim: patch.claim_id } : payload,
       status,
       advisory_id: patch?.advisory_id !== undefined ? patch.advisory_id : j.advisory_id,
       error_code: patch?.error_code !== undefined ? patch.error_code : j.error_code,
@@ -65,7 +68,8 @@ class RouteTestStore implements WorkforceStore {
     this.jobs.set(jobId, updated);
     return updated;
   }
-  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput) {
+  async completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string) {
+    if (this.jobs.get(advisory.job_id!)?.metadata_payload.processing_claim !== claimId) throw new WorkforceError('WORKFORCE_JOB_CLAIM_CONFLICT', 409);
     const updated = await this.updateJobStatus(advisory.scope.tenant_id, advisory.job_id!, 'COMPLETED', {
       advisory_id: advisory.advisory_id, error_code: null,
     });

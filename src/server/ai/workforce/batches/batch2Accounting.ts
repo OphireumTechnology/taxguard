@@ -17,7 +17,9 @@ export function runA12Bookkeeping(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (payload.transactions !== undefined && !Array.isArray(payload.transactions)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+  if (payload.transactions !== undefined && !Array.isArray(payload.transactions)) {
+    throw new WorkforceError('BOOKKEEPING_INVALID_BATCH', 400);
+  }
   const txns = Array.isArray(payload.transactions) ? payload.transactions : [];
   if (txns.length === 0) {
     return {
@@ -32,56 +34,119 @@ export function runA12Bookkeeping(
           recommended_human_action: 'Select uncategorized ledger lines before running bookkeeping classification.',
         },
       ],
-      structured_data: { proposals: [], ledger_posted: false },
+      structured_data: { proposals: [], already_assigned_count: 0, suspense_count: 0, ledger_posted: false },
     };
   }
 
-  const rules = [
-    { pattern: /\b(client|invoice|revenue)\b/i, account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' },
-    { pattern: /\b(payroll|adp|gusto)\b/i, account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' },
-    { pattern: /\b(rent|lease)\b/i, account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' },
-    { pattern: /\b(meals?|restaurant|cafe)\b/i, account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' },
-    { pattern: /\b(software|saas|cloud)\b/i, account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' },
-  ];
-  const proposals: Json[] = [];
-  const seen = new Set<string>();
-  let suspenseCount = 0;
-  let skipped = 0;
+  const classifyAccount = (desc: string, amountCents: number): {
+    account_code: string; account_name: string; category: string; classification_reason: string;
+  } => {
+    const words = new Set(desc.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+    const has = (...terms: string[]) => terms.some(term => words.has(term));
+    const suspense = (classification_reason: string) => ({
+      account_code: '6999', account_name: 'Uncategorized — Accountant Review Required',
+      category: 'SUSPENSE', classification_reason,
+    });
+    // A signed imported cash movement is not proof of income or expense. Do not
+    // guess when a descriptor indicates financing, transfers or a possible reversal.
+    if (amountCents === 0) return suspense('ZERO_AMOUNT');
+    if (has('TRANSFER', 'TRANSFERS', 'REFUND', 'REFUNDS', 'REVERSAL', 'REVERSALS',
+      'REVERSED', 'CHARGEBACK', 'CHARGEBACKS', 'LOAN', 'LOANS', 'REIMBURSEMENT',
+      'REIMBURSEMENTS', 'CONTRIBUTION', 'CONTRIBUTIONS', 'DRAW', 'DRAWS',
+      'DEPOSIT', 'DEPOSITS')) return suspense('MOVEMENT_REQUIRES_REVIEW');
 
+    const expenseCandidates = [];
+    if (has('PAYROLL', 'ADP', 'GUSTO'))
+      expenseCandidates.push({ account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' });
+    if (has('RENT', 'RENTAL', 'LEASE'))
+      expenseCandidates.push({ account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' });
+    if (has('MEAL', 'MEALS', 'RESTAURANT', 'CAFE'))
+      expenseCandidates.push({ account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' });
+    if (has('SOFTWARE', 'SAAS', 'CLOUD'))
+      expenseCandidates.push({ account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' });
+    if (expenseCandidates.length > 1) return suspense('AMBIGUOUS_DESCRIPTOR');
+    if (amountCents > 0) {
+      if (expenseCandidates.length) return suspense('DIRECTION_CONFLICT');
+      // Client and deposit labels alone do not establish earned revenue.
+      if (has('INVOICE', 'REVENUE') || (has('CLIENT') && has('PAYMENT'))) {
+        return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME',
+          classification_reason: 'INFLOW_REVENUE_DESCRIPTOR' };
+      }
+    } else if (expenseCandidates.length === 1) {
+      if (has('REVENUE')) return suspense('AMBIGUOUS_DESCRIPTOR');
+      return { ...expenseCandidates[0]!, classification_reason: 'OUTFLOW_EXPENSE_DESCRIPTOR' };
+    } else if (has('REVENUE', 'INVOICE') || (has('CLIENT') && has('PAYMENT'))) {
+      return suspense('DIRECTION_CONFLICT');
+    }
+    return suspense('UNSUPPORTED_DESCRIPTOR');
+  };
+
+  const proposals: Json[] = [];
+  let suspenseCount = 0;
+
+  const seen = new Set<string>();
+  const authorizedSourceIds = new Set(ctx.evidence.map(e => e.source_id));
   for (const t of txns) {
-    if (!t || typeof t.transaction_id !== 'string' || !t.transaction_id.trim() ||
-        !isInt(t.amount_cents) || typeof t.description !== 'string' ||
-        (t.account_code != null && typeof t.account_code !== 'string')) {
-      throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    if (!t || typeof t !== 'object' || Array.isArray(t)) {
+      throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
     }
-    const id = t.transaction_id.trim();
-    if (seen.has(id)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    const rec = t as Record<string, unknown>;
+    const id = typeof rec.transaction_id === 'string' ? rec.transaction_id.trim() : '';
+    const desc = typeof rec.description === 'string' ? rec.description.trim() : '';
+    const amountCents = rec.amount_cents;
+    if (!id || !desc || !isInt(amountCents)) {
+      throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
+    }
+    if (seen.has(id)) throw new WorkforceError('BOOKKEEPING_DUPLICATE_TRANSACTION', 400);
     seen.add(id);
-    if (t.account_code?.trim()) {
-      skipped++;
-      continue;
+    // Validate the entire import before excluding already assigned rows.
+    const code = rec.account_code;
+    if (code != null && typeof code !== 'string') {
+      throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
     }
-    const amountCents = t.amount_cents;
-    const matches = rules.filter(rule => rule.pattern.test(t.description));
-    const rule = matches[0];
-    const reason = /\b(refund|transfer|reversal|loan|chargeback)\b/i.test(t.description)
-      ? 'Transfer, financing or reversal requires manual review.'
-      : matches.length !== 1 ? 'Description has no unique account match.'
-      : amountCents === 0 || (amountCents > 0) !== (rule.category === 'INCOME')
-      ? 'Transaction direction does not support the suggested account.' : null;
-    const suggestion = reason
-      ? { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required', category: 'SUSPENSE', rationale: reason }
-      : { account_code: rule.account_code, account_name: rule.account_name, category: rule.category,
-          rationale: `Matched ${rule.pattern.exec(t.description)?.[0]} and a compatible ${amountCents > 0 ? 'inflow' : 'outflow'}.` };
+    // Optional row attribution can only refer to evidence already selected and
+    // verified by the dispatcher for this case. Check even preassigned rows.
+    const refs = rec.evidence_source_ids === undefined ? [] : rec.evidence_source_ids;
+    if (!Array.isArray(refs) || Array.from(refs).some(ref =>
+      typeof ref !== 'string' || !authorizedSourceIds.has(ref))) {
+      throw new WorkforceError('BOOKKEEPING_INVALID_EVIDENCE', 400);
+    }
+    const evidenceSourceIds = [...new Set<string>(refs)];
+    if (typeof code === 'string' && code.trim() && code.trim() !== '6999') continue;
+    const suggestion = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
       amount_cents: amountCents,
       ...suggestion,
+      evidence_source_ids: evidenceSourceIds,
+      rationale: suggestion.category === 'SUSPENSE'
+        ? suggestion.classification_reason === 'AMBIGUOUS_DESCRIPTOR' ? 'Multiple accounts or conflicting descriptors matched. Accountant classification required.'
+          : suggestion.classification_reason === 'DIRECTION_CONFLICT' ? 'Signed amount conflicts with the descriptor; verify a refund, reversal or correction. Accountant classification required.'
+          : suggestion.classification_reason === 'MOVEMENT_REQUIRES_REVIEW' ? 'Transfer, deposit, financing or reversal descriptor needs source review. Accountant classification required.'
+          : suggestion.classification_reason === 'ZERO_AMOUNT' ? 'Zero amount requires accountant review; no income or expense suggested.'
+          : 'No supported descriptor matched. Accountant classification required.'
+        : suggestion.category === 'INCOME'
+          ? 'Positive amount with a revenue-related descriptor. Confirm source before posting.'
+          : 'Negative amount matched ' + suggestion.account_name + '. Confirm business purpose before posting.',
       ledger_posted: false,
     });
   }
 
+  const assigned = txns.length - proposals.length;
+  if (!proposals.length) {
+    return {
+      status: 'ADVISORY',
+      summary: 'All supplied transactions already have account assignments.',
+      findings: [{
+        code: 'BOOKKEEPING_ALREADY_ASSIGNED', severity: 'INFO',
+        summary: `Preserved ${assigned} existing account assignment(s).`,
+        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        recommended_human_action: 'Select uncategorized transactions to request proposals.',
+      }],
+      structured_data: { proposals, already_assigned_count: assigned, suspense_count: 0, ledger_posted: false },
+    };
+  }
   return {
     status: suspenseCount > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: `Generated ${proposals.length} classification proposal(s) (${suspenseCount} routed to suspense for accountant judgment). No ledger entries posted.`,
@@ -94,7 +159,7 @@ export function runA12Bookkeeping(
         recommended_human_action: 'Accountant must review and post approved classifications via authoritative ledger service.',
       },
     ],
-    structured_data: { proposals, already_coded_count: skipped, suspense_count: suspenseCount, ledger_posted: false },
+    structured_data: { proposals, already_assigned_count: assigned, suspense_count: suspenseCount, ledger_posted: false },
   };
 }
 

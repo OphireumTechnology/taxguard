@@ -364,8 +364,8 @@ describe('A12 bookkeeping proposals', () => {
     ] } }));
     expect(h.store.advisories.get(result.advisory_id)).toMatchObject({
       status: 'REVIEW_REQUIRED', human_review_required: true, structured_data: {
-        already_coded_count: 1, suspense_count: 4, ledger_posted: false,
-        proposals: [{ account_code: '6200', rationale: expect.stringContaining('rent') },
+        already_assigned_count: 1, suspense_count: 4, ledger_posted: false,
+        proposals: [{ account_code: '6200', rationale: expect.stringMatching(/\brent\b/i) },
           ...Array(4).fill({ category: 'SUSPENSE', ledger_posted: false, rationale: expect.any(String) })],
       },
     });
