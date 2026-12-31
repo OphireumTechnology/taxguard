@@ -300,7 +300,9 @@ async function readA10Evidence(
   env: Pick<WorkforceEnvironment, 'loadEvidence'>,
   ...args: Parameters<WorkforceEnvironment['loadEvidence']>
 ): ReturnType<WorkforceEnvironment['loadEvidence']> {
-  const rows = await env.loadEvidence(...args);
+  // Keep the authorization inputs independent of the storage adapter.
+  const [tenantId, scope, sourceIds] = args;
+  const rows = await env.loadEvidence(tenantId, Object.freeze({ ...scope }), Object.freeze([...sourceIds]));
   if (!Array.isArray(rows)) throw new Error('Invalid A10 evidence response');
   for (const row of rows) {
     if (typeof row?.source_id !== 'string' || !row.source_id.trim()) {
@@ -527,11 +529,10 @@ export class A10DuplicateWorkflowService {
       throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
     }
     const requestFingerprint = sha256Json({ tenant_id: scope.tenant_id, request_id: requestId });
-    validateEvidenceSelection(rawInput.evidence_source_ids, 10);
-    const selectedSourceIds = rawInput.evidence_source_ids.map(id => id.toLowerCase());
-    if (new Set(selectedSourceIds).size !== selectedSourceIds.length) {
-      throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
-    }
+    const selection = Object.getOwnPropertyDescriptor(rawInput, 'evidence_source_ids');
+    const ids: unknown = selection?.enumerable && 'value' in selection ? selection.value : undefined;
+    validateEvidenceSelection(ids, 10);
+    const selectedSourceIds = Object.freeze(ids.map(id => id.toLowerCase()));
 
     const actor = await this.env.verifyActor(token);
     assertActiveActor(actor);
