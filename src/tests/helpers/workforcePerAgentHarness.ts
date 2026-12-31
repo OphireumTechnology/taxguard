@@ -43,8 +43,8 @@ export const REVIEWER_UID = 'synthetic_reviewer';
 export const PAYLOAD_BY_AGENT: Partial<Record<AgentId, Record<string, unknown>>> = {
   A13: { bank_ending_balance_cents: 500000, ledger_ending_balance_cents: 500000 },
   A14: { lines: [
-    { account_code: '1010-Cash', debit_cents: 150000, credit_cents: 0 },
-    { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 150000 },
+    { account_code: '1010-Cash', debit_cents: 150000, credit_cents: 0, source_id: DOC_1 },
+    { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 150000, source_id: DOC_1 },
   ] },
   A15: { total_assets_cents: 1000000, total_liabilities_cents: 400000, total_equity_cents: 600000, total_revenue_cents: 800000, total_expenses_cents: 500000 },
   A16: { book_net_income_cents: 300000, business_meals_cents: 20000 },
@@ -206,7 +206,7 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
     agent_id: spec.agent_id,
     scope: SCOPE,
     workflow_stage: stage,
-    evidence_source_ids: spec.requires_evidence ? [DOC_1, DOC_2] : [],
+    evidence_source_ids: spec.requires_evidence || spec.agent_id === 'A14' ? [DOC_1, DOC_2] : [],
     payload: PAYLOAD_BY_AGENT[spec.agent_id] ?? {},
     ...patch,
   });

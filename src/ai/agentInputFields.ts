@@ -18,7 +18,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A10: [],
   A11: ['case_facts'],
   A12: ['transactions'],
-  A13: ['bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents', 'bank_rows', 'ledger_rows'],
+  A13: ['bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents', 'bank_rows', 'ledger_rows', 'bank_opening_balance_cents', 'ledger_opening_balance_cents'],
   A14: ['lines'],
   A15: ['total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents', 'reported_net_income_cents', 'opening_cash_cents', 'net_cash_flow_cents', 'closing_cash_cents'],
   A16: ['book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents'],

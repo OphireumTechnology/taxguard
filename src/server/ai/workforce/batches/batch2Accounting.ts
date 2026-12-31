@@ -280,6 +280,41 @@ export function runA13Reconciliation(
   };
 }
 
+/** What stands against approving a journal draft: lines without a reference, or lines that cancel each other out. */
+function journalEffects(lines: ReadonlyArray<{ account_code: string; debit_cents: number; credit_cents: number }>, unsupported: number) {
+  const net = new Map<string, bigint>();
+  for (const line of lines) net.set(line.account_code, (net.get(line.account_code) ?? 0n) + BigInt(line.debit_cents) - BigInt(line.credit_cents));
+  const effects = Array.from(net, ([account_code, cents]) => ({ account_code, net_debit_cents: Number(cents) }));
+  const noNetChange = effects.every(effect => effect.net_debit_cents === 0);
+  return { effects, noNetChange, blockers: [...(unsupported ? ['JOURNAL_LINE_SUPPORT_REQUIRED'] : []), ...(noNetChange ? ['JOURNAL_NO_NET_CHANGE'] : [])] };
+}
+
+/**
+ * Whether a stored journal draft may be approved, calculated again from its lines and its evidence, never from the flags it
+ * carries. Approval is the opinion of a reviewer; it never posts to the ledger. Anything that does not add up is refused.
+ */
+export function a14JournalApprovalBlockers(
+  data: Readonly<Record<string, unknown>>,
+  pins: ReadonlyArray<{ source_id: string; document_version: number; source_hash: string }>,
+): string[] {
+  const invalid = ['JOURNAL_INVALID_STORED_PROPOSAL'];
+  if (!data || !Array.isArray(pins) || !Array.isArray(data.lines) || data.lines.length < 2) return invalid;
+  let debits = 0n, credits = 0n; const missing: number[] = [];
+  for (const [index, line] of data.lines.entries()) {
+    if (!line || typeof line.account_code !== 'string' || !line.account_code.trim() || !isInt(line.debit_cents) || !isInt(line.credit_cents) ||
+        line.debit_cents < 0 || line.credit_cents < 0 || (line.debit_cents === 0) === (line.credit_cents === 0)) return invalid;
+    debits += BigInt(line.debit_cents); credits += BigInt(line.credit_cents);
+    if (line.source_id === undefined) missing.push(index + 1);
+    else if (!pins.some(pin => pin?.source_id === line.source_id && pin.document_version === line.document_version && pin.source_hash === line.source_hash)) return invalid;
+  }
+  const { effects, noNetChange, blockers } = journalEffects(data.lines, missing.length), stored = data.account_effects;
+  if (debits !== credits || data.balanced !== true || data.posting_allowed !== false || data.posted_to_ledger !== false || data.account_catalog_verified !== false ||
+      data.total_debits_cents !== Number(debits) || data.total_credits_cents !== Number(credits) || data.no_net_change !== noNetChange ||
+      JSON.stringify(data.unsupported_line_numbers) !== JSON.stringify(missing) || !Array.isArray(stored) || stored.length !== effects.length ||
+      effects.some((effect, n) => stored[n]?.account_code !== effect.account_code || stored[n]?.net_debit_cents !== effect.net_debit_cents)) return invalid;
+  return blockers;
+}
+
 /** A14: Journal Entry Agent — proposes strictly balanced debit=credit entries in integer cents; never posts. */
 export function runA14JournalEntry(
   ctx: WorkforceAgentContext,
@@ -292,12 +327,12 @@ export function runA14JournalEntry(
 
   let totalDebits = 0;
   let totalCredits = 0;
-  const normalizedLines: Json[] = [];
+  const normalizedLines: Array<{ account_code: string; debit_cents: number; credit_cents: number; memo: string; source_id?: string; document_version?: number; document_record_id?: string; source_hash?: string }> = [];
   const sources = new Map(ctx.evidence.map(source => [source.source_id, source]));
   const unsupported: number[] = [];
 
   for (const line of rawLines) {
-    if (!line || typeof line !== 'object') throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
+    if (!line || typeof line !== 'object' || Array.isArray(line)) throw new WorkforceError('JOURNAL_ENTRY_INVALID_LINE', 400);
     const l = line as Record<string, unknown>;
     const accountCode = typeof l.account_code === 'string' && l.account_code.trim() ? l.account_code.trim() : null;
     const debit = isInt(l.debit_cents) && l.debit_cents >= 0 ? l.debit_cents : null;
@@ -340,24 +375,39 @@ export function runA14JournalEntry(
     });
   }
 
+  const { effects, noNetChange, blockers } = journalEffects(normalizedLines, unsupported.length);
+  // Only the documents that a line names support the entry; the others were merely selected.
+  const cited = [...new Set(normalizedLines.flatMap(line => line.source_id ? [line.source_id] : []))];
+  const findings: WorkforceDomainHandlerResult['findings'][number][] = [];
+  if (unsupported.length) findings.push({
+    code: 'JOURNAL_LINE_SUPPORT_REQUIRED', severity: 'WARNING', evidence_source_ids: cited,
+    summary: `${unsupported.length} journal lines name no supporting document. The proposal cannot be approved until this is corrected.`,
+    recommended_human_action: 'Name the supporting workpaper of each line and create a new proposal.',
+  });
+  if (noNetChange) findings.push({
+    code: 'JOURNAL_NO_NET_CHANGE', severity: 'WARNING', evidence_source_ids: cited,
+    summary: 'The lines cancel each other out: no account changes. The proposal cannot be approved.',
+    recommended_human_action: 'Look for opposite lines and correct the intended adjustment against the workpapers.',
+  });
+  if (!findings.length) findings.push({
+    code: 'BALANCED_JOURNAL_PROPOSAL_READY', severity: 'INFO', evidence_source_ids: cited,
+    summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
+    recommended_human_action: 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
+  });
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Line references missing on ${unsupported.length} lines. Accountant review required.`,
-    findings: [
-      {
-        code: unsupported.length ? 'JOURNAL_LINE_SUPPORT_REQUIRED' : 'BALANCED_JOURNAL_PROPOSAL_READY',
-        severity: unsupported.length ? 'WARNING' : 'INFO',
-        summary: `Debits (${totalDebits} cents) equal Credits (${totalCredits} cents). Entry is NOT posted to the general ledger.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Accountant must review supporting workpapers and post via the authoritative ledger workflow.',
-      },
-    ],
+    summary: `Draft adjusting journal entry balanced at ${totalDebits} cents across ${normalizedLines.length} lines. Line references missing on ${unsupported.length} lines. ${noNetChange ? 'No account balance changes. ' : ''}Accountant review required.`,
+    findings,
     structured_data: {
       balanced: true,
       total_debits_cents: totalDebits,
       total_credits_cents: totalCredits,
       lines: normalizedLines,
       unsupported_line_numbers: unsupported,
+      account_effects: effects,
+      no_net_change: noNetChange,
+      approval_blockers: blockers,
+      account_catalog_verified: false,
       posting_allowed: false,
       posted_to_ledger: false,
     },

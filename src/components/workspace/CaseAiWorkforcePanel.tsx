@@ -14,6 +14,7 @@ import {
 } from '../../services/aiWorkforceService';
 
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
+import { A13PeriodRollforwardView, type A13PeriodRollforwardData } from './A13PeriodRollforwardView';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -264,6 +265,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               Enter bank_ending_balance_cents and ledger_ending_balance_cents.
               To compare transactions, include bank_rows and ledger_rows with transaction_id,
               match_key and signed amount_cents. Equal balances can still have unmatched rows.
+              To check that no transaction is missing, also enter bank_opening_balance_cents and ledger_opening_balance_cents.
             </span>
           )}
           {selectedAgent === 'A12' && (
@@ -543,6 +545,8 @@ function ReconciliationDetails({ advisory }: { advisory: ClientWorkforceAdvisory
           ))}
         </ul>
       ) : <p>{bank.length + ledger.length ? 'No unique matches.' : 'Only balances were compared.'}</p>}
+      {/* Only when opening balances were given; without them the advisory says nothing about the period. */}
+      {data?.period_rollforward !== undefined && <A13PeriodRollforwardView data={data.period_rollforward as unknown as A13PeriodRollforwardData} />}
       <p>Accountant review required. This advisory leaves the period open.</p>
     </section>
   );
