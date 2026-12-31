@@ -417,7 +417,7 @@ export const AccountingView: React.FC = () => {
                     value={activeResponseText[inq.id] || ''}
                     onChange={(e) => setActiveResponseText({ ...activeResponseText, [inq.id]: e.target.value })}
                     placeholder="Describe business purpose (e.g. 'Laptop upgrade for client financial modeling')..."
-                    className="w-full bg-[#0D2745] border border-slate-700 rounded-lg p-2 text-xs text-white h-16 outline-none"
+                    className="w-full bg-[#0D2745] border border-slate-700 rounded-lg p-2 text-xs text-white h-16 outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                   />
                   <div className="flex items-center justify-between">
                     <button

@@ -35,7 +35,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 Upload Tax Documents
               </h3>
               <p className="text-xs text-slate-400">
-                Encrypted in transit &amp; at rest &bull; IRS Circular 230 Compliant
+                Encrypted in transit &amp; at rest &bull; Role-scoped document intake
               </p>
             </div>
           </div>

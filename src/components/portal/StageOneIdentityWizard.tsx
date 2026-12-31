@@ -783,7 +783,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             <div className="border-b border-[#1E3A5F] pb-3">
               <h2 className="font-serif text-lg font-bold text-white">2. Secure Taxpayer Identification Number (TIN)</h2>
               <p className="text-xs text-slate-300">
-                IRS Circular 230 and Section 7216 compliant masked submission. Full TINs are never exposed in clear text.
+                Masked identifier submission. Full TINs are never exposed in clear text.
               </p>
             </div>
 

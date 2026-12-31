@@ -168,7 +168,7 @@ export const AccountantBookkeepingSection: React.FC<AccountantBookkeepingSection
             : 'bg-red-950/60 border-red-500/40 text-red-300'
         }`}>
           <span>{notice.message}</span>
-          <button onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">&times;</button>
+          <button type="button" onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">&times;</button>
         </div>
       )}
 

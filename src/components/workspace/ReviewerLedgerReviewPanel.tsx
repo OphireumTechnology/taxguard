@@ -55,7 +55,7 @@ export function ReviewerLedgerReviewPanel() {
     <form aria-label="Open a client ledger for review" className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); if (chosen) { setAccounts([]); setAccountsFailed(false); setScope(chosen); } }}>
       <label className="flex flex-col">Client identifier<input className={input} value={form.clientId} maxLength={128} onChange={e => setForm({ ...form, clientId: e.target.value })} /></label>
       <label className="flex flex-col">Ledger tax year<input className={input} inputMode="numeric" value={form.taxYear} maxLength={4} onChange={e => setForm({ ...form, taxYear: e.target.value })} /></label>
-      <button className={button} disabled={!chosen}>Open ledger</button>
+      <button type="submit" className={button} disabled={!chosen}>Open ledger</button>
       {!chosen && (form.clientId || form.taxYear) && <span role="status">Enter a client identifier and a tax year from 2022.</span>}
     </form>
     {scope && <h4 className="font-bold text-white">{scope.clientId} · {scope.taxYear}</h4>}

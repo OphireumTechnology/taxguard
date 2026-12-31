@@ -10,6 +10,7 @@
  */
 
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
+import { getEffectiveMinPasswordLength } from '../security/passwordPolicy';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { type Router, type Request, type Response } from 'express';
@@ -433,10 +434,10 @@ export function createAuthRouter(db: TaxGuardDatabase): Router {
       res.status(400).json({ code: 'PASSWORD_TOO_LONG', error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` });
       return;
     }
-    if (!token || newPassword.length < 12) {
+    if (!token || newPassword.length < getEffectiveMinPasswordLength('local_password_recovery')) {
       res.status(400).json({
         code: 'INVALID_RECOVERY_PAYLOAD',
-        error: 'A valid recovery token and a new password of at least 12 characters are required.',
+        error: `A valid recovery token and a new password of at least ${getEffectiveMinPasswordLength('local_password_recovery')} characters are required.`,
       });
       return;
     }

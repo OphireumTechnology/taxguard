@@ -13,6 +13,11 @@ export function defaultSharedRateLimiter(env: NodeJS.ProcessEnv = process.env): 
   return (cached = createRateLimiterFromEnv(env, () => new RpcRateLimitStore(getSupabaseAdmin() as never)).limiter);
 }
 
+/** Test/reset hook for the cached process-wide shared limiter. */
+export function setDefaultSharedRateLimiter(next: SharedRateLimiter | null | undefined) {
+  cached = next;
+}
+
 /** Startup check: a requested shared store with a weak or missing key secret stops the server. */
 export function assertSharedRateLimitConfig(env: NodeJS.ProcessEnv = process.env) {
   if (env.TAXGUARD_RATE_LIMIT_STORE === undefined || env.TAXGUARD_RATE_LIMIT_STORE === '' || env.TAXGUARD_RATE_LIMIT_STORE === 'memory') return;

@@ -72,7 +72,7 @@ export const ClientWelcomePanel: React.FC<ClientWelcomePanelProps> = ({
             </span>
             <span className="text-slate-500 hidden sm:inline">&bull;</span>
             <span className="text-slate-400 text-[11px] font-mono hidden sm:inline">
-              IRS Authorized e-File Provider
+              Electronic Filing Disabled Pending Authorization
             </span>
           </div>
 

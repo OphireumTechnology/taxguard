@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 155,
+    "files": 156,
     "core": 14,
-    "proposals": 140,
-    "tables": 210,
-    "functions": 592,
-    "securityDefinerFunctions": 469,
+    "proposals": 141,
+    "tables": 211,
+    "functions": 595,
+    "securityDefinerFunctions": 472,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -5751,6 +5751,38 @@
     {
       "order": 146,
       "kind": "proposal",
+      "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_reviewed_fact_lineage"
+      ],
+      "functionsAdded": [
+        "taxguard_doc_invalidate_fact_lineage",
+        "taxguard_doc_list_facts",
+        "taxguard_doc_record_fact"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 1,
+      "indexesAdded": 4,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        28,
+        30,
+        76
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 147,
+      "kind": "proposal",
       "file": "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
       "appliesInOrder": true,
       "reapply": "ok",
@@ -5792,7 +5824,7 @@
       "hazards": []
     },
     {
-      "order": 147,
+      "order": 148,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
       "appliesInOrder": true,
@@ -5819,7 +5851,7 @@
       "hazards": []
     },
     {
-      "order": 148,
+      "order": 149,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227100000_taxguard_ai_case_documents.sql",
       "appliesInOrder": true,
@@ -5848,7 +5880,7 @@
       "hazards": []
     },
     {
-      "order": 149,
+      "order": 150,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227110000_taxguard_ai_workforce_history.sql",
       "appliesInOrder": true,
@@ -5872,7 +5904,7 @@
       "hazards": []
     },
     {
-      "order": 150,
+      "order": 151,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
       "appliesInOrder": true,
@@ -5907,7 +5939,7 @@
       "hazards": []
     },
     {
-      "order": 151,
+      "order": 152,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
       "appliesInOrder": true,
@@ -5935,8 +5967,8 @@
         31,
         122,
         145,
-        146,
-        150
+        147,
+        151
       ],
       "clientRoleAccess": [],
       "serviceRoleRevoked": [],
@@ -5945,7 +5977,7 @@
       "hazards": []
     },
     {
-      "order": 152,
+      "order": 153,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
       "appliesInOrder": true,
@@ -5973,7 +6005,7 @@
       "hazards": []
     },
     {
-      "order": 153,
+      "order": 154,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227140000_taxguard_case_evidence_list.sql",
       "appliesInOrder": true,
@@ -5991,7 +6023,7 @@
       "prerequisites": [
         1,
         79,
-        152
+        153
       ],
       "clientRoleAccess": [],
       "serviceRoleRevoked": [],
@@ -6000,7 +6032,7 @@
       "hazards": []
     },
     {
-      "order": 154,
+      "order": 155,
       "kind": "proposal",
       "file": "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql",
       "appliesInOrder": true,
@@ -6031,7 +6063,7 @@
       "hazards": []
     },
     {
-      "order": 155,
+      "order": 156,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

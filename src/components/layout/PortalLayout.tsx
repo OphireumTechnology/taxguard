@@ -119,7 +119,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
                 </div>
                 <div className="flex items-center gap-1 text-[10px] text-emerald-400">
                   <ShieldCheck className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-                  <span>256-Bit TLS &bull; IRS Circular 230 Compliant</span>
+                  <span>256-Bit TLS &bull; Role-Scoped Access Controls</span>
                 </div>
               </div>
             </div>

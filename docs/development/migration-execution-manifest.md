@@ -4,8 +4,8 @@
 > Do not edit by hand; `src/tests/migrationReadinessAudit.test.ts` fails when this file is stale.
 > Nothing here has been applied to any Supabase project. Every proposal still needs human review and approval.
 
-Execution order: explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority. 155 files (14 core, 140 proposals, 1 separate audit proposal);
-210 tables and 592 public functions (469 SECURITY DEFINER) after composition.
+Execution order: explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority. 156 files (14 core, 141 proposals, 1 separate audit proposal);
+211 tables and 595 public functions (472 SECURITY DEFINER) after composition.
 
 Functions executable by anon or authenticated after every file, with Supabase default privileges: —;
 without default privileges: —.
@@ -158,16 +158,17 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 | 143 | `20261226130000_taxguard_lookup_indexes` | proposal | ok | 0 | 0 | — | 4, 7, 10, 27, 31, 36, 39, 83, 100 | 0 | — | — |
 | 144 | `20261226140000_taxguard_repeated_citations` | proposal | ok | 0 | 0 | taxguard_b2t_generate_workpaper (from #77), taxguard_tax_research_cite (from #83) | 1, 27, 32, 36, 77, 83 | 0 | — | — |
 | 145 | `20261226150000_taxguard_case_file_seals` | proposal | ok | 1 | 5 | — | 1, 28, 29, 32, 79, 103 | 0 | — | — |
-| 146 | `20261226160000_taxguard_diagnostics` | proposal | ok | 3 | 9 | — | 1, 4, 26, 28, 29, 122, 141 | 0 | — | — |
-| 147 | `20261226170000_taxguard_document_bytes` | proposal | ok | 0 | 1 | — | 1, 30, 76 | 0 | — | — |
-| 148 | `20261227100000_taxguard_ai_case_documents` | proposal | ok | 0 | 0 | ai_validate_case_scope (from #7) | 1, 7 | 0 | — | — |
-| 149 | `20261227110000_taxguard_ai_workforce_history` | proposal | ok | 0 | 0 | — | 7, 122 | 0 | — | — |
-| 150 | `20261227115000_taxguard_document_byte_checks` | proposal | ok | 1 | 5 | — | 1, 28, 29, 30, 79 | 0 | — | — |
-| 151 | `20261227120000_taxguard_diagnostic_records` | proposal | ok | 0 | 2 | taxguard_diagnostic_finding_get (from #146) | 1, 4, 27, 31, 122, 145, 146, 150 | 0 | — | — |
-| 152 | `20261227130000_taxguard_evidence_checksum` | proposal | ok | 0 | 0 | taxguard_tax_evidence_resolve (from #100) | 1 | 0 | — | — |
-| 153 | `20261227140000_taxguard_case_evidence_list` | proposal | ok | 0 | 1 | — | 1, 79, 152 | 0 | — | — |
-| 154 | `20261227150000_taxguard_adjustment_checksum` | proposal | ok | 0 | 0 | taxguard_b2t_prepare_adjustment (from #98) | 1, 27, 32, 77 | 0 | — | — |
-| 155 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
+| 146 | `20261227090000_taxguard_reviewed_facts_lineage` | proposal | ok | 1 | 3 | — | 1, 28, 30, 76 | 0 | — | — |
+| 147 | `20261226160000_taxguard_diagnostics` | proposal | ok | 3 | 9 | — | 1, 4, 26, 28, 29, 122, 141 | 0 | — | — |
+| 148 | `20261226170000_taxguard_document_bytes` | proposal | ok | 0 | 1 | — | 1, 30, 76 | 0 | — | — |
+| 149 | `20261227100000_taxguard_ai_case_documents` | proposal | ok | 0 | 0 | ai_validate_case_scope (from #7) | 1, 7 | 0 | — | — |
+| 150 | `20261227110000_taxguard_ai_workforce_history` | proposal | ok | 0 | 0 | — | 7, 122 | 0 | — | — |
+| 151 | `20261227115000_taxguard_document_byte_checks` | proposal | ok | 1 | 5 | — | 1, 28, 29, 30, 79 | 0 | — | — |
+| 152 | `20261227120000_taxguard_diagnostic_records` | proposal | ok | 0 | 2 | taxguard_diagnostic_finding_get (from #147) | 1, 4, 27, 31, 122, 145, 147, 151 | 0 | — | — |
+| 153 | `20261227130000_taxguard_evidence_checksum` | proposal | ok | 0 | 0 | taxguard_tax_evidence_resolve (from #100) | 1 | 0 | — | — |
+| 154 | `20261227140000_taxguard_case_evidence_list` | proposal | ok | 0 | 1 | — | 1, 79, 153 | 0 | — | — |
+| 155 | `20261227150000_taxguard_adjustment_checksum` | proposal | ok | 0 | 0 | taxguard_b2t_prepare_adjustment (from #98) | 1, 27, 32, 77 | 0 | — | — |
+| 156 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
 
 ## Not re-runnable files
 
@@ -181,7 +182,7 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 - #16 `20261012020000_taxguard_staff_acceptance`: constraint "chk_taxguard_invitation_email_normalized" for relation "taxguard_staff_invitations" already exists
 - #21 `20261012070000_taxguard_client_intake_drafts`: relation "taxguard_client_intake_drafts" already exists
 - #24 `20261012100000_taxguard_mfa_recovery_requests`: relation "taxguard_mfa_recovery_requests" already exists
-- #155 `taxguard-audit-append-only.proposal`: function "taxguard_reject_audit_mutation" already exists with same argument types
+- #156 `taxguard-audit-append-only.proposal`: function "taxguard_reject_audit_mutation" already exists with same argument types
 
 ## Constraints added NOT VALID (validate after data review)
 

@@ -70,7 +70,7 @@ export function StaffDocumentRequestsPanel() {
     <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); loadMissing(); }}>
       <label>Tax year<input type="number" min={2000} max={2100} value={filter.taxYear} onChange={e => setFilter({ ...filter, taxYear: e.target.value })} /></label>
       <label><input type="checkbox" checked={filter.overdueOnly} onChange={e => setFilter({ ...filter, overdueOnly: e.target.checked })} /> Overdue only</label>
-      <button>Refresh</button>
+      <button type="submit">Refresh</button>
     </form>
     {missing && missing.items.length === 0 && <p>No outstanding requests for the clients you can see.</p>}
     {missing && missing.items.length > 0 && <table><caption className="sr-only">Outstanding document requests</caption>
@@ -82,7 +82,7 @@ export function StaffDocumentRequestsPanel() {
     <h3>Client requests</h3>
     <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); openClient(clientInput.trim()); }}>
       <label>Client identifier<input required maxLength={64} value={clientInput} onChange={e => setClientInput(e.target.value)} /></label>
-      <button>Open client requests</button>
+      <button type="submit">Open client requests</button>
     </form>
     {clientId && items && <>
       {items.length === 0 ? <p>No requests for {clientId}.</p> : <table><caption className="sr-only">Requests for {clientId}</caption>
@@ -106,7 +106,7 @@ export function StaffDocumentRequestsPanel() {
         <label><input type="checkbox" checked={form.required} onChange={e => setForm({ ...form, required: e.target.checked })} /> Required</label>
         <label>Due date<input type="date" value={form.dueDate} onChange={e => setForm({ ...form, dueDate: e.target.value })} /></label>
         <label>Instructions for the client<input maxLength={2000} value={form.instructions} onChange={e => setForm({ ...form, instructions: e.target.value })} /></label>
-        <button disabled={busy}>Create request</button>
+        <button type="submit" disabled={busy}>Create request</button>
       </form>
 
       <form onSubmit={e => { e.preventDefault(); if (!apply.target || !apply.templateId) return; const t = target(apply.target);
@@ -116,7 +116,7 @@ export function StaffDocumentRequestsPanel() {
           {templates.filter(t => t.status === 'ACTIVE').map(t => <option key={t.templateId} value={t.templateId}>{t.name} ({t.items.length} items)</option>)}</select></label>
         <label>Engagement and tax year<select required value={apply.target} onChange={e => setApply({ ...apply, target: e.target.value })}><option value="">Select</option>{targetOptions}</select></label>
         <label>Due date<input type="date" value={apply.dueDate} onChange={e => setApply({ ...apply, dueDate: e.target.value })} /></label>
-        <button disabled={busy}>Apply checklist</button>
+        <button type="submit" disabled={busy}>Apply checklist</button>
       </form>
     </>}
 
@@ -132,7 +132,7 @@ export function StaffDocumentRequestsPanel() {
       <label>Checklist identifier<input required pattern="[A-Za-z0-9_\-]{3,64}" value={tpl.templateId} onChange={e => setTpl({ ...tpl, templateId: e.target.value })} /></label>
       <label>Name<input required minLength={3} maxLength={200} value={tpl.name} onChange={e => setTpl({ ...tpl, name: e.target.value })} /></label>
       <label>Items, one per line: title | category | required or optional<textarea required value={tpl.lines} onChange={e => setTpl({ ...tpl, lines: e.target.value })} /></label>
-      <button disabled={busy}>Save checklist</button>
+      <button type="submit" disabled={busy}>Save checklist</button>
     </form>
   </section>;
 }

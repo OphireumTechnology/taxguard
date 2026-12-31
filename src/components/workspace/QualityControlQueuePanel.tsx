@@ -100,7 +100,7 @@ function QcForm({ item, name, state, results, setResults, note, setNote, busy, o
         </fieldset>;
       })}
       <label>Note to the preparer (required when any item fails)<textarea value={note} onChange={e => setNote(e.target.value)} /></label>
-      <button disabled={busy}>Record quality control of {name}</button>
+      <button type="submit" disabled={busy}>Record quality control of {name}</button>
       <p>Checklist version {ctx.checklist.checklistVersion}. Recording quality control does not sign, file or transmit the return.</p>
     </>}
   </form>;

@@ -77,6 +77,26 @@ export function createVaultRouter(deps: { store?: () => DocumentVaultStore; requ
   });
   router.post('/clients/:clientId/extractions/:fieldId/verify', express.json(), run(async req => store().verifyExtraction(t(req), client(req), u(req), req.params.fieldId,
     req.body?.decision, req.body?.value)));
+  // Durable R12 reviewed-fact lineage (proposal 20261227090000): denied to clients and practice managers.
+  router.get('/clients/:clientId/facts', run(async req => {
+    if (['client', 'prospective_client', 'practice_manager'].includes(req.user!.role)) throw new DocumentVaultError('FACT_PROMOTION_FORBIDDEN', 403);
+    // A filter that cannot be read is refused: ignoring it would show every year or every status as the answer.
+    const taxYear = req.query.taxYear === undefined ? undefined : int(req.query.taxYear);
+    const status = req.query.status === undefined ? undefined : str(req.query.status, 20);
+    if ((taxYear !== undefined && !Number.isInteger(taxYear)) || (req.query.status !== undefined && !status)) throw new DocumentVaultError('DOCUMENT_INPUT_INVALID', 400);
+    return { facts: await store().listFacts(t(req), client(req), u(req), { taxYear, status }) };
+  }));
+  router.post('/clients/:clientId/extractions/:fieldId/record', express.json(), run(async req => {
+    if (['client', 'prospective_client', 'practice_manager'].includes(req.user!.role)) throw new DocumentVaultError('FACT_PROMOTION_FORBIDDEN', 403);
+    const b = req.body || {};
+    const record = await store().recordFact(t(req), client(req), u(req), req.params.fieldId, {
+      category: str(b.category, 50) ?? '',
+      subcategory: str(b.subcategory, 80) ?? '',
+      description: str(b.description, 240) ?? '',
+      supersedesRecordId: str(b.supersedesRecordId, 128),
+    });
+    return { record };
+  }, 201));
   // Document requests and checklists (proposal 031).
   const staffOnly = (req: AuthenticatedRequest) => { if (['client', 'prospective_client'].includes(req.user!.role)) throw new DocumentVaultError('DOC_REQUEST_STAFF_REQUIRED', 403); };
   const bool = (v: unknown) => v === true || v === 'true';

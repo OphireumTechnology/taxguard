@@ -109,7 +109,7 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
         </fieldset>)}
         <button type="button" onClick={() => setEntry({ ...entry, lines: [...entry.lines, { accountId: '', debit: '', credit: '' }] })}>Add line</button>
         <p role="status">Debits {money(totals.d)} · Credits {money(totals.c)} {totals.d === totals.c && totals.d > 0 ? '· balanced' : '· not balanced'}</p>
-        <button disabled={busy || totals.d !== totals.c || totals.d === 0}>Submit entry for review</button>
+        <button type="submit" disabled={busy || totals.d !== totals.c || totals.d === 0}>Submit entry for review</button>
       </form>
 
       <h3>Reconciliation</h3>
@@ -124,7 +124,7 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
         <label>Statement end<input type="date" required value={recon.statementPeriodEnd} onChange={e => setRecon({ ...recon, statementPeriodEnd: e.target.value })} /></label>
         <label>Beginning balance<input required inputMode="decimal" value={recon.statementBeginningBalance} onChange={e => setRecon({ ...recon, statementBeginningBalance: e.target.value })} /></label>
         <label>Ending balance<input required inputMode="decimal" value={recon.statementEndingBalance} onChange={e => setRecon({ ...recon, statementEndingBalance: e.target.value })} /></label>
-        <button disabled={busy}>Start reconciliation</button>
+        <button type="submit" disabled={busy}>Start reconciliation</button>
       </form>
     </>}
     <LedgerReportsPanel clientId={clientId} taxYear={taxYear} accounts={accounts} />

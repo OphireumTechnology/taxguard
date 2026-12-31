@@ -77,7 +77,7 @@ export function BookToTaxPanel({ clientId, taxYear, accounts }: { clientId: stri
         <label className="flex flex-col">Amount (signed)<input className={input} required inputMode="decimal" value={adj.amount} onChange={e => setAdj({ ...adj, amount: e.target.value })} /></label>
         <label className="flex flex-col">Type<select className={input} value={adj.adjustmentType} onChange={e => setAdj({ ...adj, adjustmentType: e.target.value })}>{['PERMANENT', 'TIMING', 'RECLASSIFICATION'].map(t => <option key={t}>{t}</option>)}</select></label>
         <label className="flex flex-1 flex-col">Description (professional basis)<input className={input} required minLength={5} maxLength={500} value={adj.description} onChange={e => setAdj({ ...adj, description: e.target.value })} /></label>
-        <button className={button} disabled={busy}>Prepare adjustment</button>
+        <button type="submit" className={button} disabled={busy}>Prepare adjustment</button>
       </form>
 
       <h4 className="font-bold text-white">Workpapers</h4>

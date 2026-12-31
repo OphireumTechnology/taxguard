@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { DbClient, DbTransaction } from '../db/postgres';
 import { appendAuditLog } from '../audit/auditService';
 import { isReviewerRole, sha256Hex } from '../security/authSecurity';
+import { evaluateStage10ApprovalEligibility } from '../taxguard/approvalEligibility';
 
 /**
  * Electronic signature (Form 8879) and e-file transmission contracts (MR34 Phase 8).
@@ -87,11 +88,13 @@ export function verifyCallback(secret: string, rawBody: Buffer | undefined, sign
 type Actor = { tenantId: string; clientId: string; taxYear: number; actorUid: string; actorRole: string };
 
 async function currentApproval(db: DbClient | Parameters<Parameters<DbClient['withTransaction']>[0]>[0], a: Actor) {
-  const r = await db.query<{ approval_id: string; hash_seal: string; preparer_uid: string }>(
-    `SELECT approval_id, hash_seal, preparer_uid FROM taxguard_approvals
-     WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND approval_type = 'STAGE_10_FINAL_RETURN' AND status = 'APPROVED'
-     ORDER BY created_at DESC, approval_id DESC LIMIT 1`, [a.tenantId, a.clientId, a.taxYear]);
-  return r.rows[0];
+  const eligibility = await evaluateStage10ApprovalEligibility(db, {
+    tenantId: a.tenantId,
+    clientId: a.clientId,
+    taxYear: a.taxYear,
+  });
+  if (!eligibility.eligible || !eligibility.approval) return undefined;
+  return eligibility.approval;
 }
 
 /** Serialize reservation with approval, recalculation and return-to-prior-stage operations. */

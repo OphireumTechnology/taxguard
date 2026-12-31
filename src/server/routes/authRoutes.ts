@@ -11,6 +11,7 @@ import {
   sha256Hex,
   verifyPassword,
 } from '../security/authSecurity';
+import { getEffectiveMinPasswordLength } from '../security/passwordPolicy';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
 import { authenticateRequest, requireAuth } from '../middleware/authMiddleware';
 import { DEFAULT_TENANT_ID } from '../db/seed';
@@ -54,6 +55,9 @@ export function createAuthRouter(db: DbClient): Router {
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required.', code: 'VALIDATION_FAILED' });
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: 'Password exceeds maximum allowed length.', code: 'PASSWORD_TOO_LONG' });
     }
 
     const userRes = await db.query<{
@@ -197,7 +201,7 @@ export function createAuthRouter(db: DbClient): Router {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Enter a valid email address.', code: 'VALIDATION_FAILED' });
     }
-    if (password.length < 8) {
+    if (password.length < getEffectiveMinPasswordLength('legacy_register')) {
       return res.status(400).json({ error: 'Password must be at least 8 characters.', code: 'WEAK_PASSWORD' });
     }
     if (password.length > MAX_PASSWORD_LENGTH) {

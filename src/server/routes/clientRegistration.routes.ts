@@ -15,6 +15,7 @@
  */
 
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
+import { getEffectiveMinPasswordLength } from '../security/passwordPolicy';
 import crypto from 'crypto';
 import { type Router, type Request, type Response } from 'express';
 import { createForwardingRouter } from '../middleware/routeSafety';
@@ -75,7 +76,7 @@ export async function allocateCanonicalClientId(tx: SqlExecutor): Promise<string
 
 export function validatePasswordStrength(password: string): string | null {
   if (password.length > MAX_PASSWORD_LENGTH) return `Password must be at most ${MAX_PASSWORD_LENGTH} characters.`;
-  if (password.length < 12) return 'Password must be at least 12 characters.';
+  if (password.length < getEffectiveMinPasswordLength('client_registration')) return `Password must be at least ${getEffectiveMinPasswordLength('client_registration')} characters.`;
   if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
     return 'Password must include uppercase, lowercase, and numeric characters.';
   }

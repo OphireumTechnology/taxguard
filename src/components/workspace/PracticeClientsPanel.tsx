@@ -80,7 +80,7 @@ export function PracticeClientsPanel() {
     <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); loadList(); }}>
       <label>Search clients<input value={filter.q} maxLength={100} onChange={e => setFilter({ ...filter, q: e.target.value })} /></label>
       <label>Status<select value={filter.status} onChange={e => setFilter({ ...filter, status: e.target.value })}><option value="active">Active</option><option value="archived">Archived</option><option value="">All</option></select></label>
-      <button>Search</button>
+      <button type="submit">Search</button>
     </form>
     {list.status === 'loading' && <p role="status">Loading clients…</p>}
     {list.status === 'error' && <p role="alert">{list.message}</p>}
@@ -100,7 +100,7 @@ export function PracticeClientsPanel() {
         <h3>{d.client.name || d.client.clientId} <small>({label(d.client.clientType)}, {d.client.status})</small></h3>
         <form key={d.client.clientId + d.client.clientType} aria-label="Client type" onSubmit={e => { e.preventDefault(); const type = String(new FormData(e.currentTarget).get('clientType')); void run('client-type', () => practiceService.setClientType(d.client.clientId, type), 'Client type saved.'); }}>
           <label>Client type<select name="clientType" defaultValue={d.client.clientType}>{CLIENT_TYPES.map(t => <option key={t} value={t}>{label(t)}</option>)}</select></label>
-          <button disabled={busy}>Save client type</button>
+          <button type="submit" disabled={busy}>Save client type</button>
         </form>
         <h4>Engagements</h4>
         <StaffCollectionRequestsPanel key={selected} clientId={selected} engagements={d.engagements}/>
@@ -112,7 +112,7 @@ export function PracticeClientsPanel() {
               void run('tax-year', () => practiceService.addTaxYear(d.client.clientId, e.engagementId, Number(yearForms[e.engagementId])), 'Tax year added.')
                 .then(ok => { if (ok) setYearForms(f => ({ ...f, [e.engagementId]: '' })); }); }}>
             <label>Add tax year<input type="number" min={2000} max={2100} value={yearForms[e.engagementId] ?? ''} onChange={ev => setYearForms(f => ({ ...f, [e.engagementId]: ev.target.value }))} /></label>
-            <button disabled={busy || !/^\d{4}$/.test(yearForms[e.engagementId] ?? '')}>Add year</button></form>}</li>)}</ul>
+            <button type="submit" disabled={busy || !/^\d{4}$/.test(yearForms[e.engagementId] ?? '')}>Add year</button></form>}</li>)}</ul>
         <label>Reason for hold, cancellation or archive (recorded)<input value={statusReason} maxLength={500} onChange={e => setStatusReason(e.target.value)} /></label>
         <form onSubmit={e => { e.preventDefault(); void run('engagement', () => practiceService.createEngagement(d.client.clientId, { title: engagementForm.title, type: engagementForm.type,
             taxYears: [Number(engagementForm.taxYear)] }, keyFor('engagement')), 'Engagement created as draft.'); }}>
@@ -120,14 +120,14 @@ export function PracticeClientsPanel() {
           <label>Title<input required minLength={3} maxLength={255} value={engagementForm.title} onChange={e => setEngagementForm({ ...engagementForm, title: e.target.value })} /></label>
           <label>Type<select value={engagementForm.type} onChange={e => setEngagementForm({ ...engagementForm, type: e.target.value })}>{TYPES.map(t => <option key={t} value={t}>{label(t)}</option>)}</select></label>
           <label>Tax year<input type="number" min={2000} max={2100} required value={engagementForm.taxYear} onChange={e => setEngagementForm({ ...engagementForm, taxYear: e.target.value })} /></label>
-          <button disabled={busy}>Create engagement</button>
+          <button type="submit" disabled={busy}>Create engagement</button>
         </form>
         <h4>Team</h4>
         <ul>{d.team.map(t => <li key={t.assignmentId}>{label(t.role)}: {t.userId} · {t.engagementId} / {t.taxYear}{' '}
           {ending?.assignmentId !== t.assignmentId ? <button type="button" disabled={busy} aria-label={`End assignment of ${t.userId} as ${label(t.role)}`} onClick={() => setEnding({ assignmentId: t.assignmentId, reason: '' })}>End assignment</button>
             : <form aria-label={`End assignment of ${t.userId}`} onSubmit={e => { e.preventDefault(); void run('unassign', () => practiceService.unassign(d.client.clientId, t.assignmentId, ending.reason.trim()), 'Assignment ended.').then(ok => { if (ok) setEnding(null); }); }}>
               <label>Reason for ending (recorded)<input autoFocus required minLength={5} maxLength={500} value={ending.reason} onChange={e => setEnding({ ...ending, reason: e.target.value })} /></label>
-              <button disabled={busy}>Confirm end</button><button type="button" onClick={() => setEnding(null)}>Cancel</button></form>}</li>)}</ul>
+              <button type="submit" disabled={busy}>Confirm end</button><button type="button" onClick={() => setEnding(null)}>Cancel</button></form>}</li>)}</ul>
         {d.team.length === 0 && <p>No active assignments.</p>}
         <form onSubmit={e => { e.preventDefault(); void run('assign', () => practiceService.assign(d.client.clientId, teamForm.engagementId, { taxYear: Number(teamForm.taxYear), role: teamForm.role,
             userId: teamForm.userId.trim(), reason: teamForm.reason }, keyFor('assign')), 'Team assignment recorded.'); }}>
@@ -137,7 +137,7 @@ export function PracticeClientsPanel() {
           <label>Role<select value={teamForm.role} onChange={e => setTeamForm({ ...teamForm, role: e.target.value })}>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></label>
           <label>Staff identifier<input required maxLength={128} value={teamForm.userId} onChange={e => setTeamForm({ ...teamForm, userId: e.target.value })} /></label>
           <label>Reason (recorded)<input required minLength={5} maxLength={500} value={teamForm.reason} onChange={e => setTeamForm({ ...teamForm, reason: e.target.value })} /></label>
-          <button disabled={busy}>Assign</button>
+          <button type="submit" disabled={busy}>Assign</button>
         </form>
         <h4>Tasks</h4>
         <ul>{d.tasks.map(t => <li key={t.taskId}>{t.title} · {t.status} · {t.assignedUserId || 'unassigned'}{t.dueDate ? ` · due ${t.dueDate.slice(0, 10)}` : ''}
@@ -152,7 +152,7 @@ export function PracticeClientsPanel() {
               {[...new Set([...d.team.map(m => m.userId), ...(t.assignedUserId ? [t.assignedUserId] : [])])].sort().map(u => <option key={u} value={u}>{u}</option>)}
             </select></label>
             <label>Reason (optional)<input maxLength={500} value={reassign.reason} onChange={e => setReassign({ ...reassign, reason: e.target.value })} /></label>
-            <button disabled={busy || reassign.userId === (t.assignedUserId ?? '')}>Save assignee</button>
+            <button type="submit" disabled={busy || reassign.userId === (t.assignedUserId ?? '')}>Save assignee</button>
             <button type="button" onClick={() => setReassign(null)}>Cancel</button>
           </form>}</li>)}</ul>
         <form onSubmit={e => { e.preventDefault(); void run('task', () => practiceService.createTask(d.client.clientId, { title: taskForm.title, assignedUserId: taskForm.assignedUserId || undefined,
@@ -161,7 +161,7 @@ export function PracticeClientsPanel() {
           <label>Task<input required minLength={3} maxLength={255} value={taskForm.title} onChange={e => setTaskForm({ ...taskForm, title: e.target.value })} /></label>
           <label>Assignee<input maxLength={128} value={taskForm.assignedUserId} onChange={e => setTaskForm({ ...taskForm, assignedUserId: e.target.value })} /></label>
           <label>Due<input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({ ...taskForm, dueDate: e.target.value })} /></label>
-          <button disabled={busy}>Add task</button>
+          <button type="submit" disabled={busy}>Add task</button>
         </form>
         <h4>Deadlines</h4>
         {d.deadlines.length === 0 && <p>No deadlines recorded.</p>}
@@ -185,12 +185,12 @@ export function PracticeClientsPanel() {
           <label>Authority<select value={deadlineForm.authorityType} onChange={e => setDeadlineForm({ ...deadlineForm, authorityType: e.target.value })}>{DEADLINE_AUTHORITIES.map(x => <option key={x} value={x}>{label(x.toLowerCase())}</option>)}</select></label>
           <label>Source citation{deadlineForm.authorityType === 'STATUTORY' ? ' (required for a statutory deadline)' : ' (optional)'}<input maxLength={300} value={deadlineForm.sourceCitation} onChange={e => setDeadlineForm({ ...deadlineForm, sourceCitation: e.target.value })} /></label>
           <label>Tax year (optional)<input type="number" min={2000} max={2100} value={deadlineForm.taxYear} onChange={e => setDeadlineForm({ ...deadlineForm, taxYear: e.target.value })} /></label>
-          <button disabled={busy || !deadlineForm.dueDate || (deadlineForm.authorityType === 'STATUTORY' && deadlineForm.sourceCitation.trim().length < 5)}>Add deadline</button>
+          <button type="submit" disabled={busy || !deadlineForm.dueDate || (deadlineForm.authorityType === 'STATUTORY' && deadlineForm.sourceCitation.trim().length < 5)}>Add deadline</button>
         </form>
         <h4>Notes</h4>
         <form onSubmit={e => { e.preventDefault(); void run('note', () => practiceService.addNote(d.client.clientId, noteBody, keyFor('note')), 'Note added.').then(ok => { if (ok) setNoteBody(''); }); }}>
           <label>Internal note (staff only, cannot be edited)<textarea required maxLength={4000} value={noteBody} onChange={e => setNoteBody(e.target.value)} /></label>
-          <button disabled={busy || !noteBody.trim()}>Add note</button>
+          <button type="submit" disabled={busy || !noteBody.trim()}>Add note</button>
         </form>
         <ul>{d.notes.map(n => <li key={n.noteId}>{n.body}<small> — {n.authorUid} ({n.authorRole}), {new Date(n.createdAt).toLocaleString()}</small></li>)}</ul>
         <ConversationPanel key={d.client.clientId} clientId={d.client.clientId} mode="staff" canArchive />

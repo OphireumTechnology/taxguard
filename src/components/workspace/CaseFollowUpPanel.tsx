@@ -87,7 +87,7 @@ export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managi
         <label>Answer due (if any)<input type="date" value={notice.responseDue} onChange={e => set({ responseDue: e.target.value })} /></label>
         <label>Amount in the letter (if any)<input inputMode="decimal" value={notice.amount} aria-invalid={noticeCents === undefined} onChange={e => set({ amount: e.target.value })} /></label>
         <label>Summary, without taxpayer numbers<textarea required minLength={5} maxLength={1000} value={notice.summary} onChange={e => set({ summary: e.target.value })} /></label>
-        <button disabled={busy || noticeCents === undefined}>{busy ? 'Saving…' : 'Record letter'}</button></form></details>
+        <button type="submit" disabled={busy || noticeCents === undefined}>{busy ? 'Saving…' : 'Record letter'}</button></form></details>
     </section>
     <section aria-labelledby="case-renewal-heading">
       <h4 id="case-renewal-heading">Next tax year</h4>
@@ -104,7 +104,7 @@ export function CaseFollowUpPanel({ caseId, managing }: { caseId: string; managi
             <label>Kind<select value={item.category} onChange={e => setItem(i => ({ ...i, category: e.target.value }))}>{CATEGORIES.map(c => <option key={c} value={c}>{words(c)}</option>)}</select></label>
             <label>Description<input required minLength={5} maxLength={500} value={item.description} onChange={e => setItem(i => ({ ...i, description: e.target.value }))} /></label>
             <label>Amount (if any)<input inputMode="decimal" value={item.amount} aria-invalid={itemCents === undefined} onChange={e => setItem(i => ({ ...i, amount: e.target.value }))} /></label>
-            <button disabled={busy || itemCents === undefined || item.description.trim().length < 5}>{busy ? 'Saving…' : 'Propose item'}</button></form></>}
+            <button type="submit" disabled={busy || itemCents === undefined || item.description.trim().length < 5}>{busy ? 'Saving…' : 'Propose item'}</button></form></>}
     </section>
     <section aria-labelledby="case-seal-heading">
       <h4 id="case-seal-heading">Seal of the case file</h4>

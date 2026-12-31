@@ -1025,6 +1025,14 @@
       ]
     },
     {
+      "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql"
+      ]
+    },
+    {
       "file": "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
       "dependsOn": [
         "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",

@@ -333,4 +333,12 @@ describe('vault integration boundaries', () => {
     await expect(new SupabaseVaultStorage(fake(null, { message: 'missing' })).read('p')).rejects.toMatchObject({ code: 'VAULT_STORAGE_UNAVAILABLE' });
     await expect(new SupabaseVaultStorage(fake({ public: false })).put('p', Buffer.from('x'), 'application/pdf')).resolves.toBeUndefined();
   });
+
+  it('refuses an unreadable year or status filter for facts instead of listing every fact', async () => {
+    as('acct');
+    for (const q of ['taxYear=20x5', 'taxYear=', 'taxYear=2025&taxYear=2024', 'status=' + 'X'.repeat(30), 'status=RECORDED&status=DISPUTED']) {
+      const r = await get(`/clients/${C}/facts?${q}`);
+      expect({ status: r.status, code: r.body.code }, q).toEqual({ status: 400, code: 'DOCUMENT_INPUT_INVALID' });
+    }
+  });
 });

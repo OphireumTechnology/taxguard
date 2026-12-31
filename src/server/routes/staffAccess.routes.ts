@@ -7,6 +7,7 @@
  */
 
 import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
+import { getEffectiveMinPasswordLength } from '../security/passwordPolicy';
 import crypto from 'crypto';
 import { type Router, type Request, type Response } from 'express';
 import { createForwardingRouter } from '../middleware/routeSafety';
@@ -132,10 +133,10 @@ export function createStaffAccessRouter(db: TaxGuardDatabase): Router {
       res.status(400).json({ code: 'PASSWORD_TOO_LONG', error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` });
       return;
     }
-    if (!token || password.length < 12) {
+    if (!token || password.length < getEffectiveMinPasswordLength('staff_invitation_accept')) {
       res.status(400).json({
         code: 'INVALID_ACCEPTANCE_PAYLOAD',
-        error: 'Invitation token and password (minimum 12 characters) are required.',
+        error: `Invitation token and password (minimum ${getEffectiveMinPasswordLength('staff_invitation_accept')} characters) are required.`,
       });
       return;
     }

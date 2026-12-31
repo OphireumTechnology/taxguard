@@ -295,7 +295,7 @@ export const BrandedDatePicker: React.FC<BrandedDatePickerProps> = ({
       >
         <span className="flex items-center gap-2.5 truncate font-medium">
           <CalendarIcon className="w-4 h-4 text-[#D4A843] shrink-0" aria-hidden="true" />
-          <span className={value ? 'text-[#F8FAFC]' : 'text-[#7F91A6]'}>
+          <span className={value ? 'text-[#F8FAFC]' : 'text-[#94A3B8]'}>
             {displayText}
           </span>
         </span>
@@ -353,7 +353,7 @@ export const BrandedDatePicker: React.FC<BrandedDatePickerProps> = ({
             {WEEKDAY_NAMES.map((name, idx) => (
               <div
                 key={idx}
-                className="text-[11px] font-semibold text-[#7F91A6] py-1"
+                className="text-[11px] font-semibold text-[#94A3B8] py-1"
                 aria-label={['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][idx]}
               >
                 {name}

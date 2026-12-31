@@ -9,17 +9,34 @@ type Page = { items: AuditEvent[]; nextCursor: string | null };
 const DAY = 86_400_000;
 const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-async function read<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+export const AUDIT_READ_TIMEOUT_MS = 15_000;
+
+async function read<T>(path: string, params: Record<string, string>, signal?: AbortSignal, timeoutMs = AUDIT_READ_TIMEOUT_MS): Promise<T> {
   const token = getStoredToken();
   if (!token) throw Object.assign(new Error('AUTH_REQUIRED'), { code: 'AUTH_REQUIRED', status: 401 });
-  const response = await fetch(apiEndpoint('/api/audit-center' + path + '?' + new URLSearchParams(params)), { cache: 'no-store', credentials: 'omit', signal,
-    headers: { Authorization: `Bearer ${token}` } });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(data?.code || 'AUDIT_REQUEST_FAILED'), { code: data?.code, status: response.status });
-  return data as T;
+  const controller = new AbortController();
+  let timedOut = false;
+  const onParentAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener('abort', onParentAbort, { once: true });
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  try {
+    const response = await fetch(apiEndpoint('/api/audit-center' + path + '?' + new URLSearchParams(params)), { cache: 'no-store', credentials: 'omit', signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw Object.assign(new Error(data?.code || 'AUDIT_REQUEST_FAILED'), { code: data?.code, status: response.status });
+    return data as T;
+  } catch (error) {
+    if (timedOut) throw Object.assign(new Error('AUDIT_REQUEST_TIMEOUT'), { code: 'AUDIT_REQUEST_TIMEOUT', status: 504 });
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onParentAbort);
+  }
 }
 export function auditErrorText(error: unknown) {
   const e = error as { code?: string; status?: number };
+  if (e?.code === 'AUDIT_REQUEST_TIMEOUT') return 'The audit request timed out. Nothing is shown in its place; please retry.';
   if (e?.code === 'AUDIT_ADMIN_REQUIRED' || e?.status === 403) return 'The audit center is available to administrators only.';
   if (e?.code === 'AUDIT_STORE_UNAVAILABLE' || e?.status === 503) return 'The audit center is not available in this environment.';
   if (e?.code === 'AUDIT_RANGE_INVALID') return 'Choose a date range of at most 92 days.';
@@ -84,7 +101,7 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
         <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select>{categoriesFailed && <small role="alert">The categories could not be loaded.</small>}</label>
       {field('action', 'Exact action code')}{field('actorUid', 'Actor UID')}{field('clientId', 'Client ID')}
       <label className="flex items-center gap-2"><input type="checkbox" checked={securityOnly} onChange={e => setSecurityOnly(e.target.checked)} /> Security events only (sessions, staff access and MFA, sign-in, AI governance)</label>
-      <button className="rounded border border-slate-500 px-3 py-2">Apply filters</button>
+      <button type="submit" className="rounded border border-slate-500 px-3 py-2">Apply filters</button>
     </form>
     {securityOnly && <section aria-labelledby="security-volume-heading">
       <h3 id="security-volume-heading" className="font-bold text-white">Security event volume</h3>
