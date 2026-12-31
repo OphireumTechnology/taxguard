@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   createA10DecisionRequests,
+  createA10ProcessingGuard,
   retainA10Drafts,
   lostA10Access,
   shouldRecheckA10Decision,
@@ -67,6 +68,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [decisionRequests] = useState(() => createA10DecisionRequests());
+  const [processingGuard] = useState(() => createA10ProcessingGuard());
+  React.useLayoutEffect(() => () => processingGuard.invalidate(), [processingGuard, activeStage]);
   const actionInFlight = useRef(false);
   const pendingSubmission = useRef<{ selection: string; requestId: string } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -83,6 +86,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const advisoryRead = useRef(0);
   const resetLostAccess = useCallback((error: unknown) => {
     if (!lostA10Access(error)) return false;
+    processingGuard.invalidate();
     advisoryRead.current++;
     pendingSubmission.current = null;
     decisionRequests.retainSnapshots(new Map());
@@ -94,7 +98,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     setNotice(null);
     setAdvisoryReadError('Review access changed. Refresh under the authorized account before continuing.');
     return true;
-  }, [decisionRequests]);
+  }, [decisionRequests, processingGuard]);
 
   const loadAdvisories = useCallback(async () => {
     const read = ++advisoryRead.current;
@@ -173,6 +177,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       pendingSubmission.current = { selection, requestId: `a10-${crypto.randomUUID()}` };
     }
     const { requestId } = pendingSubmission.current;
+    const processIfCurrent = processingGuard.capture();
     actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
@@ -193,7 +198,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       if (submissionError) {
         throw new AiWorkforceRequestError(submissionError === 'A10_PROCESSING_UNCONFIRMED' ? 503 : 409, submissionError);
       }
-      const processed = await aiWorkforceService.processA10Job(job.job_id, tenantId);
+      const outcome = await processIfCurrent(async () => ({
+        processed: await aiWorkforceService.processA10Job(job.job_id, tenantId),
+      }));
+      if (!outcome) return;
+      const { processed } = outcome;
       const advisory = processed?.advisory;
       if (!processed || !matchesA10Completion(job, processed.job, processed.replayed) || !advisory?.advisory_id ||
           advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== job.job_id ||
