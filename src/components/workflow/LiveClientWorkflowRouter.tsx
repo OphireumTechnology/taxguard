@@ -176,6 +176,43 @@ React.FC<LiveClientWorkflowRouterProps> = ({
       authority.error
     ]);
 
+  /*
+   * Durable deployment, not an outage: the process-local legacy workflow store is retired by design
+   * (DURABLE_ONBOARDING_PROVIDER_REQUIRED / DURABLE_LIVE_WORKFLOW_STORE_REQUIRED) and the durable stores are the
+   * authority. Stage 01 runs in the durable onboarding store (/api/stage-one) until the server reports onboarding
+   * complete; afterwards the dashboard opens with every tax-year stage locked (it discards unverified authority),
+   * while its durable, server-authorized modules (messages, documents, requests, invoices) stay available.
+   * Any other failure keeps the limited-availability view below.
+   */
+  const retiredLegacyWorkflow = RETIRED_LEGACY_WORKFLOW_CODES.includes(String(authority.errorCode ?? ''))
+    || RETIRED_LEGACY_WORKFLOW_CODES.includes(String(authority.error ?? ''));
+  const serverOnboardingStatus = String(currentUser?.onboardingStatus || '').toUpperCase();
+  const onboardingCompleteOnServer = serverOnboardingStatus === 'COMPLETED' || serverOnboardingStatus === 'APPROVED'
+    || Boolean(currentUser?.onboardingCompletedAt);
+  const activeClientSession = canRenderDashboardShell(currentUser, authLifecycleState, 'client') && currentUser?.clientId === clientId;
+
+  // These pages stay open while another tax year (or a refresh) is loading: replacing them by the loading screen would
+  // lose what the client is doing at that moment. The dashboard accepts no workflow of another year.
+  const durablePagesOpen = React.useRef(false);
+  useEffect(() => {
+    if (authority.status !== 'loading') {
+      durablePagesOpen.current = authority.status === 'error' && retiredLegacyWorkflow && onboardingCompleteOnServer && activeClientSession;
+    }
+  }, [authority.status, retiredLegacyWorkflow, onboardingCompleteOnServer, activeClientSession]);
+  const durableDashboard = () => (
+    <AuthenticatedClientDashboard
+      clientId={clientId}
+      selectedTaxYear={selectedTaxYear}
+      onTaxYearChange={handleTaxYearChange}
+      onEngagementYears={openYear}
+      onEnterStageTwo={refreshAuthority}
+      onReviewStageOne={refreshAuthority}
+      initialNav="home"
+      authority={authority}
+      onServerWorkflowRefresh={refreshAuthority}
+    />
+  );
+
   if (
     !clientId ||
     !clientId.trim()
@@ -197,6 +234,8 @@ React.FC<LiveClientWorkflowRouterProps> = ({
       </div>
     );
   }
+
+  if (authority.status === 'loading' && durablePagesOpen.current && activeClientSession) return durableDashboard();
 
   if (
     authority.status === 'idle' ||
@@ -226,27 +265,13 @@ React.FC<LiveClientWorkflowRouterProps> = ({
   ) {
     // A workflow outage is not an authentication grant. The dashboard shell and
     // profile hooks independently enforce a verified, active client session.
-    if (!canRenderDashboardShell(currentUser, authLifecycleState, 'client') ||
-        currentUser?.clientId !== clientId) {
+    if (!activeClientSession) {
       return <div role="alert" className="max-w-3xl mx-auto mt-10 rounded-xl border border-red-200 bg-red-50 p-6 text-red-900">
         An active, verified client session is required.
       </div>;
     }
 
-    /*
-     * Durable deployment, not an outage: the process-local legacy workflow store is retired by design
-     * (DURABLE_ONBOARDING_PROVIDER_REQUIRED / DURABLE_LIVE_WORKFLOW_STORE_REQUIRED) and the durable stores are the
-     * authority. Stage 01 runs in the durable onboarding store (/api/stage-one) until the server reports onboarding
-     * complete; afterwards the dashboard opens with every tax-year stage locked (it discards unverified authority),
-     * while its durable, server-authorized modules (messages, documents, requests, invoices) stay available.
-     * Any other failure keeps the limited-availability view below.
-     */
-    const retiredLegacyWorkflow = RETIRED_LEGACY_WORKFLOW_CODES.includes(String(authority.errorCode ?? ''))
-      || RETIRED_LEGACY_WORKFLOW_CODES.includes(String(authority.error ?? ''));
     if (retiredLegacyWorkflow) {
-      const serverOnboardingStatus = String(currentUser?.onboardingStatus || '').toUpperCase();
-      const onboardingCompleteOnServer = serverOnboardingStatus === 'COMPLETED' || serverOnboardingStatus === 'APPROVED'
-        || Boolean(currentUser?.onboardingCompletedAt);
       if (!onboardingCompleteOnServer) {
         return (
           <DashboardApplicationShell workspace="client" title="Client Onboarding" navigation={<nav aria-label="Available client account services" className="flex flex-col gap-2 p-3">
@@ -263,19 +288,7 @@ React.FC<LiveClientWorkflowRouterProps> = ({
           </DashboardApplicationShell>
         );
       }
-      return (
-        <AuthenticatedClientDashboard
-          clientId={clientId}
-          selectedTaxYear={selectedTaxYear}
-          onTaxYearChange={handleTaxYearChange}
-          onEngagementYears={openYear}
-          onEnterStageTwo={refreshAuthority}
-          onReviewStageOne={refreshAuthority}
-          initialNav="home"
-          authority={authority}
-          onServerWorkflowRefresh={refreshAuthority}
-        />
-      );
+      return durableDashboard();
     }
 
     return (

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { SANDBOX_SUCCESS_CARD } from '../server/taxguard/billing/billingStore';
-import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, openModule, selectByText, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
+import { api, apiLogin, C, closeBrowser, control, dumpOnFailure, newSession, openModule, selectByText, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
 
 // Practice manager staffing, client document upload -> scan -> staff review, and billing from
 // draft to sandbox payment, through the real UI and server. Synthetic data only.
@@ -120,6 +120,25 @@ describe('documents: upload, quarantine, scan and independent review', () => {
     expect(direct.status).toBe(200); expect(direct.headers.get('content-disposition')).toContain('attachment'); expect(Buffer.from(await direct.arrayBuffer()).equals(UPLOADED)).toBe(true);
     expect(realErrors(client)).toEqual([]);
   });
+  it('in January, a client who has only the year before keeps the open page while that year is chosen', async () => {
+    // The pages open with 2026 and change to 2025 once the engagements are known. A click made before must not be lost.
+    const s = await newSession(); let answer = () => {}; const known = new Promise<void>(done => { answer = done; });
+    await s.context.addInitScript(t => { localStorage.setItem('artax_session_token', t); localStorage.setItem('token', t); localStorage.setItem('taxguard_environment', 'local'); }, clientToken);
+    await s.page.clock.setFixedTime(new Date('2027-01-15T15:00:00Z'));
+    await s.page.route('**/api/client-portal/clients/*/engagements', async route => { await known; await route.continue(); });
+    await s.page.goto(ORIGIN + '/portal/documents', { waitUntil: 'domcontentloaded' });
+    const year = s.page.getByLabel('Select tax year'), button = s.page.getByRole('button', { name: 'Download synthetic-w2.pdf' });
+    await button.waitFor(); expect(await year.inputValue()).toBe('2026');
+    const before = (await button.elementHandle())!;
+    answer();
+    await s.page.waitForFunction(() => (document.querySelector('[aria-label="Select tax year"]') as HTMLSelectElement | null)?.value === '2025');
+    expect(await before.evaluate(e => e.isConnected)).toBe(true);
+    const [saved] = await Promise.all([s.page.waitForEvent('download'), before.click()]);
+    expect(saved.suggestedFilename()).toBe('synthetic-w2.pdf');
+    expect(realErrors(s)).toEqual([]);
+    await s.context.close();
+  });
+
   it('shows an explicitly public replacement reason while API responses conceal staff notes and history', async () => {
     const previous = await api(mgrToken, 'GET', `/api/vault/clients/${C}/documents/${documentId}`);
     const query = new URLSearchParams({ engagementId: previous.body.versions[0].engagementId, taxYear: '2025', category: 'income', fileName: 'c9-unreadable.pdf' });
