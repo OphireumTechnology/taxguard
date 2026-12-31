@@ -23,17 +23,18 @@ async function buildDraft(env: EvidenceReader, token: string,
   validateEvidenceSelection(selection);
   const ids = Object.freeze([...selection]);
   const facts = structuredClone(request.case_facts);
-  async function authorize() {
+  async function authorize(requiredTools: readonly string[] = ['loadEvidence']) {
     const actor = await env.verifyActor(token);
     assertActiveActor(actor);
     assertTenantScope(actor, scope);
     assertRoleAllowed(actor, ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea']);
     const record = await env.loadCase(actor.tenant_id, scope);
     assertCaseScopeMatch(record, scope, [2, 3, 4, 5, 6]);
+    // Check operation stops before the final assignment check, including on write/readback.
+    assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, requiredTools);
     if (await env.isStaffAssigned(actor, record) !== true) {
       throw new WorkforceError('WORKFORCE_CASE_NOT_ASSIGNED', 403);
     }
-    assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['loadEvidence']);
     return { actor: { ...actor }, record: { ...record } };
   }
 
@@ -41,8 +42,8 @@ async function buildDraft(env: EvidenceReader, token: string,
   const originalUid = actor.uid;
   const originalCase = record.case_record_id;
   const originalStage = record.active_stage;
-  async function reauthorize(conflictCode: string) {
-    const fresh = await authorize();
+  async function reauthorize(conflictCode: string, requiredTools?: readonly string[]) {
+    const fresh = await authorize(requiredTools);
     if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
         fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
         fresh.record.client_uid !== record.client_uid || fresh.record.status !== record.status ||
@@ -118,7 +119,8 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
   if (!reviewFingerprint || reviewBlocker) {
     throw new WorkforceError('WORKFORCE_INCOMPLETE_EVIDENCE', 409);
   }
-  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['saveAdvisory', 'getAdvisory']);
+  // Revalidate the exact reviewed context and all required tools immediately before persistence.
+  await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED', ['loadEvidence', 'saveAdvisory', 'getAdvisory']);
   const advisory: WorkforceAdvisoryOutput = {
     advisory_id: globalThis.crypto.randomUUID(), job_id: null, agent_id: 'A11', agent_name: 'Evidence Agent',
     batch_id: 'BATCH_1_FOUNDATION_COLLECTION', workflow_stage: record.active_stage, scope,
@@ -146,8 +148,7 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
     if (!transientTransportFailure(error)) throw error;
   }
   async function authorizeReadback() {
-    await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
-    assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['getAdvisory']);
+    await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED', ['loadEvidence', 'getAdvisory']);
   }
   await authorizeReadback();
   let stored: Awaited<ReturnType<typeof store.getAdvisory>>;
