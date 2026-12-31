@@ -789,6 +789,8 @@ export class A10DuplicateWorkflowService {
       if (!matchesA10Submission(completed.metadata_payload.submission_request_fingerprint, submissionFingerprint)) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
+      // The completed advisory lookup may span an assignment or kill-switch change.
+      await recheckProcessorAuthority();
       const liveEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, completed.evidence_source_ids)
         .catch(error => {
           if (error instanceof WorkforceError) throw error;
@@ -834,7 +836,7 @@ export class A10DuplicateWorkflowService {
       try {
         const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING', { claim_id: claimId });
         if (claimed?.status !== 'PROCESSING' || !consistentA10JobState(claimed) ||
-            !matchesA10JobTransition(job, claimed)) {
+            !matchesA10JobTransition(job, claimed) || claimed.metadata_payload.processing_claim !== claimId) {
           throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
         }
         break;
@@ -852,9 +854,8 @@ export class A10DuplicateWorkflowService {
         }
         // A lost response can hide a committed claim. Never adopt a competing worker's job.
         if (!claimConflict && !(error instanceof WorkforceError) && completed?.status === 'PROCESSING' &&
-            completed.advisory_id === null && completed.metadata_payload.processing_claim === claimId &&
+            consistentA10JobState(completed) && completed.metadata_payload.processing_claim === claimId &&
             completed.metadata_payload.submission_request_fingerprint === job.metadata_payload.submission_request_fingerprint) {
-          await recheckProcessorAuthority();
           break;
         }
         if (attempt === 0 && !claimConflict && !(error instanceof WorkforceError) && completed?.status === 'QUEUED') {
@@ -868,6 +869,9 @@ export class A10DuplicateWorkflowService {
 
     let savingAdvisory = false;
     try {
+      // A durable claim is not an authorization grant. Recheck after every owned claim
+      // (including lost-response recovery) before opening tenant document metadata.
+      await recheckProcessorAuthority();
       // Re-read live evidence metadata and re-verify version, status, and quarantine.
       validateEvidenceSelection(job.evidence_source_ids, 10);
       const loadedEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, job.evidence_source_ids)
