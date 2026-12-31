@@ -220,6 +220,57 @@ export function runA13Reconciliation(
   const rowsProvided = payload.bank_rows !== undefined || payload.ledger_rows !== undefined;
   const bank = indexRows(rowsProvided ? payload.bank_rows : []);
   const ledger = indexRows(rowsProvided ? payload.ledger_rows : []);
+  // A matching closing balance alone cannot establish completeness of the supplied rows.
+  // Roll forward each side independently, before applying bank reconciliation adjustments.
+  // Keep the feature opt-in for existing balance-only and row-matching callers.
+  const bankOpening = payload.bank_opening_balance_cents;
+  const ledgerOpening = payload.ledger_opening_balance_cents;
+  function rollForward(opening: number, ending: number, index: Map<string, Line[]>) {
+    let movement = 0n;
+    for (const group of index.values()) {
+      for (const line of group) movement += BigInt(line.cents);
+    }
+    const expected = BigInt(opening) + movement;
+    const difference = BigInt(ending) - expected;
+    const [movementCents, expectedCents, differenceCents] = [movement, expected, difference].map(Number);
+    if (![movementCents, expectedCents, differenceCents].every(Number.isSafeInteger)) {
+      throw new WorkforceError('ACCOUNTING_INVALID_CENT_AMOUNTS', 400);
+    }
+    return {
+      opening_balance_cents: opening,
+      movement_cents: movementCents,
+      expected_ending_balance_cents: expectedCents,
+      reported_ending_balance_cents: ending,
+      difference_cents: differenceCents,
+    };
+  }
+  let periodRollforward: { bank: ReturnType<typeof rollForward>; ledger: ReturnType<typeof rollForward> } | undefined;
+  if (bankOpening !== undefined || ledgerOpening !== undefined) {
+    if (!isInt(bankOpening) || !isInt(ledgerOpening)) {
+      throw new WorkforceError('RECONCILIATION_INVALID_OPENING_BALANCES', 400);
+    }
+    if (!rowsProvided) throw new WorkforceError('RECONCILIATION_INVALID_ROWS', 400);
+    periodRollforward = {
+      bank: rollForward(bankOpening, bankEnding, bank),
+      ledger: rollForward(ledgerOpening, ledgerEnding, ledger),
+    };
+  }
+  const rollforwardFindings: WorkforceDomainHandlerResult['findings'][number][] = [];
+  if (periodRollforward) {
+    for (const side of ['bank', 'ledger'] as const) {
+      const comparison = periodRollforward[side];
+      if (comparison.difference_cents !== 0) {
+        rollforwardFindings.push({
+          code: side === 'bank' ? 'RECONCILIATION_BANK_ROLLFORWARD_MISMATCH' : 'RECONCILIATION_LEDGER_ROLLFORWARD_MISMATCH',
+          severity: 'HIGH',
+          summary: `The ${side} opening balance plus supplied signed movements differs from the reported ending balance by ${comparison.difference_cents} cents (reported minus expected).`,
+          evidence_source_ids: ctx.evidence.map(e => e.source_id),
+          recommended_human_action: 'Verify opening balance, period cutoff and completeness of transaction rows against the authoritative statement or ledger before closing.',
+        });
+      }
+    }
+  }
+
   const candidates: Json[] = [];
   const exceptions: Json[] = [];
   for (const key of new Set([...bank.keys(), ...ledger.keys()])) {
@@ -256,22 +307,26 @@ export function runA13Reconciliation(
   }
 
   return {
-    status: varianceCents !== 0 || exceptions.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: exceptions.length ? `Accountant review required for ${exceptions.length} match groups. Balance variance: ${varianceCents} cents.` :
+    status: varianceCents !== 0 || exceptions.length > 0 || rollforwardFindings.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary: rollforwardFindings.length ? `Accountant review required for ${rollforwardFindings.length} period roll-forward discrepancies and ${exceptions.length} unresolved match groups. Balance variance: ${varianceCents} cents.` :
+      exceptions.length ? `Accountant review required for ${exceptions.length} match groups. Balance variance: ${varianceCents} cents.` :
       varianceCents === 0
         ? `Reconciliation balanced to the cent (adjusted balance ${adjustedBank} cents). Accountant sign-off required.`
         : `Reconciliation out of balance by ${varianceCents} cents (adjusted bank ${adjustedBank} vs. ledger ${ledgerEnding}).`,
     findings: [
       {
-        code: exceptions.length ? 'RECONCILIATION_ROW_EXCEPTIONS' : varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' : 'RECONCILIATION_BALANCED_ADVISORY',
-        severity: varianceCents !== 0 || exceptions.length ? 'HIGH' : 'INFO',
-        summary: exceptions.length ? `Investigate ${exceptions.length} unresolved groups and ${varianceCents} cents variance before closing.` :
+        code: exceptions.length ? 'RECONCILIATION_ROW_EXCEPTIONS' : varianceCents !== 0 ? 'RECONCILIATION_VARIANCE_DETECTED' :
+          rollforwardFindings.length ? 'RECONCILIATION_PERIOD_ROLLFORWARD_MISMATCH' : 'RECONCILIATION_BALANCED_ADVISORY',
+        severity: varianceCents !== 0 || exceptions.length || rollforwardFindings.length ? 'HIGH' : 'INFO',
+        summary: rollforwardFindings.length ? `Investigate ${rollforwardFindings.length} period roll-forward discrepancies, ${exceptions.length} unresolved groups and ${varianceCents} cents variance before closing.` :
+          exceptions.length ? `Investigate ${exceptions.length} unresolved groups and ${varianceCents} cents variance before closing.` :
           varianceCents !== 0
             ? `Unreconciled variance of ${varianceCents} cents requires accountant investigation.`
             : 'Adjusted bank balance equals ledger balance with zero cent variance.',
         evidence_source_ids: ctx.evidence.map(e => e.source_id),
         recommended_human_action: 'Accountant must investigate variance or formally close the reconciliation period.',
       },
+      ...rollforwardFindings,
     ],
     structured_data: {
       bank_ending_balance_cents: bankEnding,
@@ -283,6 +338,7 @@ export function runA13Reconciliation(
       rows_provided: rowsProvided,
       candidate_matches: candidates,
       row_exceptions: exceptions,
+      ...(periodRollforward ? { period_rollforward: periodRollforward } : {}),
       period_closed: false,
     },
   };
@@ -588,7 +644,8 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Reconciliation Agent', workflow_stages: [5, 6],
     allowed_roles: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents'],
+    authorized_inputs: ['scope', 'bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents',
+      'bank_rows', 'ledger_rows', 'bank_opening_balance_cents', 'ledger_opening_balance_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA13Reconciliation',
