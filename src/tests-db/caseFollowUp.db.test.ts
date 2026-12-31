@@ -25,6 +25,7 @@ async function openCase(tenant: string, client: string, label: string, taxYear =
   caseOf[label] = (await cases.create(tenant, client, 'fu-mgr', 'fu-case-' + label, { engagementId: engagement, taxYear, returnFamily: '1040' })).caseId;
 }
 
+let currentYear = 0;
 beforeAll(async () => {
   db = await startDatabase(); connections = await Promise.all(Array.from({ length: N }, () => db.connect()));
   const members = (t: string) => ['practice_manager fu-mgr', 'accountant fu-prep', 'reviewer fu-rev', 'accountant fu-out'].map(m => { const [role, uid] = m.split(' '); return `('${t}', '${uid}', '${role}', 'active')`; }).join(',');
@@ -32,7 +33,9 @@ beforeAll(async () => {
     INSERT INTO taxguard_clients(tenant_id, client_id, owner_uid, name) VALUES ('${T}', '${C}', 'fu-c1', 'Synthetic Client'), ('${T}', '${C2}', 'fu-c2', 'Second Synthetic Client'), ('${T2}', '${C}', 'fu-c3', 'Foreign Synthetic Client');
     INSERT INTO taxguard_members(tenant_id, uid, role, status) VALUES ${members(T)}, ${members(T2)}`);
   const rpc = pgRpc(db.pool); practice = new PracticeStore(rpc); cases = new CaseStore(rpc); follow = new CaseFollowUpStore(rpc);
-  await openCase(T, C, 'one'); await openCase(T, C2, 'two'); await openCase(T2, C, 'foreign'); await openCase(T, C2, 'three'); await openCase(T, C, 'current', new Date().getUTCFullYear());
+  await openCase(T, C, 'one'); await openCase(T, C2, 'two'); await openCase(T2, C, 'foreign'); await openCase(T, C2, 'three'); // The year of the database: around New Year it differs from the year of this computer or of UTC.
+  currentYear = (await db.pool.query('SELECT extract(year FROM now())::int AS year')).rows[0].year;
+  await openCase(T, C, 'current', currentYear);
 }, 240_000);
 afterAll(async () => { await Promise.all(connections.map(c => c.end())); await db?.stop(); });
 
@@ -172,7 +175,7 @@ describe('comparing the stored files of a case', () => {
   const reader = async (path: string) => { reads.push(path); const text = files.get(path); if (text === undefined) throw new VaultIntegrationError('VAULT_STORAGE_READ_FAILED'); return Buffer.from(text); };
   const store = (c: pg.Pool | pg.Client = db.pool, read = reader) => new CaseFollowUpStore(pgRpc(c), read);
   const doc = async (id: string, text: string, quarantine = 'CLEAN') => { files.set('vault/' + id, text); await db.pool.query(`INSERT INTO taxguard_documents(document_id, tenant_id, client_id, engagement_id, tax_year, case_id, version, hash, mime_type, quarantine_status, created_by, storage_path)
-    VALUES ($1::varchar, '${T}', '${C}', $2, ${new Date().getUTCFullYear()}, $3, 1, $4, 'application/pdf', $5, 'fu-prep', 'vault/' || $1::varchar)`, [id, engagementOf.current, caseOf.current, sha(text), quarantine]); };
+    VALUES ($1::varchar, '${T}', '${C}', $2, ${currentYear}, $3, 1, $4, 'application/pdf', $5, 'fu-prep', 'vault/' || $1::varchar)`, [id, engagementOf.current, caseOf.current, sha(text), quarantine]); };
   it('names a changed and a lost file, reads each file once and tells nobody a path or a checksum', async () => {
     await doc('fb-good', 'synthetic good'); await doc('fb-changed', 'synthetic original'); await doc('fb-lost', 'synthetic lost'); await doc('fb-waiting', 'synthetic waiting', 'QUARANTINED');
     expect(await store().fileBytes(T, caseOf.current, 'fu-prep')).toEqual({ documents: 3, matches: 0, neverChecked: 3, oldestCheck: null, problems: [] });

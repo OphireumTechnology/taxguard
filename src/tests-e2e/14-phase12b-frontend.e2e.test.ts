@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { api, apiLogin, C, closeBrowser, dumpOnFailure, ensureStaffed, loaded, newSession, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
+import { api, apiLogin, C, chooseTaxYear, closeBrowser, dumpOnFailure, ensureStaffed, loaded, newSession, ORIGIN, realErrors, sees, sessionWithToken, staffLogin, type Session } from './helpers';
 
 // Phase 12B frontend completion: real navigation against the loopback server with synthetic users.
 // Client portal truthfulness (blocked stages, durable Stage 02, notifications, refresh), staff
@@ -55,6 +55,7 @@ describe('client portal', () => {
   it('uses the durable collection workspace, keeps Stage 02 honestly locked before the server opens it, and never calls retired or legacy APIs', async () => {
     const s = await sessionWithToken(await apiLogin('e2e-client'), '/portal/collection');
     const seen = dialogs(s);
+    await chooseTaxYear(s.page, 2025);
     await sees(s.page, 'Document collection · 2025');
     // The synthetic client is at server Stage 01: Stage 02 must not open from browser-side hints.
     await s.page.goto(ORIGIN + '/portal/dashboard#nav=stage_02'); await s.page.reload();

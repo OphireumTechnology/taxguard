@@ -141,6 +141,12 @@ export async function sessionWithToken(token: string, path: string) {
 export async function openModule(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).first().click();
 }
+/** Chooses a tax year in the client portal. The pages open with the year being filed now, which moves on every January. */
+export async function chooseTaxYear(page: Page, year: number) {
+  const select = page.getByLabel('Select tax year');
+  await select.locator(`option[value="${year}"]`).waitFor({ state: 'attached' });
+  await select.selectOption(String(year));
+}
 export const text = (page: Page) => page.locator('body').innerText();
 /** Waits until the page shows the text (substring), then returns true. */
 export async function sees(page: Page, value: string | RegExp, timeout = 20000) {
