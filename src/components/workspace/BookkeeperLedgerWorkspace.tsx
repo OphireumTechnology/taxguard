@@ -8,6 +8,7 @@ import { LedgerReportsPanel } from './LedgerReportsPanel';
 import { SavedLedgerReportsPanel } from './SavedLedgerReportsPanel';
 import { BookToTaxPanel } from './BookToTaxPanel';
 import { LoadFailure } from '../common/LoadFailure';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 
 const money = (cents: number) => (cents < 0 ? '-' : '') + '$' + (Math.abs(cents) / 100).toFixed(2);
 type Line = { accountId: string; debit: string; credit: string };
@@ -66,10 +67,10 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
   return <section aria-labelledby="bk-ledger-heading" className="tg-book-card">
     <h2 id="bk-ledger-heading">Ledger workspace — {clientId} / {taxYear}</h2>
     <p>Entries and categorizations you create are held for independent review before they post.</p>
-    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-    {queue.status === 'loading' && <p role="status">Loading work queue…</p>}
-    {queue.status === 'error' && <p role="alert">{queue.message}</p>}
-    {summary && <p>Trial balance {summary.balanced ? 'balanced' : 'NOT balanced'} · net income {money(summary.netIncome)} · total assets {money(summary.assets)} (posted entries only)</p>}
+    {notice && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
+    {queue.status === 'loading' && <LoadingIndicator label="Loading work queue…" />}
+    {queue.status === 'error' && <Alert tone="error">{queue.message}</Alert>}
+    {summary && <p className="tabular-nums">Trial balance <Badge tone={summary.balanced ? 'success' : 'error'}>{summary.balanced ? 'balanced' : 'NOT balanced'}</Badge> · net income {money(summary.netIncome)} · total assets {money(summary.assets)} (posted entries only)</p>}
     {failed.accounts && <LoadFailure what="The accounts of this client" retry={load} />}
     {failed.summary && <LoadFailure what="The trial balance and statements" retry={load} />}
     {noChart && <StandardChartForm busy={busy} onCreate={target => void run(() => bookkeepingService.bootstrapStandardChart(clientId, taxYear, target), 'Standard chart created.')} />}
@@ -84,13 +85,13 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
       {q.returnedToMe.map(e => <p key={e.entryId}>{e.entryNumber} {e.description} — reviewer: {e.reviewNote ?? 'no note'}</p>)}
       <h3>Periods</h3>
       {q.periods.length === 0 ? <p>No periods are defined for {taxYear}.</p> : <table><caption className="sr-only">Period close visibility</caption><thead><tr>{['Period', 'Dates', 'Status', 'Awaiting review', 'Uncategorized'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{q.periods.map(p => <tr key={p.periodId}><td>{p.periodName}</td><td>{p.startDate} – {p.endDate}</td><td>{p.status.replace('_', ' ').toLowerCase()}</td><td>{p.preparedEntries}</td><td>{p.uncategorizedTransactions}</td></tr>)}</tbody></table>}
+        <tbody>{q.periods.map(p => <tr key={p.periodId}><td>{p.periodName}</td><td className="tabular-nums">{p.startDate} – {p.endDate}</td><td>{p.status.replace('_', ' ').toLowerCase()}</td><td className="tabular-nums">{p.preparedEntries}</td><td className="tabular-nums">{p.uncategorizedTransactions}</td></tr>)}</tbody></table>}
 
       <BankImportForm key={clientId + '|' + taxYear} clientId={clientId} taxYear={taxYear} accounts={accounts} onImported={load} />
 
       <h3>Bank transactions to categorize</h3>
       {q.uncategorized.length === 0 ? <p>Nothing to categorize.</p> : <table><caption className="sr-only">Uncategorized bank transactions</caption><thead><tr>{['Date', 'Description', 'Amount', 'Category', ''].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{q.uncategorized.map(t => <tr key={t.transactionId}><td>{t.transactionDate}</td><td>{t.description}{t.duplicateStatus === 'POSSIBLE_DUPLICATE' ? ' (possible duplicate)' : ''}</td><td>{money(t.amountCents)}</td>
+        <tbody>{q.uncategorized.map(t => <tr key={t.transactionId}><td className="tabular-nums">{t.transactionDate}</td><td>{t.description}{t.duplicateStatus === 'POSSIBLE_DUPLICATE' ? ' (possible duplicate)' : ''}</td><td className="tabular-nums">{money(t.amountCents)}</td>
           <td><select aria-label={`Account for ${t.description}`} value={categories[t.transactionId] ?? ''} onChange={e => setCategories({ ...categories, [t.transactionId]: e.target.value })}><option value="">Select account</option>
             {accounts.filter(a => a.id !== t.accountId).map(a => <option key={a.id} value={a.id}>{a.accountNumber} {a.accountName}</option>)}</select></td>
           <td><button type="button" disabled={busy || !categories[t.transactionId]} onClick={() => run(() => bookkeepingService.categorize(clientId, taxYear, t.transactionId, categories[t.transactionId]), 'Categorization submitted for review.')}>Submit</button></td></tr>)}</tbody></table>}
@@ -108,7 +109,7 @@ export function BookkeeperLedgerWorkspace({ clientId, taxYear }: { clientId: str
           <label>Credit<input inputMode="decimal" value={l.credit} onChange={e => setEntry({ ...entry, lines: entry.lines.map((x, j) => j === i ? { ...x, credit: e.target.value, debit: e.target.value ? '' : x.debit } : x) })} /></label>
         </fieldset>)}
         <button type="button" onClick={() => setEntry({ ...entry, lines: [...entry.lines, { accountId: '', debit: '', credit: '' }] })}>Add line</button>
-        <p role="status">Debits {money(totals.d)} · Credits {money(totals.c)} {totals.d === totals.c && totals.d > 0 ? '· balanced' : '· not balanced'}</p>
+        <p role="status" className="tabular-nums">Debits {money(totals.d)} · Credits {money(totals.c)} {totals.d === totals.c && totals.d > 0 ? '· balanced' : '· not balanced'}</p>
         <button type="submit" disabled={busy || totals.d !== totals.c || totals.d === 0}>Submit entry for review</button>
       </form>
 
