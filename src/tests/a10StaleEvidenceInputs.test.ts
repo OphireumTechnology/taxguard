@@ -181,3 +181,17 @@ it('rejects substituted storage readers before intake or revalidation', () => {
 it('accepts frozen storage and pin arrays', () => {
   deepStrictEqual(check(Object.freeze([pin]), Object.freeze([live])), { stale: false, reason: null });
 });
+
+it('rejects changing source identities before authorization, pinning or review', () => {
+  let reads = 0;
+  const row = {
+    ...live,
+    get source_id() { return ++reads === 1 ? pin.source_id : pin.document_record_id; },
+  };
+  const invalid = { code: 'WORKFORCE_EVIDENCE_METADATA_INVALID', status: 400 };
+  throws(() => verifyAuthorizedEvidence([pin.source_id], [row] as Inputs[1], scope as Inputs[2], 10), invalid);
+  throws(() => buildEvidencePins([row] as Parameters<typeof buildEvidencePins>[0]), invalid);
+  deepStrictEqual(check([pin], [row]), { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' });
+  deepStrictEqual(check([row], [live]), { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' });
+  deepStrictEqual(reads, 0);
+});
