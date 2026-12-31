@@ -9680,6 +9680,17 @@
       ]
     },
     {
+      "file": "docs/release/master-dev-58/integration-ownership-matrix.md",
+      "sha256": "98be094396daa31a2203bc814b0bef1a6b62633885bbaa4707404c7aa92b4f90",
+      "bytes": 4055,
+      "headings": [
+        "# TaxGuard Master Development 58.0 — Integration Ownership Matrix",
+        "## Active Contributor Ownership",
+        "## Shared / Conflicted Files & Resolution Sequence",
+        "## Controlled Integration Sequence (Requires Owner Authorization for Shared/Main Merges)"
+      ]
+    },
+    {
       "file": "docs/release/mr33/changelog-and-remaining-work.md",
       "sha256": "d9f567cbce7ecc2d93be30cea6eb993844d0741141f05dae474a801bafc5f1fe",
       "bytes": 3668,
