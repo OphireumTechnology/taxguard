@@ -543,6 +543,44 @@ export function runA15FinancialStatement(
       recommended_human_action: 'Reconcile opening and closing cash balances with the cash flow statement for the same period and cash accounts.',
     });
   }
+  const beginningEquity = payload.beginning_equity_cents;
+  const contributions = payload.owner_contributions_cents;
+  const distributions = payload.owner_distributions_cents;
+  const otherAdjustments = payload.other_equity_adjustments_cents;
+  let equityRollforward: Json = null;
+  // This optional comparison is all-or-none. Values are supplied statement
+  // amounts, not independently verified ledger balances. Contributions and
+  // distributions are nonnegative magnitudes; other adjustments are signed.
+  if ([beginningEquity, contributions, distributions, otherAdjustments].some(v => v !== undefined)) {
+    if (!isInt(beginningEquity) || !isInt(contributions) || !isInt(distributions) ||
+      !isInt(otherAdjustments) || contributions < 0 || distributions < 0) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_EQUITY_ROLLFORWARD', 400);
+    }
+    // Perform all intermediate arithmetic exactly; even safe input integers
+    // can produce unsafe intermediate sums which later cancel.
+    const expectedExact = BigInt(beginningEquity) + BigInt(netIncome) + BigInt(contributions) -
+      BigInt(distributions) + BigInt(otherAdjustments);
+    const differenceExact = BigInt(equity) - expectedExact;
+    const max = BigInt(Number.MAX_SAFE_INTEGER);
+    if ([expectedExact, differenceExact].some(value => value < -max || value > max)) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_UNSAFE_ARITHMETIC', 400);
+    }
+    const expected = Number(expectedExact);
+    const difference = Number(differenceExact);
+    equityRollforward = {
+      beginning_equity_cents: beginningEquity, net_income_cents: netIncome,
+      owner_contributions_cents: contributions, owner_distributions_cents: distributions,
+      other_equity_adjustments_cents: otherAdjustments, reported_ending_equity_cents: equity,
+      expected_ending_equity_cents: expected, difference_cents: difference,
+    };
+    if (difference !== 0) discrepancies.push({
+      code: 'ENDING_EQUITY_MISMATCH',
+      severity: 'HIGH',
+      summary: `Reported ending equity is ${equity} cents; opening equity plus net income, contributions and signed adjustments less distributions is ${expected} cents. Signed difference (reported minus calculated): ${difference} cents.`,
+      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      recommended_human_action: 'Reconcile opening equity, period net income and equity movements to the reviewed statement lines for the same entity and period before accepting the financial statements.',
+    });
+  }
   const marginPct = revenue > 0 ? Number(((netIncome / revenue) * 100).toFixed(2)) : 0;
 
   return {
@@ -565,6 +603,7 @@ export function runA15FinancialStatement(
       ...discrepancies,
     ],
     structured_data: {
+      equity_rollforward: equityRollforward,
       cash_comparison: cashComparison,
       income_comparisons: comparisons,
       total_revenue_cents: revenue,
@@ -719,7 +758,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Financial Statement Agent', workflow_stages: [6, 7],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents', 'reported_net_income_cents', 'indirect_cash_flow_starting_net_income_cents'],
+    authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents', 'reported_net_income_cents', 'indirect_cash_flow_starting_net_income_cents', 'beginning_cash_cents', 'net_change_in_cash_cents', 'ending_cash_cents', 'beginning_equity_cents', 'owner_contributions_cents', 'owner_distributions_cents', 'other_equity_adjustments_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA15FinancialStatement',
