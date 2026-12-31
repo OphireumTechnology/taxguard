@@ -38,29 +38,54 @@ export function runA12Bookkeeping(
     };
   }
 
-  const classifyAccount = (desc: string, amountCents: number): { account_code: string; account_name: string; category: string; ambiguous?: boolean } => {
+  const classifyAccount = (desc: string, amountCents: number): {
+    account_code: string; account_name: string; category: string; classification_reason: string;
+  } => {
     const words = new Set(desc.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const has = (...terms: string[]) => terms.some(term => words.has(term));
-    const candidates = [];
-    if (amountCents > 0 && has('CLIENT', 'INVOICE', 'REVENUE', 'DEPOSIT'))
-      candidates.push({ account_code: '4000', account_name: 'Service Revenue', category: 'INCOME' });
+    const suspense = (classification_reason: string) => ({
+      account_code: '6999', account_name: 'Uncategorized — Accountant Review Required',
+      category: 'SUSPENSE', classification_reason,
+    });
+    // A signed imported cash movement is not proof of income or expense. Do not
+    // guess when a descriptor indicates financing, transfers or a possible reversal.
+    if (amountCents === 0) return suspense('ZERO_AMOUNT');
+    if (has('TRANSFER', 'TRANSFERS', 'REFUND', 'REFUNDS', 'REVERSAL', 'REVERSALS',
+      'REVERSED', 'CHARGEBACK', 'CHARGEBACKS', 'LOAN', 'LOANS', 'REIMBURSEMENT',
+      'REIMBURSEMENTS', 'CONTRIBUTION', 'CONTRIBUTIONS', 'DRAW', 'DRAWS',
+      'DEPOSIT', 'DEPOSITS')) return suspense('MOVEMENT_REQUIRES_REVIEW');
+
+    const expenseCandidates = [];
     if (has('PAYROLL', 'ADP', 'GUSTO'))
-      candidates.push({ account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' });
     if (has('RENT', 'RENTAL', 'LEASE'))
-      candidates.push({ account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' });
     if (has('MEAL', 'MEALS', 'RESTAURANT', 'CAFE'))
-      candidates.push({ account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' });
     if (has('SOFTWARE', 'SAAS', 'CLOUD'))
-      candidates.push({ account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' });
-    if (candidates.length === 1) return candidates[0]!;
-    return { account_code: '6999', account_name: 'Uncategorized — Accountant Review Required',
-      category: 'SUSPENSE', ambiguous: candidates.length > 1 };
+      expenseCandidates.push({ account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' });
+    if (expenseCandidates.length > 1) return suspense('AMBIGUOUS_DESCRIPTOR');
+    if (amountCents > 0) {
+      if (expenseCandidates.length) return suspense('DIRECTION_CONFLICT');
+      // Client and deposit labels alone do not establish earned revenue.
+      if (has('INVOICE', 'REVENUE') || (has('CLIENT') && has('PAYMENT'))) {
+        return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME',
+          classification_reason: 'INFLOW_REVENUE_DESCRIPTOR' };
+      }
+    } else if (expenseCandidates.length === 1) {
+      if (has('REVENUE')) return suspense('AMBIGUOUS_DESCRIPTOR');
+      return { ...expenseCandidates[0]!, classification_reason: 'OUTFLOW_EXPENSE_DESCRIPTOR' };
+    } else if (has('REVENUE', 'INVOICE') || (has('CLIENT') && has('PAYMENT'))) {
+      return suspense('DIRECTION_CONFLICT');
+    }
+    return suspense('UNSUPPORTED_DESCRIPTOR');
   };
 
   const proposals: Json[] = [];
   let suspenseCount = 0;
 
   const seen = new Set<string>();
+  const authorizedSourceIds = new Set(ctx.evidence.map(e => e.source_id));
   for (const t of txns) {
     if (!t || typeof t !== 'object' || Array.isArray(t)) {
       throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
@@ -79,19 +104,31 @@ export function runA12Bookkeeping(
     if (code != null && typeof code !== 'string') {
       throw new WorkforceError('BOOKKEEPING_INVALID_ROW', 400);
     }
+    // Optional row attribution can only refer to evidence already selected and
+    // verified by the dispatcher for this case. Check even preassigned rows.
+    const refs = rec.evidence_source_ids === undefined ? [] : rec.evidence_source_ids;
+    if (!Array.isArray(refs) || Array.from(refs).some(ref =>
+      typeof ref !== 'string' || !authorizedSourceIds.has(ref))) {
+      throw new WorkforceError('BOOKKEEPING_INVALID_EVIDENCE', 400);
+    }
+    const evidenceSourceIds = [...new Set<string>(refs)];
     if (typeof code === 'string' && code.trim() && code.trim() !== '6999') continue;
-    const { ambiguous, ...suggestion } = classifyAccount(desc, amountCents);
+    const suggestion = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
       amount_cents: amountCents,
       ...suggestion,
+      evidence_source_ids: evidenceSourceIds,
       rationale: suggestion.category === 'SUSPENSE'
-        ? ambiguous ? 'Multiple accounts matched. Accountant classification required.'
+        ? suggestion.classification_reason === 'AMBIGUOUS_DESCRIPTOR' ? 'Multiple accounts or conflicting descriptors matched. Accountant classification required.'
+          : suggestion.classification_reason === 'DIRECTION_CONFLICT' ? 'Signed amount conflicts with the descriptor; verify a refund, reversal or correction. Accountant classification required.'
+          : suggestion.classification_reason === 'MOVEMENT_REQUIRES_REVIEW' ? 'Transfer, deposit, financing or reversal descriptor needs source review. Accountant classification required.'
+          : suggestion.classification_reason === 'ZERO_AMOUNT' ? 'Zero amount requires accountant review; no income or expense suggested.'
           : 'No supported descriptor matched. Accountant classification required.'
         : suggestion.category === 'INCOME'
           ? 'Positive amount with a revenue-related descriptor. Confirm source before posting.'
-          : 'Descriptor matched ' + suggestion.account_name + '. Confirm business purpose before posting.',
+          : 'Negative amount matched ' + suggestion.account_name + '. Confirm business purpose before posting.',
       ledger_posted: false,
     });
   }
