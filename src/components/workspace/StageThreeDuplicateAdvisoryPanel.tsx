@@ -161,7 +161,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   useEffect(() => {
     void loadAdvisories();
     return () => { advisoryRead.current++; };
-  }, [loadAdvisories]);
+  }, [loadAdvisories, activeStage]);
 
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,6 +177,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       pendingSubmission.current = { selection, requestId: `a10-${crypto.randomUUID()}` };
     }
     const { requestId } = pendingSubmission.current;
+    const isCurrent = processingGuard.checkpoint();
     const processIfCurrent = processingGuard.capture();
     actionInFlight.current = true;
     setBusy(true);
@@ -187,6 +188,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         scope,
         evidence_source_ids: ids,
       });
+      if (!isCurrent()) return;
       const job = submitted?.job;
       if (typeof job?.job_id !== 'string' || !job.job_id.trim() ||
           job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
@@ -212,7 +214,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {
         throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
       }
-      if (!confirmedA10Advisory(await loadAdvisories(), advisory)) {
+      const latest = await loadAdvisories();
+      if (!isCurrent()) return;
+      if (!confirmedA10Advisory(latest, advisory)) {
         setNotice({ error: true, text: 'The completed duplicate check could not be verified. Refresh or retry the same selection.' });
         return;
       }
@@ -224,10 +228,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           : 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).',
       });
     } catch (error) {
-      if (resetLostAccess(error)) return;
+      if (resetLostAccess(error) || !isCurrent()) return;
       if (!(error instanceof AiWorkforceRequestError) ||
           error.status >= 500 || error.code === 'A10_PROCESSING_UNCONFIRMED') {
         await loadAdvisories();
+        if (!isCurrent()) return;
         setNotice({
           error: true,
           text: 'The duplicate check could not be confirmed. Check the advisory list before retrying the same evidence selection.',
@@ -237,6 +242,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       if (error.code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') pendingSubmission.current = null;
       if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_JOB_CLAIM_CONFLICT'].includes(error.code)) {
         await loadAdvisories();
+        if (!isCurrent()) return;
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
@@ -262,6 +268,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
+    const isCurrent = processingGuard.checkpoint();
     let requestId = '';
     try {
       requestId = decisionRequests.requestId(advisoryId, draftKey, decision, rationale);
@@ -273,13 +280,16 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         decision,
         rationale,
       });
+      if (!isCurrent()) return;
       if (!await matchesA10RequestId(tenantId, advisoryId, requestId, confirmation?.decision) ||
           !matchesA10DecisionReceipt(confirmation?.decision, {
         ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
+      if (!isCurrent()) return;
       const reread = verifiedA10ReviewSnapshot(await loadAdvisories(), item.advisory, confirmation.decision);
+      if (!isCurrent()) return;
       if (!matchesA10DecisionReceipt(reread, {
         ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
@@ -290,19 +300,22 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [draftKey]: '' }));
     } catch (error) {
-      if (resetLostAccess(error)) return;
+      if (resetLostAccess(error) || !isCurrent()) return;
       if (shouldRecheckA10Decision(error, requestId)) {
         const refreshed = await loadAdvisories();
+        if (!isCurrent()) return;
         const saved = verifiedA10ReviewSnapshot(refreshed, item.advisory);
         if (await matchesA10RequestId(tenantId, advisoryId, requestId, saved) &&
             matchesA10DecisionReceipt(saved, {
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
+          if (!isCurrent()) return;
           setNotice({ error: false, text: 'The saved synthetic staging review matches this disposition, rationale and evidence version.' });
           decisionRequests.clear(advisoryId);
           setRationales(prev => ({ ...prev, [draftKey]: '' }));
           return;
         }
+        if (!isCurrent()) return;
         if (error instanceof AiWorkforceRequestError &&
             (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE')) {
           setNotice({ error: true, text: workforceErrorMessage(error) });
@@ -317,6 +330,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       if (error instanceof AiWorkforceRequestError && error.code === 'STALE_EVIDENCE_CONFLICT') {
         decisionRequests.clear(advisoryId);
         await loadAdvisories();
+        if (!isCurrent()) return;
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
