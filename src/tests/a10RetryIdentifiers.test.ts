@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { rejects, strictEqual } from 'node:assert/strict';
-import { A10DuplicateWorkflowService, matchesA10JobTransition } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { A10DuplicateWorkflowService, matchesA10JobTransition, matchesA10Submission } from '../server/ai/workforce/a10DuplicateWorkflow';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -111,4 +111,37 @@ it('binds A10 transitions to the original submission across claim, completion an
     { metadata_payload: { ...job.metadata_payload, submission_request_fingerprint: 'c'.repeat(64) } },
     { metadata_payload: { ...job.metadata_payload, evidence_fingerprint: 'c'.repeat(64) } },
   ]) strictEqual(matchesA10JobTransition(job, { ...saved, ...patch }), false);
+});
+
+it('requires both sides of a tracked A10 replay to identify the same submission', () => {
+  const fingerprint = 'a'.repeat(64);
+  strictEqual(matchesA10Submission(fingerprint, fingerprint), true);
+  strictEqual(matchesA10Submission(undefined, undefined), true);
+  strictEqual(matchesA10Submission(fingerprint, undefined), false);
+  strictEqual(matchesA10Submission(undefined, fingerprint), false);
+  strictEqual(matchesA10Submission(fingerprint, 'b'.repeat(64)), false);
+  for (const invalid of [null, 42, '', 'a'.repeat(63), 'A'.repeat(64)]) {
+    strictEqual(matchesA10Submission(invalid, invalid), false);
+  }
+});
+
+it('rejects malformed submission provenance before claiming an A10 job', async () => {
+  const env = {
+    verifyActor: async () => ({ tenant_id: 'firm', uid: 'staff', status: 'active', role: 'reviewer' }),
+    getKillSwitches: async () => ({ stopped_agents: [], stopped_stages: [], stopped_tools: [] }),
+    loadCase: async () => ({ ...scope, case_record_id: 'record', active_stage: 3, status: 'ACTIVE',
+      preparer_uid: 'maker', reviewer_uid: 'staff' }),
+    isStaffAssigned: async () => true,
+  };
+  let claims = 0;
+  const store = {
+    getJob: async () => ({ ...scope, case_record_id: 'record', job_id: id, agent_id: 'A10',
+      workflow_stage: 3, status: 'QUEUED', created_at: '2026-12-31T09:00:00Z', updated_at: '2026-12-31T09:00:00Z',
+      metadata_payload: { evidence_fingerprint: 'a'.repeat(64), submission_request_fingerprint: 'invalid' } }),
+    updateJobStatus: async () => { claims++; },
+  };
+  const workflow = new A10DuplicateWorkflowService(env as never, store as never);
+  await rejects(workflow.processDuplicateCheckJob('test', 'firm', id),
+    { code: 'WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', status: 409 });
+  strictEqual(claims, 0);
 });
