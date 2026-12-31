@@ -318,3 +318,71 @@ for (const change of [{ client_uid: 'another-client' }, { reviewer_uid: 'another
     strictEqual((await dispatchA11EvidenceDraft(reader, 'test', pinned)).reviewFingerprint, first.reviewFingerprint);
   });
 }
+
+
+it('revalidates reviewed actor and case context at the snapshot write boundary', async () => {
+  const body = { scope, evidence_source_ids: [id], case_facts: request.case_facts.map(fact => ({
+    ...fact, requirementId: 'req', workpaperId: 'wp',
+  })) };
+  const preview = await previewA11Evidence(reader, 'test', 'firm', body);
+  const pinned = { ...body, expectedReviewFingerprint: preview.reviewFingerprint };
+  for (const mode of ['identity', 'reassignment', 'revoked', 'stop-write', 'stop-read'] as const) {
+    let gates = 0;
+    let assigned = true;
+    let writes = 0;
+    const env: typeof reader = {
+      ...reader,
+      verifyActor: async token => ({ ...(await reader.verifyActor(token))!,
+        uid: gates >= 2 && mode === 'identity' ? 'replacement' : 'staff' }),
+      loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!,
+        reviewer_uid: gates >= 2 && mode === 'reassignment' ? 'replacement-reviewer' : 'other' }),
+      isStaffAssigned: async () => assigned,
+      getKillSwitches: async (...args) => {
+        const stops = await reader.getKillSwitches(...args);
+        if (++gates === 3) {
+          if (mode === 'revoked') assigned = false;
+          if (mode === 'stop-write') return { ...stops, stopped_tools: ['saveAdvisory'] };
+          if (mode === 'stop-read') return { ...stops, stopped_tools: ['getAdvisory'] };
+        }
+        return stops;
+      },
+    };
+    await rejects(submitA11Snapshot(env, {
+      saveAdvisory: async row => { writes++; return row; },
+      getAdvisory: async () => { throw new Error('must not read'); },
+    }, 'test', 'firm', pinned), {
+      code: mode === 'revoked' ? 'WORKFORCE_CASE_NOT_ASSIGNED'
+        : mode.startsWith('stop-') ? 'WORKFORCE_KILL_SWITCH_ACTIVE' : 'WORKFORCE_DRAFT_CONTEXT_CHANGED',
+    });
+    strictEqual(writes, 0, mode);
+  }
+});
+
+it('withholds A11 readback and receipt when assignment is withdrawn at a readback gate', async () => {
+  const body = { scope, evidence_source_ids: [id], case_facts: request.case_facts.map(fact => ({
+    ...fact, requirementId: 'req', workpaperId: 'wp',
+  })) };
+  const preview = await previewA11Evidence(reader, 'test', 'firm', body);
+  const pinned = { ...body, expectedReviewFingerprint: preview.reviewFingerprint };
+  type Store = Parameters<typeof submitA11Snapshot>[1];
+  for (const gate of [4, 5]) {
+    let gates = 0;
+    let assigned = true;
+    let writes = 0;
+    let reads = 0;
+    let saved: Awaited<ReturnType<Store['getAdvisory']>> = null;
+    await rejects(submitA11Snapshot({
+      ...reader,
+      isStaffAssigned: async () => assigned,
+      getKillSwitches: async (...args) => {
+        if (++gates === gate) assigned = false;
+        return reader.getKillSwitches(...args);
+      },
+    }, {
+      saveAdvisory: async row => { writes++; saved = row; return row; },
+      getAdvisory: async () => { reads++; return saved; },
+    }, 'test', 'firm', pinned), { code: 'WORKFORCE_CASE_NOT_ASSIGNED' });
+    strictEqual(writes, 1); // Never replay an already committed snapshot.
+    strictEqual(reads, gate === 4 ? 0 : 1);
+  }
+});
