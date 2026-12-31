@@ -468,7 +468,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
           </div>
 
           <div className="bg-[#06182B] p-4 rounded-xl border border-[#244567] text-left text-xs space-y-1.5">
-            <div className="text-[#52657B] font-mono text-[10px]">CONSULTATION DOSSIER</div>
+            <div className="text-[#52657B] font-mono text-xs">CONSULTATION DOSSIER</div>
             <div className="text-white font-semibold">{room?.title}</div>
             <div className="text-slate-400">Ref Code: <strong className="font-mono text-[#E2B957]">{room?.referenceCode}</strong></div>
             <div className="text-slate-400">Advisor: <strong>{room?.hostName || 'Not recorded'}</strong></div>
@@ -553,7 +553,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               <h1 className="font-serif font-bold text-sm text-[#F7F1E5] truncate max-w-xs sm:max-w-md">
                 {room?.title}
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-[#138A67]/20 border border-[#138A67] text-emerald-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-full bg-[#138A67]/20 border border-[#138A67] text-emerald-400 text-xs font-bold uppercase tracking-wider flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Live
               </span>
@@ -641,7 +641,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               </div>
 
               {/* Watermark badge on remote screen */}
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#06182B]/80 border border-[#244567] text-[10px] text-white font-mono pointer-events-none backdrop-blur-xs">
+              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#06182B]/80 border border-[#244567] text-xs text-white font-mono pointer-events-none backdrop-blur-xs">
                 {isHost ? 'CLIENT PARTICIPANT' : 'FIRM ADVISOR'} &bull; {room?.referenceCode}
               </div>
             </div>
@@ -737,7 +737,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
               >
                 <MessageSquare className="w-5 h-5" />
                 {chatMessages.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E2B957] text-[#06182B] text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#E2B957] text-[#06182B] text-xs font-bold flex items-center justify-center tabular-nums">
                     {chatMessages.length}
                   </span>
                 )}
@@ -808,7 +808,7 @@ export const VirtualConsultationRoom: React.FC<VirtualConsultationRoomProps> = (
                         : 'mr-auto bg-[#06182B] text-slate-300 border border-[#244567]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px] text-[#E2B957]">
+                    <div className="flex items-center justify-between text-xs text-[#E2B957]">
                       <span className="font-bold">{msg.senderName}</span>
                       <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     </div>

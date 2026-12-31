@@ -149,7 +149,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
           <div>
             <div className="font-bold text-[#F7F1E5] flex items-center gap-2">
               <span>{activeDoc.title}</span>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-[#0D2746] text-[#E2B957] border border-[#B98B32]">
+              <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-[#0D2746] text-[#E2B957] border border-[#B98B32]">
                 Tax Year {activeDoc.taxYear}
               </span>
             </div>
@@ -274,7 +274,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
             <div className="relative z-10 space-y-6">
               <div className="border-b-2 border-[#10233D] pb-3 flex items-start justify-between">
                 <div>
-                  <span className="text-[10px] font-mono uppercase font-bold tracking-widest text-[#52657B]">
+                  <span className="text-xs font-mono uppercase font-bold tracking-widest text-[#52657B]">
                     Department of the Treasury &bull; Internal Revenue Service
                   </span>
                   <h2 className="font-serif text-xl font-bold tracking-tight text-[#10233D]">
@@ -283,7 +283,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                 </div>
                 <div className="text-right">
                   <span className="font-serif text-2xl font-black text-[#10233D]">{activeDoc.taxYear}</span>
-                  <div className="text-[10px] font-mono text-[#52657B]">OMB No. 1545-0008</div>
+                  <div className="text-xs font-mono text-[#52657B]">OMB No. 1545-0008</div>
                 </div>
               </div>
 
@@ -301,7 +301,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                 )}
               </div>
 
-              <div className="pt-2 text-[10px] text-[#52657B] font-mono border-t border-[#D8C9A5] flex justify-between">
+              <div className="pt-2 text-xs text-[#52657B] font-mono border-t border-[#D8C9A5] flex justify-between">
                 <span>Page {currentPage} of {activeDoc.totalPages}</span>
                 <span>Security Token: {referenceCode}</span>
                 <span>Verification: MATCHED</span>
@@ -335,7 +335,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                         : 'bg-[#081E36] border-[#244567] text-slate-300'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px]">
+                    <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-[#E2B957]">{note.authorName}</span>
                       {note.isInternal && (
                         <span className="px-1.5 py-0.2 rounded bg-[#D4A843] text-[#06182B] font-bold text-xs">
@@ -393,7 +393,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <div>
                   <div className="font-bold">Client Acknowledged</div>
-                  <div className="text-[10px] text-emerald-200">
+                  <div className="text-xs text-emerald-200">
                     Timestamp: {activeDoc.clientAcknowledgmentTimestamp ? new Date(activeDoc.clientAcknowledgmentTimestamp).toLocaleTimeString() : 'Verified'}
                   </div>
                 </div>
@@ -409,7 +409,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                 >
                   Acknowledge & Confirm Form Review
                 </BrandedButton>
-                <p className="text-[10px] text-slate-400 mt-1 text-center">
+                <p className="text-xs text-slate-400 mt-1 text-center">
                   Records mutual client review for e-file compliance gate.
                 </p>
               </div>

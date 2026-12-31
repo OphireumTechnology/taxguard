@@ -25,8 +25,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       dimPx: 44,
       src: BRAND_ASSETS.destriaLogo,
       titleClass: 'text-sm sm:text-base',
-      subCompanyClass: 'text-xs sm:text-[10px]',
-      taglineClass: 'text-[8px] sm:text-xs'
+      subCompanyClass: 'text-xs',
+      taglineClass: 'text-xs'
     },
     md: {
       imgClass:
@@ -34,7 +34,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       dimPx: 64,
       src: BRAND_ASSETS.destriaLogo,
       titleClass: 'text-sm sm:text-base lg:text-lg',
-      subCompanyClass: 'text-xs sm:text-[10px] lg:text-[11px]',
+      subCompanyClass: 'text-xs',
       taglineClass: 'text-xs'
     },
     lg: {
@@ -43,7 +43,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       src: BRAND_ASSETS.destriaLogo,
       titleClass: 'text-lg sm:text-xl',
       subCompanyClass: 'text-xs',
-      taglineClass: 'text-[10px]'
+      taglineClass: 'text-xs'
     },
     xl: {
       imgClass: 'h-24 w-24 min-w-[96px] min-h-[96px] sm:h-28 sm:w-28 sm:min-w-[112px] sm:min-h-[112px]',
@@ -82,7 +82,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`inline-flex items-center gap-2.5 sm:gap-3 flex-shrink-0 select-none ${onClick ? 'cursor-pointer group' : ''} ${className}`}
+      className={`inline-flex items-center gap-2 min-[375px]:gap-2.5 sm:gap-3 flex-shrink-0 select-none ${onClick ? 'cursor-pointer group' : ''} ${className}`}
       title={`${COMPANY_BRANDING.displayName} — Accounting, Tax, Advisory & Wealth Planning`}
     >
       {logoImage}
@@ -94,7 +94,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           DESTRIA
         </span>
         <span
-          className={`text-[#C99A35] font-sans font-semibold ${sizeConfig.subCompanyClass} tracking-[0.14em] uppercase whitespace-nowrap mt-0.5`}
+          className={`text-[#C99A35] font-sans font-semibold ${sizeConfig.subCompanyClass} tracking-[0.04em] min-[375px]:tracking-[0.14em] uppercase whitespace-nowrap mt-0.5`}
         >
           TAX SERVICES, LLC
         </span>

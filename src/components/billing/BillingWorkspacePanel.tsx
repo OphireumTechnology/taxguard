@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BILLING_METHODS, SERVICE_CATEGORIES, billingAlreadyRecorded, billingApi, billingMessage, ISSUED_INVOICE_STATUSES, newBillingKey, saveBlob, type AgingRow, type CatalogService, type Invoice } from '../../services/billingApiService';
 import { LoadFailure } from '../common/LoadFailure';
+import { Alert, LoadingIndicator } from '../ui';
 import { useLatest } from '../../utils/useLatest';
 
 /** Staff billing: AR aging, client invoices, draft / submit / approve / return / void, payments and credits. */
@@ -64,15 +65,15 @@ export function BillingWorkspacePanel() {
   };
   return <section aria-labelledby="billing-heading" className="tg-manager-card">
     <h2 id="billing-heading">Billing</h2>
-    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+    {notice && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
     <h3>Accounts receivable aging</h3>
-    {aging.status === 'loading' && <p role="status">Loading receivables…</p>}
-    {aging.status === 'error' && <p role="alert">{aging.message}</p>}
+    {aging.status === 'loading' && <LoadingIndicator label="Loading receivables…" />}
+    {aging.status === 'error' && <Alert tone="error">{aging.message}</Alert>}
     {aging.status === 'ready' && <><p>{aging.pending} invoice(s) awaiting approval.</p>
       {aging.rows.length === 0 ? <p role="status">No open receivables for your clients.</p> : <div className="tg-manager-scroll"><table><caption className="sr-only">Receivables by age</caption>
-        <thead><tr>{['Client', 'Total due', 'Current', '1–30', '31–60', '61–90', '90+', 'Open'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <thead><tr>{['Client', 'Total due', 'Current', '1–30', '31–60', '61–90', '90+', 'Open'].map((h, i) => <th key={h} scope="col" className={i > 0 ? 'text-right' : undefined}>{h}</th>)}</tr></thead>
         <tbody>{aging.rows.map(r => <tr key={r.clientId}><td><button type="button" onClick={() => openClient(r.clientId)}>{r.clientName || r.clientId}</button></td>
-          <td>${r.totalDue}</td><td>${r.current}</td><td>${r.days1to30}</td><td>${r.days31to60}</td><td>${r.days61to90}</td><td>${r.over90}</td><td>{r.openInvoices}</td></tr>)}</tbody></table></div>}</>}
+          <td className="text-right tabular-nums">${r.totalDue}</td><td className="text-right tabular-nums">${r.current}</td><td className="text-right tabular-nums">${r.days1to30}</td><td className="text-right tabular-nums">${r.days31to60}</td><td className="text-right tabular-nums">${r.days61to90}</td><td className="text-right tabular-nums">${r.over90}</td><td className="text-right tabular-nums">{r.openInvoices}</td></tr>)}</tbody></table></div>}</>}
     <h3>Services and prices</h3>
     {catalogFailed && <LoadFailure what="The price list" retry={loadAging} />}
     {catalog.length === 0 ? !catalogFailed && <p role="status">No services yet. An invoice line needs a service.</p> : <ul aria-label="Price list">{catalog.map(s => <li key={s.serviceCode}>{s.name} ({s.serviceCode}) · ${s.baseFee} · {s.billingMethod.replaceAll('_', ' ').toLowerCase()}{' '}
@@ -96,7 +97,7 @@ export function BillingWorkspacePanel() {
       </form>
       {invoices.length === 0 && <p role="status">No invoices for this client.</p>}
       {invoices.map(inv => <article key={inv.invoiceId} className="tg-manager-card">
-        <h4>{inv.invoiceNumber ?? 'Draft'} · {inv.status} · total ${inv.total} · balance ${inv.balanceDue} · due {inv.dueDate}</h4>
+        <h4 className="tabular-nums">{inv.invoiceNumber ?? 'Draft'} · {inv.status} · total ${inv.total} · balance ${inv.balanceDue} · due {inv.dueDate}</h4>
         {inv.reviewNote && <p>Reviewer note: {inv.reviewNote}</p>}
         {ISSUED_INVOICE_STATUSES.includes(inv.status) && <p><button type="button" disabled={busy} aria-label={`Download client invoice document ${inv.invoiceNumber ?? inv.invoiceId} (PDF)`}
           onClick={() => { billingApi.document(clientId, inv.invoiceId).then(blob => { saveBlob(blob, `invoice-${(inv.invoiceNumber ?? inv.invoiceId).replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`); setNotice({ error: false, text: 'Client invoice document downloaded (client fields only). Nothing was sent to the client.' }); }).catch(e => setNotice({ error: true, text: billingMessage(e) })); }}>Download client invoice (PDF)</button></p>}

@@ -392,7 +392,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
             <dt className="flex items-center gap-2 text-xs font-semibold tracking-wide text-white">
               <span
                 aria-hidden="true"
-                className="font-mono text-[10px] font-medium tabular-nums text-[#D4A843]"
+                className="font-mono text-xs font-medium tabular-nums text-[#D4A843]"
               >
                 0{idx + 1}
               </span>

@@ -173,7 +173,7 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
           <p>
             <strong>Professional Practice Notice:</strong> {COMPANY_BRANDING.legalName} provides professional accounting, tax preparation, bookkeeping, and business consulting services. This website and its interactive demonstration components (including the {COMPANY_BRANDING.shortName} Accounting Guidance Assistant and sample portal environments) are presented for educational and demonstration purposes. Information provided on this site does not constitute formal tax, legal, or investment advice and does not establish a confidential CPA-client or accountant-client relationship until an engagement letter is countersigned.
           </p>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-neutral-500 font-mono text-[10px] pt-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-neutral-500 font-mono text-xs pt-2">
             <span>© {new Date().getFullYear()} {COMPANY_BRANDING.legalName}. All rights reserved.</span>
             <span>Monochrome Public Page 2 Edition</span>
           </div>

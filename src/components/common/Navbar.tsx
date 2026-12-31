@@ -251,7 +251,7 @@ export const Navbar: React.FC = () => {
                     <FileSpreadsheet className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200 hover:text-white">Individual Tax Filings</div>
-                      <div className="text-[10px] text-slate-400">Form 1040, W-2, 1099 &amp; Itemized Deductions</div>
+                      <div className="text-xs text-slate-400">Form 1040, W-2, 1099 &amp; Itemized Deductions</div>
                     </div>
                   </button>
 
@@ -263,7 +263,7 @@ export const Navbar: React.FC = () => {
                     <Building2 className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200 hover:text-white">Business Tax &amp; Bookkeeping</div>
-                      <div className="text-[10px] text-slate-400">LLC, S-Corp, Form 1120-S &amp; QBO Reconciliations</div>
+                      <div className="text-xs text-slate-400">LLC, S-Corp, Form 1120-S &amp; QBO Reconciliations</div>
                     </div>
                   </button>
 
@@ -275,7 +275,7 @@ export const Navbar: React.FC = () => {
                     <Scale className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200 hover:text-white">Financial Protection &amp; Estates</div>
-                      <div className="text-[10px] text-slate-400">Living Wills, Trusts &amp; Legal Coordination</div>
+                      <div className="text-xs text-slate-400">Living Wills, Trusts &amp; Legal Coordination</div>
                     </div>
                   </button>
 
@@ -287,7 +287,7 @@ export const Navbar: React.FC = () => {
                     <CreditCard className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200 hover:text-white">Credit &amp; Financial Solutions</div>
-                      <div className="text-[10px] text-slate-400">Restoration, Identity Shield &amp; Consulting</div>
+                      <div className="text-xs text-slate-400">Restoration, Identity Shield &amp; Consulting</div>
                     </div>
                   </button>
                 </div>
@@ -425,7 +425,7 @@ export const Navbar: React.FC = () => {
                     <UserIcon className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200">High-Net-Worth &amp; Executives</div>
-                      <div className="text-[10px] text-slate-400">Alternative Minimum Tax, stock options &amp; trusts</div>
+                      <div className="text-xs text-slate-400">Alternative Minimum Tax, stock options &amp; trusts</div>
                     </div>
                   </button>
 
@@ -437,7 +437,7 @@ export const Navbar: React.FC = () => {
                     <Building2 className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200">Small Business Pass-Throughs</div>
-                      <div className="text-[10px] text-slate-400">Section 199A QBI, reasonable salary &amp; deductions</div>
+                      <div className="text-xs text-slate-400">Section 199A QBI, reasonable salary &amp; deductions</div>
                     </div>
                   </button>
 
@@ -449,7 +449,7 @@ export const Navbar: React.FC = () => {
                     <FileCheck className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200">Real Estate &amp; Capital Assets</div>
-                      <div className="text-[10px] text-slate-400">Cost segregation, 1031 exchanges &amp; depreciation</div>
+                      <div className="text-xs text-slate-400">Cost segregation, 1031 exchanges &amp; depreciation</div>
                     </div>
                   </button>
 
@@ -461,7 +461,7 @@ export const Navbar: React.FC = () => {
                     <Scale className="w-3.5 h-3.5 text-[#D4A843] mt-0.5 flex-shrink-0" />
                     <div>
                       <div className="text-xs font-medium text-slate-200">Retirement &amp; Succession</div>
-                      <div className="text-[10px] text-slate-400">Defined benefit plans &amp; wealth preservation</div>
+                      <div className="text-xs text-slate-400">Defined benefit plans &amp; wealth preservation</div>
                     </div>
                   </button>
                 </div>
@@ -1078,7 +1078,7 @@ export const Navbar: React.FC = () => {
               </button>
 
               <div className="text-center pt-1">
-                <span className="text-[10px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   Columbia, SC &bull; Preserving Wealth. Building Legacies.
                 </span>
               </div>

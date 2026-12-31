@@ -142,7 +142,7 @@ export const PublicV2ServicesPage: React.FC<PublicV2ServicesPageProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
                 <span className="text-xs font-mono font-bold text-neutral-500">Service 0{idx + 1}</span>
-                <span className="text-[10px] font-mono bg-neutral-100 px-2 py-0.5 border border-neutral-300 text-black">
+                <span className="text-xs font-mono bg-neutral-100 px-2 py-0.5 border border-neutral-300 text-black">
                   {service.forms}
                 </span>
               </div>

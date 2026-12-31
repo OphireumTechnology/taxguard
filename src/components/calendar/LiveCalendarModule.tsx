@@ -794,7 +794,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                           <div className={`font-semibold ${isSelected ? 'text-[#F8FAFC]' : 'text-slate-200'}`}>
                             {m.title}
                           </div>
-                          <div className="text-[10px] text-[#94A3B8]">{m.sub}</div>
+                          <div className="text-xs text-[#94A3B8]">{m.sub}</div>
                         </div>
                       </div>
                       {isSelected && (
@@ -923,7 +923,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                           <span className="font-bold text-xs sm:text-sm text-[#F8FAFC]">{slot.clientLocalDisplay}</span>
                           {isSelected && <Check className="w-3.5 h-3.5 text-[#D4A843]" />}
                         </div>
-                        <div className="text-[10px] text-[#A9B7C8] mt-1 truncate">
+                        <div className="text-xs text-[#A9B7C8] mt-1 truncate">
                           {slot.staffName}
                         </div>
                       </button>
@@ -1002,10 +1002,10 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-sm text-[#F8FAFC]">{apt.serviceType}</span>
-                      <span className="text-[10px] font-mono bg-[#071A2E] px-2 py-0.5 rounded text-[#D4A843] border border-[rgba(148,163,184,0.18)] font-semibold">
+                      <span className="text-xs font-mono bg-[#071A2E] px-2 py-0.5 rounded text-[#D4A843] border border-[rgba(148,163,184,0.18)] font-semibold">
                         {apt.referenceCode || apt.id}
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full capitalize ${
                         apt.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-700 text-slate-300'
                       }`}>
                         {apt.status.replace(/_/g, ' ')}
@@ -1086,7 +1086,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                     <p className="text-xs text-[#A9B7C8]">OAuth 2.0 Free/Busy &amp; Event Creation</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
                   {connectionLabel('google_calendar')}
                 </span>
               </div>
@@ -1118,7 +1118,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                     <p className="text-xs text-[#A9B7C8]">Microsoft Graph Calendar Sync</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
                   {connectionLabel('microsoft_outlook')}
                 </span>
               </div>

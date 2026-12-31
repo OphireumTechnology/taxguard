@@ -83,7 +83,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ size = 'md' 
           <span 
             className={isSmall
               ? "absolute -top-1 -right-1 flex min-w-[15px] h-[15px] px-0.5 items-center justify-center rounded-full bg-[#D4A843] text-xs font-bold text-[#06182B] leading-none pointer-events-none ring-1 ring-[#040D1A]"
-              : "absolute top-1 right-1 flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#D4A843] text-[10px] font-bold text-[#06182B] shadow-sm leading-none pointer-events-none ring-2 ring-[#06182B]"
+              : "absolute top-0.5 right-0.5 flex min-w-[20px] h-[20px] px-1 items-center justify-center rounded-full bg-[#D4A843] text-xs font-bold text-[#06182B] shadow-sm leading-none pointer-events-none ring-2 ring-[#06182B]"
             }
             aria-hidden="true"
           >
@@ -143,7 +143,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ size = 'md' 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
                       <h4 className="text-xs font-semibold text-slate-100 truncate">{n.title}</h4>
-                      <span className="text-[10px] text-slate-400 flex-shrink-0">{n.timestamp}</span>
+                      <span className="text-xs text-slate-400 flex-shrink-0">{n.timestamp}</span>
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">{n.message}</p>
                   </div>

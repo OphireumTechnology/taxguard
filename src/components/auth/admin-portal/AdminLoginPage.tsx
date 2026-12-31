@@ -343,7 +343,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onSignInActiveCh
               {errorReference && (
                 <span
                   data-testid="admin-login-error-reference"
-                  className="block font-mono text-[10px] text-rose-200/80 tabular-nums"
+                  className="block font-mono text-xs text-rose-200/80 tabular-nums"
                 >
                   Reference: {errorReference}
                 </span>
@@ -598,7 +598,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onSignInActiveCh
                       Destria Security Administration to verify account and email-provider settings.
                     </p>
                     {recoveryAuditTimestamp && (
-                      <p className="font-mono text-[10px] text-[#7F94AD] tabular-nums">
+                      <p className="font-mono text-xs text-[#7F94AD] tabular-nums">
                         Logged at {new Date(recoveryAuditTimestamp).toISOString()}
                       </p>
                     )}

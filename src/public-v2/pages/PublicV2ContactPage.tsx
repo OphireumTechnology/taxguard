@@ -68,7 +68,7 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
               <div className="flex items-center gap-3 border-t border-neutral-100 pt-3">
                 <Phone className="w-4 h-4 text-black flex-shrink-0" />
                 <div>
-                  <span className="text-neutral-500 block text-[10px] uppercase font-mono">Office Direct:</span>
+                  <span className="text-neutral-500 block text-xs uppercase font-mono">Office Direct:</span>
                   <a href="tel:+18032001257" className="text-black font-semibold hover:underline text-sm whitespace-nowrap">
                     +1 803 200 1257
                   </a>
@@ -78,7 +78,7 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
               <div className="flex items-center gap-3 border-t border-neutral-100 pt-3">
                 <Mail className="w-4 h-4 text-black flex-shrink-0" />
                 <div>
-                  <span className="text-neutral-500 block text-[10px] uppercase font-mono">Official Email:</span>
+                  <span className="text-neutral-500 block text-xs uppercase font-mono">Official Email:</span>
                   <a href={COMPANY_MAILTO_HREF} className="text-black font-semibold hover:underline">
                     {COMPANY_BRANDING.email}
                   </a>
@@ -88,7 +88,7 @@ export const PublicV2ContactPage: React.FC<PublicV2ContactPageProps> = ({
               <div className="flex items-start gap-3 border-t border-neutral-100 pt-3">
                 <Clock className="w-4 h-4 text-black flex-shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-neutral-500 block text-[10px] uppercase font-mono">Operating Hours (PST):</span>
+                  <span className="text-neutral-500 block text-xs uppercase font-mono">Operating Hours (PST):</span>
                   <span>Monday – Friday: 8:30 AM – 5:30 PM</span><br />
                   <span>Saturday: By appointment during tax season</span>
                 </div>
