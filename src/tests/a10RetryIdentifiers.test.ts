@@ -58,3 +58,35 @@ it('protects the authorized case and selected sources during evidence loading', 
     { code: 'WORKFORCE_EVIDENCE_NOT_AUTHORIZED', status: 403 });
   strictEqual(protectedRead, true);
 });
+
+it('checks persisted A10 job chronology on submission, retry and before claiming work', async () => {
+  const env = {
+    verifyActor: async () => ({ tenant_id: 'firm', uid: 'staff', status: 'active', role: 'reviewer' }),
+    getKillSwitches: async () => ({ stopped_agents: [], stopped_stages: [], stopped_tools: [] }),
+    loadCase: async () => ({ ...scope, case_record_id: 'record', active_stage: 3, status: 'ACTIVE',
+      preparer_uid: 'maker', reviewer_uid: 'staff' }),
+    isStaffAssigned: async () => true,
+    loadEvidence: async () => [{ ...scope, source_id: id, document_record_id: id, document_version: 1,
+      source_hash: 'a'.repeat(64), quarantine_status: 'CLEAN', document_status: 'VERIFIED' }],
+  };
+  const created_at = '2026-12-31T09:00:00.000002Z';
+  let updated_at = '2026-12-31T17:00:00.000002+08:00';
+  let created = true;
+  let claims = 0;
+  const store = {
+    createOrGetJob: async (job: object) => ({ job: { ...job, created_at, updated_at }, created }),
+    getJob: async () => ({ ...scope, case_record_id: 'record', job_id: id, agent_id: 'A10',
+      workflow_stage: 3, status: 'QUEUED', created_at, updated_at }),
+    updateJobStatus: async () => { claims++; },
+  };
+  const workflow = new A10DuplicateWorkflowService(env as never, store as never);
+  strictEqual((await workflow.submitDuplicateCheckJob('test', input)).created, true);
+  const invalid = { code: 'A10_PROCESSING_UNCONFIRMED', status: 503 };
+  for (updated_at of ['2026-12-31T09:00:00.000001Z', '2026-02-30T00:00:00Z', '']) {
+    for (created of [true, false]) {
+      await rejects(workflow.submitDuplicateCheckJob('test', input), invalid);
+    }
+    await rejects(workflow.processDuplicateCheckJob('test', 'firm', id), invalid);
+  }
+  strictEqual(claims, 0);
+});
