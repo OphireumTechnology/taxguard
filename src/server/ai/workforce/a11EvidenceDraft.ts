@@ -45,6 +45,8 @@ async function buildDraft(env: EvidenceReader, token: string,
     const fresh = await authorize();
     if (fresh.actor.uid !== originalUid || fresh.actor.role !== actor.role ||
         fresh.record.case_record_id !== originalCase || fresh.record.active_stage !== originalStage ||
+        fresh.record.client_uid !== record.client_uid || fresh.record.status !== record.status ||
+        fresh.record.reviewer_uid !== record.reviewer_uid ||
         fresh.record.preparer_uid !== record.preparer_uid ||
         fresh.record.engagement_id !== record.engagement_id) {
       throw new WorkforceError(conflictCode, 409);
@@ -74,12 +76,13 @@ async function buildDraft(env: EvidenceReader, token: string,
     workflowStage: record.active_stage,
     payload: { evidence_source_ids: ids, case_facts: facts, evidence_versions: evidence.map((row, i) => ({ ...row, source_id: ids[i] })) },
   });
-  // A document pin alone cannot detect changed facts or a reassigned preparer.
+  // Bind separate preview and submit requests to the same case and assignments.
   const chain = draft.structuredResult?.chainHash;
   const reviewFingerprint = draft.status === 'REVIEW_REQUIRED' &&
     typeof chain === 'string' && /^[a-f0-9]{64}$/.test(chain)
-    ? sha256Json(['A11', record.case_record_id, record.engagement_id, record.active_stage,
-      record.preparer_uid, snapshot.fingerprint, chain])
+    ? sha256Json(['A11-review-v2', scope.tenant_id, scope.client_id, scope.tax_case_id, scope.tax_year,
+      record.case_record_id, record.engagement_id, record.active_stage, record.status,
+      record.client_uid, record.preparer_uid, record.reviewer_uid ?? null, snapshot.fingerprint, chain])
     : null;
   if (expectedReview !== undefined && (!reviewFingerprint || expectedReview !== reviewFingerprint)) {
     throw new WorkforceError('WORKFORCE_REVIEW_CHANGED', 409);
@@ -142,9 +145,21 @@ export async function saveA11ReviewSnapshot(env: EvidenceReader, store: Pick<Wor
     // A lost acknowledgement can follow a committed insert. Never replay the write.
     if (!transientTransportFailure(error)) throw error;
   }
-  await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
-  assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['getAdvisory']);
-  const stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  async function authorizeReadback() {
+    await reauthorize('WORKFORCE_DRAFT_CONTEXT_CHANGED');
+    assertKillSwitchClear(await env.getKillSwitches(actor.tenant_id), 'A11', record.active_stage, ['getAdvisory']);
+  }
+  await authorizeReadback();
+  let stored: Awaited<ReturnType<typeof store.getAdvisory>>;
+  try {
+    stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  } catch (error) {
+    if (!transientTransportFailure(error)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await authorizeReadback();
+    stored = await store.getAdvisory(scope.tenant_id, advisoryId);
+  }
+  await authorizeReadback();
   if (!stored || digest(stored) !== expectedDigest) {
     throw new WorkforceError('WORKFORCE_SNAPSHOT_READBACK_FAILED', 500);
   }

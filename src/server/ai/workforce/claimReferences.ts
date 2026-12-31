@@ -29,7 +29,7 @@ export function checkClaimReferences(raw: unknown, evidence: readonly Authorized
     if (new Set(refs).size !== refs.length) return invalid();
     const citations = list(claim.authority_citations);
     for (const c of citations) if (typeof c !== 'string' || !c.trim() || c.length > 500) return invalid();
-    const pins = new Map<string, { version: number; hash: string }>();
+    const pins = new Map<string, { version: number; hash: string; record: string | undefined }>();
     for (const item of list(claim.evidence_pins)) {
       if (!item || typeof item !== 'object') return invalid();
       const pin = item as Record<string, unknown>;
@@ -38,7 +38,8 @@ export function checkClaimReferences(raw: unknown, evidence: readonly Authorized
       if (!refs.includes(key) || pins.has(key) || typeof version !== 'number' || !Number.isSafeInteger(version) ||
           version < 1 || typeof pin.source_hash !== 'string' || !pin.source_hash.trim() || pin.source_hash.length > 256)
         return invalid();
-      pins.set(key, { version, hash: pin.source_hash });
+      const record = pin.document_record_id === undefined ? undefined : id(pin.document_record_id);
+      pins.set(key, { version, hash: pin.source_hash, record });
     }
     const issues = new Set<string>();
     const matched = [];
@@ -47,9 +48,12 @@ export function checkClaimReferences(raw: unknown, evidence: readonly Authorized
     for (const ref of refs) {
       const doc = sources.get(ref);
       const pin = pins.get(ref);
-      if (!doc || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN')
+      if (!doc || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+          typeof doc.document_record_id !== 'string' || !doc.document_record_id.trim())
         issues.add('SOURCE_UNAVAILABLE');
       else if (!pin) issues.add('VERSION_PIN_REQUIRED');
+      else if (pin.record !== undefined && pin.record !== doc.document_record_id)
+        issues.add('DOCUMENT_RECORD_MISMATCH');
       else if (pin.version !== doc.document_version || pin.hash !== doc.source_hash)
         issues.add('STALE_REFERENCE');
       else matched.push({ source_id: ref, document_version: doc.document_version, source_hash: doc.source_hash,

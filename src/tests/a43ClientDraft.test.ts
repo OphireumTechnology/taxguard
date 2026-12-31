@@ -4,7 +4,7 @@ import { runA43ClientCommunication as review } from '../server/ai/workforce/batc
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
-const ctx = { scope, caseRecord: scope, actor: { tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [] };
+const ctx = { scope, caseRecord: scope, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [] };
 const dispatch = (payload: unknown) => dispatchSpecializedAgent({ agentId: 'A43', taxYear: 2025, payload } as any);
 const update = { topic: 'Case review' };
 
@@ -31,4 +31,21 @@ test('reject invalid recipient, header injection and malformed items', () => {
 test('deny foreign case and inactive staff', () => {
   assert.throws(() => review({ ...ctx, caseRecord: { ...scope, client_id: 'other' } } as any, update));
   assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, status: 'inactive' } } as any, update));
+});
+
+test('both paths reject disguised links and deduplicate equivalent reminders', () => {
+  for (const topic of ['ｈｔｔｐｓ：//example.org', 'name＠example.org', '\ufe0f']) {
+    assert.throws(() => dispatch({ topic }));
+    assert.throws(() => review(ctx as any, { topic }));
+  }
+  const input = { ...update, requested_items: ['Form  W2', 'form W2', 'Ｆorm W2'] };
+  const body = (dispatch(input).structuredResult as any).draftBody;
+  assert.equal(body, review(ctx as any, input).structured_data.draft_message);
+  assert.deepEqual(String(body).match(/^- .+$/gm), ['- Form W2']);
+});
+test('deny revoked staff and mismatched client selection', () => {
+  assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, session_revoked: true } } as any, update),
+    { code: 'COMMUNICATION_SCOPE_DENIED' });
+  assert.throws(() => review(ctx as any, { ...update, recipient_client_id: 'other' }),
+    { code: 'COMMUNICATION_SCOPE_DENIED' });
 });

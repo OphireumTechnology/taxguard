@@ -7,7 +7,7 @@ import type { WorkforceCaseRecord, WorkforceAdvisoryOutput } from '../server/ai/
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2026 };
 const item = { engagementId: 'e', taxYear: 2026, requirementId: 'r', requirementLevel: 'REQUIRED', status: 'MISSING' };
 const manifest = { engagementId: 'e', taxYear: 2026, clientId: 'c', manifestId: 'm', manifestVersion: 1, requirements: [item] };
-const record = { ...scope, active_stage: 3, engagement_id: 'e', stageTwoManifest: manifest } as unknown as WorkforceCaseRecord;
+const record = { ...scope, status: 'ACTIVE', active_stage: 3, engagement_id: 'e', stageTwoManifest: manifest } as unknown as WorkforceCaseRecord;
 function receipt(current: WorkforceCaseRecord) {
   const collection = collectionSnapshot(current);
   return { agent_id: 'A09', scope, workflow_stage: 3, human_review_required: true,

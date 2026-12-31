@@ -4,7 +4,7 @@ import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 import { runA38FilingManifest as manifest } from '../server/ai/workforce/batches/batch4ReviewRelease';
 
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 };
-const actor = { tenant_id: 't', status: 'active', role: 'ea' };
+const actor = { uid: 'staff', tenant_id: 't', status: 'active', role: 'ea' };
 const caseRecord = { ...scope, status: 'READY' };
 const doc = { ...scope, source_id: 'pkg', document_version: 2, document_status: 'VERIFIED', quarantine_status: 'CLEAN' };
 const payload = { included_forms: ['Form 1040', 'Schedule C'], package_source_id: 'pkg', package_version: 2, readiness_passed: true };
@@ -33,4 +33,19 @@ test('never authorizes filing or transmits', () => {
   assert.equal(run().filing_authorized, false);
   assert.equal(dispatch().transmitted, false);
   assert.deepEqual(run({ readiness_passed: false }).blockers, ['A37_READINESS_REQUIRED', 'EXPLICIT_FILER_AUTHORIZATION_REQUIRED']);
+});
+
+test('missing version requires correction without claiming the package is stale', () => {
+  const result = run({ package_version: undefined });
+  assert.deepEqual(result.blockers, ['PACKAGE_REFERENCE_REQUIRED', 'EXPLICIT_FILER_AUTHORIZATION_REQUIRED']);
+  assert.equal(result.handoff_status, 'CORRECTION_REQUIRED');
+  assert.equal(run().handoff_status, 'AWAITING_FILER_REVIEW');
+  assert.equal(run({ readiness_passed: false }).handoff_status, 'CORRECTION_REQUIRED');
+});
+test('handoff rejects revoked sessions and conflicting package records', () => {
+  const invoke = (changes: object) => manifest({ actor, scope, caseRecord, evidence: [doc], ...changes } as unknown as Parameters<typeof manifest>[0], payload);
+  for (const patch of [{ session_revoked: true }, { uid: '' }])
+    assert.throws(() => invoke({ actor: { ...actor, ...patch } }), { code: 'HANDOFF_SCOPE_DENIED' });
+  for (const patch of [{ tenant_id: 'other' }, { source_id: 'PKG' }])
+    assert.throws(() => invoke({ evidence: [doc, { ...doc, ...patch }] }), { code: 'HANDOFF_SOURCE_UNAVAILABLE' });
 });

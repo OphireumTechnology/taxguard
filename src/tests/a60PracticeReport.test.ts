@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runA60PracticeIntelligence as review } from '../server/ai/workforce/batches/batch6AdminGovernance';
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
-const ctx: any = { actor: { status: 'active', tenant_id: 't', role: 'practice_manager' }, scope: { tenant_id: 't' }, evidence: [] };
+const ctx: any = { actor: { uid: 'staff', status: 'active', tenant_id: 't', role: 'practice_manager' }, scope: { tenant_id: 't' }, evidence: [] };
 const dispatch = (payload: object, actorRole = 'admin') =>
   dispatchSpecializedAgent({ agentId: 'A60', tenantId: 't', actorRole, payload } as any);
 const base = { cases_by_stage: { intake: 8, review: 2 } };
@@ -32,4 +32,28 @@ test('reject malformed and overflowing counts', () => {
 test('reject foreign scope and client role', () => {
   assert.throws(() => review({ ...ctx, scope: { tenant_id: 'other' } }, base));
   assert.throws(() => dispatch(base, 'client'), /PRACTICE_SCOPE_DENIED/);
+});
+
+test('surface insufficient review slots without double counting overdue work', () => {
+  const group_metrics = snapshot.group_metrics.map(row => ({ ...row, overdue: 0, review_capacity: 0 }));
+  const p = { ...snapshot, group_metrics };
+  assert.equal(dispatch(p).riskLevel, 'HIGH');
+  assert.match(review(ctx, p).summary, /reporting teams: 7/);
+  for (const data of [dispatch(p).structuredResult, review(ctx, p).structured_data])
+    assert.deepEqual((data.groups as any[]).map(g => g.review_shortfall), [6, 1]);
+  assert.equal(dispatch({ ...p, group_metrics: group_metrics.map(g => ({ ...g, review_capacity: g.pending_reviews })) }).riskLevel, 'LOW');
+});
+
+test('reject mixed reporting periods, tenants and invalid review capacity', () => {
+  for (const patch of [{ tenant_id: 'other' }, { period: '2026-11' }, { review_capacity: -1 }, { review_capacity: null }]) {
+    const p = { ...snapshot, group_metrics: snapshot.group_metrics.map(g => ({ ...g, ...patch })) };
+    assert.throws(() => dispatch(p));
+    assert.throws(() => review(ctx, p));
+  }
+  assert.throws(() => dispatch({ ...base, tenant_id: 'other' }));
+});
+
+test('deny unidentified or revoked managers', () => {
+  for (const patch of [{ uid: '' }, { session_revoked: true }])
+    assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, ...patch } }, base), /PRACTICE_SCOPE_DENIED/);
 });

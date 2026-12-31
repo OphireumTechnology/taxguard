@@ -288,6 +288,8 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
           .rejects.toMatchObject({ code: 'WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', status: 409 });
         h.store.advisories.set(advisory.advisory_id, advisory);
       }
+      // The assigned reviewer ran A34, so another reviewer must be assigned before anybody can decide on it.
+      if (spec.agent_id === 'A34') h.setCasePeople({ preparer: 'staff_cpa_prep', reviewer: 'staff_cpa_rev' });
       const decision = await h.dispatcher.recordHumanDecision(reviewToken, reviewRequest);
       expect(decision.authoritative_mutation).toBe(false);
       expect(decision.advisory_id).toBe(advisory.advisory_id);

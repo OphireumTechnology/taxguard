@@ -1,4 +1,5 @@
-import { readA09Review } from '../../shared/a09Review';
+import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
+import { A09_STAGES, confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import { depreciationComparison } from '../../ai/depreciationReview';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
@@ -40,9 +41,9 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
   const caseAgents = useMemo(
     () =>
       buildWorkforceMatrix().filter(
-        r => r.batchId !== 'BATCH_6_ADMIN_GOVERNANCE' && r.agentId !== 'A10',
+        r => r.batchId !== 'BATCH_6_ADMIN_GOVERNANCE' && r.agentId !== 'A10' && (r.agentId !== 'A09' || A09_STAGES.includes(activeStage)),
       ),
-    [],
+    [activeStage],
   );
 
   const [selectedAgent, setSelectedAgent] = useState<AgentId>('A00');
@@ -131,15 +132,15 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
 
   const handleDecide = async (advisory: ClientWorkforceAdvisory, decision: string) => {
     if (busy) return;
-    const rationale = (decisionNote[advisory.advisory_id] ?? '').trim();
-    if (rationale.length < 10) {
+    const rationale = prepareWorkforceRationale(advisory.agent_id, decisionNote[advisory.advisory_id]);
+    if (!rationale) {
       setNotice({ error: true, text: 'Enter a human review rationale of at least 10 characters.' });
       return;
     }
     setBusy(true);
     setNotice(null);
     try {
-      await aiWorkforceService.recordDecision(advisory.advisory_id, {
+      const response = await aiWorkforceService.recordDecision(advisory.advisory_id, {
         request_id: `wf-dec-${Date.now()}`,
         agent_id: advisory.agent_id,
         scope,
@@ -147,6 +148,11 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         decision,
         rationale,
       });
+      if ((advisory.agent_id === 'A09' || advisory.agent_id === 'A34') &&
+          !confirmsWorkforceDecision(advisory.agent_id, response?.decision, advisory, decision, rationale)) {
+        setNotice({ error: true, text: `Could not confirm the ${advisory.agent_id} decision. Check the review history before retrying.` });
+        return;
+      }
       setNotice({ error: false, text: `Recorded human decision (${decision}) for ${advisory.agent_id}.` });
       setDecisionNote(prev => ({ ...prev, [advisory.advisory_id]: '' }));
       await load();
@@ -335,6 +341,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {review && (
               <details open={review.open > 0}>
                 <summary>Document requests of revision {review.version}: {review.open} required still open</summary>
+                {review.open > 0 && <p>{review.counts.missing} missing · {review.counts.correction} need correction · {review.counts.pending} waiting for review</p>}
                 {review.rows.length === 0 ? <p>No document requests are recorded. Create them before this result is judged.</p> : (
                   <div className="max-h-72 overflow-auto" tabIndex={0} role="region" aria-label="Document requests at the time of this result">
                     <table className="w-full text-left text-sm">
@@ -352,21 +359,26 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 )}
               </details>
             )}
-            {adv.permitted_decisions.length > 0 && canReviewDetails(adv) && (!review || review.rows.length > 0) && (
+            {adv.permitted_decisions.length > 0 && canReviewDetails(adv) &&
+              (!review || (A09_STAGES.includes(activeStage) && review.rows.length > 0)) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <input
                   type="text"
                   value={decisionNote[adv.advisory_id] ?? ''}
                   onChange={e => setDecisionNote(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
-                  placeholder="Reviewer rationale (min 10 chars)"
+                  maxLength={2000} disabled={busy}
+                  placeholder="Review reason (10–2,000 characters)"
                   className="flex-1 min-w-[200px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                 />
+                {!!decisionNote[adv.advisory_id] && !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id]) && (
+                  <span role="status">Enter a readable reason of at least 10 characters.</span>
+                )}
                 {adv.permitted_decisions.filter(dec => adv.agent_id !== 'A24' || dec !== 'APPROVE_PROPOSAL' ||
                   depreciationComparison(adv.structured_data, adv.scope.tax_year, adv.evidence_pins.length)).map(dec => (
                   <button
                     key={dec}
                     type="button"
-                    disabled={busy || (decisionNote[adv.advisory_id] ?? '').trim().length < 10}
+                    disabled={busy || !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id])}
                     onClick={() => void handleDecide(adv, dec)}
                     className="rounded border border-slate-500 px-2 py-1 text-slate-200 hover:border-[#D4A843] disabled:opacity-40"
                   >

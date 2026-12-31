@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runA53Privacy as review } from '../server/ai/workforce/batches/batch6AdminGovernance';
 import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 
-const ctx = { scope: { tenant_id: 'firm' }, actor: { tenant_id: 'firm', status: 'active', role: 'compliance' } };
+const ctx = { scope: { tenant_id: 'firm' }, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'compliance' } };
 const policy = { tenant_id: 'firm', version: 'v1', rules: [{ classification: 'restricted',
   max_retention_days: 30, allow_export: false, allow_disclosure: false }] };
 const row = { tenant_id: 'firm', policy_version: 'v1', classification: 'restricted' };
@@ -45,4 +45,31 @@ test('unknown classifications require review with bounded references', () => {
   assert.equal(data.flagged_samples, 60);
   assert.equal((data.referrals as any[]).length, 50);
   assert.equal(data.truncated, true);
+});
+
+test('required disclosure encryption distinguishes missing evidence from confirmed exceptions', () => {
+  const event = { ...row, action: 'DISCLOSURE', authorized: true };
+  const input = { privacy_events: [event, { ...event, encrypted: false }, { ...event, encrypted: true }],
+    handling_policy: { ...policy, rules: [{ ...policy.rules[0], allow_disclosure: true, require_disclosure_encryption: true }] } };
+  for (const data of [dispatch(input).structuredResult, review(ctx as any, input).structured_data]) {
+    assert.deepEqual(data.referrals, [
+      { sample_index: 0, codes: ['DISCLOSURE_ENCRYPTION_UNVERIFIED'] },
+      { sample_index: 1, codes: ['UNENCRYPTED_DISCLOSURE'] },
+    ]);
+    assert.equal(data.unencrypted_export_attempts, 0);
+  }
+  assert.throws(() => dispatch({ ...input, privacy_events: [{ ...event, encrypted: 'true' }] }));
+});
+
+test('only flag underreporting when sampled exports exceed an explicit total', () => {
+  const input = sample([{ ...row, action: 'EXPORT', authorized: true, encrypted: false }]);
+  for (const total of [undefined, 0, 1, 2])
+    assert.equal(dispatch({ ...input, unencrypted_export_attempts: total }).structuredResult.export_count_underreported,
+      total === 0);
+});
+
+test('deny revoked and unidentified privacy reviewers', () => {
+  for (const patch of [{ uid: '' }, { session_revoked: true }])
+    assert.throws(() => review({ ...ctx, actor: { ...ctx.actor, ...patch } } as any, { unencrypted_export_attempts: 0 }),
+      /PRIVACY_SCOPE_DENIED/);
 });

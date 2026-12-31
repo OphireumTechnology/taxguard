@@ -165,7 +165,9 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
   // A11 is decided by the assigned preparer (its definition: PREPARER), so another assigned person runs it.
   const decidedByPreparer = spec.agent_id === 'A11';
   const casePreparer = decidedByPreparer ? REVIEWER_UID : runByReviewer ? 'synthetic_case_preparer' : PREPARER_UID;
-  const caseReviewer = decidedByPreparer ? 'synthetic_case_reviewer' : runByReviewer ? PREPARER_UID : REVIEWER_UID;
+  // Only the assigned reviewer may run A34, only the assigned reviewer may decide on it, and never the person who ran it.
+  // So another reviewer must be assigned first (gap R34): reassignReviewer() does what the practice would do.
+  let caseReviewer = decidedByPreparer ? 'synthetic_case_reviewer' : runByReviewer ? PREPARER_UID : REVIEWER_UID;
   const assigned = [SCOPE.tax_case_id];
   const actors: Record<string, WorkforceActor> = {
     executor: { uid: PREPARER_UID, tenant_id: SCOPE.tenant_id, role: execRole, status: 'active', assigned_case_ids: assigned },
@@ -217,6 +219,7 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
     unauthorizedRole,
     input,
     setKillSwitches: (ks: KillSwitchState) => { killSwitches = ks; },
+    reassignReviewer: () => { caseReviewer = REVIEWER_UID; },
     reviseEvidence: (sourceId: string) => {
       evidence = evidence.map(e => e.source_id === sourceId ? { ...e, document_version: e.document_version + 1, source_hash: '3'.repeat(64) } : e);
     },

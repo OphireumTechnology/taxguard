@@ -1,5 +1,5 @@
 import { workforceStaffRoles } from '../../../shared/workforceStaffRoles';
-import { validA10Principal } from '../../../shared/a10ReviewHistory';
+import { workforceReviewerRoles as sharedReviewerRoles, a10ComparisonKey, validA10Principal } from '../../../shared/a10ReviewHistory';
 import { createHash } from 'node:crypto';
 import { findSensitive } from '../sensitiveContent';
 import type { AgentId, AICaseScope, Json } from '../../../ai/types';
@@ -91,19 +91,33 @@ export function assertSafeMetadataPayload(
   if (typeof payload !== 'object' || Array.isArray(payload)) {
     throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
   }
-  const serialized = JSON.stringify(payload);
+  // Validate the same snapshot that feeds idempotency, execution and audit.
+  let snapshot: Record<string, Json>;
+  let serialized: string;
+  try {
+    snapshot = structuredClone(payload) as Record<string, Json>;
+    serialized = JSON.stringify(snapshot);
+  } catch {
+    throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
+  }
   if (Buffer.byteLength(serialized, 'utf8') > maxBytes) {
     throw new WorkforceError('WORKFORCE_PAYLOAD_TOO_LARGE', 400);
   }
 
   const walk = (node: unknown, depth: number): void => {
     if (depth > 8) throw new WorkforceError('WORKFORCE_PAYLOAD_TOO_DEEP', 400);
+    if (typeof node === 'string' || node === null || typeof node === 'boolean' || Number.isFinite(node)) return;
+    if (typeof node !== 'object') throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
     if (Array.isArray(node)) {
+      if (Object.keys(node).length !== node.length) throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
       if (node.length > 250) throw new WorkforceError('WORKFORCE_PAYLOAD_ARRAY_TOO_LARGE', 400);
       for (const item of node) walk(item, depth + 1);
+      Object.freeze(node);
       return;
     }
     if (node && typeof node === 'object') {
+      if (Object.getPrototypeOf(node) !== Object.prototype) throw new WorkforceError('WORKFORCE_INVALID_PAYLOAD', 400);
+      Object.freeze(node);
       for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
         if (FORBIDDEN_PAYLOAD_KEYS.has(k.toLowerCase())) {
           throw new WorkforceError('WORKFORCE_RAW_CONTENT_OR_SECRET_FORBIDDEN', 400);
@@ -113,9 +127,9 @@ export function assertSafeMetadataPayload(
     }
   };
 
-  walk(payload, 0);
-  if (findSensitive(payload)) throw new WorkforceError('WORKFORCE_SENSITIVE_CONTENT_BLOCKED', 400);
-  return Object.freeze(structuredClone(payload) as Record<string, Json>);
+  walk(snapshot, 0);
+  if (findSensitive(snapshot)) throw new WorkforceError('WORKFORCE_SENSITIVE_CONTENT_BLOCKED', 400);
+  return snapshot;
 }
 
 export function assertActiveActor(actor: WorkforceActor | null): asserts actor is WorkforceActor {
@@ -183,11 +197,19 @@ export function assertCaseScopeMatch(
 }
 
 export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems = 50): asserts requestedSourceIds is readonly string[] {
-  if (!Array.isArray(requestedSourceIds) || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems) {
+  if (!Number.isSafeInteger(maxItems) || maxItems < 1 || !Array.isArray(requestedSourceIds) ||
+      Object.getPrototypeOf(requestedSourceIds) !== Array.prototype || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems ||
+      Reflect.ownKeys(requestedSourceIds).length !== requestedSourceIds.length + 1) {
     throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
   }
   const seen = new Set<string>();
-  for (const id of requestedSourceIds) {
+  // Validate the indexed UUIDs the adapter will receive without running caller code.
+  for (let index = 0; index < requestedSourceIds.length; index++) {
+    const slot = Object.getOwnPropertyDescriptor(requestedSourceIds, index);
+    if (!slot?.enumerable || !('value' in slot)) {
+      throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
+    }
+    const id: unknown = slot.value;
     if (typeof id !== 'string' || !UUID_PATTERN.test(id)) {
       throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_ID', 400);
     }
@@ -202,6 +224,26 @@ export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems 
  * and tax year, is CLEAN of quarantine, has status RELEASED or VERIFIED, has valid SHA-256
  * hash, and has a valid integer document_version >= 1.
  */
+// The evidence compared during review must be the indexed records returned by storage.
+function indexedEvidence(rows: unknown): boolean {
+  if (!Array.isArray(rows) || Object.getPrototypeOf(rows) !== Array.prototype ||
+      Reflect.ownKeys(rows).length !== rows.length + 1) return false;
+  for (let index = 0; index < rows.length; index++) {
+    const slot = Object.getOwnPropertyDescriptor(rows, index);
+    if (!slot?.enumerable || !('value' in slot)) return false;
+    // A source must not change between lookup, authorization and pin creation.
+    const row = slot.value;
+    if (!row || typeof row !== 'object') return false;
+    const prototype = Object.getPrototypeOf(row);
+    if (prototype !== null && prototype !== Object.prototype) return false;
+    for (const key of Object.getOwnPropertyNames(row)) {
+      const field = Object.getOwnPropertyDescriptor(row, key);
+      if (!field || !('value' in field)) return false;
+    }
+  }
+  return true;
+}
+
 export function verifyAuthorizedEvidence(
   requestedSourceIds: readonly string[],
   loadedEvidence: readonly AuthorizedDocumentEvidence[],
@@ -211,7 +253,7 @@ export function verifyAuthorizedEvidence(
   validateEvidenceSelection(requestedSourceIds, maxItems);
   scope = validateScope(scope);
   const byId = new Map<string, AuthorizedDocumentEvidence>();
-  if (!Array.isArray(loadedEvidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+  if (!indexedEvidence(loadedEvidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   for (const row of loadedEvidence) {
     if (typeof row?.source_id !== 'string' || !UUID_PATTERN.test(row.source_id)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
@@ -262,6 +304,7 @@ export function buildEvidencePins(evidence: readonly AuthorizedDocumentEvidence[
   pins: readonly EvidenceVersionPin[];
   fingerprint: string;
 } {
+  if (!indexedEvidence(evidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   const pins: EvidenceVersionPin[] = [...evidence]
     .sort((a, b) => a.source_id.localeCompare(b.source_id))
     .map(item => Object.freeze({
@@ -291,7 +334,7 @@ export function detectStaleEvidence(
     if (!(error instanceof WorkforceError)) throw error;
     return { stale: true, reason: 'EVIDENCE_SCOPE_INVALID' };
   }
-  if (!Array.isArray(pinned) || !Array.isArray(liveEvidence)) {
+  if (!indexedEvidence(pinned) || !indexedEvidence(liveEvidence)) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' };
   }
   // Array.some skips holes. Inspect every slot before constructing the lookup.
@@ -361,8 +404,10 @@ export function sameWorkforcePrincipal(a: unknown, b: unknown): boolean {
 // A10 rejects ambiguous identities for separation of duties only.
 // This comparison must never grant an assignment or tenant access.
 export function a10ReviewConflict(a: unknown, b: unknown): boolean {
-  return validA10Principal(a) && validA10Principal(b) && a.toLowerCase() === b.toLowerCase();
+  return validA10Principal(a) && validA10Principal(b) && a10ComparisonKey(a) === a10ComparisonKey(b);
 }
+
+export const workforceReviewerRoles: readonly WorkforceStaffRole[] = sharedReviewerRoles;
 
 const staffRoles: readonly WorkforceStaffRole[] = workforceStaffRoles;
 
@@ -469,7 +514,7 @@ export function assertDecisionAuthority(params: {
 
   const roleMap: Record<'PREPARER' | 'REVIEWER' | 'CPA_EA', readonly WorkforceStaffRole[]> = {
     PREPARER: ['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
-    REVIEWER: ['reviewer', 'senior_reviewer', 'cpa', 'ea', 'compliance', 'admin', 'super_admin', 'practice_manager'],
+    REVIEWER: workforceReviewerRoles,
     CPA_EA: ['cpa', 'ea', 'senior_reviewer'],
   };
 
@@ -482,14 +527,22 @@ export function assertDecisionAuthority(params: {
 export const WORKFORCE_UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function hasValidA10Pins(pins: unknown): boolean {
-  if (!Array.isArray(pins) || pins.length < 1 || pins.length > 10) return false;
+  return Array.isArray(pins) && pins.length >= 1 && pins.length <= 10 && validStoredPins(pins, WORKFORCE_UUID_PATTERN);
+}
+
+export function hasValidA09Pins(pins: unknown): boolean {
+  // A manifest-only review has no selected documents.
+  return Array.isArray(pins) && pins.length <= 50 && validStoredPins(pins, UUID_PATTERN);
+}
+
+function validStoredPins(pins: readonly EvidenceVersionPin[], sourcePattern: RegExp): boolean {
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceVersionPin>();
   for (const pin of pins) {
     // Validate the stored JSON shape independently of the digest. JSONB can reorder keys.
     if (!pin || typeof pin !== 'object' || Array.isArray(pin) ||
         Object.keys(pin).sort().join(',') !== 'document_record_id,document_version,source_hash,source_id' ||
-        typeof pin.source_id !== 'string' || !WORKFORCE_UUID_PATTERN.test(pin.source_id) ||
+        typeof pin.source_id !== 'string' || !sourcePattern.test(pin.source_id) ||
         typeof pin.document_record_id !== 'string' || !UUID_PATTERN.test(pin.document_record_id) ||
         !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
         typeof pin.source_hash !== 'string' || !/^[0-9a-f]{64}$/.test(pin.source_hash)) return false;

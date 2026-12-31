@@ -32,3 +32,20 @@ test('rejects duplicate and unauthorized sources and malformed inputs', () => {
     { w2_count: -1 }, { has_w2_withholding: 'false' }, { total_tax_cents: 0.5 }])
     assert.throws(() => run(extra));
 });
+
+test('A31 blocks wage differences independently of matched withholding', () => {
+  const result = run({ w2_wages_cents: 101, w2_workpapers: [{ ...row, wages_cents: 100 }] });
+  assert.deepEqual(result.structured_data.blocking_codes, ['DIAG_W2_WAGE_MISMATCH']);
+  assert.equal(result.structured_data.w2_wage_variance_cents, -1);
+  assert.equal(run({ w2_wages_cents: 0, w2_workpapers: [{ ...row, wages_cents: 0 }] }).status, 'ADVISORY');
+});
+test('A31 distinguishes unknown wages from zero and rejects unsafe sums', () => {
+  assert.equal(run({ w2_wages_cents: 0 }).structured_data.w2_wage_sum_cents, null);
+  assert.equal(run({ w2_workpapers: [{ ...row, wages_cents: 0 }] }).status, 'REVIEW_REQUIRED');
+  assert.throws(() => run({ w2_workpapers: [{ ...row, wages_cents: Number.MAX_SAFE_INTEGER },
+    { ...row, source_id: 'unused', wages_cents: 1 }] }), /INVALID_AMOUNT/);
+});
+test('A31 refuses ambiguous verified snapshot versions', () => {
+  const duplicate = { ...ctx, evidence: [...evidence, { ...evidence[0], document_version: 3 }] };
+  assert.throws(() => diagnose(duplicate as unknown as typeof ctx, { snapshot_source_id: 'snapshot' }), /SOURCE_UNAVAILABLE/);
+});

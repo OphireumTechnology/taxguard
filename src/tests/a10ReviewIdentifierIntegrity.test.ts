@@ -31,7 +31,7 @@ function authorize(reviewer: string, maker: string, preparer: string, overrides:
   status: NonNullable<Parameters<typeof assertDecisionAuthority>[0]['caseRecord']>['status'] = 'ACTIVE') {
   return assertDecisionAuthority({
     agentId: 'A10', actor: { uid: reviewer, role: 'reviewer', tenant_id: 'firm', status: 'active', ...overrides }, requestedBy: maker,
-    caseRecord: { status, tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2025, active_stage: 3, client_uid: clientUid, reviewer_uid: reviewer, preparer_uid: preparer },
+    caseRecord: { status, tenant_id: 'firm', client_id: 'client1', tax_case_id: 'case1', tax_year: 2025, active_stage: 3, client_uid: clientUid, reviewer_uid: reviewer, preparer_uid: preparer },
     requiredReviewerRole,
     syntheticStaging: { allow_a10_synthetic_staging_decisions: true },
   } as Parameters<typeof assertDecisionAuthority>[0]);
@@ -98,3 +98,28 @@ for (const status of ['IN_REVIEW', 'READY'] as const) {
     strictEqual(authorize('reviewer', 'maker', 'preparer', {}, 'client', 'PENDING_OWNER_APPROVAL', status).syntheticUsed, true);
   });
 }
+
+it('rejects iterators that hide duplicate advisories or decisions', () => {
+  const hide = { value: function* () {} };
+  const rows = [...history('a'), ...history('a')];
+  strictEqual(uniqueA10ReviewHistory(Object.defineProperty(rows, Symbol.iterator, hide)), false);
+  const decisions = [{ decision_id: 'same' }];
+  const records = ['a', 'b'].map(advisory_id => ({ advisory: { advisory_id, job_id: null }, decisions }));
+  strictEqual(uniqueA10ReviewHistory(records), false);
+  Object.defineProperty(decisions, Symbol.iterator, hide);
+  strictEqual(uniqueA10ReviewHistory(records), false);
+});
+
+it('rejects computed or inherited review identifiers without reading them', () => {
+  const row = history('a')[0]!;
+  const getter = { get() { throw new Error('unexpected history read'); } };
+  strictEqual(uniqueA10ReviewHistory(Object.defineProperty([row], 0, getter)), false);
+  strictEqual(uniqueA10ReviewHistory([{ ...row, advisory: Object.create(row.advisory) }]), false);
+  const decision = Object.defineProperty({ decision_id: 'd' }, 'decision_id', getter);
+  strictEqual(uniqueA10ReviewHistory([{ ...row, decisions: [decision] }]), false);
+});
+
+it('accepts frozen indexed receipts with distinct identities', () => {
+  const decisions = Object.freeze([{ decision_id: 'receipt' }]);
+  strictEqual(uniqueA10ReviewHistory(Object.freeze([{ ...history('a')[0]!, decisions }])), true);
+});

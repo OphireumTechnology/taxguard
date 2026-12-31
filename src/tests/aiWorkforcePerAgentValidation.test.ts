@@ -216,6 +216,7 @@ describe.each(byId)('%s', (agentId, spec) => {
       request_id: `dec-${agentId}`, advisory_id: advisory.advisory_id, scope: SCOPE,
       expected_evidence_fingerprint: advisory.evidence_fingerprint, decision: spec.permitted_decisions[0], rationale: 'Synthetic independent review rationale.',
     };
+    if (agentId === 'A34') { await expect(h.dispatcher.recordHumanDecision('reviewer', request)).rejects.toMatchObject({ code: 'WORKFORCE_AUTHORITY_CHANGED', status: 403 }); h.reassignReviewer(); }
     const first = await h.dispatcher.recordHumanDecision('reviewer', request);
     if (agentId === 'A10') {
       // A10 answers a repeat of the same request with the decision already saved; any other request is refused.
@@ -271,6 +272,7 @@ describe.each(byId)('%s', (agentId, spec) => {
         .rejects.toMatchObject({ code: 'WORKFORCE_DECISION_NOT_PERMITTED', status: 400 });
     }
     expect(h.store.decisions.size).toBe(0);
+    if (agentId === 'A34') h.reassignReviewer();
     const decision = await h.dispatcher.recordHumanDecision('reviewer', { ...base, decision: spec.permitted_decisions[0] });
     expect(decision).toMatchObject({ reviewer_uid: REVIEWER_UID, authoritative_mutation: false, bound_evidence_fingerprint: advisory.evidence_fingerprint, agent_id: agentId });
   });

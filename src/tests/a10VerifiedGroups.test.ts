@@ -39,7 +39,9 @@ it('refuses inconsistent group evidence and claims of fraud assessment', () => {
 it('confirms only a unique current advisory from the same job and case', () => {
   const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2026 };
   const expected = { ...advisory, scope, job_id: 'j', advisory_id: 'a', requested_by: 'staff',
-    created_at: '2026-12-15T00:00:00Z', evidence_fingerprint: 'b'.repeat(64) };
+    created_at: '2026-12-15T00:00:00Z', evidence_fingerprint: 'b'.repeat(64),
+    required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ESCALATE', 'DISMISS'],
+    structured_data: { ...data, submission_request_fingerprint: 'd'.repeat(64) } } as unknown as ClientWorkforceAdvisory;
   const row = { advisory: expected, stale_evidence: false, stale_reason: null, decisions: [],
     live_decision_available: false, live_decision_block_reason: null };
   expect(confirmedA10Advisory([row], expected)).toBe(true);

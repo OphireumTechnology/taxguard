@@ -4,7 +4,7 @@ import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 import { runA37FilingReadiness as readiness } from '../server/ai/workforce/batches/batch4ReviewRelease';
 
 const scope = { tenant_id: 't', tax_case_id: 'case', client_id: 'client', tax_year: 2025 };
-const actor = { tenant_id: 't', role: 'reviewer', status: 'active' };
+const actor = { uid: 'staff', tenant_id: 't', role: 'reviewer', status: 'active' };
 const caseRecord = { ...scope, status: 'READY' };
 const evidence = ['return', 'signature', 'release', 'authorization', 'validation'].map(source_id => ({
   ...scope, source_id, document_version: 2, document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
@@ -37,4 +37,20 @@ test('rejects malformed flags, counts, reused references and foreign documents',
   for (const patch of [{ form_8879_signed: 'false' }, { blocking_diagnostics: -1 }, { signature_source_id: 'return' }])
     assert.throws(() => run(patch));
   assert.throws(() => run({}, { evidence: evidence.map(e => ({ ...e, tenant_id: 'other' })) }));
+});
+
+test('filing requires a valid principal and rejects revoked sessions', () => {
+  for (const patch of [{ session_revoked: true }, { uid: '' }, { uid: ' staff' }])
+    assert.throws(() => run({}, { actor: { ...actor, ...patch } }), { code: 'FILING_SCOPE_DENIED' });
+});
+test('conflicting authorization sources cannot clear filing checks', () => {
+  for (const patch of [{ source_id: 'AUTHORIZATION' }, { tenant_id: 'foreign' }, { tax_year: 2024 }])
+    assert.throws(() => run({}, { evidence: [...evidence, { ...evidence[3], ...patch }] }),
+      { code: 'FILING_SOURCE_UNAVAILABLE' });
+});
+test('release and filing authorization cannot reuse one document under different IDs', () => {
+  const rows = evidence.map(d => ({ ...d, document_record_id: d.source_id }));
+  assert.equal(run({}, { evidence: rows }).status, 'ADVISORY');
+  assert.throws(() => run({}, { evidence: rows.map(d => d.source_id === 'authorization'
+    ? { ...d, document_record_id: 'RELEASE' } : d) }), { code: 'FILING_SOURCE_UNAVAILABLE' });
 });

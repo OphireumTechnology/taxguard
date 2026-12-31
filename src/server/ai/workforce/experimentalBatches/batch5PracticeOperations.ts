@@ -28,14 +28,14 @@ export function runA43ClientCommunication(ctx: SpecializedAgentContext): Special
 }
 
 export function runA44Appointment(ctx: SpecializedAgentContext): SpecializedAgentOutput {
-  const { slots, purpose, duration, excluded, next } = appointmentOptions(ctx.payload);
+  const { slots, purpose, duration, excluded, next, before, after } = appointmentOptions(ctx.payload);
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: 'LOW',
     summary: `Prepared appointment proposal for "${purpose}" with ${slots.length} candidate slot(s); staff confirmation required (OV-05).`,
     findings: [{ code: 'A44_APPOINTMENT_PROPOSAL', severity: 'LOW', message: `Proposed slot: ${slots[0] || 'no match, request new preferences'}.` }],
     authorityCitations: ['TaxGuard Governance Policy OV-05 (Staff-Only AI Approval)'],
-    structuredResult: { purpose, proposedSlot: slots[0] || null, slots, duration, excluded, next, availabilityVerified: false, confirmed: false },
+    structuredResult: { purpose, proposedSlot: slots[0] || null, slots, duration, excluded, next, bufferBeforeMinutes: before, bufferAfterMinutes: after, availabilityVerified: false, confirmed: false },
   };
 }
 

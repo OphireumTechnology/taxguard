@@ -1,3 +1,4 @@
+import { validA10Principal } from '../../../../shared/a10ReviewHistory';
 import { practiceReport, practiceRoles } from '../practiceReport';
 import { providerAssessment } from '../providerAssessment';
 import { healthAssessment } from '../healthAssessment';
@@ -25,7 +26,8 @@ export function runA51AuditTrail(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('AUDIT_SCOPE_DENIED', 403);
   let report: ReturnType<typeof inspectAudit>;
   try { report = inspectAudit(payload, ctx.actor.tenant_id); }
@@ -51,7 +53,8 @@ export function runA52Compliance(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === actor.role) ||
       (payload.control_decisions !== undefined && (!caseRecord || caseRecord.tenant_id !== scope.tenant_id ||
         caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
@@ -80,7 +83,8 @@ export function runA53Privacy(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('PRIVACY_SCOPE_DENIED', 403);
   let result: ReturnType<typeof inspectPrivacy>;
   try { result = inspectPrivacy(payload, ctx.actor.tenant_id); }
@@ -105,7 +109,8 @@ export function runA54Security(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('SECURITY_SCOPE_DENIED', 403);
   let result: ReturnType<typeof securityTriage>;
   try { result = securityTriage(payload, ctx.actor.tenant_id); }
@@ -130,7 +135,8 @@ export function runA55AccessControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('ACCESS_SCOPE_DENIED', 403);
   let result: ReturnType<typeof assessAccess>;
   try { result = assessAccess(payload, ctx.actor.tenant_id); }
@@ -154,7 +160,8 @@ export function runA56AiGovernance(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !AUDIT_ROLES.some(role => role === ctx.actor.role)) throw new WorkforceError('GOVERNANCE_SCOPE_DENIED', 403);
   let result: ReturnType<typeof governanceReview>;
   try { result = governanceReview(payload, ctx.actor.tenant_id); }
@@ -179,7 +186,8 @@ export function runA57HallucinationVerification(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (actor.status !== 'active' || !actor.tenant_id || actor.tenant_id !== scope.tenant_id ||
+  if (actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || !actor.tenant_id || actor.tenant_id !== scope.tenant_id ||
       !CLAIM_ROLES.some(role => role === actor.role)) throw new WorkforceError('CLAIM_SCOPE_DENIED', 403);
   const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) => row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
     row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
@@ -204,7 +212,8 @@ export function runA58SystemHealth(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !['admin','super_admin'].includes(ctx.actor.role)) throw new WorkforceError('HEALTH_SCOPE_DENIED', 403);
   const { dbReady, authReady, failedJobs, http5xx, critical, degraded, summary, trend } = healthAssessment(payload);
   return {
@@ -215,7 +224,7 @@ export function runA58SystemHealth(
       severity: critical ? 'CRITICAL' : degraded ? 'WARNING' : 'INFO',
       summary,
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
-      recommended_human_action: degraded ? 'Investigate missing probes, errors and queue growth.' : 'Continue monitoring.',
+      recommended_human_action: degraded ? 'Check worker readiness, queue progress, missing probes and errors.' : 'Continue monitoring.',
     }],
     structured_data: { database_ready: dbReady, auth_ready: authReady, failed_jobs: failedJobs, http_5xx_1h: http5xx, ...trend },
   };
@@ -226,9 +235,17 @@ export function runA59ProviderIntegration(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !['admin', 'super_admin'].includes(ctx.actor.role)) throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
-  const { operational, unavailable, invalid, review, summary } = providerAssessment(payload);
+  const { remediation, missing, operational, unavailable, invalid, review, summary } = (() => {
+    try { return providerAssessment(payload, ctx.actor.tenant_id); }
+    catch (error) {
+      if (error instanceof Error && error.message === 'PROVIDER_SCOPE_DENIED')
+        throw new WorkforceError('PROVIDER_SCOPE_DENIED', 403);
+      throw new WorkforceError('INVALID_PROVIDER_INVENTORY', 400);
+    }
+  })();
   return {
     status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary,
@@ -239,7 +256,7 @@ export function runA59ProviderIntegration(
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
       recommended_human_action: review ? 'Verify approved inventory and repeat provider probes.' : 'Continue monitoring.',
     }],
-    structured_data: { operational_providers: operational, unavailable_providers: unavailable, invalid_count: invalid, credentials_exposed: false },
+    structured_data: { remediation, missing_required: missing, operational_providers: operational, unavailable_providers: unavailable, invalid_count: invalid, credentials_exposed: false },
   };
 }
 
@@ -248,9 +265,10 @@ export function runA60PracticeIntelligence(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
+  if (ctx.actor.session_revoked === true || !validA10Principal(ctx.actor.uid) ||
+      ctx.actor.status !== 'active' || !ctx.actor.tenant_id?.trim() || ctx.actor.tenant_id !== ctx.scope.tenant_id ||
       !practiceRoles.some(role => role === ctx.actor.role)) throw new WorkforceError('PRACTICE_SCOPE_DENIED', 403);
-  const report = practiceReport(payload);
+  const report = practiceReport(payload, ctx.scope.tenant_id);
   if (!report) throw new WorkforceError('INVALID_PRACTICE_METRICS', 400);
   const { high, summary, action, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {

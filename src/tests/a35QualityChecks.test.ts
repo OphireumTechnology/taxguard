@@ -32,3 +32,14 @@ test('dispatcher cannot assert readiness from supplied flags alone', () => {
   assert.equal(result.structuredResult.qcReady, false);
   assert.equal(result.structuredResult.evidencePending, true);
 });
+
+test('QC denies revoked, unassigned and case-aliased preparer sessions', () => {
+  for (const patch of [{ session_revoked: true }, { uid: 'other' }, { uid: 'P', role: 'cpa' }])
+    assert.throws(() => run({}, { actor: { ...actor, ...patch } }), { code: 'QC_INDEPENDENT_ACCESS_REQUIRED' });
+  assert.equal(run({}, { actor: { ...actor, uid: 'independent', role: 'ea' } }).status, 'ADVISORY');
+});
+test('QC rejects conflicting return references before filtering eligibility', () => {
+  for (const patch of [{ quarantine_status: 'BLOCKED' }, { tenant_id: 'other' }, { source_id: 'RETURN' }])
+    assert.throws(() => run({}, { evidence: [doc, { ...doc, ...patch }] }), { code: 'QC_SOURCE_UNAVAILABLE' });
+  assert.throws(() => run({}, { evidence: [{ ...doc, document_version: 0 }] }), { code: 'QC_SOURCE_UNAVAILABLE' });
+});

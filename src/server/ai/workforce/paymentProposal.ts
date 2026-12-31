@@ -14,6 +14,13 @@ export function reconcilePayments(p: Readonly<Record<string, unknown>>, scope: {
   }
   if (![scope.tenant_id, scope.client_id, scope.tax_case_id].every(v => typeof v === 'string' && v.trim()) ||
       !Number.isInteger(scope.tax_year)) return invalid();
+  function currency(value: unknown) {
+    if (value === undefined) return null;
+    if (typeof value !== 'string' || !/^[A-Z]{3}$/.test(value)) return invalid();
+    return value;
+  }
+  const invoiceCurrency = currency(p.invoice_currency);
+  let deductedRefunds = 0;
   const invoiceTotal = cents(p.invoice_total_cents);
   const rows = p.payments;
   const reported = p.payments_received_cents === undefined ? null : cents(p.payments_received_cents);
@@ -38,6 +45,9 @@ export function reconcilePayments(p: Readonly<Record<string, unknown>>, scope: {
       if (seen.has(key)) return invalid();
       seen.add(key);
       const amount = cents(row.amount_cents);
+      const refunded = row.refunded_cents === undefined ? 0 : cents(row.refunded_cents);
+      if (refunded > amount) return invalid();
+      const paymentCurrency = currency(row.currency);
       const target = id(row.invoice_id);
       if (!['SETTLED', 'PENDING', 'FAILED', 'REVERSED', 'REFUNDED'].includes(row.status)) return invalid();
       if (target !== invoice || row.status !== 'SETTLED') {
@@ -45,7 +55,20 @@ export function reconcilePayments(p: Readonly<Record<string, unknown>>, scope: {
         excluded.push(key);
         continue;
       }
-      received = cents(received + amount);
+      // Preserve legacy rows without currency, but never assume a currency for one side.
+      if (invoiceCurrency !== paymentCurrency) {
+        issues.add(invoiceCurrency && paymentCurrency ? 'CURRENCY_MISMATCH' : 'CURRENCY_REQUIRED');
+        excluded.push(key);
+        continue;
+      }
+      deductedRefunds = cents(deductedRefunds + refunded);
+      const net = amount - refunded;
+      if (!net) {
+        issues.add(refunded ? 'FULLY_REFUNDED' : 'ZERO_SETTLEMENT');
+        excluded.push(key);
+        continue;
+      }
+      received = cents(received + net);
       matched.push(key);
     }
     if (reported !== null && reported !== received) issues.add('REPORTED_TOTAL_MISMATCH');
@@ -53,7 +76,8 @@ export function reconcilePayments(p: Readonly<Record<string, unknown>>, scope: {
   const balance = invoiceTotal - received;
   const state = balance < 0 ? 'OVERPAYMENT_CREDIT_REVIEW' : balance > 0 ? 'BALANCE_OPEN' :
     issues.size || !matched.length ? 'MATCH_REVIEW_REQUIRED' : 'PAID_IN_FULL';
-  const details = { invoice_id: invoice, matched_payment_ids: matched, excluded_payment_ids: excluded,
+  const details = { invoice_currency: invoiceCurrency, deducted_refunds_cents: deductedRefunds,
+    invoice_id: invoice, matched_payment_ids: matched, excluded_payment_ids: excluded,
     reported_cents: reported, discrepancies: [...issues], settlement_verified: false, posted: false };
   return { invoiceTotal, received, balance, state, details };
 }

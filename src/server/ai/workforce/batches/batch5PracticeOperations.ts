@@ -1,3 +1,4 @@
+import { a10ComparisonKey, validA10Principal } from '../../../../shared/a10ReviewHistory';
 import { RENEWAL_ROLES, renewalPlan } from '../renewalPlan';
 import { ARCHIVE_ROLES, archiveChecklist } from '../archiveChecklist';
 import { ACCOUNTING_ROLES, reconcilePayments } from '../paymentProposal';
@@ -23,7 +24,9 @@ export function runA43ClientCommunication(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      (payload.recipient_client_id !== undefined && payload.recipient_client_id !== scope.client_id) ||
+      !validA10Principal(scope.client_id) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('COMMUNICATION_SCOPE_DENIED', 403);
@@ -60,7 +63,8 @@ export function runA44Appointment(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('APPOINTMENT_SCOPE_DENIED', 403);
@@ -86,7 +90,7 @@ export function runA44Appointment(
     structured_data: {
       meeting_purpose: purpose,
       candidate_slots: preferredSlots,
-      duration_minutes: duration, excluded, next, availability_verified: false, calendar_booked: false,
+      duration_minutes: duration, buffer_before_minutes: options.before, buffer_after_minutes: options.after, excluded, next, availability_verified: false, calendar_booked: false,
     },
     authority_citations: ['TaxGuard OV-05'],
   };
@@ -98,7 +102,9 @@ export function runA45TaskProposal(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      (payload.task_kind !== undefined && caseRecord.active_stage !== ctx.workflow_stage) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('TASK_SCOPE_DENIED', 403);
@@ -141,26 +147,51 @@ export function runA46Deadline(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('DEADLINE_SCOPE_DENIED', 403);
   let draft: ReturnType<typeof deadlineDraft>;
   try { draft = deadlineDraft(payload, scope.tax_year); }
   catch { throw new WorkforceError('DEADLINE_INVALID_INPUT', 400); }
-  const { entityType, primary, extension, details, first } = draft;
-  const urgent = first.days <= 14;
+  const { entityType, primary, extension, details } = draft;
+  const version = payload.calendar_document_version;
+  const refs: string[] = [];
+  if (version !== undefined) {
+    if (details.estimated || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+      throw new WorkforceError('DEADLINE_INVALID_INPUT', 400);
+    const rows = ctx.evidence.filter(row => typeof row.source_id === 'string' &&
+      row.source_id.toLowerCase() === details.source.toLowerCase());
+    const row = rows[0];
+    if (!row || rows.length !== 1 || row.source_id !== details.source || row.document_version !== version ||
+        row.tenant_id !== scope.tenant_id || row.client_id !== scope.client_id ||
+        row.tax_case_id !== scope.tax_case_id || row.tax_year !== scope.tax_year ||
+        row.document_status !== 'VERIFIED' || row.quarantine_status !== 'CLEAN')
+      throw new WorkforceError('DEADLINE_SOURCE_UNAVAILABLE', 403);
+    refs.push(row.source_id);
+  }
+  // Filing does not settle payment. Retain the filing date for reconciliation.
+  const filed = caseRecord.status === 'FILED';
+  const alerts = details.alerts.map(item => filed && item.kind === 'FILING'
+    ? { ...item, state: 'FILED' } : item);
+  const urgent = alerts.some(item => item.state !== 'FILED' && item.days <= 14);
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Unverified ${entityType} deadline draft as of ${details.as_of_date}. Check calendar and case status.`,
-    findings: details.alerts.map(item => ({
+    findings: alerts.map(item => item.state === 'FILED' ? {
+      code: 'DEADLINE_FILING_RECORDED', severity: 'INFO' as const,
+      summary: 'Case marked filed. Confirm acceptance and review payment separately.',
+      evidence_source_ids: refs, recommended_human_action: 'Reconcile the filing receipt.',
+    } : ({
       code: item.days <= 14 ? 'DEADLINE_ESCALATION_WINDOW' : 'DEADLINE_TRACKED_ADVISORY',
       severity: item.days <= 14 ? 'HIGH' as const : 'INFO' as const,
       summary: `${item.kind} ${item.due} — ${item.state} if outstanding.`,
-      evidence_source_ids: [],
+      evidence_source_ids: refs,
       recommended_human_action: details.assumption,
     })),
-    structured_data: { ...details, entity_type: entityType, primary_deadline: primary,
+    structured_data: { ...details, alerts, calendar_document_version: (version as number | undefined) ?? null,
+      entity_type: entityType, primary_deadline: primary,
       extension_deadline: extension, days_remaining: details.alerts.find(a => a.kind === 'FILING')!.days,
       escalation_triggered: urgent },
   };
@@ -172,7 +203,8 @@ export function runA47Billing(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !BILLING_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('BILLING_SCOPE_DENIED', 403);
@@ -205,7 +237,8 @@ export function runA48PaymentReconciliation(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !ACCOUNTING_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('PAYMENT_SCOPE_DENIED', 403);
@@ -236,7 +269,8 @@ export function runA49Archive(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !ARCHIVE_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('ARCHIVE_SCOPE_DENIED', 403);
@@ -248,9 +282,19 @@ export function runA49Archive(
     e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
     ['FINAL_RETURN', 'FINAL_RETURN_COPY', 'SIGNED_RETURN_PDF'].includes(e.document_type?.toUpperCase() ?? ''));
   const doc = candidates.length === 1 ? candidates[0] : undefined;
-  const pin = doc && checks.final_return_copy && doc.document_status === 'VERIFIED' &&
+  const unique = doc && validA10Principal(doc.source_id) && validA10Principal(doc.document_record_id) &&
+    !ctx.evidence.some(other => other !== doc && (
+      (typeof other.source_id === 'string' && a10ComparisonKey(other.source_id) === a10ComparisonKey(doc.source_id)) ||
+      (typeof other.document_record_id === 'string' &&
+        a10ComparisonKey(other.document_record_id) === a10ComparisonKey(doc.document_record_id!))));
+  const expected = result.expected;
+  const changed = expected && unique && (expected.source_id !== doc.source_id ||
+    expected.document_version !== doc.document_version || expected.source_hash !== doc.source_hash ||
+    expected.document_record_id !== doc.document_record_id);
+  if (changed) missing.push('refresh_final_return_review');
+  const pin = doc && unique && !changed && checks.final_return_copy && doc.document_status === 'VERIFIED' &&
     doc.quarantine_status === 'CLEAN' && Number.isSafeInteger(doc.document_version) && doc.document_version > 0 &&
-    doc.source_id?.trim() && doc.source_hash?.trim() && doc.document_record_id?.trim()
+    validA10Principal(doc.source_hash)
     ? { source_id: doc.source_id, document_version: doc.document_version,
         document_record_id: doc.document_record_id, source_hash: doc.source_hash } : null;
   if (!pin) missing.push('verified_final_return');
@@ -265,7 +309,7 @@ export function runA49Archive(
       recommended_human_action: 'Confirm retention category, final return version and sealed audit trail.',
     }],
     structured_data: { checks, missing_artifacts: missing, retention_category: category,
-      final_return_pin: pin, policy_verified: false, case_archived: false },
+      final_return_pin: pin, prior_pin_matched: expected ? Boolean(pin) : null, policy_verified: false, case_archived: false },
     authority_citations: ['IRC §6107(b)'],
   };
 }
@@ -276,7 +320,8 @@ export function runA50Renewal(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
-  if (!caseRecord || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !RENEWAL_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('RENEWAL_SCOPE_DENIED', 403);
@@ -307,7 +352,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Client Communication Agent', workflow_stages: [1, 2, 3, 4, 15, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'topic', 'requested_items', 'recipient_role'], authorized_tools: ['message.draft'],
+    authorized_inputs: ['scope', 'topic', 'requested_items', 'recipient_role', 'recipient_client_id'], authorized_tools: ['message.draft'],
     data_classes: ['INTERNAL'], output_audience: 'CLIENT_DRAFT_FOR_STAFF_APPROVAL', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA43ClientCommunication',
     handler: runA43ClientCommunication,
@@ -317,7 +362,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Appointment Agent', workflow_stages: [1, 2, 15, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'preferred_slots_iso', 'meeting_purpose', 'duration_minutes', 'free_windows', 'busy_windows'], authorized_tools: ['calendar.read'],
+    authorized_inputs: ['scope', 'preferred_slots_iso', 'meeting_purpose', 'duration_minutes', 'free_windows', 'busy_windows', 'buffer_before_minutes', 'buffer_after_minutes'], authorized_tools: ['calendar.read'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA44Appointment',
     handler: runA44Appointment,
@@ -327,7 +372,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Task Agent', workflow_stages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'task_title', 'due_date', 'assignee_role', 'workflow_event_id'], authorized_tools: ['workflow.propose'],
+    authorized_inputs: ['scope', 'task_title', 'due_date', 'assignee_role', 'workflow_event_id', 'task_kind'], authorized_tools: ['workflow.propose'],
     data_classes: ['INTERNAL'], output_audience: 'OPERATIONS_STAFF', risk_level: 'LOW',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA45TaskProposal',
     handler: runA45TaskProposal,
@@ -337,7 +382,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Deadline Agent', workflow_stages: [1, 2, 3, 10, 15, 16, 17],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'as_of_date', 'calendar'], authorized_tools: ['calendar.read', 'workflow.read'],
+    authorized_inputs: ['scope', 'entity_type', 'as_of_date', 'calendar', 'calendar_document_version'], authorized_tools: ['calendar.read', 'workflow.read'],
     data_classes: ['INTERNAL'], output_audience: 'PRACTICE_MANAGER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA46Deadline',
     handler: runA46Deadline,
@@ -367,7 +412,7 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Archive Agent', workflow_stages: [16, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'signed_engagement_letter', 'final_return_copy', 'signed_form_8879', 'workpaper_index_complete', 'audit_trail_sealed', 'workpapers_bundle', 'audit_log_export', 'retention_category', 'signed_return_pdf', 'form_8879'],
+    authorized_inputs: ['scope', 'signed_engagement_letter', 'final_return_copy', 'signed_form_8879', 'workpaper_index_complete', 'audit_trail_sealed', 'workpapers_bundle', 'audit_log_export', 'retention_category', 'signed_return_pdf', 'form_8879', 'expected_final_return_pin'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'OPERATIONS_STAFF', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: true, source_path: SRC, handler_name: 'runA49Archive',

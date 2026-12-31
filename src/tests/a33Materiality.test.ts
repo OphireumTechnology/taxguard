@@ -31,3 +31,26 @@ test('rejects malformed or conflicting signals', () => {
   for (const patch of [{ open_exceptions: -1 }, { gross_income_cents: '1' }, { foreign_reporting: true }])
     assert.throws(() => risk(ctx, { ...input, ...patch }));
 });
+
+test('A33 preserves blocking exception severity without inflating scores', () => {
+  const signals = { ...input, disputed_position_cents: 0, open_exceptions: 1 };
+  for (const tier of ['HIGH', 'CRITICAL']) {
+    const payload = { ...signals, open_exceptions_by_severity: { [tier]: 1 } };
+    assert.equal(dispatch(payload).riskLevel, tier);
+    assert.equal(risk(ctx, payload).structured_data.risk_tier, tier);
+    assert.equal(dispatch(payload).structuredResult.score, 20);
+  }
+  assert.equal(dispatch({ ...signals, open_exceptions: 5, open_exceptions_by_severity: { HIGH: 5 } }).riskLevel, 'CRITICAL');
+});
+test('A33 rejects inconsistent severity counts through both paths', () => {
+  for (const breakdown of [{ HIGH: 1 }, { UNKNOWN: 0 }, { LOW: -1 }, { HIGH: '0' }, null]) {
+    const payload = { ...input, open_exceptions_by_severity: breakdown };
+    assert.throws(() => risk(ctx, payload));
+    assert.throws(() => dispatch(payload));
+  }
+});
+
+test('A33 retains critical escalation when the relative ratio is unavailable', () => {
+  assert.equal(dispatch({ ...input, gross_income_cents: 0, open_exceptions: 1,
+    open_exceptions_by_severity: { CRITICAL: 1 } }).riskLevel, 'CRITICAL');
+});

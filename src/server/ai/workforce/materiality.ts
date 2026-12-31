@@ -14,6 +14,24 @@ export function assessMateriality(input: Readonly<Record<string, unknown>>) {
   const gross = numberField('gross_income_cents');
   const disputed = numberField('disputed_position_cents');
   const count = numberField('open_exceptions');
+  const breakdown = input.open_exceptions_by_severity;
+  let high = 0;
+  let critical = 0;
+  if (breakdown !== undefined) {
+    if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown))
+      throw new TypeError('INVALID_EXCEPTION_BREAKDOWN');
+    let total = 0;
+    for (const [severity, value] of Object.entries(breakdown)) {
+      if (!['LOW', 'INFO', 'WARNING', 'MEDIUM', 'MATERIAL', 'HIGH', 'CRITICAL'].includes(severity) ||
+          typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || !Number.isSafeInteger(total + value))
+        throw new TypeError('INVALID_EXCEPTION_BREAKDOWN');
+      total += value;
+      if (severity === 'HIGH') high = value;
+      if (severity === 'CRITICAL') critical = value;
+    }
+    if (input.open_exceptions !== undefined && total !== count)
+      throw new TypeError('EXCEPTION_COUNT_MISMATCH');
+  }
   const { has_foreign_reporting: flag, foreign_reporting: legacy } = input;
   if ((flag !== undefined && typeof flag !== 'boolean') || (legacy !== undefined && typeof legacy !== 'boolean') ||
       (flag !== undefined && legacy !== undefined && flag !== legacy)) throw new TypeError('INVALID_RISK_FLAG');
@@ -24,7 +42,7 @@ export function assessMateriality(input: Readonly<Record<string, unknown>>) {
   const points = { income: gross >= 50_000_000 ? 25 : 0, dispute: disputed >= 500_000 ? 35 : 0,
     exceptions: Math.min(3, count) * 10, foreign: foreign ? 25 : 0 };
   const absolute = Math.min(100, points.income + points.dispute + points.exceptions + points.foreign);
-  const absoluteTier = absolute >= 60 ? 'CRITICAL' : absolute >= 30 ? 'HIGH' : 'MATERIAL';
+  const absoluteTier = critical || absolute >= 60 ? 'CRITICAL' : high || absolute >= 30 ? 'HIGH' : 'MATERIAL';
   // Round positive ratios to the nearest basis point without losing precision at the cutoffs.
   const denominator = BigInt(gross);
   const rounded = gross ? (BigInt(disputed) * BigInt(10000) + denominator / BigInt(2)) / denominator : null;
@@ -33,9 +51,11 @@ export function assessMateriality(input: Readonly<Record<string, unknown>>) {
     exceptions: Math.min(7, count) * 15, foreign: foreign ? 30 : 0 };
   const relative = relativePoints.ratio === null ? null :
     Math.min(100, relativePoints.ratio + relativePoints.exceptions + relativePoints.foreign);
-  const relativeTier: 'CRITICAL' | 'HIGH' | 'MATERIAL' | 'LOW' | null = relative === null ? null : relative >= 70 ? 'CRITICAL' : relative >= 40 ? 'HIGH' : relative >= 20 ? 'MATERIAL' : 'LOW';
+  const relativeTier: 'CRITICAL' | 'HIGH' | 'MATERIAL' | 'LOW' | null = relative === null ? null : critical || relative >= 70 ? 'CRITICAL' : high || relative >= 40 ? 'HIGH' : relative >= 20 ? 'MATERIAL' : 'LOW';
   return { complete: true as const, absolute, absoluteTier, relative, relativeTier, bps, count,
-    rationale: { absolute_points: points, relative_points: relativePoints, absolute_score: absolute,
+    rationale: { exception_breakdown_supplied: breakdown !== undefined,
+      exception_tier_floor: critical ? 'CRITICAL' : high ? 'HIGH' : null,
+      absolute_points: points, relative_points: relativePoints, absolute_score: absolute,
       relative_score: relative, absolute_tier: absoluteTier, relative_tier: relativeTier,
       ratio_status: !gross ? 'ZERO_DENOMINATOR' : bps === null ? 'OUT_OF_RANGE' : 'AVAILABLE',
       requires_reconciliation: bps === null || absoluteTier !== relativeTier } };

@@ -214,12 +214,12 @@ it('reconciles a lost acknowledgement once without replaying the insert', async 
   const { reviewFingerprint } = await dispatchA11EvidenceDraft(reader, 'test', linked);
   if (!reviewFingerprint) throw new Error('Missing fingerprint');
   type Store = Parameters<typeof saveA11ReviewSnapshot>[1];
-  for (const mode of ['committed', 'missing', 'revoked', 'denied']) {
+  for (const mode of ['committed', 'missing', 'revoked', 'denied', 'retry', 'lateRevocation', 'outage']) {
     let writes = 0;
     let reads = 0;
     let saved: Parameters<Store['saveAdvisory']>[0];
     const result = saveA11ReviewSnapshot({ ...reader,
-      isStaffAssigned: async () => mode !== 'revoked' || writes === 0,
+      isStaffAssigned: async () => mode === 'lateRevocation' ? reads === 0 : mode !== 'revoked' || writes === 0,
     }, {
       saveAdvisory: async row => {
         writes++;
@@ -231,15 +231,17 @@ it('reconciles a lost acknowledgement once without replaying the insert', async 
         reads++;
         strictEqual(tenant, scope.tenant_id);
         strictEqual(key, saved.advisory_id);
+        if (mode === 'outage' || (mode === 'retry' && reads === 1)) throw timeout();
         return mode === 'missing' ? null : saved;
       },
     }, 'test', { ...linked, expectedReviewFingerprint: reviewFingerprint });
-    if (mode === 'committed') strictEqual((await result).reviewFingerprint, reviewFingerprint);
+    if (mode === 'outage') await rejects(result, { code: 'ETIMEDOUT' });
+    else if (mode === 'committed' || mode === 'retry') strictEqual((await result).reviewFingerprint, reviewFingerprint);
     else if (mode === 'denied') await rejects(result, /denied/);
-    else await rejects(result, { code: mode === 'revoked'
+    else await rejects(result, { code: mode === 'revoked' || mode === 'lateRevocation'
       ? 'WORKFORCE_CASE_NOT_ASSIGNED' : 'WORKFORCE_SNAPSHOT_READBACK_FAILED' });
     strictEqual(writes, 1);
-    strictEqual(reads, mode === 'committed' || mode === 'missing' ? 1 : 0);
+    strictEqual(reads, mode === 'retry' || mode === 'outage' ? 2 : ['committed', 'missing', 'lateRevocation'].includes(mode) ? 1 : 0);
   }
 });
 
@@ -282,3 +284,37 @@ it('accepts a pinned preparer preview and rejects unauthorized or changed submis
   strictEqual(receipt.reviewFingerprint, preview.reviewFingerprint);
   strictEqual(writes, 1);
 });
+
+for (const patch of [{ client_uid: 'replacement' }, { reviewer_uid: 'replacement' }]) {
+  it('withholds A11 drafts after case reassignment ' + JSON.stringify(patch), async () => {
+    let reads = 0;
+    const env: typeof reader = {
+      ...reader,
+      loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!, ...(reads ? patch : {}) }),
+      loadEvidence: async () => { reads++; return [row]; },
+    };
+    await rejects(dispatchA11EvidenceDraft(env, 'test', request), { code: 'WORKFORCE_DRAFT_CONTEXT_CHANGED' });
+    strictEqual(reads, 1);
+    reads = 0;
+    await rejects(dispatchA11EvidenceDraft({ ...env, loadEvidence: async () => {
+      reads++;
+      throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+    } }, 'test', request), { code: 'WORKFORCE_RETRY_CONTEXT_CHANGED' });
+    strictEqual(reads, 1);
+  });
+}
+
+for (const change of [{ client_uid: 'another-client' }, { reviewer_uid: 'another-reviewer' },
+  { status: 'IN_REVIEW' }] as const) {
+  it('requires a fresh A11 preview after ' + JSON.stringify(change), async () => {
+    const first = await dispatchA11EvidenceDraft(reader, 'test', request);
+    if (!first.reviewFingerprint) throw new Error('Missing review fingerprint');
+    const changed: typeof reader = {
+      ...reader,
+      loadCase: async (...args) => ({ ...(await reader.loadCase(...args))!, ...change }),
+    };
+    const pinned = { ...request, expectedReviewFingerprint: first.reviewFingerprint };
+    await rejects(dispatchA11EvidenceDraft(changed, 'test', pinned), { code: 'WORKFORCE_REVIEW_CHANGED' });
+    strictEqual((await dispatchA11EvidenceDraft(reader, 'test', pinned)).reviewFingerprint, first.reviewFingerprint);
+  });
+}

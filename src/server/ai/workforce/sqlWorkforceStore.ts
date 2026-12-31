@@ -1,8 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
-import { validA10Principal } from '../../../shared/a10ReviewHistory';
+import { validA10Principal, validA10Rationale } from '../../../shared/a10ReviewHistory';
+import { A09_STAGES } from '../../../shared/a09Review';
 import { sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 import { a10DecisionReceipt, validA10ReviewOptions } from './a10DuplicateWorkflow';
-import { hasValidA10EvidenceBinding, isWorkforceStaffRole, sameWorkforcePrincipal } from './authority';
+import { hasValidA10EvidenceBinding, isWorkforceStaffRole, a10ReviewConflict, workforceReviewerRoles } from './authority';
 import type { AgentId } from '../../../ai/types';
 import type { TransactionalSql } from '../governance/SqlGovernanceStore';
 import {
@@ -350,7 +351,8 @@ export class SqlWorkforceStore implements WorkforceStore {
     }
 
     // Bind every retry to the validated reviewer intent, including nested evidence.
-    const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision) : decision;
+    const submitted = decision.agent_id === 'A10' ? a10DecisionReceipt(decision)
+      : (decision.agent_id === 'A09' || decision.agent_id === 'A34') ? structuredClone(decision) : decision;
     // A concurrent decision can invalidate the transaction snapshot at insert or commit.
     for (let attempt = 1; ; attempt++) {
       try {
@@ -358,7 +360,8 @@ export class SqlWorkforceStore implements WorkforceStore {
       } catch (error) {
         // PostgreSQL aborts the deadlock victim. Never replay an ambiguous transport failure.
         if (!(error instanceof Error) || error instanceof WorkforceError || !('code' in error) ||
-            (error.code !== '40001' && !(submitted.agent_id === 'A10' && error.code === '40P01'))) throw error;
+            (error.code !== '40001' && !(['A09', 'A10', 'A34'].includes(submitted.agent_id) &&
+              error.code === '40P01'))) throw error;
         if (attempt === 3) throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
     }
@@ -375,7 +378,9 @@ export class SqlWorkforceStore implements WorkforceStore {
            WHERE tenant_id = $1 AND advisory_id = $2
              AND client_id = $3 AND tax_case_id = $4 AND tax_year = $5 AND agent_id = $6
              AND ${a10ReadPolicy} AND (agent_id <> 'A10' OR workflow_stage = 3)
-             AND (agent_id NOT IN ('A10', 'A11') OR (
+             AND (agent_id <> 'A09' OR (workflow_stage = ANY(ARRAY[${A09_STAGES.join(',')}]) AND required_reviewer_role = 'REVIEWER'))
+             AND (agent_id <> 'A34' OR (workflow_stage IN (6,10,12,13,14) AND required_reviewer_role = 'REVIEWER'))
+             AND (agent_id NOT IN ('A09', 'A10', 'A11', 'A34') OR (
                human_review_required IS TRUE
                AND authoritative_mutation IS FALSE
                AND external_submission_allowed IS FALSE
@@ -395,10 +400,36 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
 
+      if ((decision.agent_id === 'A09' || decision.agent_id === 'A34') && (advisoryRows.length !== 1 ||
+          advisoryRows[0].required_reviewer_role !== 'REVIEWER' ||
+          advisoryRows[0].decision_permitted !== true || advisoryRows[0].pins_match !== true ||
+          decision.synthetic_staging_gate_used !== false || decision.authoritative_mutation !== false)) {
+        throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
+      }
+      if (decision.agent_id === 'A09' || decision.agent_id === 'A34') {
+        if (!validA10Rationale(decision.rationale)) {
+          throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
+        }
+      }
+      if (decision.agent_id === 'A09') {
+        if (!workforceReviewerRoles.includes(decision.reviewer_role))
+          throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+        if (!Array.isArray(advisoryRows[0].permitted_decisions) ||
+            !advisoryRows[0].permitted_decisions.includes(decision.decision))
+          throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
+      }
+      if (decision.agent_id === 'A34') {
+        if (!['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(decision.reviewer_role))
+          throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+        if (!['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'].includes(decision.decision) ||
+            !Array.isArray(advisoryRows[0].permitted_decisions) ||
+            !advisoryRows[0].permitted_decisions.includes(decision.decision))
+          throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
+      }
       const maker = advisoryRows[0].requested_by;
-      if (decision.agent_id === 'A10'
+      if (decision.agent_id === 'A09' || decision.agent_id === 'A10' || decision.agent_id === 'A34'
         ? !validA10Principal(maker) || !validA10Principal(decision.reviewer_uid) ||
-          sameWorkforcePrincipal(maker, decision.reviewer_uid)
+          a10ReviewConflict(maker, decision.reviewer_uid)
         : maker === decision.reviewer_uid) {
         throw new WorkforceError('WORKFORCE_MAKER_CHECKER_SELF_REVIEW_DENIED', 403);
       }
@@ -407,7 +438,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         throw new WorkforceError('A10_LIVE_DECISION_PENDING_OWNER_APPROVAL', 503);
       }
       // Recheck the locked row on every transaction attempt, including serialization retries.
-      if (decision.agent_id === 'A10' &&
+      if ((decision.agent_id === 'A09' || decision.agent_id === 'A10' || decision.agent_id === 'A34') &&
           !validA10DecisionTime(advisoryRows[0].advisory_created_at, decision.recorded_at)) {
         throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
       }
@@ -417,8 +448,7 @@ export class SqlWorkforceStore implements WorkforceStore {
         if (!isWorkforceStaffRole(decision.reviewer_role)) {
           throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
         }
-        if (typeof decision.rationale !== 'string' || decision.rationale.trim().length < 10 ||
-            decision.rationale.length > 2000) {
+        if (!validA10Rationale(decision.rationale)) {
           throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
         }
       }
@@ -472,10 +502,11 @@ export class SqlWorkforceStore implements WorkforceStore {
       });
       const row = inserted.rows[0];
       // Reject an inconsistent RETURNING row while the transaction can still roll back.
-      if (decision.agent_id === 'A10') {
+      if (decision.agent_id === 'A10' || decision.agent_id === 'A09' || decision.agent_id === 'A34') {
         const timestamp = row.recorded_at instanceof Date ? row.recorded_at.toISOString() : row.recorded_at;
         if (inserted.rows.length !== 1 || !sameA10Instant(timestamp, decision.recorded_at) ||
-            !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at }, a10DecisionReceipt(decision))) {
+            !isDeepStrictEqual({ ...row, recorded_at: decision.recorded_at },
+              decision.agent_id === 'A10' ? a10DecisionReceipt(decision) : decision)) {
           throw new WorkforceError('WORKFORCE_DECISION_UNCONFIRMED', 503);
         }
       }

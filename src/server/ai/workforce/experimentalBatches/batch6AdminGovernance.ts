@@ -130,20 +130,20 @@ export function runA58SystemHealth(ctx: SpecializedAgentContext): SpecializedAge
 
 export function runA59ProviderIntegration(ctx: SpecializedAgentContext): SpecializedAgentOutput {
   if (!ctx.tenantId?.trim() || !['admin', 'super_admin'].includes(ctx.actorRole)) throw new Error('PROVIDER_SCOPE_DENIED');
-  const { operational, unavailable, invalid, review, summary } = providerAssessment(ctx.payload);
+  const { remediation, missing, operational, unavailable, invalid, review, summary } = providerAssessment(ctx.payload, ctx.tenantId);
   return {
     status: 'REVIEW_REQUIRED',
     riskLevel: review ? 'MATERIAL' : 'LOW',
     summary,
     findings: [{ code: 'A59_PROVIDER_READINESS', severity: review ? 'MATERIAL' : 'LOW', message: summary }],
     authorityCitations: ['TaxGuard Provider Commissioning Matrix'],
-    structuredResult: { providersChecked: operational.length + unavailable.length, unconfiguredProviders: unavailable, invalidCount: invalid },
+    structuredResult: { remediation, missing_required: missing, providersChecked: operational.length + unavailable.length, unconfiguredProviders: unavailable, invalidCount: invalid },
   };
 }
 
 export function runA60PracticeIntelligence(ctx: SpecializedAgentContext): SpecializedAgentOutput {
   if (!ctx.tenantId?.trim() || !practiceRoles.some(role => role === ctx.actorRole)) throw new Error('PRACTICE_SCOPE_DENIED');
-  const report = practiceReport(ctx.payload);
+  const report = practiceReport(ctx.payload, ctx.tenantId);
   if (!report) throw new Error('INVALID_PRACTICE_METRICS');
   const { high, summary, totalCases, maxCount, bottleneckStage, groups, period } = report;
   return {

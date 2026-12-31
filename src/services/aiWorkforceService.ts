@@ -1,5 +1,5 @@
 import { workforceStaffRoles } from '../shared/workforceStaffRoles';
-import { validA10Rationale, validA10ActiveError, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
+import { a10ComparisonKey, validA10Rationale, validA10ActiveError, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../shared/a10ReviewHistory';
 import { a10Instant, sameA10Instant, validA10DecisionTime } from '../shared/a10ReviewTime';
 /** Browser client for /api/ai-workforce (61-agent application workforce A00–A60 & A10 pilot). */
 import { getStoredToken } from './api';
@@ -118,8 +118,8 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, 
   };
   // Reuse the serialized request after an uncertain transport outcome. Never retry decisions.
   const response = await fetch(url, options).catch(error => {
-    if (!retrySubmission || !(error instanceof TypeError)) throw error;
     if (getStoredToken() !== token) throw new AiWorkforceRequestError(409, 'SESSION_CHANGED');
+    if (!retrySubmission || !(error instanceof TypeError)) throw error;
     return fetch(url, options);
   });
 
@@ -365,11 +365,32 @@ export function verifiedA10Groups(advisory: ClientWorkforceAdvisory) {
     distinct_document_count: documents.size,
     duplicate_document_count: [...groups.values()].reduce((sum, ids) => sum + ids.size, 0),
   };
+  // Each distinct hash accounts for one record before counting additional matches.
+  if ('additional_matching_record_count' in data &&
+      (data.additional_matching_record_count !== coverage.duplicate_document_count - groups.size ||
+       !('selected_source_count' in data))) return null;
   // Older reports omit all three counts. Reject partial or inconsistent snapshots.
   if (Object.keys(coverage).some(key => key in data) &&
       Object.entries(coverage).some(([key, value]) => data[key] !== value)) return null;
   const count = groups.size;
   if (data.duplicate_group_count !== count || data.duplicate_groups.length !== count) return null;
+  // Legacy projections omit findings. When present, each hash group must
+  // account for exactly one finding and all its selected source references.
+  if ('findings' in advisory) {
+    const findings = advisory.findings;
+    if (!Array.isArray(findings) || findings.length !== Math.max(1, count)) return null;
+    const remaining = new Set(groups.keys());
+    for (const finding of findings) {
+      const sources = finding?.evidence_source_ids;
+      if (!Array.isArray(sources) || !sources.length ||
+          finding.code !== (count ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE') ||
+          finding.severity !== (count ? 'WARNING' : 'INFO')) return null;
+      const hash = pins.find(pin => pin.source_id === sources[0])?.source_hash;
+      if (!hash || (count && !remaining.delete(hash))) return null;
+      const expected = count ? pins.filter(pin => pin.source_hash === hash) : pins;
+      if (sources.length !== expected.length || !expected.every(pin => sources.includes(pin.source_id))) return null;
+    }
+  }
   for (const group of data.duplicate_groups) {
     const ids = groups.get(group?.source_hash);
     if (!ids || !Array.isArray(group.document_record_ids) || group.document_record_ids.length !== ids.size) return null;
@@ -449,7 +470,7 @@ export function matchesA10DecisionReceipt(
         !validA10DecisionTime(advisory.created_at, row.recorded_at) ||
         !validA10Principal(advisory.requested_by) ||
         typeof row.reviewer_uid !== 'string' ||
-        row.reviewer_uid.trim().toLowerCase() === advisory.requested_by.trim().toLowerCase() ||
+        a10ComparisonKey(row.reviewer_uid) === a10ComparisonKey(advisory.requested_by) ||
         !validA10Actions(advisory.permitted_decisions) ||
         !advisory.permitted_decisions.some(action => action === expected.decision)) return false;
   }
@@ -468,10 +489,15 @@ export function matchesA10DecisionReceipt(
 
 
 // One pending review per advisory, held only for the lifetime of the scoped panel.
+export function lostA10Access(error: unknown): boolean {
+  return error instanceof AiWorkforceRequestError &&
+    (error.status === 401 || error.status === 403 || error.code === 'SESSION_CHANGED');
+}
+
 export function shouldRecheckA10Decision(error: unknown, requestId: string): boolean {
   if (!requestId) return false;
   if (!(error instanceof AiWorkforceRequestError)) return true;
-  if (error.status === 401 || error.status === 403 || error.code === 'STALE_EVIDENCE_CONFLICT') return false;
+  if (lostA10Access(error) || error.code === 'STALE_EVIDENCE_CONFLICT') return false;
   // Evidence may become unavailable during the post-commit read. Never repeat the write.
   return error.status >= 500 || error.status === 408 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
     error.code === 'CONCURRENT_DECISION_CONFLICT';
@@ -528,13 +554,9 @@ export function verifiedA10ReviewSnapshot(
   expected: ClientWorkforceAdvisory,
   receipt?: ClientWorkforceDecision,
 ): ClientWorkforceDecision | undefined {
-  if (!uniqueA10ReviewHistory(items) || !confirmedA10Advisory(items, expected)) return undefined;
+  if (!uniqueA10ReviewHistory(items) || !matchesStoredA10Advisory(items, expected)) return undefined;
   const saved = items?.find(item => item.advisory.advisory_id === expected.advisory_id);
-  if (!saved || saved.advisory.required_reviewer_role !== expected.required_reviewer_role) return undefined;
-  const before = expected.permitted_decisions;
-  const after = saved.advisory.permitted_decisions;
-  if (!validA10Actions(before) || !validA10Actions(after) || before.length !== after.length ||
-      !before.every(action => after.some(candidate => candidate === action))) return undefined;
+  if (!saved) return undefined;
   const decision = confirmedA10Review(items, expected.advisory_id, receipt);
   if (!decision) return undefined;
   const intent = {
@@ -547,18 +569,46 @@ export function verifiedA10ReviewSnapshot(
   return decision;
 }
 
+function coherentA10Scope(items: readonly ClientA10InspectionItem[] | undefined, scope: ClientWorkforceScope): boolean {
+  if (!scope || !validA10Principal(scope.tenant_id) || !validA10Principal(scope.client_id) ||
+      !validA10Principal(scope.tax_case_id) || !Number.isSafeInteger(scope.tax_year) || scope.tax_year <= 0) return false;
+  const matches = (row: Partial<ClientWorkforceScope>) => row?.tenant_id === scope.tenant_id &&
+    row.client_id === scope.client_id && row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  return !!items?.every(({ advisory, decisions, live_decision_available, live_decision_block_reason }) => {
+    if (!matches(advisory.scope) ||
+        live_decision_block_reason === 'WORKFORCE_DECISION_HISTORY_CONFLICT' ||
+        live_decision_block_reason === 'WORKFORCE_DECISION_BINDING_MISMATCH') return false;
+    // A persisted disposition closes the review even if the advisory is now stale.
+    if (decisions.length === 0) return live_decision_block_reason !== 'CONCURRENT_DECISION_CONFLICT';
+    return live_decision_available === false && live_decision_block_reason === 'CONCURRENT_DECISION_CONFLICT' &&
+      decisions.every(receipt =>
+      matchesA10DecisionReceipt(receipt, {
+        ...scope, advisory, advisory_id: advisory.advisory_id,
+        evidence_fingerprint: advisory.evidence_fingerprint, decision: receipt.decision,
+      }));
+  });
+}
+
 export function confirmedA10Review(
   items: readonly ClientA10InspectionItem[] | undefined,
   advisoryId: string,
   receipt?: ClientWorkforceDecision,
 ): ClientWorkforceDecision | undefined {
+  if (!uniqueA10ReviewHistory(items)) return undefined;
   const matches = items?.filter(item => item.advisory.advisory_id === advisoryId);
   if (matches?.length !== 1) return undefined;
   const item = matches[0];
   if (!item || item.stale_evidence !== false || item.live_decision_available !== false ||
+      item.stale_reason !== null || item.live_decision_block_reason !== 'CONCURRENT_DECISION_CONFLICT' ||
       item.decisions.length !== 1) return undefined;
   const saved = item.decisions[0];
   if (!saved || saved.synthetic_staging_gate_used !== true || saved.advisory_id !== advisoryId) return undefined;
+  const advisory = item.advisory;
+  if (!coherentA10Scope(items, advisory.scope)) return undefined;
+  const expected = { ...advisory.scope, advisory, advisory_id: advisoryId,
+    evidence_fingerprint: advisory.evidence_fingerprint, decision: saved.decision };
+  if (!matchesA10DecisionReceipt(saved, expected) ||
+      (receipt && !matchesA10DecisionReceipt(receipt, expected))) return undefined;
   if (receipt && (saved.decision_id !== receipt.decision_id ||
       saved.agent_id !== 'A10' || receipt.agent_id !== 'A10' ||
       saved.advisory_id !== receipt.advisory_id || saved.tenant_id !== receipt.tenant_id ||
@@ -574,16 +624,35 @@ export function confirmedA10Advisory(
   items: readonly ClientA10InspectionItem[] | undefined,
   expected: ClientWorkforceAdvisory,
 ): boolean {
-  if (!expected.job_id || !expected.advisory_id || !expected.scope) return false;
+  const fingerprint = expected.structured_data?.submission_request_fingerprint;
+  return typeof fingerprint === 'string' && /^[0-9a-f]{64}$/.test(fingerprint) &&
+    uniqueA10ReviewHistory(items) && matchesStoredA10Advisory(items, expected);
+}
+
+// Historical decisions can predate submission fingerprints.
+function matchesStoredA10Advisory(
+  items: readonly ClientA10InspectionItem[] | undefined,
+  expected: ClientWorkforceAdvisory,
+): boolean {
+  if (!expected.job_id || !expected.advisory_id || !coherentA10Scope(items, expected.scope)) return false;
   const rows = items?.filter(({ advisory }) =>
     advisory.advisory_id === expected.advisory_id || advisory.job_id === expected.job_id);
-  if (rows?.length !== 1 || rows[0]?.stale_evidence !== false) return false;
+  if (rows?.length !== 1 || rows[0]?.stale_evidence !== false || rows[0].stale_reason !== null) return false;
   const saved = rows[0].advisory;
+  const before = expected.permitted_decisions;
+  const after = saved.permitted_decisions;
+  if (expected.required_reviewer_role !== 'PENDING_OWNER_APPROVAL' ||
+      saved.required_reviewer_role !== expected.required_reviewer_role ||
+      !validA10Actions(before) || !validA10Actions(after) || before.length !== after.length ||
+      !before.every(action => after.some(candidate => candidate === action))) return false;
+  // Both reports must independently reproduce the groups from the same pinned records.
+  if (verifiedA10GroupCount(expected) === null) return false;
   return saved.advisory_id === expected.advisory_id && saved.job_id === expected.job_id &&
     saved.scope?.tenant_id === expected.scope.tenant_id && saved.scope.client_id === expected.scope.client_id &&
     saved.scope.tax_case_id === expected.scope.tax_case_id && saved.scope.tax_year === expected.scope.tax_year &&
     saved.requested_by === expected.requested_by && !!saved.requested_by &&
     sameA10Instant(saved.created_at, expected.created_at) &&
+    typeof saved.evidence_fingerprint === 'string' && /^[a-f0-9]{64}$/.test(saved.evidence_fingerprint) &&
     saved.evidence_fingerprint === expected.evidence_fingerprint &&
     saved.structured_data?.submission_request_fingerprint === expected.structured_data?.submission_request_fingerprint &&
     matchesA10ReceiptPins(expected.evidence_pins, saved.evidence_pins) &&
@@ -704,4 +773,29 @@ export async function reviewA11Link(scope: ClientWorkforceScope, fields: Record<
     expectedReviewFingerprint: pin,
   });
   return a11ReviewResult(data, pin);
+}
+
+// Capture before submission. Returning to Stage Three starts a new review context.
+export function createA10ProcessingGuard() {
+  let generation = 0;
+  return {
+    invalidate() { generation++; },
+    checkpoint() {
+      const started = generation;
+      return () => started === generation;
+    },
+    capture() {
+      const submitted = generation;
+      return async function processIfCurrent<T>(process: () => Promise<T>) {
+        if (submitted !== generation) return undefined;
+        try {
+          const result = await process();
+          return submitted === generation ? result : undefined;
+        } catch (error) {
+          if (submitted !== generation && !lostA10Access(error)) return undefined;
+          throw error;
+        }
+      };
+    },
+  };
 }

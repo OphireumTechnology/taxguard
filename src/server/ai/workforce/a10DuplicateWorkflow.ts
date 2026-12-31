@@ -105,6 +105,8 @@ export function a10CoverageCounts(pins: WorkforceAdvisoryOutput['evidence_pins']
   }
   const sizes = [...documents.values()].map(ids => ids.size);
   return {
+    // Count records beyond one per hash, without selecting an original or recommending deletion.
+    additional_matching_record_count: sizes.reduce((sum, size) => sum + size - 1, 0),
     selected_source_count: pins.length,
     distinct_document_count: new Set(pins.map(pin => pin.document_record_id.toLowerCase())).size,
     duplicate_document_count: sizes.reduce((total, size) => total + (size > 1 ? size : 0), 0),
@@ -112,7 +114,12 @@ export function a10CoverageCounts(pins: WorkforceAdvisoryOutput['evidence_pins']
 }
 
 export function validA10CoverageCounts(data: WorkforceAdvisoryOutput['structured_data'], pins: WorkforceAdvisoryOutput['evidence_pins']) {
-  const entries = Object.entries(a10CoverageCounts(pins));
+  const { additional_matching_record_count, ...original } = a10CoverageCounts(pins);
+  const entries = Object.entries(original);
+  if ('additional_matching_record_count' in data) {
+    return data.additional_matching_record_count === additional_matching_record_count &&
+      entries.every(([key, value]) => data[key] === value);
+  }
   // Earlier advisories omitted the entire breakdown.
   return entries.every(([key]) => !(key in data)) || entries.every(([key, value]) => data[key] === value);
 }
@@ -326,7 +333,9 @@ async function readA10Evidence(
   env: Pick<WorkforceEnvironment, 'loadEvidence'>,
   ...args: Parameters<WorkforceEnvironment['loadEvidence']>
 ): ReturnType<WorkforceEnvironment['loadEvidence']> {
-  const rows = await env.loadEvidence(...args);
+  // Keep the authorization inputs independent of the storage adapter.
+  const [tenantId, scope, sourceIds] = args;
+  const rows = await env.loadEvidence(tenantId, Object.freeze({ ...scope }), Object.freeze([...sourceIds]));
   if (!Array.isArray(rows)) throw new Error('Invalid A10 evidence response');
   for (const row of rows) {
     if (typeof row?.source_id !== 'string' || !row.source_id.trim()) {
@@ -527,6 +536,10 @@ export function unavailableA10Inspection(
   };
 }
 
+function validRetryIdentifier(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 128 && validA10Principal(value);
+}
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -539,23 +552,20 @@ export class A10DuplicateWorkflowService {
     rawInput: A10SubmitJobInput,
   ): Promise<{ job: WorkforceJobRecord; created: boolean }> {
     const scope = { ...validateScope(rawInput?.scope) };
-    if (typeof rawInput?.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
+    // Use the exact identifiers validated here for storage and audit correlation.
+    const requestId = rawInput.request_id;
+    const suppliedKey = rawInput.idempotency_key;
+    if (!validRetryIdentifier(requestId)) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
     }
-
-    if (rawInput.idempotency_key !== undefined &&
-      (typeof rawInput.idempotency_key !== 'string' || rawInput.idempotency_key.length > 128)) {
+    if (suppliedKey !== undefined && !validRetryIdentifier(suppliedKey)) {
       throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
     }
-
-    // Keep the retry key and audit identity stable across asynchronous checks.
-    const suppliedKey = rawInput.idempotency_key?.trim();
-    const requestFingerprint = sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() });
-    validateEvidenceSelection(rawInput.evidence_source_ids, 10);
-    const selectedSourceIds = rawInput.evidence_source_ids.map(id => id.toLowerCase());
-    if (new Set(selectedSourceIds).size !== selectedSourceIds.length) {
-      throw new WorkforceError('WORKFORCE_DUPLICATE_EVIDENCE_IDS', 400);
-    }
+    const requestFingerprint = sha256Json({ tenant_id: scope.tenant_id, request_id: requestId });
+    const selection = Object.getOwnPropertyDescriptor(rawInput, 'evidence_source_ids');
+    const ids: unknown = selection?.enumerable && 'value' in selection ? selection.value : undefined;
+    validateEvidenceSelection(ids, 10);
+    const selectedSourceIds = Object.freeze(ids.map(id => id.toLowerCase()));
 
     const actor = await this.env.verifyActor(token);
     assertActiveActor(actor);
@@ -1058,9 +1068,7 @@ export class A10DuplicateWorkflowService {
     const scope = { ...validateScope(rawRequest?.scope) };
     const request = { ...rawRequest, scope };
     if (
-      typeof request?.request_id !== 'string' ||
-      !request.request_id.trim() ||
-      request.request_id.length > 128 ||
+      !validRetryIdentifier(request.request_id) ||
       typeof request.advisory_id !== 'string' ||
       !WORKFORCE_UUID_PATTERN.test(request.advisory_id) ||
       typeof request.expected_evidence_fingerprint !== 'string' ||

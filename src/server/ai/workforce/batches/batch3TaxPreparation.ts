@@ -676,6 +676,8 @@ export function runA27TaxPlanning(
   const rules = payload.rule_set === undefined ? null : label(payload.rule_set, 100);
   const assumptions = payload.assumptions === undefined ? null : label(payload.assumptions, 500);
   const rows: Json[] = [];
+  const missingCosts: string[] = [];
+  const combinedCosts: { strategy_name: string; total_cost_cents: number }[] = [];
   const names = new Set<string>();
   function compare(name: string, tax: number, cost: unknown) {
     const expense = cost === undefined ? null : intOr(cost, -1);
@@ -684,6 +686,8 @@ export function runA27TaxPlanning(
         (expense !== null && (expense < 0 || !Number.isSafeInteger(tax + expense))))
       throw new WorkforceError('TAX_PLANNING_INVALID_SCENARIO', 400);
     names.add(key);
+    if (expense === null) missingCosts.push(name);
+    else combinedCosts.push({ strategy_name: name, total_cost_cents: tax + expense });
     const savings = baselineTax - tax;
     rows.push({ strategy_name: name, scenario_tax_cents: tax, estimated_savings_cents: savings,
       implementation_cost_cents: expense, net_benefit_cents: expense === null ? null : savings - expense,
@@ -703,21 +707,29 @@ export function runA27TaxPlanning(
   if (!rules) gaps.push('rule_set');
   if (!assumptions) gaps.push('assumptions');
   if (!ctx.evidence.length) gaps.push('baseline_evidence');
+  // Keep the unchanged baseline in contention and never impute zero cost.
+  const comparable = !gaps.length && !missingCosts.length;
+  const lowest = comparable ? Math.min(baselineTax, ...combinedCosts.map(row => row.total_cost_cents)) : null;
+  const leaders = combinedCosts.filter(row => row.total_cost_cents === lowest).map(row => row.strategy_name);
   const delta = baselineTax - scenarioTax;
   const change = delta === 0 ? 'unchanged' : `${Math.abs(delta)} cents ${delta > 0 ? 'lower' : 'higher'}`;
-  const summary = `${rows.length} scenario(s) compared. Tax under "${strategyName}" is ${change}. CPA/EA review required.`;
+  const summary = `${rows.length} scenario(s) compared. Tax under "${strategyName}" is ${change}. ${missingCosts.length ? "Some implementation costs are missing. " : ""}CPA/EA review required.`;
   return {
     status: 'REVIEW_REQUIRED',
     summary,
     findings: [{
       code: 'PLANNING_SCENARIO_COMPARED',
-      severity: gaps.length ? 'WARNING' : 'INFO',
+      severity: gaps.length || missingCosts.length ? 'WARNING' : 'INFO',
       summary: gaps.length ? `Incomplete comparison. Verify ${gaps.join(', ')}.` : summary,
       evidence_source_ids: ctx.evidence.map(e => e.source_id),
       recommended_human_action: 'Verify the approved baseline, calculator results, common assumptions and incremental costs before client presentation.',
     }],
     structured_data: { strategy_name: strategyName, baseline_tax_cents: baselineTax,
       scenario_tax_cents: scenarioTax, estimated_savings_cents: delta, comparisons: rows,
+      combined_costs: combinedCosts, missing_costs_for: missingCosts,
+      lowest_total_cost_cents: lowest, lowest_cost_strategies: leaders,
+      baseline_among_lowest: lowest === null ? null : lowest === baselineTax,
+      maximum_net_benefit_cents: lowest === null ? null : baselineTax - lowest,
       rule_set: rules, assumptions, missing_inputs: gaps, presentation_authorized: false },
   };
 }
@@ -779,6 +791,27 @@ export function runA28CalculationVerification(
   }
   const taxSum = reconcile('tax_components_cents', tax);
   const paidSum = reconcile('payment_components_cents', paid);
+  const comparison = payload.comparison_output;
+  let comparisonSource: string | null = null;
+  const variances: Record<string, number> = {};
+  if (comparison !== undefined) {
+    if (!comparison || typeof comparison !== 'object' || Array.isArray(comparison))
+      throw new WorkforceError('CALC_INVALID_COMPARISON', 400);
+    const other = comparison as Record<string, unknown>;
+    const id = other.source_id;
+    if (typeof id !== 'string' || !id.trim() || id === snapshot || !sources.includes(id))
+      throw new WorkforceError('CALC_COMPARISON_OUT_OF_SCOPE', 403);
+    if (!snapshot || !engine || !rules || other.snapshot_source_id !== snapshot ||
+        other.engine_version !== engine || other.rule_set_id !== rules)
+      throw new WorkforceError('CALC_COMPARISON_CONTEXT_MISMATCH', 400);
+    comparisonSource = id;
+    const expected = { computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
+      balance_due_cents: expectedDue, refund_cents: expectedRefund };
+    for (const [key, value] of Object.entries(expected)) {
+      variances[key] = amount(other[key]) - value;
+      if (variances[key] !== 0) differences.push('comparison_output.' + key);
+    }
+  }
   const mismatch = differences.length > 0;
   const complete = !mismatch && gaps.length === 0;
   const summary = mismatch ? `Calculation discrepancies in ${differences.join(', ')}.`
@@ -791,13 +824,15 @@ export function runA28CalculationVerification(
       code: mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : complete ? 'CALCULATION_VERIFIED_ADVISORY' : 'CALCULATION_VERIFICATION_INCOMPLETE',
       severity: mismatch ? 'CRITICAL' : complete ? 'INFO' : 'WARNING',
       summary,
-      evidence_source_ids: snapshot ? [snapshot] : [],
+      evidence_source_ids: [snapshot, comparisonSource].filter((id): id is string => id !== null),
       recommended_human_action: 'Confirm snapshot approval and reproduce the calculation using the recorded engine and rules before accepting.',
     }],
     structured_data: {
       verified_tie_out: due === expectedDue && refund === expectedRefund,
       components_and_balances_match: complete, engine_replayed: false, filing_authorized: false,
       snapshot_source_id: snapshot, engine_version: engine, rule_set_id: rules,
+      comparison_source_id: comparisonSource,
+      comparison_minus_expected_cents: comparisonSource ? variances : null,
       missing_inputs: gaps, discrepancies: differences,
       tax_component_sum_cents: taxSum, payment_component_sum_cents: paidSum,
       computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
@@ -843,6 +878,11 @@ export function runA29ReturnPreparation(
     forms.set(id, { dependencies: [...new Set(deps.map(formId))], source: source ?? null });
   }
 
+  const required = payload.required_forms;
+  if (required !== undefined && (!Array.isArray(required) || !required.length || required.length > 100))
+    throw new WorkforceError('RETURN_INVALID_REQUIRED_FORMS', 400);
+  const requiredIds = new Set<string>(Array.isArray(required) ? required.map(formId) : []);
+  const blockers = new Map<string, string[]>();
   const visiting = new Set<string>();
   const resolved = new Map<string, boolean>();
   const missing = new Set<string>();
@@ -853,19 +893,26 @@ export function runA29ReturnPreparation(
     const form = forms.get(id);
     if (!form) {
       missing.add(id);
+      blockers.set(id, [id]);
       return false;
     }
     visiting.add(id);
     const blocked = form.dependencies.filter(dep => !visit(dep));
     visiting.delete(id);
     const mapped = form.source !== null && blocked.length === 0;
+    const roots = new Set(blocked.flatMap(dep => blockers.get(dep) ?? []));
+    if (!form.source) roots.add(id);
+    blockers.set(id, [...roots]);
     resolved.set(id, mapped);
-    checklist.push({ form_id: id, depends_on: form.dependencies, blocked_by: blocked,
+    checklist.push({ form_id: id, depends_on: form.dependencies, blocked_by: blocked, root_blockers: [...roots],
       mapping_source_id: form.source, mapping_chain_complete: mapped });
     return mapped;
   }
   for (const id of forms.keys()) visit(id);
+  const omitted = [...requiredIds].filter(id => !forms.has(id));
+  for (const id of omitted) missing.add(id);
   const checks = {
+    required_forms_selected: omitted.length === 0,
     verified_facts_complete: confirmed('verified_facts_complete'),
     approved_calculation_run: confirmed('approved_calculation_run'),
     form_mapping_complete: confirmed('form_mapping_complete'),
@@ -888,6 +935,8 @@ export function runA29ReturnPreparation(
       recommended_human_action: 'Verify the approved calculation and facts against the case, then review dependencies in checklist order.',
     }],
     structured_data: { checks, unmet_prerequisites: unmet, checklist, missing_forms: [...missing],
+      required_forms_checked: required !== undefined, omitted_required_forms: omitted,
+      unmapped_forms: [...forms].filter(([, form]) => !form.source).map(([id]) => id),
       return_written: false, filing_authorized: false },
   };
 }
@@ -909,6 +958,13 @@ export function runA30FormMapping(
   const facts = fields(payload.fact_values);
   const prior = fields(payload.previous_values);
   const refs = fields(payload.fact_source_ids);
+  const versions = fields(payload.fact_source_versions);
+  for (const [key, version] of Object.entries(versions)) {
+    if (!Object.prototype.hasOwnProperty.call(refs, key) || typeof version !== 'number' ||
+        !Number.isSafeInteger(version) || version < 1)
+      throw new WorkforceError('MAPPING_INVALID_VERSION', 400);
+  }
+  const conflicts: Json[] = [];
   const scope = ctx.scope;
   const year = scope.tax_year;
   const supported = formId === 'FORM_1040' && (year === 2024 || year === 2025);
@@ -926,12 +982,27 @@ export function runA30FormMapping(
     const value = facts[key];
     const previous = prior[key];
     const source = refs[key];
-    const evidence = ctx.evidence.find(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
+    const matches = ctx.evidence.filter(e => e.source_id === source && e.tenant_id === scope.tenant_id &&
       e.tax_case_id === scope.tax_case_id && e.client_id === scope.client_id && e.tax_year === year &&
       e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
       Number.isSafeInteger(e.document_version) && e.document_version > 0);
-    if (source !== undefined && !evidence) throw new WorkforceError('MAPPING_SOURCE_UNAVAILABLE', 403);
-    if (!supported || !line || !evidence || typeof value !== 'number' || !Number.isSafeInteger(value) ||
+    const evidence = matches[0];
+    if (source !== undefined && (typeof source !== 'string' || !source.trim() || !evidence)) throw new WorkforceError('MAPPING_SOURCE_UNAVAILABLE', 403);
+    if (evidence && source !== undefined) {
+      const expected = versions[key];
+      const reason = matches.length > 1 ? 'AMBIGUOUS_SOURCE' :
+        payload.fact_source_versions === undefined ? null :
+        expected === undefined ? 'VERSION_REQUIRED' :
+        expected !== evidence.document_version ? 'VERSION_CHANGED' : null;
+      if (reason) {
+        conflicts.push({ fact_key: key, source_id: evidence.source_id, reason,
+          expected_version: typeof expected === 'number' ? expected : null,
+          available_version: matches.length === 1 ? evidence.document_version : null });
+        unresolved.push(key);
+        continue;
+      }
+    }
+    if (source === undefined || !supported || !line || !evidence || typeof value !== 'number' || !Number.isSafeInteger(value) ||
         (previous !== undefined && (typeof previous !== 'number' || !Number.isSafeInteger(previous)))) {
       unresolved.push(key);
       continue;
@@ -954,6 +1025,7 @@ export function runA30FormMapping(
       recommended_human_action: 'Check amounts against the cited document versions and confirm the current return before applying changes.',
     }],
     structured_data: { form_id: formId, schema_version: supported ? `FORM_1040:${year}:v1` : null,
+      version_conflicts: conflicts, version_check_requested: payload.fact_source_versions !== undefined,
       mapped_lines: mapped, unmapped_keys: unresolved, return_mutated: false },
   };
 }
@@ -994,31 +1066,54 @@ export function runA31ReturnDiagnostics(
       missing.push('snapshot_source_id');
       return;
     }
-    const doc = ctx.evidence.find(e => e.source_id === id && e.tenant_id === ctx.scope.tenant_id &&
+    const matches = ctx.evidence.filter(e => e.source_id === id && e.tenant_id === ctx.scope.tenant_id &&
       e.client_id === ctx.scope.client_id && e.tax_case_id === ctx.scope.tax_case_id && e.tax_year === ctx.scope.tax_year &&
       e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
       Number.isSafeInteger(e.document_version) && e.document_version > 0);
-    if (!doc || typeof id !== 'string' || !id.trim()) throw new WorkforceError('DIAG_SOURCE_UNAVAILABLE', 403);
+    const doc = matches[0];
+    if (matches.length !== 1 || !doc || typeof id !== 'string' || !id.trim()) throw new WorkforceError('DIAG_SOURCE_UNAVAILABLE', 403);
     if (cited.has(id)) throw new WorkforceError('DIAG_DUPLICATE_SOURCE', 400);
     cited.set(id, doc.document_version);
   }
   cite(payload.snapshot_source_id);
   const rows = payload.w2_workpapers;
   let sum: number | null = null;
-  if (rows !== undefined || withheld === true || (count ?? 0) > 0 || payload.reported_w2_withholding_cents !== undefined) {
+  const checkWages = payload.w2_wages_cents !== undefined ||
+    (Array.isArray(rows) && rows.some(row => row?.wages_cents !== undefined));
+  const wages = checkWages ? amount('w2_wages_cents') : null;
+  let wageSum: number | null = null;
+  if (checkWages || rows !== undefined || withheld === true || (count ?? 0) > 0 || payload.reported_w2_withholding_cents !== undefined) {
     const reported = amount('reported_w2_withholding_cents');
     if (rows === undefined) missing.push('w2_workpapers');
     else {
       if (!Array.isArray(rows) || rows.length > 100) throw new WorkforceError('DIAG_INVALID_WORKPAPERS', 400);
       sum = 0;
+      let subtotal = 0;
+      let complete = true;
       for (const row of rows) {
         if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.source_id !== 'string' ||
-            Object.keys(row).some(k => !['source_id', 'withholding_cents'].includes(k)))
+            Object.keys(row).some(k => !['source_id', 'withholding_cents', 'wages_cents'].includes(k)))
           throw new WorkforceError('DIAG_INVALID_WORKPAPER', 400);
         cite(row.source_id);
         const cents = intOr(row.withholding_cents, -1);
         if (cents < 0 || !Number.isSafeInteger(sum + cents)) throw new WorkforceError('DIAG_INVALID_AMOUNT', 400);
         sum += cents;
+        if (checkWages) {
+          if (row.wages_cents === undefined) complete = false;
+          else {
+            const value = intOr(row.wages_cents, -1);
+            if (value < 0 || !Number.isSafeInteger(subtotal + value))
+              throw new WorkforceError('DIAG_INVALID_AMOUNT', 400);
+            subtotal += value;
+          }
+        }
+      }
+      if (checkWages && !complete) missing.push('w2_workpapers.wages_cents');
+      if (checkWages && complete) {
+        wageSum = subtotal;
+        if (wages !== null && wages !== subtotal)
+          issues.push({ code: 'DIAG_W2_WAGE_MISMATCH', severity: 'CRITICAL',
+            message: 'Reconcile reported W-2 wages against the verified workpapers.' });
       }
       if ((count !== null && rows.length !== count) || (reported !== null && sum !== reported) ||
           (withheld !== undefined && withheld !== (sum > 0)))
@@ -1066,6 +1161,8 @@ export function runA31ReturnDiagnostics(
     structured_data: { diagnostic_count: issues.length, blocking_count: criticalCount, diagnostics: issues,
       blocking_codes: issues.filter(i => i.severity === 'CRITICAL').map(i => i.code),
       warning_codes: issues.filter(i => i.severity === 'WARNING').map(i => i.code),
+      w2_wage_sum_cents: wageSum,
+      w2_wage_variance_cents: wageSum === null || wages === null ? null : wageSum - wages,
       missing_inputs: missing, w2_withholding_sum_cents: sum, filing_authorized: false,
       evidence_versions: [...cited].map(([source_id, document_version]) => ({ source_id, document_version })) },
   };
@@ -1203,7 +1300,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents',
-      'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents'],
+      'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents', 'comparison_output'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA28CalculationVerification',
@@ -1214,7 +1311,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Return Preparation Agent', workflow_stages: [10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'verified_facts_complete', 'approved_calculation_run', 'form_mapping_complete', 'open_blocking_exceptions', 'selected_forms'],
+    authorized_inputs: ['scope', 'verified_facts_complete', 'approved_calculation_run', 'form_mapping_complete', 'open_blocking_exceptions', 'selected_forms', 'required_forms'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA29ReturnPreparation',
@@ -1225,7 +1322,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Form Mapping Agent', workflow_stages: [10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'form_id', 'fact_values', 'previous_values', 'fact_source_ids'],
+    authorized_inputs: ['scope', 'form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions'],
     authorized_tools: ['workflow.read', 'workflow.propose'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA30FormMapping',
@@ -1237,7 +1334,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents',
-      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents'],
+      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA31ReturnDiagnostics',

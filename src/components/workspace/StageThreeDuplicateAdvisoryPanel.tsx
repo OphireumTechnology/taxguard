@@ -1,3 +1,4 @@
+import { unmatchedA10Records } from '../../shared/unmatchedA10Records';
 import { prepareA10Rationale } from '../../shared/a10ReviewHistory';
 import { formatA10ReviewTime } from '../../shared/a10ReviewTime';
 import { CaseDocumentChoices } from './CaseDocumentChoices';
@@ -5,7 +6,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aiWorkforceService,
   createA10DecisionRequests,
+  createA10ProcessingGuard,
   retainA10Drafts,
+  lostA10Access,
   shouldRecheckA10Decision,
   a10DraftKey,
   selectedA10Disposition,
@@ -66,6 +69,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   const [advisoryReadError, setAdvisoryReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [decisionRequests] = useState(() => createA10DecisionRequests());
+  const [processingGuard] = useState(() => createA10ProcessingGuard());
+  React.useLayoutEffect(() => () => processingGuard.invalidate(), [processingGuard, activeStage]);
   const actionInFlight = useRef(false);
   const pendingSubmission = useRef<{ selection: string; requestId: string } | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -80,6 +85,22 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   };
 
   const advisoryRead = useRef(0);
+  const resetLostAccess = useCallback((error: unknown) => {
+    if (!lostA10Access(error)) return false;
+    processingGuard.invalidate();
+    advisoryRead.current++;
+    pendingSubmission.current = null;
+    decisionRequests.retainSnapshots(new Map());
+    setSourceIdsInput('');
+    setItems([]);
+    setSelectedDecision({});
+    setRationales({});
+    setLoading(false);
+    setNotice(null);
+    setAdvisoryReadError('Review access changed. Refresh under the authorized account before continuing.');
+    return true;
+  }, [decisionRequests, processingGuard]);
+
   const loadAdvisories = useCallback(async () => {
     const read = ++advisoryRead.current;
     setItems([]);
@@ -132,16 +153,16 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         return res.items;
       }
     } catch (error) {
-      if (read === advisoryRead.current) setAdvisoryReadError(workforceErrorMessage(error));
+      if (read === advisoryRead.current && !resetLostAccess(error)) setAdvisoryReadError(workforceErrorMessage(error));
     } finally {
       if (read === advisoryRead.current) setLoading(false);
     }
-  }, [tenantId, clientId, caseId, taxYear, decisionRequests]);
+  }, [tenantId, clientId, caseId, taxYear, decisionRequests, resetLostAccess]);
 
   useEffect(() => {
     void loadAdvisories();
     return () => { advisoryRead.current++; };
-  }, [loadAdvisories]);
+  }, [loadAdvisories, activeStage]);
 
   const handleRunDuplicateCheck = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +178,8 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       pendingSubmission.current = { selection, requestId: `a10-${crypto.randomUUID()}` };
     }
     const { requestId } = pendingSubmission.current;
+    const isCurrent = processingGuard.checkpoint();
+    const processIfCurrent = processingGuard.capture();
     actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
@@ -166,6 +189,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         scope,
         evidence_source_ids: ids,
       });
+      if (!isCurrent()) return;
       const job = submitted?.job;
       if (typeof job?.job_id !== 'string' || !job.job_id.trim() ||
           job.agent_id !== 'A10' || job.workflow_stage !== 3 ||
@@ -177,7 +201,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       if (submissionError) {
         throw new AiWorkforceRequestError(submissionError === 'A10_PROCESSING_UNCONFIRMED' ? 503 : 409, submissionError);
       }
-      const processed = await aiWorkforceService.processA10Job(job.job_id, tenantId);
+      const outcome = await processIfCurrent(async () => ({
+        processed: await aiWorkforceService.processA10Job(job.job_id, tenantId),
+      }));
+      if (!outcome) return;
+      const { processed } = outcome;
       const advisory = processed?.advisory;
       if (!processed || !matchesA10Completion(job, processed.job, processed.replayed) || !advisory?.advisory_id ||
           advisory.advisory_id !== processed.job.advisory_id || advisory.job_id !== job.job_id ||
@@ -187,7 +215,9 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           advisory.scope.tax_case_id !== caseId || advisory.scope.tax_year !== taxYear) {
         throw new AiWorkforceRequestError(503, 'A10_PROCESSING_UNCONFIRMED');
       }
-      if (!confirmedA10Advisory(await loadAdvisories(), advisory)) {
+      const latest = await loadAdvisories();
+      if (!isCurrent()) return;
+      if (!confirmedA10Advisory(latest, advisory)) {
         setNotice({ error: true, text: 'The completed duplicate check could not be verified. Refresh or retry the same selection.' });
         return;
       }
@@ -199,9 +229,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           : 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).',
       });
     } catch (error) {
+      if (resetLostAccess(error) || !isCurrent()) return;
       if (!(error instanceof AiWorkforceRequestError) ||
           error.status >= 500 || error.code === 'A10_PROCESSING_UNCONFIRMED') {
         await loadAdvisories();
+        if (!isCurrent()) return;
         setNotice({
           error: true,
           text: 'The duplicate check could not be confirmed. Check the advisory list before retrying the same evidence selection.',
@@ -211,6 +243,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       if (error.code !== 'WORKFORCE_JOB_CLAIM_CONFLICT') pendingSubmission.current = null;
       if (['WORKFORCE_EVIDENCE_SUPERSEDED', 'STALE_EVIDENCE_CONFLICT', 'WORKFORCE_JOB_CLAIM_CONFLICT'].includes(error.code)) {
         await loadAdvisories();
+        if (!isCurrent()) return;
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
@@ -236,6 +269,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
     actionInFlight.current = true;
     setBusy(true);
     setNotice(null);
+    const isCurrent = processingGuard.checkpoint();
     let requestId = '';
     try {
       requestId = decisionRequests.requestId(advisoryId, draftKey, decision, rationale);
@@ -247,13 +281,16 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         decision,
         rationale,
       });
+      if (!isCurrent()) return;
       if (!await matchesA10RequestId(tenantId, advisoryId, requestId, confirmation?.decision) ||
           !matchesA10DecisionReceipt(confirmation?.decision, {
         ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
         throw new AiWorkforceRequestError(503, 'WORKFORCE_DECISION_UNCONFIRMED');
       }
+      if (!isCurrent()) return;
       const reread = verifiedA10ReviewSnapshot(await loadAdvisories(), item.advisory, confirmation.decision);
+      if (!isCurrent()) return;
       if (!matchesA10DecisionReceipt(reread, {
         ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
       })) {
@@ -264,18 +301,22 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [draftKey]: '' }));
     } catch (error) {
+      if (resetLostAccess(error) || !isCurrent()) return;
       if (shouldRecheckA10Decision(error, requestId)) {
         const refreshed = await loadAdvisories();
+        if (!isCurrent()) return;
         const saved = verifiedA10ReviewSnapshot(refreshed, item.advisory);
         if (await matchesA10RequestId(tenantId, advisoryId, requestId, saved) &&
             matchesA10DecisionReceipt(saved, {
           ...scope, advisory: item.advisory, advisory_id: advisoryId, decision, rationale, evidence_fingerprint: item.advisory.evidence_fingerprint,
         })) {
+          if (!isCurrent()) return;
           setNotice({ error: false, text: 'The saved synthetic staging review matches this disposition, rationale and evidence version.' });
           decisionRequests.clear(advisoryId);
           setRationales(prev => ({ ...prev, [draftKey]: '' }));
           return;
         }
+        if (!isCurrent()) return;
         if (error instanceof AiWorkforceRequestError &&
             (error.code === 'CONCURRENT_DECISION_CONFLICT' || error.code === 'WORKFORCE_EVIDENCE_UNAVAILABLE')) {
           setNotice({ error: true, text: workforceErrorMessage(error) });
@@ -290,6 +331,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       if (error instanceof AiWorkforceRequestError && error.code === 'STALE_EVIDENCE_CONFLICT') {
         decisionRequests.clear(advisoryId);
         await loadAdvisories();
+        if (!isCurrent()) return;
       }
       setNotice({ error: true, text: workforceErrorMessage(error) });
     } finally {
@@ -378,6 +420,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           const adv = item.advisory;
           const draftKey = a10DraftKey(adv);
           const groups = item.stale_evidence ? null : verifiedA10Groups(adv);
+          const unmatched = groups === null ? [] : unmatchedA10Records(adv.evidence_pins);
           const submissionFingerprint = adv.structured_data?.submission_request_fingerprint;
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
@@ -406,7 +449,24 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
                 </span>
               </div>
               <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
-                `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Fraud is not assessed. Human review required.`}</p>
+                `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Additional records beyond one per group: ${groups.reduce((sum, group) => sum + group.length - 1, 0)}. Fraud is not assessed. Human review required.`}</p>
+              {unmatched.length > 0 && (
+                <details className="rounded border border-slate-700 p-2">
+                  <summary className="cursor-pointer text-slate-200">
+                    No exact match in this selection ({unmatched.length} distinct documents)
+                  </summary>
+                  <ul className="mt-2 space-y-2">
+                    {unmatched.map(record => (
+                      <li key={record.id} className="break-all text-slate-200">
+                        Document <code>{record.id}</code> · Version {record.version}
+                        {record.sources.map(source => (
+                          <div key={source} className="text-slate-300">Source <code>{source}</code></div>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {!!groups?.length && (
                 <section aria-label="Matching document groups" className="space-y-2">
                   {groups.map((records, index) => (

@@ -16,6 +16,7 @@ export function securityTriage(p: Readonly<Record<string, unknown>>, tenant: str
   const rows = p.security_events;
   const seen = new Map<string, string>();
   const failures = new Map<string, number[]>();
+  const timeline: { time: number; subject: string }[] = [];
   const observed = [0, 0, 0];
   let stale = 0, retries = 0;
   if (rows === undefined && reported.every(v => v === null)) return invalid();
@@ -42,6 +43,7 @@ export function securityTriage(p: Readonly<Record<string, unknown>>, tenant: str
       observed[kind] = observed[kind]! + 1;
       if (kind === 2 && row.subject_ref) {
         const times = failures.get(row.subject_ref) ?? [];
+        timeline.push({ time, subject: row.subject_ref });
         times.push(time);
         failures.set(row.subject_ref, times);
       }
@@ -52,18 +54,35 @@ export function securityTriage(p: Readonly<Record<string, unknown>>, tenant: str
     times.sort((a, b) => a - b);
     if (times.some((t, i) => i >= 4 && t - times[i - 4]! <= 600000)) bursts++;
   }
+  // Count distinct subjects in a rolling ten-minute window, independent of delivery order.
+  timeline.sort((a, b) => a.time - b.time);
+  const active = new Map<string, number>();
+  let left = 0, peakSubjects = 0;
+  for (const { time, subject } of timeline) {
+    while (time - timeline[left]!.time > 600000) {
+      const expired = timeline[left++]!.subject;
+      const remaining = active.get(expired)! - 1;
+      if (remaining) active.set(expired, remaining);
+      else active.delete(expired);
+    }
+    active.set(subject, (active.get(subject) ?? 0) + 1);
+    peakSubjects = Math.max(peakSubjects, active.size);
+  }
+  const distributed = peakSubjects >= 5;
   // Reported counters and samples may overlap. Never add them together.
   const effective = (i: number) => Math.max(reported[i] ?? 0, observed[i]!);
   const cross = effective(0), injection = effective(1), auth = effective(2);
   const incomplete = reported.includes(null);
   const conflict = reported.some((v, i) => v !== null && v < observed[i]!);
-  const severity: 'CRITICAL' | 'HIGH' | 'MATERIAL' | 'LOW' = cross || injection || auth >= 25 ? 'CRITICAL' : auth > 10 || bursts || conflict ? 'HIGH' :
+  const severity: 'CRITICAL' | 'HIGH' | 'MATERIAL' | 'LOW' = cross || injection || auth >= 25 ? 'CRITICAL' : auth > 10 || bursts || distributed || conflict ? 'HIGH' :
     incomplete ? 'MATERIAL' : 'LOW';
   const summary = 'Security review: ' + cross + ' cross-tenant attempts, ' + injection +
     ' injection flags, ' + auth + ' authentication failures, ' + bursts + ' subjects with repeated failures.' +
+    (distributed ? ' Authentication failures span five or more subjects in ten minutes.' : '') +
     (incomplete ? ' Counter coverage incomplete.' : '') + (conflict ? ' Reported counts below sample.' : '');
   return { severity, summary, data: { cross_tenant_attempts_24h: cross, failed_auth_events_24h: auth,
     prompt_injection_events_24h: injection, burst_subjects: bursts, stale_events: stale,
+    peak_failed_subjects_10m: peakSubjects, multi_subject_burst: distributed,
     duplicate_deliveries: retries, incomplete_counters: incomplete, count_conflict: conflict,
     telemetry_verified: false, automated_lockout_executed: false } } as const;
 }

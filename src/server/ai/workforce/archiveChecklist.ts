@@ -1,3 +1,4 @@
+import { validA10Principal } from '../../../shared/a10ReviewHistory';
 export const ARCHIVE_ROLES = ['operations', 'practice_manager', 'accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea', 'admin', 'super_admin'] as const;
 
 export function archiveChecklist(p: Readonly<Record<string, unknown>>) {
@@ -24,5 +25,14 @@ export function archiveChecklist(p: Readonly<Record<string, unknown>>) {
     retention_category: category !== null,
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name);
-  return { checks, missing, category: category as string | null };
+  function priorPin(value: unknown) {
+    if (value === undefined) return null;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('ARCHIVE_INVALID_PIN');
+    const { source_id, document_record_id, source_hash, document_version } = value as Record<string, unknown>;
+    if (!validA10Principal(source_id) || !validA10Principal(document_record_id) || !validA10Principal(source_hash) ||
+        typeof document_version !== 'number' || !Number.isSafeInteger(document_version) || document_version < 1)
+      throw new Error('ARCHIVE_INVALID_PIN');
+    return { source_id, document_record_id, source_hash, document_version };
+  }
+  return { checks, missing, category: category as string | null, expected: priorPin(p.expected_final_return_pin) };
 }

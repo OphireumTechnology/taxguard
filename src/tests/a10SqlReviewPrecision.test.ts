@@ -59,7 +59,7 @@ for (const created of ['2026-01-01T00:00:00.123002Z', 'invalid', null]) {
 
 const makerId = 'aaaaaaaa-0000-4000-8000-000000000001';
 for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewer'],
-  ['maker', ' reviewer'], ['maker', 'maker']]) {
+  ['maker', ' reviewer'], ['maker', 'maker'], ['Maker', 'maker']]) {
   it('blocks ambiguous or identical A10 principals before insert ' + JSON.stringify([maker, reviewer]), async () => {
     const pins = [{ source_id: 'aaaaaaaa-0000-4000-8000-000000000001',
       document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
@@ -89,7 +89,7 @@ for (const [maker, reviewer] of [[makerId, makerId.toUpperCase()], ['', 'reviewe
   });
 }
 
-for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent', 'retry-revoked', 'invalid-flag', 'invalid-match', 'missing-action', 'client-role', 'unknown-role', 'short', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
+for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent', 'retry-revoked', 'invalid-flag', 'invalid-match', 'missing-action', 'client-role', 'unknown-role', 'short', 'invisible', 'long', 'retry-reviewer', 'retry-version', 'tenant', 'reviewer', 'time', 'pins', 'multiple']) {
   it('verifies A10 RETURNING inside the transaction - ' + mode, async () => {
     const pins = [{ source_id: makerId, document_record_id: 'bbbbbbbb-0000-4000-8000-000000000002',
       document_version: 1, source_hash: 'a'.repeat(64) }];
@@ -103,6 +103,7 @@ for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent
     } as unknown as Parameters<SqlWorkforceStore['recordDecisionAtomic']>[0];
     if (mode.endsWith('-role')) Object.assign(decision, { reviewer_role: mode.split('-')[0] });
     if (mode === 'short') Object.assign(decision, { rationale: '   short   ' });
+    if (mode === 'invisible') Object.assign(decision, { rationale: 'short' + '\u200b'.repeat(10) });
     if (mode === 'long') Object.assign(decision, { rationale: 'x'.repeat(2001) });
     const expected = structuredClone(decision);
     const retry = mode.startsWith('retry-');
@@ -156,7 +157,7 @@ for (const mode of ['retry-deadlock', 'deadlock-limit', 'transport', 'equivalent
     else if (mode === 'invalid-match') await rejects(result, { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
     else if (retry || mode === 'equivalent') strictEqual((await result).decision_id, 'id');
     else if (mode.endsWith('-role')) await rejects(result, { code: 'WORKFORCE_REVIEWER_ROLE_DENIED', status: 403 });
-    else if (mode === 'short' || mode === 'long') await rejects(result, { code: 'WORKFORCE_INVALID_DECISION_REQUEST', status: 400 });
+    else if (mode === 'short' || mode === 'invisible' || mode === 'long') await rejects(result, { code: 'WORKFORCE_INVALID_DECISION_REQUEST', status: 400 });
     else await rejects(result, { code: 'WORKFORCE_DECISION_UNCONFIRMED', status: 503 });
     if (denied || mode === 'invalid-match') strictEqual(inserts, 0);
     strictEqual(committed, !denied && (retry || mode === 'equivalent'));

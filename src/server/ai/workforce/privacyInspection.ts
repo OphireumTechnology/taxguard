@@ -35,13 +35,15 @@ export function inspectPrivacy(p: Readonly<Record<string, unknown>>, tenant: str
     const policy = record(p.handling_policy, ['tenant_id', 'version', 'rules']);
     const version = token(policy.version);
     if (!Array.isArray(policy.rules) || !policy.rules.length || policy.rules.length > 50) return invalid();
-    const rules = new Map<string, { days: number; exportAllowed: boolean; disclosureAllowed: boolean }>();
+    const rules = new Map<string, { days: number; exportAllowed: boolean; disclosureAllowed: boolean; requireDisclosureEncryption: boolean }>();
     for (const rule of policy.rules) {
       const key = token(rule?.classification);
       if (rules.has(key) || Object.keys(rule).some(k =>
-        !['classification', 'max_retention_days', 'allow_export', 'allow_disclosure'].includes(k))) return invalid();
+        !['classification', 'max_retention_days', 'allow_export', 'allow_disclosure', 'require_disclosure_encryption'].includes(k))) return invalid();
       rules.set(key, { days: count(rule.max_retention_days), exportAllowed: flag(rule.allow_export),
-        disclosureAllowed: flag(rule.allow_disclosure) });
+        disclosureAllowed: flag(rule.allow_disclosure),
+        requireDisclosureEncryption: rule.require_disclosure_encryption === undefined
+          ? false : flag(rule.require_disclosure_encryption) });
     }
     for (const sample of samples) {
       const row = record(sample, ['tenant_id', 'policy_version', 'classification', 'action', 'encrypted', 'authorized', 'retained_days']);
@@ -57,7 +59,12 @@ export function inspectPrivacy(p: Readonly<Record<string, unknown>>, tenant: str
         if (row.action === 'EXPORT') {
           if (!flag(row.encrypted)) { unencrypted++; codes.push('UNENCRYPTED_EXPORT'); }
           if (rule && !rule.exportAllowed) codes.push('EXPORT_RESTRICTED');
-        } else if (rule && !rule.disclosureAllowed) codes.push('DISCLOSURE_RESTRICTED');
+        } else {
+          if (rule && !rule.disclosureAllowed) codes.push('DISCLOSURE_RESTRICTED');
+          const encrypted = row.encrypted === undefined ? undefined : flag(row.encrypted);
+          if (rule?.requireDisclosureEncryption && !encrypted)
+            codes.push(encrypted === undefined ? 'DISCLOSURE_ENCRYPTION_UNVERIFIED' : 'UNENCRYPTED_DISCLOSURE');
+        }
       } else return invalid();
       if (codes.length) referrals.push({ sample_index: inspected, codes });
       inspected++;
@@ -65,6 +72,7 @@ export function inspectPrivacy(p: Readonly<Record<string, unknown>>, tenant: str
   }
   const attempts = Math.max(reported ?? 0, unencrypted);
   return { flagged_field_count: fields.length, unencrypted_export_attempts: attempts,
+    export_count_underreported: reported !== null && reported < unencrypted,
     sampled_unencrypted_exports: unencrypted, reported_unencrypted_exports: reported,
     inspected, flagged_samples: referrals.length, referrals: referrals.slice(0, 50),
     truncated: referrals.length > 50, policy_verified: false, raw_pii_logged: false,

@@ -1,3 +1,4 @@
+import { snapshotA10Selection } from '../../../shared/a10Selection';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from '../gateway/ModelPromptResolver';
 import { GovernanceError } from '../governance/contracts';
@@ -7,14 +8,34 @@ import type { AdvisoryHandler } from '../orchestration/contracts';
 
 const validDocumentId = (id: unknown): id is string => typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
+// Require explicit data fields so validation and receipt hashing see the same values.
+function exactDataFields(value: unknown, fields: readonly string[]): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  return Reflect.ownKeys(value).length === fields.length && fields.every(field => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, field);
+    return descriptor?.enumerable === true && 'value' in descriptor;
+  });
+}
+
 /** Equal hashes indicate equal recorded bytes, never fraud, classification or verified tax facts. */
 export function inspectSelectedDocumentDuplicates(evidence: readonly EvidenceMetadata[]) {
   if(!Array.isArray(evidence)||!evidence.length||evidence.length>10)throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+  // Reject sparse, accessor-backed or custom collections before iteration or hashing.
+  if (Object.getPrototypeOf(evidence) !== Array.prototype ||
+      Reflect.ownKeys(evidence).length !== evidence.length + 1) {
+    throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+  }
+  for (let i = 0; i < evidence.length; i++) {
+    const slot = Object.getOwnPropertyDescriptor(evidence, i);
+    if (!slot?.enumerable || !('value' in slot)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+  }
   const groups = new Map<string, Set<string>>();
   const sources = new Set<string>();
   const documents = new Map<string, EvidenceMetadata>();
   for(const row of evidence) {
-    if(!row||Object.keys(row).sort().join(',')!=='document_record_id,document_status,document_version,quarantine_status,source_hash,source_id'||
+    if(!exactDataFields(row, ['document_record_id','document_status','document_version','quarantine_status','source_hash','source_id'])||
       typeof row.source_hash !== 'string'||!/^[a-f0-9]{64}$/.test(row.source_hash)||!Number.isSafeInteger(row.document_version)||row.document_version<1||
       !['RELEASED','VERIFIED'].includes(row.document_status)||row.quarantine_status!=='CLEAN'||
       ![row.source_id,row.document_record_id].every(validDocumentId))throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
@@ -43,12 +64,8 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     const {root_id, operation_id} = context;
     if (!root_id || !operation_id) throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
     if (signal?.aborted) throw new GovernanceError('AI_OPERATION_CANCELLED', 409);
-    const ids = context.evidence_source_ids;
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10) {
-      throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
-    }
-    const selected = [...ids];
-    if (!selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
+    const selected = snapshotA10Selection(context.evidence_source_ids);
+    if (!selected || !selected.every(validDocumentId)) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const requested = new Set(selected.map(id => id.toLowerCase()));
     if (requested.size !== selected.length) throw new GovernanceError('AI_DOCUMENT_METADATA_INVALID');
     const inputHash = digest({ source_ids: selected });
@@ -66,19 +83,22 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     if (!isDeepStrictEqual(original, context) || !isDeepStrictEqual(original, readContext)) {
       throw new GovernanceError('AI_AGENT_MAPPING_DENIED');
     }
-    if (result?.output?.capability_id !== 'document.read' ||
-        Object.keys(result.output).sort().join(',') !== 'capability_id,evidence' ||
+    if (!exactDataFields(result?.output, ['capability_id', 'evidence']) ||
+        result.output.capability_id !== 'document.read' ||
         // This direct read has no model gateway correlation. Older receipts omit both IDs.
         result.provenance?.run_id != null || result.provenance?.attempt_id != null ||
         result.provenance?.root_id !== root_id || result.provenance?.operation_id !== operation_id ||
         result.provenance.capability_version !== '1' ||
         result.provenance.input_hash !== inputHash ||
-        result.provenance.output_hash !== digest(result.output) ||
         result.status !== 'ADVISORY' || result.human_review_required !== true ||
         result.authoritative_mutation !== false || result.provider_export_allowed !== false) {
       throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     }
     const report=inspectSelectedDocumentDuplicates(result.output.evidence);
+    // Hash only bounded, validated metadata. Serialization must never invoke evidence getters.
+    if (result.provenance.output_hash !== digest(result.output)) {
+      throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
+    }
     // Metadata validation above enforces distinct returned sources. Order is immaterial.
     const returned = result.output.evidence;
     if (returned.length !== requested.size || returned.some(row => !requested.has(row.source_id.toLowerCase()))) {
@@ -103,6 +123,6 @@ export function createDocumentDuplicateHandler(executor:GovernedCapabilityExecut
     }
     if (pending.size) throw new GovernanceError('AI_INVALID_STRUCTURED_OUTPUT');
     return {operation_id,agent_id:'A10',status:'ADVISORY',human_review_required:true,action_executed:false,
-      evidence_source_ids:selected,finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
+      evidence_source_ids:[...selected],finding_codes:report.duplicate_groups.length?['EVIDENCE_REQUIRED']:['REVIEW_REQUIRED']};
   };
 }

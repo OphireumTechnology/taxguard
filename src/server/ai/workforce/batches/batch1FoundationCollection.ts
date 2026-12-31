@@ -25,17 +25,18 @@ export function runA00SupervisorOrchestrator(
 ): WorkforceDomainHandlerResult {
   const requestedAgents = strArray(payload.target_agents);
   const stage = ctx.caseRecord?.active_stage ?? ctx.workflow_stage;
-  const recommended =
+  const candidates =
     requestedAgents.length > 0
       ? requestedAgents.filter(id => /^A(?:[0-5][0-9]|60)$/.test(id) && id !== 'A39')
       : stage <= 3
         ? ['A01', 'A05', 'A06', 'A09', 'A10']
         : stage <= 7
-          ? ['A12', 'A13', 'A16']
+          ? ['A09', 'A12', 'A13', 'A16']
           : stage <= 12
             ? ['A18', 'A28', 'A30', 'A31']
             : ['A32', 'A34', 'A35', 'A36', 'A37'];
 
+  const recommended = candidates.filter(id => id !== 'A09' || A09_STAGES.includes(stage));
   const blockedReserved = requestedAgents.includes('A39');
   const findings: WorkforceFinding[] = [
     {
@@ -48,6 +49,15 @@ export function runA00SupervisorOrchestrator(
       recommended_human_action: 'Confirm stage routing plan before launching individual bounded advisories.',
     },
   ];
+
+  if (requestedAgents.includes('A09') && !A09_STAGES.includes(stage)) {
+    findings.push({
+      code: 'A09_COLLECTION_STAGE_REQUIRED', severity: 'WARNING',
+      summary: `The missing document check runs in stages ${A09_STAGES.join(' and ')}.`,
+      evidence_source_ids: [],
+      recommended_human_action: 'Review the current case stage before requesting a collection check.',
+    });
+  }
 
   return {
     status: 'ADVISORY',

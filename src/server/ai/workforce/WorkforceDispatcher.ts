@@ -1,5 +1,9 @@
 import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationComparison } from '../../../ai/depreciationReview';
+import { a10ReviewConflict } from './authority';
+import { prepareWorkforceRationale, validA10Principal } from '../../../shared/a10ReviewHistory';
+import { snapshotA10Selection } from '../../../shared/a10Selection';
+import { recheckCollectionAssignment } from './collectionAssignment';
 import { assertCollectionReview, collectionSnapshot } from './collectionSnapshot';
 import { buildA10Output, A10DuplicateWorkflowService } from './a10DuplicateWorkflow';
 import { randomUUID } from 'node:crypto';
@@ -101,11 +105,14 @@ export class WorkforceDispatcher {
     if (!rawInput || typeof rawInput !== 'object') {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
     }
-    if (typeof rawInput.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
+    // Keep the validated stage and audit identity stable across authorization and retries.
+    const { request_id, workflow_stage, idempotency_key } = rawInput;
+    const intent = { request_id, workflow_stage, idempotency_key };
+    if (typeof intent.request_id !== 'string' || !intent.request_id.trim() || intent.request_id.length > 128) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
     }
 
-    if (!Number.isInteger(rawInput.workflow_stage) || rawInput.workflow_stage < 1 || rawInput.workflow_stage > 18) {
+    if (!Number.isInteger(intent.workflow_stage) || intent.workflow_stage < 1 || intent.workflow_stage > 18) {
       throw new WorkforceError('WORKFORCE_INVALID_STAGE', 400);
     }
     if (!Array.isArray(rawInput.evidence_source_ids)) {
@@ -119,6 +126,10 @@ export class WorkforceDispatcher {
       throw new WorkforceError('WORKFORCE_UNKNOWN_AGENT', 404);
     }
 
+    const sourceIds = spec.agent_id === 'A10'
+      ? snapshotA10Selection(rawInput.evidence_source_ids)
+      : rawInput.evidence_source_ids;
+    if (!sourceIds) throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
     const scope = validateScope(rawInput.scope);
     const safePayload = assertSafeMetadataPayload(rawInput.payload);
 
@@ -136,7 +147,7 @@ export class WorkforceDispatcher {
     assertRoleAllowed(actor, spec.allowed_roles);
 
     const killSwitches = await this.env.getKillSwitches(actor.tenant_id);
-    assertKillSwitchClear(killSwitches, spec.agent_id, rawInput.workflow_stage, spec.authorized_tools);
+    assertKillSwitchClear(killSwitches, spec.agent_id, intent.workflow_stage, spec.authorized_tools);
 
     let caseRecord = null;
     if (spec.requires_case_scope) {
@@ -154,7 +165,6 @@ export class WorkforceDispatcher {
       }
     }
 
-    const sourceIds = rawInput.evidence_source_ids;
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
       const maxItems = spec.agent_id === 'A10' ? 10 : 50;
@@ -170,15 +180,15 @@ export class WorkforceDispatcher {
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
 
-    const effectiveStage = caseRecord?.active_stage ?? rawInput.workflow_stage;
-    const claim = await this.claimIdempotentExecution(rawInput.idempotency_key, {
+    const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
+    const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
       spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
     });
     if (claim !== null && typeof claim === 'object') return claim.replay;
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
-      return await this.runAndPersist(spec, token, actor, scope, caseRecord, rawInput, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
+      return await this.runAndPersist(spec, token, actor, scope, caseRecord, intent, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
     } catch (error) {
       if (jobId) {
         const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_EXECUTION_FAILED';
@@ -283,7 +293,7 @@ export class WorkforceDispatcher {
     actor: import('./contracts').WorkforceActor,
     scope: import('../../../ai/types').AICaseScope,
     caseRecord: import('./contracts').WorkforceCaseRecord | null,
-    rawInput: WorkforceExecutionInput,
+    intent: Pick<WorkforceExecutionInput, 'request_id' | 'workflow_stage'>,
     verifiedEvidence: readonly import('./contracts').AuthorizedDocumentEvidence[],
     safePayload: Readonly<Record<string, unknown>>,
     pins: WorkforceAdvisoryOutput['evidence_pins'],
@@ -296,8 +306,8 @@ export class WorkforceDispatcher {
         caseRecord,
         evidence: verifiedEvidence,
         scope,
-        workflow_stage: caseRecord?.active_stage ?? rawInput.workflow_stage,
-        request_id: rawInput.request_id,
+        workflow_stage: caseRecord?.active_stage ?? intent.workflow_stage,
+        request_id: intent.request_id,
         ocrConfig: this.env.getOcrProviderConfig(),
         gatewayConfigured: this.env.isLlmGatewayConfigured(),
       },
@@ -305,7 +315,7 @@ export class WorkforceDispatcher {
     );
 
     // An emergency stop, an ended session or a withdrawn assignment during the work: nothing is kept.
-    await assertStillAuthorized(this.env, token, actor, spec, caseRecord, rawInput.workflow_stage);
+    await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
 
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
@@ -318,7 +328,7 @@ export class WorkforceDispatcher {
       agent_id: spec.agent_id,
       agent_name: spec.overview_name,
       batch_id: spec.batch_id,
-      workflow_stage: caseRecord?.active_stage ?? rawInput.workflow_stage,
+      workflow_stage: caseRecord?.active_stage ?? intent.workflow_stage,
       scope,
       status: domainResult.status,
       summary: domainResult.summary,
@@ -347,12 +357,15 @@ export class WorkforceDispatcher {
 
   async recordHumanDecision(
     token: string,
-    rawRequest: WorkforceHumanDecisionRequest,
+    submitted: WorkforceHumanDecisionRequest,
   ): Promise<WorkforceHumanDecisionRecord> {
-    const scope = validateScope(rawRequest?.scope);
+    // Bind the human decision and its evidence to the original submission before any await.
+    const scope = validateScope(submitted?.scope);
+    const rawRequest = Object.freeze({ ...submitted, scope: Object.freeze(scope) });
     if (
       typeof rawRequest?.request_id !== 'string' || !rawRequest.request_id.trim() ||
-      !rawRequest?.advisory_id ||
+      typeof rawRequest.advisory_id !== 'string' || !rawRequest.advisory_id.trim() ||
+      typeof rawRequest.decision !== 'string' ||
       typeof rawRequest.expected_evidence_fingerprint !== 'string' || !rawRequest.expected_evidence_fingerprint.trim() ||
       typeof rawRequest.rationale !== 'string' ||
       rawRequest.rationale.trim().length < 10 ||
@@ -366,7 +379,7 @@ export class WorkforceDispatcher {
     assertTenantScope(actor, scope);
 
     const advisory = await this.store.getAdvisory(actor.tenant_id, rawRequest.advisory_id);
-    if (!advisory) throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
+    if (!advisory || advisory.advisory_id !== rawRequest.advisory_id) throw new WorkforceError('WORKFORCE_ADVISORY_NOT_FOUND', 404);
     if (
       advisory.scope.tenant_id !== scope.tenant_id ||
       advisory.scope.client_id !== scope.client_id ||
@@ -380,6 +393,8 @@ export class WorkforceDispatcher {
       return new A10DuplicateWorkflowService(this.env, this.store).recordDuplicateDecision(token, rawRequest);
     }
 
+    const preparedRationale = prepareWorkforceRationale(advisory.agent_id, rawRequest.rationale);
+    if (!preparedRationale) throw new WorkforceError('WORKFORCE_INVALID_DECISION_REQUEST', 400);
     const spec = getWorkforceAgentSpec(advisory.agent_id);
     if (!spec.permitted_decisions.includes(rawRequest.decision)) {
       throw new WorkforceError('WORKFORCE_DECISION_NOT_PERMITTED', 400);
@@ -436,8 +451,31 @@ export class WorkforceDispatcher {
 
     const freshActor = await this.env.verifyActor(token);
     assertActiveActor(freshActor);
-    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id) {
+    if (freshActor.uid !== actor.uid || freshActor.tenant_id !== actor.tenant_id || freshActor.role !== actor.role) {
       throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+
+    if (spec.agent_id === 'A09') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role) {
+        throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      }
+      await recheckCollectionAssignment(this.env, actor, freshActor, caseRecord);
+    }
+
+    if (spec.agent_id === 'A34') {
+      const current = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(current, scope, spec.workflow_stages);
+      if (current.active_stage !== advisory.workflow_stage ||
+          advisory.required_reviewer_role !== spec.required_reviewer_role ||
+          !spec.allowed_roles.includes(freshActor.role) ||
+          freshActor.uid !== current.reviewer_uid || !validA10Principal(freshActor.uid) ||
+          [current.client_uid, current.preparer_uid, advisory.requested_by].some(uid =>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid, uid)) ||
+          !(await this.env.isStaffAssigned(freshActor, current))) {
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      }
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
+        spec.agent_id, current.active_stage, spec.authorized_tools);
     }
 
     return this.store.recordDecisionAtomic({
@@ -453,7 +491,7 @@ export class WorkforceDispatcher {
       reviewer_uid: freshActor.uid,
       reviewer_role: freshActor.role,
       decision: rawRequest.decision,
-      rationale: rawRequest.rationale.trim(),
+      rationale: preparedRationale,
       synthetic_staging_gate_used: syntheticUsed,
       authoritative_mutation: false,
       recorded_at: this.now(),

@@ -22,17 +22,29 @@ test('reject noncanonical decision identifiers', () => {
     assert.equal(matchesA10DecisionReceipt({ ...receipt, decision_id }, intent), false);
 });
 
+// A confirmation needs the whole stored advice, not only its number.
+const pin = { source_id: '00000000-0000-4000-8000-000000000001', document_record_id: '00000000-0000-4000-8000-000000000002',
+  source_hash: 'b'.repeat(64), document_version: 1 };
+const bound = { ...receipt, decision: 'ESCALATE', bound_evidence_versions: [pin] };
+const advisory = { agent_id: 'A10', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', output_audience: 'STAFF_REVIEWER', workflow_stage: 3, status: 'ADVISORY',
+  job_id: 'job', advisory_id: intent.advisory_id, requested_by: 'maker', created_at: '2026-12-23T09:00:00Z',
+  scope: { tenant_id: 'tenant', client_id: 'client', tax_case_id: 'case', tax_year: 2026 },
+  required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ESCALATE', 'DISMISS'],
+  human_review_required: true, authoritative_mutation: false, external_submission_allowed: false,
+  evidence_fingerprint: intent.evidence_fingerprint, evidence_pins: [pin],
+  structured_data: { coverage: 'SELECTED_AUTHORIZED_DOCUMENTS_ONLY', fraud_assessed: false, authoritative_mutation: false,
+    document_deletion_performed: false, tax_record_altered: false, duplicate_group_count: 0, duplicate_groups: [] } };
 function confirm(changes: object) {
-  const items = [{ advisory: { advisory_id: intent.advisory_id }, decisions: [receipt],
-    stale_evidence: false, live_decision_available: false }];
-  return confirmedA10Review(items as any, intent.advisory_id, { ...receipt, ...changes } as any);
+  const items = [{ advisory, decisions: [bound],
+    stale_evidence: false, stale_reason: null, live_decision_available: false, live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT' }];
+  return confirmedA10Review(items as any, intent.advisory_id, { ...bound, ...changes } as any);
 }
 
 test('confirmation accepts the same instant with a different offset', () => {
-  assert.equal(confirm({ recorded_at: '2026-12-23T18:00:00+08:00' }), receipt);
+  assert.equal(confirm({ recorded_at: '2026-12-23T18:00:00+08:00' }), bound);
 });
 test('matching IDs cannot conceal changed review intent', () => {
-  for (const change of [{ decision: 'ESCALATE' }, { rationale: 'Different review rationale' }])
+  for (const change of [{ decision: 'DISMISS' }, { rationale: 'Different review rationale' }])
     assert.equal(confirm(change), undefined);
 });
 test('reject a receipt from another tenant, advisory or agent', () => {

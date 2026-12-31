@@ -4,7 +4,7 @@ import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 import { runA40RejectionResolution as resolve } from '../server/ai/workforce/batches/batch4ReviewRelease';
 
 const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'case', tax_year: 2025 };
-const actor = { tenant_id: 't', status: 'active', role: 'accountant' };
+const actor = { uid: 'staff', tenant_id: 't', status: 'active', role: 'accountant' };
 const evidence = ['notice', 'return', 'unused'].map(source_id => ({ ...scope, source_id, document_version: 2,
   document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
 const payload = { rejection_code: 'ind-517-01', rejection_source_id: 'notice', return_source_id: 'return', rejected_return_version: 2 };
@@ -29,4 +29,18 @@ test('rejects foreign or reused sources and invalid codes', () => {
 });
 test('unknown rule routes to manual review', () => {
   assert.equal(run({ rejection_code: 'ZZ-999' }).structured_data.diagnosis_category, 'UNMAPPED_MEF_RULE');
+});
+
+test('evidence gaps precede routing to the correct human reviewer', () => {
+  assert.equal(run().structured_data.next_action, 'PREPARER_REVIEW');
+  assert.equal(run({ rejection_code: 'ZZ-999' }).structured_data.next_action, 'CPA_EA_ESCALATION');
+  assert.equal(run({ rejection_code: 'ZZ-999', rejected_return_version: 1 }).structured_data.next_action, 'COLLECT_EVIDENCE');
+});
+test('denies revoked staff and ambiguous or reused rejection documents', () => {
+  assert.throws(() => run({}, { actor: { ...actor, session_revoked: true } }), { code: 'REJECTION_SCOPE_DENIED' });
+  for (const rows of [
+    [...evidence, { ...evidence[0], source_id: 'NOTICE' }],
+    [...evidence, { ...evidence[0], tenant_id: 'other' }],
+    evidence.map(e => ({ ...e, document_record_id: 'same' })),
+  ]) assert.throws(() => run({}, { evidence: rows }), { code: 'REJECTION_SOURCE_UNAVAILABLE' });
 });

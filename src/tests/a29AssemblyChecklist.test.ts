@@ -35,3 +35,24 @@ test('rejects cycles, duplicates, unrelated sources and malformed flags or count
   assert.throws(() => run({ verified_facts_complete: 'true' }));
   for (const value of [-1, '0', null, 0.2]) assert.throws(() => run({ open_blocking_exceptions: value }));
 });
+
+test('A29 blocks omitted standalone requirements even with complete selected mappings', () => {
+  const result = run({ required_forms: ['BASE', 'Schedule  A', 'schedule a'] });
+  assert.equal(result.status, 'EVIDENCE_REQUIRED');
+  assert.deepEqual(result.structured_data.omitted_required_forms, ['SCHEDULE A']);
+  assert.deepEqual(result.structured_data.missing_forms, ['SCHEDULE A']);
+  assert.equal(run({ required_forms: ['base'] }).status, 'ADVISORY');
+  for (const required_forms of [[], 'Base', [null], Array(101).fill('A')])
+    assert.throws(() => run({ required_forms }), /RETURN_INVALID/);
+});
+test('A29 traces shared missing and unmapped dependencies back to their roots', () => {
+  const result = run({ selected_forms: [
+    { ...base, depends_on: ['Detail', 'Other'] },
+    { form_id: 'Detail', depends_on: ['Absent'] },
+    { form_id: 'Other', mapping_source_id: 'd', depends_on: ['Absent'] },
+  ] });
+  const list = JSON.parse(JSON.stringify(result.structured_data.checklist));
+  assert.deepEqual(list[2].root_blockers, ['ABSENT', 'DETAIL']);
+  assert.deepEqual(result.structured_data.unmapped_forms, ['DETAIL']);
+  assert.equal(result.structured_data.required_forms_checked, false);
+});

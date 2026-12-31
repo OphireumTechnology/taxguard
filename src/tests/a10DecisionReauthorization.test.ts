@@ -368,7 +368,8 @@ it('requires the original A10 advisory on both confirmed and recovered reviews',
       duplicate_group_count: 0, duplicate_groups: [] },
   } as unknown as ClientWorkforceAdvisory;
   advisory.permitted_decisions = ['ESCALATE', 'DISMISS'];
-  const item = { advisory, stale_evidence: false, live_decision_available: false,
+  const item = { advisory, stale_evidence: false, stale_reason: null, live_decision_available: false,
+    live_decision_block_reason: 'CONCURRENT_DECISION_CONFLICT',
     decisions: [{ ...advisory.scope, agent_id: 'A10', decision: 'ESCALATE', rationale: 'Check documents',
       authoritative_mutation: false, bound_evidence_fingerprint: advisory.evidence_fingerprint,
       bound_evidence_versions: advisory.evidence_pins,
@@ -619,6 +620,8 @@ for (const change of ['none', 'version', 'tenant', 'adapter', 'removed', 'extra'
       },
     }, scope, pins);
     if (change === 'none') await check;
+    // The lookup is frozen: storage that tries to change it fails, and nothing is decided.
+    else if (['adapter', 'rewrite', 'expand'].includes(change)) await rejects(check, { code: 'WORKFORCE_EVIDENCE_UNAVAILABLE', status: 503 });
     else await rejects(check, { code: 'STALE_EVIDENCE_CONFLICT', status: 409 });
     strictEqual(scope.client_id, 'client');
   });
