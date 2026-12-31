@@ -703,3 +703,24 @@ export async function reviewA11Link(scope: ClientWorkforceScope, fields: Record<
   });
   return a11ReviewResult(data, pin);
 }
+
+// Capture before submission. Returning to Stage Three starts a new review context.
+export function createA10ProcessingGuard() {
+  let generation = 0;
+  return {
+    invalidate() { generation++; },
+    capture() {
+      const submitted = generation;
+      return async function processIfCurrent<T>(process: () => Promise<T>) {
+        if (submitted !== generation) return undefined;
+        try {
+          const result = await process();
+          return submitted === generation ? result : undefined;
+        } catch (error) {
+          if (submitted !== generation && !lostA10Access(error)) return undefined;
+          throw error;
+        }
+      };
+    },
+  };
+}
