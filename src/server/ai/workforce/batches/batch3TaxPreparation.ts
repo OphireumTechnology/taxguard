@@ -621,74 +621,132 @@ export function runA21IndividualTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const missing: string[] = [];
-  function cents(field: string, signed = false): number {
+  const fields = ['w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents',
+    'net_se_earnings_cents', 'schedule_se_line_4c_cents', 'church_employee_income_cents',
+    'reported_income_subtotal_cents'] as const;
+  type Field = typeof fields[number];
+  function cents(field: Field): number | null {
     const value = payload[field];
-    if (value === undefined) {
-      missing.push(field);
-      return 0;
-    }
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (!signed && value < 0)) {
+    if (value === undefined) return null;
+    const nonnegative = field === 'w2_wages_cents' || field === 'church_employee_income_cents';
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (nonnegative && value < 0)) {
       throw new WorkforceError('INDIVIDUAL_INVALID_CENTS', 400);
     }
     return value;
   }
-  const wages = cents('w2_wages_cents');
-  const selfEmp = cents('schedule_c_net_cents', true);
-  const investment = cents('investment_income_cents', true);
-  const subtotal = wages + selfEmp;
-  const totalIncome = subtotal + investment;
-  if (!Number.isSafeInteger(subtotal) || !Number.isSafeInteger(totalIncome)) {
-    throw new WorkforceError('INDIVIDUAL_INCOME_OVERFLOW', 400);
-  }
-  const incomeComplete = missing.length === 0;
-  // Threshold inputs are checks only. Adding them to wages or business income would double count.
-  const line4c = cents('schedule_se_line_4c_cents', true);
-  const church = cents('church_employee_income_cents');
-  const supported = ctx.scope.tax_year === 2026;
-  const triggers: string[] = [];
-  if (supported && line4c >= 40000) triggers.push('SE_LINE_4C');
-  if (supported && church >= 10828) triggers.push('CHURCH_EMPLOYEE_INCOME');
-  const required = triggers.length ? true :
-    !supported || payload.schedule_se_line_4c_cents === undefined ||
-    payload.church_employee_income_cents === undefined ? null : false;
-  // Compare only the same three income categories, never a full return total.
-  const reported = payload.reported_income_subtotal_cents === undefined
-    ? null : cents('reported_income_subtotal_cents', true);
-  const difference = reported !== null && incomeComplete ? totalIncome - reported : null;
+  const amounts = {
+    w2_wages_cents: cents('w2_wages_cents'),
+    schedule_c_net_cents: cents('schedule_c_net_cents'),
+    investment_income_cents: cents('investment_income_cents'),
+    net_se_earnings_cents: cents('net_se_earnings_cents'),
+    schedule_se_line_4c_cents: cents('schedule_se_line_4c_cents'),
+    church_employee_income_cents: cents('church_employee_income_cents'),
+    reported_income_subtotal_cents: cents('reported_income_subtotal_cents'),
+  };
+  const incomeFields = ['w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents'] as const;
+  const missingIncome = incomeFields.filter(f => amounts[f] === null);
+  const incomeComplete = missingIncome.length === 0;
+  // Work in exact integer cents; screening amounts may overlap these categories.
+  const exactSubtotal = incomeFields.reduce<bigint>((sum, f) => sum + BigInt(amounts[f] ?? 0), 0n);
+  const totalIncome = Number(exactSubtotal);
+  if (!Number.isSafeInteger(totalIncome)) throw new WorkforceError('INDIVIDUAL_INCOME_OVERFLOW', 400);
+  const reported = amounts.reported_income_subtotal_cents;
+  const difference = reported !== null && incomeComplete ? Number(exactSubtotal - BigInt(reported)) : null;
   if (difference !== null && !Number.isSafeInteger(difference)) {
     throw new WorkforceError('INDIVIDUAL_DIFFERENCE_OVERFLOW', 400);
   }
-  const mismatch = difference !== null && difference !== 0;
+  const reconciliation = reported === null ? 'NOT_REPORTED' : !incomeComplete ? 'INCOMPLETE_INPUTS' :
+    difference === 0 ? 'MATCHED' : 'MISMATCH';
+
+  // Preserve both existing reference screens, but don't infer one input from the other
+  // or imply that a threshold comparison determines Schedule SE applicability.
+  const year = ctx.scope.tax_year;
+  const screeningField = year === 2025 ? 'net_se_earnings_cents' : year === 2026 ? 'schedule_se_line_4c_cents' : null;
+  const supported = screeningField !== null;
+  const screeningAmount = screeningField ? amounts[screeningField] : null;
+  const church = amounts.church_employee_income_cents;
+  const missing: Field[] = [...missingIncome];
+  const triggers: string[] = [];
+  if (screeningField) {
+    if (screeningAmount === null) missing.push(screeningField);
+    else if (screeningAmount >= 40000) triggers.push(year === 2025 ? 'NET_SE_EARNINGS_THRESHOLD' : 'SE_LINE_4C');
+    if (church === null) missing.push('church_employee_income_cents');
+    else if (church >= 10828) triggers.push(year === 2025 ? 'CHURCH_EMPLOYEE_THRESHOLD' : 'CHURCH_EMPLOYEE_INCOME');
+  }
+  const referenceScreen = triggers.length > 0 ? true :
+    !supported || screeningAmount === null || church === null ? null : false;
+  // MD56 UI checks these 2025-only fields. Non-2025 rule support remains
+  // unresolved in that projection; its legacy 2026 screen is separate.
+  const unresolved: string[] = year === 2025 ? [...missing] : [...missingIncome, 'SCHEDULE_SE_YEAR_RULES'];
+
+  const selected = new Map(ctx.evidence.map(e => [e.source_id, e]));
+  const links = new Map<Field, string[]>();
+  const raw = payload.income_fact_evidence;
+  if (raw !== undefined) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null)) {
+      throw new WorkforceError('INDIVIDUAL_INVALID_FACT_EVIDENCE', 400);
+    }
+    for (const [key, value] of Object.entries(raw)) {
+      const field = fields.find(f => f === key);
+      if (!field || amounts[field] === null || !Array.isArray(value) || value.length > 50 ||
+          Array.from(value).some(id => typeof id !== 'string' || !selected.has(id))) {
+        throw new WorkforceError('INDIVIDUAL_INVALID_FACT_EVIDENCE', 400);
+      }
+      links.set(field, [...new Set(value as string[])].sort());
+    }
+  }
+  const factEvidence = fields.filter(field => amounts[field] !== null).map(field => {
+    const sources = links.get(field) ?? [];
+    return { field, evidence_source_ids: sources, evidence_pins: sources.map(id => {
+      const e = selected.get(id)!;
+      return { source_id: e.source_id, document_record_id: e.document_record_id,
+        document_version: e.document_version, source_hash: e.source_hash };
+    }) };
+  });
+  const factsWithoutEvidence = factEvidence.filter(f => !f.evidence_source_ids.length).map(f => f.field);
+  const cited = [...new Set(factEvidence.flatMap(f => f.evidence_source_ids))].sort();
+  const comparisonSources = [...new Set([...incomeFields, 'reported_income_subtotal_cents' as const]
+    .flatMap(f => links.get(f) ?? []))].sort();
   const checklist = missing.map(field => 'CONFIRM_' + field.toUpperCase());
-  if (mismatch) checklist.push('RECONCILE_INCOME_SUBTOTAL');
+  if (reconciliation === 'MISMATCH') checklist.push('RECONCILE_INCOME_SUBTOTAL');
   if (!supported) checklist.push('VERIFY_SCHEDULE_SE_YEAR_RULES');
-  if (required) checklist.push('REVIEW_SCHEDULE_SE_EXCEPTIONS');
-  const review = required !== false || !incomeComplete || mismatch;
-  const citations = supported ? ['https://www.irs.gov/instructions/i1040sse', 'Form 1040 Instructions'] : ['Form 1040 Instructions'];
+  if (triggers.length) checklist.push('REVIEW_SCHEDULE_SE_EXCEPTIONS');
+  if (factsWithoutEvidence.length) checklist.push('INDIVIDUAL_FACT_EVIDENCE_REQUIRED');
+  checklist.push('APPROVED_INDIVIDUAL_RULE_SET_REQUIRED');
+  const citations = year === 2025 ? ['2025 Instructions for Schedule SE (Form 1040), Who Must File'] :
+    year === 2026 ? ['https://www.irs.gov/instructions/i1040sse', 'Form 1040 Instructions'] : ['Form 1040 Instructions'];
 
   return {
-    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Reported income subtotal is ${totalIncome} cents. Schedule SE threshold check is ${required === null ? 'unresolved' : required ? 'triggered' : 'below both thresholds'}.`,
+    status: 'REVIEW_REQUIRED',
+    summary: `Reported ${incomeComplete ? 'three-category' : 'partial'} income subtotal is ${totalIncome} cents. Schedule SE reference screen is ${referenceScreen === null ? 'unresolved' : referenceScreen ? 'triggered' : 'below both reference thresholds'}. Not a filing determination.`,
     findings: [{
-      code: required ? 'SCHEDULE_SE_TRIGGERED' : mismatch ? 'INDIVIDUAL_RECONCILIATION_REQUIRED' : review ? 'INDIVIDUAL_INPUT_REVIEW' : 'INDIVIDUAL_INCOME_SUMMARIZED',
-      severity: review ? 'WARNING' : 'INFO',
-      summary: `Missing inputs: ${missing.join(', ') || 'none'}. ${supported ? 'Check applicable exceptions.' : 'Verify Schedule SE rules for this year.'}`,
-      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      code: triggers.length ? 'SCHEDULE_SE_TRIGGERED' : reconciliation === 'MISMATCH' ? 'INDIVIDUAL_RECONCILIATION_REQUIRED' : 'INDIVIDUAL_INPUT_REVIEW',
+      severity: 'WARNING',
+      summary: `Missing inputs: ${missing.join(', ') || 'none'}. Review checklist: ${checklist.join(', ')}.`,
+      evidence_source_ids: cited,
       authority_citations: citations,
-      recommended_human_action: 'Reconcile income documents and verify Schedule SE inputs and exceptions before filing.',
-    }, ...(mismatch ? [{
-      code: 'INDIVIDUAL_SUBTOTAL_MISMATCH',
-      severity: 'WARNING' as const,
+      recommended_human_action: 'Reconcile reported facts and independently verify applicable rules and exceptions before filing.',
+    }, ...(reconciliation === 'MISMATCH' ? [{
+      code: 'INDIVIDUAL_SUBTOTAL_MISMATCH', severity: 'WARNING' as const,
       summary: `Calculated income minus reported subtotal is ${difference} cents.`,
-      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      evidence_source_ids: comparisonSources,
       recommended_human_action: 'Reconcile wages, Schedule C net and investment income against the reported subtotal.',
-    }] : [])],
-    structured_data: { tax_year: ctx.scope.tax_year, total_income_cents: totalIncome,
-      reported_income_subtotal_cents: reported, subtotal_difference_cents: difference,
-      review_checklist: checklist,
-      income_inputs_complete: incomeComplete, missing_inputs: missing, schedule_se_required: required,
-      threshold_reasons: triggers, schedule_se_year_supported: supported, filing_authorized: false },
+    }] : []), {
+      code: 'INDIVIDUAL_RULE_SET_UNAPPROVED', severity: 'HIGH',
+      summary: 'Referenced documents and screening comparisons do not verify income facts or approve a return rule.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Review the evidence and obtain independently approved case-year return rules.',
+    }],
+    structured_data: { tax_year: year, ...amounts, total_income_cents: totalIncome,
+      subtotal_difference_cents: difference, subtotal_reconciliation_status: reconciliation,
+      review_checklist: checklist, income_inputs_complete: incomeComplete, missing_inputs: missing,
+      unresolved_inputs: unresolved, schedule_se_triggers: year === 2025 ? triggers : [],
+      schedule_se_required: null, threshold_reasons: triggers, schedule_se_year_supported: supported,
+      schedule_se_reference_screen: referenceScreen, schedule_se_reference_input: screeningField,
+      schedule_se_reference_only: true, fact_evidence: factEvidence, facts_without_evidence: factsWithoutEvidence,
+      facts_verified: false, rule_set_approved: false, position_approved: false,
+      filing_authorized: false, return_use: 'BLOCKED' },
     authority_citations: citations,
   };
 }
@@ -1671,8 +1729,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A21', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Individual Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents', 'schedule_se_line_4c_cents', 'church_employee_income_cents'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents', 'schedule_se_line_4c_cents', 'net_se_earnings_cents', 'church_employee_income_cents', 'reported_income_subtotal_cents', 'income_fact_evidence'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA21IndividualTax',
