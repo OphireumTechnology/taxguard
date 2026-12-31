@@ -208,7 +208,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
           {servicesList.map((service, idx) => (
             <div 
               key={idx} 
-              className="border border-neutral-300 hover:border-black p-6 space-y-4 bg-white transition-all flex flex-col justify-between group"
+              className="border border-neutral-300 hover:border-black p-6 space-y-4 bg-white transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col justify-between group"
             >
               <div className="space-y-2">
                 <span className="text-[10px] font-mono text-neutral-400 font-bold group-hover:text-black">
@@ -253,7 +253,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               {operatingCycleStages.map((stage, idx) => (
                 <React.Fragment key={idx}>
                   <div className="px-3 py-1.5 border border-black bg-white font-mono text-xs flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="text-[9px] text-neutral-400 font-bold">{idx + 1}.</span>
+                    <span className="text-xs text-neutral-400 font-bold">{idx + 1}.</span>
                     <span className="font-bold text-black">{stage}</span>
                   </div>
                   {idx < operatingCycleStages.length - 1 && (

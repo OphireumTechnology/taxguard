@@ -189,13 +189,13 @@ export const StaffOnboardingWizard: React.FC = () => {
               <button type="button"
                 key={tab.id}
                 onClick={() => setActiveSection(tab.id as any)}
-                className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   isActive
                     ? 'bg-slate-900 text-amber-400 shadow'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
                   isActive ? 'bg-amber-500 text-slate-950' : 'bg-slate-200 text-slate-700'
                 }`}>
                   {tab.id}
@@ -500,7 +500,7 @@ export const StaffOnboardingWizard: React.FC = () => {
                       />
                     </div>
                     <div className="flex items-end justify-between">
-                      <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-1 rounded font-bold">
+                      <span className="text-xs text-amber-800 bg-amber-100 px-2 py-1 rounded font-bold">
                         Pending Admin Verification
                       </span>
                       <button type="button" aria-label={`Remove license ${idx + 1}`}

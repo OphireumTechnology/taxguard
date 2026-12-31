@@ -32,7 +32,7 @@ export const IndustrySelectionCard: React.FC<IndustrySelectionCardProps> = ({
       onClick={onSelect}
       aria-pressed={isSelected}
       aria-controls="selected-industry-detail-panel"
-      className={`group relative flex flex-col text-left rounded-2xl overflow-hidden border transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#D4A843] focus-visible:outline-offset-2 ${
+      className={`group relative flex flex-col text-left rounded-2xl overflow-hidden border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#D4A843] focus-visible:outline-offset-2 ${
         isSelected
           ? 'bg-[#0F2A49] border-[#D4A843] shadow-xl shadow-[#D4A843]/15 ring-1 ring-[#D4A843]/45 -translate-y-0.5'
           : 'bg-[#0A1E36]/90 border-slate-700/55 hover:border-[#D4A843]/50 hover:bg-[#0D2542] hover:-translate-y-0.5'
@@ -42,7 +42,7 @@ export const IndustrySelectionCard: React.FC<IndustrySelectionCardProps> = ({
       <span
         className={`block h-[2px] w-full transition-opacity duration-200 ${
           isSelected
-            ? 'bg-gradient-to-r from-[#C99A3D] via-[#F0CE7A] to-[#C99A3D] opacity-100'
+            ? 'bg-gradient-to-r from-[#D4A843] via-[#F0CE7A] to-[#D4A843] opacity-100'
             : 'bg-[#D4A843]/40 opacity-0 group-hover:opacity-60'
         }`}
         aria-hidden="true"

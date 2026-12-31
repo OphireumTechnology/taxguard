@@ -342,7 +342,7 @@ export const StageThreeValidationWorkspace: React.FC<StageThreeValidationWorkspa
       {/* ACTION / NOTIFICATION TOAST */}
       {actionNotice && (
         <div
-          className={`p-4 rounded-md flex items-center justify-between text-sm font-medium shadow-md transition-all ${
+          className={`p-4 rounded-md flex items-center justify-between text-sm font-medium shadow-md transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             actionNotice.type === 'success'
               ? 'bg-emerald-950/90 text-emerald-100 border border-emerald-700'
               : 'bg-rose-950/90 text-rose-100 border border-rose-700'

@@ -27,7 +27,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#C6A15B]/15 border border-[#C6A15B]/30 flex items-center justify-center text-[#C6A15B]">
+            <div className="w-8 h-8 rounded-lg bg-[#D4A843]/15 border border-[#D4A843]/30 flex items-center justify-center text-[#D4A843]">
               <UploadCloud className="w-4 h-4" />
             </div>
             <div>
@@ -65,7 +65,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-[#06172C] hover:bg-[#132E52] border border-[#183458] transition-colors"
+            className="px-5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-[#06182B] hover:bg-[#132E52] border border-[#183458] transition-colors"
           >
             Close Window
           </button>

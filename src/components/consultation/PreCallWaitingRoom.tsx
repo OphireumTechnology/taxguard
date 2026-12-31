@@ -231,8 +231,8 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
             </p>
           </div>
 
-          <div className="bg-[#06172C] p-3.5 rounded-xl border border-[#244567] text-xs text-slate-300 shrink-0">
-            <div className="text-[11px] text-[#C99A3D] font-bold uppercase tracking-wider">Host & Participant</div>
+          <div className="bg-[#06182B] p-3.5 rounded-xl border border-[#244567] text-xs text-slate-300 shrink-0">
+            <div className="text-[11px] text-[#D4A843] font-bold uppercase tracking-wider">Host & Participant</div>
             <div className="font-semibold text-white mt-0.5">{hostName} <span className="text-[#E2B957]">(Host)</span></div>
             <div className="text-slate-400 mt-0.5">{clientName} <span className="text-slate-400">(Client)</span></div>
           </div>
@@ -253,7 +253,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
             </div>
 
             {/* Video Viewport */}
-            <div className="relative aspect-video rounded-xl bg-[#06172C] border border-[#244567] overflow-hidden flex items-center justify-center">
+            <div className="relative aspect-video rounded-xl bg-[#06182B] border border-[#244567] overflow-hidden flex items-center justify-center">
               {videoEnabled ? (
                 <video
                   ref={videoRef}
@@ -272,7 +272,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
               )}
 
               {/* Watermark preview overlay */}
-              <div className="absolute top-2 left-2 px-2.5 py-1 rounded bg-[#06172C]/80 border border-[#244567] text-[10px] text-white font-mono flex items-center gap-1.5 backdrop-blur-xs pointer-events-none">
+              <div className="absolute top-2 left-2 px-2.5 py-1 rounded bg-[#06182B]/80 border border-[#244567] text-[10px] text-white font-mono flex items-center gap-1.5 backdrop-blur-xs pointer-events-none">
                 <ShieldCheck className="w-3 h-3 text-[#E2B957]" />
                 <span>{clientName} &bull; {referenceCode}</span>
               </div>
@@ -282,7 +282,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
                 <button
                   type="button"
                   onClick={toggleAudio}
-                  className={`p-2.5 rounded-full transition-all ${
+                  className={`p-2.5 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     audioEnabled
                       ? 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
                       : 'bg-[#B42318] text-white'
@@ -295,7 +295,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
                 <button
                   type="button"
                   onClick={toggleVideo}
-                  className={`p-2.5 rounded-full transition-all ${
+                  className={`p-2.5 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     videoEnabled
                       ? 'bg-[#0D2746] text-[#F7F1E5] hover:bg-[#14375D] border border-[#244567]'
                       : 'bg-[#B42318] text-white'
@@ -308,14 +308,14 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
             </div>
 
             {/* Audio Volume Bar */}
-            <div className="mt-4 flex items-center gap-3 bg-[#06172C] p-3 rounded-xl border border-[#244567]">
+            <div className="mt-4 flex items-center gap-3 bg-[#06182B] p-3 rounded-xl border border-[#244567]">
               <div className="flex items-center gap-1.5 text-xs text-[#E2B957] font-semibold shrink-0">
                 <Mic className="w-4 h-4" />
                 <span>Input Level:</span>
               </div>
               <div className="flex-1 h-2 rounded-full bg-[#0D2746] overflow-hidden">
                 <div
-                  className="h-full transition-all duration-75 rounded-full bg-gradient-to-r from-emerald-500 to-[#C99A3D]"
+                  className="h-full transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-75 rounded-full bg-gradient-to-r from-emerald-500 to-[#D4A843]"
                   style={{ width: `${audioEnabled ? audioVolume : 0}%` }}
                 />
               </div>
@@ -332,7 +332,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
               type="button"
               onClick={playSpeakerTest}
               disabled={speakerTesting}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D2746] text-[#E2B957] text-xs font-semibold hover:bg-[#14375D] border border-[#244567] transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D2746] text-[#E2B957] text-xs font-semibold hover:bg-[#14375D] border border-[#244567] transition-[color,background-color,border-color,opacity,transform,box-shadow]"
             >
               <Volume2 className="w-3.5 h-3.5" />
               <span>{speakerTesting ? 'Playing Chime...' : 'Test Speaker'}</span>
@@ -358,7 +358,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
                   type="checkbox"
                   checked={agreedToNoRecording}
                   onChange={e => setAgreedToNoRecording(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#C99A3D] focus:ring-[#C99A3D]"
+                  className="mt-0.5 w-4 h-4 rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span className="text-xs text-[#10233D] leading-snug">
                   <strong>Strict No Unauthorized Recording:</strong> I certify that I will not capture, screenshot, or record this session without prior written bilateral authorization.
@@ -370,7 +370,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
                   type="checkbox"
                   checked={acknowledgedCircular230}
                   onChange={e => setAcknowledgedCircular230(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#C99A3D] focus:ring-[#C99A3D]"
+                  className="mt-0.5 w-4 h-4 rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span className="text-xs text-[#10233D] leading-snug">
                   <strong>IRC § 7216 Notice:</strong> Federal law strictly protects confidentiality of tax returns and records. All shared documents are dynamically watermarked for your identity.

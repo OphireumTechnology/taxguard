@@ -274,7 +274,7 @@ export const ServicesHeroSection: React.FC<ServicesHeroSectionProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onSelectCategory(tab.id)}
-                className={`group relative rounded-xl px-4 py-3.5 text-left border transition-all duration-200 flex items-center gap-3 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                className={`group relative rounded-xl px-4 py-3.5 text-left border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 flex items-center gap-3 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                   isSelected
                     ? 'bg-[#D4A843] text-[#06182B] border-[#E5B552] shadow-[0_14px_34px_-14px_rgba(212,168,67,0.6)]'
                     : 'bg-[#081D34]/90 backdrop-blur-md text-slate-200 border-slate-700/70 hover:border-[#D4A843]/65 hover:bg-[#0D2745]'

@@ -215,7 +215,7 @@ export const SecureFinancialTransparencyNetwork: React.FC<
                 type="button"
                 onClick={() => setSelectedIndex(idx)}
                 aria-pressed={isSelected}
-                className={`group flex min-h-[88px] flex-col justify-between rounded-xl border p-3.5 text-left transition-all focus-visible:outline-none ${
+                className={`group flex min-h-[88px] flex-col justify-between rounded-xl border p-3.5 text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] focus-visible:outline-none ${
                   isSelected
                     ? isClient
                       ? 'border-[#E5B552] bg-[#112F54] shadow-[0_0_24px_rgba(212,168,67,0.2)]'

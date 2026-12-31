@@ -49,7 +49,7 @@ export const BrandedButton: React.FC<BrandedButtonProps> = ({
         disabled={isDisabled}
         aria-disabled={isDisabled}
         title={isDisabled && disabledReason ? disabledReason : undefined}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A3D] focus-visible:ring-offset-2 ${sizeClasses} ${variantClasses} ${className}`}
+        className={`inline-flex items-center justify-center gap-2 rounded-xl transition-[color,background-color,border-color,opacity,transform,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] focus-visible:ring-offset-2 ${sizeClasses} ${variantClasses} ${className}`}
         {...props}
       >
         {isLoading ? (
@@ -60,7 +60,7 @@ export const BrandedButton: React.FC<BrandedButtonProps> = ({
         <span>{children}</span>
       </button>
       {isDisabled && disabledReason && (
-        <span className="text-[10px] text-[#718096] mt-1 font-medium text-center">
+        <span className="text-xs text-[#718096] mt-1 font-medium text-center">
           {disabledReason}
         </span>
       )}

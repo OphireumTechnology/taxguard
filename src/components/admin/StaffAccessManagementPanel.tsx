@@ -1,6 +1,7 @@
 import { StaffMfaRecoveryPanel } from './StaffMfaRecoveryPanel';
 import { StaffSessionsPanel } from './StaffSessionsPanel';
 import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 import { api, getStoredToken } from '../../services/api';
 import type { User } from '../../types';
 import type { StaffInvitationIssueInput, StaffInvitationIssueResult, StaffInvitationRecord, StaffMemberRecord, StaffMembershipAction } from '../../types/staffAccess';
@@ -103,21 +104,21 @@ export function StaffAccessManagementPanel({user, authStatus, refresh = 0}: {use
       <label className="block">Invitation token<textarea readOnly autoComplete="off" value={secret.token} className={inputClass + ' break-all font-mono'} /></label>
       <p>Expires: {secret.expiresAt}</p><button type="button" className={buttonClass} onClick={() => setIssued(null)}>Dismiss and clear token</button>
     </div>}
-    {notice?.key === key && <p role={notice.error ? 'alert' : 'status'} className={notice.error ? 'text-red-300' : 'text-emerald-300'}>{notice.text}</p>}
+    {notice?.key === key && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
     <div className="flex flex-wrap items-end gap-3">
       <label>Directory<select className={inputClass} value={directory.kind} onChange={e => {directory.setKind(e.target.value as 'members' | 'invitations'); setAction(null);}}><option value="members">Staff members</option><option value="invitations">Invitations</option></select></label>
       <label>Status<select className={inputClass} value={directory.query.status ?? ''} onChange={e => {directory.setStatus(e.target.value); setAction(null);}}><option value="">All statuses</option>{(directory.kind === 'members' ? ['pending_approval', 'active', 'suspended', 'disabled', 'deactivated'] : ['pending', 'accepted', 'revoked']).map(status => <option key={status}>{status}</option>)}</select></label>
       <label>Rows per page<select className={inputClass} value={directory.query.limit ?? 25} onChange={e => directory.setLimit(Number(e.target.value))}><option value={25}>25</option><option value={50}>50</option></select></label>
       <button type="button" onClick={directory.refresh} className={buttonClass}>Refresh directory</button>
     </div>
-    {directory.status === 'loading' && <p role="status">Loading staff directory…</p>}
+    {directory.status === 'loading' && <LoadingIndicator label="Loading staff directory…" />}
     {directory.status === 'empty' && <p role="status">No {directory.kind === 'members' ? 'staff members' : 'invitations'} match this filter.</p>}
-    {directory.status === 'unavailable' && <p role="alert">The staff directory is unavailable for this session. Retry or sign in again.</p>}
-    {directory.status === 'error' && <p role="alert">The staff directory could not be loaded. Use Refresh directory to retry.</p>}
+    {directory.status === 'unavailable' && <Alert tone="warning">The staff directory is unavailable for this session. Retry or sign in again.</Alert>}
+    {directory.status === 'error' && <Alert tone="error">The staff directory could not be loaded. Use Refresh directory to retry.</Alert>}
     {directory.status === 'ready' && <div className="overflow-x-auto"><table className="w-full text-left"><caption className="sr-only">Authoritative {directory.kind} directory</caption><thead className="text-slate-400"><tr>{['Name / email', 'Role', 'Status', 'Membership details', 'Actions'].map(label => <th scope="col" key={label} className="p-3">{label}</th>)}</tr></thead><tbody>{directory.items.map(row => {
       const member = 'uid' in row; const id = member ? row.uid : row.id;
       const options = member ? ['approve', 'suspend', 'deactivate', 'reactivate'] : ['revoke'];
-      return <tr key={id} className="border-t border-slate-700"><td className="p-3"><span className="block font-semibold text-white">{member ? row.name : row.legalFirstName + ' ' + row.legalLastName}</span>{row.email}</td><td className="p-3">{row.role.replaceAll('_', ' ')}</td><td className="p-3">{row.status}</td><td className="p-3 text-xs">Created: {row.createdAt}{member ? <><br />Approved by: {row.approvedBy ?? 'Not approved'}{row.approvedAt && <><br />Approved: {row.approvedAt}</>}{row.statusChangedAt && <><br />Status changed: {row.statusChangedAt}</>}{row.mfaReenrollmentRequired && <><br />MFA reenrollment required</>}</> : <><br />Expires: {row.expiresAt}<br />Invited by: {row.invitedBy}</>}</td><td className="p-3"><div className="flex flex-wrap gap-2">{options.filter(option => staffActionAvailable(row, option)).map(option => <button type="button" className={buttonClass} disabled={isBusy(id)} key={option} onClick={e => {trigger.current = e.currentTarget; setAction({row, action: option as Action['action']}); setReason('');}} aria-label={option + ' ' + row.email}>{option}</button>)}</div></td></tr>;
+      return <tr key={id} className="border-t border-slate-700"><td className="p-3"><span className="block font-semibold text-white">{member ? row.name : row.legalFirstName + ' ' + row.legalLastName}</span>{row.email}</td><td className="p-3">{row.role.replaceAll('_', ' ')}</td><td className="p-3"><Badge tone={row.status === 'active' || row.status === 'accepted' ? 'success' : row.status === 'pending_approval' || row.status === 'pending' ? 'gold' : 'warning'}>{row.status}</Badge></td><td className="p-3 text-xs">Created: {row.createdAt}{member ? <><br />Approved by: {row.approvedBy ?? 'Not approved'}{row.approvedAt && <><br />Approved: {row.approvedAt}</>}{row.statusChangedAt && <><br />Status changed: {row.statusChangedAt}</>}{row.mfaReenrollmentRequired && <><br />MFA reenrollment required</>}</> : <><br />Expires: {row.expiresAt}<br />Invited by: {row.invitedBy}</>}</td><td className="p-3"><div className="flex flex-wrap gap-2">{options.filter(option => staffActionAvailable(row, option)).map(option => <button type="button" className={buttonClass} disabled={isBusy(id)} key={option} onClick={e => {trigger.current = e.currentTarget; setAction({row, action: option as Action['action']}); setReason('');}} aria-label={option + ' ' + row.email}>{option}</button>)}</div></td></tr>;
     })}</tbody></table></div>}
     {action && <form role="region" aria-labelledby="staff-action-title" className="space-y-3 rounded-xl border border-amber-300 p-4" onSubmit={e => {e.preventDefault(); confirm();}}>
       <h3 ref={confirmationHeading} tabIndex={-1} id="staff-action-title" className="font-bold text-amber-200">Confirm {action.action} for {action.row.email}</h3><p>The server verifies authorization and current membership before changing access.</p>

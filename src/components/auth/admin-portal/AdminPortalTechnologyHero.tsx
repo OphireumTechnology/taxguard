@@ -57,8 +57,8 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
       {/* Institutional Header */}
       <div className="space-y-3">
         <div className="flex items-center gap-3">
-          <span className="h-[2px] w-7 bg-[#D4AF37]" aria-hidden="true" />
-          <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[#D4AF37]">
+          <span className="h-[2px] w-7 bg-[#D4A843]" aria-hidden="true" />
+          <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[#D4A843]">
             DESTRIA SECURE ADMINISTRATION
           </p>
         </div>
@@ -69,7 +69,7 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
           Transparent Operations.
         </h2>
 
-        <p className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#A8B8CC]">
+        <p className="max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#A9B7C8]">
           Centralized executive command for DESTRIA TAX SERVICES, LLC. Role-enforced administration,
           mandatory multifactor authentication, tamper-evident audit trails, and accountable AI
           workforce oversight — built on TaxGuard&apos;s least-privilege security architecture.
@@ -80,9 +80,9 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
       <div
         aria-hidden="true"
         data-testid="admin-governance-visual"
-        className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/22 bg-[#081A30]/82 p-4 sm:p-5 shadow-[0_20px_56px_rgba(2,10,22,0.58)]"
+        className="relative overflow-hidden rounded-2xl border border-[#D4A843]/22 bg-[#081A30]/82 p-4 sm:p-5 shadow-[0_20px_56px_rgba(2,10,22,0.58)]"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4A843]/70 to-transparent" />
 
         <svg
           viewBox="0 0 640 240"
@@ -92,19 +92,19 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
         >
           <defs>
             <linearGradient id="adminGoldLine" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.15" />
+              <stop offset="0%" stopColor="#D4A843" stopOpacity="0.15" />
               <stop offset="50%" stopColor="#E6C96E" stopOpacity="0.9" />
               <stop offset="100%" stopColor="#00C2D1" stopOpacity="0.35" />
             </linearGradient>
             <linearGradient id="adminCyanLine" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#00C2D1" stopOpacity="0.2" />
               <stop offset="50%" stopColor="#00C2D1" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="#D4A843" stopOpacity="0.25" />
             </linearGradient>
             <radialGradient id="adminCoreGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.24" />
+              <stop offset="0%" stopColor="#D4A843" stopOpacity="0.24" />
               <stop offset="55%" stopColor="#00C2D1" stopOpacity="0.09" />
-              <stop offset="100%" stopColor="#061426" stopOpacity="0" />
+              <stop offset="100%" stopColor="#06182B" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -161,7 +161,7 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
             cy="120"
             r="64"
             fill="none"
-            stroke="#D4AF37"
+            stroke="#D4A843"
             strokeOpacity="0.28"
             strokeWidth="1"
             strokeDasharray="4 6"
@@ -170,9 +170,9 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
             cx="320"
             cy="120"
             r="48"
-            fill="#061426"
+            fill="#06182B"
             fillOpacity="0.92"
-            stroke="#D4AF37"
+            stroke="#D4A843"
             strokeOpacity="0.65"
             strokeWidth="1.5"
           />
@@ -191,7 +191,7 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
           <path
             d="M 320 96 L 339 104 L 339 121 C 339 134 331 143 320 148 C 309 143 301 134 301 121 L 301 104 Z"
             fill="#0B1F36"
-            stroke="#D4AF37"
+            stroke="#D4A843"
             strokeWidth="1.6"
           />
           <path
@@ -207,35 +207,35 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
           {showDetailNodes && (
             <g fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fontSize="10">
               {/* Top-Left: MFA Gate */}
-              <rect x="12" y="42" width="144" height="48" rx="10" fill="#061426" stroke="#D4AF37" strokeOpacity="0.42" />
-              <circle cx="28" cy="60" r="3.5" fill="#D4AF37" />
+              <rect x="12" y="42" width="144" height="48" rx="10" fill="#06182B" stroke="#D4A843" strokeOpacity="0.42" />
+              <circle cx="28" cy="60" r="3.5" fill="#D4A843" />
               <text x="40" y="63" fill="#FFFFFF" fontWeight="700">MFA GATE</text>
-              <text x="26" y="79" fill="#A8B8CC" fontSize="8.8">AAL2 · TOTP Enforced</text>
+              <text x="26" y="79" fill="#A9B7C8" fontSize="8.8">AAL2 · TOTP Enforced</text>
 
               {/* Bottom-Left: RBAC Policy */}
-              <rect x="12" y="150" width="144" height="48" rx="10" fill="#061426" stroke="#00C2D1" strokeOpacity="0.38" />
+              <rect x="12" y="150" width="144" height="48" rx="10" fill="#06182B" stroke="#00C2D1" strokeOpacity="0.38" />
               <circle cx="28" cy="168" r="3.5" fill="#00C2D1" />
               <text x="40" y="171" fill="#FFFFFF" fontWeight="700">SERVER RBAC</text>
-              <text x="26" y="187" fill="#A8B8CC" fontSize="8.8">Least-Privilege Scope</text>
+              <text x="26" y="187" fill="#A9B7C8" fontSize="8.8">Least-Privilege Scope</text>
 
               {/* Top-Right: Audit Ledger */}
-              <rect x="484" y="42" width="144" height="48" rx="10" fill="#061426" stroke="#00C2D1" strokeOpacity="0.38" />
+              <rect x="484" y="42" width="144" height="48" rx="10" fill="#06182B" stroke="#00C2D1" strokeOpacity="0.38" />
               <circle cx="500" cy="60" r="3.5" fill="#00C2D1" />
               <text x="512" y="63" fill="#FFFFFF" fontWeight="700">AUDIT LEDGER</text>
-              <text x="498" y="79" fill="#A8B8CC" fontSize="8.8">Immutable Event Log</text>
+              <text x="498" y="79" fill="#A9B7C8" fontSize="8.8">Immutable Event Log</text>
 
               {/* Bottom-Right: AI Control */}
-              <rect x="484" y="150" width="144" height="48" rx="10" fill="#061426" stroke="#D4AF37" strokeOpacity="0.42" />
-              <circle cx="500" cy="168" r="3.5" fill="#D4AF37" />
+              <rect x="484" y="150" width="144" height="48" rx="10" fill="#06182B" stroke="#D4A843" strokeOpacity="0.42" />
+              <circle cx="500" cy="168" r="3.5" fill="#D4A843" />
               <text x="512" y="171" fill="#FFFFFF" fontWeight="700">AI GOVERNANCE</text>
-              <text x="498" y="187" fill="#A8B8CC" fontSize="8.8">Kill-Switch Ready</text>
+              <text x="498" y="187" fill="#A9B7C8" fontSize="8.8">Kill-Switch Ready</text>
             </g>
           )}
         </svg>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] font-mono text-[#A8B8CC]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] font-mono text-[#A9B7C8]">
           <span>DESTRIA TAX SERVICES, LLC · GOVERNANCE LAYER</span>
-          <span className="text-[#D4AF37] tabular-nums">TAXGUARD SECURITY ARCHITECTURE</span>
+          <span className="text-[#D4A843] tabular-nums">TAXGUARD SECURITY ARCHITECTURE</span>
         </div>
       </div>
 
@@ -246,10 +246,10 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
           return (
             <div
               key={pillar.index}
-              className="rounded-xl border border-white/10 bg-[#0B1F36]/68 px-4 py-3.5 transition-colors hover:border-[#D4AF37]/30"
+              className="rounded-xl border border-white/10 bg-[#0B1F36]/68 px-4 py-3.5 transition-colors hover:border-[#D4A843]/30"
             >
               <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4AF37]/25 bg-[#061426] text-[#D4AF37]">
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D4A843]/25 bg-[#06182B] text-[#D4A843]">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 space-y-1">
@@ -261,7 +261,7 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
                       {pillar.title}
                     </h3>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-[#A8B8CC]">
+                  <p className="text-[11px] leading-relaxed text-[#A9B7C8]">
                     {pillar.detail}
                   </p>
                 </div>

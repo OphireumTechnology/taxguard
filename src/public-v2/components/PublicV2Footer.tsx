@@ -80,7 +80,7 @@ export const PublicV2Footer: React.FC<PublicV2FooterProps> = ({
               <li>
                 <button type="button" onClick={() => onNavigate('/public-v2/accounting-assistant')} className="text-black font-semibold hover:underline inline-flex items-center gap-1">
                   <span>Accounting Assistant</span>
-                  <span className="px-1 py-0.2 bg-black text-white text-[9px] font-mono">DEMO</span>
+                  <span className="px-1 py-0.2 bg-black text-white text-xs font-mono">DEMO</span>
                 </button>
               </li>
               <li>

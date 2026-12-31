@@ -207,7 +207,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
               <button type="button"
                 onClick={() => setCertModalOpen(true)}
                 disabled={!completeness.isComplete}
-                className="w-full sm:w-auto px-5 py-2.5 bg-[#D4A843] hover:bg-[#c49a3c] disabled:opacity-40 disabled:hover:bg-[#D4A843] text-[#06182B] rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                className="w-full sm:w-auto px-5 py-2.5 bg-[#D4A843] hover:bg-[#c49a3c] disabled:opacity-40 disabled:hover:bg-[#D4A843] text-[#06182B] rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Certify Stage 02 Exit Gate</span>
@@ -217,7 +217,7 @@ export const StageTwoExitGateView: React.FC<StageTwoExitGateViewProps> = ({
             {isGateCleared && onNavigateToStageThree && (
               <button type="button"
                 onClick={onNavigateToStageThree}
-                className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
                 <span>Proceed to Stage 03 (Validate)</span>
                 <ArrowRight className="w-4 h-4" />

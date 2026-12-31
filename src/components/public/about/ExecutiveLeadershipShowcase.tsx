@@ -154,7 +154,7 @@ export const ExecutiveLeadershipShowcase: React.FC<ExecutiveLeadershipShowcasePr
               <button
                 type="button"
                 onClick={onViewProfile}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-[#06182B] bg-gradient-to-r from-[#C99A3D] via-[#D9AE51] to-[#E5BE68] hover:brightness-105 transition-all duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-[#06182B] bg-gradient-to-r from-[#D4A843] via-[#D9AE51] to-[#E5BE68] hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>View Full Executive Profile</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -163,7 +163,7 @@ export const ExecutiveLeadershipShowcase: React.FC<ExecutiveLeadershipShowcasePr
               <button
                 type="button"
                 onClick={onScheduleConsultation}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-100 bg-[#0B2440] border border-[#D4A843]/40 hover:border-[#D4A843] hover:bg-[#102F52] transition-all duration-200 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-100 bg-[#0B2440] border border-[#D4A843]/40 hover:border-[#D4A843] hover:bg-[#102F52] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Calendar className="w-4 h-4 text-[#D4A843] shrink-0" aria-hidden="true" />
                 <span>Schedule Private Consultation</span>

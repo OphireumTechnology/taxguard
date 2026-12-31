@@ -386,7 +386,7 @@ export const HeroFinancialEcosystem: React.FC = () => {
               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 group focus:outline-none z-10 cursor-pointer"
             >
               <span
-                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border backdrop-blur-md transition-all duration-200 ${
+                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border backdrop-blur-md transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
                   isActive
                     ? 'bg-[#102D4F]/95 border-[#E5B552] text-[#E5B552] shadow-[0_0_24px_rgba(212,168,67,0.34)] scale-110'
                     : 'bg-[#071A2E]/90 border-slate-700/80 text-slate-300 group-hover:border-[#D4A843]/75 group-hover:text-white group-hover:scale-105'

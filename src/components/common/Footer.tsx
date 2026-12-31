@@ -25,7 +25,7 @@ export const Footer: React.FC = () => {
     <footer className="relative bg-[#04101F] text-[#CBD6E4] border-t border-[#132F52] pt-16 pb-12">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4A843]/45 to-transparent"
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Grid */}
@@ -34,42 +34,42 @@ export const Footer: React.FC = () => {
           {/* Column 1: Brand & Firm Identity */}
           <div className="lg:col-span-2 space-y-4">
             <BrandLogo size="md" />
-            <p className="text-[#A8B8CC] text-sm leading-relaxed max-w-md pt-2">
+            <p className="text-[#A9B7C8] text-sm leading-relaxed max-w-md pt-2">
               Intelligent Tax Preparation, Advisory &amp; Wealth Planning. Combining elite human CPA expertise 
               with advanced AI financial intelligence for individuals, entrepreneurs, and forward-thinking enterprises.
             </p>
 
             <div className="space-y-2.5 pt-2 text-sm text-[#CBD6E4]">
               <div className="flex items-center gap-3">
-                <MapPin className="w-4 h-4 text-[#D4AF37] flex-shrink-0" />
+                <MapPin className="w-4 h-4 text-[#D4A843] flex-shrink-0" />
                 <span>Columbia, South Carolina, USA</span>
               </div>
               <div className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-[#D4AF37] flex-shrink-0" />
-                <a href={COMPANY_CONTACT.phoneHref} className="hover:text-[#D4AF37] transition-colors font-medium whitespace-nowrap">
+                <Phone className="w-4 h-4 text-[#D4A843] flex-shrink-0" />
+                <a href={COMPANY_CONTACT.phoneHref} className="hover:text-[#D4A843] transition-colors font-medium whitespace-nowrap">
                   {COMPANY_CONTACT.phoneDisplay}
                 </a>
               </div>
               <div className="flex items-center gap-3">
-                <Mail className="w-4 h-4 text-[#D4AF37] flex-shrink-0" />
-                <a href={COMPANY_MAILTO_HREF} className="hover:text-[#D4AF37] transition-colors">
+                <Mail className="w-4 h-4 text-[#D4A843] flex-shrink-0" />
+                <a href={COMPANY_MAILTO_HREF} className="hover:text-[#D4A843] transition-colors">
                   {COMPANY_BRANDING.email}
                 </a>
               </div>
             </div>
 
             <div className="pt-3 flex items-center gap-2 text-xs text-[#E4C567]">
-              <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+              <ShieldCheck className="w-4 h-4 text-[#D4A843]" />
               <span>Encrypted in Transit &amp; Rest • Access-Controlled Client Vault</span>
             </div>
           </div>
 
           {/* Column 2: Core Services */}
           <div>
-            <h4 className="text-xs font-bold tracking-[0.16em] text-[#D4AF37] uppercase mb-4">
+            <h4 className="text-xs font-bold tracking-[0.16em] text-[#D4A843] uppercase mb-4">
               Services
             </h4>
-            <ul className="space-y-2.5 text-xs text-[#A8B8CC]">
+            <ul className="space-y-2.5 text-xs text-[#A9B7C8]">
               <li>
                 <button type="button" onClick={() => handleNav('services')} className="hover:text-white transition-colors text-left">
                   Individual Tax Preparation (1040)
@@ -110,10 +110,10 @@ export const Footer: React.FC = () => {
 
           {/* Column 3: Corporate & Portals */}
           <div>
-            <h4 className="text-xs font-bold tracking-[0.16em] text-[#D4AF37] uppercase mb-4">
+            <h4 className="text-xs font-bold tracking-[0.16em] text-[#D4A843] uppercase mb-4">
               Navigation & Portals
             </h4>
-            <ul className="space-y-2.5 text-xs text-[#A8B8CC]">
+            <ul className="space-y-2.5 text-xs text-[#A9B7C8]">
               <li>
                 <button type="button" onClick={() => handleNav('about')} className="hover:text-white transition-colors text-left">
                   About {COMPANY_BRANDING.displayName}
@@ -161,7 +161,7 @@ export const Footer: React.FC = () => {
                     e.preventDefault();
                     handleNav('portal');
                   }} 
-                  className="hover:text-white transition-colors flex items-center gap-1 font-semibold text-[#D4AF37]"
+                  className="hover:text-white transition-colors flex items-center gap-1 font-semibold text-[#D4A843]"
                 >
                   Client Portal <ArrowRight className="w-3 h-3" />
                 </a>
@@ -173,7 +173,7 @@ export const Footer: React.FC = () => {
                     e.preventDefault();
                     handleNav('staff');
                   }} 
-                  className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 text-[#CBD6E4]"
+                  className="hover:text-[#D4A843] transition-colors flex items-center gap-1 text-[#CBD6E4]"
                 >
                   Staff Portal
                 </a>
@@ -183,10 +183,10 @@ export const Footer: React.FC = () => {
 
           {/* Column 4: Compliance & Legal */}
           <div>
-            <h4 className="text-xs font-bold tracking-[0.16em] text-[#D4AF37] uppercase mb-4">
+            <h4 className="text-xs font-bold tracking-[0.16em] text-[#D4A843] uppercase mb-4">
               Legal & Trust
             </h4>
-            <ul className="space-y-2.5 text-xs text-[#A8B8CC]">
+            <ul className="space-y-2.5 text-xs text-[#A9B7C8]">
               <li>
                 <button type="button" onClick={() => handleNav('privacy')} className="hover:text-white transition-colors text-left">
                   Privacy Policy (GLBA Notice)
@@ -213,7 +213,7 @@ export const Footer: React.FC = () => {
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => setCookieModalOpen(true)} className="hover:text-[#D4AF37] transition-colors text-left">
+                <button type="button" onClick={() => setCookieModalOpen(true)} className="hover:text-[#D4A843] transition-colors text-left">
                   Cookie Preferences
                 </button>
               </li>
@@ -235,11 +235,11 @@ export const Footer: React.FC = () => {
           </p>
           <p>
             <strong className="text-[#E4C567]">Financial Privacy (GLBA Notice):</strong> {COMPANY_BRANDING.legalName} protects nonpublic personal financial information in accordance with the Gramm-Leach-Bliley Act (GLBA) and Internal Revenue Code Section 7216. Review our{' '}
-            <button type="button" onClick={() => handleNav('privacy')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+            <button type="button" onClick={() => handleNav('privacy')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]">
               Privacy Policy
             </button>{' '}
             and{' '}
-            <button type="button" onClick={() => handleNav('terms')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+            <button type="button" onClick={() => handleNav('terms')} className="text-[#E4C567] underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]">
               Terms of Service
             </button>.
           </p>
@@ -249,16 +249,16 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom copyright & attribution */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#A8B8CC]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#A9B7C8]">
           <div>
             © {new Date().getFullYear()} {COMPANY_BRANDING.legalName}. All rights reserved.
           </div>
-          <div className="flex items-center gap-3 text-[#A8B8CC]">
-            <button type="button" onClick={() => handleNav('privacy')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Privacy Policy</button>
+          <div className="flex items-center gap-3 text-[#A9B7C8]">
+            <button type="button" onClick={() => handleNav('privacy')} className="hover:text-[#D4A843] transition-colors focus:outline-none focus-visible:underline">Privacy Policy</button>
             <span aria-hidden="true">•</span>
-            <button type="button" onClick={() => handleNav('terms')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Terms of Service</button>
+            <button type="button" onClick={() => handleNav('terms')} className="hover:text-[#D4A843] transition-colors focus:outline-none focus-visible:underline">Terms of Service</button>
             <span aria-hidden="true">•</span>
-            <button type="button" onClick={() => handleNav('disclaimers')} className="hover:text-[#D4AF37] transition-colors focus:outline-none focus-visible:underline">Disclaimers</button>
+            <button type="button" onClick={() => handleNav('disclaimers')} className="hover:text-[#D4A843] transition-colors focus:outline-none focus-visible:underline">Disclaimers</button>
             <span aria-hidden="true">•</span>
             <span>Columbia, SC</span>
           </div>

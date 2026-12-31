@@ -292,7 +292,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                       <button type="button"
                         key={idx}
                         onClick={() => handleSendMessage(q)}
-                        className="text-left p-3 border border-neutral-300 hover:border-black hover:bg-neutral-50 text-xs text-black font-medium transition-all group flex items-start justify-between"
+                        className="text-left p-3 border border-neutral-300 hover:border-black hover:bg-neutral-50 text-xs text-black font-medium transition-[color,background-color,border-color,opacity,transform,box-shadow] group flex items-start justify-between"
                       >
                         <span className="pr-2 leading-snug">{q}</span>
                         <ArrowRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-black flex-shrink-0 mt-0.5 transition-transform group-hover:translate-x-0.5" />
@@ -323,7 +323,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                         {msg.sender === 'user' ? 'Client / Taxpayer Inquiry' : 'Destria Accounting Guidance Assistant'}
                       </span>
                       {msg.isRefusal && (
-                        <span className="px-1.5 py-0.2 bg-black text-white text-[9px] font-mono">
+                        <span className="px-1.5 py-0.2 bg-black text-white text-xs font-mono">
                           Compliance Refusal
                         </span>
                       )}

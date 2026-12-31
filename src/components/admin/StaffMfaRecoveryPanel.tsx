@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Alert } from '../ui';
 import type { User } from '../../types';
 import type { StaffMemberRecord } from '../../types/staffAccess';
 import type { StaffRecoveryQuery } from '../../types/staffRecovery';
@@ -129,7 +130,7 @@ export function StaffMfaRecoveryPanel({user,authStatus,members=[],refresh=0}:{us
       <p className="text-slate-400">Do not include passwords, recovery codes, or MFA secrets in the recorded reason.</p>
       <button type="submit" disabled={isPending || !form.targetUid.trim() || !form.reason.trim()} className={buttonClass+' bg-amber-300 font-bold text-[#071A2E]'}>{isPending?'Waiting for server…':'Request independent approval'}</button>
     </form>
-    {notice?.key===key && <p role={notice.error?'alert':'status'} className={notice.error?'text-red-300':'text-emerald-300'}>{notice.text}</p>}
+    {notice?.key===key && <Alert tone={notice.error?'error':'success'}>{notice.text}</Alert>}
     <div className="flex flex-wrap items-end gap-3">
       <label>Recovery status<select value={directory.query.status??''} className={inputClass} onChange={e=>{if(active()){directory.setStatus(e.target.value as StaffRecoveryQuery['status']);setActionState(null);}}}><option value="">All statuses</option><option value="pending_approval">Pending approval</option><option value="approved">Approved</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
       <label>Recovery rows per page<select value={directory.query.limit??25} className={inputClass} onChange={e=>{if(active()){directory.setLimit(Number(e.target.value));setActionState(null);}}}><option value={25}>25</option><option value={50}>50</option></select></label>

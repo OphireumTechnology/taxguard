@@ -218,7 +218,7 @@ export const StageSixteenArchiveView: React.FC<StageSixteenArchiveViewProps> = (
                       setSelectedPackageId(pkg.id);
                       setDownloadNotice(null);
                     }}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                    className={`w-full text-left p-3.5 rounded-xl border transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer ${
                       isSelected
                         ? 'bg-[#0D2745] border-[#D4A843] shadow-md ring-1 ring-[#D4A843]/40'
                         : 'bg-[#071A2E] border-slate-800 hover:border-slate-700 text-slate-300'

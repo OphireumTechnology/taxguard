@@ -98,7 +98,7 @@ export const IntelligentAccountingShowcase: React.FC<IntelligentAccountingShowca
               }}
               id="portal-upload-btn"
               role="link"
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#C99A3D] via-[#D4A843] to-[#E1BB60] px-6 py-3 text-sm font-bold text-[#06182B] shadow-[0_8px_24px_rgba(212,168,67,0.28)] transition-all hover:brightness-105 whitespace-nowrap"
+              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#D4A843] to-[#E1BB60] px-6 py-3 text-sm font-bold text-[#06182B] shadow-[0_8px_24px_rgba(212,168,67,0.28)] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:brightness-105 whitespace-nowrap"
             >
               <span>Access Secure Client Portal</span>
               <UploadCloud className="h-4 w-4" aria-hidden="true" />

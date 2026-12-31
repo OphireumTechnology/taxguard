@@ -5,6 +5,24 @@
   --font-display: 'Playfair Display', Georgia, serif;
   --font-serif: 'Playfair Display', Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-tg-bg: #06182B;
+  --color-tg-deep: #071A2E;
+  --color-tg-card: #0D2745;
+  --color-tg-surface: #102D4F;
+  --color-tg-interactive: #143657;
+  --color-tg-gold: #D4A843;
+  --color-tg-gold-hover: #E1BB60;
+  --color-tg-text: #F8FAFC;
+  --color-tg-text-secondary: #A9B7C8;
+  --color-tg-text-muted: #94A3B8;
+  --color-tg-error: #EF4444;
+  --color-tg-error-text: #F87171;
+  --color-tg-info: #3B82F6;
+  --color-tg-info-text: #60A5FA;
+  --color-tg-focus-ring: #E1BB60;
+  --color-tg-success: #10B981;
+  --color-tg-warning: #F59E0B;
 }
 
 @layer base {
@@ -241,7 +259,7 @@
 }
 
 .text-gold-refined {
-  color: #C99A3D;
+  color: #D4A843;
 }
 
 .text-gold-bright {
@@ -249,7 +267,7 @@
 }
 
 .gold-shimmer {
-  background: linear-gradient(135deg, #C99A3D 0%, #E2BD67 50%, #C99A3D 100%);
+  background: linear-gradient(135deg, #D4A843 0%, #E2BD67 50%, #D4A843 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -259,11 +277,11 @@
 }
 
 .gold-gradient-bg {
-  background: linear-gradient(135deg, #C99A3D 0%, #E2B957 100%);
+  background: linear-gradient(135deg, #D4A843 0%, #E2B957 100%);
 }
 
 .navy-card-gradient {
-  background: linear-gradient(180deg, #0B2748 0%, #06172C 100%);
+  background: linear-gradient(180deg, #0B2748 0%, #06182B 100%);
 }
 
 /* Accessible focus ring standards */

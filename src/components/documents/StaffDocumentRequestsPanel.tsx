@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_CATEGORIES, vaultService } from '../../services/vaultService';
 import { documentRequestService, requestMessage, requestStatusText, type ChecklistTemplate, type DocumentRequestItem } from '../../services/documentRequestService';
+import { Alert } from '../ui';
 import { LoadFailure } from '../common/LoadFailure';
 import { useLatest, useNewest } from '../../utils/useLatest';
 
@@ -64,7 +65,7 @@ export function StaffDocumentRequestsPanel() {
 
   return <section aria-labelledby="doc-requests-heading" className="tg-manager-card">
     <h2 id="doc-requests-heading">Document Requests</h2>
-    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+    {notice && <Alert tone={notice.error ? 'error' : 'success'} className="bg-[#0D2745] text-[#F8FAFC]">{notice.text}</Alert>}
 
     <h3>Missing documents</h3>
     <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); loadMissing(); }}>

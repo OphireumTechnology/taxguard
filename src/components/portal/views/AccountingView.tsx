@@ -125,7 +125,7 @@ export const AccountingView: React.FC = () => {
       {/* Header */}
       <div className="p-6 sm:p-7 rounded-2xl bg-[#0A1F38] border border-[#183458] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
             General Ledger &amp; Bookkeeping Feeds
           </span>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-white mt-1">
@@ -178,7 +178,7 @@ export const AccountingView: React.FC = () => {
             </div>
 
             {qboConnected && (
-              <div className="p-3 rounded-xl bg-[#06172C] border border-[#183458] text-xs text-slate-300 space-y-1">
+              <div className="p-3 rounded-xl bg-[#06182B] border border-[#183458] text-xs text-slate-300 space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <span>Last Reconciled:</span>
                   <strong className="text-emerald-400 font-mono">Today, 11:20 AM EST</strong>
@@ -198,8 +198,8 @@ export const AccountingView: React.FC = () => {
               disabled={isConnectingQBO || qboConnected}
               className={`w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 qboConnected
-                  ? 'bg-[#06172C] text-emerald-400 border border-emerald-500/30'
-                  : 'bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C]'
+                  ? 'bg-[#06182B] text-emerald-400 border border-emerald-500/30'
+                  : 'bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B]'
               }`}
             >
               {isConnectingQBO ? (
@@ -246,7 +246,7 @@ export const AccountingView: React.FC = () => {
             </div>
 
             {xeroConnected && (
-              <div className="p-3 rounded-xl bg-[#06172C] border border-[#183458] text-xs text-slate-300 space-y-1">
+              <div className="p-3 rounded-xl bg-[#06182B] border border-[#183458] text-xs text-slate-300 space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <span>Status:</span>
                   <strong className="text-blue-400 font-mono">Active (Read-Only)</strong>
@@ -266,8 +266,8 @@ export const AccountingView: React.FC = () => {
               disabled={isConnectingXero || xeroConnected}
               className={`w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 xeroConnected
-                  ? 'bg-[#06172C] text-blue-400 border border-blue-500/30'
-                  : 'bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C]'
+                  ? 'bg-[#06182B] text-blue-400 border border-blue-500/30'
+                  : 'bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B]'
               }`}
             >
               {isConnectingXero ? (
@@ -294,7 +294,7 @@ export const AccountingView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-[#0A1F38] border border-[#183458] flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-xl bg-[#C6A15B]/15 text-[#C6A15B] font-bold flex items-center justify-center text-sm">
+              <div className="w-10 h-10 rounded-xl bg-[#D4A843]/15 text-[#D4A843] font-bold flex items-center justify-center text-sm">
                 <FileSpreadsheet className="w-5 h-5" />
               </div>
               <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase ${
@@ -319,7 +319,7 @@ export const AccountingView: React.FC = () => {
                 <span>2025_YearEnd_TrialBalance.csv parsed successfully.</span>
               </div>
             ) : (
-              <div className="p-3 rounded-xl bg-[#06172C] border border-[#183458] text-[11px] text-slate-400">
+              <div className="p-3 rounded-xl bg-[#06182B] border border-[#183458] text-[11px] text-slate-400">
                 Supports Standard 4-Column and Multi-Currency General Ledger exports.
               </div>
             )}
@@ -329,9 +329,9 @@ export const AccountingView: React.FC = () => {
             <button
               type="button"
               onClick={() => setCsvUploaded(true)}
-              className="w-full py-2.5 rounded-xl bg-[#06172C] hover:bg-[#132E52] border border-[#183458] text-slate-200 hover:text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#06182B] hover:bg-[#132E52] border border-[#183458] text-slate-200 hover:text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <UploadCloud className="w-4 h-4 text-[#C6A15B]" />
+              <UploadCloud className="w-4 h-4 text-[#D4A843]" />
               <span>{csvUploaded ? 'Re-upload Trial Balance' : 'Upload General Ledger CSV'}</span>
             </button>
           </div>
@@ -343,7 +343,7 @@ export const AccountingView: React.FC = () => {
       <div className="p-5 rounded-2xl bg-[#0A1F38] border border-[#183458] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-white">
-            <Lock className="w-4 h-4 text-[#C6A15B]" />
+            <Lock className="w-4 h-4 text-[#D4A843]" />
             <span>Accounting Ledger Modification Permissions (Stage 1 Authorization)</span>
           </div>
           <p className="text-xs text-slate-300 mt-0.5">
@@ -357,7 +357,7 @@ export const AccountingView: React.FC = () => {
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
             clientWriteAuthorized
               ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-              : 'bg-[#06172C] hover:bg-[#0E2C52] border border-slate-700 text-slate-300'
+              : 'bg-[#06182B] hover:bg-[#0E2C52] border border-slate-700 text-slate-300'
           }`}
         >
           {clientWriteAuthorized ? 'Write Authorized (Click to Revoke)' : 'Authorize CPA Adjustments'}
@@ -369,31 +369,31 @@ export const AccountingView: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <HelpCircle className="w-4 h-4 text-[#C6A15B]" />
+              <HelpCircle className="w-4 h-4 text-[#D4A843]" />
               <span>Transaction Clarifications &amp; Receipt Requests</span>
             </h3>
             <p className="text-xs text-slate-300 mt-0.5">
               Your CPA has flagged the following items requiring your confirmation of business purpose or supporting receipt.
             </p>
           </div>
-          <span className="text-xs font-mono px-2.5 py-1 rounded bg-[#06172C] border border-[#183458] text-slate-300">
+          <span className="text-xs font-mono px-2.5 py-1 rounded bg-[#06182B] border border-[#183458] text-slate-300">
             {inquiries.filter(i => i.status === 'PENDING_CLIENT_RESPONSE').length} Pending
           </span>
         </div>
 
         <div className="space-y-3">
           {inquiries.map((inq) => (
-            <div key={inq.id} className="p-4 rounded-xl bg-[#06172C] border border-[#183458] space-y-3 text-xs">
+            <div key={inq.id} className="p-4 rounded-xl bg-[#06182B] border border-[#183458] space-y-3 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-800 pb-2">
                 <div className="font-mono text-white font-bold">{inq.description}</div>
                 <div className="flex items-center gap-3 text-slate-400 font-mono text-[11px]">
                   <span>Date: {inq.date}</span>
-                  <span className="text-[#C6A15B] font-bold">${inq.amount.toFixed(2)}</span>
+                  <span className="text-[#D4A843] font-bold">${inq.amount.toFixed(2)}</span>
                 </div>
               </div>
 
               <div className="text-slate-300 bg-[#0A1F38] p-3 rounded-lg border border-[#183458]">
-                <strong className="text-[#C6A15B] block mb-1">CPA Inquiry:</strong>
+                <strong className="text-[#D4A843] block mb-1">CPA Inquiry:</strong>
                 {inq.question}
               </div>
 
@@ -406,7 +406,7 @@ export const AccountingView: React.FC = () => {
                   <div className="text-[11px] text-slate-300 italic">&ldquo;{inq.clientResponse}&rdquo;</div>
                   {inq.uploadedReceiptName && (
                     <div className="text-[10px] font-mono text-slate-400 flex items-center gap-1 mt-1">
-                      <FileText className="w-3 h-3 text-[#C6A15B]" />
+                      <FileText className="w-3 h-3 text-[#D4A843]" />
                       <span>Attached: {inq.uploadedReceiptName}</span>
                     </div>
                   )}
@@ -425,13 +425,13 @@ export const AccountingView: React.FC = () => {
                       onClick={() => alert('Simulated document picker: Selected Amazon_Receipt.pdf')}
                       className="px-3 py-1.5 bg-[#0D2745] hover:bg-[#14375F] text-slate-300 text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
                     >
-                      <UploadCloud className="w-3.5 h-3.5 text-[#C6A15B]" />
+                      <UploadCloud className="w-3.5 h-3.5 text-[#D4A843]" />
                       <span>Attach Receipt PDF</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSubmitClarification(inq.id)}
-                      className="px-4 py-1.5 bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] font-bold text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-1.5 bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] font-bold text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Submit Clarification</span>

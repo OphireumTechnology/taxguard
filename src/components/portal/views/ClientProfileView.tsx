@@ -217,11 +217,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
   };
 
   if (!profile.allowed) return <p role="alert">An active authenticated client session is required to view your profile.</p>;
-  if (profile.status === 'error') return <div role="alert" className="rounded-2xl bg-[#07172B] p-6 text-slate-300"><p>Your recorded profile could not be loaded. Retry to restore access.</p><button type="button" onClick={fetchAuthoritativeProfile}>Retry profile</button></div>;
+  if (profile.status === 'error') return <div role="alert" className="rounded-2xl bg-[#071A2E] p-6 text-slate-300"><p>Your recorded profile could not be loaded. Retry to restore access.</p><button type="button" onClick={fetchAuthoritativeProfile}>Retry profile</button></div>;
   if (isLoading || !profileData) {
     return (
-      <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-8 text-center space-y-4">
-        <RefreshCw className="w-8 h-8 text-[#C6A15B] animate-spin mx-auto" />
+      <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-8 text-center space-y-4">
+        <RefreshCw className="w-8 h-8 text-[#D4A843] animate-spin mx-auto" />
         <div className="text-white font-bold text-sm">Retrieving Authoritative Client Profile...</div>
         <p className="text-xs text-slate-400">Loading your authorized recorded profile.</p>
       </div>
@@ -235,9 +235,9 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
   return (
     <div className="space-y-6" id="taxguard-authoritative-client-profile">
       {/* Profile Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-[#07172B] via-[#0B2546] to-[#07172B] border border-[#1E3A5F] p-6 rounded-2xl shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-[#071A2E] via-[#0B2546] to-[#071A2E] border border-[#1E3A5F] p-6 rounded-2xl shadow-xl">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#C6A15B]">
+          <div className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#D4A843]">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Authoritative Client Profile &bull; Version {profileData?.version || 1}.0</span>
           </div>
@@ -257,7 +257,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
           <button
             type="button"
             onClick={fetchAuthoritativeProfile}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-200 bg-[#06172C] hover:bg-[#0D2340] border border-[#1E3A5F] transition flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-200 bg-[#06182B] hover:bg-[#0D2340] border border-[#1E3A5F] transition flex items-center gap-1.5"
             title="Refresh recorded profile"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -268,7 +268,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             <button
               type="button"
               onClick={onNavigateToStageTwo}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 shadow"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 shadow"
             >
               <span>Go to Stage 02 Collect</span>
               <ChevronRight className="w-4 h-4" />
@@ -303,7 +303,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
       )}
 
       {/* Section Navigation Tabs (Organized strictly into the 7 requested sections + Amendment History) */}
-      <div className="flex items-center gap-1 bg-[#06172C] border border-[#1E3A5F] p-1.5 rounded-xl text-xs overflow-x-auto">
+      <div className="flex items-center gap-1 bg-[#06182B] border border-[#1E3A5F] p-1.5 rounded-xl text-xs overflow-x-auto">
         {[
           { key: 'personal', label: '1. Personal / Entity', icon: User },
           { key: 'contact', label: '2. Contact Information', icon: Mail },
@@ -321,16 +321,16 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setActiveSection(tab.key as ProfileSectionKey)}
-              className={`px-3 py-2 rounded-lg font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-2 rounded-lg font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[#C6A15B] text-[#07172B] shadow-md'
+                  ? 'bg-[#D4A843] text-[#071A2E] shadow-md'
                   : 'text-slate-300 hover:text-white hover:bg-[#0D2340]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
               {tab.key === 'amendments' && amendments.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-[#07172B] text-[#C6A15B] font-mono">
+                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-[#071A2E] text-[#D4A843] font-mono">
                   {amendments.length}
                 </span>
               )}
@@ -343,11 +343,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
       {/* 1. PERSONAL / ENTITY INFORMATION */}
       {/* ------------------------------------------------------------------ */}
       {activeSection === 'personal' && (
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-6 shadow-lg">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-6 shadow-lg">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1E3A5F] pb-4">
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <User className="w-4 h-4 text-[#C6A15B]" />
+                <User className="w-4 h-4 text-[#D4A843]" />
                 <span>Personal &amp; Entity Information</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -363,7 +363,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             {/* Legal Name */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
               <div>
                 <span className="text-slate-400 text-[11px] block font-mono">Legal Taxpayer Name</span>
                 <span className="font-bold text-white text-base block mt-0.5">{p.legalName || 'N/A'}</span>
@@ -372,7 +372,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenAmendmentModal('legalName', 'Legal Taxpayer Name', p.legalName)}
-                className="self-start text-[11px] text-[#C6A15B] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
+                className="self-start text-[11px] text-[#D4A843] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
               >
                 <Edit2 className="w-3 h-3" />
                 <span>Request Legal Name Amendment</span>
@@ -380,7 +380,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             </div>
 
             {/* Taxpayer / Entity Type */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
               <div>
                 <span className="text-slate-400 text-[11px] block font-mono">Taxpayer &amp; Filing Classification</span>
                 <span className="font-bold text-white text-base block mt-0.5 capitalize">
@@ -391,7 +391,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenAmendmentModal('taxpayerType', 'Taxpayer / Entity Type', p.taxpayerType)}
-                className="self-start text-[11px] text-[#C6A15B] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
+                className="self-start text-[11px] text-[#D4A843] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
               >
                 <Edit2 className="w-3 h-3" />
                 <span>Request Classification Change</span>
@@ -399,7 +399,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             </div>
 
             {/* Masked Taxpayer ID */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400 text-[11px] font-mono">
@@ -426,7 +426,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenAmendmentModal('tin', 'Taxpayer Identification Number', `***-**-${p.tinLast4}`)}
-                className="self-start text-[11px] text-[#C6A15B] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
+                className="self-start text-[11px] text-[#D4A843] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
               >
                 <Edit2 className="w-3 h-3" />
                 <span>Request TIN / SSN Correction</span>
@@ -434,7 +434,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             </div>
 
             {/* Date of Birth / Incorporation */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] flex flex-col justify-between space-y-2">
               <div>
                 <span className="text-slate-400 text-[11px] block font-mono">
                   Recorded Date of Birth (DOB)
@@ -447,7 +447,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenAmendmentModal('dateOfBirth', 'Date of Birth', p.dateOfBirth || '')}
-                className="self-start text-[11px] text-[#C6A15B] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
+                className="self-start text-[11px] text-[#D4A843] hover:text-[#D9BF7A] font-semibold flex items-center gap-1 cursor-pointer pt-1"
               >
                 <Edit2 className="w-3 h-3" />
                 <span>Request DOB Correction</span>
@@ -457,23 +457,23 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
 
           {/* Business Entity Details (if entity or dba) */}
           {(p.taxpayerType === 'entity' || p.dbaName || p.businessDetails) && (
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-3">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-3">
               <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#C6A15B]" />
+                <Building2 className="w-4 h-4 text-[#D4A843]" />
                 <span>Business &amp; Corporate Entity Governance</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-lg bg-[#07172B] border border-[#1E3A5F]">
+                <div className="p-3 rounded-lg bg-[#071A2E] border border-[#1E3A5F]">
                   <span className="text-slate-400 block text-[11px]">Trade / DBA Name:</span>
                   <span className="font-bold text-white mt-0.5 block">{p.dbaName || p.legalName}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-[#07172B] border border-[#1E3A5F]">
+                <div className="p-3 rounded-lg bg-[#071A2E] border border-[#1E3A5F]">
                   <span className="text-slate-400 block text-[11px]">State of Organization:</span>
                   <span className="font-bold text-white mt-0.5 block">{p.stateOfIncorporation || 'Not recorded'}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-[#07172B] border border-[#1E3A5F]">
+                <div className="p-3 rounded-lg bg-[#071A2E] border border-[#1E3A5F]">
                   <span className="text-slate-400 block text-[11px]">Tax Return Type:</span>
-                  <span className="font-bold text-[#C6A15B] mt-0.5 block">
+                  <span className="font-bold text-[#D4A843] mt-0.5 block">
                     {p.businessDetails?.taxClassification || 'Not recorded'}
                   </span>
                 </div>
@@ -487,11 +487,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
       {/* 2. CONTACT INFORMATION (Directly Editable) */}
       {/* ------------------------------------------------------------------ */}
       {activeSection === 'contact' && (
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-6 shadow-lg">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-6 shadow-lg">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1E3A5F] pb-4">
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#C6A15B]" />
+                <Mail className="w-4 h-4 text-[#D4A843]" />
                 <span>Contact Information &amp; Delivery Preferences</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -502,7 +502,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsEditingContact(true)}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Edit Contact Info</span>
@@ -515,7 +515,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                     setIsEditingContact(false);
                     syncEditFields(profileData);
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white bg-[#06172C] border border-[#1E3A5F] transition"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white bg-[#06182B] border border-[#1E3A5F] transition"
                 >
                   Cancel
                 </button>
@@ -523,7 +523,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   type="button"
                   onClick={handleSaveOrdinaryContact}
                   disabled={isSavingOrdinary}
-                  className="px-4 py-1.5 rounded-lg text-xs font-bold text-[#07172B] bg-emerald-400 hover:bg-emerald-300 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg text-xs font-bold text-[#071A2E] bg-emerald-400 hover:bg-emerald-300 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{isSavingOrdinary ? 'Saving...' : 'Save Updates'}</span>
@@ -534,7 +534,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             {/* Email Address */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-1">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-1">
               <span className="text-slate-400 text-[11px] font-mono flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-blue-400" />
                 <span>Primary Email Address (Account Identifier)</span>
@@ -546,7 +546,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             </div>
 
             {/* Phone Number */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-1">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-1">
               <span className="text-slate-400 text-[11px] font-mono flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Primary Telephone Number</span>
@@ -571,7 +571,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             </div>
 
             {/* Residential / Principal Physical Address */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-1">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-1">
               <span className="text-slate-400 text-[11px] font-mono flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-purple-400" />
                 <span>Physical / Principal Residency Address</span>
@@ -590,7 +590,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             </div>
 
             {/* Mailing Address (Editable) */}
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-1">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-1">
               <span className="text-slate-400 text-[11px] font-mono flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-amber-400" />
                 <span>Official Tax Return Mailing Address</span>
@@ -602,7 +602,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                     value={editMailingStreet}
                     onChange={(e) => setEditMailingStreet(e.target.value)}
                     placeholder="Street Address"
-                    className="w-full px-2.5 py-1.5 rounded bg-[#07172B] border border-[#C6A15B] text-white text-xs focus:outline-none"
+                    className="w-full px-2.5 py-1.5 rounded bg-[#071A2E] border border-[#D4A843] text-white text-xs focus:outline-none"
                   />
                   <div className="grid grid-cols-3 gap-2">
                     <input
@@ -610,21 +610,21 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                       value={editMailingCity}
                       onChange={(e) => setEditMailingCity(e.target.value)}
                       placeholder="City"
-                      className="px-2.5 py-1.5 rounded bg-[#07172B] border border-[#C6A15B] text-white text-xs focus:outline-none"
+                      className="px-2.5 py-1.5 rounded bg-[#071A2E] border border-[#D4A843] text-white text-xs focus:outline-none"
                     />
                     <input
                       type="text"
                       value={editMailingState}
                       onChange={(e) => setEditMailingState(e.target.value)}
                       placeholder="State (e.g. SC)"
-                      className="px-2.5 py-1.5 rounded bg-[#07172B] border border-[#C6A15B] text-white text-xs focus:outline-none"
+                      className="px-2.5 py-1.5 rounded bg-[#071A2E] border border-[#D4A843] text-white text-xs focus:outline-none"
                     />
                     <input
                       type="text"
                       value={editMailingZip}
                       onChange={(e) => setEditMailingZip(e.target.value)}
                       placeholder="ZIP Code"
-                      className="px-2.5 py-1.5 rounded bg-[#07172B] border border-[#C6A15B] text-white text-xs focus:outline-none"
+                      className="px-2.5 py-1.5 rounded bg-[#071A2E] border border-[#D4A843] text-white text-xs focus:outline-none"
                     />
                   </div>
                 </div>
@@ -646,12 +646,12 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
           </div>
 
           {/* Communication Preferences */}
-          <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-3">
-            <h3 className="font-bold text-white text-xs uppercase tracking-wider font-mono text-[#C6A15B]">
+          <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-3">
+            <h3 className="font-bold text-white text-xs uppercase tracking-wider font-mono text-[#D4A843]">
               Communication Channels &amp; Delivery Preferences
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <label className="p-3 rounded-lg bg-[#07172B] border border-[#1E3A5F] flex items-center justify-between cursor-pointer">
+              <label className="p-3 rounded-lg bg-[#071A2E] border border-[#1E3A5F] flex items-center justify-between cursor-pointer">
                 <div>
                   <span className="text-white font-bold block">Email Notifications</span>
                   <span className="text-[11px] text-slate-400">Transcripts, stage approvals, reports</span>
@@ -661,11 +661,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   disabled={!isEditingContact}
                   checked={editEmailPref}
                   onChange={(e) => setEditEmailPref(e.target.checked)}
-                  className="w-4 h-4 accent-[#C6A15B] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#D4A843] rounded cursor-pointer"
                 />
               </label>
 
-              <label className="p-3 rounded-lg bg-[#07172B] border border-[#1E3A5F] flex items-center justify-between cursor-pointer">
+              <label className="p-3 rounded-lg bg-[#071A2E] border border-[#1E3A5F] flex items-center justify-between cursor-pointer">
                 <div>
                   <span className="text-white font-bold block">SMS / Text Alerts</span>
                   <span className="text-[11px] text-slate-400">Two-factor codes &amp; urgent alerts</span>
@@ -675,11 +675,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   disabled={!isEditingContact}
                   checked={editSmsPref}
                   onChange={(e) => setEditSmsPref(e.target.checked)}
-                  className="w-4 h-4 accent-[#C6A15B] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#D4A843] rounded cursor-pointer"
                 />
               </label>
 
-              <label className="p-3 rounded-lg bg-[#07172B] border border-[#1E3A5F] flex items-center justify-between cursor-pointer">
+              <label className="p-3 rounded-lg bg-[#071A2E] border border-[#1E3A5F] flex items-center justify-between cursor-pointer">
                 <div>
                   <span className="text-white font-bold block">Secure Portal Messaging</span>
                   <span className="text-[11px] text-slate-400">Direct encrypted CPA communications</span>
@@ -689,7 +689,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   disabled={!isEditingContact}
                   checked={editPortalPref}
                   onChange={(e) => setEditPortalPref(e.target.checked)}
-                  className="w-4 h-4 accent-[#C6A15B] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#D4A843] rounded cursor-pointer"
                 />
               </label>
             </div>
@@ -705,11 +705,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
       {/* 8. AMENDMENTS & AUDIT TRAIL */}
       {/* ------------------------------------------------------------------ */}
       {activeSection === 'amendments' && (
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-6 shadow-lg">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-6 shadow-lg">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1E3A5F] pb-4">
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#C6A15B]" />
+                <Clock className="w-4 h-4 text-[#D4A843]" />
                 <span>Profile Amendment History &amp; Audit Trail</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -719,7 +719,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             <button
               type="button"
               onClick={() => handleOpenAmendmentModal('legalName', 'Legal Name', p.legalName)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
             >
               <Edit2 className="w-3.5 h-3.5" />
               <span>Submit Amendment Request</span>
@@ -727,7 +727,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
           </div>
 
           {amendments.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-2">
+            <div className="p-8 text-center rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-2">
               <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
               <div className="font-bold text-white text-sm">Authoritative Profile Unaltered</div>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
@@ -743,7 +743,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                 return (
                   <div
                     key={am.id}
-                    className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-2 text-xs"
+                    className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-2 text-xs"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -765,14 +765,14 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded bg-[#07172B] border border-[#1E3A5F] text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded bg-[#071A2E] border border-[#1E3A5F] text-[11px]">
                       <div>
                         <span className="text-slate-400 block">Previous Certified Value:</span>
                         <span className="font-mono text-slate-300">{String(am.previousValue || '(None)')}</span>
                       </div>
                       <div>
                         <span className="text-slate-400 block">Proposed Value:</span>
-                        <span className="font-mono font-bold text-[#C6A15B]">{String(am.proposedValue)}</span>
+                        <span className="font-mono font-bold text-[#D4A843]">{String(am.proposedValue)}</span>
                       </div>
                     </div>
 
@@ -798,11 +798,11 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
       {/* ------------------------------------------------------------------ */}
       {amendmentModalOpen && (
         <DialogLayer label="Request Sensitive Profile Amendment" onClose={() => setAmendmentModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95">
+          <div className="w-full max-w-lg rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-[#1E3A5F] pb-3">
               <div>
                 <h3 className="font-serif text-lg font-bold text-white flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#C6A15B]" />
+                  <ShieldCheck className="w-5 h-5 text-[#D4A843]" />
                   <span>Request Sensitive Profile Amendment</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -828,14 +828,14 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
             <form onSubmit={handleSubmitAmendment} className="space-y-4 text-xs">
               <div>
                 <label className="text-slate-400 block font-mono text-[11px] mb-1">Target Field to Amend</label>
-                <div className="p-2.5 rounded-lg bg-[#06172C] border border-[#1E3A5F] text-white font-bold">
+                <div className="p-2.5 rounded-lg bg-[#06182B] border border-[#1E3A5F] text-white font-bold">
                   {amendmentFieldLabel}
                 </div>
               </div>
 
               <div>
                 <label className="text-slate-400 block font-mono text-[11px] mb-1">Current Certified Value</label>
-                <div className="p-2.5 rounded-lg bg-[#06172C] border border-[#1E3A5F] text-slate-300 font-mono">
+                <div className="p-2.5 rounded-lg bg-[#06182B] border border-[#1E3A5F] text-slate-300 font-mono">
                   {amendmentCurrentValue || '(Current Certified Value)'}
                 </div>
               </div>
@@ -850,7 +850,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   value={amendmentProposedValue}
                   onChange={(e) => setAmendmentProposedValue(e.target.value)}
                   placeholder={`Enter proposed ${amendmentFieldLabel}`}
-                  className="w-full px-3 py-2 rounded-lg bg-[#06172C] border border-[#C6A15B] text-white text-sm focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[#06182B] border border-[#D4A843] text-white text-sm focus:outline-none"
                 />
               </div>
 
@@ -864,14 +864,14 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                   value={amendmentReason}
                   onChange={(e) => setAmendmentReason(e.target.value)}
                   placeholder="State the reason (e.g. Legal name change following marriage; SSN typo correction; LLC entity classification change approved by IRS)"
-                  className="w-full px-3 py-2 rounded-lg bg-[#06172C] border border-[#1E3A5F] text-white text-xs focus:outline-none focus:border-[#C6A15B]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#06182B] border border-[#1E3A5F] text-white text-xs focus:outline-none focus:border-[#D4A843]"
                 />
                 <span className="text-[10px] text-slate-400">
                   Minimum 5 characters. This reason is logged to the permanent audit trail.
                 </span>
               </div>
 
-              <div className="p-3 rounded-lg bg-[#06172C] border border-amber-500/30 text-amber-200 text-[11px] flex items-start gap-2">
+              <div className="p-3 rounded-lg bg-[#06182B] border border-amber-500/30 text-amber-200 text-[11px] flex items-start gap-2">
                 <HelpCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
                 <span>
                   Sensitive identity modifications do not immediately overwrite your verified profile. A licensed CPA or
@@ -883,14 +883,14 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setAmendmentModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-[#06172C] border border-[#1E3A5F] transition"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white bg-[#06182B] border border-[#1E3A5F] transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingAmendment}
-                  className="px-5 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow"
+                  className="px-5 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isSubmittingAmendment ? 'Submitting...' : 'Submit Amendment'}</span>

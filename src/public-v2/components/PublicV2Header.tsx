@@ -138,7 +138,7 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
                   <button type="button"
                     key={item.path}
                     onClick={() => handleLinkClick(item.path)}
-                    className={`text-left py-2 px-3 text-sm font-medium border-l-2 transition-all flex items-center justify-between ${
+                    className={`text-left py-2 px-3 text-sm font-medium border-l-2 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-between ${
                       item.isAssistant 
                         ? 'border-black bg-neutral-100 font-bold'
                         : isActive 

@@ -427,7 +427,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
               </div>
               <div className="w-full h-2 bg-[#102D4F] rounded-full overflow-hidden border border-slate-700 mt-2">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-300"
                   style={{ width: `${Math.min(100, Math.max(5, readiness.readinessScore))}%` }}
                 />
               </div>
@@ -628,7 +628,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSubTab(tab.id as any)}
-                className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer ${
                   isActive
                     ? 'bg-[#D4A843] text-[#06182B] shadow-md'
                     : 'text-[#A9B7C8] hover:text-[#F8FAFC] hover:bg-[#102D4F]'
@@ -817,7 +817,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
             {filteredRequirements.map((req) => (
               <div
                 key={req.requirementId}
-                className="p-5 bg-[#0D2745] border border-slate-700/60 hover:border-[#D4A843]/50 rounded-xl shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-5 bg-[#0D2745] border border-slate-700/60 hover:border-[#D4A843]/50 rounded-xl shadow-md transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1529,7 +1529,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                         }`}>
                           {doc.malwareScanStatus}
                         </span>
-                        <div className="text-[9px] font-mono text-neutral-500 mt-0.5 truncate max-w-[120px]" title={doc.malwareScannerName}>
+                        <div className="text-xs font-mono text-neutral-500 mt-0.5 truncate max-w-[120px]" title={doc.malwareScannerName}>
                           {doc.malwareScannerName}
                         </div>
                       </td>

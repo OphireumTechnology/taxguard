@@ -387,7 +387,7 @@ export const MyDocumentsClientVault: React.FC<MyDocumentsClientVaultProps> = ({
             return (
               <div
                 key={doc.documentId}
-                className="p-4 rounded-xl bg-[#0D2745] border border-slate-700/80 hover:border-slate-600 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-4 rounded-xl bg-[#0D2745] border border-slate-700/80 hover:border-slate-600 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 {/* File info */}
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">

@@ -78,7 +78,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       {/* Top Header Card */}
       <div className="p-6 sm:p-7 rounded-2xl bg-[#0A1F38] border border-[#183458] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
             Confidential Document Center
           </span>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-white mt-1">
@@ -92,7 +92,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         <button
           type="button"
           onClick={() => onOpenUploadModal()}
-          className="px-5 py-2.5 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] text-xs font-bold transition-all shadow-md flex items-center gap-2 self-start sm:self-auto flex-shrink-0"
+          className="px-5 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] text-xs font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-md flex items-center gap-2 self-start sm:self-auto flex-shrink-0"
         >
           <UploadCloud className="w-4 h-4" />
           <span>Upload Document</span>
@@ -110,7 +110,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <FileText className="w-4 h-4 text-[#C6A15B]" />
+          <FileText className="w-4 h-4 text-[#D4A843]" />
           <span>All Documents ({documents.length})</span>
         </button>
 
@@ -123,7 +123,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <CheckSquare className="w-4 h-4 text-[#C6A15B]" />
+          <CheckSquare className="w-4 h-4 text-[#D4A843]" />
           <span>Required Checklist</span>
           {missingRequirementsCount > 0 && (
             <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
@@ -152,14 +152,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   placeholder="Search documents by name..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-[#06172C] border border-[#183458] rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#C6A15B]"
+                  className="w-full bg-[#06182B] border border-[#183458] rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D4A843]"
                 />
               </div>
 
               <select
                 value={filterYear}
                 onChange={(e) => setFilterYear(e.target.value)}
-                className="bg-[#06172C] border border-[#183458] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#C6A15B]"
+                className="bg-[#06182B] border border-[#183458] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#D4A843]"
               >
                 <option value="all">All Tax Years</option>
                 <option value="2025">TY 2025</option>
@@ -170,7 +170,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               <select
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
-                className="bg-[#06172C] border border-[#183458] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#C6A15B]"
+                className="bg-[#06182B] border border-[#183458] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#D4A843]"
               >
                 <option value="all">All Categories</option>
                 <option value="w2">W-2 Statements</option>
@@ -210,7 +210,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                     <tr key={doc.id} className="hover:bg-[#0D2340]/50 transition-colors">
                       <td className="py-3 px-3">
                         <div className="font-semibold text-white flex items-center gap-2">
-                          <FileText className="w-3.5 h-3.5 text-[#C6A15B] flex-shrink-0" />
+                          <FileText className="w-3.5 h-3.5 text-[#D4A843] flex-shrink-0" />
                           <span className="truncate max-w-[280px]">{doc.fileName}</span>
                         </div>
                         <div className="text-[10px] text-slate-400">
@@ -218,7 +218,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded bg-[#06172C] border border-[#183458] text-[10px] text-slate-300 uppercase">
+                        <span className="px-2 py-0.5 rounded bg-[#06182B] border border-[#183458] text-[10px] text-slate-300 uppercase">
                           {doc.category.replace(/_/g, ' ')}
                         </span>
                       </td>
@@ -233,7 +233,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setPreviewDoc(doc)}
-                            className="p-1.5 rounded-lg bg-[#06172C] hover:bg-[#132E52] border border-[#183458] text-slate-300 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-[#06182B] hover:bg-[#132E52] border border-[#183458] text-slate-300 hover:text-white transition-colors"
                             title="Preview Document Details"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -241,7 +241,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDownload(doc)}
-                            className="p-1.5 rounded-lg bg-[#06172C] hover:bg-[#132E52] border border-[#183458] text-[#C6A15B] hover:text-[#D9BF7A] transition-colors"
+                            className="p-1.5 rounded-lg bg-[#06182B] hover:bg-[#132E52] border border-[#183458] text-[#D4A843] hover:text-[#D9BF7A] transition-colors"
                             title="Secure Download"
                           >
                             <Download className="w-3.5 h-3.5" />
@@ -275,7 +275,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               return (
                 <div
                   key={req.id}
-                  className="p-4 rounded-xl bg-[#06172C] border border-[#183458] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                  className="p-4 rounded-xl bg-[#06182B] border border-[#183458] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                 >
                   <div className="space-y-1 flex-1">
                     <div className="flex items-center gap-2">
@@ -297,7 +297,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenUploadModal(req.category, req.taxYear)}
-                        className="px-4 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                        className="px-4 py-2 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] font-bold text-xs flex items-center gap-1.5 shadow-sm"
                       >
                         <UploadCloud className="w-3.5 h-3.5" />
                         <span>Upload Now</span>
@@ -321,7 +321,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <div className="bg-[#0A1F38] border border-[#183458] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100">
             <div className="flex items-center justify-between border-b border-[#183458] pb-3">
               <h3 className="font-serif text-base font-bold text-white flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#C6A15B]" />
+                <FileText className="w-4 h-4 text-[#D4A843]" />
                 {previewDoc.fileName}
               </h3>
               <button aria-label="Close"
@@ -333,7 +333,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               </button>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#06172C] border border-[#183458] text-xs space-y-2">
+            <div className="p-4 rounded-xl bg-[#06182B] border border-[#183458] text-xs space-y-2">
               <div><strong>Category:</strong> {(previewDoc.category || 'TAX_DOCUMENT').toUpperCase()}</div>
               <div><strong>Tax Year:</strong> {previewDoc.taxYear || 2025}</div>
               <div><strong>Encrypted Storage Path:</strong> <span className="font-mono text-slate-400">gs://destria-tax-vault/client_encrypted</span></div>
@@ -354,7 +354,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleDownload(previewDoc)}
-                className="px-4 py-2 rounded-xl bg-[#C6A15B] text-[#06172C] font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                className="px-4 py-2 rounded-xl bg-[#D4A843] text-[#06182B] font-bold text-xs flex items-center gap-1.5 shadow-sm"
               >
                 <Download className="w-3.5 h-3.5" /> Download Archive
               </button>

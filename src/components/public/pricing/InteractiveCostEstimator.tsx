@@ -190,7 +190,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                     role="radio"
                     aria-checked={checked}
                     onClick={() => onChangeInput({ selectedPackageId: pkg.id })}
-                    className={`rounded-xl border p-4 text-left transition-all ${
+                    className={`rounded-xl border p-4 text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                       checked
                         ? 'border-[#D4A843] bg-[#102D4F] ring-1 ring-[#D4A843]/50'
                         : 'border-[rgba(148,163,184,0.2)] bg-[#071A2E] hover:border-[rgba(212,168,67,0.45)]'
@@ -219,7 +219,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                 role="radio"
                 aria-checked={input.selectedPackageId === null}
                 onClick={() => onChangeInput({ selectedPackageId: null })}
-                className={`rounded-xl border p-4 text-left transition-all ${
+                className={`rounded-xl border p-4 text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   input.selectedPackageId === null
                     ? 'border-[#D4A843] bg-[#102D4F] ring-1 ring-[#D4A843]/50'
                     : 'border-[rgba(148,163,184,0.2)] bg-[#071A2E] hover:border-[rgba(212,168,67,0.45)]'

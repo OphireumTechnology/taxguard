@@ -405,7 +405,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer ${
+          className={`border-2 border-dashed rounded-xl p-8 text-center transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer ${
             isDragging
               ? 'border-[#D4A843] bg-[#0D2745]/90 scale-[1.005]'
               : 'border-slate-700/80 bg-[#06182B]/60 hover:bg-[#06182B] hover:border-slate-600'
@@ -470,7 +470,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Documents Found */}
           <div
             onClick={() => setQueueFilter('ALL')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'ALL'
                 ? 'bg-[#102D4F] border-[#D4A843] ring-1 ring-[#D4A843]/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -487,7 +487,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Accounting Relevant */}
           <div
             onClick={() => setQueueFilter('RELEVANT')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'RELEVANT'
                 ? 'bg-[#102D4F] border-[#10B981] ring-1 ring-[#10B981]/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -505,7 +505,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Needs Review */}
           <div
             onClick={() => setQueueFilter('NEEDS_REVIEW')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'NEEDS_REVIEW'
                 ? 'bg-[#102D4F] border-[#F59E0B] ring-1 ring-[#F59E0B]/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -523,7 +523,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Duplicates */}
           <div
             onClick={() => setQueueFilter('DUPLICATES')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'DUPLICATES'
                 ? 'bg-[#102D4F] border-rose-500 ring-1 ring-rose-500/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -541,7 +541,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Not Accounting Related */}
           <div
             onClick={() => setQueueFilter('NON_ACCOUNTING')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'NON_ACCOUNTING'
                 ? 'bg-[#102D4F] border-slate-500 ring-1 ring-slate-500/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -580,7 +580,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {filteredDocs.map((doc) => (
             <div
               key={doc.id}
-              className="p-3.5 rounded-xl bg-[#06182B]/80 border border-slate-700/60 hover:border-slate-600 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3"
+              className="p-3.5 rounded-xl bg-[#06182B]/80 border border-slate-700/60 hover:border-slate-600 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
               <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="p-2 rounded-lg bg-[#102D4F] border border-slate-700 text-[#D4A843] shrink-0 mt-0.5">
@@ -591,23 +591,23 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                     <span className="text-xs font-bold text-[#F8FAFC] truncate">
                       {doc.filename}
                     </span>
-                    <span className="px-2 py-0.2 text-[9px] font-mono font-bold bg-[#102D4F] text-[#D4A843] border border-slate-700 rounded">
+                    <span className="px-2 py-0.2 text-xs font-mono font-bold bg-[#102D4F] text-[#D4A843] border border-slate-700 rounded">
                       {doc.classification.replace(/_/g, ' ')}
                     </span>
                     {doc.isDuplicate && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono font-bold bg-rose-950/70 text-rose-300 border border-rose-600/40 rounded flex items-center gap-1">
+                      <span className="px-2 py-0.2 text-xs font-mono font-bold bg-rose-950/70 text-rose-300 border border-rose-600/40 rounded flex items-center gap-1">
                         <Copy className="w-2.5 h-2.5" />
                         <span>Duplicate Hash</span>
                       </span>
                     )}
                     {doc.needsReview && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-600/40 rounded flex items-center gap-1">
+                      <span className="px-2 py-0.2 text-xs font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-600/40 rounded flex items-center gap-1">
                         <Clock className="w-2.5 h-2.5" />
                         <span>Needs CPA Review</span>
                       </span>
                     )}
                     {!doc.isAccountingRelevant && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono text-[#94A3B8] bg-slate-900 border border-slate-800 rounded">
+                      <span className="px-2 py-0.2 text-xs font-mono text-[#94A3B8] bg-slate-900 border border-slate-800 rounded">
                         Non-Accounting
                       </span>
                     )}

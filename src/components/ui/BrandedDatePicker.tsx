@@ -289,7 +289,7 @@ export const BrandedDatePicker: React.FC<BrandedDatePickerProps> = ({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={ariaLabel || (value ? `Consultation date, selected ${displayText}` : placeholder)}
-        className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] flex items-center justify-between transition-all outline-none text-left cursor-pointer hover:border-[rgba(212,168,67,0.40)] focus:border-[#D4A843] focus:ring-1 focus:ring-[#D4A843] ${
+        className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] flex items-center justify-between transition-[color,background-color,border-color,opacity,transform,box-shadow] outline-none text-left cursor-pointer hover:border-[rgba(212,168,67,0.40)] focus:border-[#D4A843] focus:ring-1 focus:ring-[#D4A843] ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${isOpen ? 'border-[#D4A843] ring-1 ring-[#D4A843]' : ''}`}
       >
@@ -299,7 +299,7 @@ export const BrandedDatePicker: React.FC<BrandedDatePickerProps> = ({
             {displayText}
           </span>
         </span>
-        <span className="text-[10px] text-[#A9B7C8] uppercase font-semibold tracking-wider ml-2 shrink-0">
+        <span className="text-xs text-[#A9B7C8] uppercase font-semibold tracking-wider ml-2 shrink-0">
           {isOpen ? 'Close' : 'Change'}
         </span>
       </button>
@@ -384,7 +384,7 @@ export const BrandedDatePicker: React.FC<BrandedDatePickerProps> = ({
                   aria-label={`${MONTH_NAMES[parseIso(iso)?.month || 0]} ${dayNumber}, ${parseIso(iso)?.year || ''}${isSelected ? ' (Selected)' : ''}${isToday ? ' (Today)' : ''}`}
                   aria-selected={isSelected}
                   role="gridcell"
-                  className={`relative h-9 w-full rounded-lg text-xs font-medium flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] ${cellStyle}`}
+                  className={`relative h-9 w-full rounded-lg text-xs font-medium flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] ${cellStyle}`}
                 >
                   <span>{dayNumber}</span>
                   {/* Subtle Today Indicator */}

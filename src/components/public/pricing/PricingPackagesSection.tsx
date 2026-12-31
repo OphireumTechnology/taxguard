@@ -115,7 +115,7 @@ export const PricingPackagesSection: React.FC<PricingPackagesSectionProps> = ({
             <article
               key={pkg.id}
               onClick={() => onSelectPackage(pkg.id)}
-              className={`group relative flex flex-col justify-between rounded-2xl p-6 sm:p-8 transition-all duration-200 ${
+              className={`group relative flex flex-col justify-between rounded-2xl p-6 sm:p-8 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
                 pkg.isPopular
                   ? 'bg-gradient-to-b from-[#102D4F] to-[#071A2E] border border-[#D4A843] shadow-xl shadow-black/25'
                   : isExecutive
@@ -252,7 +252,7 @@ export const PricingPackagesSection: React.FC<PricingPackagesSectionProps> = ({
                     onSelectPackage(pkg.id);
                     onPrimaryAction(pkg);
                   }}
-                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold transition-all duration-200 whitespace-nowrap ${
+                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 whitespace-nowrap ${
                     pkg.isPopular
                       ? 'bg-[#D4A843] text-[#06182B] hover:bg-[#E1BB60] shadow-md shadow-[#D4A843]/15'
                       : 'bg-[#071A2E] text-white border border-[rgba(212,168,67,0.45)] hover:bg-[#143657] hover:border-[#E1BB60]'

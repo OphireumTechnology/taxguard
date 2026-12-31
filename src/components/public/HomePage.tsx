@@ -311,7 +311,7 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentPage('book_consultation')}
-                  className="h-11 px-5 rounded-lg font-semibold text-xs sm:text-[13px] tracking-[0.02em] text-[#06182B] bg-gradient-to-r from-[#C99A35] via-[#E5B552] to-[#C99A35] hover:brightness-105 shadow-lg shadow-[#C99A35]/15 transition-all duration-150 inline-flex items-center justify-center gap-2 group whitespace-nowrap active:scale-[0.99]"
+                  className="h-11 px-5 rounded-lg font-semibold text-xs sm:text-[13px] tracking-[0.02em] text-[#06182B] bg-gradient-to-r from-[#C99A35] via-[#E5B552] to-[#C99A35] hover:brightness-105 shadow-lg shadow-[#C99A35]/15 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 inline-flex items-center justify-center gap-2 group whitespace-nowrap active:scale-[0.99]"
                   id="hero-schedule-btn"
                 >
                   <span>Schedule Consultation</span>
@@ -321,7 +321,7 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleExploreSolutions}
-                  className="h-11 px-5 rounded-lg font-semibold text-xs sm:text-[13px] tracking-[0.02em] text-white bg-[#0C2544]/90 hover:bg-[#133860] border border-[#D4A843]/45 hover:border-[#E5B552] transition-all duration-150 inline-flex items-center justify-center whitespace-nowrap"
+                  className="h-11 px-5 rounded-lg font-semibold text-xs sm:text-[13px] tracking-[0.02em] text-white bg-[#0C2544]/90 hover:bg-[#133860] border border-[#D4A843]/45 hover:border-[#E5B552] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 inline-flex items-center justify-center whitespace-nowrap"
                   id="hero-explore-solutions-btn"
                 >
                   <span>Explore Solutions</span>
@@ -333,7 +333,7 @@ export const HomePage: React.FC = () => {
                     e.preventDefault();
                     setCurrentPage('portal');
                   }}
-                  className="h-11 px-5 rounded-lg font-medium text-xs sm:text-[13px] tracking-[0.02em] text-slate-200 hover:text-white bg-[#071A2E]/85 hover:bg-[#0D2745] border border-slate-700/85 hover:border-slate-500 transition-all duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="h-11 px-5 rounded-lg font-medium text-xs sm:text-[13px] tracking-[0.02em] text-slate-200 hover:text-white bg-[#071A2E]/85 hover:bg-[#0D2745] border border-slate-700/85 hover:border-slate-500 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                   id="hero-portal-btn"
                   role="link"
                 >
@@ -393,7 +393,7 @@ export const HomePage: React.FC = () => {
             return (
               <div
                 key={pillar.number}
-                className="p-6 sm:p-7 rounded-2xl bg-[#0C2440]/80 border border-slate-700/80 hover:border-[#D4A843]/60 transition-all group flex flex-col justify-between gap-5"
+                className="p-6 sm:p-7 rounded-2xl bg-[#0C2440]/80 border border-slate-700/80 hover:border-[#D4A843]/60 transition-[color,background-color,border-color,opacity,transform,box-shadow] group flex flex-col justify-between gap-5"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -470,7 +470,7 @@ export const HomePage: React.FC = () => {
                 key={sector.name}
                 type="button"
                 onClick={() => setCurrentPage('industries')}
-                className="text-left p-5 sm:p-6 rounded-2xl bg-[#0C2440]/80 border border-slate-700/80 hover:border-[#D4A843]/60 hover:bg-[#102D4F]/85 transition-all group flex flex-col justify-between gap-4"
+                className="text-left p-5 sm:p-6 rounded-2xl bg-[#0C2440]/80 border border-slate-700/80 hover:border-[#D4A843]/60 hover:bg-[#102D4F]/85 transition-[color,background-color,border-color,opacity,transform,box-shadow] group flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="w-10 h-10 rounded-xl bg-[#071A2E] border border-slate-700 flex items-center justify-center text-[#E5B552] group-hover:border-[#D4A843]/50 transition-colors">
@@ -534,7 +534,7 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentPage('founder')}
-                  className="px-5 py-3 rounded-xl font-bold text-xs text-[#071D3A] bg-gradient-to-r from-[#C99A35] via-[#E5B552] to-[#C99A35] hover:brightness-105 transition-all inline-flex items-center gap-2 whitespace-nowrap shadow-lg"
+                  className="px-5 py-3 rounded-xl font-bold text-xs text-[#071D3A] bg-gradient-to-r from-[#C99A35] via-[#E5B552] to-[#C99A35] hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] inline-flex items-center gap-2 whitespace-nowrap shadow-lg"
                 >
                   <span>View Full Executive Profile</span>
                   <ArrowRight className="w-4 h-4" />
@@ -612,7 +612,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentPage('book_consultation')}
-                className="px-7 py-4 rounded-xl font-bold text-sm text-[#071D3A] bg-gradient-to-r from-[#C99A35] via-[#E5B552] to-[#C99A35] hover:brightness-105 transition-all shadow-xl whitespace-nowrap active:scale-[0.99]"
+                className="px-7 py-4 rounded-xl font-bold text-sm text-[#071D3A] bg-gradient-to-r from-[#C99A35] via-[#E5B552] to-[#C99A35] hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-xl whitespace-nowrap active:scale-[0.99]"
                 id="cta-schedule-btn"
               >
                 Schedule Confidential Consultation
@@ -620,7 +620,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentPage('contact')}
-                className="px-6 py-4 rounded-xl font-semibold text-sm text-white bg-[#0D2745] hover:bg-[#133860] border border-slate-700 hover:border-[#D4A843]/50 transition-all whitespace-nowrap"
+                className="px-6 py-4 rounded-xl font-semibold text-sm text-white bg-[#0D2745] hover:bg-[#133860] border border-slate-700 hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] whitespace-nowrap"
                 id="cta-contact-btn"
               >
                 Contact Our Columbia Office
@@ -631,7 +631,7 @@ export const HomePage: React.FC = () => {
                   e.preventDefault();
                   setCurrentPage('portal');
                 }}
-                className="px-6 py-4 rounded-xl font-semibold text-sm text-slate-100 bg-[#071A2E]/90 hover:bg-[#0D2745] border border-slate-700 hover:border-sky-400/50 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                className="px-6 py-4 rounded-xl font-semibold text-sm text-slate-100 bg-[#071A2E]/90 hover:bg-[#0D2745] border border-slate-700 hover:border-sky-400/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] inline-flex items-center justify-center gap-2 whitespace-nowrap"
                 id="cta-portal-btn"
                 role="link"
               >

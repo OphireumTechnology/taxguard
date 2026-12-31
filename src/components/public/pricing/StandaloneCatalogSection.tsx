@@ -283,7 +283,7 @@ export const StandaloneCatalogSection: React.FC<StandaloneCatalogSectionProps> =
                   return (
                     <article
                       key={svc.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-all duration-200 ${
+                      className={`flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
                         isAdded
                           ? 'border-[#D4A843] bg-[#102D4F]'
                           : 'border-[rgba(148,163,184,0.18)] bg-[#0D2745] hover:border-[rgba(212,168,67,0.45)]'

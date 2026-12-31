@@ -223,7 +223,7 @@ export const CompleteClientJourney: React.FC<CompleteClientJourneyProps> = ({
                   onSelectStep(phase.stageNumber);
                 }
               }}
-              className={`p-3.5 rounded-xl border flex flex-col justify-between transition-all select-none space-y-3 ${
+              className={`p-3.5 rounded-xl border flex flex-col justify-between transition-[color,background-color,border-color,opacity,transform,box-shadow] select-none space-y-3 ${
                 phase.colorScheme.bg
               } ${phase.colorScheme.border} ${
                 isCurrent
@@ -237,7 +237,7 @@ export const CompleteClientJourney: React.FC<CompleteClientJourneyProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${phase.colorScheme.badgeBg} ${phase.colorScheme.badgeText}`}
+                    className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${phase.colorScheme.badgeBg} ${phase.colorScheme.badgeText}`}
                   >
                     {phase.badge}
                   </span>
@@ -265,7 +265,7 @@ export const CompleteClientJourney: React.FC<CompleteClientJourneyProps> = ({
               </ul>
 
               {/* Footer status */}
-              <div className="pt-2 border-t border-white/10 text-[9px] font-mono font-semibold">
+              <div className="pt-2 border-t border-white/10 text-xs font-mono font-semibold">
                 {isCompleted && <span className="text-emerald-400">✓ Completed</span>}
                 {isCurrent && <span className="text-[#E1BB60] font-bold">● Active Phase</span>}
                 {!isCompleted && !isCurrent && <span className="text-slate-500">Upcoming</span>}
