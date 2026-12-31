@@ -23,6 +23,7 @@ import {
   ADMIN_PASSWORD_MIN_LENGTH,
   validateAdminPasswordStrength
 } from '../../../supabase/auth';
+import { signOutProviderSession } from '../../../supabase/providerSignOut';
 import {
   isAdminRecoveryCallback,
   parseAdminRecoveryCallback,
@@ -62,7 +63,7 @@ export interface AdminRecoveryAuthClient {
     error: unknown;
   }>;
   updateUser: (attributes: { password: string }) => Promise<{ error: unknown }>;
-  signOut: () => Promise<unknown>;
+  signOut: (options?: { scope?: 'global' | 'local' | 'others' }) => Promise<{ error: unknown }>;
 }
 
 export type RecoveryContextOutcome = 'ready' | 'expired' | 'invalid';
@@ -120,6 +121,11 @@ export function clearVerifiedRecoveryMarker(): void {
   }
 }
 
+/** When the verified recovery ends, or null without one. Reloading the page does not move it. */
+export function recoveryWindowEnd(): number | null {
+  return readVerifiedRecoveryMarker()?.expiresAt ?? null;
+}
+
 /**
  * Verifies that the browser holds a genuine Supabase password recovery context
  * (implicit fragment, PKCE code, token_hash OTP, or same-tab refreshed verified recovery).
@@ -162,8 +168,9 @@ export async function resolveAdminRecoverySession(
 
   // 2. PKCE authorization code callback (/admin/reset-password?code=...)
   if (parsed.pkceCode) {
-    let session = (await authClient.getSession()).data?.session ?? null;
-    if (!session && typeof authClient.exchangeCodeForSession === 'function') {
+    // Only the exchange proves the code. A session that is already there may be an ordinary sign-in.
+    let session: { access_token?: string } | null = null;
+    if (typeof authClient.exchangeCodeForSession === 'function') {
       const exchanged = await authClient.exchangeCodeForSession(parsed.pkceCode);
       if (exchanged.error) {
         clearVerifiedRecoveryMarker();
@@ -220,7 +227,7 @@ export async function resolveAdminRecoverySession(
     return 'invalid';
   }
 
-  writeVerifiedRecoveryMarker(verifiedUid);
+  if (!refreshedVerifiedRecovery) writeVerifiedRecoveryMarker(verifiedUid);
   return 'ready';
 }
 
@@ -244,7 +251,25 @@ export async function submitAdminPasswordReset(
     };
   }
 
-  const { error } = await authClient.updateUser({ password });
+  // The library returns a lost connection as an error; it throws only for the unexpected.
+  let error: unknown, unanswered = false;
+  try {
+    ({ error } = await authClient.updateUser({ password }));
+    unanswered = (error as { name?: string } | null)?.name === 'AuthRetryableFetchError';
+  } catch {
+    unanswered = true;
+  }
+  if (unanswered) {
+    // The password may have been changed although the answer was lost, so this recovery is not used again.
+    clearVerifiedRecoveryMarker();
+    await signOutProviderSession({ auth: authClient });
+    return {
+      success: false,
+      sessionExpired: true,
+      error:
+        'The connection was lost, so the password change could not be confirmed. Try to sign in with the new password first. If that fails, request a fresh recovery link.'
+    };
+  }
   if (error) {
     const rawMsg = String((error as any)?.message || '').toLowerCase();
     const isSamePassword =
@@ -256,7 +281,7 @@ export async function submitAdminPasswordReset(
       };
     }
     clearVerifiedRecoveryMarker();
-    await authClient.signOut().catch(() => {});
+    await signOutProviderSession({ auth: authClient });
     return {
       success: false,
       sessionExpired: true,
@@ -267,11 +292,12 @@ export async function submitAdminPasswordReset(
 
   // Always terminate the recovery session so it can never be reused or mistaken for an active admin session.
   clearVerifiedRecoveryMarker();
-  await authClient.signOut().catch(() => {});
+  const revoked = await signOutProviderSession({ auth: authClient });
   return {
     success: true,
-    message:
-      'Administrator password updated securely. Your recovery session has been terminated. Sign in again with your new password and mandatory MFA.'
+    message: revoked
+      ? 'Administrator password updated securely. Your recovery session has been terminated. Sign in again with your new password and mandatory MFA.'
+      : 'Administrator password updated. This browser is signed out, but the server did not confirm that every session ended. Sign in again with your new password and mandatory MFA, then check your sessions on the account security page.'
   };
 }
 
@@ -290,6 +316,8 @@ export default function AdminPasswordResetPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [message, setMessage] = useState('');
   const completedRef = useRef(false);
+  const verificationRef = useRef<Promise<RecoveryContextOutcome> | null>(null);
+  const readyUntilRef = useRef(0);
   const initialCallbackRef = useRef<ParsedAdminRecoveryCallback | null>(null);
   if (!initialCallbackRef.current && typeof window !== 'undefined') {
     initialCallbackRef.current = parseAdminRecoveryCallback(window.location);
@@ -322,6 +350,12 @@ export default function AdminPasswordResetPage() {
     // Use the callback captured on mount before history scrubbing (safe under React StrictMode).
     const parsed = initialCallbackRef.current ?? parseAdminRecoveryCallback(window.location);
     let recoveryEventObserved = false;
+    // A code or one-time token works once: the first verification uses it, and the event it causes must not use it again.
+    const singleUse = Boolean(parsed.pkceCode || parsed.tokenHash);
+    const show = (outcome: RecoveryContextOutcome) => {
+      if (outcome === 'ready') readyUntilRef.current = recoveryWindowEnd() ?? Date.now() + ADMIN_RECOVERY_MARKER_TTL_MS;
+      setState(outcome);
+    };
 
     const scrubUrl = () => {
       try {
@@ -334,7 +368,7 @@ export default function AdminPasswordResetPage() {
     const {
       data: { subscription }
     } = authClient.onAuthStateChange((event) => {
-      if (!mounted || completedRef.current || event !== 'PASSWORD_RECOVERY') return;
+      if (!mounted || completedRef.current || event !== 'PASSWORD_RECOVERY' || singleUse) return;
       // The SDK event is evidence of recovery intent, not sufficient proof of
       // a usable authenticated session. Validate the current user before enabling
       // password changes; do not erase callback parameters prematurely.
@@ -343,7 +377,7 @@ export default function AdminPasswordResetPage() {
         recoveryEventObserved: true
       }).then((outcome) => {
         if (!mounted || completedRef.current) return;
-        setState(outcome);
+        show(outcome);
         if (outcome === 'ready') scrubUrl();
       }).catch(() => {
         if (mounted && !completedRef.current) setState('invalid');
@@ -359,9 +393,10 @@ export default function AdminPasswordResetPage() {
       }
 
       // First resolution attempt
-      const outcome = await resolveAdminRecoverySession(authClient, parsed, {
+      verificationRef.current ??= resolveAdminRecoverySession(authClient, parsed, {
         recoveryEventObserved
-      });
+      }).catch(() => 'invalid' as const);
+      const outcome = await verificationRef.current;
 
       // Supabase getSession() awaits SDK initialization; PASSWORD_RECOVERY events
       // are handled by the subscription above. Do not introduce artificial
@@ -373,7 +408,7 @@ export default function AdminPasswordResetPage() {
       if (recoveryEventObserved) return;
 
       if (outcome === 'ready') scrubUrl();
-      setState(outcome);
+      show(outcome);
     };
 
     void verify();
@@ -400,6 +435,16 @@ export default function AdminPasswordResetPage() {
     }
     if (!passwordsMatch) {
       setMessage('Password confirmation does not match.');
+      return;
+    }
+
+    if (Date.now() >= readyUntilRef.current) {
+      completedRef.current = true;
+      clearVerifiedRecoveryMarker();
+      setPassword('');
+      setConfirm('');
+      setState('expired');
+      await signOutProviderSession({ auth: authClient });
       return;
     }
 

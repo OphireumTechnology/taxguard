@@ -797,6 +797,9 @@ export const NEUTRAL_ADMIN_RECOVERY_MESSAGE =
 export const ADMIN_RECOVERY_PROVIDER_UNAVAILABLE_MESSAGE =
   'Unable to reach the authentication recovery service right now. No recovery email could be dispatched. Please try again later or contact Destria Security Administration.';
 
+export const ADMIN_RECOVERY_OUTCOME_UNKNOWN_MESSAGE =
+  'The recovery service did not give a clear answer, so we cannot tell whether an email was sent. Check your mailbox and wait a minute before you try again, or contact Destria Security Administration.';
+
 export const ADMIN_RECOVERY_COOLDOWN_MS = 60_000;
 export const ADMIN_RECOVERY_WINDOW_MS = 15 * 60 * 1000;
 export const ADMIN_RECOVERY_MAX_REQUESTS_PER_WINDOW = 3;
@@ -850,8 +853,7 @@ function classifyClientRecoveryProviderError(err: any): 'rate_limited' | 'provid
     raw.includes('over_email_send_rate_limit') ||
     raw.includes('rate_limit') ||
     raw.includes('rate limit') ||
-    raw.includes('too many') ||
-    raw.includes('rate')
+    raw.includes('too many')
   ) {
     return 'rate_limited';
   }
@@ -985,6 +987,16 @@ export async function requestAdminPasswordRecovery(
     emailDomain
   };
 
+  const outcomeUnknown = (): AdminPasswordRecoveryResult => ({
+    success: false,
+    providerUnavailable: true,
+    code: 'AUTH_PROVIDER_UNAVAILABLE',
+    internalStatus: 'AUTH_PROVIDER_UNAVAILABLE',
+    deliveryStatus: 'DELIVERY_UNCONFIRMED',
+    error: ADMIN_RECOVERY_OUTCOME_UNKNOWN_MESSAGE,
+    auditEvent: { ...auditEvent, eventType: 'ADMIN_PASSWORD_RECOVERY_UNAVAILABLE', internalStatus: 'AUTH_PROVIDER_UNAVAILABLE' }
+  });
+
   // Prefer the server-side rate-limited /api/auth/admin-recovery-request endpoint when a
   // TaxGuard backend API is configured (not on static GitHub Pages without VITE_API_BASE_URL,
   // and not when an explicit authClient test double is provided without useServerEndpoint).
@@ -1076,10 +1088,12 @@ export async function requestAdminPasswordRecovery(
             };
           }
         }
-        // On static hosts or unmounted backend (404/405/403-CORS), fall back to Supabase Auth directly
-        // so recovery can proceed if the browser Supabase client is properly configured.
+        // Nobody answers this address (a static host or an unmounted backend): nothing was sent, so the sign-in
+        // service is asked directly below. Any other answer leaves open whether an email was sent.
+        if (response.status !== 404 && response.status !== 405) return outcomeUnknown();
       } catch {
-        // Network unreachable for backend API; fall back to Supabase Auth provider directly.
+        // The request may have arrived although its answer was lost. A second request would go past the server's limits.
+        return outcomeUnknown();
       }
     }
   }

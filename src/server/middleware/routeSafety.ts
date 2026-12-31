@@ -74,10 +74,10 @@ export function taxYearFrom(value: unknown): number {
 /** `CODE` or `CODE: fixed text`, the form of every refusal the services raise. Null for anything else. */
 export function domainRefusal(error: unknown): { code: string; message: string } | null {
   const message = error instanceof Error ? error.message : '';
-  const match = /^([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)(?:: ([^\n]{1,300}))?$/.exec(message);
+  const match = /^([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)(?:: ([\s\S]+))?$/.exec(message);
   if (!match) return null;
-  // Text that names a setting, a path or a connection is for the log, not for the caller.
-  const internal = /[A-Z]{2,}_[A-Z_]{2,}|[\\]|:\/\/|\/\w+\//.test(match[2] ?? '');
+  // Text that names a setting, a path or a connection is for the log, not for the caller. Overlong text repeats what was sent.
+  const detail = match[2] ?? '', internal = detail.length > 300 || detail.includes('\n') || /[A-Z]{2,}_[A-Z_]{2,}|[\\]|:\/\/|\/\w+\//.test(detail);
   return { code: match[1], message: internal ? match[1] : message };
 }
 
