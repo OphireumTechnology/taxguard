@@ -6,6 +6,7 @@ import {
   aiWorkforceService,
   createA10DecisionRequests,
   retainA10Drafts,
+  lostA10Access,
   shouldRecheckA10Decision,
   a10DraftKey,
   selectedA10Disposition,
@@ -80,6 +81,21 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
   };
 
   const advisoryRead = useRef(0);
+  const resetLostAccess = useCallback((error: unknown) => {
+    if (!lostA10Access(error)) return false;
+    advisoryRead.current++;
+    pendingSubmission.current = null;
+    decisionRequests.retainSnapshots(new Map());
+    setSourceIdsInput('');
+    setItems([]);
+    setSelectedDecision({});
+    setRationales({});
+    setLoading(false);
+    setNotice(null);
+    setAdvisoryReadError('Review access changed. Refresh under the authorized account before continuing.');
+    return true;
+  }, [decisionRequests]);
+
   const loadAdvisories = useCallback(async () => {
     const read = ++advisoryRead.current;
     setItems([]);
@@ -132,11 +148,11 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
         return res.items;
       }
     } catch (error) {
-      if (read === advisoryRead.current) setAdvisoryReadError(workforceErrorMessage(error));
+      if (read === advisoryRead.current && !resetLostAccess(error)) setAdvisoryReadError(workforceErrorMessage(error));
     } finally {
       if (read === advisoryRead.current) setLoading(false);
     }
-  }, [tenantId, clientId, caseId, taxYear, decisionRequests]);
+  }, [tenantId, clientId, caseId, taxYear, decisionRequests, resetLostAccess]);
 
   useEffect(() => {
     void loadAdvisories();
@@ -199,6 +215,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           : 'Stage Three A10 byte-duplicate advisory generated (advisory only; no documents altered).',
       });
     } catch (error) {
+      if (resetLostAccess(error)) return;
       if (!(error instanceof AiWorkforceRequestError) ||
           error.status >= 500 || error.code === 'A10_PROCESSING_UNCONFIRMED') {
         await loadAdvisories();
@@ -264,6 +281,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
       decisionRequests.clear(advisoryId);
       setRationales(prev => ({ ...prev, [draftKey]: '' }));
     } catch (error) {
+      if (resetLostAccess(error)) return;
       if (shouldRecheckA10Decision(error, requestId)) {
         const refreshed = await loadAdvisories();
         const saved = verifiedA10ReviewSnapshot(refreshed, item.advisory);
