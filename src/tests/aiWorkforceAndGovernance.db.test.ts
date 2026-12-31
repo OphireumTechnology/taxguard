@@ -238,7 +238,17 @@ describe('AI Workforce Engine & PostgreSQL Durability', () => {
   });
 
   it('enforces maker-checker separation, fingerprint lock, and atomic decision persistence', async () => {
-    const { advisory } = await executeWorkforceAgent(db, preparerA, 'A18', {
+    // A18 only compares figures under unapproved rules: nobody can approve a tax position with it.
+    const comparison = (await executeWorkforceAgent(db, preparerA, 'A18', { scope: scopeA, workflow_stage: 9 })).advisory;
+    await expect(
+      recordWorkforceDecision(db, reviewerA, comparison.advisory_id, {
+        expected_evidence_fingerprint: comparison.evidence_fingerprint,
+        decision: 'APPROVE_PROPOSAL',
+        rationale: 'Independent review completed against source workpapers.',
+      })
+    ).rejects.toBeInstanceOf(WorkforceError);
+
+    const { advisory } = await executeWorkforceAgent(db, preparerA, 'A21', {
       scope: scopeA,
       workflow_stage: 9,
     });
@@ -275,7 +285,7 @@ describe('AI Workforce Engine & PostgreSQL Durability', () => {
       request_id: 'dreq_synth_001',
       expected_evidence_fingerprint: advisory.evidence_fingerprint,
       decision: 'APPROVE_PROPOSAL',
-      rationale: 'Verified federal gross income and authority citations against case workpapers.',
+      rationale: 'Verified the reported income against case workpapers.',
     });
     expect(decided.status).toBe('APPROVED_PROPOSAL');
     expect(decided.decided_by).toBe(reviewerA.userId);

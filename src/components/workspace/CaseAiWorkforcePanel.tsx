@@ -249,8 +249,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
               (PARTNERSHIP, DISREGARDED, S_CORP or C_CORP). Link election_source_id to a selected document.
             </span>
           )}
-          {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents.</span>}
-          {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
+          {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents, and can name its documents in evidence_source_ids. In jurisdiction_evidence, name the documents for each state, for example {'{'}"state": "NY", "income_source_ids": ["document id"]{'}'}, and residency_source_ids for the home state.</span>}
+          {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents count as zero when left out; enter 0 if the amount really is zero. In fact_evidence, name the documents for each entry, for example {'{'}"gross_income_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from, optional effective_through (YYYY-MM-DD) and evidence_source_ids of the documents that support it. Optionally add applicability_date, a day in the tax year.</span>}
           {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero. To allow an approval, name the document of every amount in adjustment_evidence, for example {'{'}"book_net_income_cents": ["document id"]{'}'}, and enter both depreciation amounts. Optionally compare with reported_taxable_income_cents.</span>}
           {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together. For the equity check include beginning_equity_cents, owner_contributions_cents, owner_distributions_cents and other_equity_adjustments_cents together.</span>}
@@ -798,13 +798,28 @@ function federalFigures(advisory: ClientWorkforceAdvisory) {
   const [gross, adjustments, standard, itemized] = inputs;
   const agi = gross - adjustments;
   const taxable = (deduction: number) => agi > deduction ? agi - deduction : 0;
-  const method = itemized > standard ? 'ITEMIZED' : 'STANDARD';
+  // Equal results recommend no method.
+  const method = taxable(standard) === taxable(itemized) ? null : itemized > standard ? 'ITEMIZED' : 'STANDARD';
   if (!standard || d.agi_cents !== agi || d.recommended_method !== method ||
       d.standard_taxable_income_cents !== taxable(standard) ||
       d.itemized_taxable_income_cents !== taxable(itemized) ||
       d.taxable_income_cents !== taxable(Math.max(standard, itemized))) return null;
   return { status: d.filing_status, agi, standard, itemized, method,
     standardBase: taxable(standard), itemizedBase: taxable(itemized) };
+}
+
+const FACT_NAMES: Record<string, string> = {
+  filing_status: 'filing status', gross_income_cents: 'gross income',
+  above_the_line_adjustments_cents: 'adjustments to income', itemized_deductions_cents: 'itemized deductions',
+};
+
+function OpenFacts({ missing, unsupported }: { missing: unknown; unsupported: unknown }) {
+  const names = (list: unknown) => (Array.isArray(list) ? list : []).map(f => FACT_NAMES[String(f)] ?? String(f)).join(', ');
+  const absent = names(missing), open = names(unsupported);
+  return <>
+    {absent && <p className="text-amber-300">Not entered: {absent}.</p>}
+    {open && <p className="text-amber-300">No document named for: {open}.</p>}
+  </>;
 }
 
 function FederalComparison({ advisory }: { advisory: ClientWorkforceAdvisory }) {
@@ -823,8 +838,10 @@ function FederalComparison({ advisory }: { advisory: ClientWorkforceAdvisory }) 
         <li>Itemized {usd(figures.itemized)} · Taxable income {usd(figures.itemizedBase)}</li>
       </ul>
       <p>{figures.standardBase === figures.itemizedBase ? 'Both methods give the same taxable income.' :
-        'Lower taxable income with ' + figures.method.toLowerCase() + ' deductions.'}</p>
+        'Lower taxable income with ' + String(figures.method).toLowerCase() + ' deductions.'}</p>
       <p>Eligibility unverified. A preparer or CPA must check eligibility and special limits.</p>
+      <p>For comparison only, with unapproved tax rules. Do not use these amounts in a return.</p>
+      <OpenFacts missing={advisory.structured_data.missing_facts} unsupported={advisory.structured_data.facts_without_evidence} />
     </section>
   );
 }
@@ -862,6 +879,17 @@ function stateRows(advisory: ClientWorkforceAdvisory) {
   return remaining.size ? null : rows;
 }
 
+const STATE_GAPS: Record<string, string> = {
+  RESIDENCY_EVIDENCE_REQUIRED: 'residency', INCOME_SOURCE_EVIDENCE_REQUIRED: 'income source', ADJUSTMENT_EVIDENCE_REQUIRED: 'adjustments',
+};
+
+/** What each state still lacks a document for. */
+function stateGaps(advisory: ClientWorkforceAdvisory, state: string): string {
+  const list = advisory.structured_data?.jurisdiction_evidence;
+  const row = (Array.isArray(list) ? list : []).find(r => r?.state === state);
+  return (Array.isArray(row?.missing_evidence) ? row.missing_evidence : []).map((g: unknown) => STATE_GAPS[String(g)] ?? String(g)).join(', ');
+}
+
 function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
   const rows = stateRows(advisory);
   if (!rows) return <p role="alert">State details are inconsistent. Run A19 again before review.</p>;
@@ -872,7 +900,7 @@ function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
   };
   return (
     <section aria-label="State review checklist">
-      <p>State rules unverified. A CPA must determine filing obligations.</p>
+      <p>State rules unverified. A CPA must determine filing obligations. Do not use these amounts in a return.</p>
       {!rows.length && <p>Confirm domicile and income sources.</p>}
       <ul>{rows.map(row => (
         <li key={row.state}>
@@ -881,6 +909,7 @@ function StateChecklist({ advisory }: { advisory: ClientWorkforceAdvisory }) {
           <p>{row.items.map(item => labels[item]).join(' · ')}</p>
           <p>{row.net === null ? 'Adjustments not supplied' :
             'Additions ' + row.plus + ' − subtractions ' + row.minus + ' = ' + row.net + ' cents'}</p>
+          {stateGaps(advisory, row.state) && <p className="text-amber-300">No document named for: {stateGaps(advisory, row.state)}.</p>}
         </li>
       ))}</ul>
     </section>

@@ -104,148 +104,343 @@ export function runA17TaxResearch(
   };
 }
 
-/** A18: Federal Tax Agent — analyzes federal gross income, AGI, deduction comparison, and taxable income deterministically. */
+/** A18: Reference-only federal scenarios, with case-fact evidence and a CPA/EA review gate. */
 export function runA18FederalTax(
   ctx: Pick<WorkforceAgentContext, 'scope' | 'evidence'>,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const filingStatus = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : 'UNKNOWN';
+  if (filingStatus.length > 32) throw new WorkforceError('FEDERAL_TAX_INVALID_FILING_STATUS', 400);
   const grossIncome = intOr(payload.gross_income_cents, -1);
   if (grossIncome < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_INCOME', 400);
-  function optionalAmount(key: string): number {
-    const amount = payload[key];
-    if (amount === undefined) return 0;
-    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0) {
-      throw new WorkforceError('FEDERAL_TAX_INVALID_DEDUCTION', 400);
-    }
-    return amount;
+  function optionalCents(field: string): number {
+    if (payload[field] === undefined) return 0;
+    const cents = intOr(payload[field], -1);
+    if (cents < 0) throw new WorkforceError('FEDERAL_TAX_INVALID_DEDUCTION', 400);
+    return cents;
   }
-  const adjustments = optionalAmount('above_the_line_adjustments_cents');
-  const itemized = optionalAmount('itemized_deductions_cents');
+  const adjustments = optionalCents('above_the_line_adjustments_cents');
+  const itemized = optionalCents('itemized_deductions_cents');
+
+  // The dispatcher resolves document versions in the current authorized case.
+  // A selected document is not proof of a particular fact unless the caller
+  // explicitly links it, and a link itself never verifies the fact or tax law.
+  const factFields = ['filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents',
+    'itemized_deductions_cents'] as const;
+  const present = (field: typeof factFields[number]): boolean =>
+    field === 'filing_status' ? filingStatus !== 'UNKNOWN' && filingStatus.length > 0 : payload[field] !== undefined;
+  const sourceMap = new Map(ctx.evidence.map(e => [e.source_id, e]));
+  const links = new Map<string, string[]>();
+  const rawLinks = payload.fact_evidence;
+  if (rawLinks !== undefined) {
+    if (!rawLinks || typeof rawLinks !== 'object' || Array.isArray(rawLinks)) {
+      throw new WorkforceError('FEDERAL_TAX_INVALID_FACT_EVIDENCE', 400);
+    }
+    for (const [field, raw] of Object.entries(rawLinks)) {
+      const fact = factFields.find(f => f === field);
+      if (!fact || !present(fact) || !Array.isArray(raw) || raw.length > 50 ||
+          Array.from(raw).some(id => typeof id !== 'string' || !sourceMap.has(id))) {
+        throw new WorkforceError('FEDERAL_TAX_INVALID_FACT_EVIDENCE', 400);
+      }
+      links.set(field, [...new Set(raw as string[])].sort());
+    }
+  }
+  const missingFacts = factFields.filter(field => !present(field));
+  const missingEvidence = factFields.filter(field => present(field) && !links.get(field)?.length);
+  const factEvidence = factFields.filter(present).map(field => ({
+    field,
+    evidence_source_ids: links.get(field) ?? [],
+    evidence_pins: (links.get(field) ?? []).map(id => {
+      const e = sourceMap.get(id)!;
+      return { source_id: e.source_id, document_record_id: e.document_record_id,
+        document_version: e.document_version, source_hash: e.source_hash };
+    }),
+  }));
+  const citedIds = [...new Set(factEvidence.flatMap(f => f.evidence_source_ids))].sort();
+  const gaps = ['APPROVED_FEDERAL_RULE_SET_REQUIRED', 'DEDUCTION_ELIGIBILITY_UNVERIFIED'];
+  if (missingFacts.length) gaps.push('FEDERAL_FACTS_MISSING');
+  if (missingEvidence.length) gaps.push('FEDERAL_FACT_EVIDENCE_REQUIRED');
+  const facts = {
+    fact_evidence: factEvidence, missing_facts: missingFacts, facts_without_evidence: missingEvidence,
+    assumed_zero_inputs: missingFacts.filter(f => f !== 'filing_status'),
+    review_gaps: gaps, facts_verified: false, authority_verified: false,
+    rule_set_approved: false, position_approved: false, eligibility_verified: false, deduction_eligibility_verified: false,
+    calculation_mode: 'REFERENCE_ONLY', return_use: 'BLOCKED',
+  };
   const yearTable = STANDARD_DEDUCTION_CENTS[ctx.scope.tax_year];
   if (!yearTable || !yearTable[filingStatus]) {
     return {
       status: 'REVIEW_REQUIRED',
-      summary: `Federal authority table unavailable for tax year ${ctx.scope.tax_year} / filing status ${filingStatus}; routed to CPA/EA.`,
+      summary: `Federal reference table unavailable for tax year ${ctx.scope.tax_year} / filing status ${filingStatus}; routed to CPA/EA.`,
       findings: [
         {
           code: 'MISSING_FEDERAL_YEAR_AUTHORITY',
           severity: 'HIGH',
-          summary: `No verified standard deduction authority table loaded for ${ctx.scope.tax_year} (${filingStatus}).`,
-          evidence_source_ids: ctx.evidence.map(e => e.source_id),
-          recommended_human_action: 'CPA/EA must supply authoritative IRS inflation-adjusted figures for this tax year.',
+          summary: `No applicable reference standard deduction value available for ${ctx.scope.tax_year} (${filingStatus}).`,
+          evidence_source_ids: citedIds,
+          recommended_human_action: 'CPA/EA must confirm filing status and commission an approved rule set for this case year.',
         },
       ],
-      structured_data: { tax_year: ctx.scope.tax_year, filing_status: filingStatus, authority_missing: true },
+      structured_data: { tax_year: ctx.scope.tax_year, filing_status: filingStatus, authority_missing: true,
+        ...facts, review_gaps: [...gaps, 'FEDERAL_REFERENCE_TABLE_UNAVAILABLE'] },
     };
   }
   const stdDed = yearTable[filingStatus];
   const agi = grossIncome - adjustments;
   const chosenDeduction = Math.max(stdDed, itemized);
   const deductionMethod = itemized > stdDed ? 'ITEMIZED' : 'STANDARD';
-  const standardBase = Math.max(0, Math.max(0, agi) - stdDed);
-  const itemizedBase = Math.max(0, Math.max(0, agi) - itemized);
-  const taxableIncome = Math.min(standardBase, itemizedBase);
+  // Clamp before subtracting: even valid cents at the signed safe-integer
+  // boundary must not produce an unsafe intermediate.
+  const standardResult = Math.max(0, Math.max(0, agi) - stdDed);
+  const itemizedResult = Math.max(0, Math.max(0, agi) - itemized);
+  const taxableIncome = Math.min(standardResult, itemizedResult);
+  const tied = standardResult === itemizedResult;
+  const comparison = tied
+    ? 'Both reference scenarios produce the same taxable income. Review eligibility before selecting a method.'
+    : `Reference-only deduction comparison favors ${deductionMethod} under the supplied assumptions. Confirm facts, eligibility and approved rules before use.`;
+  const citations = ['IRC §61', 'IRC §62', 'IRC §63'];
+  if (ctx.scope.tax_year >= 2025) {
+    citations.push('https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers');
+  }
 
   return {
-    status: 'ADVISORY',
-    summary: `Federal analysis (${ctx.scope.tax_year}, ${filingStatus}): AGI ${agi} cents, ${deductionMethod} deduction ${chosenDeduction} cents, taxable income ${taxableIncome} cents.`,
+    status: 'REVIEW_REQUIRED',
+    summary: tied ? comparison : `Unapproved federal scenario (${ctx.scope.tax_year}, ${filingStatus}): AGI ${agi} cents, ${deductionMethod} deduction ${chosenDeduction} cents, taxable income ${taxableIncome} cents. Not for return use.`,
     findings: [
       {
-        code: 'FEDERAL_TREATMENT_ANALYZED',
+        code: tied ? 'FEDERAL_DEDUCTION_TIE' : 'FEDERAL_TREATMENT_ANALYZED',
         severity: 'INFO',
-        summary: `Deterministic federal computation recommends ${deductionMethod} deduction (${chosenDeduction} cents) yielding ${taxableIncome} cents taxable income.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        authority_citations: [`IRC §63 (${ctx.scope.tax_year} Standard vs. Itemized Deduction)`],
-        recommended_human_action: 'Preparer/CPA must confirm filing status, deduction eligibility and special limits before using this base comparison.',
+        summary: comparison,
+        evidence_source_ids: citedIds,
+        authority_citations: citations,
+        recommended_human_action: 'Preparer/CPA must confirm the facts and run the independently approved deterministic tax engine before using these scenarios.',
       },
+      {
+        code: 'FEDERAL_RULE_SET_UNAPPROVED',
+        severity: 'HIGH',
+        summary: 'Reference constants and case-document links are not an approved federal rule set or verified facts.',
+        evidence_source_ids: [],
+        recommended_human_action: 'Commission and independently approve the correct case-year rule set; do not use this output in a return.',
+      },
+      ...(missingFacts.length || missingEvidence.length ? [{
+        code: 'FEDERAL_FACT_REVIEW_REQUIRED',
+        severity: 'HIGH' as const,
+        summary: 'One or more facts were omitted or lack linked case evidence.',
+        evidence_source_ids: citedIds,
+        recommended_human_action: 'Confirm missing inputs (including explicit zero) and attach supporting evidence to each provided fact.',
+      }] : []),
     ],
     structured_data: {
       filing_status: filingStatus,
       gross_income_cents: grossIncome,
       agi_cents: agi,
       tax_year: ctx.scope.tax_year,
-      above_the_line_adjustments_cents: adjustments,
-      standard_taxable_income_cents: standardBase,
-      itemized_taxable_income_cents: itemizedBase,
-      deduction_eligibility_verified: false,
+      standard_taxable_income_cents: standardResult,
+      itemized_taxable_income_cents: itemizedResult,
       standard_deduction_cents: stdDed,
       itemized_deductions_cents: itemized,
-      recommended_method: deductionMethod,
+      above_the_line_adjustments_cents: adjustments,
+      taxable_income_difference_cents: Math.abs(standardResult - itemizedResult),
+      recommended_method: tied ? null : deductionMethod,
       taxable_income_cents: taxableIncome,
+      ...facts,
     },
-    authority_citations: ['IRC §61', 'IRC §62', 'IRC §63'],
+    authority_citations: citations,
   };
 }
 
-/** A19: State Tax Agent — determines multi-state residency, nexus flags, and conformity review points. */
+/** A19: State jurisdiction review — evidence-bound facts and reference-only adjustments. */
 export function runA19StateTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const codes = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT ' +
-    'NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' '));
-  function state(value: unknown): string {
+    'NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY').split(' '));
+  function normalize(value: unknown): string {
     const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
     if (!codes.has(code)) throw new WorkforceError('STATE_INVALID_JURISDICTION', 400);
     return code;
   }
-  const raw = payload.resident_state;
-  const residentState = raw === undefined || raw === null || (typeof raw === 'string' && !raw.trim()) ? '' : state(raw);
-  const sources = payload.income_source_states;
-  if (sources !== undefined && !Array.isArray(sources)) throw new WorkforceError('STATE_INVALID_JURISDICTION', 400);
-  const sourceStates = [...new Set(Array.isArray(sources) ? sources.map(state) : [])].sort();
-  const missingState = !residentState;
-  const nonResidentStates = missingState ? [] : sourceStates.filter(s => s !== residentState);
-  const jurisdictions = new Set([residentState, ...sourceStates].filter(Boolean));
-  const amounts = new Map<string, { additions: number; subtractions: number }>();
-  const adjustments = payload.state_adjustments;
-  if (adjustments !== undefined) {
-    if (!Array.isArray(adjustments)) throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
-    for (const row of adjustments) {
-      const code = state(row?.state);
-      if (!jurisdictions.has(code) || amounts.has(code) ||
-          !Number.isSafeInteger(row.additions_cents) || row.additions_cents < 0 ||
-          !Number.isSafeInteger(row.subtractions_cents) || row.subtractions_cents < 0) {
-        throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+  const residentState = payload.resident_state == null ||
+    (typeof payload.resident_state === 'string' && !payload.resident_state.trim())
+    ? '' : normalize(payload.resident_state);
+  const raw = payload.income_source_states === undefined ? [] : payload.income_source_states;
+  if (!Array.isArray(raw) || raw.length > 200) throw new WorkforceError('STATE_INVALID_SOURCES', 400);
+  // Array.from makes sparse arrays fail instead of silently adding undefined.
+  const sourceStates = [...new Set<string>(Array.from(raw, normalize))].sort();
+  const nonResidentStates = residentState ? sourceStates.filter(s => s !== residentState) : [];
+  const states = new Set([residentState, ...sourceStates].filter(Boolean));
+  const adjustments = payload.state_adjustments === undefined ? [] : payload.state_adjustments;
+  if (!Array.isArray(adjustments) || adjustments.length > 200) throw new WorkforceError('STATE_INVALID_ADJUSTMENTS', 400);
+
+  const evidence = new Map(ctx.evidence.map(e => [e.source_id, e]));
+  function refs(value: unknown): string[] {
+    if (!Array.isArray(value) || value.length > 50 ||
+        Array.from(value).some(id => typeof id !== 'string' || !evidence.has(id))) {
+      throw new WorkforceError('STATE_INVALID_EVIDENCE', 400);
+    }
+    return [...new Set(value as string[])].sort();
+  }
+  const pins = (ids: string[]) => ids.map(id => {
+    const e = evidence.get(id)!;
+    return { source_id: e.source_id, document_record_id: e.document_record_id,
+      document_version: e.document_version, source_hash: e.source_hash };
+  });
+  const objectRow = (row: unknown): row is Record<string, unknown> =>
+    !!row && typeof row === 'object' && !Array.isArray(row);
+  const owns = (row: Record<string, unknown>, key: string): boolean =>
+    Object.prototype.hasOwnProperty.call(row, key);
+
+  // Case evidence is a link to a claimed fact, not proof of legal domicile,
+  // source attribution, approved adjustment authority or filing obligations.
+  const factLinks = new Map<string, { residency: string[]; income: string[] }>();
+  const factRows = payload.jurisdiction_evidence;
+  if (factRows !== undefined) {
+    if (!Array.isArray(factRows) || factRows.length > 51) throw new WorkforceError('STATE_INVALID_EVIDENCE', 400);
+    for (const row of factRows) {
+      if (!objectRow(row)) throw new WorkforceError('STATE_INVALID_EVIDENCE', 400);
+      const state = normalize(row.state);
+      if (!states.has(state) || factLinks.has(state) ||
+          (owns(row, 'residency_source_ids') && state !== residentState) ||
+          (owns(row, 'income_source_ids') && !sourceStates.includes(state)) ||
+          (!owns(row, 'residency_source_ids') && !owns(row, 'income_source_ids'))) {
+        throw new WorkforceError('STATE_INVALID_EVIDENCE', 400);
       }
-      amounts.set(code, { additions: row.additions_cents, subtractions: row.subtractions_cents });
+      factLinks.set(state, {
+        residency: owns(row, 'residency_source_ids') ? refs(row.residency_source_ids) : [],
+        income: owns(row, 'income_source_ids') ? refs(row.income_source_ids) : [],
+      });
     }
   }
-  const checklist = [...jurisdictions].map(code => {
-    const amount = amounts.get(code);
-    const resident = code === residentState;
-    return {
-      state: code, income_source: sourceStates.includes(code),
+
+  const totals = new Map<string, { additions: number; subtractions: number }>();
+  const formats = new Map<string, 'LINE' | 'AGGREGATE'>();
+  const adjustmentLinks = new Map<string, Set<string>>();
+  const ids = new Set<string>();
+  const proposals: Json[] = [];
+  const aggregateProposals: Json[] = [];
+  const linkAdjustments = (state: string, sources: string[]) => {
+    const linked = adjustmentLinks.get(state) ?? new Set<string>();
+    for (const source of sources) linked.add(source);
+    adjustmentLinks.set(state, linked);
+  };
+  for (const row of adjustments) {
+    if (!objectRow(row)) throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+    const state = normalize(row.state);
+    if (!states.has(state)) throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+    const aggregate = owns(row, 'additions_cents') || owns(row, 'subtractions_cents');
+    if (aggregate) {
+      // One amount for a whole state, as the case page asks for it. Never
+      // sum an aggregate plus its individual rows for the same jurisdiction.
+      if (formats.has(state) || ['adjustment_id', 'kind', 'amount_cents', 'source_id'].some(k => owns(row, k)) ||
+          typeof row.additions_cents !== 'number' || !Number.isSafeInteger(row.additions_cents) || row.additions_cents < 0 ||
+          typeof row.subtractions_cents !== 'number' || !Number.isSafeInteger(row.subtractions_cents) || row.subtractions_cents < 0) {
+        throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+      }
+      const sources = owns(row, 'evidence_source_ids') ? refs(row.evidence_source_ids) : [];
+      formats.set(state, 'AGGREGATE');
+      totals.set(state, { additions: row.additions_cents, subtractions: row.subtractions_cents });
+      linkAdjustments(state, sources);
+      aggregateProposals.push({ state, additions_cents: row.additions_cents, subtractions_cents: row.subtractions_cents,
+        net_adjustment_cents: row.additions_cents - row.subtractions_cents,
+        evidence_source_ids: sources, evidence_pins: pins(sources) });
+      continue;
+    }
+    const id = typeof row.adjustment_id === 'string' ? row.adjustment_id.trim() : '';
+    if (formats.get(state) === 'AGGREGATE' || !id || id.length > 160 || ids.has(id) ||
+        typeof row.amount_cents !== 'number' || !Number.isSafeInteger(row.amount_cents) || row.amount_cents <= 0 ||
+        (row.kind !== 'ADDITION' && row.kind !== 'SUBTRACTION') || owns(row, 'evidence_source_ids')) {
+      throw new WorkforceError('STATE_INVALID_ADJUSTMENT', 400);
+    }
+    const sources = refs([row.source_id]);
+    ids.add(id);
+    formats.set(state, 'LINE');
+    const effect = row.kind === 'ADDITION' ? row.amount_cents : -row.amount_cents;
+    const gross = totals.get(state) ?? { additions: 0, subtractions: 0 };
+    const category = row.kind === 'ADDITION' ? 'additions' : 'subtractions';
+    gross[category] += row.amount_cents;
+    if (!Number.isSafeInteger(gross[category])) throw new WorkforceError('STATE_ADJUSTMENT_OVERFLOW', 400);
+    totals.set(state, gross);
+    linkAdjustments(state, sources);
+    proposals.push({ state, adjustment_id: id, kind: row.kind, effect_cents: effect,
+      source_id: sources[0], evidence_pins: pins(sources) });
+  }
+
+  const missingState = !residentState;
+  const jurisdictionEvidence = [...states].map(state => {
+    const fact = factLinks.get(state) ?? { residency: [], income: [] };
+    const adjustment = [...(adjustmentLinks.get(state) ?? [])].sort();
+    const missing = [
+      ...(state === residentState && !fact.residency.length ? ['RESIDENCY_EVIDENCE_REQUIRED'] : []),
+      ...(sourceStates.includes(state) && !fact.income.length ? ['INCOME_SOURCE_EVIDENCE_REQUIRED'] : []),
+      ...(totals.has(state) && !adjustment.length ? ['ADJUSTMENT_EVIDENCE_REQUIRED'] : []),
+    ];
+    return { state, residency_source_ids: fact.residency, residency_evidence_pins: pins(fact.residency),
+      income_source_ids: fact.income, income_evidence_pins: pins(fact.income),
+      adjustment_source_ids: adjustment, adjustment_evidence_pins: pins(adjustment), missing_evidence: missing };
+  });
+  const cited = [...new Set(jurisdictionEvidence.flatMap(e =>
+    [...e.residency_source_ids, ...e.income_source_ids, ...e.adjustment_source_ids]))].sort();
+  const reviewGaps = ['APPROVED_STATE_RULE_SET_REQUIRED'];
+  if (missingState) reviewGaps.push('STATE_RESIDENCY_MISSING');
+  if (payload.income_source_states === undefined) reviewGaps.push('INCOME_SOURCES_NOT_SUPPLIED');
+  if (jurisdictionEvidence.some(e => e.missing_evidence.length)) reviewGaps.push('STATE_FACT_EVIDENCE_REQUIRED');
+
+  // The checklist says whether amounts were supplied, so a zero in it is not a fact.
+  const checklist = [...states].map(state => ({
+    state,
+    adjustments_supplied: totals.has(state),
+    additions_cents: totals.get(state)?.additions ?? 0,
+    subtractions_cents: totals.get(state)?.subtractions ?? 0,
+    net_adjustment_cents: (totals.get(state)?.additions ?? 0) - (totals.get(state)?.subtractions ?? 0),
+    review_items: [
+      ...(missingState ? ['CONFIRM_RESIDENCY'] : state !== residentState ? ['CHECK_SOURCE_FILING_THRESHOLD'] :
+        nonResidentStates.length ? ['CHECK_OTHER_STATE_CREDIT'] : []),
+      ...(totals.has(state) ? ['VERIFY_ADJUSTMENT_AUTHORITY'] : []),
+      ...(totals.get(state)?.additions && totals.get(state)?.subtractions ? ['RECONCILE_OFFSETTING_ADJUSTMENTS'] : []),
+      'VERIFY_CONFORMITY',
+    ],
+  }));
+  // The same facts in the form that the case page checks and shows; amounts not supplied stay empty.
+  const jurisdictionChecks = [...states].map(state => {
+    const amount = totals.get(state);
+    const resident = state === residentState;
+    return { state, income_source: sourceStates.includes(state),
       residency: missingState ? 'UNRESOLVED' : resident ? 'RESIDENT' : 'NONRESIDENT_CANDIDATE',
       review_items: [missingState ? 'CONFIRM_DOMICILE' : resident ? 'VERIFY_RESIDENCY' : 'CHECK_SOURCE_THRESHOLD',
         'VERIFY_CONFORMITY', ...(resident && nonResidentStates.length ? ['CHECK_OTHER_STATE_CREDIT'] : [])],
       additions_cents: amount?.additions ?? null, subtractions_cents: amount?.subtractions ?? null,
-      net_adjustment_cents: amount ? amount.additions - amount.subtractions : null,
-    };
+      net_adjustment_cents: amount ? amount.additions - amount.subtractions : null };
   });
 
   return {
-    status: missingState || amounts.size > 0 || nonResidentStates.length > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    status: 'REVIEW_REQUIRED',
     summary: missingState
       ? 'Resident state not specified; routed to human preparer/CPA.'
-      : `State scope: resident ${residentState}, ${nonResidentStates.length} other income-source state(s) for review (${nonResidentStates.join(', ') || 'none'}).`,
+      : `State reference review: resident ${residentState}, ${nonResidentStates.length} other source state(s). Unverified; not for return use.`,
     findings: [
       {
-        code: missingState ? 'STATE_RESIDENCY_MISSING' : nonResidentStates.length ? 'MULTI_STATE_NEXUS_REVIEW' : 'SINGLE_STATE_RESIDENT_SCOPE',
+        code: missingState ? 'STATE_RESIDENCY_MISSING' : nonResidentStates.length ? 'MULTI_STATE_NEXUS_REVIEW' : adjustments.length ? 'STATE_ADJUSTMENT_REVIEW' : 'SINGLE_STATE_RESIDENT_SCOPE',
         severity: missingState ? 'HIGH' : nonResidentStates.length ? 'WARNING' : 'INFO',
         summary: missingState
           ? 'Taxpayer domicile/resident state is required for state return determination.'
-          : `Evaluate resident credit for taxes paid to ${nonResidentStates.join(', ') || 'no other states'}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+          : `Verify ${proposals.length} line adjustments and ${aggregateProposals.length} aggregate proposals across ${states.size} jurisdictions.`,
+        evidence_source_ids: cited,
         recommended_human_action: 'Preparer/CPA must verify state nexus thresholds and state-specific federal conformity adjustments.',
       },
+      { code: 'STATE_RULE_SET_UNAPPROVED', severity: 'HIGH',
+        summary: 'Jurisdiction facts and adjustment links are not an approved state rule set or a filing determination.',
+        evidence_source_ids: [], recommended_human_action: 'Verify case facts and independently approve applicable case-year rules before return use.' },
+      ...(reviewGaps.length > 1 ? [{ code: 'STATE_FACT_REVIEW_REQUIRED', severity: 'HIGH' as const,
+        summary: 'One or more jurisdiction facts or adjustment evidence links are missing.',
+        evidence_source_ids: cited, recommended_human_action: 'Confirm domicile, income-source facts and per-jurisdiction supporting evidence.' }] : []),
     ],
-    structured_data: {
-      resident_state: residentState || null, non_resident_states: nonResidentStates,
-      income_source_states: sourceStates, jurisdiction_checks: checklist, tax_year: ctx.scope.tax_year,
-      filing_obligation_determined: false, state_rules_verified: false,
-    },
+    structured_data: { tax_year: ctx.scope.tax_year, checklist, proposals, aggregate_proposals: aggregateProposals,
+      resident_state: residentState || null, non_resident_states: nonResidentStates, income_source_states: sourceStates,
+      jurisdiction_checks: jurisdictionChecks, jurisdiction_evidence: jurisdictionEvidence,
+      income_sources_supplied: payload.income_source_states !== undefined, review_gaps: reviewGaps,
+      filing_determined: false, filing_obligation_determined: false, state_rules_verified: false,
+      facts_verified: false, position_approved: false, return_use: 'BLOCKED' },
     authority_citations: [],
   };
 }
@@ -1204,8 +1399,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A18', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Federal Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents', 'itemized_deductions_cents'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents', 'itemized_deductions_cents', 'fact_evidence'],
     authorized_tools: ['tax_authority.search', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA18FederalTax',
@@ -1215,8 +1410,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A19', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'State Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'resident_state', 'income_source_states', 'state_adjustments'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'resident_state', 'income_source_states', 'state_adjustments', 'jurisdiction_evidence'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA19StateTax',

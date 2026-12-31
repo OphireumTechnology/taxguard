@@ -5092,7 +5092,7 @@
     },
     {
       "file": "docs/development/ai-workforce-matrix.md",
-      "sha256": "af5d87ce1f1d038d8b1a65f7181bb7bf58b4bca2bd6cbd808470c0ec1dbffde4",
+      "sha256": "5ca90020877c8e2944863b916a1cd21c7fea94d7782fc3babcdd62600387024e",
       "bytes": 59301,
       "headings": [
         "# TaxGuard 61-Agent Application Workforce Matrix (`A00`–`A60`)",

@@ -285,6 +285,8 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           ]);
           expect(await panel.innerText()).toContain('Lower taxable income with itemized deductions.');
           expect(await panel.innerText()).toContain('Eligibility unverified.');
+          expect(await panel.innerText()).toContain('Do not use these amounts in a return.');
+          expect(await panel.innerText()).toContain('No document named for: filing status, gross income, adjustments to income, itemized deductions.');
         }
         if (id === 'A19') {
           const panel = page.getByRole('region', { name: 'State review checklist' });
@@ -294,6 +296,8 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(await rows.first().innerText()).toContain('Adjustments not supplied');
           expect(await rows.last().innerText()).toContain('NY · Potential nonresident');
           expect(await rows.last().innerText()).toContain('Additions 25 − subtractions 60 = -35 cents');
+          expect(await rows.first().innerText()).toContain('No document named for: residency, income source.');
+          expect(await rows.last().innerText()).toContain('No document named for: income source, adjustments.');
         }
         if (id === 'A20') {
           const panel = page.getByRole('region', { name: 'Entity review' });
