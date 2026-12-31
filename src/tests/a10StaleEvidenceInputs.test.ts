@@ -155,3 +155,29 @@ for (const document_record_id of [` ${pin.document_record_id}`, `${pin.document_
       { stale: true, reason: 'EVIDENCE_METADATA_INVALID' });
   });
 }
+
+it('cannot mask a changed document by replacing the live lookup', () => {
+  const rows = Object.defineProperty([{ ...live, document_version: 2 }], 'map', {
+    value: () => [[pin.source_id, live]],
+  });
+  deepStrictEqual(check([pin], rows), { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' });
+});
+
+it('rejects substituted storage readers before intake or revalidation', () => {
+  let reads = 0;
+  const getter = Object.defineProperty([live], 0, { get() { reads++; return live; } });
+  const iterator = Object.defineProperty([live], Symbol.iterator, {
+    value: function* () { reads++; yield live; },
+  });
+  for (const rows of [getter, iterator]) {
+    throws(() => verifyAuthorizedEvidence([pin.source_id], rows, scope as Inputs[2], 10),
+      { code: 'WORKFORCE_EVIDENCE_METADATA_INVALID', status: 400 });
+    deepStrictEqual(check([pin], rows), { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' });
+    deepStrictEqual(check(rows, [live]), { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' });
+  }
+  deepStrictEqual(reads, 0);
+});
+
+it('accepts frozen storage and pin arrays', () => {
+  deepStrictEqual(check(Object.freeze([pin]), Object.freeze([live])), { stale: false, reason: null });
+});
