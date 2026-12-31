@@ -9100,7 +9100,7 @@
     "src/ai/registry.ts": "7a56d33b792fb23d149d97c29d9bacd2ca6e2c95e49daacdf8df47f23d7bbc10",
     "src/components/admin/AiCommissioningView.tsx": "be88bea1d06caa7806ea9e939be9ea80ec7bd66c34736cb846899763d779b858",
     "src/components/admin/PracticeAdminWorkspace.tsx": "8aff85dfd090744efff925578853fbfa88368851955c987df22d372db2fe9b72",
-    "src/components/auth/AuthPages.tsx": "49ee8783499f6fb643c5e5aa26b50648b5085fb553d4aeda05f27051dbd64307",
+    "src/components/auth/AuthPages.tsx": "200dcdf2b064b9fcbb345eeb65220711b10aa24db8db04b3a24c431a91b05b0d",
     "src/components/auth/StaffAccountSecurityPage.tsx": "eeaa7314e87bda52ca071a39df0fe985632ded20c418767e3c1d050191c48585",
     "src/components/documents/ClientDocumentVaultPanel.tsx": "24e262a0c642f7736374f97fa979f711de355848a0acaef26a879285acf44fcb",
     "src/components/layout/DashboardApplicationShell.tsx": "f512981ab9dbd8faa441f919b41e4f9f7359d0b63b926556e437cdef5b14d651",
