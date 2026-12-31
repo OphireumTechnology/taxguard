@@ -13,7 +13,7 @@ import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10Duplicate
 import { listPracticeAgentResults } from '../server/ai/workforce/practiceResults';
 import { listAuthorizedCaseDocuments } from '../server/ai/workforce/caseDocuments';
 import { ALL_WORKFORCE_AGENT_SPECS, WorkforceDispatcher } from '../server/ai/workforce/WorkforceDispatcher';
-import { PAYLOAD_BY_AGENT } from '../tests/helpers/workforcePerAgentHarness';
+import { DOC_1, DOC_2, PAYLOAD_BY_AGENT } from '../tests/helpers/workforcePerAgentHarness';
 
 // Every agent on the real schema, with the people a practice can really assign to a case and documents that were really
 // uploaded. The unit tests replace the database and assign anybody; what only works there is found here. Synthetic data only.
@@ -27,7 +27,10 @@ const session = async (token: string) => ({ tenant_id: T, uid: token });
 const on = (sql: TransactionalSql) => new WorkforceDispatcher(new PgWorkforceEnvironment(sql, session), new SqlWorkforceStore(sql));
 const code = (p: Promise<unknown>) => p.then(() => 'OK', (e: { code?: string }) => e?.code ?? String(e));
 const count = async (sql: string, values: unknown[]) => (await db.pool.query(`SELECT count(*)::int AS n FROM ${sql}`, values)).rows[0].n as number;
-const input = (id: string, over: Record<string, unknown> = {}) => { const spec = ACTIVE.find(s => s.agent_id === id)!; return { request_id: 'agents-' + ++n, agent_id: spec.agent_id, scope, workflow_stage: spec.workflow_stages[0], evidence_source_ids: spec.requires_evidence ? documents : [], payload: PAYLOAD_BY_AGENT[spec.agent_id] ?? {}, idempotency_key: 'agents-key-' + ++n, ...over } as never; };
+// A14 and A16 name a document for each figure. The examples name documents of the unit tests, so the uploaded ones take their place.
+const reads = (id: string) => ACTIVE.find(s => s.agent_id === id)!.requires_evidence || id === 'A14' || id === 'A16';
+const payload = (id: string) => JSON.parse(JSON.stringify(PAYLOAD_BY_AGENT[id] ?? {}).replaceAll(DOC_1, documents[0]).replaceAll(DOC_2, documents[1]));
+const input = (id: string, over: Record<string, unknown> = {}) => { const spec = ACTIVE.find(s => s.agent_id === id)!; return { request_id: 'agents-' + ++n, agent_id: spec.agent_id, scope, workflow_stage: spec.workflow_stages[0], evidence_source_ids: reads(id) ? documents : [], payload: payload(id), idempotency_key: 'agents-key-' + ++n, ...over } as never; };
 const stage = (value: number) => db.pool.query('UPDATE taxguard_cases SET active_stage = $1 WHERE case_id = $2', [value, scope.tax_case_id]);
 const decide = (actor: string, a: { advisory_id: string; evidence_fingerprint: string; permitted_decisions: readonly string[] }) => on(database).recordHumanDecision(actor, { request_id: 'agents-decision-' + ++n, scope, advisory_id: a.advisory_id,
   decision: a.permitted_decisions[0], rationale: 'Synthetic review of the result.', expected_evidence_fingerprint: a.evidence_fingerprint } as never);
@@ -58,7 +61,7 @@ describe('every agent with its real people, documents and tables', () => {
   it.each(ACTIVE.map(s => s.agent_id))('%s stores one result with its record, repeats it, and waits for another person', async id => {
     const spec = ACTIVE.find(s => s.agent_id === id)!, who = people(id), run = input(id); if (spec.requires_case_scope) await stage(spec.workflow_stages[0]);
     const result = await on(database).executeAgent(who.runs, run);
-    expect(result).toMatchObject({ agent_id: id, human_review_required: true, authoritative_mutation: false, external_submission_allowed: false }); expect(result.evidence_pins).toHaveLength(spec.requires_evidence ? 2 : 0);
+    expect(result).toMatchObject({ agent_id: id, human_review_required: true, authoritative_mutation: false, external_submission_allowed: false }); expect(result.evidence_pins).toHaveLength(reads(id) ? 2 : 0);
     expect((await db.pool.query('SELECT status, advisory_id FROM ai_workforce_jobs WHERE job_id = $1', [result.job_id])).rows).toEqual([{ status: 'COMPLETED', advisory_id: result.advisory_id }]);
     expect((await on(database).executeAgent(who.runs, run)).advisory_id).toBe(result.advisory_id);
     expect(await count(`taxguard_audit_log WHERE action = 'AI_WORKFORCE_ADVISORY_RECORDED' AND metadata->>'advisoryId' = $1 AND actor_uid = $2`, [result.advisory_id, who.runs])).toBe(1);

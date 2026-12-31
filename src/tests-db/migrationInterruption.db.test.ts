@@ -27,10 +27,13 @@ describe('interrupted migrations', () => {
   async function interrupt(pool: pg.Pool, file: string) {
     const sql = read(file), client = await pool.connect(); let ended = '';
     client.on('error', () => undefined);
-    // One text with several commands is one transaction; the last one ends the connection before it is complete.
-    try { await client.query(`${sql}\n;SELECT pg_terminate_backend(pg_backend_pid());`); } catch (error: any) { ended = error.code ?? error.message; }
+    // One text with several commands is one transaction; the last one ends the connection before it is complete. The mark
+    // before it is a sequence, which keeps its number without a commit: the database itself proves that everything had run.
+    // The program sees the end as 57P01 or, when Windows drops the connection before that message is read, as ECONNRESET.
+    try { await client.query(`${sql}\n;SELECT nextval('interruption_probe.ran');SELECT pg_terminate_backend(pg_backend_pid());`); } catch (error: any) { ended = error.code ?? error.message; }
     client.release(true);
-    if (ended !== '57P01') notApplied.push(`${file}: ${ended || 'not interrupted'}`);
+    const ran = Number((await pool.query('SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS n FROM interruption_probe.ran')).rows[0].n);
+    if (ran !== at + 1 || !['57P01', 'ECONNRESET'].includes(ended)) notApplied.push(`${file}: ${ended || 'not interrupted'}, mark ${ran} of ${at + 1}`);
     const left = rollbackDifferences(before, await takeSnapshot(pool));
     if (left.length) lost[file] = left;
     const list = commands(sql), again = await pool.connect(); half = {};
@@ -43,6 +46,7 @@ describe('interrupted migrations', () => {
   }
   beforeAll(async () => {
     database = await startDatabase({ onEntry: async (pool, entry) => {
+      if (!entry) await pool.query('CREATE SCHEMA interruption_probe; CREATE SEQUENCE interruption_probe.ran');
       const now = await takeSnapshot(pool);
       if (entry) {
         if (half.error) stopped.push(entry.file);
