@@ -619,9 +619,9 @@ export function runA15FinancialStatement(
 }
 
 /** A16: Book-to-Tax Agent — computes Schedule M-1/M-3 permanent & temporary book-to-tax adjustments. */
-export function runA16BookToTax(
-  ctx: WorkforceAgentContext,
+function buildA16Bridge(
   payload: Readonly<Record<string, unknown>>,
+  authorized: ReadonlySet<string>,
 ): WorkforceDomainHandlerResult {
   const bookNetIncome = payload.book_net_income_cents;
   if (!isInt(bookNetIncome)) {
@@ -633,7 +633,6 @@ export function runA16BookToTax(
   if (!links || typeof links !== 'object' || Array.isArray(links)) {
     throw new WorkforceError('BOOK_TO_TAX_INVALID_EVIDENCE', 400);
   }
-  const authorized = new Set(ctx.evidence.map(e => e.source_id));
   const sources = new Map<string, string[]>();
   for (const [field, ids] of Object.entries(links)) {
     if (!fields.includes(field) || payload[field] === undefined || !Array.isArray(ids) ||
@@ -688,9 +687,34 @@ export function runA16BookToTax(
     });
   }
 
+  const approvalBlockers: string[] = [];
+  const unpairedDepreciation = (payload.book_depreciation_cents === undefined) !==
+    (payload.tax_depreciation_cents === undefined);
+  if (missing.length) {
+    approvalBlockers.push('BOOK_TO_TAX_INPUT_EVIDENCE_REQUIRED');
+    differences.push({
+      code: 'BOOK_TO_TAX_INPUT_EVIDENCE_REQUIRED',
+      severity: 'WARNING',
+      summary: `Approval blocked: ${missing.length} supplied bridge inputs have no authorized evidence references.`,
+      evidence_source_ids: cited,
+      recommended_human_action: 'Link each supplied value, including explicit zero values, to the reviewed workpaper and rerun the bridge.',
+    });
+  }
+  if (unpairedDepreciation) {
+    approvalBlockers.push('BOOK_TO_TAX_UNPAIRED_DEPRECIATION');
+    differences.push({
+      code: 'BOOK_TO_TAX_UNPAIRED_DEPRECIATION',
+      severity: 'WARNING',
+      summary: 'Approval blocked: book and tax depreciation must both be supplied for a timing comparison.',
+      evidence_source_ids: [...new Set(['book_depreciation_cents', 'tax_depreciation_cents'].flatMap(field => sources.get(field) ?? []))],
+      recommended_human_action: 'Supply both amounts from reviewed workpapers, including an evidenced zero when applicable.',
+    });
+  }
+  if (variance !== null && variance !== 0) approvalBlockers.push('BOOK_TO_TAX_UNEXPLAINED_DIFFERENCE');
+
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Computed M-1 book-to-tax bridge: book income ${bookNetIncome} cents → advisory taxable income ${estimatedTaxableIncome} cents.`,
+    summary: `Computed M-1 book-to-tax bridge: book income ${bookNetIncome} cents → advisory taxable income ${estimatedTaxableIncome} cents.${approvalBlockers.length ? ' Approval blocked until discrepancies are corrected.' : ' Independent tax professional review required.'}`,
     findings: [
       {
         code: 'BOOK_TO_TAX_BRIDGE_PROPOSED',
@@ -710,6 +734,7 @@ export function runA16BookToTax(
       book_income_evidence_source_ids: sources.get('book_net_income_cents') ?? [],
       adjustment_bridge: bridge,
       inputs_without_evidence: missing,
+      approval_blockers: approvalBlockers,
       permanent_meals_addback_cents: mealsAddback,
       permanent_penalties_addback_cents: nondeductiblePenalties,
       temporary_depreciation_diff_cents: depreciationTimingDiff,
@@ -718,6 +743,85 @@ export function runA16BookToTax(
     },
     authority_citations: ['IRC §274(n)', 'IRC §162(f)', 'IRC §168'],
   };
+}
+
+export function runA16BookToTax(
+  ctx: WorkforceAgentContext,
+  payload: Readonly<Record<string, unknown>>,
+): WorkforceDomainHandlerResult {
+  return buildA16Bridge(payload, new Set(ctx.evidence.map(e => e.source_id)));
+}
+
+/**
+ * Reconstruct the proposed bridge from the persisted input rows and authorized
+ * pins. Do not trust legacy permitted decisions or stored approval flags.
+ * This gate concerns arithmetic and evidence completeness only: it does not
+ * validate tax authority, approve a return, or authorize external submission.
+ */
+export function a16BridgeApprovalBlockers(
+  data: Readonly<Record<string, unknown>>,
+  pins: readonly { source_id: string }[],
+): string[] {
+  const invalid = ['BOOK_TO_TAX_INVALID_STORED_PROPOSAL'];
+  try {
+    if (!data || data.authoritative_return_updated !== false || !Array.isArray(pins) ||
+        pins.some(pin => !pin || typeof pin.source_id !== 'string' || !pin.source_id)) return invalid;
+    const authorized = new Set(pins.map(pin => pin.source_id));
+    const payload: Record<string, unknown> = {};
+    const links: Record<string, string[]> = {};
+    const readRefs = (value: unknown): string[] => {
+      if (!Array.isArray(value) || Array.from(value).some(id => typeof id !== 'string' || !authorized.has(id)) ||
+          new Set(value).size !== value.length) throw new Error('invalid bridge references');
+      return value;
+    };
+    payload.book_net_income_cents = data.book_net_income_cents;
+    links.book_net_income_cents = readRefs(data.book_income_evidence_source_ids);
+    const reportedRefs = readRefs(data.reported_income_evidence_source_ids);
+    if (data.reported_taxable_income_cents !== null) {
+      if (!isInt(data.reported_taxable_income_cents)) return invalid;
+      payload.reported_taxable_income_cents = data.reported_taxable_income_cents;
+      links.reported_taxable_income_cents = reportedRefs;
+    } else if (reportedRefs.length) return invalid;
+
+    const groups = [
+      { kind: 'PERMANENT', fields: ['business_meals_cents'] },
+      { kind: 'PERMANENT', fields: ['penalties_cents'] },
+      { kind: 'TEMPORARY', fields: ['book_depreciation_cents', 'tax_depreciation_cents'] },
+    ];
+    const bridge = data.adjustment_bridge;
+    if (!Array.isArray(bridge) || bridge.length !== groups.length) return invalid;
+    for (const [index, group] of groups.entries()) {
+      const row = bridge[index];
+      if (!row || row.kind !== group.kind || !Array.isArray(row.inputs) ||
+          row.inputs.length !== group.fields.length) return invalid;
+      for (const [j, field] of group.fields.entries()) {
+        const input = row.inputs[j];
+        if (!input || input.field !== field || typeof input.supplied !== 'boolean' ||
+            !isInt(input.amount_cents) || input.amount_cents < 0) return invalid;
+        const refs = readRefs(input.evidence_source_ids);
+        if (input.supplied) {
+          payload[field] = input.amount_cents;
+          links[field] = refs;
+        } else if (input.amount_cents !== 0 || refs.length) return invalid;
+      }
+    }
+    payload.adjustment_evidence = links;
+    const calculated = buildA16Bridge(payload, authorized).structured_data;
+    for (const field of ['reported_minus_bridge_cents', 'permanent_meals_addback_cents',
+      'permanent_penalties_addback_cents', 'temporary_depreciation_diff_cents', 'advisory_taxable_income_cents']) {
+      if (data[field] !== calculated[field]) return invalid;
+    }
+    const calculatedBridge = calculated.adjustment_bridge;
+    if (!Array.isArray(calculatedBridge) || calculatedBridge.some((expected, i) =>
+      !expected || typeof expected !== 'object' || Array.isArray(expected) ||
+      expected.effect_cents !== bridge[i].effect_cents ||
+      expected.running_income_cents !== bridge[i].running_income_cents)) return invalid;
+    const blockers = calculated.approval_blockers;
+    if (!Array.isArray(blockers) || blockers.some(b => typeof b !== 'string')) return invalid;
+    return blockers as string[];
+  } catch {
+    return invalid;
+  }
 }
 
 export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze([
@@ -769,7 +873,7 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Book-to-Tax Agent', workflow_stages: [6, 7, 8],
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'CPA_EA', permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents', 'adjustment_evidence'],
+    authorized_inputs: ['scope', 'book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents', 'reported_taxable_income_cents', 'adjustment_evidence'],
     authorized_tools: ['database.read', 'tax_authority.search'], data_classes: ['INTERNAL', 'FINANCIAL_DATA', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA16BookToTax',
