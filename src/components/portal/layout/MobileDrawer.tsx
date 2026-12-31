@@ -54,7 +54,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
               <div className="font-serif font-bold text-white text-sm truncate max-w-[150px]">
                 {currentUser?.name || 'Client Tax Center'}
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 DESTRIA TAX SERVICES, LLC Portal
               </div>
             </div>
@@ -112,7 +112,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#D4A843]" />
               <span>Approvals</span>
             </div>
-            <span className="px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#06182B] text-[10px] font-bold">1 Action</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#06182B] text-xs font-bold">1 Action</span>
           </button>
 
           <button type="button"

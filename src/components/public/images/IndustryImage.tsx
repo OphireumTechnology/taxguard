@@ -50,7 +50,7 @@ export const IndustryImage: React.FC<IndustryImageProps> = ({
           {industryName}
         </span>
         {formsTag && (
-          <span className="text-[10px] font-mono text-[#D4A843] bg-[#071A2E]/90 px-2 py-0.5 rounded border border-[#1E3A5F]">
+          <span className="text-xs font-mono text-[#D4A843] bg-[#071A2E]/90 px-2 py-0.5 rounded border border-[#1E3A5F]">
             {formsTag}
           </span>
         )}

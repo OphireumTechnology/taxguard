@@ -220,7 +220,7 @@ export const FinancialIntelligenceCore: React.FC<FinancialIntelligenceCoreProps>
                     >
                       <Icon className="w-3.5 h-3.5" />
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                    <span className="font-mono text-xs text-slate-400 tabular-nums">
                       0{stage.index + 1}
                     </span>
                   </div>

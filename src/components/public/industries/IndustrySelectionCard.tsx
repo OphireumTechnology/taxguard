@@ -120,12 +120,12 @@ export const IndustrySelectionCard: React.FC<IndustrySelectionCardProps> = ({
         {/* Non-color-only active state text readout */}
         <div className="absolute top-2.5 right-3">
           {isSelected ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#06182B] bg-[#E5B552] px-2 py-0.5 rounded-md shadow-sm">
+            <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#06182B] bg-[#E5B552] px-2 py-0.5 rounded-md shadow-sm">
               <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
               <span>Active</span>
             </span>
           ) : (
-            <span className="text-[10px] font-semibold tracking-wider text-slate-200/85 bg-[#051527]/75 px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-xs font-semibold tracking-wider text-slate-200/85 bg-[#051527]/75 px-2 py-0.5 rounded-md tabular-nums">
               {profile.sectorCode}
             </span>
           )}

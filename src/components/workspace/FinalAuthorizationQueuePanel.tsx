@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TaxEngineRequestError, finalAuthorizationText, readinessText, taxEngineMessage, taxEngineService, type FinalContext, type FinalOutcome,
   type FinalQueueItem } from '../../services/taxEngineService';
 import { SignatureReleaseForm } from './SignatureReleaseForm';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 
 /**
  * The signed-in professional's Stage 10 queue (proposal 20261019180000): approved draft return versions a practice
@@ -63,14 +64,14 @@ export function FinalAuthorizationQueuePanel() {
     <h2 id="final-queue-heading" ref={heading} tabIndex={-1}>My final authorization queue <button type="button" disabled={busy} onClick={() => void load()}>Refresh</button></h2>
     <p>Approved draft returns assigned to you for Stage 10 final authorization. Read the readiness and the practice's attestation before deciding. Return use: BLOCKED.</p>
     <div role="status" aria-label="Final authorization result">{notice && !notice.error && <p>{notice.text}</p>}</div>
-    {notice?.error && <p role="alert">{notice.text}</p>}
-    {queue.status === 'loading' && queue.items.length === 0 && <p role="status">Loading your final authorization queue…</p>}
-    {queue.status === 'error' && <p role="alert">{queue.message}</p>}
+    {notice?.error && <Alert tone="error">{notice.text}</Alert>}
+    {queue.status === 'loading' && queue.items.length === 0 && <LoadingIndicator label="Loading your final authorization queue…" />}
+    {queue.status === 'error' && <Alert tone="error">{queue.message}</Alert>}
     {queue.status === 'ready' && queue.items.length === 0 && <p>No draft return is assigned to you for final authorization.</p>}
     {queue.items.map(item => {
       const name = `${item.templateId} version ${item.version}`; const isOpen = open?.id === item.returnVersionId;
       return <article key={item.assignmentId} aria-label={`Final authorization of ${name}`}>
-        <h3>{name} · tax year {item.taxYear} · {finalOutcomeText(item.latestOutcome)}</h3>
+        <h3>{name} · tax year {item.taxYear} · <Badge tone={item.latestOutcome === 'AUTHORIZED' ? 'success' : item.latestOutcome === 'DECLINED' ? 'error' : 'neutral'}>{finalOutcomeText(item.latestOutcome)}</Badge></h3>
         <button type="button" aria-expanded={isOpen} aria-controls={`final-form-${item.returnVersionId}`} onClick={() => openItem(item)}>
           {isOpen ? 'Close' : 'Review'} final authorization of {name}</button>
         <div id={`final-form-${item.returnVersionId}`}>{isOpen && <FinalForm item={item} name={name} state={open!} acknowledged={acknowledged}

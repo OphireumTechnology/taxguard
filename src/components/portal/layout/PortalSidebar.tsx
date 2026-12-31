@@ -113,7 +113,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
               className="w-8 h-8 aspect-square object-contain flex-shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[10px] uppercase font-bold tracking-widest text-[#D4A843] truncate">
+              <div className="text-xs uppercase font-bold tracking-widest text-[#D4A843] truncate">
                 DESTRIA TAX SERVICES, LLC
               </div>
               <div className="text-xs font-serif font-bold text-white mt-0.5 truncate">
@@ -277,7 +277,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
               <div className="flex-1 flex items-center justify-between">
                 <span>Approvals</span>
                 {pendingApprovalsCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#06182B] text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#06182B] text-xs font-bold">
                     {pendingApprovalsCount}
                   </span>
                 )}
@@ -302,7 +302,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
               <div className="flex-1 flex items-center justify-between">
                 <span>Messages</span>
                 {(unreadMessagesCount > 0 || pendingRfiCount > 0) && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
                     {unreadMessagesCount + pendingRfiCount}
                   </span>
                 )}
@@ -327,7 +327,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
               <div className="flex-1 flex items-center justify-between">
                 <span>Billing</span>
                 {unpaidInvoicesCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-xs font-bold">
                     {unpaidInvoicesCount}
                   </span>
                 )}
@@ -367,7 +367,7 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({
         </button>
 
         {!isCollapsed && (
-          <div className="px-3 py-2 rounded-xl bg-[#040E1B] border border-[#0B2748] text-[10px] text-slate-400 space-y-0.5">
+          <div className="px-3 py-2 rounded-xl bg-[#040E1B] border border-[#0B2748] text-xs text-slate-400 space-y-0.5">
             <div className="font-bold text-slate-300">IRS Registered ERO</div>
             <div>DESTRIA TAX SERVICES, LLC</div>
             <div className="text-[#D4A843] font-mono">Pub 4557 Compliant</div>

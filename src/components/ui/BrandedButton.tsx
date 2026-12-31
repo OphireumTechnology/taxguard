@@ -17,6 +17,7 @@ export const BrandedButton: React.FC<BrandedButtonProps> = ({
   disabledReason,
   icon,
   disabled = false,
+  type = 'button',
   className = '',
   ...props
 }) => {
@@ -46,6 +47,7 @@ export const BrandedButton: React.FC<BrandedButtonProps> = ({
   return (
     <div className="inline-flex flex-col items-center">
       <button
+        type={type}
         disabled={isDisabled}
         aria-disabled={isDisabled}
         title={isDisabled && disabledReason ? disabledReason : undefined}

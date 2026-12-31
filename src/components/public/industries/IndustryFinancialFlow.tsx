@@ -99,7 +99,7 @@ export const IndustryFinancialFlow: React.FC<IndustryFinancialFlowProps> = ({
                   <div className="w-8 h-8 rounded-lg bg-[#061629] border border-[#D4A843]/40 flex items-center justify-center text-[#E1BB60] shrink-0">
                     <Icon className="w-4 h-4" aria-hidden="true" />
                   </div>
-                  <span className="text-[10px] font-mono font-semibold text-[#D4A843]/85 tabular-nums">
+                  <span className="text-xs font-mono font-semibold text-[#D4A843]/85 tabular-nums">
                     {stage.index}
                   </span>
                 </div>

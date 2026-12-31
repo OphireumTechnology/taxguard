@@ -105,7 +105,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                 <MessageSquare className="w-3.5 h-3.5 text-[#D4A843]" />
                 <span>Send Advisor Message</span>
               </div>
-              <span className="text-[10px] text-emerald-400 font-semibold">Active</span>
+              <span className="text-xs text-emerald-400 font-semibold">Active</span>
             </button>
 
             <button
@@ -120,7 +120,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                 <Calendar className="w-3.5 h-3.5 text-[#D4A843]" />
                 <span>Book 45-Min Call</span>
               </div>
-              <span className="text-[10px] text-slate-400">Calendar</span>
+              <span className="text-xs text-slate-400">Calendar</span>
             </button>
           </div>
         </div>

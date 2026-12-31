@@ -15,7 +15,7 @@ function createModulePanel(title: string, subtitle: string): React.FC<TaxGuardMo
           <h3 className="font-semibold text-white text-sm">{title}</h3>
         </div>
         {userRole && (
-          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-[#071A2E] text-[#D4A843] border border-[rgba(212,168,67,0.3)]">
+          <span className="text-xs font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-[#071A2E] text-[#D4A843] border border-[rgba(212,168,67,0.3)]">
             {userRole}
           </span>
         )}

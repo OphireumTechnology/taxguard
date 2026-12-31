@@ -336,7 +336,7 @@ export const TrustTransparencyNetwork: React.FC<TrustTransparencyNetworkProps> =
 
               {/* Center Core Label */}
               <div className="relative z-10 text-center px-6 space-y-1.5">
-                <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#E1BB60]">
+                <div className="text-xs font-bold tracking-[0.2em] uppercase text-[#E1BB60]">
                   Destria Standard
                 </div>
                 <div className="font-serif text-lg sm:text-xl font-bold text-white leading-tight">

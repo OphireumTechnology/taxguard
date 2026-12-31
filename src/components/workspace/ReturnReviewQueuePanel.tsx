@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RETURN_RISK_REASON_LABELS, TaxEngineRequestError, taxEngineMessage, taxEngineService, type ReviewQueueItem } from '../../services/taxEngineService';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 
 /**
  * The signed-in reviewer's Stage 09 queue (proposal 20261019210000): submitted draft return versions of the cases they
@@ -35,14 +36,14 @@ export function ReturnReviewQueuePanel() {
   return <section aria-labelledby="review-queue-heading" className="tg-acct-card">
     <h2 id="review-queue-heading">Draft returns awaiting my review <button type="button" onClick={load} disabled={queue.status === 'loading'}>Refresh</button></h2>
     <p>Submitted draft returns of the cases you review, oldest first. Review and decide in Case Workflow → Draft return. Return use: BLOCKED.</p>
-    {queue.status === 'loading' && queue.items.length === 0 && <p role="status">Loading your review queue…</p>}
-    {queue.status === 'error' && <p role="alert">{queue.message}</p>}
+    {queue.status === 'loading' && queue.items.length === 0 && <LoadingIndicator label="Loading your review queue…" />}
+    {queue.status === 'error' && <Alert tone="error">{queue.message}</Alert>}
     {queue.status === 'ready' && <p role="status">{queue.items.length === 0 ? 'No draft return is waiting for your review.'
       : `${queue.items.length} draft return${queue.items.length === 1 ? '' : 's'} waiting${blocked ? `; ${blocked} with a BLOCKED risk assessment` : ''}.`}</p>}
     {queue.items.map(item => {
       const name = `${item.templateId} version ${item.version}`;
       return <article key={item.returnVersionId} aria-label={`Review of ${name}`} data-risk={item.risk?.outcome}>
-        <h3>{name} · case {item.caseId} · tax year {item.taxYear}</h3>
+        <h3>{name} · case {item.caseId} · tax year {item.taxYear} {item.risk?.outcome === 'BLOCKED' && <Badge tone="error">BLOCKED</Badge>}</h3>
         <p>Prepared by {item.preparedBy} · submitted {new Date(item.submittedAt).toLocaleString()}</p>
         <p>{reviewQueueStateText(item)}</p>
       </article>;

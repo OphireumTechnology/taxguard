@@ -392,7 +392,7 @@ export const TaxStrategiesPage: React.FC = () => {
                 >
                   <span>{STRATEGY_CATEGORIES_MAP[cat]?.label}</span>
                   <span
-                    className={`font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded ${
+                    className={`font-mono text-xs tabular-nums px-1.5 py-0.5 rounded ${
                       isSelected
                         ? 'bg-[#06182B]/90 text-[#E5B552]'
                         : 'bg-[#0D2745] text-slate-400'
@@ -510,7 +510,7 @@ export const TaxStrategiesPage: React.FC = () => {
               <div className="flex items-start justify-between gap-4 border-b border-slate-700/60 pb-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#E5B552]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#E5B552]">
                       {STRATEGY_CATEGORIES_MAP[selectedStrategy.category]?.label}
                     </span>
                     <span className="text-slate-600" aria-hidden="true">
@@ -590,7 +590,7 @@ export const TaxStrategiesPage: React.FC = () => {
                 {/* Official Authority Link */}
                 <div className="p-3.5 rounded-xl bg-[#071A2E] border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">
                       Official Statutory Authority
                     </span>
                     <p className="text-xs text-white font-mono font-medium">
@@ -658,12 +658,12 @@ export const TaxStrategiesPage: React.FC = () => {
                         className="p-2.5 rounded-lg bg-[#071A2E] border border-slate-700/60 flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="w-5 h-5 rounded-full bg-[#0D2340] text-[#E5B552] flex items-center justify-center font-bold text-[10px] shrink-0">
+                          <span className="min-w-[22px] h-[22px] px-1 rounded-full bg-[#0D2340] text-[#E5B552] flex items-center justify-center font-bold text-xs shrink-0 tabular-nums">
                             {idx + 1}
                           </span>
                           <span className="text-slate-200">{step.step}</span>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#0D2340] text-slate-400 uppercase font-mono shrink-0">
+                        <span className="text-xs px-2 py-0.5 rounded bg-[#0D2340] text-slate-400 uppercase font-mono shrink-0">
                           Role: {step.requiredRole}
                         </span>
                       </div>

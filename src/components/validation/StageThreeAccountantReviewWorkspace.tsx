@@ -268,10 +268,10 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#D4A843]/20 text-[#D4A843] border border-[#D4A843]/40">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#D4A843]/20 text-[#D4A843] border border-[#D4A843]/40">
                 STAGE 03 — VALIDATE
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-950 text-blue-300 border border-blue-500/40">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-950 text-blue-300 border border-blue-500/40">
                 Professional Document Validation Workspace
               </span>
             </div>
@@ -333,7 +333,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.count !== undefined && tab.count > 0 && (
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                <span className={`px-1.5 py-0.2 rounded-full text-xs font-mono font-bold ${
                   isActive ? 'bg-[#06182B] text-[#D4A843]' : tab.badgeColor || 'bg-[#102D4F] text-[#A9B7C8]'
                 }`}>
                   {tab.count}
@@ -437,7 +437,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                           <span className="font-semibold text-white truncate max-w-[180px]">
                             {item.fileName}
                           </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                             item.status === 'VERIFIED'
                               ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
                               : item.status === 'IN_REVIEW'
@@ -453,7 +453,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                           <span className="font-mono">{item.proposedCategory}</span>
                         </div>
 
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-800/80 text-[10px] text-slate-400">
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-800/80 text-xs text-slate-400">
                           <span>v{item.version} &bull; {(item.fileSizeBytes / 1024).toFixed(0)} KB</span>
                           {openExceptions > 0 && (
                             <span className="text-amber-400 font-bold flex items-center gap-1">
@@ -525,7 +525,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-xs font-mono uppercase text-[#D4A843] font-bold">
                       <span>Source Document Preview</span>
-                      <span className="text-[10px] text-slate-400">Page 1 of 1</span>
+                      <span className="text-xs text-slate-400">Page 1 of 1</span>
                     </div>
 
                     <div className="bg-[#06182B] border border-slate-800 rounded-xl p-4 min-h-[360px] flex flex-col items-center justify-center text-center space-y-3 relative overflow-hidden">
@@ -537,7 +537,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                         </div>
                       </div>
                       <div className="p-3 bg-[#0D2745] rounded-lg border border-slate-700 text-xs text-slate-300 max-w-xs text-left space-y-1">
-                        <div className="text-[10px] text-[#D4A843] font-mono">DOCUMENT INTEGRITY</div>
+                        <div className="text-xs text-[#D4A843] font-mono">DOCUMENT INTEGRITY</div>
                         <div>Status: <span className="text-emerald-400 font-semibold">Passed SHA-256 Validation</span></div>
                         <div className="truncate">Hash: {selectedItem.sha256}</div>
                       </div>
@@ -548,7 +548,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-xs font-mono uppercase text-[#D4A843] font-bold">
                       <span>Extracted Tax & Accounting Values</span>
-                      <span className="text-[10px] text-slate-400">{selectedItem.extractedFields.length} Fields</span>
+                      <span className="text-xs text-slate-400">{selectedItem.extractedFields.length} Fields</span>
                     </div>
 
                     <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
@@ -567,7 +567,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                             >
                               <div className="flex items-center justify-between">
                                 <span className="font-semibold text-white">{field.fieldLabel}</span>
-                                <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#0D2745] text-slate-300">
+                                <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-[#0D2745] text-slate-300">
                                   Confidence: {(field.confidence * 100).toFixed(0)}%
                                 </span>
                               </div>
@@ -575,11 +575,11 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                               {/* 4-Tier Values Display */}
                               <div className="grid grid-cols-2 gap-2 text-[11px] p-2 bg-[#0D2745] rounded-lg border border-slate-700/60 font-mono">
                                 <div>
-                                  <span className="text-slate-400 text-[10px] block">PROPOSED VALUE</span>
+                                  <span className="text-slate-400 text-xs block">PROPOSED VALUE</span>
                                   <span className="text-slate-200">{String(field.proposedValue)}</span>
                                 </div>
                                 <div>
-                                  <span className="text-slate-400 text-[10px] block">VERIFIED VALUE</span>
+                                  <span className="text-slate-400 text-xs block">VERIFIED VALUE</span>
                                   <span className="text-emerald-400 font-bold">
                                     {field.verifiedValue !== undefined && field.verifiedValue !== null
                                       ? String(field.verifiedValue)
@@ -589,7 +589,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                               </div>
 
                               {field.correctionReason && (
-                                <div className="text-[10px] text-amber-300 bg-amber-950/40 p-1.5 rounded-md border border-amber-800/40">
+                                <div className="text-xs text-amber-300 bg-amber-950/40 p-1.5 rounded-md border border-amber-800/40">
                                   Correction Note: {field.correctionReason}
                                 </div>
                               )}
@@ -727,7 +727,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                 <div key={req.requestId} className="p-4 bg-[#06182B] rounded-xl border border-slate-800 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white">{req.title}</span>
-                    <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                    <span className={`px-2.5 py-0.5 rounded-full font-mono text-xs font-bold ${
                       req.status === 'CLIENT_RESPONDED'
                         ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
                         : 'bg-amber-950 text-amber-300 border border-amber-500/40'
@@ -741,7 +741,7 @@ export const StageThreeAccountantReviewWorkspace: React.FC<StageThreeAccountantR
                       Client Response: &quot;{req.clientResponse}&quot; ({req.clientRespondedAt})
                     </div>
                   )}
-                  <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-800 flex items-center justify-between">
+                  <div className="text-xs text-slate-400 pt-1 border-t border-slate-800 flex items-center justify-between">
                     <span>Issued by {req.createdByName} on {req.createdAt}</span>
                     <span>Client: {req.clientId}</span>
                   </div>

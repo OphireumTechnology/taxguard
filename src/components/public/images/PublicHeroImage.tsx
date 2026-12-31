@@ -77,7 +77,7 @@ export const PublicHeroImage: React.FC<PublicHeroImageProps> = ({
             </div>
           )}
           {badgeText && (
-            <span className="text-[10px] sm:text-[11px] text-[#E2BD67] font-semibold tracking-wider uppercase bg-[#06182B]/90 px-3 py-1 rounded-full border border-[#D4A843]/40 shadow-sm backdrop-blur-sm">
+            <span className="text-xs text-[#E2BD67] font-semibold tracking-wider uppercase bg-[#06182B]/90 px-3 py-1 rounded-full border border-[#D4A843]/40 shadow-sm backdrop-blur-sm">
               {badgeText}
             </span>
           )}
