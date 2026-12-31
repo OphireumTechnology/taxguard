@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import { rejects, strictEqual } from 'node:assert/strict';
-import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
+import { A10DuplicateWorkflowService, matchesA10JobTransition } from '../server/ai/workforce/a10DuplicateWorkflow';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -89,4 +89,26 @@ it('checks persisted A10 job chronology on submission, retry and before claiming
     await rejects(workflow.processDuplicateCheckJob('test', 'firm', id), invalid);
   }
   strictEqual(claims, 0);
+});
+
+it('binds A10 transitions to the original submission across claim, completion and recovery', () => {
+  const job = {
+    ...scope, job_id: id, case_record_id: 'record', requested_by: 'staff', idempotency_key: 'key',
+    agent_id: 'A10', workflow_stage: 3, evidence_source_ids: [id],
+    metadata_payload: { purpose: 'DOCUMENT_DUPLICATE_CHECK', evidence_count: 1,
+      evidence_fingerprint: 'a'.repeat(64), submission_request_fingerprint: 'b'.repeat(64) },
+    status: 'QUEUED', advisory_id: null, error_code: null,
+    created_at: '2026-12-31T09:00:00Z', updated_at: '2026-12-31T09:00:01.000002Z',
+  } as const;
+  const saved = { ...job, status: 'COMPLETED', advisory_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    created_at: '2026-12-31T17:00:00+08:00', updated_at: '2026-12-31T09:00:02Z' } as const;
+  strictEqual(matchesA10JobTransition(job, saved), true);
+  strictEqual(matchesA10JobTransition(job, { ...job, status: 'PROCESSING' }), true);
+  for (const patch of [
+    { requested_by: 'other' }, { tenant_id: 'other' }, { case_record_id: 'other' },
+    { idempotency_key: 'other' }, { evidence_source_ids: [saved.advisory_id] },
+    { created_at: '2026-12-31T09:00:00.000001Z' }, { updated_at: '2026-12-31T09:00:01.000001Z' },
+    { metadata_payload: { ...job.metadata_payload, submission_request_fingerprint: 'c'.repeat(64) } },
+    { metadata_payload: { ...job.metadata_payload, evidence_fingerprint: 'c'.repeat(64) } },
+  ]) strictEqual(matchesA10JobTransition(job, { ...saved, ...patch }), false);
 });
