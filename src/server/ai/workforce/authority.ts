@@ -240,6 +240,15 @@ function indexedEvidence(rows: unknown): boolean {
   for (let index = 0; index < rows.length; index++) {
     const slot = Object.getOwnPropertyDescriptor(rows, index);
     if (!slot?.enumerable || !('value' in slot)) return false;
+    // A source must not change between lookup, authorization and pin creation.
+    const row = slot.value;
+    if (!row || typeof row !== 'object') return false;
+    const prototype = Object.getPrototypeOf(row);
+    if (prototype !== null && prototype !== Object.prototype) return false;
+    for (const key of Object.getOwnPropertyNames(row)) {
+      const field = Object.getOwnPropertyDescriptor(row, key);
+      if (!field || !('value' in field)) return false;
+    }
   }
   return true;
 }
@@ -304,6 +313,7 @@ export function buildEvidencePins(evidence: readonly AuthorizedDocumentEvidence[
   pins: readonly EvidenceVersionPin[];
   fingerprint: string;
 } {
+  if (!indexedEvidence(evidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   const pins: EvidenceVersionPin[] = [...evidence]
     .sort((a, b) => a.source_id.localeCompare(b.source_id))
     .map(item => Object.freeze({
