@@ -501,6 +501,10 @@ export function unavailableA10Inspection(
   };
 }
 
+function validRetryIdentifier(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 128 && validA10Principal(value);
+}
+
 export class A10DuplicateWorkflowService {
   constructor(
     private readonly env: WorkforceEnvironment,
@@ -513,18 +517,16 @@ export class A10DuplicateWorkflowService {
     rawInput: A10SubmitJobInput,
   ): Promise<{ job: WorkforceJobRecord; created: boolean }> {
     const scope = { ...validateScope(rawInput?.scope) };
-    if (typeof rawInput?.request_id !== 'string' || !rawInput.request_id.trim() || rawInput.request_id.length > 128) {
+    // Use the exact identifiers validated here for storage and audit correlation.
+    const requestId = rawInput.request_id;
+    const suppliedKey = rawInput.idempotency_key;
+    if (!validRetryIdentifier(requestId)) {
       throw new WorkforceError('WORKFORCE_INVALID_REQUEST_ID', 400);
     }
-
-    if (rawInput.idempotency_key !== undefined &&
-      (typeof rawInput.idempotency_key !== 'string' || rawInput.idempotency_key.length > 128)) {
+    if (suppliedKey !== undefined && !validRetryIdentifier(suppliedKey)) {
       throw new WorkforceError('WORKFORCE_INVALID_IDEMPOTENCY_KEY', 400);
     }
-
-    // Keep the retry key and audit identity stable across asynchronous checks.
-    const suppliedKey = rawInput.idempotency_key?.trim();
-    const requestFingerprint = sha256Json({ tenant_id: scope.tenant_id, request_id: rawInput.request_id.trim() });
+    const requestFingerprint = sha256Json({ tenant_id: scope.tenant_id, request_id: requestId });
     validateEvidenceSelection(rawInput.evidence_source_ids, 10);
     const selectedSourceIds = rawInput.evidence_source_ids.map(id => id.toLowerCase());
     if (new Set(selectedSourceIds).size !== selectedSourceIds.length) {
@@ -1026,9 +1028,7 @@ export class A10DuplicateWorkflowService {
     const scope = { ...validateScope(rawRequest?.scope) };
     const request = { ...rawRequest, scope };
     if (
-      typeof request?.request_id !== 'string' ||
-      !request.request_id.trim() ||
-      request.request_id.length > 128 ||
+      !validRetryIdentifier(request.request_id) ||
       typeof request.advisory_id !== 'string' ||
       !WORKFORCE_UUID_PATTERN.test(request.advisory_id) ||
       typeof request.expected_evidence_fingerprint !== 'string' ||
