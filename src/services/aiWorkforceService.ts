@@ -709,6 +709,10 @@ export function createA10ProcessingGuard() {
   let generation = 0;
   return {
     invalidate() { generation++; },
+    checkpoint() {
+      const started = generation;
+      return () => started === generation;
+    },
     capture() {
       const submitted = generation;
       return async function processIfCurrent<T>(process: () => Promise<T>) {
