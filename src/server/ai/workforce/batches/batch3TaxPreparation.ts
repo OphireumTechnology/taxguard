@@ -31,6 +31,7 @@ export function runA17TaxResearch(
 ): WorkforceDomainHandlerResult {
   const issue = typeof payload.tax_issue === 'string' ? payload.tax_issue.trim() : '';
   if (!issue) throw new WorkforceError('TAX_RESEARCH_ISSUE_REQUIRED', 400);
+  if (issue.length > 4000) throw new WorkforceError('TAX_RESEARCH_INVALID_ISSUE', 400);
   const raw = payload.authority_citations;
   if (raw !== undefined && (!Array.isArray(raw) || raw.length > 50 ||
       Array.from(raw).some(x => typeof x !== 'string' || !x.trim() || x.length > 300))) {
@@ -42,25 +43,42 @@ export function runA17TaxResearch(
   if (jurisdiction !== undefined && (typeof jurisdiction !== 'string' || !/^[A-Z][A-Z0-9_-]{1,31}$/.test(jurisdiction))) {
     throw new WorkforceError('TAX_RESEARCH_INVALID_JURISDICTION', 400);
   }
+  const validDate = (v: unknown): v is string => typeof v === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) &&
+    new Date(v).toISOString().slice(0, 10) === v;
   const date = payload.research_date;
-  if (date !== undefined && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date ||
-      Number(date.slice(0, 4)) !== year)) {
+  const requestedApplicability = payload.applicability_date;
+  if (requestedApplicability !== undefined &&
+      (!validDate(requestedApplicability) || Number(requestedApplicability.slice(0, 4)) !== year)) {
+    throw new WorkforceError('TAX_RESEARCH_INVALID_APPLICABILITY_DATE', 400);
+  }
+  // Legacy requests supplying only research_date retain their case-year rule.
+  // An explicit case-year applicability date lets later research assess the
+  // historical version rather than accidentally applying the current version.
+  if (date !== undefined && (!validDate(date) ||
+      (requestedApplicability === undefined && Number(date.slice(0, 4)) !== year))) {
     throw new WorkforceError('TAX_RESEARCH_INVALID_DATE', 400);
   }
+  const applicability = requestedApplicability ?? date;
   const gaps = ['AUTHORITY_VERSION_UNVERIFIED'];
   if (!jurisdiction) gaps.push('JURISDICTION_REQUIRED');
   if (!date) gaps.push('RESEARCH_DATE_REQUIRED');
-  // Candidate metadata can expose conflicts but cannot establish authority approval.
+  if (typeof date === 'string' && typeof applicability === 'string' && applicability > date) {
+    gaps.push('APPLICABILITY_AFTER_RESEARCH');
+  }
+
+  // Selected case evidence is not an approved authority registry. Record only
+  // the references actually linked to each candidate; never infer verification
+  // from the caller's metadata or from the presence of a selected document.
+  const authorized = new Set(ctx.evidence.map(e => e.source_id));
+  const cited = new Set<string>();
   const versions = payload.candidate_versions;
   const checks: Json[] = [];
+  const seen = new Set<string>();
+  const evidenced = new Set<string>();
   if (versions !== undefined) {
     const invalid = () => new WorkforceError('TAX_RESEARCH_INVALID_VERSION', 400);
     if (!Array.isArray(versions) || versions.length > 50) throw invalid();
-    const validDate = (v: unknown): v is string => typeof v === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) &&
-      new Date(v).toISOString().slice(0, 10) === v;
-    const seen = new Set<string>();
     for (const version of versions) {
       if (!version || typeof version !== 'object' || Array.isArray(version)) throw invalid();
       const { citation, jurisdiction: region, effective_from: start, effective_through: end } = version;
@@ -68,30 +86,45 @@ export function runA17TaxResearch(
           typeof region !== 'string' || !/^[A-Z][A-Z0-9_-]{1,31}$/.test(region) ||
           !validDate(start) || (end != null && (!validDate(end) || end < start))) throw invalid();
       seen.add(citation);
+      const refs = version.evidence_source_ids;
+      if (refs !== undefined && (!Array.isArray(refs) || refs.length > 50 ||
+        Array.from(refs).some(id => typeof id !== 'string' || !authorized.has(id)))) {
+        throw new WorkforceError('TAX_RESEARCH_INVALID_EVIDENCE', 400);
+      }
+      const linked = refs === undefined ? [] : [...new Set<string>(refs)];
+      if (linked.length) evidenced.add(citation);
+      for (const id of linked) cited.add(id);
       const conflicts: string[] = [];
       if (jurisdiction && jurisdiction !== region) conflicts.push('AUTHORITY_JURISDICTION_MISMATCH');
-      if (typeof date === 'string' && date < start) conflicts.push('AUTHORITY_NOT_YET_EFFECTIVE');
-      if (typeof date === 'string' && end != null && date > end) conflicts.push('AUTHORITY_EXPIRED');
+      if (typeof applicability === 'string' && applicability < start) conflicts.push('AUTHORITY_NOT_YET_EFFECTIVE');
+      if (typeof applicability === 'string' && end != null && applicability > end) conflicts.push('AUTHORITY_EXPIRED');
       for (const conflict of conflicts) if (!gaps.includes(conflict)) gaps.push(conflict);
-      checks.push({ citation, jurisdiction: region, effective_from: start, effective_through: end ?? null, conflicts });
+      checks.push({ citation, jurisdiction: region, effective_from: start, effective_through: end ?? null,
+        evidence_source_ids: linked, conflicts });
     }
-    if (seen.size < authorities.length) gaps.push('AUTHORITY_VERSION_MISSING');
   }
+
+  const missingVersions = authorities.filter(citation => !seen.has(citation));
+  const missingEvidence = authorities.filter(citation => !evidenced.has(citation));
+  if (missingVersions.length) gaps.push('AUTHORITY_VERSION_MISSING');
+  if (missingEvidence.length) gaps.push('AUTHORITY_EVIDENCE_REQUIRED');
   const missing = !authorities.length;
   if (missing) gaps.push('CITATION_REQUIRED');
   return {
     status: missing ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
-    summary: `Tax year ${year} research has ${authorities.length} candidate citations. CPA/EA verification required.`,
+    summary: `Tax year ${year} research has ${authorities.length} candidate citations. Independent authority verification is required; research acknowledgement is not position approval.`,
     findings: [{
       code: missing ? 'AUTHORITY_CITATION_REQUIRED' : 'RESEARCH_AUTHORITY_UNVERIFIED',
       severity: missing ? 'HIGH' : 'WARNING',
       summary: gaps.join(', '),
-      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      evidence_source_ids: [...cited],
       authority_citations: authorities,
-      recommended_human_action: 'Confirm jurisdiction, effective dates and approved source versions before adopting a position.',
+      recommended_human_action: 'Confirm jurisdiction, applicability dates, cited workpapers and approved source versions before adopting a position. Acknowledgement does not certify tax authority.',
     }],
     structured_data: { tax_issue: issue, tax_year: year, jurisdiction: jurisdiction ?? null,
-      research_date: date ?? null, candidate_version_checks: checks, review_gaps: gaps, authority_count: authorities.length,
+      research_date: date ?? null, applicability_date: applicability ?? null,
+      candidate_version_checks: checks, missing_version_citations: missingVersions,
+      missing_evidence_citations: missingEvidence, review_gaps: gaps, authority_count: authorities.length,
       authorities, authority_verified: false, position_approved: false },
     authority_citations: authorities,
   };
@@ -1346,8 +1379,10 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A17', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Tax Research Agent', workflow_stages: [7, 8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'tax_issue', 'authority_citations', 'jurisdiction', 'research_date'], authorized_tools: ['tax_authority.search'],
+    // No verified authority provider is connected to this handler. Reviewers may
+    // acknowledge this evidence-gathering memo but not approve a tax position.
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'tax_issue', 'authority_citations', 'jurisdiction', 'research_date', 'applicability_date', 'candidate_versions'], authorized_tools: ['tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA17TaxResearch',
     handler: runA17TaxResearch,
