@@ -1,3 +1,4 @@
+import { unmatchedA10Records } from '../../shared/unmatchedA10Records';
 import { prepareA10Rationale } from '../../shared/a10ReviewHistory';
 import { formatA10ReviewTime } from '../../shared/a10ReviewTime';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -376,6 +377,7 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
           const adv = item.advisory;
           const draftKey = a10DraftKey(adv);
           const groups = item.stale_evidence ? null : verifiedA10Groups(adv);
+          const unmatched = groups === null ? [] : unmatchedA10Records(adv.evidence_pins);
           const submissionFingerprint = adv.structured_data?.submission_request_fingerprint;
           const options = DECISIONS.filter(option => adv.permitted_decisions.includes(option));
           const alreadyDecided = item.decisions.length > 0;
@@ -405,6 +407,23 @@ const ScopedDuplicateAdvisoryPanel: React.FC<StageThreeDuplicateAdvisoryPanelPro
               </div>
               <p className="text-white">{groups === null ? 'Duplicate findings unavailable until evidence is refreshed.' :
                 `${groups.length} exact byte-duplicate group(s) covering ${groups.reduce((sum, group) => sum + group.length, 0)} of ${new Set(adv.evidence_pins.map(pin => pin.document_record_id.toLowerCase())).size} distinct documents. Additional records beyond one per group: ${groups.reduce((sum, group) => sum + group.length - 1, 0)}. Fraud is not assessed. Human review required.`}</p>
+              {unmatched.length > 0 && (
+                <details className="rounded border border-slate-700 p-2">
+                  <summary className="cursor-pointer text-slate-200">
+                    No exact match in this selection ({unmatched.length} distinct documents)
+                  </summary>
+                  <ul className="mt-2 space-y-2">
+                    {unmatched.map(record => (
+                      <li key={record.id} className="break-all text-slate-200">
+                        Document <code>{record.id}</code> · Version {record.version}
+                        {record.sources.map(source => (
+                          <div key={source} className="text-slate-300">Source <code>{source}</code></div>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {groups?.map((records, index) => (
                 <details key={records.map(record => record.id).join(',')} className="rounded border border-slate-700 p-2">
                   <summary className="cursor-pointer text-slate-200">
