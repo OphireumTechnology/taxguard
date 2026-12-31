@@ -35,6 +35,11 @@ const a10ReadPolicy = `(agent_id <> 'A10' OR (
   AND length(btrim(requested_by)) > 0
 ))`;
 
+// The driver returns times as Date objects without microseconds. A job carries them as exact text, as its contract says.
+const jobColumns = `job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
+  agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload, status, advisory_id, error_code,
+  ${reviewTimestamp('created_at')} AS created_at, ${reviewTimestamp('updated_at')} AS updated_at`;
+
 export class SqlWorkforceStore implements WorkforceStore {
   constructor(private readonly db: TransactionalSql) {}
 
@@ -64,9 +69,7 @@ export class SqlWorkforceStore implements WorkforceStore {
              status, advisory_id, error_code
            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13,$14,$15)
            ON CONFLICT (tenant_id, agent_id, idempotency_key) DO NOTHING
-           RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
-                     agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
-                     status, advisory_id, error_code, created_at, updated_at`,
+           RETURNING ${jobColumns}`,
           [
             job.job_id,
             job.idempotency_key,
@@ -93,9 +96,7 @@ export class SqlWorkforceStore implements WorkforceStore {
 
       const existing = (
         await sql.query<WorkforceJobRecord>(
-          `SELECT job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
-                  agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
-                  status, advisory_id, error_code, created_at, updated_at
+          `SELECT ${jobColumns}
            FROM ai_workforce_jobs
            WHERE tenant_id = $1 AND agent_id = $2 AND idempotency_key = $3
            LIMIT 1`,
@@ -115,9 +116,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     return this.db.transaction(async sql => {
       const rows = (
         await sql.query<WorkforceJobRecord>(
-          `SELECT job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
-                  agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
-                  status, advisory_id, error_code, created_at, updated_at
+          `SELECT ${jobColumns}
            FROM ai_workforce_jobs
            WHERE tenant_id = $1 AND job_id = $2
            LIMIT 1`,
@@ -156,9 +155,7 @@ export class SqlWorkforceStore implements WorkforceStore {
                    AND ($6::uuid IS NULL OR status = 'PROCESSING')))
              AND (agent_id <> 'A10' OR $3 <> 'PROCESSING' OR status = 'QUEUED')
              AND (agent_id <> 'A10' OR $3 <> 'QUEUED' OR (status = 'PROCESSING' AND advisory_id IS NULL AND $4::uuid IS NULL))
-           RETURNING job_id, idempotency_key, tenant_id, client_id, tax_case_id, tax_year, case_record_id,
-                     agent_id, workflow_stage, requested_by, evidence_source_ids, metadata_payload,
-                     status, advisory_id, error_code, created_at, updated_at`,
+           RETURNING ${jobColumns}`,
           [tenantId, jobId, status, patch?.advisory_id ?? null, patch?.error_code ?? null, patch?.claim_id ?? null],
         )
       ).rows;
@@ -179,7 +176,7 @@ export class SqlWorkforceStore implements WorkforceStore {
     return this.db.transaction(async sql => (await sql.query<WorkforceJobRecord>(
       `UPDATE ai_workforce_jobs SET status = 'QUEUED', metadata_payload = metadata_payload - 'processing_claim', updated_at = now()
        WHERE tenant_id = $1 AND job_id = $2 AND status = 'PROCESSING' AND advisory_id IS NULL AND updated_at < now() - interval '5 minutes'
-       RETURNING *`, [tenantId, jobId])).rows[0] ?? null);
+       RETURNING ${jobColumns}`, [tenantId, jobId])).rows[0] ?? null);
   }
 
   async saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput> {
@@ -200,7 +197,7 @@ export class SqlWorkforceStore implements WorkforceStore {
            AND workflow_stage = $8 AND requested_by = $9
            AND metadata_payload->>'evidence_fingerprint' = $10
            AND (agent_id <> 'A10' OR (metadata_payload->>'processing_claim') IS NOT DISTINCT FROM $11::uuid::text)
-         RETURNING *`,
+         RETURNING ${jobColumns}`,
         [advisory.scope.tenant_id, advisory.job_id, advisory.advisory_id, advisory.agent_id,
           advisory.scope.client_id, advisory.scope.tax_case_id, advisory.scope.tax_year,
           advisory.workflow_stage, advisory.requested_by, advisory.evidence_fingerprint, claimId ?? null],
@@ -569,7 +566,7 @@ export class SqlWorkforceStore implements WorkforceStore {
 
 // Project timestamptz as UTC text before the driver converts it to a millisecond Date.
 // Retain the existing three-digit form for exact milliseconds.
-function reviewTimestamp(column: 'recorded_at' | 'created_at'): string {
+function reviewTimestamp(column: 'recorded_at' | 'created_at' | 'updated_at'): string {
   return `regexp_replace(to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '000Z$', 'Z')`;
 }
 

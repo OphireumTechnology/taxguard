@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { sameA10Instant } from '../shared/a10ReviewTime';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pgRpc, startDatabase, type TestDatabase } from './harness';
@@ -136,7 +137,7 @@ describe('each agent, one question at a time', () => {
 describe('a server that stops in the middle', () => {
   /** The connection is lost at the first statement that matches. */
   const lost = (pattern: RegExp): TransactionalSql => ({ transaction: work => database.transaction(sql => work({ query: async (text: string, params?: unknown[]) => { if (pattern.test(text)) throw new Error('synthetic loss'); return sql.query(text, params as unknown[]); } } as never)) });
-  const age = (key: string, minutes: number) => db.pool.query(`UPDATE ai_workforce_jobs SET updated_at = now() - $2 * interval '1 minute' WHERE idempotency_key = $1`, [key, minutes]);
+  const age = (key: string, minutes: number) => db.pool.query(`UPDATE ai_workforce_jobs SET created_at = now() - $2 * interval '1 minute', updated_at = now() - $2 * interval '1 minute' WHERE idempotency_key = $1`, [key, minutes]);
   const job = async (key: string) => (await db.pool.query('SELECT status, advisory_id FROM ai_workforce_jobs WHERE idempotency_key = $1', [key])).rows[0];
   const results = () => count(`ai_workforce_advisories WHERE agent_id = 'A45'`, []);
 
@@ -152,6 +153,16 @@ describe('a server that stops in the middle', () => {
     const done = await job(key); expect(done.status).toBe('COMPLETED'); expect(await results()).toBe(before + 1);
     expect(answers).toContain(done.advisory_id); for (const a of answers) expect([done.advisory_id, 'WORKFORCE_EXECUTION_IN_PROGRESS', '40001', 'WORKFORCE_JOB_CLAIM_CONFLICT']).toContain(a);
     expect((await again()).advisory_id).toBe(done.advisory_id); expect(await results()).toBe(before + 1);
+  });
+
+  it('gives the times of a job as exact text, which the check for copies compares', async () => {
+    await stage(3); const store = new SqlWorkforceStore(database), service = new A10DuplicateWorkflowService(new PgWorkforceEnvironment(database, session), store);
+    const { job: made } = await service.submitDuplicateCheckJob('ag-prep', { request_id: 'agents-times', scope, evidence_source_ids: documents, idempotency_key: 'agents-times' });
+    const exact = (await db.pool.query(`SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') AS t FROM ai_workforce_jobs WHERE job_id = $1`, [made.job_id])).rows[0].t;
+    for (const read of [made, await store.getJob(T, made.job_id)]) expect(sameA10Instant(read!.created_at, exact + 'Z')).toBe(true);
+    const done = await service.processDuplicateCheckJob('ag-prep', T, made.job_id);
+    expect(done.job.status).toBe('COMPLETED'); expect(sameA10Instant(done.job.created_at, exact + 'Z')).toBe(true);
+    expect((await service.processDuplicateCheckJob('ag-prep', T, made.job_id)).replayed).toBe(true);
   });
 
   it('does the same for a check for copies', async () => {
