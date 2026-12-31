@@ -53,6 +53,9 @@ const STATUS: Record<string, number> = { TAX_CONTENT_ROLE_REQUIRED: 403, TAX_CON
   // Work papers of a case (proposal 20261228090000).
   WORKPAPER_PREPARER_REQUIRED: 403, WORKPAPER_REVIEWER_REQUIRED: 403, WORKPAPER_NOT_REVISABLE: 409, WORKPAPER_NOT_CHANGED: 409, WORKPAPER_NOT_DRAFT: 409,
   WORKPAPER_NOT_SUBMITTED: 409, WORKPAPER_STALE: 409, WORKPAPER_SOURCE_UNRESOLVED: 409, WORKPAPER_IMMUTABLE: 409, CASE_NOT_ACTIVE: 409,
+  // Tax planning of a case (proposal 20261231090000).
+  PLAN_PREPARER_REQUIRED: 403, PLAN_REVIEWER_REQUIRED: 403, PLAN_BASELINE_REJECTED: 409, PLAN_BASELINE_CHANGED: 409, PLAN_BASELINE_NOT_APPROVED: 409,
+  PLAN_ALREADY_DECIDED: 409, PLAN_STALE: 409, PLAN_IMMUTABLE: 409,
   // Case readiness diagnostics and risk assessments (proposals 20261018160000 and 20261018170000).
   DIAGNOSTIC_REVIEWER_REQUIRED: 403, DIAGNOSTIC_NOT_WAIVABLE: 409, DIAGNOSTIC_NOT_OPEN: 409, DIAGNOSTIC_HISTORY_IMMUTABLE: 409, RISK_ASSESSMENT_IMMUTABLE: 409 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
@@ -174,6 +177,35 @@ export class TaxEngineStore {
 
   // Work papers of a case (proposal 20261228090000). The database decides who writes and who reviews, keeps every version and
   // checks the sources; only the documented fields reach it. The queue lists what waits for a decision and decides nothing.
+  // ---- Tax planning of a case (proposal 20261231090000) ----------------------------------------
+  // The same rules as the stored calculation, with some facts changed. The results are projections: they are stored apart
+  // from calculation runs, and nothing reads them into a conclusion or a return.
+  plans(tenant: string, actor: string, caseId: string) { return this.call<any[]>('taxguard_case_plan_list', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
+  async createPlan(tenant: string, actor: string, caseId: string, body: unknown) {
+    const plan = planBody(body), runs = await this.runs(tenant, actor, caseId);
+    const base = runs.find((r: any) => r.run_id === plan.baselineRunId);
+    if (!base) throw new TaxEngineStoreError('PLAN_BASELINE_NOT_FOUND', 404);
+    const rs = await this.ruleSet(tenant, actor, base.rule_set_id);
+    if (rs.status !== 'APPROVED') throw new TaxEngineStoreError('TAX_RULE_SET_NOT_APPROVED', 409);
+    const definition = rs.definition as RuleSetDefinition, filingStatus = base.filing_status ?? undefined, facts = base.inputs as CalculationRequest['inputs'];
+    if (this.engine(() => definitionHash(definition)) !== rs.contentSha256) throw new TaxEngineStoreError('TAX_RULE_SET_INTEGRITY', 409);
+    // The stored calculation is repeated first. A comparison with a figure that no longer comes out would be worthless.
+    const baseline = this.engine(() => evaluateRuleSet(definition, { filingStatus, inputs: facts }));
+    if (baseline.outputHash !== base.output_sha256 || baseline.engineVersion !== base.engine_version) throw new TaxEngineStoreError('PLAN_BASELINE_CHANGED', 409);
+    const scenarios = plan.scenarios.map(s => {
+      const changed = new Set(s.changes.map(c => c.factPath));
+      const outcome = this.engine(() => evaluateRuleSet(definition, { filingStatus, inputs: [...facts.filter(i => !changed.has(i.factPath)),
+        ...s.changes.map(c => ({ factPath: c.factPath, value: c.value, evidenceIds: ['planning-assumption'] }))] }));
+      return { ...s, outputs: outcome.outputs };
+    });
+    return this.call('taxguard_case_plan_create', { p_tenant: tenant, p_actor: actor, p_case: caseId, p_body: { ...plan, scenarios, ruleSetSha256: baseline.ruleSetHash,
+      engineVersion: baseline.engineVersion, baselineOutputSha256: baseline.outputHash } });
+  }
+  private plan(v: string) { if (!UUID.test(v)) throw new TaxEngineStoreError('PLAN_NOT_FOUND', 404); return v; }
+  withdrawPlan(tenant: string, actor: string, planId: string) { return this.call('taxguard_case_plan_withdraw', { p_tenant: tenant, p_actor: actor, p_plan: this.plan(planId) }); }
+  reviewPlan(tenant: string, actor: string, planId: string, decision: 'approve' | 'return', note: string) {
+    return this.call('taxguard_case_plan_review', { p_tenant: tenant, p_actor: actor, p_plan: this.plan(planId), p_decision: decision, p_note: note });
+  }
   private paper(v: string) { if (!UUID.test(v)) throw new TaxEngineStoreError('WORKPAPER_NOT_FOUND', 404); return v; }
   workpapers(tenant: string, actor: string, caseId: string) { return this.call<any[]>('taxguard_case_workpaper_list', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
   createWorkpaper(tenant: string, actor: string, caseId: string, body: unknown) {
@@ -405,6 +437,17 @@ function finalAuthorizationBody(body: unknown) {
   const unexpected = Object.keys(b).some(k => !['outcome', 'attestationVersion', 'acknowledged', 'note'].includes(k));
   return { outcome: b.outcome ?? null, attestationVersion: b.attestationVersion ?? null, acknowledged: b.acknowledged ?? null,
     ...(b.note === undefined ? {} : { note: b.note }), ...(unexpected ? { unexpectedField: true } : {}) };
+}
+
+/** Only the documented fields of a plan. Results are never taken from the request: the server calculates them. */
+function planBody(body: unknown) {
+  const record = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+  const text = (v: unknown, most: number) => { if (typeof v !== 'string' || v.length > most) throw new TaxEngineStoreError('PLAN_INPUT_INVALID', 400); return v; };
+  const list = (v: unknown, most: number) => { if (!Array.isArray(v) || v.length < 1 || v.length > most) throw new TaxEngineStoreError('PLAN_INPUT_INVALID', 400); return v.map(record); };
+  const b = record(body);
+  return { title: text(b.title, 400), question: text(b.question, 4000), assessment: text(b.assessment, 16_000), baselineRunId: text(b.baselineRunId, 64),
+    scenarios: list(b.scenarios, 6).map(s => ({ name: text(s.name, 240), assumptions: text(s.assumptions, 4000),
+      changes: list(s.changes, 50).map(c => ({ factPath: text(c.factPath, 160), value: text(c.value, 32) })) })) };
 }
 
 function workpaperBody(body: unknown) {

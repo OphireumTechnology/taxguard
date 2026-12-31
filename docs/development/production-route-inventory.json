@@ -337,8 +337,14 @@
       "id": "case-authority-planning",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Stage 08 planning needs reviewed facts, authoritative rules and an approved advisory policy.",
+      "coverage": "PARTIAL",
+      "replacementRoutes": [
+        "GET /api/tax-engine/cases/:caseId/plans",
+        "POST /api/tax-engine/cases/:caseId/plans",
+        "POST /api/tax-engine/plans/:planId/withdraw",
+        "POST /api/tax-engine/plans/:planId/:decision(approve|return)"
+      ],
+      "gap": "Internal planning is durable, with independent review. It stays closed in production until proposal 20261231090000 is approved and applied. Advice to a client has no route: it needs an approved advisory policy, and real figures need confirmed rules.",
       "reason": "Stage 08 tax planning on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/planning",

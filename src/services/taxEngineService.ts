@@ -57,6 +57,11 @@ export const taxEngineService = {
   reviewRun: (runId: string, decision: 'approve' | 'reject', note: string) => request<CalculationRun>('POST', '/runs' + id(runId) + '/' + decision, { note }),
   /** Reviewed documents and accepted values of the case that a calculation may rest on. */
   caseEvidence: (caseId: string) => request<{ items: CaseEvidence[] }>('GET', '/cases' + id(caseId) + '/evidence').then(r => r.items),
+  /** Tax planning of a case: the server calculates every scenario and the case reviewer decides. */
+  plans: (caseId: string) => request<{ items: CasePlan[] }>('GET', '/cases' + id(caseId) + '/plans').then(r => r.items),
+  createPlan: (caseId: string, body: PlanInput) => request<CasePlan>('POST', '/cases' + id(caseId) + '/plans', body),
+  withdrawPlan: (planId: string) => request<CasePlan>('POST', '/plans' + id(planId) + '/withdraw', {}),
+  reviewPlan: (planId: string, decision: 'approve' | 'return', note: string) => request<CasePlan>('POST', '/plans' + id(planId) + '/' + decision, { note }),
   /** Work papers of a case: written by its preparer, decided by its reviewer, every version kept. */
   workpapers: (caseId: string) => request<{ items: CaseWorkpaper[] }>('GET', '/cases' + id(caseId) + '/workpapers').then(r => r.items),
   createWorkpaper: (caseId: string, body: WorkpaperInput) => request<CaseWorkpaper>('POST', '/cases' + id(caseId) + '/workpapers', body),
@@ -348,7 +353,7 @@ export interface RuleSetTests {
     results: Array<{ testId: string; passed: boolean; error?: string; mismatches?: Array<{ output: string; expected: string; actual: string | null }> }> } | null;
 }
 export interface CalculationRun { run_id: string; rule_set_id: string; tax_year: number; status: 'COMPUTED' | 'REVIEW_APPROVED' | 'REVIEW_REJECTED'; synthetic: boolean;
-  engine_version: string; outputs: Record<string, string>; requested_by: string; created_at: string; reviewed_by: string | null; reviewed_at: string | null;
+  engine_version: string; inputs: Array<{ factPath: string; value: string; evidenceIds: string[] }>; outputs: Record<string, string>; requested_by: string; created_at: string; reviewed_by: string | null; reviewed_at: string | null;
   review_note: string | null; returnUse: 'BLOCKED' }
 export const isSha256 = (v: string) => /^[a-f0-9]{64}$/.test(v.trim());
 /** What a cited evidence id resolved to (proposal 20261018190000): a decided extracted value, a reviewed document, or why not. */
@@ -365,7 +370,13 @@ export interface CaseWorkpaper { workpaperId: string; caseId: string; taxYear: n
   workDone: string; conclusion: string; status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'SUPERSEDED'; contentSha256: string; preparedBy: string; createdAt: string; submittedAt: string | null;
   reviewedBy: string | null; reviewedAt: string | null; reviewOutcome: 'APPROVED' | 'RETURNED' | null; reviewNote: string | null; stale: Array<{ ref: string; reason: string }>;
   sources: Array<{ ref: string; documentId: string; documentVersion: number; documentSha256: string; fileName?: string; fieldKey?: string; value?: string }> }
-export type ReviewItemKind = 'WORKPAPER' | 'CALCULATION' | 'RESEARCH' | 'CONCLUSION' | 'RETURN_VERSION' | 'BOOK_TO_TAX';
+export interface PlanInput { title: string; question: string; assessment: string; baselineRunId: string; scenarios: Array<{ name: string; assumptions: string; changes: Array<{ factPath: string; value: string }> }> }
+/** A plan of a case (proposal 20261231090000). Every figure in it except the baseline is a projection. */
+export interface CasePlan { planId: string; number: number; caseId: string; taxYear: number; title: string; question: string; assessment: string; baselineRunId: string; baselineStatus: CalculationRun['status'];
+  ruleSetId: string; baselineOutputs: Record<string, string>; synthetic: boolean; contentSha256: string; status: 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'WITHDRAWN'; preparedBy: string; createdAt: string;
+  reviewedBy: string | null; reviewedAt: string | null; reviewNote: string | null; stale: Array<'BASELINE_REJECTED' | 'EVIDENCE_CHANGED' | 'RULES_NOT_APPROVED'>;
+  scenarios: Array<{ name: string; assumptions: string; changes: Array<{ factPath: string; value: string; from: string | null }>; outputs: Record<string, string>; differences: Record<string, string> }> }
+export type ReviewItemKind = 'PLAN' | 'WORKPAPER' | 'CALCULATION' | 'RESEARCH' | 'CONCLUSION' | 'RETURN_VERSION' | 'BOOK_TO_TAX';
 export interface CaseReviewQueue { caseId: string; reviewer: boolean; waiting: Array<{ kind: ReviewItemKind; id: string; title: string; preparedBy: string; since: string; canDecide: boolean }> }
 export type ConclusionLinkType = 'EVIDENCE' | 'CALCULATION' | 'RESEARCH' | 'WORKPAPER';
 export interface ConclusionInput { type: string; statement: string; amount?: string | null; links: Array<{ type: ConclusionLinkType; ref: string }> }
@@ -611,6 +622,14 @@ export function taxEngineMessage(error: unknown): string {
     TAX_CALC_CASE_NOT_FOUND: 'This case is not available to you.',
     TAX_CALC_RUN_NOT_FOUND: 'This calculation run no longer exists or is not visible to you.',
     TAX_ENGINE_ACCESS_DENIED: 'Your role cannot use the tax rules service.',
+    PLAN_PREPARER_REQUIRED: 'Only the preparer of the case can write or withdraw a plan.', PLAN_REVIEWER_REQUIRED: 'Only the reviewer of the case can decide on a plan.',
+    PLAN_NOT_FOUND: 'This plan is not available to you. Access follows your live assignment to the case.',
+    PLAN_INPUT_INVALID: 'Check the plan: a title of 3 to 200 characters, at least 10 characters in each text, one to six scenarios with different names, at least one changed amount in each, and a note of 10 to 2,000 characters to return it.',
+    PLAN_NOTHING_CHANGED: 'Refused: an amount in a scenario equals the stored amount. Enter only what would be different.',
+    PLAN_BASELINE_NOT_FOUND: 'The calculation this plan starts from is not available in this case.', PLAN_BASELINE_REJECTED: 'Refused: the calculation this plan starts from was rejected.',
+    PLAN_BASELINE_CHANGED: 'Refused: the stored calculation no longer gives the same result. Record a new calculation first.',
+    PLAN_BASELINE_NOT_APPROVED: 'Approve the calculation first. A plan can be approved only on an approved calculation.',
+    PLAN_ALREADY_DECIDED: 'This plan was already decided or withdrawn. Refresh to see it.', PLAN_STALE: 'Refused: the calculation, its evidence or its rules changed after the plan was written. A new plan is needed.',
     WORKPAPER_PREPARER_REQUIRED: 'Only the preparer of the case can write a work paper, and only its writer can send it for review.',
     WORKPAPER_REVIEWER_REQUIRED: 'Only the reviewer of the case can decide on a work paper.',
     WORKPAPER_NOT_FOUND: 'This work paper is not available to you. Access follows your live assignment to the case.',

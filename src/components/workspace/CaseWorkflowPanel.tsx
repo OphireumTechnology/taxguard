@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CaseReviewQueuePanel } from './CaseReviewQueuePanel';
 import { CaseWorkpapersPanel } from './CaseWorkpapersPanel';
+import { CasePlansPanel } from './CasePlansPanel';
 import { CaseResearchPanel } from './CaseResearchPanel';
 import { CaseReadinessPanel } from './CaseReadinessPanel';
 import { CaseFollowUpPanel } from './CaseFollowUpPanel';
@@ -180,6 +181,7 @@ export function CaseWorkflowPanel() {
         </section>
         {myRole === 'preparer' && <StartCalculationForm key={'calculate-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} onRecorded={() => loadRuns(c.caseId)} />}
         <CaseWorkpapersPanel key={'workpapers-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
+        <CasePlansPanel key={'plans-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
         {/* Mounted per case: no research state carries over from another case. */}
         <CaseResearchPanel key={c.caseId} caseId={c.caseId} taxYear={c.taxYear} />
         <CaseReadinessPanel key={'readiness-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} />

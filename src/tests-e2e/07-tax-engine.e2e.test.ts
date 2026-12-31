@@ -384,6 +384,52 @@ describe('work papers and the review list in Case Workflow', () => {
   });
 });
 
+describe('tax planning in Case Workflow', () => {
+  type S = Awaited<ReturnType<typeof staffLogin>>;
+  const part = (s: S, name: string) => s.page.locator('section', { has: s.page.getByRole('heading', { name, exact: true }) }).last();
+  const openCase = async (s: S, caseId: string) => { await s.page.getByRole('button', { name: caseId.slice(0, 16) }).first().click(); await part(s, 'Tax planning').getByRole('heading', { name: 'Tax planning', exact: true }).waitFor(); };
+  const TITLE = 'Synthetic second income plan';
+
+  it('the preparer has two scenarios calculated from an approved calculation, and the reviewer approves the plan', async () => {
+    const mgr = await apiLogin('e2e-mgr');
+    const caseId = (await api(mgr, 'GET', '/api/cases')).body.items.find((c: any) => c.clientId === C && c.taxYear === 2025).caseId;
+    const runs = (await api(mgr, 'GET', `/api/tax-engine/cases/${caseId}/runs`)).body.items, base = runs.find((r: any) => r.status === 'REVIEW_APPROVED');
+    const amount = Number(base.inputs.find((i: any) => i.factPath === 'synthetic.income_a').value);
+    const prep = await staffLogin('e2e-acct'); await openCase(prep, caseId);
+    const mine = part(prep, 'Tax planning'), form = mine.getByRole('form', { name: 'Write a tax plan' }), send = form.getByRole('button', { name: 'Calculate and send for review' });
+    await form.getByLabel('Plan title').fill(TITLE); await form.getByLabel('Question to answer').fill('What changes with a second synthetic income?');
+    await form.getByLabel('Start from').selectOption(base.run_id); await form.getByLabel('Assessment').fill('The synthetic amount follows the synthetic income.');
+    const one = form.getByRole('group', { name: 'Scenario 1' }), two = form.getByRole('group', { name: 'Scenario 2' });
+    await one.getByLabel('Name').fill('More income'); await one.getByLabel('Assumptions').fill('A second synthetic income of 1,000.');
+    expect(await send.isDisabled()).toBe(true); // nothing is changed yet
+    await one.getByLabel(/^synthetic\.income_b/).fill('1000.00'); expect(await send.isDisabled()).toBe(false);
+    await form.getByRole('button', { name: 'Add a scenario' }).click(); expect(await send.isDisabled()).toBe(true);
+    await two.getByLabel('Name').fill('Unchanged by mistake'); await two.getByLabel('Assumptions').fill('The same synthetic income again.'); await two.getByLabel(/^synthetic\.income_a/).fill(String(amount));
+    await send.click(); await mine.getByRole('alert').getByText('an amount in a scenario equals the stored amount').waitFor();
+    // The refusal keeps what was entered, so only the wrong amount is corrected.
+    expect(await form.getByLabel('Plan title').inputValue()).toBe(TITLE);
+    await two.getByLabel('Name').fill('Less income'); await two.getByLabel(/^synthetic\.income_a/).fill(String(amount - 100)); await send.click();
+    await mine.getByRole('status', { name: 'Plan result' }).getByText('Plan calculated, stored and sent for review.').waitFor();
+    const plan = (s: S) => part(s, 'Tax planning').getByRole('article', { name: new RegExp(TITLE) }), state = (s: S) => plan(s).locator('strong[data-plan-status]').innerText();
+    expect(await state(prep)).toBe('Waits for review'); expect(await plan(prep).innerText()).toContain('(+1000'); expect(await plan(prep).innerText()).toContain('(-100');
+    expect(await plan(prep).getByRole('button', { name: /Approve|Return/ }).count()).toBe(0);
+    // A projection is no calculation run.
+    expect((await api(mgr, 'GET', `/api/tax-engine/cases/${caseId}/runs`)).body.items).toHaveLength(runs.length);
+
+    const rev = await staffLogin('e2e-rev'); await openCase(rev, caseId);
+    await part(rev, 'Waiting for review').getByRole('button', { name: new RegExp(`Go to tax plan.*${TITLE}`) }).click();
+    expect(await rev.page.evaluate(() => document.activeElement?.id)).toBe('case-plans-heading');
+    expect(await part(rev, 'Tax planning').getByRole('form', { name: 'Write a tax plan' }).count()).toBe(0);
+    await plan(rev).getByRole('button', { name: /^Approve PLAN-/ }).click(); await part(rev, 'Tax planning').getByText('Plan approved.').waitFor();
+    await rev.page.reload(); await openCase(rev, caseId); await plan(rev).waitFor(); expect(await state(rev)).toBe('Approved');
+    // A client has no way to it.
+    const client = await apiLogin('e2e-client'); expect((await api(client, 'GET', `/api/tax-engine/cases/${caseId}/plans`)).status).toBeGreaterThanOrEqual(403);
+    for (const s of [prep, rev]) { expect(await auditAccessibility(s.page, 'section[aria-labelledby="case-plans-heading"]')).toEqual([]);
+      await s.page.setViewportSize({ width: 375, height: 812 }); expect(await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      expect(realErrors(s)).toEqual([]); await s.context.close(); }
+  });
+});
+
 describe('readiness and risk in Case Workflow', () => {
   // A fresh 2027 engagement and case, so the findings are known and other suites keep their staffing. The preparer runs
   // diagnostics and records a risk assessment through the UI; the case reviewer acknowledges an INFO finding there.
