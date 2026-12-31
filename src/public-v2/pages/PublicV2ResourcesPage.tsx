@@ -160,7 +160,7 @@ export const PublicV2ResourcesPage: React.FC<PublicV2ResourcesPageProps> = ({
               href={src.url}
               target="_blank"
               rel="noreferrer"
-              className="border border-neutral-300 hover:border-black p-4 bg-neutral-50 hover:bg-white transition-all group flex flex-col justify-between space-y-2"
+              className="border border-neutral-300 hover:border-black p-4 bg-neutral-50 hover:bg-white transition-[color,background-color,border-color,opacity,transform,box-shadow] group flex flex-col justify-between space-y-2"
             >
               <div>
                 <div className="font-bold text-black flex items-center justify-between">

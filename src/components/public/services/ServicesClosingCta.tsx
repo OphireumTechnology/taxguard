@@ -102,7 +102,7 @@ export const ServicesClosingCta: React.FC<ServicesClosingCtaProps> = ({
           <button
             type="button"
             onClick={onBookAppointment}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-[#06182B] bg-[#D4A843] hover:bg-[#E5B552] transition-all shadow-[0_14px_34px_-14px_rgba(212,168,67,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-[#06182B] bg-[#D4A843] hover:bg-[#E5B552] transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-[0_14px_34px_-14px_rgba(212,168,67,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap"
           >
             <Calendar className="w-4 h-4 shrink-0" />
             <span>Book an Appointment</span>
@@ -112,7 +112,7 @@ export const ServicesClosingCta: React.FC<ServicesClosingCtaProps> = ({
           <button
             type="button"
             onClick={onViewPricing}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-xs sm:text-sm text-white bg-[#071A2F]/90 hover:bg-[#102D4F] border border-slate-600/75 hover:border-[#D4A843]/60 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-xs sm:text-sm text-white bg-[#071A2F]/90 hover:bg-[#102D4F] border border-slate-600/75 hover:border-[#D4A843]/60 transition-[color,background-color,border-color,opacity,transform,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] whitespace-nowrap"
           >
             <Layers className="w-4 h-4 text-[#E5B552] shrink-0" />
             <span>View Service Plans &amp; Pricing</span>

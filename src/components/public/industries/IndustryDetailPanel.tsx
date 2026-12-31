@@ -72,7 +72,7 @@ export const IndustryDetailPanel: React.FC<IndustryDetailPanelProps> = ({
             <button
               type="button"
               onClick={onBookConsultation}
-              className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#C99A3D] via-[#D9AE51] to-[#E5BE68] text-[#06182B] font-bold text-xs sm:text-sm hover:brightness-105 transition-all duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#D9AE51] to-[#E5BE68] text-[#06182B] font-bold text-xs sm:text-sm hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <span>Consult on {shortName}</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />

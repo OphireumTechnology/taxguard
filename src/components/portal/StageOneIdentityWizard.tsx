@@ -380,7 +380,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
   if (!dossier) {
     return (
       <div className="p-12 text-center text-slate-300">
-        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-3 text-[#C6A15B]" />
+        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-3 text-[#D4A843]" />
         <span>Initializing Stage One Onboarding Dossier...</span>
       </div>
     );
@@ -401,7 +401,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E3A5F] pb-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#C6A15B]/20 text-[#C6A15B] border border-[#C6A15B]/40">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#D4A843]/20 text-[#D4A843] border border-[#D4A843]/40">
                 UNIFIED 18-STAGE OPERATING WORKFLOW
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-900/40 text-blue-300 border border-blue-500/30">
@@ -428,9 +428,9 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           </div>
 
           <div className="flex flex-col sm:items-end gap-2 text-right">
-            <div className="flex items-center gap-2 bg-[#07172B] px-3 py-1.5 rounded-xl border border-[#1E3A5F]">
+            <div className="flex items-center gap-2 bg-[#071A2E] px-3 py-1.5 rounded-xl border border-[#1E3A5F]">
               <span className="text-[10px] text-slate-400 font-mono uppercase">Internal Client ID:</span>
-              <span className="text-xs font-mono font-bold text-[#C6A15B] tracking-wider">{dossier.clientId}</span>
+              <span className="text-xs font-mono font-bold text-[#D4A843] tracking-wider">{dossier.clientId}</span>
             </div>
 
             {/* Environment boundary */}
@@ -453,7 +453,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       e.target.value as AppEnvironment
                     )
                   }
-                  className="bg-[#07172B] border border-[#1E3A5F] rounded-lg px-2 py-0.5 text-xs text-[#C6A15B] font-semibold focus:outline-none"
+                  className="bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-2 py-0.5 text-xs text-[#D4A843] font-semibold focus:outline-none"
                 >
                   <option value="demo">
                     Demo Mode (Fictional Data)
@@ -474,16 +474,16 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         {/* Workflow Stage Map */}
         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 text-xs">
-          <div className={`p-2.5 rounded-xl border ${isStageOneCompleted ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-[#C6A15B]/10 border-[#C6A15B]/40 text-[#C6A15B]'}`}>
+          <div className={`p-2.5 rounded-xl border ${isStageOneCompleted ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300' : 'bg-[#D4A843]/10 border-[#D4A843]/40 text-[#D4A843]'}`}>
             <div className="flex items-center justify-between text-[10px] font-mono">
               <span>STAGE 01</span>
-              {isStageOneCompleted ? <Check className="w-3 h-3 text-emerald-400" /> : <span className="w-2 h-2 rounded-full bg-[#C6A15B] animate-pulse" />}
+              {isStageOneCompleted ? <Check className="w-3 h-3 text-emerald-400" /> : <span className="w-2 h-2 rounded-full bg-[#D4A843] animate-pulse" />}
             </div>
             <div className="font-bold text-xs mt-0.5">Onboard (Identity Wizard)</div>
             <div className="text-[10px] text-slate-400">Exit Gate {isStageOneCompleted ? 'Passed' : 'Pending'}</div>
           </div>
 
-          <div className={`p-2.5 rounded-xl border ${isStageTwoActive ? 'bg-blue-950/40 border-blue-500/40 text-blue-300' : 'bg-[#07172B]/60 border-[#1E3A5F] text-slate-500'}`}>
+          <div className={`p-2.5 rounded-xl border ${isStageTwoActive ? 'bg-blue-950/40 border-blue-500/40 text-blue-300' : 'bg-[#071A2E]/60 border-[#1E3A5F] text-slate-500'}`}>
             <div className="flex items-center justify-between text-[10px] font-mono">
               <span>STAGE 02</span>
               {isStageTwoActive && <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />}
@@ -492,25 +492,25 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             <div className="text-[10px] text-slate-400">{isStageTwoActive ? 'Active Stage' : 'Locked'}</div>
           </div>
 
-          <div className="p-2.5 rounded-xl border bg-[#07172B]/40 border-[#1E3A5F]/50 text-slate-500">
+          <div className="p-2.5 rounded-xl border bg-[#071A2E]/40 border-[#1E3A5F]/50 text-slate-500">
             <div className="text-[10px] font-mono">STAGE 03</div>
             <div className="font-bold text-xs mt-0.5">Validate</div>
             <div className="text-[10px] text-slate-500">Scheduled</div>
           </div>
 
-          <div className="p-2.5 rounded-xl border bg-[#07172B]/40 border-[#1E3A5F]/50 text-slate-500">
+          <div className="p-2.5 rounded-xl border bg-[#071A2E]/40 border-[#1E3A5F]/50 text-slate-500">
             <div className="text-[10px] font-mono">STAGE 04</div>
             <div className="font-bold text-xs mt-0.5">Record</div>
             <div className="text-[10px] text-slate-500">Scheduled</div>
           </div>
 
-          <div className="p-2.5 rounded-xl border bg-[#07172B]/40 border-[#1E3A5F]/50 text-slate-500 hidden md:block">
+          <div className="p-2.5 rounded-xl border bg-[#071A2E]/40 border-[#1E3A5F]/50 text-slate-500 hidden md:block">
             <div className="text-[10px] font-mono">STAGE 05</div>
             <div className="font-bold text-xs mt-0.5">Reconcile</div>
             <div className="text-[10px] text-slate-500">Scheduled</div>
           </div>
 
-          <div className="p-2.5 rounded-xl border bg-[#07172B]/40 border-[#1E3A5F]/50 text-slate-500 hidden md:block">
+          <div className="p-2.5 rounded-xl border bg-[#071A2E]/40 border-[#1E3A5F]/50 text-slate-500 hidden md:block">
             <div className="text-[10px] font-mono">STAGE 06-18</div>
             <div className="font-bold text-xs mt-0.5">Review → File → Archive</div>
             <div className="text-[10px] text-slate-500">Unified 18-Stage</div>
@@ -539,7 +539,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   setCurrentPage('client_portal');
                 }
               }}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center gap-1.5 shadow-lg"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-1.5 shadow-lg"
             >
               <span>Open Client Dashboard</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -552,8 +552,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
       <div className="flex flex-wrap gap-1.5 border-b border-[#1E3A5F] pb-2 text-xs font-semibold">
         <button type="button"
           onClick={() => setActiveTab('profile')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'profile' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'profile' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <Building2 className="w-3.5 h-3.5" />
@@ -562,8 +562,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('tin')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'tin' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'tin' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <Lock className="w-3.5 h-3.5" />
@@ -575,8 +575,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('addresses')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'addresses' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'addresses' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <MapPin className="w-3.5 h-3.5" />
@@ -585,8 +585,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('representative')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'representative' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'representative' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <User className="w-3.5 h-3.5" />
@@ -595,8 +595,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('documents')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'documents' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'documents' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <UploadCloud className="w-3.5 h-3.5" />
@@ -610,8 +610,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('duplicate')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'duplicate' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'duplicate' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
@@ -625,8 +625,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('consent')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
-            activeTab === 'consent' ? 'bg-[#C6A15B] text-[#07172B] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            activeTab === 'consent' ? 'bg-[#D4A843] text-[#071A2E] font-bold shadow-md' : 'bg-[#0D2340] text-slate-300 hover:text-white'
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
@@ -635,7 +635,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
         <button type="button"
           onClick={() => setActiveTab('readiness')}
-          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all ${
+          className={`px-3 py-2 rounded-xl flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             activeTab === 'readiness' ? 'bg-amber-400 text-slate-900 font-bold shadow-md' : 'bg-amber-950/40 text-amber-300 hover:bg-amber-900/50'
           }`}
         >
@@ -663,14 +663,14 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div
                 onClick={() => updateDossier({ ...dossier, taxpayerType: 'individual', tinType: 'ssn' })}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                className={`p-4 rounded-2xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   dossier.taxpayerType === 'individual'
-                    ? 'bg-[#07172B] border-[#C6A15B] shadow-lg ring-1 ring-[#C6A15B]'
-                    : 'bg-[#07172B]/60 border-[#1E3A5F] hover:border-slate-500'
+                    ? 'bg-[#071A2E] border-[#D4A843] shadow-lg ring-1 ring-[#D4A843]'
+                    : 'bg-[#071A2E]/60 border-[#1E3A5F] hover:border-slate-500'
                 }`}
               >
                 <div className="flex items-center gap-2 mb-2 font-bold text-sm text-white">
-                  <User className="w-4 h-4 text-[#C6A15B]" />
+                  <User className="w-4 h-4 text-[#D4A843]" />
                   <span>Individual / Household (Form 1040)</span>
                 </div>
                 <p className="text-slate-300 text-xs">
@@ -680,14 +680,14 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
 
               <div
                 onClick={() => updateDossier({ ...dossier, taxpayerType: 'entity', tinType: 'ein' })}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                className={`p-4 rounded-2xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   dossier.taxpayerType === 'entity'
-                    ? 'bg-[#07172B] border-[#C6A15B] shadow-lg ring-1 ring-[#C6A15B]'
-                    : 'bg-[#07172B]/60 border-[#1E3A5F] hover:border-slate-500'
+                    ? 'bg-[#071A2E] border-[#D4A843] shadow-lg ring-1 ring-[#D4A843]'
+                    : 'bg-[#071A2E]/60 border-[#1E3A5F] hover:border-slate-500'
                 }`}
               >
                 <div className="flex items-center gap-2 mb-2 font-bold text-sm text-white">
-                  <Building2 className="w-4 h-4 text-[#C6A15B]" />
+                  <Building2 className="w-4 h-4 text-[#D4A843]" />
                   <span>Commercial Entity / Corporation / LLC</span>
                 </div>
                 <p className="text-slate-300 text-xs">
@@ -704,7 +704,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   value={dossier.legalName}
                   onChange={(e) => updateDossier({ ...dossier, legalName: e.target.value })}
                   placeholder="e.g. Vance Global Enterprises, LLC or Eleanor Vance"
-                  className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                  className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                 />
               </div>
 
@@ -714,7 +714,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   <select
                     value={dossier.entityClassification || 'llc'}
                     onChange={(e) => updateDossier({ ...dossier, entityClassification: e.target.value as EntityClassification })}
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   >
                     <option value="llc">Limited Liability Company (LLC)</option>
                     <option value="scorp">S-Corporation (Form 1120-S)</option>
@@ -733,7 +733,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     value={dossier.dbaName || ''}
                     onChange={(e) => updateDossier({ ...dossier, dbaName: e.target.value })}
                     placeholder="e.g. Vance Consulting Group"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
               )}
@@ -747,7 +747,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   value={dossier.email}
                   onChange={(e) => updateDossier({ ...dossier, email: e.target.value })}
                   placeholder="contact@example.com"
-                  className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                  className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                 />
               </div>
 
@@ -768,7 +768,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('tin')}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-1.5"
               >
                 <span>Continue to Secure TIN Verification</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -787,11 +787,11 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#07172B] border border-[#1E3A5F] space-y-3">
+            <div className="p-4 rounded-2xl bg-[#071A2E] border border-[#1E3A5F] space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-[10px] font-mono text-slate-400 uppercase block">Active Masked Identifier</span>
-                  <div className="text-lg font-mono font-bold text-[#C6A15B] tracking-wider">
+                  <div className="text-lg font-mono font-bold text-[#D4A843] tracking-wider">
                     {dossier.maskedTIN || (dossier.tinType === 'ein' ? 'XX-XXX0000' : '***-**-0000')}
                   </div>
                 </div>
@@ -816,7 +816,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       value="ein"
                       checked={dossier.tinType === 'ein'}
                       onChange={() => updateDossier({ ...dossier, tinType: 'ein' })}
-                      className="text-[#C6A15B] focus:ring-[#C6A15B]"
+                      className="text-[#D4A843] focus:ring-[#D4A843]"
                     />
                     <span>Employer Identification Number (EIN)</span>
                   </label>
@@ -827,7 +827,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       value="ssn"
                       checked={dossier.tinType === 'ssn'}
                       onChange={() => updateDossier({ ...dossier, tinType: 'ssn' })}
-                      className="text-[#C6A15B] focus:ring-[#C6A15B]"
+                      className="text-[#D4A843] focus:ring-[#D4A843]"
                     />
                     <span>Social Security Number (SSN / ITIN)</span>
                   </label>
@@ -845,11 +845,11 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     value={rawTinInput}
                     onChange={(e) => setRawTinInput(e.target.value)}
                     placeholder="9 numeric digits"
-                    className="flex-1 bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-[#C6A15B]"
+                    className="flex-1 bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-[#D4A843]"
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all"
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow]"
                   >
                     Format & Secure
                   </button>
@@ -875,7 +875,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('addresses')}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] flex items-center gap-1.5"
               >
                 <span>Next: Addresses & Nexus</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -895,7 +895,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             </div>
 
             <div className="space-y-4 text-xs">
-              <h3 className="font-bold text-white text-xs uppercase tracking-wider text-[#C6A15B]">
+              <h3 className="font-bold text-white text-xs uppercase tracking-wider text-[#D4A843]">
                 Physical / Principal Street Address *
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -912,7 +912,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="1201 Main Street"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
                 <div>
@@ -928,7 +928,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="Suite 1500"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
               </div>
@@ -947,7 +947,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="Columbia"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
                 <div>
@@ -963,7 +963,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="SC"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
                 <div>
@@ -979,7 +979,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="29201"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
               </div>
@@ -994,7 +994,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       mailingSameAsResidential: e.target.checked,
                       mailingAddress: e.target.checked ? dossier.residentialOrPrincipalAddress : dossier.mailingAddress
                     })}
-                    className="rounded text-[#C6A15B] focus:ring-[#C6A15B]"
+                    className="rounded text-[#D4A843] focus:ring-[#D4A843]"
                   />
                   <span>Mailing address is identical to physical principal address</span>
                 </label>
@@ -1013,7 +1013,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('representative')}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] flex items-center gap-1.5"
               >
                 <span>Next: Authorized Representative</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1051,7 +1051,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="e.g. Eleanor Vance"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
 
@@ -1068,7 +1068,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="e.g. Managing Member, CEO, President, Trustee"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
               </div>
@@ -1087,7 +1087,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="rep@example.com"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
 
@@ -1121,7 +1121,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       hasPowerOfAttorney: e.target.checked
                     }
                   })}
-                  className="rounded text-[#C6A15B] focus:ring-[#C6A15B]"
+                  className="rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span>Designated representative holds legal Power of Attorney / corporate resolution for IRS representation</span>
               </label>
@@ -1139,7 +1139,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('documents')}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] flex items-center gap-1.5"
               >
                 <span>Next: Supporting ID Documents</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1161,12 +1161,12 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             {/* List of uploaded ID documents */}
             {dossier.supportingDocs && dossier.supportingDocs.length > 0 && (
               <div className="space-y-2">
-                <h3 className="font-bold text-white text-xs uppercase tracking-wider text-[#C6A15B]">
+                <h3 className="font-bold text-white text-xs uppercase tracking-wider text-[#D4A843]">
                   Verified Vault Artifacts ({dossier.supportingDocs.length})
                 </h3>
                 <div className="space-y-2">
                   {dossier.supportingDocs.map((doc, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-[#07172B] border border-emerald-500/40 flex items-center justify-between text-xs">
+                    <div key={idx} className="p-3 rounded-xl bg-[#071A2E] border border-emerald-500/40 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-3">
                         <FileCheck className="w-5 h-5 text-emerald-400 shrink-0" />
                         <div>
@@ -1196,7 +1196,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             )}
 
             {/* Reuse existing DocumentUpload */}
-            <div className="bg-[#07172B] p-4 rounded-2xl border border-[#1E3A5F]">
+            <div className="bg-[#071A2E] p-4 rounded-2xl border border-[#1E3A5F]">
               <DocumentUpload
                 defaultCategory="id_verification"
                 defaultTaxYear={taxYear}
@@ -1221,7 +1221,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('duplicate')}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] flex items-center gap-1.5"
               >
                 <span>Next: Duplicate Resolution</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1243,7 +1243,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button type="button"
                 onClick={handleRunDuplicateCheck}
                 disabled={isSimulatingCheck}
-                className="px-3 py-1.5 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#07172B] font-bold text-xs flex items-center gap-1.5 transition-all"
+                className="px-3 py-1.5 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#071A2E] font-bold text-xs flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSimulatingCheck ? 'animate-spin' : ''}`} />
                 <span>{isSimulatingCheck ? 'Scanning Registry...' : 'Re-run Duplicate Scan'}</span>
@@ -1276,9 +1276,9 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                 {/* Match details table */}
                 <div className="space-y-2 mt-2">
                   {dossier.duplicateCheck.matches.map((m, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-[#07172B] border border-amber-500/30 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                    <div key={idx} className="p-3 rounded-xl bg-[#071A2E] border border-amber-500/30 text-[11px] flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-mono text-[10px] uppercase font-bold text-[#C6A15B] mr-2">
+                        <span className="font-mono text-[10px] uppercase font-bold text-[#D4A843] mr-2">
                           [{m.matchedField.toUpperCase()} COLLISION]
                         </span>
                         <span className="text-white font-semibold">{m.details}</span>
@@ -1290,7 +1290,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   ))}
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-[11px] text-slate-400">
+                <div className="p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-[11px] text-slate-400">
                   Routing status: <strong className="text-amber-300">Compliance Review Required</strong>. A member of our team compares the records and decides. You do not need to do anything now.
                 </div>
               </div>
@@ -1308,7 +1308,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('consent')}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] flex items-center gap-1.5"
               >
                 <span>Next: IRC § 7216 Consent</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1327,8 +1327,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#07172B] border border-[#1E3A5F] space-y-4 text-xs text-slate-300 max-h-64 overflow-y-auto">
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px] text-[#C6A15B]">
+            <div className="p-4 rounded-2xl bg-[#071A2E] border border-[#1E3A5F] space-y-4 text-xs text-slate-300 max-h-64 overflow-y-auto">
+              <h4 className="font-bold text-white uppercase tracking-wider text-[11px] text-[#D4A843]">
                 Statutory Disclosure Under Internal Revenue Code § 7216
               </h4>
               <p>
@@ -1340,7 +1340,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               <p>
                 Your confidential tax information will never be sold, disclosed to unauthorized third parties, or exported outside our encrypted US-based data infrastructure.
               </p>
-              <h4 className="font-bold text-white uppercase tracking-wider text-[11px] text-[#C6A15B] pt-2">
+              <h4 className="font-bold text-white uppercase tracking-wider text-[11px] text-[#D4A843] pt-2">
                 Scope of Professional Engagement & Pricing Schedule
               </h4>
               <p>
@@ -1349,7 +1349,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             </div>
 
             <div className="space-y-3 text-xs">
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={dossier.engagementConsent.irc7216ConsentAccepted}
@@ -1357,14 +1357,14 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     ...dossier,
                     engagementConsent: { ...dossier.engagementConsent, irc7216ConsentAccepted: e.target.checked }
                   })}
-                  className="mt-0.5 rounded text-[#C6A15B] focus:ring-[#C6A15B]"
+                  className="mt-0.5 rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span>
                   <strong>IRC § 7216 Consent:</strong> I formally authorize DESTRIA TAX SERVICES, LLC to process confidential tax return information under Treas. Reg. § 301.7216-3.
                 </span>
               </label>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={dossier.engagementConsent.termsAndScopeAccepted}
@@ -1372,14 +1372,14 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     ...dossier,
                     engagementConsent: { ...dossier.engagementConsent, termsAndScopeAccepted: e.target.checked }
                   })}
-                  className="mt-0.5 rounded text-[#C6A15B] focus:ring-[#C6A15B]"
+                  className="mt-0.5 rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span>
                   <strong>Engagement Terms:</strong> I accept the professional terms of engagement, limitations of representation, and firm communication standards.
                 </span>
               </label>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={dossier.engagementConsent.pricingScheduleAcknowledged}
@@ -1387,14 +1387,14 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     ...dossier,
                     engagementConsent: { ...dossier.engagementConsent, pricingScheduleAcknowledged: e.target.checked }
                   })}
-                  className="mt-0.5 rounded text-[#C6A15B] focus:ring-[#C6A15B]"
+                  className="mt-0.5 rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span>
                   <strong>Fee Schedule Acknowledgement:</strong> I acknowledge receipt and agreement with the transparent fee schedule.
                 </span>
               </label>
 
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={dossier.engagementConsent.electronicSignatureConsentAccepted}
@@ -1402,7 +1402,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                     ...dossier,
                     engagementConsent: { ...dossier.engagementConsent, electronicSignatureConsentAccepted: e.target.checked }
                   })}
-                  className="mt-0.5 rounded text-[#C6A15B] focus:ring-[#C6A15B]"
+                  className="mt-0.5 rounded text-[#D4A843] focus:ring-[#D4A843]"
                 />
                 <span>
                   <strong>Electronic Signature Consent:</strong> Under the E-SIGN Act and UETA, I agree that my electronic typed signature constitutes a legally binding document execution.
@@ -1424,12 +1424,12 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                       }
                     })}
                     placeholder="Type your full legal name"
-                    className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white font-serif font-bold text-sm focus:outline-none focus:border-[#C6A15B]"
+                    className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white font-serif font-bold text-sm focus:outline-none focus:border-[#D4A843]"
                   />
                 </div>
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Timestamp & Provenance</label>
-                  <div className="bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-slate-400 font-mono text-xs">
+                  <div className="bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-slate-400 font-mono text-xs">
                     {dossier.engagementConsent.signedAt
                       ? new Date(dossier.engagementConsent.signedAt).toLocaleString()
                       : 'Pending Signature Input'}
@@ -1470,11 +1470,11 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
             </div>
 
             {/* Readiness Card */}
-            <div className="p-6 rounded-3xl bg-[#07172B] border border-[#1E3A5F] shadow-2xl space-y-4">
+            <div className="p-6 rounded-3xl bg-[#071A2E] border border-[#1E3A5F] shadow-2xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E3A5F] pb-3">
                 <div>
                   <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#C6A15B]" />
+                    <ShieldCheck className="w-4 h-4 text-[#D4A843]" />
                     <span>Stage One Readiness Audit Checklist</span>
                   </h3>
                   <span className="text-[11px] text-slate-400">
@@ -1482,7 +1482,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   </span>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-mono font-bold text-[#C6A15B]">
+                  <div className="text-2xl font-mono font-bold text-[#D4A843]">
                     {readiness.completionPercentage}%
                   </div>
                   <div className="text-[10px] text-slate-400 uppercase font-mono">
@@ -1494,8 +1494,8 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               {/* Progress bar */}
               <div className="w-full bg-[#0D2340] h-2.5 rounded-full overflow-hidden border border-[#1E3A5F]">
                 <div
-                  className={`h-full transition-all duration-300 ${
-                    readiness.isReady ? 'bg-emerald-500' : 'bg-[#C6A15B]'
+                  className={`h-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ${
+                    readiness.isReady ? 'bg-emerald-500' : 'bg-[#D4A843]'
                   }`}
                   style={{ width: `${readiness.completionPercentage}%` }}
                 />
@@ -1570,7 +1570,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                         setCurrentPage('client_portal');
                       }
                     }}
-                    className="px-6 py-3 rounded-xl font-bold text-xs text-[#07172B] bg-emerald-400 hover:bg-emerald-300 transition-all shadow-xl flex items-center gap-2"
+                    className="px-6 py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-emerald-400 hover:bg-emerald-300 transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-xl flex items-center gap-2"
                   >
                     <span>Proceed to Normal Client Dashboard</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1579,9 +1579,9 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
                   <button type="button"
                     onClick={handleAttemptExitGate}
                     disabled={!readiness.isReady}
-                    className={`px-6 py-3 rounded-xl font-bold text-xs transition-all shadow-xl flex items-center gap-2 ${
+                    className={`px-6 py-3 rounded-xl font-bold text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-xl flex items-center gap-2 ${
                       readiness.isReady
-                        ? 'bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#07172B] cursor-pointer'
+                        ? 'bg-[#D4A843] hover:bg-[#D9BF7A] text-[#071A2E] cursor-pointer'
                         : 'bg-[#1E3A5F]/50 text-slate-400 border border-[#1E3A5F] cursor-not-allowed opacity-60'
                     }`}
                   >

@@ -189,7 +189,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <div
           onClick={() => setSelectedStatusFilter('MISSING')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'MISSING' ? 'ring-2 ring-rose-500 bg-rose-950/40 border-rose-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -199,7 +199,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('REQUESTED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'REQUESTED' ? 'ring-2 ring-blue-500 bg-blue-950/40 border-blue-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -209,7 +209,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('UNDER_REVIEW')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'UNDER_REVIEW' ? 'ring-2 ring-amber-500 bg-amber-950/40 border-amber-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -219,7 +219,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('PROCESSING')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'PROCESSING' ? 'ring-2 ring-indigo-500 bg-indigo-950/40 border-indigo-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -229,7 +229,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('ACCEPTED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'ACCEPTED' ? 'ring-2 ring-emerald-500 bg-emerald-950/40 border-emerald-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -239,7 +239,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('REJECTED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'REJECTED' ? 'ring-2 ring-red-500 bg-red-950/40 border-red-600/50' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >
@@ -249,7 +249,7 @@ export const StageTwoMissingDocumentsView: React.FC<StageTwoMissingDocumentsView
 
         <div
           onClick={() => setSelectedStatusFilter('SUPERSEDED')}
-          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+          className={`p-3 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
             selectedStatusFilter === 'SUPERSEDED' ? 'ring-2 ring-slate-500 bg-slate-900 border-slate-600' : 'bg-[#0D2745] border-slate-700/60 hover:bg-[#102D4F]'
           }`}
         >

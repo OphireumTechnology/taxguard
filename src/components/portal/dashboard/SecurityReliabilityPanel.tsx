@@ -105,7 +105,7 @@ export const SecurityReliabilityPanel: React.FC = () => {
                 <div className={`p-1.5 rounded-lg bg-[#102D4F] ${item.iconColor}`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#102D4F] text-slate-300 border border-slate-700">
+                <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-[#102D4F] text-slate-300 border border-slate-700">
                   {item.tag}
                 </span>
               </div>

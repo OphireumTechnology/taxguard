@@ -50,7 +50,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
     >
       {/* Headline & Editorial Introduction */}
       <div className="space-y-3">
-        <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#D4AF37]">
+        <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#D4A843]">
           Destria Tax Services LLC &middot; TaxGuard Practice Architecture
         </p>
 
@@ -59,10 +59,10 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
           style={{ textWrap: 'balance' }}
         >
           SECURE INTELLIGENCE.{' '}
-          <span className="block sm:inline text-[#D4AF37]">TRANSPARENT OPERATIONS.</span>
+          <span className="block sm:inline text-[#D4A843]">TRANSPARENT OPERATIONS.</span>
         </h2>
 
-        <p className="max-w-xl text-sm leading-relaxed text-[#A8B8CC]">
+        <p className="max-w-xl text-sm leading-relaxed text-[#A9B7C8]">
           Access the Destria Tax Services professional workspace through a secure,
           technology-driven environment designed for accuracy, accountability, and operational
           excellence.
@@ -74,7 +74,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
         {/* Hairline metallic gold top accent */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/55 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4A843]/55 to-transparent"
         />
 
         <div className="relative aspect-[16/9] max-h-[300px] w-full">
@@ -87,17 +87,17 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
             <defs>
               <radialGradient id="hero-core-glow" cx="50%" cy="48%" r="48%">
                 <stop offset="0%" stopColor="#00C2D1" stopOpacity="0.22" />
-                <stop offset="48%" stopColor="#D4AF37" stopOpacity="0.09" />
-                <stop offset="100%" stopColor="#061426" stopOpacity="0" />
+                <stop offset="48%" stopColor="#D4A843" stopOpacity="0.09" />
+                <stop offset="100%" stopColor="#06182B" stopOpacity="0" />
               </radialGradient>
               <linearGradient id="hero-shield-surface" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#123156" stopOpacity="0.92" />
                 <stop offset="55%" stopColor="#0B1F36" stopOpacity="0.96" />
-                <stop offset="100%" stopColor="#061426" stopOpacity="0.98" />
+                <stop offset="100%" stopColor="#06182B" stopOpacity="0.98" />
               </linearGradient>
               <linearGradient id="hero-gold-edge" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#E6C766" />
-                <stop offset="50%" stopColor="#D4AF37" />
+                <stop offset="50%" stopColor="#D4A843" />
                 <stop offset="100%" stopColor="#9C7A1F" />
               </linearGradient>
               <linearGradient id="hero-cyan-edge" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -155,7 +155,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
                   strokeDasharray="8 12"
                 />
                 <circle cx="116" cy="0" r="3.5" fill="#00C2D1" />
-                <circle cx="-116" cy="0" r="3.5" fill="#D4AF37" />
+                <circle cx="-116" cy="0" r="3.5" fill="#D4A843" />
               </g>
               <g className={showFullOrbitalDetail ? 'destria-orbit-reverse' : undefined}>
                 <polygon
@@ -164,7 +164,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
                   stroke="rgba(212, 175, 55, 0.28)"
                   strokeWidth="1"
                 />
-                <circle cx="0" cy="-90" r="3" fill="#D4AF37" />
+                <circle cx="0" cy="-90" r="3" fill="#D4A843" />
                 <circle cx="78" cy="45" r="2.75" fill="#00C2D1" />
                 <circle cx="-78" cy="45" r="2.75" fill="#00C2D1" />
               </g>
@@ -192,7 +192,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
               />
               <path
                 d="M 86 274 L 188 242 L 268 214"
-                stroke="#D4AF37"
+                stroke="#D4A843"
                 strokeWidth="1.5"
                 className="staff-pulse-stream-gold"
               />
@@ -205,7 +205,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
               />
               <path
                 d="M 542 118 L 446 148 L 374 178"
-                stroke="#D4AF37"
+                stroke="#D4A843"
                 strokeWidth="1.5"
                 className="staff-pulse-stream-gold"
               />
@@ -249,8 +249,8 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
                 strokeWidth="1"
               />
               <line x1="58" y1="109" x2="108" y2="109" stroke="#00C2D1" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
-              <line x1="58" y1="121" x2="134" y2="121" stroke="#A8B8CC" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
-              <line x1="58" y1="131" x2="118" y2="131" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round" opacity="0.55" />
+              <line x1="58" y1="121" x2="134" y2="121" stroke="#A9B7C8" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
+              <line x1="58" y1="131" x2="118" y2="131" stroke="#D4A843" strokeWidth="1.5" strokeLinecap="round" opacity="0.55" />
 
               {/* Bottom-left translucent panel */}
               <rect
@@ -264,9 +264,9 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
                 strokeWidth="1"
               />
               <rect x="48" y="264" width="12" height="22" rx="2" fill="#00C2D1" opacity="0.45" />
-              <rect x="66" y="258" width="12" height="28" rx="2" fill="#D4AF37" opacity="0.72" />
+              <rect x="66" y="258" width="12" height="28" rx="2" fill="#D4A843" opacity="0.72" />
               <rect x="84" y="268" width="12" height="18" rx="2" fill="#00C2D1" opacity="0.65" />
-              <rect x="102" y="254" width="12" height="32" rx="2" fill="#D4AF37" opacity="0.45" />
+              <rect x="102" y="254" width="12" height="32" rx="2" fill="#D4A843" opacity="0.45" />
 
               {/* Top-right translucent panel */}
               <rect
@@ -282,13 +282,13 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
               <polyline
                 points="502,128 522,116 540,122 560,105 582,111"
                 fill="none"
-                stroke="#D4AF37"
+                stroke="#D4A843"
                 strokeWidth="1.75"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <circle cx="560" cy="105" r="2.75" fill="#00C2D1" />
-              <circle cx="582" cy="111" r="2.75" fill="#D4AF37" />
+              <circle cx="582" cy="111" r="2.75" fill="#D4A843" />
 
               {/* Bottom-right translucent panel */}
               <rect
@@ -302,8 +302,8 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
                 strokeWidth="1"
               />
               <circle cx="520" cy="273" r="10" fill="none" stroke="#00C2D1" strokeWidth="1.5" opacity="0.8" />
-              <path d="M 516 273 L 519 276 L 525 269" fill="none" stroke="#D4AF37" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="538" y1="268" x2="588" y2="268" stroke="#A8B8CC" strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
+              <path d="M 516 273 L 519 276 L 525 269" fill="none" stroke="#D4A843" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <line x1="538" y1="268" x2="588" y2="268" stroke="#A9B7C8" strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
               <line x1="538" y1="279" x2="574" y2="279" stroke="#00C2D1" strokeWidth="1.5" strokeLinecap="round" opacity="0.65" />
             </g>
 
@@ -311,11 +311,11 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
             <g>
               {[
                 { cx: 194, cy: 148, color: '#00C2D1' },
-                { cx: 188, cy: 242, color: '#D4AF37' },
-                { cx: 446, cy: 148, color: '#D4AF37' },
+                { cx: 188, cy: 242, color: '#D4A843' },
+                { cx: 446, cy: 148, color: '#D4A843' },
                 { cx: 452, cy: 242, color: '#00C2D1' },
                 { cx: 320, cy: 62, color: '#00C2D1' },
-                { cx: 320, cy: 342, color: '#D4AF37' }
+                { cx: 320, cy: 342, color: '#D4A843' }
               ].map((pt, idx) => (
                 <g key={idx}>
                   <circle
@@ -331,7 +331,7 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
                     cx={pt.cx}
                     cy={pt.cy}
                     r="4.5"
-                    fill="#061426"
+                    fill="#06182B"
                     stroke={pt.color}
                     strokeWidth="1.75"
                   />
@@ -365,10 +365,10 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
               </g>
               {/* Shield verification crest */}
               <circle cx="320" cy="156" r="3.2" fill="#00C2D1" />
-              <circle cx="294" cy="188" r="3" fill="#D4AF37" />
-              <circle cx="346" cy="188" r="3" fill="#D4AF37" />
+              <circle cx="294" cy="188" r="3" fill="#D4A843" />
+              <circle cx="346" cy="188" r="3" fill="#D4A843" />
               <circle cx="320" cy="226" r="3.2" fill="#00C2D1" />
-              <circle cx="320" cy="191" r="14" fill="#061426" stroke="#D4AF37" strokeWidth="1.6" />
+              <circle cx="320" cy="191" r="14" fill="#06182B" stroke="#D4A843" strokeWidth="1.6" />
               <path
                 d="M 314 191.5 L 318.5 196 L 327 186.5"
                 fill="none"
@@ -392,13 +392,13 @@ export const StaffPortalTechnologyHero: React.FC<StaffPortalTechnologyHeroProps>
             <dt className="flex items-center gap-2 text-xs font-semibold tracking-wide text-white">
               <span
                 aria-hidden="true"
-                className="font-mono text-[10px] font-medium tabular-nums text-[#D4AF37]"
+                className="font-mono text-[10px] font-medium tabular-nums text-[#D4A843]"
               >
                 0{idx + 1}
               </span>
               <span>{item.label}</span>
             </dt>
-            <dd className="text-xs leading-relaxed text-[#A8B8CC]">{item.detail}</dd>
+            <dd className="text-xs leading-relaxed text-[#A9B7C8]">{item.detail}</dd>
           </div>
         ))}
       </dl>

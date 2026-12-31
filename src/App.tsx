@@ -358,7 +358,7 @@ const AppContent: React.FC = () => {
       aria-live="polite"
       data-testid="auth-initializing-screen"
     >
-      <div className="w-10 h-10 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mx-auto" />
+      <div className="w-10 h-10 border-2 border-[#D4A843] border-t-transparent rounded-full animate-spin mx-auto" />
       <h2 className="font-serif text-xl font-bold text-white">
         Verifying Secure TaxGuard Session
       </h2>

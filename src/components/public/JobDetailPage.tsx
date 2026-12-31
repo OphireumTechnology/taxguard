@@ -33,7 +33,7 @@ export const JobDetailPage: React.FC = () => {
         <p className="text-sm text-slate-400">No job listing currently selected.</p>
         <button type="button"
           onClick={() => setCurrentPage('careers')}
-          className="px-5 py-2.5 rounded-xl text-xs font-bold text-[#07172B] bg-[#C6A15B]"
+          className="px-5 py-2.5 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843]"
         >
           Return to Careers
         </button>
@@ -98,7 +98,7 @@ export const JobDetailPage: React.FC = () => {
       <section className="pt-10 max-w-4xl mx-auto px-4 sm:px-6">
         <button type="button"
           onClick={() => setCurrentPage('careers')}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] transition-colors mb-6"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] transition-colors mb-6"
         >
           <ArrowLeft className="w-4 h-4" /> Back to All Positions
         </button>
@@ -106,10 +106,10 @@ export const JobDetailPage: React.FC = () => {
         <div className="p-8 sm:p-10 rounded-3xl bg-[#0D2340] border border-[#1E3A5F] shadow-2xl space-y-6">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2 text-[11px]">
-              <span className="px-3 py-0.5 rounded-full bg-[#07172B] text-[#C6A15B] border border-[#1E3A5F] font-bold">
+              <span className="px-3 py-0.5 rounded-full bg-[#071A2E] text-[#D4A843] border border-[#1E3A5F] font-bold">
                 {selectedJob.department}
               </span>
-              <span className="px-3 py-0.5 rounded-full bg-[#07172B] text-slate-300 border border-[#1E3A5F]">
+              <span className="px-3 py-0.5 rounded-full bg-[#071A2E] text-slate-300 border border-[#1E3A5F]">
                 {selectedJob.type}
               </span>
               <span className="px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -123,11 +123,11 @@ export const JobDetailPage: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-6 text-xs text-slate-300 pt-2 border-t border-[#1E3A5F]">
               <div className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#C6A15B]" />
+                <MapPin className="w-4 h-4 text-[#D4A843]" />
                 <span>{selectedJob.location}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <DollarSign className="w-4 h-4 text-[#C6A15B]" />
+                <DollarSign className="w-4 h-4 text-[#D4A843]" />
                 <span>{selectedJob.salaryRange}</span>
               </div>
             </div>
@@ -140,7 +140,7 @@ export const JobDetailPage: React.FC = () => {
                   setSubmitError(null);
                   setIsModalOpen(true);
                 }}
-                className="px-8 py-3.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all shadow-xl"
+                className="px-8 py-3.5 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-xl"
               >
                 Apply for This Position
               </button>
@@ -170,7 +170,7 @@ export const JobDetailPage: React.FC = () => {
           <ul className="space-y-3 text-xs sm:text-sm text-slate-300">
             {selectedJob.responsibilities.map((r, i) => (
               <li key={i} className="flex items-start gap-3">
-                <Check className="w-4 h-4 text-[#C6A15B] flex-shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-[#D4A843] flex-shrink-0 mt-0.5" />
                 <span>{r}</span>
               </li>
             ))}
@@ -183,7 +183,7 @@ export const JobDetailPage: React.FC = () => {
           <ul className="space-y-3 text-xs sm:text-sm text-slate-300">
             {selectedJob.requirements.map((req, i) => (
               <li key={i} className="flex items-start gap-3">
-                <Check className="w-4 h-4 text-[#C6A15B] flex-shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-[#D4A843] flex-shrink-0 mt-0.5" />
                 <span>{req}</span>
               </li>
             ))}
@@ -191,7 +191,7 @@ export const JobDetailPage: React.FC = () => {
         </div>
 
         {/* Bottom Apply CTA */}
-        <div className="p-8 rounded-3xl bg-[#07172B] border border-[#C6A15B]/30 flex items-center justify-between">
+        <div className="p-8 rounded-3xl bg-[#071A2E] border border-[#D4A843]/30 flex items-center justify-between">
           <div>
             <h3 className="font-serif text-lg font-bold text-white">Ready to take the next step?</h3>
             <p className="text-xs text-slate-400 mt-0.5">Submit your credentials directly to Desmond Hinds and our hiring team.</p>
@@ -202,7 +202,7 @@ export const JobDetailPage: React.FC = () => {
                 setSubmitError(null);
                 setIsModalOpen(true);
               }}
-              className="px-6 py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A]"
+              className="px-6 py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A]"
             >
               Apply Now
             </button>
@@ -217,7 +217,7 @@ export const JobDetailPage: React.FC = () => {
       {/* Application Modal */}
       {isModalOpen && (
         <DialogLayer label={`Apply: ${selectedJob.title}`} onClose={() => setIsModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#0D2340] border border-[#C6A15B]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#0D2340] border border-[#D4A843]/50 rounded-2xl max-w-lg w-full p-6 sm:p-8 text-slate-100 shadow-2xl space-y-6 relative max-h-[90vh] overflow-y-auto">
             <button type="button" aria-label="Close"
               onClick={() => setIsModalOpen(false)}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white"
@@ -250,7 +250,7 @@ export const JobDetailPage: React.FC = () => {
                       value={applicantName}
                       onChange={(e) => setApplicantName(e.target.value)}
                       placeholder="Jane Doe"
-                      className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                     />
                   </div>
 
@@ -263,7 +263,7 @@ export const JobDetailPage: React.FC = () => {
                       value={applicantEmail}
                       onChange={(e) => setApplicantEmail(e.target.value)}
                       placeholder="jane@example.com"
-                      className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#D4A843]"
                     />
                   </div>
 
@@ -280,7 +280,7 @@ export const JobDetailPage: React.FC = () => {
                     />
                   </div>
 
-                  <p className="rounded-xl border border-[#1E3A5F] bg-[#07172B] p-3 text-slate-300">
+                  <p className="rounded-xl border border-[#1E3A5F] bg-[#071A2E] p-3 text-slate-300">
                     This form cannot send a file. Please describe your experience in the cover note.
                   </p>
 
@@ -292,7 +292,7 @@ export const JobDetailPage: React.FC = () => {
                       value={coverLetter}
                       onChange={(e) => setCoverLetter(e.target.value)}
                       placeholder="Brief note to the hiring director..."
-                      className="w-full bg-[#07172B] border border-[#1E3A5F] rounded-lg p-3 text-white focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#071A2E] border border-[#1E3A5F] rounded-lg p-3 text-white focus:outline-none focus:border-[#D4A843]"
                     />
                   </div>
                 </div>
@@ -301,7 +301,7 @@ export const JobDetailPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all disabled:opacity-50"
+                    className="w-full py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] disabled:opacity-50"
                   >
                     {isSubmitting ? 'Submitting...' : 'Submit Application'}
                   </button>
@@ -316,10 +316,10 @@ export const JobDetailPage: React.FC = () => {
                 <p className="text-xs text-slate-300 leading-relaxed">
                   We have received your application for {selectedJob.title}. Our team will review your qualifications and contact you.
                 </p>
-                <div className="text-xs font-mono text-[#C6A15B]">Tracking ID: {submittedAppId}</div>
+                <div className="text-xs font-mono text-[#D4A843]">Tracking ID: {submittedAppId}</div>
                 <button type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B]"
+                  className="w-full py-2.5 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843]"
                 >
                   Close
                 </button>

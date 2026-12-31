@@ -9,7 +9,7 @@ export const ProfessionalDisclaimersPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10 text-slate-100">
       <div className="border-b border-[#1E3A5F] pb-6 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
           <Scale className="w-3.5 h-3.5" />
           <span>Statutory Compliance Notices</span>
         </div>
@@ -23,8 +23,8 @@ export const ProfessionalDisclaimersPage: React.FC = () => {
 
       <div className="space-y-8 text-xs sm:text-sm text-slate-300 leading-relaxed">
         {/* Core Notice */}
-        <section className="p-6 rounded-2xl bg-[#0D2340] border border-[#C6A15B]/50 space-y-3">
-          <div className="flex items-center gap-2 text-[#C6A15B] font-bold text-sm">
+        <section className="p-6 rounded-2xl bg-[#0D2340] border border-[#D4A843]/50 space-y-3">
+          <div className="flex items-center gap-2 text-[#D4A843] font-bold text-sm">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
             <span>Primary Professional Practice Disclosure</span>
           </div>
@@ -96,20 +96,20 @@ export const ProfessionalDisclaimersPage: React.FC = () => {
           <p>
             DESTRIA TAX SERVICES, LLC is an independent commercial firm and is not affiliated with, endorsed by, or sponsored by the Internal Revenue Service or any state department of revenue.
           </p>
-          <div className="p-4 rounded-xl bg-[#07172B] border border-[#1E3A5F] space-y-1.5 text-xs text-slate-300">
+          <div className="p-4 rounded-xl bg-[#071A2E] border border-[#1E3A5F] space-y-1.5 text-xs text-slate-300">
             <p>
               <strong className="text-white">Professional Credential Standards:</strong> DESTRIA TAX SERVICES, LLC is a professional tax preparation, bookkeeping, and advisory practice. Tax preparation services are provided by authorized professionals holding active IRS Preparer Tax Identification Numbers (PTIN). Formal CPA attestations and Enrolled Agent representation services are coordinated in compliance with applicable federal and state regulatory standards.
             </p>
             <p>
-              <strong className="text-white">Firm Location:</strong> Columbia, South Carolina, USA • <a href={COMPANY_CONTACT.phoneHref} className="text-[#C6A15B] whitespace-nowrap">{COMPANY_CONTACT.phoneDisplay}</a>
+              <strong className="text-white">Firm Location:</strong> Columbia, South Carolina, USA • <a href={COMPANY_CONTACT.phoneHref} className="text-[#D4A843] whitespace-nowrap">{COMPANY_CONTACT.phoneDisplay}</a>
             </p>
             <p>
               <strong className="text-white">Client Financial Privacy:</strong> Review our{' '}
-              <button type="button" onClick={() => setCurrentPage('privacy')} className="text-[#C6A15B] underline hover:text-white">
+              <button type="button" onClick={() => setCurrentPage('privacy')} className="text-[#D4A843] underline hover:text-white">
                 GLBA-Compliant Privacy Policy
               </button>{' '}
               and{' '}
-              <button type="button" onClick={() => setCurrentPage('terms')} className="text-[#C6A15B] underline hover:text-white">
+              <button type="button" onClick={() => setCurrentPage('terms')} className="text-[#D4A843] underline hover:text-white">
                 Terms of Service
               </button>.
             </p>

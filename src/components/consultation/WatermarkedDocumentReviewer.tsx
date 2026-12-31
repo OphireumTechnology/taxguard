@@ -129,7 +129,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
   if (!activeDoc) {
     return (
       <div className="p-8 text-center bg-[#FBF8F1] border border-[#D8C9A5] rounded-2xl text-[#10233D]">
-        <FileText className="w-8 h-8 mx-auto text-[#C99A3D] mb-2" />
+        <FileText className="w-8 h-8 mx-auto text-[#D4A843] mb-2" />
         <h4 className="font-serif font-bold">No Documents Loaded for Review</h4>
         <p className="text-xs text-[#52657B] mt-1">
           Your advisor has not attached any confidential tax documents to this session.
@@ -141,7 +141,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
   return (
     <div className="bg-[#081E36] border border-[#244567] rounded-2xl overflow-hidden shadow-2xl flex flex-col h-full max-h-[780px]">
       {/* Document Review Header & Selector */}
-      <div className="bg-[#06172C] p-3.5 border-b border-[#244567] flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-[#06182B] p-3.5 border-b border-[#244567] flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-[#0D2746] text-[#E2B957] border border-[#244567]">
             <FileText className="w-4 h-4" />
@@ -170,9 +170,9 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                   setCurrentPage(1);
                   onLogAuditEvent('document_switched', { documentId: doc.id });
                 }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   doc.id === activeDoc.id
-                    ? 'bg-[#C99A3D] text-[#06172C]'
+                    ? 'bg-[#D4A843] text-[#06182B]'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -237,7 +237,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
         <div className="lg:col-span-8 p-6 overflow-auto bg-[#030D19] flex items-center justify-center relative select-none">
           {/* PRIVACY SHIELD: When Window loses focus */}
           {!isWindowFocused && (
-            <div className="absolute inset-0 z-50 bg-[#06172C]/95 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 space-y-3">
+            <div className="absolute inset-0 z-50 bg-[#06182B]/95 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-[#0D2746] border border-[#B98B32] flex items-center justify-center text-[#E2B957]">
                 <EyeOff className="w-7 h-7" />
               </div>
@@ -263,7 +263,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
               {[...Array(6)].map((_, i) => (
                 <div
                   key={i}
-                  className="whitespace-nowrap text-center font-mono font-bold tracking-widest text-[#06172C] text-xs py-4"
+                  className="whitespace-nowrap text-center font-mono font-bold tracking-widest text-[#06182B] text-xs py-4"
                 >
                   DESTRIA TAX SERVICES, LLC &bull; {(clientName || 'AUTHORIZED CLIENT').toUpperCase()} &bull; {maskedEmail} &bull; {referenceCode} &bull; {watermarkTime} &bull; CONFIDENTIAL IRC § 7216
                 </div>
@@ -311,7 +311,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
         </div>
 
         {/* Right Column: Review Notes & Client Acknowledgment */}
-        <div className="lg:col-span-4 bg-[#06172C] border-l border-[#244567] flex flex-col justify-between p-4 overflow-y-auto">
+        <div className="lg:col-span-4 bg-[#06182B] border-l border-[#244567] flex flex-col justify-between p-4 overflow-y-auto">
           <div className="space-y-4">
             <div>
               <h4 className="font-serif text-sm font-bold text-[#E2B957] flex items-center gap-1.5">
@@ -338,7 +338,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="font-bold text-[#E2B957]">{note.authorName}</span>
                       {note.isInternal && (
-                        <span className="px-1.5 py-0.2 rounded bg-[#C99A3D] text-[#06172C] font-bold text-[9px]">
+                        <span className="px-1.5 py-0.2 rounded bg-[#D4A843] text-[#06182B] font-bold text-xs">
                           CPA INTERNAL
                         </span>
                       )}
@@ -360,7 +360,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                 value={newNoteText}
                 onChange={e => setNewNoteText(e.target.value)}
                 placeholder="Add observation or client inquiry..."
-                className="w-full p-2 rounded-xl text-xs bg-[#081E36] border border-[#244567] text-white placeholder-slate-400 outline-none focus:border-[#C99A3D]"
+                className="w-full p-2 rounded-xl text-xs bg-[#081E36] border border-[#244567] text-white placeholder-slate-400 outline-none focus:border-[#D4A843]"
               />
               {isHost && (
                 <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
@@ -368,7 +368,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
                     type="checkbox"
                     checked={isInternalNote}
                     onChange={e => setIsInternalNote(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded text-[#C99A3D]"
+                    className="w-3.5 h-3.5 rounded text-[#D4A843]"
                   />
                   <span>Mark as internal CPA review note</span>
                 </label>

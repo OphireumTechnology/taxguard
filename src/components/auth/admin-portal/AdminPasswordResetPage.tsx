@@ -437,25 +437,25 @@ export default function AdminPasswordResetPage() {
       <section
         data-testid="admin-password-reset-card"
         aria-live="polite"
-        className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B1F36]/90 p-6 sm:p-7 shadow-[0_28px_72px_rgba(2,10,22,0.74)] backdrop-blur-xl space-y-5"
+        className="relative overflow-hidden rounded-2xl border border-[#D4A843]/30 bg-[#0B1F36]/90 p-6 sm:p-7 shadow-[0_28px_72px_rgba(2,10,22,0.74)] backdrop-blur-xl space-y-5"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden"
         >
-          <div className="staff-card-border-sheen h-full w-full bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+          <div className="staff-card-border-sheen h-full w-full bg-gradient-to-r from-transparent via-[#D4A843] to-transparent" />
         </div>
 
         <div className="flex flex-col items-center text-center space-y-2.5">
           <BrandLogo variant="emblem" size="md" />
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4A843]">
               Destria Secure Administration
             </p>
             <h1 className="font-serif text-2xl font-extrabold tracking-tight text-white">
               Set Administrator Password
             </h1>
-            <p className="text-xs leading-relaxed text-[#A8B8CC] max-w-sm mx-auto">
+            <p className="text-xs leading-relaxed text-[#A9B7C8] max-w-sm mx-auto">
               Authorized credential recovery. Role authorization and mandatory MFA remain strictly enforced upon sign-in.
             </p>
           </div>
@@ -464,9 +464,9 @@ export default function AdminPasswordResetPage() {
         {state === 'checking' && (
           <div
             data-testid="admin-reset-checking"
-            className="flex flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-[#061426]/85 px-4 py-8 text-center"
+            className="flex flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-[#06182B]/85 px-4 py-8 text-center"
           >
-            <Loader2 className="h-6 w-6 animate-spin text-[#D4AF37]" aria-hidden="true" />
+            <Loader2 className="h-6 w-6 animate-spin text-[#D4A843]" aria-hidden="true" />
             <p className="text-xs font-medium text-[#E2EAF4]">
               Verifying encrypted recovery authorization…
             </p>
@@ -491,7 +491,7 @@ export default function AdminPasswordResetPage() {
             </div>
             <a
               href={RECOVERY_REQUEST_PATH}
-              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E5C562] to-[#C89F2B] px-4 py-2.5 text-xs font-bold text-[#061426] transition-all hover:brightness-105"
+              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#E5C562] to-[#C89F2B] px-4 py-2.5 text-xs font-bold text-[#06182B] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:brightness-105"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Request New Recovery Link</span>
@@ -517,7 +517,7 @@ export default function AdminPasswordResetPage() {
             </div>
             <a
               href={RECOVERY_REQUEST_PATH}
-              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E5C562] to-[#C89F2B] px-4 py-2.5 text-xs font-bold text-[#061426] transition-all hover:brightness-105"
+              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#E5C562] to-[#C89F2B] px-4 py-2.5 text-xs font-bold text-[#06182B] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:brightness-105"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Restart Administrator Recovery</span>
@@ -541,7 +541,7 @@ export default function AdminPasswordResetPage() {
             <a
               href={LOGIN_PATH}
               data-testid="admin-reset-continue-login"
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E5C562] to-[#C89F2B] px-4 py-2.5 text-xs font-bold text-[#061426] transition-all hover:brightness-105"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#E5C562] to-[#C89F2B] px-4 py-2.5 text-xs font-bold text-[#06182B] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:brightness-105"
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Continue to Administrator Sign In</span>
@@ -578,7 +578,7 @@ export default function AdminPasswordResetPage() {
               <div className="flex items-stretch gap-2">
                 <div className="relative min-w-0 flex-1">
                   <KeyRound
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8CC]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A9B7C8]"
                     aria-hidden="true"
                   />
                   <input
@@ -596,7 +596,7 @@ export default function AdminPasswordResetPage() {
                       setPassword(e.target.value);
                       setMessage('');
                     }}
-                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#061426]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06182B]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/25"
                   />
                 </div>
                 <button
@@ -605,12 +605,12 @@ export default function AdminPasswordResetPage() {
                   aria-pressed={showPassword}
                   aria-controls={`${fieldPrefix}-new-password`}
                   aria-label={showPassword ? 'Hide new password' : 'Show new password'}
-                  className="inline-flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#061426]/90 px-3 text-xs font-semibold text-[#E2EAF4] hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                  className="inline-flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#06182B]/90 px-3 text-xs font-semibold text-[#E2EAF4] hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-3.5 w-3.5 text-[#00C2D1]" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-3.5 w-3.5 text-[#A8B8CC]" aria-hidden="true" />
+                    <Eye className="h-3.5 w-3.5 text-[#A9B7C8]" aria-hidden="true" />
                   )}
                   <span>{showPassword ? 'Hide' : 'Show'}</span>
                 </button>
@@ -628,7 +628,7 @@ export default function AdminPasswordResetPage() {
               <div className="flex items-stretch gap-2">
                 <div className="relative min-w-0 flex-1">
                   <Lock
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A8B8CC]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A9B7C8]"
                     aria-hidden="true"
                   />
                   <input
@@ -645,7 +645,7 @@ export default function AdminPasswordResetPage() {
                       setConfirm(e.target.value);
                       setMessage('');
                     }}
-                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#061426]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06182B]/90 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-[#7F94AD] focus:border-[#D4A843] focus:outline-none focus:ring-2 focus:ring-[#D4A843]/25"
                   />
                 </div>
                 <button
@@ -654,12 +654,12 @@ export default function AdminPasswordResetPage() {
                   aria-pressed={showConfirm}
                   aria-controls={`${fieldPrefix}-confirm-password`}
                   aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                  className="inline-flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#061426]/90 px-3 text-xs font-semibold text-[#E2EAF4] hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                  className="inline-flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#06182B]/90 px-3 text-xs font-semibold text-[#E2EAF4] hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
                 >
                   {showConfirm ? (
                     <EyeOff className="h-3.5 w-3.5 text-[#00C2D1]" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-3.5 w-3.5 text-[#A8B8CC]" aria-hidden="true" />
+                    <Eye className="h-3.5 w-3.5 text-[#A9B7C8]" aria-hidden="true" />
                   )}
                   <span>{showConfirm ? 'Hide' : 'Show'}</span>
                 </button>
@@ -674,17 +674,17 @@ export default function AdminPasswordResetPage() {
             {/* Password Strength Meter & Policy Checklist */}
             <div
               id={`${fieldPrefix}-policy`}
-              className="space-y-2.5 rounded-xl border border-white/10 bg-[#061426]/80 p-3.5"
+              className="space-y-2.5 rounded-xl border border-white/10 bg-[#06182B]/80 p-3.5"
             >
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-[#E2EAF4]">Password strength</span>
-                <span className="font-semibold text-[#D4AF37]">
+                <span className="font-semibold text-[#D4A843]">
                   {password.length === 0 ? 'Enter password' : strengthMeta.label}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                 <div
-                  className={`h-full transition-all duration-200 ${
+                  className={`h-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
                     password.length === 0 ? 'w-0' : `${strengthMeta.width} ${strengthMeta.color}`
                   }`}
                 />
@@ -701,7 +701,7 @@ export default function AdminPasswordResetPage() {
                   <li
                     key={item.text}
                     className={`flex items-center gap-1.5 ${
-                      item.ok ? 'text-emerald-300' : 'text-[#A8B8CC]'
+                      item.ok ? 'text-emerald-300' : 'text-[#A9B7C8]'
                     }`}
                   >
                     <CheckCircle2
@@ -720,7 +720,7 @@ export default function AdminPasswordResetPage() {
               disabled={state === 'saving'}
               aria-busy={state === 'saving'}
               type="submit"
-              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#E5C562] to-[#C89F2B] px-5 py-3 text-[13px] font-bold tracking-wide text-[#061426] shadow-[0_12px_28px_rgba(212,175,55,0.24)] transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-55"
+              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#E5C562] to-[#C89F2B] px-5 py-3 text-[13px] font-bold tracking-wide text-[#06182B] shadow-[0_12px_28px_rgba(212,175,55,0.24)] transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-55"
             >
               {state === 'saving' ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -735,7 +735,7 @@ export default function AdminPasswordResetPage() {
         <div className="border-t border-white/10 pt-4 text-center">
           <a
             href={LOGIN_PATH}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#061426]/80 px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#06182B]/80 px-4 py-2 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#00C2D1]/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#00C2D1]" aria-hidden="true" />
             <span>Return to Administrator Sign In</span>

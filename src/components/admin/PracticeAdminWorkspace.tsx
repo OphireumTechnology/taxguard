@@ -45,7 +45,7 @@ export const PracticeAdminWorkspace: React.FC = () => {
   return (
     <DashboardApplicationShell workspace="admin" navigation={(<aside className="w-60 bg-[#071A2E] border-r border-slate-700/60 flex flex-col justify-between shrink-0">
           <div className="p-3 space-y-1">
-            <div className="px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+            <div className="px-3 py-2 text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
               Administration
             </div>
 
@@ -182,7 +182,7 @@ export const PracticeAdminWorkspace: React.FC = () => {
             </button>
           </div>
 
-          <div className="p-3 border-t border-slate-800 text-[10px] text-slate-400 font-mono space-y-1">
+          <div className="p-3 border-t border-slate-800 text-xs text-slate-400 font-mono space-y-1">
             <div>Environment: <span className="text-white">Controlled administration</span></div>
             <div>Postgres / Supabase: <span className="text-slate-300">Not verified by this workspace</span></div>
           </div>

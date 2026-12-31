@@ -200,7 +200,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
             ? `${selectId}-opt-${focusedIndex}`
             : undefined
         }
-        className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between gap-2 border transition-all ${
+        className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between gap-2 border transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
           disabled
             ? isLight
               ? 'bg-[#EAD7A3]/30 text-[#718096] border-[#D8C9A5] cursor-not-allowed'
@@ -209,7 +209,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
               ? error
                 ? 'bg-[#FBF8F1] text-[#10233D] border-[#B42318] ring-1 ring-[#B42318]'
                 : isOpen
-                  ? 'bg-[#FBF8F1] text-[#10233D] border-[#B98B32] ring-2 ring-[#C99A3D]'
+                  ? 'bg-[#FBF8F1] text-[#10233D] border-[#B98B32] ring-2 ring-[#D4A843]'
                   : 'bg-[#FBF8F1] text-[#10233D] border-[#D8C9A5] hover:border-[#B98B32] hover:bg-[#F7F1E5]'
               : error
                 ? 'bg-[#0D2745] text-[#F8FAFC] border-red-500 ring-1 ring-red-500'
@@ -257,7 +257,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
                   placeholder="Filter options..."
                   className={`w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] font-medium ${
                     isLight
-                      ? 'bg-white border-[#D8C9A5] text-[#10233D] placeholder-[#52657B] focus:border-[#C99A3D]'
+                      ? 'bg-white border-[#D8C9A5] text-[#10233D] placeholder-[#52657B] focus:border-[#D4A843]'
                       : 'bg-[#102D4F] border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4A843]'
                   }`}
                 />
@@ -308,7 +308,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
                       <div className="flex items-center gap-2">
                         <span className="truncate font-semibold">{opt.label}</span>
                         {opt.badge && (
-                          <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
+                          <span className={`text-xs uppercase font-bold px-1.5 py-0.5 rounded ${
                             isSelected
                               ? 'bg-[#06182B] text-[#D4A843]'
                               : isLight

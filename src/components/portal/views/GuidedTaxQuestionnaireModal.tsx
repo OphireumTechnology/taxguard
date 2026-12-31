@@ -101,7 +101,7 @@ export const GuidedTaxQuestionnaireModal: React.FC<GuidedTaxQuestionnaireModalPr
         {/* Step Progress Bar */}
         <div className="w-full h-1 bg-[#06182B]">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
             style={{ width: `${(activeStep / totalSteps) * 100}%` }}
           />
         </div>

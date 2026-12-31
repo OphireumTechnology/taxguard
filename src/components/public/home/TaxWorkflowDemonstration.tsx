@@ -229,7 +229,7 @@ export const TaxWorkflowDemonstration: React.FC = () => {
           </div>
           <div className="h-1.5 w-full rounded-full bg-[#06182B] overflow-hidden border border-slate-800">
             <div
-              className="h-full bg-gradient-to-r from-[#3B82F6] via-[#D4A843] to-[#E5B552] transition-all duration-500 ease-out"
+              className="h-full bg-gradient-to-r from-[#3B82F6] via-[#D4A843] to-[#E5B552] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500 ease-out"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -255,7 +255,7 @@ export const TaxWorkflowDemonstration: React.FC = () => {
                   setActiveStep(idx);
                   setUserPaused(true);
                 }}
-                className={`text-left rounded-xl p-3 border transition-all duration-200 flex flex-col justify-between gap-2 min-h-[82px] ${
+                className={`text-left rounded-xl p-3 border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 flex flex-col justify-between gap-2 min-h-[82px] ${
                   isCurrent
                     ? 'bg-[#102D4F] border-[#E5B552] shadow-[0_0_24px_rgba(212,168,67,0.18)]'
                     : isComplete
@@ -333,7 +333,7 @@ export const TaxWorkflowDemonstration: React.FC = () => {
                   </div>
                   <div className="h-1.5 rounded-full bg-slate-800/90 overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`h-full rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500 ${
                         row.active
                           ? idx === 3
                             ? 'bg-emerald-400'

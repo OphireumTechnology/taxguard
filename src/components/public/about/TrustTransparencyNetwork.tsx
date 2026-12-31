@@ -232,7 +232,7 @@ export const TrustTransparencyNetwork: React.FC<TrustTransparencyNetworkProps> =
                   type="button"
                   onClick={() => setActiveId(node.id)}
                   aria-pressed={isSelected}
-                  className={`w-full text-left rounded-2xl p-4 sm:p-5 border transition-all duration-200 cursor-pointer ${
+                  className={`w-full text-left rounded-2xl p-4 sm:p-5 border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 cursor-pointer ${
                     isSelected
                       ? 'bg-[#0F2B4B] border-[#D4A843]/75 shadow-lg shadow-[#D4A843]/10'
                       : 'bg-[#0A203A]/85 border-slate-700/55 hover:border-[#D4A843]/40 hover:bg-[#0D2745]'
@@ -360,7 +360,7 @@ export const TrustTransparencyNetwork: React.FC<TrustTransparencyNetworkProps> =
                   type="button"
                   onClick={() => setActiveId(node.id)}
                   aria-pressed={isSelected}
-                  className={`w-full text-left rounded-2xl p-4 sm:p-5 border transition-all duration-200 cursor-pointer ${
+                  className={`w-full text-left rounded-2xl p-4 sm:p-5 border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 cursor-pointer ${
                     isSelected
                       ? 'bg-[#0F2B4B] border-[#D4A843]/75 shadow-lg shadow-[#D4A843]/10'
                       : 'bg-[#0A203A]/85 border-slate-700/55 hover:border-[#D4A843]/40 hover:bg-[#0D2745]'

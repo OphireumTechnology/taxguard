@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, LoadingIndicator } from '../ui';
 import type { User } from '../../types';
 import type { StaffMemberRecord } from '../../types/staffAccess';
 import { SESSION_REVOCATION_REASONS, type DurableSessionRecord, type SessionRevocationReason } from '../../types/staffSessions';
@@ -98,9 +99,9 @@ export function StaffSessionsPanel({ user, authStatus, members = [], refresh = 0
       <p className="mt-1 text-slate-400">Durable TaxGuard sessions for your account. Device and location details are not recorded.</p></div>
       <button type="button" className={buttonClass} onClick={load} disabled={sessions.status === 'loading' || busy !== null}>Refresh sessions</button></header>
     <p role="status">{accountSecurityStatus(sessions.status)}</p>
-    {notice?.key === key && <p role={notice.error ? 'alert' : 'status'} className={notice.error ? 'text-red-300' : 'text-emerald-300'}>{notice.text}</p>}
-    {sessions.status === 'loading' && <p role="status">Loading sessions…</p>}
-    {sessions.status === 'error' && <p role="alert">Your sessions could not be loaded. <button type="button" className="underline" onClick={load}>Retry</button></p>}
+    {notice?.key === key && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
+    {sessions.status === 'loading' && <LoadingIndicator label="Loading sessions…" />}
+    {sessions.status === 'error' && <Alert tone="error">Your sessions could not be loaded. <button type="button" className="underline font-semibold" onClick={load}>Retry</button></Alert>}
     {sessions.status === 'ready' && <>
       {sessions.items.filter(s => s.current).map(s => <p key={`current-assurance-${s.sessionId}`} role="status">Current session assurance: {sessionAssuranceLabel(s.assuranceLevel)}</p>)}
       <ul className="space-y-2">{sessions.items.map(s => <li key={s.sessionId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 p-3">

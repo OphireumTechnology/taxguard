@@ -47,7 +47,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#0B2748] pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#C99A3D]/20 text-[#C99A3D] font-bold flex items-center justify-center text-xs">
+            <div className="w-8 h-8 rounded-lg bg-[#D4A843]/20 text-[#D4A843] font-bold flex items-center justify-center text-xs">
               {currentUser?.name ? currentUser.name.charAt(0) : 'C'}
             </div>
             <div>
@@ -75,10 +75,10 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
           <button type="button"
             onClick={() => handleNav('overview')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
-              activeTab === 'overview' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
+              activeTab === 'overview' ? 'bg-[#0D2340] text-white font-semibold border border-[#D4A843]/40' : 'text-slate-300 hover:bg-[#071A2E]'
             }`}
           >
-            <LayoutDashboard className="w-4 h-4 text-[#C99A3D]" />
+            <LayoutDashboard className="w-4 h-4 text-[#D4A843]" />
             <span>Overview</span>
           </button>
 
@@ -86,10 +86,10 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
             <button type="button"
               onClick={() => handleNav('workspace')}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
-                activeTab === 'workspace' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
+                activeTab === 'workspace' ? 'bg-[#0D2340] text-white font-semibold border border-[#D4A843]/40' : 'text-slate-300 hover:bg-[#071A2E]'
               }`}
             >
-              <Briefcase className="w-4 h-4 text-[#C99A3D]" />
+              <Briefcase className="w-4 h-4 text-[#D4A843]" />
               <span>Tax Workspace</span>
             </button>
             <div className="pl-6 space-y-1 text-[11px] text-slate-400">
@@ -105,43 +105,43 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
           <button type="button"
             onClick={() => handleNav('approvals')}
             className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-left ${
-              activeTab === 'approvals' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
+              activeTab === 'approvals' ? 'bg-[#0D2340] text-white font-semibold border border-[#D4A843]/40' : 'text-slate-300 hover:bg-[#071A2E]'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-[#C99A3D]" />
+              <ShieldCheck className="w-4 h-4 text-[#D4A843]" />
               <span>Approvals</span>
             </div>
-            <span className="px-1.5 py-0.5 rounded-full bg-[#C99A3D] text-[#06172C] text-[10px] font-bold">1 Action</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-[#D4A843] text-[#06182B] text-[10px] font-bold">1 Action</span>
           </button>
 
           <button type="button"
             onClick={() => handleNav('messages')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
-              activeTab === 'messages' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
+              activeTab === 'messages' ? 'bg-[#0D2340] text-white font-semibold border border-[#D4A843]/40' : 'text-slate-300 hover:bg-[#071A2E]'
             }`}
           >
-            <MessageSquare className="w-4 h-4 text-[#C99A3D]" />
+            <MessageSquare className="w-4 h-4 text-[#D4A843]" />
             <span>Messages &amp; Inquiries</span>
           </button>
 
           <button type="button"
             onClick={() => handleNav('billing')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
-              activeTab === 'billing' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
+              activeTab === 'billing' ? 'bg-[#0D2340] text-white font-semibold border border-[#D4A843]/40' : 'text-slate-300 hover:bg-[#071A2E]'
             }`}
           >
-            <CreditCard className="w-4 h-4 text-[#C99A3D]" />
+            <CreditCard className="w-4 h-4 text-[#D4A843]" />
             <span>Billing</span>
           </button>
 
           <button type="button"
             onClick={() => handleNav('profile_security')}
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-left ${
-              activeTab === 'profile_security' ? 'bg-[#0D2340] text-white font-semibold border border-[#C99A3D]/40' : 'text-slate-300 hover:bg-[#07172B]'
+              activeTab === 'profile_security' ? 'bg-[#0D2340] text-white font-semibold border border-[#D4A843]/40' : 'text-slate-300 hover:bg-[#071A2E]'
             }`}
           >
-            <UserCheck className="w-4 h-4 text-[#C99A3D]" />
+            <UserCheck className="w-4 h-4 text-[#D4A843]" />
             <span>Profile &amp; Security</span>
           </button>
         </div>
@@ -153,9 +153,9 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
               onClose();
               onOpenHelp();
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-[#07172B]"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-[#071A2E]"
           >
-            <Headphones className="w-4 h-4 text-[#C99A3D]" />
+            <Headphones className="w-4 h-4 text-[#D4A843]" />
             <span>Advisory Assistance</span>
           </button>
 

@@ -254,7 +254,7 @@ const CoreValueCard: React.FC<{
 
   return (
     <article
-      className={`group relative flex flex-col rounded-2xl overflow-hidden bg-[#0A1F38]/90 border border-slate-700/55 hover:border-[#D4A843]/50 transition-all duration-300 shadow-lg hover:-translate-y-0.5 ${item.gridSpanClass}`}
+      className={`group relative flex flex-col rounded-2xl overflow-hidden bg-[#0A1F38]/90 border border-slate-700/55 hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 shadow-lg hover:-translate-y-0.5 ${item.gridSpanClass}`}
     >
       {/* Unique 16:9 Realistic Visual Container */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#06182B]">

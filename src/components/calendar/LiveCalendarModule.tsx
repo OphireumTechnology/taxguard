@@ -553,7 +553,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               <button
                 type="button"
                 onClick={() => setActiveTab('book')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   activeTab === 'book' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                 }`}
               >
@@ -562,7 +562,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               <button
                 type="button"
                 onClick={() => setActiveTab('my_appointments')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   activeTab === 'my_appointments' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                 }`}
               >
@@ -572,7 +572,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <button
                   type="button"
                   onClick={() => setActiveTab('sync')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     activeTab === 'sync' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -583,7 +583,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <button
                   type="button"
                   onClick={() => setActiveTab('founder')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     activeTab === 'founder' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -594,7 +594,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <button
                   type="button"
                   onClick={() => setActiveTab('admin')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     activeTab === 'admin' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -612,7 +612,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <button
             type="button"
             onClick={() => setActiveTab('book')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               activeTab === 'book' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
             }`}
           >
@@ -621,7 +621,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <button
             type="button"
             onClick={() => setActiveTab('my_appointments')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               activeTab === 'my_appointments' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
             }`}
           >
@@ -630,7 +630,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <button
             type="button"
             onClick={() => setActiveTab('sync')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               activeTab === 'sync' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
             }`}
           >
@@ -640,7 +640,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
             <button
               type="button"
               onClick={() => setActiveTab('founder')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                 activeTab === 'founder' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -651,7 +651,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
             <button
               type="button"
               onClick={() => setActiveTab('admin')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                 activeTab === 'admin' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -775,7 +775,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   return (
                     <label
                       key={m.id}
-                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer text-xs transition-all ${
+                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                         isSelected
                           ? 'border-[rgba(212,168,67,0.80)] bg-[rgba(212,168,67,0.12)] text-[#F8FAFC] shadow-xs'
                           : 'border-[rgba(148,163,184,0.18)] bg-[#102D4F] text-[#A9B7C8] hover:border-slate-500 hover:text-white'
@@ -817,7 +817,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 placeholder="Briefly state your primary tax question or filing needs..."
                 value={clientNotes}
                 onChange={e => setClientNotes(e.target.value)}
-                className="w-full p-3 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4A843] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] transition-all"
+                className="w-full p-3 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4A843] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               />
             </div>
           </div>
@@ -913,7 +913,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                         type="button"
                         disabled={isHolding}
                         onClick={() => handleHoldSlot(slot)}
-                        className={`p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                        className={`p-3 rounded-xl border text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex flex-col justify-between ${
                           isSelected
                             ? 'border-[rgba(212,168,67,0.80)] bg-[rgba(212,168,67,0.14)] text-[#F8FAFC] shadow-sm ring-1 ring-[#D4A843]'
                             : 'bg-[#102D4F] border-[rgba(148,163,184,0.18)] hover:border-[rgba(212,168,67,0.40)] text-[#F8FAFC]'
@@ -998,7 +998,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           ) : (
             <div className="space-y-3">
               {appointments.map(apt => (
-                <div key={apt.id} className="p-4 rounded-xl border border-[rgba(148,163,184,0.18)] bg-[#102D4F] flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+                <div key={apt.id} className="p-4 rounded-xl border border-[rgba(148,163,184,0.18)] bg-[#102D4F] flex flex-col md:flex-row md:items-center justify-between gap-4 transition-[color,background-color,border-color,opacity,transform,box-shadow]">
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-sm text-[#F8FAFC]">{apt.serviceType}</span>
@@ -1208,7 +1208,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               type="button"
               disabled={isSavingFounderControls}
               onClick={handleSaveFounderControls}
-              className="px-6 py-2.5 bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] font-bold rounded-xl text-xs transition-all flex items-center space-x-2"
+              className="px-6 py-2.5 bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] font-bold rounded-xl text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center space-x-2"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Save Founder Controls</span>

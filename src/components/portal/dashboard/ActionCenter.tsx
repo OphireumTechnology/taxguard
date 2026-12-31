@@ -24,7 +24,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
         <button
           type="button"
           onClick={onReviewChecklist}
-          className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1"
+          className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1"
         >
           <span>View full checklist</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -32,7 +32,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
       </div>
 
       {/* Prominent Action Card */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#0D2340] via-[#0A1F38] to-[#0D2340] border border-amber-500/40 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all hover:border-amber-500/60">
+      <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#0D2340] via-[#0A1F38] to-[#0D2340] border border-amber-500/40 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-[color,background-color,border-color,opacity,transform,box-shadow] hover:border-amber-500/60">
         <div className="flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0 mt-0.5">
             <AlertTriangle className="w-5 h-5" />
@@ -60,7 +60,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
           <button
             type="button"
             onClick={() => onUploadDocument('bank_statement')}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] text-xs font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-md hover:shadow-lg flex items-center justify-center gap-2"
           >
             <UploadCloud className="w-4 h-4" />
             <span>Upload Document</span>

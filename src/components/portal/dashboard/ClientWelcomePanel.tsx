@@ -96,7 +96,7 @@ export const ClientWelcomePanel: React.FC<ClientWelcomePanelProps> = ({
             <button
               type="button"
               onClick={onOpenUpload}
-              className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] text-xs font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Upload Documents</span>
             </button>
@@ -105,7 +105,7 @@ export const ClientWelcomePanel: React.FC<ClientWelcomePanelProps> = ({
             <button
               type="button"
               onClick={onScheduleAppointment}
-              className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-[#06182B] hover:bg-[#102D4F] border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-[#06182B] hover:bg-[#102D4F] border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2 cursor-pointer"
             >
               <Calendar className="w-3.5 h-3.5 text-[#D4A843]" />
               <span>Schedule Session</span>

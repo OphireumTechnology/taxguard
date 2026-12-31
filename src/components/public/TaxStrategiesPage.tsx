@@ -366,7 +366,7 @@ export const TaxStrategiesPage: React.FC = () => {
               type="button"
               onClick={() => setSelectedCategory('all')}
               aria-pressed={selectedCategory === 'all'}
-              className={`px-3.5 py-2 rounded-lg text-xs transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+              className={`px-3.5 py-2 rounded-lg text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                 selectedCategory === 'all'
                   ? 'bg-[#D4A843] text-[#06182B] font-bold shadow-[0_6px_20px_-8px_rgba(212,168,67,0.65)]'
                   : 'bg-[#06182B]/90 text-[#A9B7C8] font-medium border border-slate-700/70 hover:border-[#D4A843]/55 hover:text-[#F8FAFC] hover:bg-[#0D2745]'
@@ -384,7 +384,7 @@ export const TaxStrategiesPage: React.FC = () => {
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
                   aria-pressed={isSelected}
-                  className={`px-3 py-2 rounded-lg text-xs transition-all inline-flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                  className={`px-3 py-2 rounded-lg text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] inline-flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                     isSelected
                       ? 'bg-[#D4A843] text-[#06182B] font-bold shadow-[0_6px_20px_-8px_rgba(212,168,67,0.65)]'
                       : 'bg-[#06182B]/90 text-[#A9B7C8] font-medium border border-slate-700/70 hover:border-[#D4A843]/55 hover:text-[#F8FAFC] hover:bg-[#0D2745]'
@@ -569,7 +569,7 @@ export const TaxStrategiesPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <div className="bg-[#07172B] p-3.5 rounded-xl border border-slate-700/60 space-y-1">
+                  <div className="bg-[#071A2E] p-3.5 rounded-xl border border-slate-700/60 space-y-1">
                     <span className="text-[11px] font-bold text-slate-400 block">
                       Eligible Taxpayer Type
                     </span>
@@ -577,7 +577,7 @@ export const TaxStrategiesPage: React.FC = () => {
                       {selectedStrategy.eligibleTaxpayerType}
                     </p>
                   </div>
-                  <div className="bg-[#07172B] p-3.5 rounded-xl border border-slate-700/60 space-y-1">
+                  <div className="bg-[#071A2E] p-3.5 rounded-xl border border-slate-700/60 space-y-1">
                     <span className="text-[11px] font-bold text-slate-400 block">
                       Jurisdiction &amp; Authority
                     </span>
@@ -588,7 +588,7 @@ export const TaxStrategiesPage: React.FC = () => {
                 </div>
 
                 {/* Official Authority Link */}
-                <div className="p-3.5 rounded-xl bg-[#07172B] border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-[#071A2E] border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
                       Official Statutory Authority
@@ -655,7 +655,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     {selectedStrategy.workflowChecklist.map((step, idx) => (
                       <div
                         key={step.id || idx}
-                        className="p-2.5 rounded-lg bg-[#07172B] border border-slate-700/60 flex items-center justify-between gap-3 text-xs"
+                        className="p-2.5 rounded-lg bg-[#071A2E] border border-slate-700/60 flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-2.5">
                           <span className="w-5 h-5 rounded-full bg-[#0D2340] text-[#E5B552] flex items-center justify-center font-bold text-[10px] shrink-0">
@@ -680,7 +680,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     {selectedStrategy.requiredDocuments.map((doc, idx) => (
                       <li
                         key={idx}
-                        className="p-2.5 rounded-lg bg-[#07172B] border border-slate-700/60 flex items-center gap-2"
+                        className="p-2.5 rounded-lg bg-[#071A2E] border border-slate-700/60 flex items-center gap-2"
                       >
                         <FileText className="w-3.5 h-3.5 text-[#D4A843] shrink-0" />
                         <span className="truncate">{doc}</span>
@@ -778,7 +778,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="e.g. S-Corp Reasonable Compensation"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                   />
                 </div>
 
@@ -791,7 +791,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     onChange={(e) =>
                       setFormCategory(e.target.value as StrategyCategory)
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                   >
                     {categories.map((cat) => (
                       <option key={cat} value={cat}>
@@ -812,7 +812,7 @@ export const TaxStrategiesPage: React.FC = () => {
                   value={formSummary}
                   onChange={(e) => setFormSummary(e.target.value)}
                   placeholder="Concise, clear explanation for taxpayer comprehension..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                 />
               </div>
 
@@ -826,7 +826,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     value={formObjective}
                     onChange={(e) => setFormObjective(e.target.value)}
                     placeholder="e.g. FICA tax savings, accelerated depreciation"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                   />
                 </div>
 
@@ -839,7 +839,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     value={formTaxpayer}
                     onChange={(e) => setFormTaxpayer(e.target.value)}
                     placeholder="e.g. S-Corporations, High-Earner W-2s"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                   />
                 </div>
               </div>
@@ -854,7 +854,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     value={formCitation}
                     onChange={(e) => setFormCitation(e.target.value)}
                     placeholder="e.g. 26 U.S.C. § 179"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                   />
                 </div>
 
@@ -867,7 +867,7 @@ export const TaxStrategiesPage: React.FC = () => {
                     value={formUrl}
                     onChange={(e) => setFormUrl(e.target.value)}
                     placeholder="https://www.irs.gov/..."
-                    className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                   />
                 </div>
               </div>
@@ -888,7 +888,7 @@ export const TaxStrategiesPage: React.FC = () => {
                         | 'archived'
                     )
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-white focus:border-[#D4A843] outline-none"
                 >
                   <option value="draft">Draft (Internal Only)</option>
                   <option value="under_review">Under Senior Review</option>

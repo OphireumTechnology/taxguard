@@ -260,7 +260,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-12 space-y-4 bg-[#FBF8F1] border border-[#D8C9A5] rounded-2xl">
-        <div className="w-12 h-12 border-4 border-[#C99A3D] border-t-transparent rounded-full animate-spin" />
+        <div className="w-12 h-12 border-4 border-[#D4A843] border-t-transparent rounded-full animate-spin" />
         <p className="text-[#10233D] font-semibold text-sm">Initializing secure client onboarding dossier...</p>
       </div>
     );
@@ -325,7 +325,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                   d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                 />
                 <path
-                  className="text-amber-500 transition-all duration-700 ease-out"
+                  className="text-amber-500 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-700 ease-out"
                   strokeDasharray={`${dossier.percentComplete}, 100`}
                   strokeWidth="3.5"
                   strokeLinecap="round"
@@ -366,7 +366,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
               <button type="button"
                 key={tab.id}
                 onClick={() => setActiveSection(tab.id as any)}
-                className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   isActive
                     ? 'bg-slate-900 text-amber-400 shadow'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -602,7 +602,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                 ].map(opt => (
                   <label
                     key={opt.id}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                    className={`p-3.5 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                       dossier.entityClassification.entityType === opt.id
                         ? 'border-amber-500 bg-amber-50/50 shadow-sm'
                         : 'border-slate-200 hover:border-slate-300'
@@ -938,7 +938,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                 return (
                   <label
                     key={srv.id}
-                    className={`p-4 rounded-xl border cursor-pointer transition-all flex items-start space-x-3 ${
+                    className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-start space-x-3 ${
                       isSelected ? 'border-amber-500 bg-amber-50/40 shadow-sm' : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
@@ -1118,7 +1118,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                             key={slot.slotKey}
                             disabled={isLocked || isHolding}
                             onClick={() => handleHoldSlot(slot)}
-                            className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all ${
+                            className={`px-3 py-2 rounded-lg text-xs font-bold border transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                               isSelected
                                 ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                                 : 'bg-white text-slate-800 border-slate-200 hover:border-amber-400 hover:bg-amber-50/50'
@@ -1281,7 +1281,7 @@ export const ClientOnboardingWizard: React.FC<Props> = ({ onComplete }) => {
                 <button type="button"
                   onClick={handleSubmitDossier}
                   disabled={isSaving || !dossier.engagementConsent.electronicSignatureName}
-                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm transition-all shadow-md disabled:opacity-50 flex items-center space-x-2 shrink-0"
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow-md disabled:opacity-50 flex items-center space-x-2 shrink-0"
                 >
                   <FileCheck className="w-4 h-4" />
                   <span>Submit Dossier to Firm</span>

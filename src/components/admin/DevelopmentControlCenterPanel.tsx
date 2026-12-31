@@ -177,7 +177,7 @@ export const DevelopmentControlCenterPanel: React.FC<DevelopmentControlCenterPan
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-xs font-medium text-slate-200">{dim.label}</span>
                     <span
-                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${
+                      className={`text-xs font-mono px-1.5 py-0.5 rounded border shrink-0 ${
                         DIMENSION_STATUS_STYLES[dim.status] ?? 'bg-slate-800 text-slate-300 border-slate-600'
                       }`}
                     >

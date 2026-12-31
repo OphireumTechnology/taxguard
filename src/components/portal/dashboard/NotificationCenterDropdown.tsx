@@ -107,7 +107,7 @@ export const NotificationCenterDropdown: React.FC<NotificationCenterDropdownProp
                     <span className={`font-semibold text-[11px] ${!n.isRead ? 'text-white' : 'text-slate-300'}`}>
                       {n.title}
                     </span>
-                    <span className="text-[9px] font-mono text-slate-400">{n.timestamp}</span>
+                    <span className="text-xs font-mono text-slate-400">{n.timestamp}</span>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-snug">{n.message}</p>
                 </div>

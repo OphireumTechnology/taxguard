@@ -80,7 +80,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#0B2748]">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-[#C99A3D]">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4A843]">
             Engagement Invoicing &amp; Payment Processing
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white tracking-tight mt-0.5">
@@ -92,7 +92,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
         </div>
 
         {/* Subtab Navigation */}
-        <div className="flex items-center gap-1 bg-[#07172B] border border-[#1E3A5F] p-1 rounded-xl text-xs overflow-x-auto">
+        <div className="flex items-center gap-1 bg-[#071A2E] border border-[#1E3A5F] p-1 rounded-xl text-xs overflow-x-auto">
           {[
             { key: 'invoices', label: 'Invoices' },
             { key: 'proposals', label: 'Fee Proposals' },
@@ -105,7 +105,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
               onClick={() => setActiveSubTab(tab.key as any)}
               className={`px-3 py-1.5 rounded-lg font-bold transition-colors whitespace-nowrap ${
                 activeSubTab === tab.key
-                  ? 'bg-[#C99A3D] text-[#06172C] shadow-sm'
+                  ? 'bg-[#D4A843] text-[#06182B] shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-[#0A1F38]'
               }`}
             >
@@ -129,7 +129,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
 
       {/* Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-5 shadow">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-5 shadow">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Current Balance Due</div>
           <div className="text-2xl font-serif font-bold text-white mt-1">${totalOutstanding.toFixed(2)}</div>
           <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
@@ -143,7 +143,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-5 shadow">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-5 shadow">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Fees Paid</div>
           <div className="text-2xl font-serif font-bold text-[#E2BD67] mt-1">${totalPaid.toFixed(2)}</div>
           <div className="text-[11px] text-slate-300 mt-1">
@@ -151,7 +151,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-5 shadow">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-5 shadow">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Tax Deductibility</div>
           <div className="text-2xl font-serif font-bold text-white mt-1">IRC § 162 / 212</div>
           <div className="text-[11px] text-slate-300 mt-1">
@@ -164,7 +164,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
       {/* 1. INVOICES */}
       {/* --------------------------------------------------------------------- */}
       {activeSubTab === 'invoices' && (
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 shadow-lg space-y-4">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 shadow-lg space-y-4">
           <div className="border-b border-[#0B2748] pb-3">
             <h2 className="font-serif text-lg font-bold text-white">
               Engagement Invoices
@@ -175,7 +175,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
           </div>
 
           {actualInvoices.length === 0 ? (
-            <div className="p-8 text-center bg-[#06172C] rounded-xl border border-dashed border-slate-700 space-y-2">
+            <div className="p-8 text-center bg-[#06182B] rounded-xl border border-dashed border-slate-700 space-y-2">
               <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
               <div className="text-sm font-bold text-white">No Invoices Issued</div>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
@@ -189,7 +189,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                 return (
                   <div
                     key={inv.id}
-                    className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] text-xs space-y-3"
+                    className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] text-xs space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
@@ -216,16 +216,16 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                         <button
                           type="button"
                           onClick={() => handleDownloadReceipt(inv)}
-                          className="px-3 py-1.5 rounded-lg bg-[#0B2748] hover:bg-[#11355F] text-white border border-[#C99A3D]/40 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#0B2748] hover:bg-[#11355F] text-white border border-[#D4A843]/40 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                         >
-                          <Download className="w-3 h-3 text-[#C99A3D]" />
+                          <Download className="w-3 h-3 text-[#D4A843]" />
                           <span>Download Receipt</span>
                         </button>
                         {!isPaid && (
                           <button
                             type="button"
                             onClick={() => setShowPaymentModal(inv)}
-                            className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#C99A3D] to-[#E2BD67] text-[#06172C] font-bold transition-all shadow cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#D4A843] to-[#E2BD67] text-[#06182B] font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow cursor-pointer"
                           >
                             Pay Online
                           </button>
@@ -244,7 +244,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
       {/* 2. PROPOSALS & FEE SCHEDULE */}
       {/* --------------------------------------------------------------------- */}
       {activeSubTab === 'proposals' && (
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 shadow-lg space-y-4">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 shadow-lg space-y-4">
           <div className="border-b border-[#0B2748] pb-3">
             <h2 className="font-serif text-lg font-bold text-white">
               Annual Engagement Proposal &amp; Fee Schedule
@@ -254,7 +254,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
             </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] space-y-3 text-xs">
+          <div className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] space-y-3 text-xs">
             <div className="font-bold text-white text-sm">Comprehensive Tax &amp; Advisory Retainer</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-300">
               <div>&bull; Federal &amp; State Tax Return Preparation</div>
@@ -272,7 +272,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
       {/* 3. RECEIPTS & STATEMENTS */}
       {/* --------------------------------------------------------------------- */}
       {(activeSubTab === 'receipts' || activeSubTab === 'history') && (
-        <div className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 shadow-lg space-y-4">
+        <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 shadow-lg space-y-4">
           <div className="border-b border-[#0B2748] pb-3">
             <h2 className="font-serif text-lg font-bold text-white">
               Payment Receipts &amp; Annual Statements
@@ -283,7 +283,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
           </div>
 
           {actualInvoices.filter(i => i.status === 'paid' || paidIds[i.id]).length === 0 ? (
-            <div className="p-8 text-center bg-[#06172C] rounded-xl border border-dashed border-slate-700 space-y-2">
+            <div className="p-8 text-center bg-[#06182B] rounded-xl border border-dashed border-slate-700 space-y-2">
               <CheckCircle2 className="w-8 h-8 text-slate-500 mx-auto" />
               <div className="text-sm font-bold text-white">No Payment Receipts On File</div>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
@@ -297,7 +297,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                 .map((inv) => (
                   <div
                     key={inv.id}
-                    className="p-3.5 rounded-xl bg-[#06172C] border border-[#1E3A5F] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    className="p-3.5 rounded-xl bg-[#06182B] border border-[#1E3A5F] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div>
                       <div className="font-bold text-white">Official Receipt: REC-{inv.invoiceNumber}</div>
@@ -306,9 +306,9 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                     <button
                       type="button"
                       onClick={() => handleDownloadReceipt(inv)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#0B2748] hover:bg-[#11355F] text-white border border-[#C99A3D]/40 font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0B2748] hover:bg-[#11355F] text-white border border-[#D4A843]/40 font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5 text-[#C99A3D]" />
+                      <Download className="w-3.5 h-3.5 text-[#D4A843]" />
                       <span>Download Statement</span>
                     </button>
                   </div>
@@ -323,7 +323,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
       {/* --------------------------------------------------------------------- */}
       {showPaymentModal && (
         <DialogLayer label={`Pay Invoice: ${showPaymentModal.invoiceNumber}`} onClose={() => setShowPaymentModal(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg rounded-2xl bg-[#07172B] border-2 border-[#C99A3D] p-6 sm:p-7 shadow-2xl space-y-5">
+          <div className="relative w-full max-w-lg rounded-2xl bg-[#071A2E] border-2 border-[#D4A843] p-6 sm:p-7 shadow-2xl space-y-5">
             <button aria-label="Close"
               type="button"
               onClick={() => setShowPaymentModal(null)}
@@ -333,7 +333,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
             </button>
 
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-widest text-[#C99A3D]">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#D4A843]">
                 Secure Payment Gateway
               </div>
               <h2 className="font-serif text-xl font-bold text-white mt-0.5">
@@ -350,14 +350,14 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                 <input
                   type="text"
                   defaultValue="Robert Perotti"
-                  className="w-full bg-[#06172C] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#C99A3D]"
+                  className="w-full bg-[#06182B] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#D4A843]"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-300">Card Number:</label>
-                <div className="flex items-center bg-[#06172C] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white">
+                <div className="flex items-center bg-[#06182B] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white">
                   <CreditCard className="w-4 h-4 text-slate-400 mr-2" />
                   <input
                     type="text"
@@ -374,7 +374,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                   <input
                     type="text"
                     defaultValue="08/28"
-                    className="w-full bg-[#06172C] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#C99A3D] font-mono"
+                    className="w-full bg-[#06182B] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#D4A843] font-mono"
                     required
                   />
                 </div>
@@ -383,13 +383,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                   <input
                     type="password"
                     defaultValue="•••"
-                    className="w-full bg-[#06172C] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#C99A3D] font-mono"
+                    className="w-full bg-[#06182B] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#D4A843] font-mono"
                     required
                   />
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-[#06172C] border border-[#1E3A5F] text-[11px] text-slate-400 flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-[#06182B] border border-[#1E3A5F] text-[11px] text-slate-400 flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                 <span>256-bit encrypted tokenized payment. Raw card numbers are never stored.</span>
               </div>
@@ -405,7 +405,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ invoices }) => {
                 <button
                   type="submit"
                   disabled={payingInvoiceId !== null}
-                  className="px-6 py-2.5 rounded-xl font-bold text-[#06172C] bg-gradient-to-r from-[#C99A3D] to-[#E2BD67] hover:brightness-105 transition-all shadow"
+                  className="px-6 py-2.5 rounded-xl font-bold text-[#06182B] bg-gradient-to-r from-[#D4A843] to-[#E2BD67] hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] shadow"
                 >
                   {payingInvoiceId ? 'Processing...' : `Pay $${showPaymentModal.amount.toFixed(2)}`}
                 </button>

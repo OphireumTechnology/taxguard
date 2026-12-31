@@ -217,7 +217,7 @@ export const DocumentChecklistSection: React.FC<DocumentChecklistSectionProps> =
             return (
               <div
                 key={item.id}
-                className={`rounded-xl border transition-all ${
+                className={`rounded-xl border transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   isMissing
                     ? 'bg-[#071A2E] border-slate-700/80 hover:border-slate-600'
                     : 'bg-[#071A2E]/70 border-slate-800'

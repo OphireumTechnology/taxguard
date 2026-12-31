@@ -248,7 +248,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
           </div>
           <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
             <div 
-              className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-all duration-300"
+              className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
               style={{ width: `${formData.percentComplete}%` }}
             />
           </div>
