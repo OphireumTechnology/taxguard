@@ -315,7 +315,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
               </div>
               <div className="flex-1 h-2 rounded-full bg-[#0D2746] overflow-hidden">
                 <div
-                  className="h-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-75 rounded-full bg-gradient-to-r from-emerald-500 to-[#D4A843]"
+                  className="h-full transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-75 rounded-full bg-gradient-to-r from-emerald-500 to-[#D4A843]"
                   style={{ width: `${audioEnabled ? audioVolume : 0}%` }}
                 />
               </div>

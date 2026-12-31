@@ -55,7 +55,7 @@ export const TaxReturnStatus: React.FC<TaxReturnStatusProps> = ({
           <div className="absolute top-4 left-4 right-4 h-0.5 bg-[#183458] -z-0" />
           {/* Active Fill Track Line */}
           <div 
-            className="absolute top-4 left-4 h-0.5 bg-gradient-to-r from-emerald-400 to-[#D4A843] -z-0 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500"
+            className="absolute top-4 left-4 h-0.5 bg-gradient-to-r from-emerald-400 to-[#D4A843] -z-0 transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-500"
             style={{ width: `calc(${progressPercent}% - 32px)` }}
           />
 

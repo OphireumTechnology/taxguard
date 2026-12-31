@@ -163,7 +163,7 @@ export const FinancialAnalyticsShowcase: React.FC = () => {
                     </div>
                     <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] to-[#D4A843] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] to-[#D4A843] transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-500"
                         style={{ width: `${item.share}%` }}
                       />
                     </div>
@@ -189,7 +189,7 @@ export const FinancialAnalyticsShowcase: React.FC = () => {
                     </div>
                     <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#D4A843] to-[#E5B552] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-[#D4A843] to-[#E5B552] transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-500"
                         style={{ width: `${item.share}%` }}
                       />
                     </div>

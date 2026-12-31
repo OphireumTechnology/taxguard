@@ -684,7 +684,7 @@ export default function AdminPasswordResetPage() {
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                 <div
-                  className={`h-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
+                  className={`h-full transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
                     password.length === 0 ? 'w-0' : `${strengthMeta.width} ${strengthMeta.color}`
                   }`}
                 />

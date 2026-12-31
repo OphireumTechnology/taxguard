@@ -1494,7 +1494,7 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
               {/* Progress bar */}
               <div className="w-full bg-[#0D2340] h-2.5 rounded-full overflow-hidden border border-[#1E3A5F]">
                 <div
-                  className={`h-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ${
+                  className={`h-full transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-300 ${
                     readiness.isReady ? 'bg-emerald-500' : 'bg-[#D4A843]'
                   }`}
                   style={{ width: `${readiness.completionPercentage}%` }}

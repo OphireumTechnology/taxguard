@@ -427,7 +427,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
               </div>
               <div className="w-full h-2 bg-[#102D4F] rounded-full overflow-hidden border border-slate-700 mt-2">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
+                  className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-300"
                   style={{ width: `${Math.min(100, Math.max(5, readiness.readinessScore))}%` }}
                 />
               </div>

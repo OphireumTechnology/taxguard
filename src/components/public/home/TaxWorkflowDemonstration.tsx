@@ -229,7 +229,7 @@ export const TaxWorkflowDemonstration: React.FC = () => {
           </div>
           <div className="h-1.5 w-full rounded-full bg-[#06182B] overflow-hidden border border-slate-800">
             <div
-              className="h-full bg-gradient-to-r from-[#3B82F6] via-[#D4A843] to-[#E5B552] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500 ease-out"
+              className="h-full bg-gradient-to-r from-[#3B82F6] via-[#D4A843] to-[#E5B552] transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-500 ease-out"
               style={{ width: `${progressPct}%` }}
             />
           </div>
