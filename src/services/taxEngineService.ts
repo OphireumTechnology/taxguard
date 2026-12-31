@@ -27,8 +27,12 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   const data = await response.json().catch(() => null);
   if (getStoredToken() !== token) throw new TaxEngineRequestError(409, 'SESSION_CHANGED');
   if (!response.ok) throw new TaxEngineRequestError(response.status, typeof data?.code === 'string' ? data.code : undefined, typeof data?.detail === 'string' ? data.detail : undefined);
+  if (method === 'POST') for (const listener of [...listeners]) listener();
   return data as T;
 }
+const listeners = new Set<() => void>();
+/** Tells when something was stored, so that a list of open work can be read again. Returns how to stop listening. */
+export function onTaxEngineChange(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
 const id = (v: string) => '/' + encodeURIComponent(v);
 export interface CaseEvidence { ref: string; kind: 'DOCUMENT' | 'EXTRACTION'; documentId: string; fileName?: string; category?: string; fieldKey?: string; value?: string; decidedBy?: string }
 export const taxEngineService = {
@@ -53,6 +57,13 @@ export const taxEngineService = {
   reviewRun: (runId: string, decision: 'approve' | 'reject', note: string) => request<CalculationRun>('POST', '/runs' + id(runId) + '/' + decision, { note }),
   /** Reviewed documents and accepted values of the case that a calculation may rest on. */
   caseEvidence: (caseId: string) => request<{ items: CaseEvidence[] }>('GET', '/cases' + id(caseId) + '/evidence').then(r => r.items),
+  /** Work papers of a case: written by its preparer, decided by its reviewer, every version kept. */
+  workpapers: (caseId: string) => request<{ items: CaseWorkpaper[] }>('GET', '/cases' + id(caseId) + '/workpapers').then(r => r.items),
+  createWorkpaper: (caseId: string, body: WorkpaperInput) => request<CaseWorkpaper>('POST', '/cases' + id(caseId) + '/workpapers', body),
+  reviseWorkpaper: (workpaperId: string, body: WorkpaperInput) => request<CaseWorkpaper>('POST', '/workpapers' + id(workpaperId) + '/revise', body),
+  submitWorkpaper: (workpaperId: string) => request<CaseWorkpaper>('POST', '/workpapers' + id(workpaperId) + '/submit'),
+  reviewWorkpaper: (workpaperId: string, decision: 'approve' | 'return', note: string) => request<CaseWorkpaper>('POST', '/workpapers' + id(workpaperId) + '/' + decision, { note }),
+  caseReviewQueue: (caseId: string) => request<CaseReviewQueue>('GET', '/cases' + id(caseId) + '/review-queue'),
   runLineage: (runId: string) => request<RunLineage>('GET', '/runs' + id(runId) + '/lineage'),
   caseConclusions: (caseId: string) => request<{ items: TaxConclusion[] }>('GET', '/cases' + id(caseId) + '/conclusions').then(r => r.items),
   proposeConclusion: (caseId: string, body: ConclusionInput) => request<TaxConclusion>('POST', '/cases' + id(caseId) + '/conclusions', body),
@@ -349,6 +360,13 @@ export interface RunLineage { runId: string; status: CalculationRun['status']; r
 /** A governed tax determination for a case (proposal 20261019100000); never model output, never used for a return yet. */
 export const CONCLUSION_TYPES = ['INCOME_INCLUSION', 'DEDUCTION', 'DEPRECIATION', 'CREDIT_ELIGIBILITY', 'FILING_STATUS', 'ENTITY_CLASSIFICATION', 'BASIS',
   'CAPITAL_GAIN_LOSS', 'CARRYFORWARD', 'STATE_ALLOCATION', 'BOOK_TO_TAX_ADJUSTMENT', 'OTHER'] as const;
+export interface WorkpaperInput { title: string; purpose: string; workDone: string; conclusion: string; sources: string[] }
+export interface CaseWorkpaper { workpaperId: string; caseId: string; taxYear: number; number: number; version: number; supersedesId: string | null; title: string; purpose: string;
+  workDone: string; conclusion: string; status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'SUPERSEDED'; contentSha256: string; preparedBy: string; createdAt: string; submittedAt: string | null;
+  reviewedBy: string | null; reviewedAt: string | null; reviewOutcome: 'APPROVED' | 'RETURNED' | null; reviewNote: string | null; stale: Array<{ ref: string; reason: string }>;
+  sources: Array<{ ref: string; documentId: string; documentVersion: number; documentSha256: string; fileName?: string; fieldKey?: string; value?: string }> }
+export type ReviewItemKind = 'WORKPAPER' | 'CALCULATION' | 'RESEARCH' | 'CONCLUSION' | 'RETURN_VERSION' | 'BOOK_TO_TAX';
+export interface CaseReviewQueue { caseId: string; reviewer: boolean; waiting: Array<{ kind: ReviewItemKind; id: string; title: string; preparedBy: string; since: string; canDecide: boolean }> }
 export type ConclusionLinkType = 'EVIDENCE' | 'CALCULATION' | 'RESEARCH' | 'WORKPAPER';
 export interface ConclusionInput { type: string; statement: string; amount?: string | null; links: Array<{ type: ConclusionLinkType; ref: string }> }
 export interface TaxConclusion { conclusionId: string; lineageId: string; version: number; supersedesId: string | null; caseId: string; taxYear: number; type: string;
@@ -593,6 +611,13 @@ export function taxEngineMessage(error: unknown): string {
     TAX_CALC_CASE_NOT_FOUND: 'This case is not available to you.',
     TAX_CALC_RUN_NOT_FOUND: 'This calculation run no longer exists or is not visible to you.',
     TAX_ENGINE_ACCESS_DENIED: 'Your role cannot use the tax rules service.',
+    WORKPAPER_PREPARER_REQUIRED: 'Only the preparer of the case can write a work paper, and only its writer can send it for review.',
+    WORKPAPER_REVIEWER_REQUIRED: 'Only the reviewer of the case can decide on a work paper.',
+    WORKPAPER_NOT_FOUND: 'This work paper is not available to you. Access follows your live assignment to the case.',
+    WORKPAPER_INPUT_INVALID: 'Check the work paper: a title of 3 to 200 characters, at least 10 characters in each other field, each source once, and a note of 10 to 2,000 characters to return it.',
+    WORKPAPER_NOT_REVISABLE: 'This version can no longer be changed. Refresh to see the newest one.', WORKPAPER_NOT_CHANGED: 'Nothing was changed, so no new version was made.',
+    WORKPAPER_NOT_DRAFT: 'Only a draft can be sent for review.', WORKPAPER_NOT_SUBMITTED: 'Only a work paper that waits for review can be decided.',
+    WORKPAPER_STALE: 'Refused: a source changed after the paper was written. A new version is needed.', CASE_NOT_ACTIVE: 'This case is closed, so nothing can be changed in it.',
     RESEARCH_MEMO_NOT_FOUND: 'This research memo is not available to you. Access follows your live assignment to the case.',
     RESEARCH_INPUT_INVALID: 'Check the entry: a question or conclusion of at least 10 characters, a note of at least 5, and support that matches the authority level (a verified source for authoritative, a reference for secondary or internal guidance, nothing for AI inference).',
     RESEARCH_SOURCE_NOT_VERIFIED: 'Authoritative support must be a verified source that covers this tax year.',
@@ -612,6 +637,10 @@ export function taxEngineMessage(error: unknown): string {
     TAX_ENGINE_STORE_UNAVAILABLE: 'The tax rules service is not enabled in this environment.',
   };
   if (error.code === 'TAX_SOURCE_NOT_VERIFIED') return `Submit refused: source ${error.detail ?? ''} is not verified yet.`.replace('  ', ' ');
+  if (error.code === 'WORKPAPER_SOURCE_UNRESOLVED') {
+    const [ref, reason] = (error.detail ?? '').split('|');
+    return 'Refused: a source cannot be used for this case' + (ref && reason ? ` (${ref}: ${staleReason(reason)}).` : '.');
+  }
   if (error.code === 'TAX_CONCLUSION_SOURCE_UNRESOLVED') {
     const u = unresolvedSource(error.detail);
     return 'Refused: a cited source does not resolve for this case' + (u ? ` (${u.type.toLowerCase()} ${u.ref}: ${staleReason(u.reason)}).` : '.');

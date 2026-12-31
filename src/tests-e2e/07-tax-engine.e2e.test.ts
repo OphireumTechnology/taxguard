@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { loaded, ORIGIN, api, apiLogin, C, closeBrowser, control, dumpOnFailure, durableSession, ensureStaffed, liveSessionWithToken, openModule, providerControl, providerToken, realErrors, sees,
   sessionWithToken, staffLogin } from './helpers';
+import { auditAccessibility } from './a11yAudit';
 import { syntheticRuleSet, SYNTHETIC_SOURCE_ID } from '../server/taxguard/taxEngine/syntheticFixtures';
 import { finalAuthorizationText, readinessText } from '../services/taxEngineService';
 
@@ -334,6 +335,52 @@ describe('tax research in Case Workflow', () => {
     await research(rev).getByRole('article', { name: `Research memo: ${QUESTION.slice(0, 60)}` }).waitFor();
     expect(await rev.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await rev.context.close();
+  });
+});
+
+describe('work papers and the review list in Case Workflow', () => {
+  type S = Awaited<ReturnType<typeof staffLogin>>;
+  const part = (s: S, name: string) => s.page.locator('section', { has: s.page.getByRole('heading', { name, exact: true }) }).last();
+  const openCase = async (s: S, caseId: string) => { await s.page.getByRole('button', { name: caseId.slice(0, 16) }).first().click(); await part(s, 'Work papers').getByRole('heading', { name: 'Work papers', exact: true }).waitFor(); };
+  const TITLE = 'Synthetic wages check';
+
+  it('the preparer writes and sends a paper, the reviewer finds it in the list, returns it, and approves the new version', async () => {
+    const mgr = await apiLogin('e2e-mgr');
+    const target = (await api(mgr, 'GET', '/api/cases')).body.items.find((c: any) => c.clientId === C && c.taxYear === 2025), caseId = target.caseId;
+    await reviewedDocument(mgr, target.engagementId);
+    const prep = await staffLogin('e2e-acct'); await openCase(prep, caseId);
+    const mine = part(prep, 'Work papers'), form = mine.getByRole('form', { name: 'Write a work paper' });
+    expect(await form.getByRole('button', { name: 'Save work paper' }).isDisabled()).toBe(true);
+    await form.getByLabel('Title').fill(TITLE); await form.getByLabel('Purpose').fill('Check the synthetic wages of the year.');
+    await form.getByLabel('Work done').fill('Compared the synthetic form with the synthetic bank record.'); await form.getByLabel('Conclusion of the paper').fill('The synthetic wages agree.');
+    await form.getByRole('checkbox').first().check(); await form.getByRole('button', { name: 'Save work paper' }).click();
+    await mine.getByRole('status', { name: 'Work paper result' }).getByText('Work paper saved as a draft.').waitFor();
+    const paper = (s: S) => part(s, 'Work papers').getByRole('article', { name: new RegExp(TITLE) }), state = (s: S) => paper(s).locator('strong[data-workpaper-status]').innerText();
+    expect(await state(prep)).toBe('Draft'); await paper(prep).getByRole('button', { name: /^Send WP-\d+ for review$/ }).click();
+    await mine.getByText('Work paper sent for review.').waitFor(); expect(await state(prep)).toBe('Waits for review');
+    // The list was read again by itself; the writer sees the item but is not told that they can decide it.
+    await part(prep, 'Waiting for review').getByText(TITLE).first().waitFor(); expect(await part(prep, 'Waiting for review').innerText()).toContain('The reviewer of the case decides.');
+    expect(await paper(prep).getByRole('button', { name: /Approve|Return/ }).count()).toBe(0);
+
+    const rev = await staffLogin('e2e-rev'); await openCase(rev, caseId);
+    const jump = part(rev, 'Waiting for review').getByRole('button', { name: new RegExp(`Go to work paper.*${TITLE}`) }); await jump.focus(); await rev.page.keyboard.press('Enter');
+    expect(await rev.page.evaluate(() => document.activeElement?.id)).toBe('case-workpapers-heading');
+    expect(await part(rev, 'Work papers').getByRole('form', { name: 'Write a work paper' }).count()).toBe(0);
+    expect(await paper(rev).getByRole('button', { name: /^Return WP-/ }).isDisabled()).toBe(true);
+    await paper(rev).getByLabel('Review note').fill('Please name the synthetic bank.'); await paper(rev).getByRole('button', { name: /^Return WP-/ }).click();
+    await part(rev, 'Work papers').getByText('Work paper returned.').waitFor();
+
+    await prep.page.reload(); await openCase(prep, caseId); expect(await paper(prep).innerText()).toContain('Please name the synthetic bank.');
+    await paper(prep).getByRole('button', { name: /^Change WP-/ }).click(); const next = part(prep, 'Work papers').getByRole('form', { name: /^New version of work paper/ });
+    expect(await next.getByLabel('Title').inputValue()).toBe(TITLE); await next.getByLabel('Conclusion of the paper').fill('The synthetic wages agree with Synthetic Bank.');
+    await next.getByRole('button', { name: 'Save new version' }).click(); await part(prep, 'Work papers').getByText('New version saved as a draft.').waitFor();
+    await paper(prep).getByRole('button', { name: /^Send WP-/ }).click(); await part(prep, 'Work papers').getByText('Work paper sent for review.').waitFor();
+
+    await rev.page.reload(); await openCase(rev, caseId); await paper(rev).getByRole('button', { name: /^Approve WP-/ }).click(); await part(rev, 'Work papers').getByText('Work paper approved.').waitFor();
+    expect(await state(rev)).toBe('Approved'); expect(await paper(rev).innerText()).toContain('Older versions (1)');
+    await part(rev, 'Waiting for review').getByText(TITLE).first().waitFor({ state: 'detached' });
+    for (const s of [prep, rev]) { expect(await auditAccessibility(s.page, 'section[aria-labelledby="case-workpapers-heading"]')).toEqual([]); expect(await auditAccessibility(s.page, 'section[aria-labelledby="case-review-queue-heading"]')).toEqual([]);
+      await s.page.setViewportSize({ width: 375, height: 812 }); expect(await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); expect(realErrors(s)).toEqual([]); await s.context.close(); }
   });
 });
 

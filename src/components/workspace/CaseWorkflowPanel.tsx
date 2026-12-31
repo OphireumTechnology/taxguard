@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CaseReviewQueuePanel } from './CaseReviewQueuePanel';
+import { CaseWorkpapersPanel } from './CaseWorkpapersPanel';
 import { CaseResearchPanel } from './CaseResearchPanel';
 import { CaseReadinessPanel } from './CaseReadinessPanel';
 import { CaseFollowUpPanel } from './CaseFollowUpPanel';
@@ -120,6 +122,7 @@ export function CaseWorkflowPanel() {
       {c && policy && <>
         <h3>{stageLabel(c.activeStage)} · {c.status}{c.holdReason ? ` (${c.holdReason})` : ''}</h3>
         <p>Preparer {c.preparerUid} · Reviewer {c.reviewerUid} · {c.returnFamily ?? 'return family not set'} · tax year {c.taxYear}</p>
+        <CaseReviewQueuePanel key={'queue-' + c.caseId} caseId={c.caseId} />
         <ol className="tg-stage-list">{detail!.stages.map(s => <li key={s.stage} aria-current={s.stage === c.activeStage ? 'step' : undefined}>
           {stageLabel(s.stage)} — {label(s.status.toLowerCase())}{s.evidenceType ? ` (${label(s.evidenceType.toLowerCase())})` : ''}</li>)}</ol>
         {policy.evidence === 'BLOCKED' && <p role="status">{dependencyLabel(policy.dependency)}</p>}
@@ -176,6 +179,7 @@ export function CaseWorkflowPanel() {
               </form>}</td></tr>)}</tbody></table>}
         </section>
         {myRole === 'preparer' && <StartCalculationForm key={'calculate-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} onRecorded={() => loadRuns(c.caseId)} />}
+        <CaseWorkpapersPanel key={'workpapers-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
         {/* Mounted per case: no research state carries over from another case. */}
         <CaseResearchPanel key={c.caseId} caseId={c.caseId} taxYear={c.taxYear} />
         <CaseReadinessPanel key={'readiness-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} />

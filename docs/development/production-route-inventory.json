@@ -237,11 +237,16 @@
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
       "coverage": "PARTIAL",
       "replacementRoutes": [
+        "GET /api/tax-engine/cases/:caseId/workpapers",
+        "POST /api/tax-engine/cases/:caseId/workpapers",
+        "POST /api/tax-engine/workpapers/:workpaperId/revise",
+        "POST /api/tax-engine/workpapers/:workpaperId/submit",
+        "POST /api/tax-engine/workpapers/:workpaperId/:decision(approve|return)",
         "GET /api/book-to-tax/clients/:clientId/:taxYear/:family",
         "POST /api/book-to-tax/clients/:clientId/:taxYear/:family/workpapers",
         "POST /api/book-to-tax/clients/:clientId/workpapers/:workpaperId/:decision(approve|reject)"
       ],
-      "gap": "Workpapers are book-to-tax workpapers with independent review. General case workpapers have no durable route.",
+      "gap": "Case workpapers and book-to-tax workpapers are durable, each with independent review. They stay closed in production until proposal 20261228090000 is approved and applied. There is no route that reads one workpaper alone; the list of the case holds every version.",
       "reason": "Case workpapers on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/workpapers",

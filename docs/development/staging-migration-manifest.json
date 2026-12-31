@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "45f0e51ac4d5cd7b226866eb059ca4cd3d8cb54dd0ff352394e52c6e7371df8a",
+  "executionPlanSha256": "461efc36e9acb29cfc0cd97d256b10b91f7bc4512644771ba845337c220a5be5",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8406,6 +8406,82 @@
         "--   Otherwise identical to the function of 20261019080000.",
         "-- Rollback: docs/proposed-migrations/rollback/20261227150000_taxguard_adjustment_checksum.rollback.sql",
         "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 156,
+      "file": "docs/proposed-migrations/20261228090000_taxguard_case_workpapers.sql",
+      "kind": "proposal",
+      "version": "20261228090000",
+      "sha256": "3efbfa8d26a93f36624a91f7b474232dc17519d6d40c7412ee65a966382b4cd0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_workpapers",
+        "taxguard_case_workpapers_guard",
+        "taxguard_case_workpaper_stale",
+        "taxguard_case_workpaper_json",
+        "taxguard_case_workpaper_scope",
+        "taxguard_case_workpaper_writer",
+        "taxguard_case_workpaper_content",
+        "taxguard_case_workpaper_create",
+        "taxguard_case_workpaper_revise",
+        "taxguard_case_workpaper_submit",
+        "taxguard_case_workpaper_review",
+        "taxguard_case_workpaper_list",
+        "taxguard_case_review_queue",
+        "taxguard_case_file_contents"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_case_file_contents",
+          "previousFile": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_workpapers FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_workpapers_guard(), public.taxguard_case_workpaper_stale(public.taxguard_case_workpapers, public.taxguard_cases),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_workpaper_create(text, text, text, jsonb), public.taxguard_case_workpaper_revise(text, text, uuid, jsonb), public.taxguard_case_workpaper_submit(text, text, uuid),"
+      ],
+      "securityDefinerDeclarations": 12,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012290000 (book-to-tax), 20261018090000 (case access), 20261019100000 (conclusions), 20261019120000 (returns),",
+        "-- 20261226150000 (case file seal) and 20261227130000 (evidence checksum).",
+        "--",
+        "-- Work papers of a case. Until now only the book-to-tax figures had a stored work paper. What was looked at, what was done",
+        "-- and what follows from it could be written down only as a loose note that nobody reviewed.",
+        "--   * The live preparer of the case writes a paper: purpose, work done, conclusion, and the reviewed documents or accepted",
+        "--     values it rests on. The database stores the version and checksum of each source at that moment.",
+        "--   * Nothing is overwritten. A change is a new version, and the one before it stays readable.",
+        "--   * The live reviewer of the case, never the writer, approves it or returns it with a note.",
+        "--   * If a source was replaced or withdrawn later, the paper is out of date: it can be neither submitted nor approved.",
+        "--   * A work paper is no tax fact. It changes no figure, no return and no stage."
       ]
     }
   ]

@@ -141,6 +141,14 @@ export function createTaxEngineRouter(deps: { store?: () => TaxEngineStore; auth
   router.post('/research/:memoId/submit', run(req => store().submitResearch(t(req), u(req), req.params.memoId, textOf(req.body?.conclusion, 8000), versionOf(req.body?.version))));
   router.post('/research/:memoId/:decision(approve|reject)', run(req => store().reviewResearch(t(req), u(req), req.params.memoId,
     req.params.decision as 'approve' | 'reject', textOf(req.body?.note, 2000), versionOf(req.body?.version))));
+  // Work papers of a case, and everything in it that waits for a decision (proposal 20261228090000).
+  router.get('/cases/:caseId/workpapers', run(async req => ({ items: await store().workpapers(t(req), u(req), req.params.caseId), returnUse: 'BLOCKED' })));
+  router.post('/cases/:caseId/workpapers', run(req => store().createWorkpaper(t(req), u(req), req.params.caseId, req.body), 201));
+  router.get('/cases/:caseId/review-queue', run(req => store().caseReviewQueue(t(req), u(req), req.params.caseId)));
+  router.post('/workpapers/:workpaperId/revise', run(req => store().reviseWorkpaper(t(req), u(req), req.params.workpaperId, req.body), 201));
+  router.post('/workpapers/:workpaperId/submit', run(req => store().submitWorkpaper(t(req), u(req), req.params.workpaperId)));
+  router.post('/workpapers/:workpaperId/:decision(approve|return)', run(req => store().reviewWorkpaper(t(req), u(req), req.params.workpaperId,
+    req.params.decision as 'approve' | 'return', typeof req.body?.note === 'string' ? req.body.note : '')));
   // Case readiness diagnostics and risk assessments (proposals 20261018160000 and 20261018170000). The database decides
   // severity, scope, who may acknowledge and the risk outcome; neither makes a return usable.
   router.get('/cases/:caseId/diagnostics', run(req => store().diagnostics(t(req), u(req), req.params.caseId)));

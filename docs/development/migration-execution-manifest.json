@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 156,
+    "files": 157,
     "core": 14,
-    "proposals": 141,
-    "tables": 211,
-    "functions": 595,
-    "securityDefinerFunctions": 472,
+    "proposals": 142,
+    "tables": 212,
+    "functions": 607,
+    "securityDefinerFunctions": 483,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -6064,6 +6064,57 @@
     },
     {
       "order": 156,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20261228090000_taxguard_case_workpapers.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_case_workpapers"
+      ],
+      "functionsAdded": [
+        "taxguard_case_review_queue",
+        "taxguard_case_workpaper_content",
+        "taxguard_case_workpaper_create",
+        "taxguard_case_workpaper_json",
+        "taxguard_case_workpaper_list",
+        "taxguard_case_workpaper_review",
+        "taxguard_case_workpaper_revise",
+        "taxguard_case_workpaper_scope",
+        "taxguard_case_workpaper_stale",
+        "taxguard_case_workpaper_submit",
+        "taxguard_case_workpaper_writer",
+        "taxguard_case_workpapers_guard"
+      ],
+      "supersedes": [
+        {
+          "function": "taxguard_case_file_contents",
+          "previous": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 2,
+      "indexesAdded": 3,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        29,
+        32,
+        36,
+        79,
+        83,
+        100,
+        103,
+        153
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 157,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

@@ -123,3 +123,10 @@ it('invalidates all pending review checkpoints on loss of access', () => {
   expect(decision()).toBe(false);
   expect(guard.checkpoint()()).toBe(true);
 });
+
+it('a stopped agent is not lost access: the page keeps its selection and says who stopped it, while every other refusal still clears it', () => {
+  expect(lostA10Access(new AiWorkforceRequestError(403, 'WORKFORCE_KILL_SWITCH_ACTIVE'))).toBe(false);
+  expect(shouldRecheckA10Decision(new AiWorkforceRequestError(403, 'WORKFORCE_KILL_SWITCH_ACTIVE'), 'request')).toBe(false);
+  for (const [status, code] of [[403, 'FORBIDDEN'], [403, 'A10_SCOPE_DENIED'], [403, 'CROSS_TENANT_ATTEMPT'], [403, ''], [401, 'WORKFORCE_KILL_SWITCH_ACTIVE']] as const)
+    expect(lostA10Access(new AiWorkforceRequestError(status, code)), code).toBe(true);
+});

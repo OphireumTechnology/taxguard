@@ -490,8 +490,9 @@ export function matchesA10DecisionReceipt(
 
 // One pending review per advisory, held only for the lifetime of the scoped panel.
 export function lostA10Access(error: unknown): boolean {
+  // A stopped agent is refused with 403 too, but the person still has access: they are told that it was stopped.
   return error instanceof AiWorkforceRequestError &&
-    (error.status === 401 || error.status === 403 || error.code === 'SESSION_CHANGED');
+    (error.status === 401 || (error.status === 403 && error.code !== 'WORKFORCE_KILL_SWITCH_ACTIVE') || error.code === 'SESSION_CHANGED');
 }
 
 export function shouldRecheckA10Decision(error: unknown, requestId: string): boolean {

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "45f0e51ac4d5cd7b226866eb059ca4cd3d8cb54dd0ff352394e52c6e7371df8a",
+  "manifestExecutionPlanSha256": "461efc36e9acb29cfc0cd97d256b10b91f7bc4512644771ba845337c220a5be5",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. The server looks for originalVersion in the migration history, so proposedVersion must not be recorded there: follow docs/production/MIGRATION-INSTRUCTIONS.md. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 155,
+    "total": 156,
     "core": 14,
-    "proposals": 141,
+    "proposals": 142,
     "remapped": 46,
     "invalidTimestamp": 33,
     "outOfOrder": 13
@@ -2197,6 +2197,26 @@
       "dependsOn": [
         "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
         "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ]
+    },
+    {
+      "order": 156,
+      "file": "docs/proposed-migrations/20261228090000_taxguard_case_workpapers.sql",
+      "kind": "proposal",
+      "originalVersion": "20261228090000",
+      "proposedVersion": "20261228090000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "3efbfa8d26a93f36624a91f7b474232dc17519d6d40c7412ee65a966382b4cd0",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql"
       ]
     }
   ]

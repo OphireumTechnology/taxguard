@@ -2,7 +2,7 @@ round,id,requirement,status,evidence_or_missing
 MR50,1,"MR47, MR48 and MR49 combined, other work kept",Verified locally,Reports 2 and 25
 MR50,2,Repairs of the Antigravity copy examined and combined,Verified locally,Report 3. Two of them were not complete
 MR50,3,Requirements and gaps recounted,Verified locally,Reports 4 and 5
-MR50,4,Search for further defects,Partly,{{NDEF}} found and repaired. A search never proves that none is left
+MR50,4,Search for further defects,Partly,26 found and repaired. A search never proves that none is left
 MR50,5,Production routes,Partly,Report 7. Groups that wait for a decision stay closed
 MR50,6,Diagnostics with full evidence for each result,Verified locally,Reports 8 to 10
 MR50,7,Agents A00 to A60,Partly,Reports 11 to 13. None is ready for production

@@ -367,7 +367,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                   value={decisionNote[adv.advisory_id] ?? ''}
                   onChange={e => setDecisionNote(prev => ({ ...prev, [adv.advisory_id]: e.target.value }))}
                   maxLength={2000} disabled={busy}
-                  placeholder="Review reason (10–2,000 characters)"
+                  aria-label={`Review reason for ${adv.agent_id}`} placeholder="Review reason (10–2,000 characters)"
                   className="flex-1 min-w-[200px] rounded border border-slate-600 bg-[#06182B] px-2 py-1 text-white"
                 />
                 {!!decisionNote[adv.advisory_id] && !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id]) && (

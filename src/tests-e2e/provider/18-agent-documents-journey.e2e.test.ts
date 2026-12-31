@@ -78,7 +78,7 @@ it('shows the document requests that an A09 result was made from, and takes a de
   const s = await run(), table = s.page.getByRole('table', { name: 'Document requests at the time of this result' }).first(); await table.waitFor();
   expect(await table.getByRole('row').count()).toBe(3); expect(await table.innerText()).toMatch(/Required\s+Not received/); expect(await table.innerText()).toMatch(/Optional\s+Not received/);
   expect(await auditAccessibility(s.page, 'details[open]')).toEqual([]); expect(realErrors(s)).toEqual([]); await s.context.close();
-  const judge = async () => { const r = await openCase(REVIEWER), card = r.page.getByRole('article').filter({ hasText: 'Document requests of revision' }).first(); await card.getByPlaceholder(/Reviewer rationale/).fill('Synthetic review of the list'); await card.getByRole('button', { name: 'ACKNOWLEDGE' }).click(); return r; };
+  const judge = async () => { const r = await openCase(REVIEWER), card = r.page.getByRole('article').filter({ hasText: 'Document requests of revision' }).first(); await card.getByLabel('Review reason for A09').fill('Synthetic review of the list'); await card.getByRole('button', { name: 'ACKNOWLEDGE' }).click(); return r; };
   const r = await judge(); await sees(r.page, 'Recorded human decision (ACKNOWLEDGE) for A09.'); await r.context.close();
   // A request that is added after the result: the old result can no longer be judged.
   await (await run()).context.close(); await ask('Synthetic later statement', true);
