@@ -32,6 +32,7 @@ export function runA17TaxResearch(
 ): WorkforceDomainHandlerResult {
   const issue = typeof payload.tax_issue === 'string' ? payload.tax_issue.trim() : '';
   if (!issue) throw new WorkforceError('TAX_RESEARCH_ISSUE_REQUIRED', 400);
+  if (issue.length > 4000) throw new WorkforceError('TAX_RESEARCH_INVALID_ISSUE', 400);
   const invalid = (): never => { throw new WorkforceError('TAX_RESEARCH_INVALID_SOURCE', 400); };
   const raw = payload.authority_citations;
   const authorities = strArray(raw).map(v => v.trim());
@@ -46,8 +47,14 @@ export function runA17TaxResearch(
         !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) return invalid();
     return v;
   };
+  // The day of the event inside the tax year. Without it only the coverage of the whole year is compared.
+  const eventDate = payload.applicability_date === undefined ? null : date(payload.applicability_date);
+  if (eventDate && Number(eventDate.slice(0, 4)) !== year) throw new WorkforceError('TAX_RESEARCH_INVALID_APPLICABILITY_DATE', 400);
+  // Only documents linked to a citation count for it. A document that was merely selected proves nothing about it.
+  const authorized = new Set(ctx.evidence.map(e => e.source_id));
+  const gaps = new Set<string>();
   const checks = authorities.map((citation, index) => {
-    if (!Array.isArray(metadata)) return { citation, applicability: 'VERSION_REQUIRED' };
+    if (!Array.isArray(metadata)) return { citation, applicability: 'VERSION_REQUIRED', evidence_source_ids: [] as string[] };
     const source = metadata[index];
     if (!source || source.citation !== citation || typeof source.version !== 'string' ||
         !source.version.trim() || source.version.length > 100 || typeof source.jurisdiction !== 'string' ||
@@ -58,9 +65,19 @@ export function runA17TaxResearch(
     const applicability = start > year + '-12-31' || (end && end < year + '-01-01')
       ? 'OUTSIDE_YEAR' : start > year + '-01-01' || (end && end < year + '-12-31')
         ? 'PARTIAL_YEAR' : 'FULL_YEAR';
+    const refs = source.evidence_source_ids ?? [];
+    if (!Array.isArray(refs) || refs.length > 50 || Array.from(refs).some(ref => typeof ref !== 'string' || !authorized.has(ref))) {
+      throw new WorkforceError('TAX_RESEARCH_INVALID_EVIDENCE', 400);
+    }
+    if (eventDate && eventDate < start) gaps.add('AUTHORITY_NOT_YET_EFFECTIVE');
+    if (eventDate && end && eventDate > end) gaps.add('AUTHORITY_EXPIRED');
     return { citation, jurisdiction: source.jurisdiction, version: source.version.trim(),
-      effective_from: start, effective_through: end, applicability };
+      effective_from: start, effective_through: end, applicability, evidence_source_ids: [...new Set<string>(refs)] };
   });
+  const missingVersions = checks.filter(c => c.applicability === 'VERSION_REQUIRED').map(c => c.citation);
+  const missingEvidence = checks.filter(c => !c.evidence_source_ids.length).map(c => c.citation);
+  if (missingVersions.length) gaps.add('AUTHORITY_VERSION_MISSING');
+  if (missingEvidence.length) gaps.add('AUTHORITY_EVIDENCE_REQUIRED');
   const missingAuthority = authorities.length === 0;
   const uncertain = checks.filter(c => c.applicability !== 'FULL_YEAR').length;
 
@@ -72,16 +89,17 @@ export function runA17TaxResearch(
     findings: [
       {
         code: missingAuthority ? 'AUTHORITY_CITATION_REQUIRED' : 'RESEARCH_MEMO_READY_FOR_CPA_REVIEW',
-        severity: missingAuthority || uncertain > 0 ? 'HIGH' : 'INFO',
+        severity: missingAuthority || uncertain > 0 || gaps.size > 0 ? 'HIGH' : 'INFO',
         summary: missingAuthority
           ? 'No primary IRC/Treasury/IRS authority was supplied; TaxGuard never invents tax positions without verified authority.'
           : `Unverified references: ${authorities.join('; ')}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: [...new Set(checks.flatMap(c => c.evidence_source_ids))],
         authority_citations: authorities,
-        recommended_human_action: 'CPA/EA must evaluate primary tax authority and record the formal tax position.',
+        recommended_human_action: 'CPA/EA must evaluate primary tax authority and record the formal tax position. Acknowledging this memo approves no position.',
       },
     ],
-    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, source_checks: checks, tax_year: year, sources_verified: false, position_approved: false },
+    structured_data: { tax_issue: issue, authority_count: authorities.length, authorities, source_checks: checks, applicability_date: eventDate,
+      missing_version_citations: missingVersions, missing_evidence_citations: missingEvidence, review_gaps: [...gaps], tax_year: year, sources_verified: false, position_approved: false },
     authority_citations: authorities,
   };
 }
@@ -1175,8 +1193,9 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A17', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Tax Research Agent', workflow_stages: [7, 8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'tax_issue', 'authority_citations', 'authority_versions'], authorized_tools: ['tax_authority.search'],
+    // A memo collects references. No verified source of tax law is connected, so nobody can approve a position with it.
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'tax_issue', 'authority_citations', 'authority_versions', 'applicability_date'], authorized_tools: ['tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA17TaxResearch',
     handler: runA17TaxResearch,

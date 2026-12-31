@@ -274,6 +274,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
         if (id === 'A17') {
           const memo = page.getByRole('region', { name: 'Tax research memo' });
           expect(await memo.innerText()).toContain('Unverified references. CPA/EA review required.');
+          expect(await memo.innerText()).toContain('A citation names no supporting document.');
           expect(await memo.getByRole('listitem').innerText()).toBe('Example · US · v2 · 2025-06-01 to open · Partial year');
         }
         if (id === 'A18') {

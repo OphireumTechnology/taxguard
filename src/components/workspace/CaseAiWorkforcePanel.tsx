@@ -251,7 +251,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           )}
           {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents.</span>}
           {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
-          {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
+          {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from, optional effective_through (YYYY-MM-DD) and evidence_source_ids of the documents that support it. Optionally add applicability_date, a day in the tax year.</span>}
           {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero. To allow an approval, name the document of every amount in adjustment_evidence, for example {'{'}"book_net_income_cents": ["document id"]{'}'}, and enter both depreciation amounts. Optionally compare with reported_taxable_income_cents.</span>}
           {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together. For the equity check include beginning_equity_cents, owner_contributions_cents, owner_distributions_cents and other_equity_adjustments_cents together.</span>}
           {selectedAgent === 'A14' && (
@@ -766,7 +766,13 @@ function researchRows(advisory: ClientWorkforceAdvisory) {
   return rows;
 }
 
+const RESEARCH_GAPS: Record<string, string> = {
+  AUTHORITY_VERSION_MISSING: 'A citation has no version.', AUTHORITY_EVIDENCE_REQUIRED: 'A citation names no supporting document.',
+  AUTHORITY_NOT_YET_EFFECTIVE: 'A source was not yet in force on the given day.', AUTHORITY_EXPIRED: 'A source was no longer in force on the given day.',
+};
+
 function ResearchMemo({ advisory }: { advisory: ClientWorkforceAdvisory }) {
+  const gaps = Array.isArray(advisory.structured_data?.review_gaps) ? advisory.structured_data.review_gaps : [];
   const rows = researchRows(advisory);
   if (!rows) return <p role="alert">Citation details are inconsistent or missing. Run A17 again before review.</p>;
   return (
@@ -775,6 +781,7 @@ function ResearchMemo({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       <p>Calendar year {advisory.scope.tax_year} · Unverified references. CPA/EA review required.</p>
       {!rows.length && <p>No citations supplied.</p>}
       <ul>{rows.map(({ citation, detail }) => <li key={citation}>{citation} · {detail}</li>)}</ul>
+      {gaps.length > 0 && <p className="text-amber-300">Open before anyone relies on it: {gaps.map(gap => RESEARCH_GAPS[String(gap)] ?? String(gap)).join(' ')}</p>}
     </section>
   );
 }

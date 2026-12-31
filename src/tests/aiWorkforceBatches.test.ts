@@ -256,7 +256,7 @@ describe('TaxGuard 6-Batch Workforce Execution (All 61 Agents A00–A60)', () =>
         agent_id: spec.agent_id,
         scope: SCOPE,
         workflow_stage: stage,
-        evidence_source_ids: spec.requires_evidence ? [DOC_1, DOC_2] : [],
+        evidence_source_ids: spec.requires_evidence || ['A14', 'A16'].includes(spec.agent_id) ? [DOC_1, DOC_2] : [],
         payload: basePayload,
       });
 
