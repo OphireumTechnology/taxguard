@@ -50,7 +50,7 @@ export function ChartOfAccountsSection({ clientId, taxYear, onChanged }: { clien
         {Object.keys(SUBTYPES).map(t => <option key={t} value={t}>{words(t)}</option>)}</select></label>
       <label className="flex flex-col">Account group<select className={input} required value={form.accountSubtype} onChange={e => setForm({ ...form, accountSubtype: e.target.value })}><option value="">Select</option>
         {(SUBTYPES[form.accountType] ?? []).map(t => <option key={t} value={t}>{words(t)}</option>)}</select></label>
-      <button className={button} disabled={busy}>Add account</button>
+      <button type="submit" className={button} disabled={busy}>Add account</button>
     </form>
   </details>;
 }

@@ -333,7 +333,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
                 <select
                   value={selectedStateCode}
                   onChange={(e) => setSelectedStateCode(e.target.value)}
-                  className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-medium outline-none"
+                  className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                 >
                   {US_STATES.map((s) => (
                     <option key={s.code} value={s.code} className="bg-[#071A2E] text-white">
@@ -352,7 +352,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
                     type="date"
                     value={moveDate}
                     onChange={(e) => setMoveDate(e.target.value)}
-                    className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-mono outline-none"
+                    className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-mono outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                   />
                 </div>
               )}

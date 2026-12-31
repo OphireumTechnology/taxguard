@@ -96,7 +96,7 @@ export function StaffAccessManagementPanel({user, authStatus, refresh = 0}: {use
         <label>Legal last name<input required maxLength={100} value={form.legalLastName} onChange={e => setForm({...form, legalLastName: e.target.value})} className={inputClass} /></label>
       </div>
       <p className="text-slate-400">The one-time token is shown here for administrator handoff. No message is sent automatically.</p>
-      <button disabled={isBusy('invite') || Boolean(secret)} className={buttonClass + ' bg-amber-300 font-bold text-[#071A2E]'}>{isBusy('invite') ? 'Creating invitation…' : 'Create invitation'}</button>
+      <button type="submit" disabled={isBusy('invite') || Boolean(secret)} className={buttonClass + ' bg-amber-300 font-bold text-[#071A2E]'}>{isBusy('invite') ? 'Creating invitation…' : 'Create invitation'}</button>
     </form>
     {secret && <div role="region" aria-label="One-time invitation token" className="space-y-3 rounded-xl border border-amber-300 p-4">
       <h3 className="font-bold text-amber-200">One-time invitation token</h3><p>Hand this token to the intended recipient through your approved secure channel. It cannot be shown again after dismissal.</p>
@@ -122,7 +122,7 @@ export function StaffAccessManagementPanel({user, authStatus, refresh = 0}: {use
     {action && <form role="region" aria-labelledby="staff-action-title" className="space-y-3 rounded-xl border border-amber-300 p-4" onSubmit={e => {e.preventDefault(); confirm();}}>
       <h3 ref={confirmationHeading} tabIndex={-1} id="staff-action-title" className="font-bold text-amber-200">Confirm {action.action} for {action.row.email}</h3><p>The server verifies authorization and current membership before changing access.</p>
       {['suspend', 'deactivate', 'reactivate'].includes(action.action) && <label className="block">Reason (required, recorded)<textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} className={inputClass} /></label>}
-      <div className="flex gap-3"><button disabled={isBusy('uid' in action.row ? action.row.uid : action.row.id) || (['suspend', 'deactivate', 'reactivate'].includes(action.action) && !reason.trim())} className={buttonClass + ' text-amber-200'}>Confirm {action.action}</button><button type="button" className={buttonClass} onClick={cancel}>Cancel</button></div>
+      <div className="flex gap-3"><button type="submit" disabled={isBusy('uid' in action.row ? action.row.uid : action.row.id) || (['suspend', 'deactivate', 'reactivate'].includes(action.action) && !reason.trim())} className={buttonClass + ' text-amber-200'}>Confirm {action.action}</button><button type="button" className={buttonClass} onClick={cancel}>Cancel</button></div>
     </form>}
     <StaffMfaRecoveryPanel user={user} authStatus={authStatus} refresh={refresh} members={directory.items.filter((row): row is StaffMemberRecord => 'uid' in row)} />
     <StaffSessionsPanel user={user} authStatus={authStatus} refresh={refresh} members={directory.items.filter((row): row is StaffMemberRecord => 'uid' in row)} />

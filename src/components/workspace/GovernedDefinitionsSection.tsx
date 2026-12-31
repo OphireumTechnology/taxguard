@@ -66,7 +66,7 @@ export function GovernedDefinitionsSection({ kind: name, year }: { kind: keyof t
       <form aria-label={`New ${kind.one}`} onSubmit={e => { e.preventDefault(); if (valid) void run(() => kind.draft(parsed), 'Draft saved as a new version.', () => setDraft('')); }}>
         <label>Definition text (JSON)<textarea value={draft} rows={8} onChange={e => setDraft(e.target.value)} /></label>
         {draft.trim() && !valid && <p role="alert">This is not a valid JSON object.</p>}
-        <button disabled={busy || !valid}>Save draft</button>
+        <button type="submit" disabled={busy || !valid}>Save draft</button>
       </form></details>
   </section>;
 }

@@ -204,7 +204,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
           disabled
             ? isLight
               ? 'bg-[#EAD7A3]/30 text-[#718096] border-[#D8C9A5] cursor-not-allowed'
-              : 'bg-[#071A2E]/50 text-[#7F91A6] border-[rgba(148,163,184,0.12)] cursor-not-allowed'
+              : 'bg-[#071A2E]/50 text-[#94A3B8] border-[rgba(148,163,184,0.12)] cursor-not-allowed'
             : isLight
               ? error
                 ? 'bg-[#FBF8F1] text-[#10233D] border-[#B42318] ring-1 ring-[#B42318]'
@@ -222,7 +222,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
           {selectedOption ? (
             <span className="font-bold">{selectedOption.label}</span>
           ) : (
-            <span className={isLight ? 'text-[#52657B]' : 'text-[#7F91A6]'}>
+            <span className={isLight ? 'text-[#52657B]' : 'text-[#94A3B8]'}>
               {placeholder}
             </span>
           )}
@@ -247,7 +247,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
           {showSearch && (
             <div className={`p-2 border-b ${isLight ? 'border-[#D8C9A5] bg-[#F7F1E5]' : 'border-[rgba(148,163,184,0.18)] bg-[#071A2E]'}`}>
               <div className="relative flex items-center">
-                <Search className={`w-3.5 h-3.5 absolute left-2.5 ${isLight ? 'text-[#52657B]' : 'text-[#7F91A6]'}`} />
+                <Search className={`w-3.5 h-3.5 absolute left-2.5 ${isLight ? 'text-[#52657B]' : 'text-[#94A3B8]'}`} />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -255,10 +255,10 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
                   onChange={e => setSearchTerm(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Filter options..."
-                  className={`w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none font-medium ${
+                  className={`w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] font-medium ${
                     isLight
                       ? 'bg-white border-[#D8C9A5] text-[#10233D] placeholder-[#52657B] focus:border-[#C99A3D]'
-                      : 'bg-[#102D4F] border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#7F91A6] focus:border-[#D4A843]'
+                      : 'bg-[#102D4F] border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4A843]'
                   }`}
                 />
               </div>
@@ -274,7 +274,7 @@ export const BrandedSelect: React.FC<BrandedSelectProps> = ({
             className="max-h-60 overflow-y-auto py-1 text-xs focus:outline-none"
           >
             {filteredOptions.length === 0 ? (
-              <li className={`px-4 py-3 text-center text-xs font-medium ${isLight ? 'text-[#52657B]' : 'text-[#7F91A6]'}`}>
+              <li className={`px-4 py-3 text-center text-xs font-medium ${isLight ? 'text-[#52657B]' : 'text-[#94A3B8]'}`}>
                 No matching options found
               </li>
             ) : (

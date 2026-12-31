@@ -187,7 +187,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                 id="tax-year-select"
                 value={context.taxYear}
                 onChange={(e) => setContext({ ...context, taxYear: e.target.value as any })}
-                className="bg-transparent font-mono font-bold text-black outline-none cursor-pointer"
+                className="bg-transparent font-mono font-bold text-black outline-none focus-visible:ring-2 focus-visible:ring-[#9A7420] rounded cursor-pointer"
               >
                 <option value="2025">2025 (Upcoming)</option>
                 <option value="2024">2024 (Active)</option>
@@ -202,7 +202,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                 id="jurisdiction-select"
                 value={context.jurisdiction}
                 onChange={(e) => setContext({ ...context, jurisdiction: e.target.value })}
-                className="bg-transparent font-medium text-black outline-none cursor-pointer"
+                className="bg-transparent font-medium text-black outline-none focus-visible:ring-2 focus-visible:ring-[#9A7420] rounded cursor-pointer"
               >
                 <option value="Federal (IRS)">Federal (IRS)</option>
                 <option value="California (FTB)">California (FTB)</option>
@@ -221,7 +221,7 @@ export const PublicV2AssistantPage: React.FC<PublicV2AssistantPageProps> = ({
                 id="profile-select"
                 value={context.profile}
                 onChange={(e) => setContext({ ...context, profile: e.target.value as any })}
-                className="bg-transparent font-medium text-black outline-none cursor-pointer"
+                className="bg-transparent font-medium text-black outline-none focus-visible:ring-2 focus-visible:ring-[#9A7420] rounded cursor-pointer"
               >
                 <option value="individual">Individual</option>
                 <option value="self_employed">Self-Employed / Sole Prop</option>

@@ -30,17 +30,17 @@ export const BrandedButton: React.FC<BrandedButtonProps> = ({
 
   const variantClasses = {
     primary: isDisabled
-      ? 'bg-[#102D4F] text-[#7F91A6] border border-[rgba(148,163,184,0.18)] cursor-not-allowed shadow-none'
+      ? 'bg-[#102D4F] text-[#94A3B8] border border-[rgba(148,163,184,0.18)] cursor-not-allowed shadow-none'
       : 'bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] font-bold shadow-md active:scale-[0.98] border border-[#D4A843]',
     secondary: isDisabled
-      ? 'bg-[#071A2E]/60 text-[#7F91A6] border border-[rgba(148,163,184,0.12)] cursor-not-allowed'
+      ? 'bg-[#071A2E]/60 text-[#94A3B8] border border-[rgba(148,163,184,0.12)] cursor-not-allowed'
       : 'bg-[#102D4F] text-[#F8FAFC] font-semibold border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 hover:bg-[#143657] shadow-xs',
     outline: isDisabled
-      ? 'bg-transparent text-[#7F91A6] border border-[rgba(148,163,184,0.12)] cursor-not-allowed'
+      ? 'bg-transparent text-[#94A3B8] border border-[rgba(148,163,184,0.12)] cursor-not-allowed'
       : 'bg-transparent text-[#F8FAFC] hover:text-[#D4A843] border border-[rgba(148,163,184,0.30)] hover:border-[#D4A843] font-semibold',
     danger: isDisabled
-      ? 'bg-red-950/20 text-[#7F91A6] border border-red-900/30 cursor-not-allowed'
-      : 'bg-[#EF4444] text-white font-bold hover:bg-[#DC2626] border border-[#EF4444] shadow-xs',
+      ? 'bg-red-950/20 text-[#94A3B8] border border-red-900/30 cursor-not-allowed'
+      : 'bg-[#DC2626] text-white font-bold hover:bg-[#B91C1C] border border-[#DC2626] shadow-xs',
   }[variant];
 
   return (

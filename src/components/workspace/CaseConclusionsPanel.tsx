@@ -96,7 +96,7 @@ export function CaseConclusionsPanel({ caseId }: { caseId: string }) {
       <label>Research memo ids (optional)<input value={draft.research} onChange={e => set({ research: e.target.value })} /></label>
       <label>Workpaper ids (optional)<input value={draft.workpaper} onChange={e => set({ workpaper: e.target.value })} /></label>
       <p id="case-conclusion-save-hint">A statement of at least 10 characters and at least one verified evidence reference are required.</p>
-      <button disabled={busy || !canSave} aria-describedby="case-conclusion-save-hint">{revising ? 'Record new version' : 'Propose conclusion'}</button>
+      <button type="submit" disabled={busy || !canSave} aria-describedby="case-conclusion-save-hint">{revising ? 'Record new version' : 'Propose conclusion'}</button>
       {revising && <button type="button" disabled={busy} onClick={() => { setRevising(null); setDraft(EMPTY); }}>Cancel revision</button>}
     </form>
     {items.status === 'loading' && items.list.length === 0 && <p role="status">Loading conclusions…</p>}

@@ -186,7 +186,7 @@ export const StaffOnboardingWizard: React.FC = () => {
             const Icon = tab.icon;
             const isActive = activeSection === tab.id;
             return (
-              <button
+              <button type="button"
                 key={tab.id}
                 onClick={() => setActiveSection(tab.id as any)}
                 className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
@@ -423,7 +423,7 @@ export const StaffOnboardingWizard: React.FC = () => {
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-slate-900">Professional Licenses & Certifications</h3>
-                <button
+                <button type="button"
                   onClick={() => {
                     const newLicense = {
                       type: 'CPA' as const,
@@ -503,7 +503,7 @@ export const StaffOnboardingWizard: React.FC = () => {
                       <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-1 rounded font-bold">
                         Pending Admin Verification
                       </span>
-                      <button aria-label={`Remove license ${idx + 1}`}
+                      <button type="button" aria-label={`Remove license ${idx + 1}`}
                         onClick={() => {
                           const updated = dossier.qualifications.licenses.filter((_, i) => i !== idx);
                           setDossier({ ...dossier, qualifications: { ...dossier.qualifications, licenses: updated } });
@@ -660,7 +660,7 @@ export const StaffOnboardingWizard: React.FC = () => {
 
               {dossier.status !== 'approved' && (
                 <div className="pt-4 border-t border-slate-200 flex justify-end">
-                  <button
+                  <button type="button"
                     onClick={handleSubmitStaffOnboarding}
                     className="px-6 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-lg text-xs hover:bg-amber-600 flex items-center space-x-2"
                   >
@@ -675,7 +675,7 @@ export const StaffOnboardingWizard: React.FC = () => {
 
         {/* Footer Navigation Buttons */}
         <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between">
-          <button
+          <button type="button"
             onClick={() => {
               const curIdx = STAFF_SECTIONS.findIndex(t => t.id === activeSection);
               if (curIdx > 0) setActiveSection(STAFF_SECTIONS[curIdx - 1].id as any);
@@ -688,7 +688,7 @@ export const StaffOnboardingWizard: React.FC = () => {
           </button>
 
           <div className="flex items-center space-x-3">
-            <button
+            <button type="button"
               onClick={() => {
                 const sectionDataMap: Record<string, any> = {
                   'A': dossier.personalContact,
@@ -708,7 +708,7 @@ export const StaffOnboardingWizard: React.FC = () => {
               <span>Save Section</span>
             </button>
 
-            <button
+            <button type="button"
               onClick={() => {
                 const curIdx = STAFF_SECTIONS.findIndex(t => t.id === activeSection);
                 if (curIdx < STAFF_SECTIONS.length - 1) {

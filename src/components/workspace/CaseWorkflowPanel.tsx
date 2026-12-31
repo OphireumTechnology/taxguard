@@ -134,7 +134,7 @@ export function CaseWorkflowPanel() {
               onChange={e => setConfirmed(e.target.checked ? [...confirmed, item] : confirmed.filter(x => x !== item))} /> {label(item)}</label>)}
             <label>Attestation statement<textarea required minLength={10} maxLength={1000} value={statement} onChange={e => setStatement(e.target.value)} /></label>
           </fieldset>
-          <button disabled={busy || c.status !== 'ACTIVE'}>Attest and complete</button>
+          <button type="submit" disabled={busy || c.status !== 'ACTIVE'}>Attest and complete</button>
         </form>}
         <h4>Return or hold</h4>
         <label>Reason (recorded)<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
@@ -153,7 +153,7 @@ export function CaseWorkflowPanel() {
           {team.status === 'ready' && candidates.length === 0 && <p role="status">No one else holds the {teamRole} assignment for this engagement and year. Assign someone in Client Management first.</p>}
           {candidates.length > 0 && <label>New {teamRole}<select value={teamUser} onChange={e => setTeamUser(e.target.value)}><option value="">Select a person</option>
             {candidates.map(u => <option key={u} value={u}>{u}</option>)}</select></label>}
-          <button disabled={busy || !teamUser || reason.trim().length < 10 || !['ACTIVE', 'ON_HOLD'].includes(c.status)}>{busy ? 'Saving…' : 'Change case team'}</button>
+          <button type="submit" disabled={busy || !teamUser || reason.trim().length < 10 || !['ACTIVE', 'ON_HOLD'].includes(c.status)}>{busy ? 'Saving…' : 'Change case team'}</button>
         </form>}
         <section aria-labelledby="case-runs-heading">
           <h4 id="case-runs-heading">Tax calculation runs</h4>
@@ -191,7 +191,7 @@ export function CaseWorkflowPanel() {
           {detail!.notes.length === 0 ? <p>No notes yet.</p> : <ul>{detail!.notes.map(n => <li key={n.noteId}>{n.body} — {n.authorUid}, {n.createdAt.slice(0, 16).replace('T', ' ')}</li>)}</ul>}
           <form aria-label="Add a case note" onSubmit={e => { e.preventDefault(); void run(() => caseService.addNote(c.caseId, noteText.trim(), caseNote.key), 'Note added.').then(saved => { if (saved) setCaseNote(n => n.key === caseNote.key ? { caseId: '', body: '', key: '' } : n); }); }}>
             <label>New note<textarea value={noteText} maxLength={4000} onChange={e => setCaseNote(n => ({ caseId: c.caseId, body: e.target.value, key: n.caseId === c.caseId ? n.key : newPracticeKey() }))} /></label>
-            <button disabled={busy || !noteText.trim()}>Add note</button>
+            <button type="submit" disabled={busy || !noteText.trim()}>Add note</button>
           </form>
         </section>
         <h4>History</h4>

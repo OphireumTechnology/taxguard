@@ -127,7 +127,7 @@ export function StaffSessionsPanel({ user, authStatus, members = [], refresh = 0
           <option value="">Select a reason</option>{SESSION_REVOCATION_REASONS.map(r => <option key={r} value={r}>{REASON_LABELS[r]}</option>)}</select></label>
       </div>
       {eligible.length === 0 && <p className="text-slate-400">No other staff members are listed on the current directory page.</p>}
-      <button className={buttonClass + ' text-amber-200'} disabled={busy !== null || !form.uid || !form.reason}>{confirming === form.uid && form.uid ? 'Confirm: revoke all sessions' : 'Revoke sessions'}</button>
+      <button type="submit" className={buttonClass + ' text-amber-200'} disabled={busy !== null || !form.uid || !form.reason}>{confirming === form.uid && form.uid ? 'Confirm: revoke all sessions' : 'Revoke sessions'}</button>
     </form>}
   </section>;
 }
