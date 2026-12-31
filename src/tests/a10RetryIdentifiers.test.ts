@@ -1,5 +1,5 @@
 import { it } from 'vitest';
-import { rejects } from 'node:assert/strict';
+import { rejects, strictEqual } from 'node:assert/strict';
 import { A10DuplicateWorkflowService } from '../server/ai/workforce/a10DuplicateWorkflow';
 
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2026 };
@@ -29,4 +29,32 @@ it('allows bounded retry keys to reach authorization', async () => {
   await rejects(workflow.submitDuplicateCheckJob('test', {
     ...input, request_id: 'x'.repeat(128), idempotency_key: 'y'.repeat(128),
   }), actorCheck);
+});
+
+it('rejects a changing selection without invoking its reader', async () => {
+  let reads = 0;
+  await rejects(service.submitDuplicateCheckJob('test', {
+    ...input,
+    get evidence_source_ids() { reads++; return [id]; },
+  }), { code: 'WORKFORCE_INVALID_EVIDENCE_SELECTION', status: 400 });
+  strictEqual(reads, 0);
+});
+
+it('protects the authorized case and selected sources during evidence loading', async () => {
+  let protectedRead = false;
+  const env = {
+    verifyActor: async () => ({ tenant_id: 'firm', uid: 'staff', status: 'active', role: 'reviewer' }),
+    getKillSwitches: async () => ({ stopped_agents: [], stopped_stages: [], stopped_tools: [] }),
+    loadCase: async () => ({ ...scope, active_stage: 3, status: 'ACTIVE', preparer_uid: 'maker', reviewer_uid: 'staff' }),
+    isStaffAssigned: async () => true,
+    loadEvidence: async (tenant: string, current: typeof scope, ids: readonly string[]) => {
+      protectedRead = tenant === 'firm' && current.client_id === 'client' && ids[0] === id &&
+        !Reflect.set(current, 'client_id', 'other') && !Reflect.set(ids, 0, 'other');
+      return [];
+    },
+  };
+  const workflow = new A10DuplicateWorkflowService(env as never, {} as never);
+  await rejects(workflow.submitDuplicateCheckJob('test', input),
+    { code: 'WORKFORCE_EVIDENCE_NOT_AUTHORIZED', status: 403 });
+  strictEqual(protectedRead, true);
 });
