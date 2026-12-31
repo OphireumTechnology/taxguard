@@ -119,7 +119,7 @@ export const AuditDefenseShowcase: React.FC<AuditDefenseShowcaseProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#E5B552] shrink-0" />
               <span>Audit Defense &amp; Evidence Traceability</span>
             </span>
-            <span className="font-mono text-[10px] tracking-wider uppercase text-slate-300/80">
+            <span className="font-mono text-xs tracking-wider uppercase text-slate-300/80">
               Confidential Case Review
             </span>
           </div>

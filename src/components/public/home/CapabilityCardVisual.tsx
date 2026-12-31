@@ -203,7 +203,7 @@ const CapabilitySpecificOverlay: React.FC<OverlayProps> = ({
           {/* Animated horizontal OCR scan beam */}
           <div className="destria-card-scan-beam absolute inset-x-4 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#7DD3FC] to-transparent shadow-[0_0_12px_rgba(125,211,252,0.85)]" />
           {/* Clearly fictional, non-sensitive sample form extraction markers */}
-          <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-200/85">
+          <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-xs font-mono text-slate-200/85">
             <span className="px-1.5 py-0.5 rounded bg-[#06182B]/80 border border-[#7DD3FC]/35">
               Sample W-2
             </span>

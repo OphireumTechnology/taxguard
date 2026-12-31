@@ -74,7 +74,7 @@ export const EditorialSplitImage: React.FC<EditorialSplitImageProps> = ({
             </div>
           )}
           {finalTag && (
-            <span className="text-[10px] text-[#E2BD67] font-semibold uppercase tracking-wider bg-[#071A2E]/90 px-2.5 py-1 rounded-full border border-[#D4A843]/30 shrink-0">
+            <span className="text-xs text-[#E2BD67] font-semibold uppercase tracking-wider bg-[#071A2E]/90 px-2.5 py-1 rounded-full border border-[#D4A843]/30 shrink-0">
               {finalTag}
             </span>
           )}

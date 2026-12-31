@@ -235,7 +235,7 @@ export const TransparentGovernanceNetwork: React.FC<
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-slate-700/50 text-[10px] font-medium tracking-wide text-sky-300/85">
+                  <div className="pt-2.5 border-t border-slate-700/50 text-xs font-medium tracking-wide text-sky-300/85">
                     {stage.conceptTag}
                   </div>
                 </li>

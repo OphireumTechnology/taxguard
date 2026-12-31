@@ -75,11 +75,11 @@ export const TaxGuardDiscrepanciesView: React.FC<{ userRole: string }> = ({ user
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 font-bold rounded-xs">
+                    <span className="font-mono text-xs px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 font-bold rounded-xs">
                       {d.ruleCode}
                     </span>
                     <span className="font-bold text-xs text-[#061A2F]">{d.title}</span>
-                    <span className="text-[10px] text-slate-500 font-mono">TY {d.taxYear}</span>
+                    <span className="text-xs text-slate-500 font-mono">TY {d.taxYear}</span>
                   </div>
 
                   <p className="text-xs text-slate-700 leading-relaxed">
@@ -88,7 +88,7 @@ export const TaxGuardDiscrepanciesView: React.FC<{ userRole: string }> = ({ user
                 </div>
 
                 <div className="flex items-center gap-2 self-start sm:self-center">
-                  <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-xs font-mono ${
+                  <span className={`px-2 py-0.5 text-xs font-bold uppercase rounded-xs font-mono ${
                     d.status === 'resolved'
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-amber-200 text-amber-900'

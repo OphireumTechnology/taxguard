@@ -155,7 +155,7 @@ export const ResourcesPage: React.FC = () => {
                 {openFaqIndex === idx && (
                   <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-[#1E3A5F]/60">
                     <p>{faq.answer}</p>
-                    <div className="mt-3 text-[10px] text-[#D4A843] font-semibold uppercase tracking-wider">
+                    <div className="mt-3 text-xs text-[#D4A843] font-semibold uppercase tracking-wider">
                       Category: {faq.category}
                     </div>
                   </div>

@@ -199,7 +199,7 @@ export const BlockchainIntegritySection: React.FC = () => {
                   </div>
                   <div className="space-y-1">
                     <div className="text-xs font-bold text-white leading-snug">{blk.title}</div>
-                    <div className="font-mono text-[10px] text-sky-300/90 truncate tabular-nums">
+                    <div className="font-mono text-xs text-sky-300/90 truncate tabular-nums">
                       {blk.hashConcept}
                     </div>
                   </div>

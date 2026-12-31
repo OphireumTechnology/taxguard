@@ -206,7 +206,7 @@ export const FinancialTransparencyFlow: React.FC<
                       <Icon className="w-4 h-4" />
                     </span>
                     <span
-                      className="font-mono text-[10px] text-slate-400 tabular-nums destria-checkpoint-glow"
+                      className="font-mono text-xs text-slate-400 tabular-nums destria-checkpoint-glow"
                       style={{ animationDelay: `${idx * 0.45}s` }}
                     >
                       {stage.step}

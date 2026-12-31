@@ -202,7 +202,7 @@ export const IntelligentAccountingShowcase: React.FC<IntelligentAccountingShowca
                       key={step}
                       className="rounded-lg border border-[rgba(148,163,184,0.16)] bg-[#0A203A]/85 px-2.5 py-2"
                     >
-                      <span className="block font-mono text-[10px] text-[#D4A843]">
+                      <span className="block font-mono text-xs text-[#D4A843]">
                         0{idx + 1}
                       </span>
                       <span className="mt-0.5 block text-[11px] font-semibold leading-tight text-white">

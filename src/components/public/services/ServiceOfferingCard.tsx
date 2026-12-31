@@ -86,7 +86,7 @@ export const ServiceOfferingCard: React.FC<ServiceOfferingCardProps> = ({
             <span className="w-8 h-8 rounded-lg bg-[#06182B]/85 backdrop-blur-md border border-slate-600/65 group-hover:border-[#D4A843]/65 flex items-center justify-center text-[#E5B552] transition-colors">
               <Icon className="w-4 h-4" />
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#06182B]/80 backdrop-blur-md border border-slate-700/70 font-mono text-[10px] text-slate-300 group-hover:text-[#E5B552] group-hover:border-[#D4A843]/50 tabular-nums transition-colors">
+            <span className="px-2 py-0.5 rounded bg-[#06182B]/80 backdrop-blur-md border border-slate-700/70 font-mono text-xs text-slate-300 group-hover:text-[#E5B552] group-hover:border-[#D4A843]/50 tabular-nums transition-colors">
               {item.index}
             </span>
           </div>
@@ -111,7 +111,7 @@ export const ServiceOfferingCard: React.FC<ServiceOfferingCardProps> = ({
         <span className="text-[#E5B552]/90 font-medium">
           Specialist-Reviewed Process
         </span>
-        <span className="font-mono text-[10px] text-slate-400">
+        <span className="font-mono text-xs text-slate-400">
           Destria Advisory
         </span>
       </div>

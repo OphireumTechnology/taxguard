@@ -88,10 +88,10 @@ export const StrategyCategoryCard: React.FC<StrategyCategoryCardProps> = ({
 
           {/* Top overlay header strip: Category designation & Tax Year */}
           <div className="pointer-events-none absolute inset-x-3.5 top-3 flex items-center justify-between gap-2">
-            <span className="px-2.5 py-1 rounded-md bg-[#06182B]/85 backdrop-blur-md border border-[#D4A843]/40 text-[10px] font-bold tracking-wider uppercase text-[#E5B552] truncate max-w-[66%]">
+            <span className="px-2.5 py-1 rounded-md bg-[#06182B]/85 backdrop-blur-md border border-[#D4A843]/40 text-xs font-bold tracking-wider uppercase text-[#E5B552] truncate max-w-[66%]">
               {categoryLabel}
             </span>
-            <span className="px-2 py-1 rounded-md bg-[#06182B]/80 backdrop-blur-md border border-slate-700/70 text-[10px] font-mono text-slate-300 flex items-center gap-1 shrink-0 tabular-nums">
+            <span className="px-2 py-1 rounded-md bg-[#06182B]/80 backdrop-blur-md border border-slate-700/70 text-xs font-mono text-slate-300 flex items-center gap-1 shrink-0 tabular-nums">
               <Clock className="w-3 h-3 text-[#7DD3FC]" />
               <span>TY {strategy.applicableTaxYear}</span>
             </span>

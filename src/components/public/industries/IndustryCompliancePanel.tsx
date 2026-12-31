@@ -44,7 +44,7 @@ export const IndustryCompliancePanel: React.FC<IndustryCompliancePanelProps> = (
                 <span className="text-xs sm:text-sm font-mono font-medium text-white leading-snug">
                   {form}
                 </span>
-                <span className="text-[10px] font-mono text-[#D4A843]/80 tabular-nums shrink-0">
+                <span className="text-xs font-mono text-[#D4A843]/80 tabular-nums shrink-0">
                   0{idx + 1}
                 </span>
               </div>

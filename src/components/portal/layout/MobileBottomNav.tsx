@@ -41,7 +41,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         }`}
       >
         <LayoutDashboard className="w-5 h-5" />
-        <span className="text-[10px] font-medium">Overview</span>
+        <span className="text-xs font-medium">Overview</span>
       </button>
 
       <button
@@ -52,7 +52,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         }`}
       >
         <Briefcase className="w-5 h-5" />
-        <span className="text-[10px] font-medium">Workspace</span>
+        <span className="text-xs font-medium">Workspace</span>
       </button>
 
       <button
@@ -68,7 +68,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#D4A843]" />
           )}
         </div>
-        <span className="text-[10px] font-medium">Approvals</span>
+        <span className="text-xs font-medium">Approvals</span>
       </button>
 
       <button
@@ -84,7 +84,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400" />
           )}
         </div>
-        <span className="text-[10px] font-medium">Messages</span>
+        <span className="text-xs font-medium">Messages</span>
       </button>
 
       <button
@@ -93,7 +93,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className="flex flex-col items-center gap-1 min-w-[56px] py-1 text-slate-400 hover:text-slate-200 transition-colors"
       >
         <Menu className="w-5 h-5" />
-        <span className="text-[10px] font-medium">Menu</span>
+        <span className="text-xs font-medium">Menu</span>
       </button>
     </nav>
   );
