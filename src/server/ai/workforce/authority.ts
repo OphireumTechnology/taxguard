@@ -233,6 +233,17 @@ export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems 
  * and tax year, is CLEAN of quarantine, has status RELEASED or VERIFIED, has valid SHA-256
  * hash, and has a valid integer document_version >= 1.
  */
+// The evidence compared during review must be the indexed records returned by storage.
+function indexedEvidence(rows: unknown): boolean {
+  if (!Array.isArray(rows) || Object.getPrototypeOf(rows) !== Array.prototype ||
+      Reflect.ownKeys(rows).length !== rows.length + 1) return false;
+  for (let index = 0; index < rows.length; index++) {
+    const slot = Object.getOwnPropertyDescriptor(rows, index);
+    if (!slot?.enumerable || !('value' in slot)) return false;
+  }
+  return true;
+}
+
 export function verifyAuthorizedEvidence(
   requestedSourceIds: readonly string[],
   loadedEvidence: readonly AuthorizedDocumentEvidence[],
@@ -242,7 +253,7 @@ export function verifyAuthorizedEvidence(
   validateEvidenceSelection(requestedSourceIds, maxItems);
   scope = validateScope(scope);
   const byId = new Map<string, AuthorizedDocumentEvidence>();
-  if (!Array.isArray(loadedEvidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
+  if (!indexedEvidence(loadedEvidence)) throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
   for (const row of loadedEvidence) {
     if (typeof row?.source_id !== 'string' || !UUID_PATTERN.test(row.source_id)) {
       throw new WorkforceError('WORKFORCE_EVIDENCE_METADATA_INVALID', 400);
@@ -322,7 +333,7 @@ export function detectStaleEvidence(
     if (!(error instanceof WorkforceError)) throw error;
     return { stale: true, reason: 'EVIDENCE_SCOPE_INVALID' };
   }
-  if (!Array.isArray(pinned) || !Array.isArray(liveEvidence)) {
+  if (!indexedEvidence(pinned) || !indexedEvidence(liveEvidence)) {
     return { stale: true, reason: 'EVIDENCE_SOURCE_INVALID' };
   }
   // Array.some skips holes. Inspect every slot before constructing the lookup.
