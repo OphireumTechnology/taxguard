@@ -96,3 +96,30 @@ it('avoids retry lookups for obsolete failures while preserving access loss', as
   expect(await failed).toBe(undefined);
   expect(await denied).toBe(true);
 });
+
+it('blocks a follow-up read when the stage changes during receipt verification', async () => {
+  const guard = createA10ProcessingGuard();
+  let reads = 0;
+  async function verify() {
+    const current = guard.checkpoint();
+    await Promise.resolve();
+    if (current()) reads++;
+  }
+  const pending = verify();
+  guard.invalidate();
+  guard.invalidate();
+  await pending;
+  expect(reads).toBe(0);
+  await verify();
+  expect(reads).toBe(1);
+});
+
+it('invalidates all pending review checkpoints on loss of access', () => {
+  const guard = createA10ProcessingGuard();
+  const submission = guard.checkpoint();
+  const decision = guard.checkpoint();
+  guard.invalidate();
+  expect(submission()).toBe(false);
+  expect(decision()).toBe(false);
+  expect(guard.checkpoint()()).toBe(true);
+});
