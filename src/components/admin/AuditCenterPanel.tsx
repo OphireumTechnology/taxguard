@@ -101,7 +101,8 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
         <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select>{categoriesFailed && <small role="alert">The categories could not be loaded.</small>}</label>
       {field('action', 'Exact action code')}{field('actorUid', 'Actor UID')}{field('clientId', 'Client ID')}
       <label className="flex items-center gap-2"><input type="checkbox" checked={securityOnly} onChange={e => setSecurityOnly(e.target.checked)} /> Security events only (sessions, staff access and MFA, sign-in, AI governance)</label>
-      <button type="submit" disabled={state.status === 'loading'} className="rounded-lg border border-slate-500 bg-[#102D4F] px-3 py-2 font-semibold text-[#F8FAFC] hover:border-[#D4A843]/60 disabled:opacity-50 disabled:cursor-not-allowed">Apply filters</button>
+      {/* Never locked while records load: a new filter replaces a request that is still waiting. */}
+      <button type="submit" className="rounded-lg border border-slate-500 bg-[#102D4F] px-3 py-2 font-semibold text-[#F8FAFC] hover:border-[#D4A843]/60">Apply filters</button>
     </form>
     {securityOnly && <section aria-labelledby="security-volume-heading">
       <h3 id="security-volume-heading" className="font-bold text-white">Security event volume</h3>

@@ -1129,10 +1129,16 @@ describe('tax preparation without the API: calculation and governed definitions 
     expect((await api(rev, 'POST', `/api/vault/clients/${C}/extractions/${wages.fieldId}/verify`, { decision: 'ACCEPTED' })).status).toBe(200);
     const rowVersion = (await api(rev, 'GET', `/api/vault/clients/${C}/documents/${documentId}`)).body.versions[0].rowVersion;
     expect((await api(rev, 'POST', `/api/vault/clients/${C}/documents/${documentId}/versions/1/review`, { decision: 'approve', rowVersion })).status).toBe(200);
-    const prep = await staffLogin('e2e-acct'); await prep.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();
+    const prep = await staffLogin('e2e-acct');
+    // The accepted values are loaded separately from the form; here they arrive last.
+    let arrive!: () => void; const held = new Promise<void>(r => { arrive = r; });
+    await prep.page.route(`**/api/tax-engine/cases/${target.caseId}/evidence`, async route => { await held; await route.continue(); });
+    await prep.page.getByRole('button', { name: target.caseId.slice(0, 16) }).first().click();
     const form = prep.page.getByRole('form', { name: 'Start a calculation' }), rules = form.getByRole('combobox', { name: 'Rule set', exact: true });
     await rules.selectOption((await rules.locator('option', { hasText: 'SYN-1 ' }).first().getAttribute('value'))!);
     const fact = form.getByRole('group', { name: 'synthetic.income_a (USD, required)' }), choice = fact.getByRole('combobox', { name: 'Take from the case' });
+    await fact.getByLabel('Value', { exact: true }).waitFor(); expect(await choice.count()).toBe(0); arrive();
+    await choice.locator('option', { hasText: 'chosen-w2.pdf' }).first().waitFor({ state: 'attached' });
     const names = await choice.locator('option').allTextContents(); expect(names).toContain('w2.box1_wages: 7345.00 (accepted, chosen-w2.pdf)'); expect(names).toContain('chosen-w2.pdf (reviewed document)'); expect(names.join()).not.toContain('410.00');
     await choice.selectOption({ label: 'w2.box1_wages: 7345.00 (accepted, chosen-w2.pdf)' }); expect(await fact.getByLabel('Value', { exact: true }).inputValue()).toBe('7345.00');
     await form.getByRole('button', { name: 'Calculate and record' }).click(); await sees(prep.page, 'Calculation recorded. The independent reviewer of this case decides on it.');
