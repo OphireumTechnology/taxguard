@@ -268,6 +268,8 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Meals · PERMANENT · +10000 cents');
           expect(details).toContain('Depreciation · TEMPORARY · -300 cents');
           expect(details).toContain('Net adjustment 9700 cents · Estimated taxable income 309700 cents');
+          await panel.getByText('Documents and approval checks of this bridge').click();
+          await panel.getByText(/lack authorized evidence references/).first().waitFor(); // the depreciation amounts name no document
         }
         if (id === 'A17') {
           const memo = page.getByRole('region', { name: 'Tax research memo' });

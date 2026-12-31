@@ -37,7 +37,7 @@ import {
   type WorkforceStore,
 } from './contracts';
 import { BATCH_1_AGENT_SPECS } from './batches/batch1FoundationCollection';
-import { BATCH_2_AGENT_SPECS, a14JournalApprovalBlockers } from './batches/batch2Accounting';
+import { BATCH_2_AGENT_SPECS, a14JournalApprovalBlockers, a16BridgeApprovalBlockers } from './batches/batch2Accounting';
 import { BATCH_3_AGENT_SPECS } from './batches/batch3TaxPreparation';
 import { BATCH_4_AGENT_SPECS } from './batches/batch4ReviewRelease';
 import { BATCH_5_AGENT_SPECS } from './batches/batch5PracticeOperations';
@@ -339,6 +339,7 @@ export class WorkforceDispatcher {
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
       permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+        (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins.length)) ||
         spec.agent_id === 'A24' && !depreciationComparison(domainResult.structured_data, scope.tax_year, pins.length)
         ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
@@ -483,6 +484,14 @@ export class WorkforceDispatcher {
     if (spec.agent_id === 'A14' && rawRequest.decision === 'APPROVE_PROPOSAL') {
       const blockers = a14JournalApprovalBlockers(advisory.structured_data, advisory.evidence_pins);
       if (blockers.length) throw new WorkforceError('JOURNAL_ENTRY_APPROVAL_BLOCKED', 409, { blockers });
+    }
+    // The same for a stored bridge: calculated again from its inputs and evidence.
+    if (spec.agent_id === 'A16' && rawRequest.decision === 'APPROVE_PROPOSAL') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role) throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      // A stored list of documents cannot silently replace the fingerprint that the reviewer received.
+      if (advisory.evidence_pins.length && sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint) throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+      const blockers = a16BridgeApprovalBlockers(advisory.structured_data, advisory.evidence_pins);
+      if (blockers.length) throw new WorkforceError('BOOK_TO_TAX_APPROVAL_BLOCKED', 409, { blockers });
     }
 
     return this.store.recordDecisionAtomic({

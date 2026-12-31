@@ -47,7 +47,8 @@ export const PAYLOAD_BY_AGENT: Partial<Record<AgentId, Record<string, unknown>>>
     { account_code: '4000-Revenue', debit_cents: 0, credit_cents: 150000, source_id: DOC_1 },
   ] },
   A15: { total_assets_cents: 1000000, total_liabilities_cents: 400000, total_equity_cents: 600000, total_revenue_cents: 800000, total_expenses_cents: 500000 },
-  A16: { book_net_income_cents: 300000, business_meals_cents: 20000 },
+  A16: { book_net_income_cents: 300000, business_meals_cents: 20000,
+    adjustment_evidence: { book_net_income_cents: [DOC_1], business_meals_cents: [DOC_1] } },
   A17: { tax_issue: 'Ordinary business expense deductibility', authority_citations: ['IRC § 162(a)'] },
   A18: { filing_status: 'SINGLE', gross_income_cents: 9500000 },
   A20: { entity_type: 'S_CORP', owner_count: 2 },
@@ -209,7 +210,7 @@ export function createPerAgentHarness(spec: WorkforceAgentSpec, overrides: Harne
     agent_id: spec.agent_id,
     scope: SCOPE,
     workflow_stage: stage,
-    evidence_source_ids: spec.requires_evidence || spec.agent_id === 'A14' ? [DOC_1, DOC_2] : [],
+    evidence_source_ids: spec.requires_evidence || spec.agent_id === 'A14' || spec.agent_id === 'A16' ? [DOC_1, DOC_2] : [],
     payload: PAYLOAD_BY_AGENT[spec.agent_id] ?? {},
     ...patch,
   });

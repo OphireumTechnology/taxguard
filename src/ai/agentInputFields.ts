@@ -21,7 +21,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A13: ['bank_ending_balance_cents', 'ledger_ending_balance_cents', 'deposits_in_transit_cents', 'outstanding_checks_cents', 'bank_rows', 'ledger_rows', 'bank_opening_balance_cents', 'ledger_opening_balance_cents'],
   A14: ['lines'],
   A15: ['total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents', 'reported_net_income_cents', 'opening_cash_cents', 'net_cash_flow_cents', 'closing_cash_cents', 'beginning_equity_cents', 'owner_contributions_cents', 'owner_distributions_cents', 'other_equity_adjustments_cents'],
-  A16: ['book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents'],
+  A16: ['book_net_income_cents', 'business_meals_cents', 'penalties_cents', 'book_depreciation_cents', 'tax_depreciation_cents', 'reported_taxable_income_cents', 'adjustment_evidence'],
   A17: ['tax_issue', 'authority_citations', 'authority_versions'],
   A18: ['filing_status', 'gross_income_cents', 'above_the_line_adjustments_cents', 'itemized_deductions_cents'],
   A19: ['resident_state', 'income_source_states', 'state_adjustments'],
