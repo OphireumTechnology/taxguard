@@ -253,6 +253,14 @@ export function matchesA10JobTransition(job: WorkforceJobRecord, next: Workforce
     isDeepStrictEqual(job.evidence_source_ids, next.evidence_source_ids);
 }
 
+// Legacy jobs and advisories can both predate request tracking. Never downgrade
+// a tracked submission into an untracked replay.
+export function matchesA10Submission(jobFingerprint: unknown, advisoryFingerprint: unknown): boolean {
+  if (jobFingerprint === undefined) return advisoryFingerprint === undefined;
+  return typeof jobFingerprint === 'string' && /^[0-9a-f]{64}$/.test(jobFingerprint) &&
+    advisoryFingerprint === jobFingerprint;
+}
+
 function consistentA10JobState(job: WorkforceJobRecord): boolean {
   if (!validA10DecisionTime(job.created_at, job.updated_at)) return false;
   if (job.status === 'COMPLETED') {
@@ -778,8 +786,7 @@ export class A10DuplicateWorkflowService {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
       const submissionFingerprint = advisory.structured_data?.submission_request_fingerprint;
-      if (submissionFingerprint !== undefined &&
-          submissionFingerprint !== completed.metadata_payload.submission_request_fingerprint) {
+      if (!matchesA10Submission(completed.metadata_payload.submission_request_fingerprint, submissionFingerprint)) {
         throw new WorkforceError('WORKFORCE_PROCESSING_FAILED', 503);
       }
       const liveEvidence = await readA10Evidence(this.env, actor.tenant_id, scope, completed.evidence_source_ids)
@@ -797,6 +804,10 @@ export class A10DuplicateWorkflowService {
 
     if (job.status === 'COMPLETED') return replayCompleted(job);
 
+    const requestBinding = job.metadata_payload?.submission_request_fingerprint;
+    if (requestBinding !== undefined && (typeof requestBinding !== 'string' || !/^[0-9a-f]{64}$/.test(requestBinding))) {
+      throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
+    }
     const expectedFingerprint = job.metadata_payload?.evidence_fingerprint;
     if (typeof expectedFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(expectedFingerprint)) {
       throw new WorkforceError('WORKFORCE_JOB_EVIDENCE_BINDING_INVALID', 409);
