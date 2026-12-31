@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-tg-bg: #06182B;
+  --color-tg-deep: #071A2E;
+  --color-tg-card: #0D2745;
+  --color-tg-surface: #102D4F;
+  --color-tg-interactive: #143657;
+  --color-tg-gold: #D4A843;
+  --color-tg-gold-hover: #E1BB60;
+  --color-tg-text: #F8FAFC;
+  --color-tg-text-secondary: #A9B7C8;
+  --color-tg-text-muted: #94A3B8;
+  --color-tg-error: #EF4444;
+  --color-tg-error-text: #F87171;
+  --color-tg-info: #3B82F6;
+  --color-tg-info-text: #60A5FA;
+  --color-tg-focus-ring: #E1BB60;
+  --color-tg-success: #10B981;
+  --color-tg-warning: #F59E0B;
+}
+
 @layer base {
   :root {
     /* Exact Canonical Semantic Design Tokens per Master Specification */
@@ -13,12 +38,14 @@
     --brand-white: #FFFFFF;
     --brand-off-white: #F8FAFC;
     --brand-text: #F8FAFC;
-    --brand-muted: #7F91A6;
+    --brand-muted: #94A3B8;
     --brand-border: rgba(148, 163, 184, 0.18);
     --brand-success: #10B981;
     --brand-warning: #F59E0B;
     --brand-error: #EF4444;
+    --brand-error-text: #F87171;
     --brand-info: #3B82F6;
+    --brand-info-text: #60A5FA;
 
     /* Canonical Semantic Tokens */
     --tg-bg: #06182B;
@@ -31,12 +58,41 @@
     --tg-gold-soft: rgba(212, 168, 67, 0.10);
     --tg-text: #F8FAFC;
     --tg-text-secondary: #A9B7C8;
-    --tg-text-muted: #7F91A6;
+    --tg-text-muted: #94A3B8;
     --tg-border: rgba(148, 163, 184, 0.18);
     --tg-gold-border: rgba(212, 168, 67, 0.40);
     --tg-success: #10B981;
     --tg-warning: #F59E0B;
     --tg-error: #EF4444;
+    --tg-error-text: #F87171;
+    --tg-info: #3B82F6;
+    --tg-info-text: #60A5FA;
+    --tg-focus-ring: #E1BB60;
+
+    /* Design System Foundations (Typography, Spacing, Radius, Elevation, Motion) */
+    --tg-font-display: 'Playfair Display', Georgia, serif;
+    --tg-font-sans: 'Montserrat', system-ui, -apple-system, sans-serif;
+    --tg-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --tg-space-1: 0.25rem;
+    --tg-space-2: 0.5rem;
+    --tg-space-3: 0.75rem;
+    --tg-space-4: 1rem;
+    --tg-space-5: 1.25rem;
+    --tg-space-6: 1.5rem;
+    --tg-space-8: 2rem;
+    --tg-space-12: 3rem;
+    --tg-space-16: 4rem;
+    --tg-radius-sm: 0.5rem;
+    --tg-radius-md: 0.75rem;
+    --tg-radius-lg: 1rem;
+    --tg-radius-xl: 1.25rem;
+    --tg-radius-full: 9999px;
+    --tg-shadow-sm: 0 2px 8px rgba(2, 13, 24, 0.28);
+    --tg-shadow-md: 0 10px 28px rgba(2, 13, 24, 0.36);
+    --tg-shadow-lg: 0 20px 50px rgba(2, 13, 24, 0.48);
+    --tg-motion-fast: 150ms;
+    --tg-motion-base: 220ms;
+    --tg-ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
     /* Color token mappings */
     --color-primary-midnight-navy: #06182B;
@@ -54,7 +110,7 @@
 
     --color-primary-dark-text: #06182B;
     --color-secondary-text: #A9B7C8;
-    --color-muted-text: #7F91A6;
+    --color-muted-text: #94A3B8;
     --color-text-on-dark: #F8FAFC;
 
     --color-navy-border: rgba(148, 163, 184, 0.18);
@@ -94,13 +150,13 @@
   }
 
   body {
-    font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+    font-family: var(--tg-font-sans);
     background-color: #06182B;
     color: #F8FAFC;
   }
 
   .font-serif {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: var(--tg-font-display);
   }
 
   /* Universal select and option high-contrast baseline rule */
@@ -147,7 +203,7 @@
 }
 
 .text-brand-muted {
-  color: #7F91A6;
+  color: var(--tg-text-muted);
 }
 
 .text-brand-gold {
@@ -199,11 +255,11 @@
 }
 
 .text-navy-muted {
-  color: #7F91A6;
+  color: var(--tg-text-muted);
 }
 
 .text-gold-refined {
-  color: #C99A3D;
+  color: #D4A843;
 }
 
 .text-gold-bright {
@@ -211,7 +267,7 @@
 }
 
 .gold-shimmer {
-  background: linear-gradient(135deg, #C99A3D 0%, #E2BD67 50%, #C99A3D 100%);
+  background: linear-gradient(135deg, #D4A843 0%, #E2BD67 50%, #D4A843 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -221,16 +277,16 @@
 }
 
 .gold-gradient-bg {
-  background: linear-gradient(135deg, #C99A3D 0%, #E2B957 100%);
+  background: linear-gradient(135deg, #D4A843 0%, #E2B957 100%);
 }
 
 .navy-card-gradient {
-  background: linear-gradient(180deg, #0B2748 0%, #06172C 100%);
+  background: linear-gradient(180deg, #0B2748 0%, #06182B 100%);
 }
 
 /* Accessible focus ring standards */
 *:focus-visible {
-  outline: 2px solid #C99A3D;
+  outline: 2px solid var(--tg-focus-ring);
   outline-offset: 2px;
 }
 

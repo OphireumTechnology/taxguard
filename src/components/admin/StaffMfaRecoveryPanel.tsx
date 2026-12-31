@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Alert } from '../ui';
 import type { User } from '../../types';
 import type { StaffMemberRecord } from '../../types/staffAccess';
 import type { StaffRecoveryQuery } from '../../types/staffRecovery';
@@ -127,9 +128,9 @@ export function StaffMfaRecoveryPanel({user,authStatus,members=[],refresh=0}:{us
       <label className="block">Recovery category<select value={form.reasonCategory} disabled={isPending} onChange={e=>change({...form,reasonCategory:e.target.value as RecoveryCategory})} className={inputClass}>{RECOVERY_CATEGORIES.map(category=><option key={category} value={category}>{category.replaceAll('_',' ')}</option>)}</select></label>
       <label className="block">Recorded reason (required)<textarea required maxLength={1000} value={form.reason} disabled={isPending} onChange={e=>change({...form,reason:e.target.value})} className={inputClass} /></label>
       <p className="text-slate-400">Do not include passwords, recovery codes, or MFA secrets in the recorded reason.</p>
-      <button disabled={isPending || !form.targetUid.trim() || !form.reason.trim()} className={buttonClass+' bg-amber-300 font-bold text-[#071A2E]'}>{isPending?'Waiting for server…':'Request independent approval'}</button>
+      <button type="submit" disabled={isPending || !form.targetUid.trim() || !form.reason.trim()} className={buttonClass+' bg-amber-300 font-bold text-[#071A2E]'}>{isPending?'Waiting for server…':'Request independent approval'}</button>
     </form>
-    {notice?.key===key && <p role={notice.error?'alert':'status'} className={notice.error?'text-red-300':'text-emerald-300'}>{notice.text}</p>}
+    {notice?.key===key && <Alert tone={notice.error?'error':'success'}>{notice.text}</Alert>}
     <div className="flex flex-wrap items-end gap-3">
       <label>Recovery status<select value={directory.query.status??''} className={inputClass} onChange={e=>{if(active()){directory.setStatus(e.target.value as StaffRecoveryQuery['status']);setActionState(null);}}}><option value="">All statuses</option><option value="pending_approval">Pending approval</option><option value="approved">Approved</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
       <label>Recovery rows per page<select value={directory.query.limit??25} className={inputClass} onChange={e=>{if(active()){directory.setLimit(Number(e.target.value));setActionState(null);}}}><option value={25}>25</option><option value={50}>50</option></select></label>
@@ -163,7 +164,7 @@ export function StaffMfaRecoveryPanel({user,authStatus,members=[],refresh=0}:{us
       <h4 id="staff-recovery-approval-title" tabIndex={-1} ref={heading} className="font-bold text-amber-200">Confirm recovery approval for {action.targetUid}</h4>
       <p>Current request state: {action.status.replaceAll('_',' ')}. Requested by: {action.makerUid}.</p><p>Category: {action.reasonCategory.replaceAll('_',' ')}. Recorded reason: {action.reason}</p>
       <p>Approval suspends this staff member, revokes their sessions, and queues a factor reset on the server. Recovery completes only after they enrol a new authenticator and an administrator reactivates them.</p>
-      <div className="flex flex-wrap gap-3"><button disabled={isPending || !directory.items.some(row=>row.requestId===action.requestId && recoveryCanApprove(row,user?.id))} className={buttonClass+' text-amber-200'}>Confirm suspension and queue reset</button><button type="button" disabled={isPending} className={buttonClass} onClick={cancel}>Cancel recovery approval</button></div>
+      <div className="flex flex-wrap gap-3"><button type="submit" disabled={isPending || !directory.items.some(row=>row.requestId===action.requestId && recoveryCanApprove(row,user?.id))} className={buttonClass+' text-amber-200'}>Confirm suspension and queue reset</button><button type="button" disabled={isPending} className={buttonClass} onClick={cancel}>Cancel recovery approval</button></div>
     </form>}
     {op && <form aria-labelledby="staff-recovery-operation-title" role="region" onSubmit={operate} className="space-y-3 rounded-lg border border-amber-300 p-4">
       <h4 id="staff-recovery-operation-title" className="font-bold text-amber-200">{op.kind==='complete'?'Confirm reactivation for ':op.kind==='retry'?'Confirm reset retry for ':'Confirm cancellation for '}{op.row.targetUid}</h4>
@@ -171,7 +172,7 @@ export function StaffMfaRecoveryPanel({user,authStatus,members=[],refresh=0}:{us
         :op.kind==='retry'?'The previous reset attempt failed. A retry asks the server to remove the previous authenticators again; the staff member stays suspended until it succeeds.'
         :'Cancelling closes this request before approval. Nothing changes for the staff member.'}</p>
       {op.kind==='cancel' && <label className="block">Cancellation reason (recorded, at least 10 characters)<textarea required minLength={10} maxLength={1000} value={op.reason} onChange={e=>{if(active())setOpState({...op,reason:e.target.value});}} className={inputClass} /></label>}
-      <div className="flex flex-wrap gap-3"><button disabled={isPending} className={buttonClass+' text-amber-200'}>{op.kind==='complete'?'Confirm reactivation':op.kind==='retry'?'Confirm reset retry':'Confirm cancellation'}</button>
+      <div className="flex flex-wrap gap-3"><button type="submit" disabled={isPending} className={buttonClass+' text-amber-200'}>{op.kind==='complete'?'Confirm reactivation':op.kind==='retry'?'Confirm reset retry':'Confirm cancellation'}</button>
         <button type="button" disabled={isPending} className={buttonClass} onClick={()=>{if(active()&&!busy.current)setOpState(null);}}>Back</button></div>
     </form>}
     <nav aria-label="Recovery request pagination" className="flex gap-3"><button type="button" disabled={!directory.query.cursor || directory.status==='loading'} className={buttonClass} onClick={()=>{if(active()){directory.firstPage();setActionState(null);}}}>First recovery page</button><button type="button" disabled={!directory.nextCursor || directory.status==='loading'} className={buttonClass} onClick={()=>{if(active()){directory.nextPage();setActionState(null);}}}>Next recovery page</button></nav>

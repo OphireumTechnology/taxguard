@@ -164,7 +164,7 @@ export const AccountantTaxCaseReviewWorkspace: React.FC<AccountantTaxCaseReviewW
             key={s.id}
             type="button"
             onClick={() => setActiveReviewSection(s.id)}
-            className={`px-3 py-2 rounded-lg font-bold transition-all whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 rounded-lg font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] whitespace-nowrap cursor-pointer ${
               activeReviewSection === s.id
                 ? 'bg-[#D4A843] text-[#06182B]'
                 : 'text-slate-300 hover:text-white hover:bg-[#102D4F]'

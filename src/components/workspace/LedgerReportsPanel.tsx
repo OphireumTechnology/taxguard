@@ -38,7 +38,7 @@ export function LedgerReportsPanel({ clientId, taxYear, accounts }: { clientId: 
         <option value="">Any</option>{['PREPARED', 'POSTED', 'REJECTED', 'CORRECTION_REQUIRED'].map(s => <option key={s} value={s}>{s.replace('_', ' ').toLowerCase()}</option>)}</select></label>
       <label className="flex flex-col">From<input type="date" className={input} value={filter.fromDate} onChange={e => setFilter({ ...filter, fromDate: e.target.value })} /></label>
       <label className="flex flex-col">To<input type="date" className={input} value={filter.toDate} onChange={e => setFilter({ ...filter, toDate: e.target.value })} /></label>
-      <button className={button}>Search journal</button>
+      <button type="submit" className={button}>Search journal</button>
     </form>
     {state(search.status, 'journal search')}
     {search.status === 'ready' && (search.data.length === 0 ? <p role="status">No journal entries match.</p> : <div className="max-w-full overflow-x-auto"><table className="w-full text-left"><caption className="sr-only">Journal search results</caption>
@@ -49,7 +49,7 @@ export function LedgerReportsPanel({ clientId, taxYear, accounts }: { clientId: 
     <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); load(setLedger, [], () => bookkeepingService.getGeneralLedger(clientId, taxYear, accountId || undefined).then(r => r.accounts)); }}>
       <label className="flex flex-col">Account<select className={input} value={accountId} onChange={e => setAccountId(e.target.value)}>
         <option value="">All accounts with activity</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.accountNumber} · {a.accountName}</option>)}</select></label>
-      <button className={button}>Show general ledger</button>
+      <button type="submit" className={button}>Show general ledger</button>
     </form>
     {state(ledger.status, 'general ledger')}
     {ledger.status === 'ready' && (ledger.data.length === 0 ? <p role="status">No posted activity for this selection.</p> : ledger.data.map(a => <div key={a.accountId} className="space-y-1">

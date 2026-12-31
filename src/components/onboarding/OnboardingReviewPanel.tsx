@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { onboardingApi, onboardingMessage, type OnboardingQueueItem, type OnboardingView } from '../../services/onboardingApi';
+import { useLatest } from '../../utils/useLatest';
 
 /**
  * Practice manager / administrator review of submitted Stage 01 onboarding. The database checks the
@@ -18,9 +19,12 @@ export const OnboardingReviewPanel: React.FC = () => {
     onboardingApi.queue().then(r => setItems(r.items)).catch(e => { setItems([]); setNotice({ error: true, text: onboardingMessage(e) }); });
   }, []);
   useEffect(() => { loadQueue(); }, [loadQueue]);
+  const latestClient = useLatest();
   const open = (clientId: string) => {
+    const wanted = latestClient();
+    setSelected(s => (s?.clientId === clientId ? s : null)); // a decision must never be taken on the client shown before
     setNotice(null); setReason(''); setNote(''); setOverride(false);
-    onboardingApi.client(clientId).then(setSelected).catch(e => setNotice({ error: true, text: onboardingMessage(e) }));
+    onboardingApi.client(clientId).then(v => { if (wanted()) setSelected(v); }).catch(e => { if (wanted()) setNotice({ error: true, text: onboardingMessage(e) }); });
   };
   const decide = async (decision: 'approve' | 'request_changes') => {
     if (!selected) return;
@@ -28,7 +32,7 @@ export const OnboardingReviewPanel: React.FC = () => {
     try {
       const v = await onboardingApi.decide(selected.clientId, selected.revision, decision,
         decision === 'approve' ? { internalNote: note, duplicateOverride: override } : { clientReason: reason, internalNote: note });
-      setSelected(null);
+      setSelected(s => (s?.clientId === selected.clientId ? null : s));
       setNotice({ error: false, text: v.status === 'APPROVED' ? `Onboarding for ${v.clientId} approved. Stage 02 is open for the client.` : `Changes requested from ${v.clientId}.` });
       loadQueue();
     } catch (e) { setNotice({ error: true, text: onboardingMessage(e) }); }

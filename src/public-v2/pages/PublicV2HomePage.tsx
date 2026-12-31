@@ -36,13 +36,10 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
     consent: false
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
-  const [mockConfirmationCode, setMockConfirmationCode] = useState('');
 
   const handleInlineSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.consent) return;
-    const code = `AR-DEMO-${Math.floor(100000 + Math.random() * 900000)}`;
-    setMockConfirmationCode(code);
     setFormSubmitted(true);
   };
 
@@ -146,7 +143,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
 
           {/* Primary Action Buttons */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-            <button
+            <button type="button"
               onClick={onOpenConsultation}
               className="px-6 py-3 bg-black text-white text-xs sm:text-sm font-medium hover:bg-neutral-800 transition-colors inline-flex items-center gap-2 border border-black"
             >
@@ -154,7 +151,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </button>
 
-            <button
+            <button type="button"
               onClick={() => onNavigate('/public-v2/services')}
               className="px-6 py-3 bg-white text-black border border-black text-xs sm:text-sm font-medium hover:bg-neutral-100 transition-colors inline-flex items-center gap-2"
             >
@@ -162,7 +159,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
 
-            <button
+            <button type="button"
               onClick={() => onNavigate('/public-v2/accounting-assistant')}
               className="px-6 py-3 bg-neutral-100 text-black border border-black text-xs sm:text-sm font-semibold hover:bg-black hover:text-white transition-colors inline-flex items-center gap-2"
             >
@@ -198,7 +195,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               Core Accounting & Tax Services
             </h2>
           </div>
-          <button
+          <button type="button"
             onClick={() => onNavigate('/public-v2/services')}
             className="text-xs font-semibold text-black hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
           >
@@ -211,7 +208,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
           {servicesList.map((service, idx) => (
             <div 
               key={idx} 
-              className="border border-neutral-300 hover:border-black p-6 space-y-4 bg-white transition-all flex flex-col justify-between group"
+              className="border border-neutral-300 hover:border-black p-6 space-y-4 bg-white transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col justify-between group"
             >
               <div className="space-y-2">
                 <span className="text-[10px] font-mono text-neutral-400 font-bold group-hover:text-black">
@@ -225,7 +222,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
                 </p>
               </div>
 
-              <button
+              <button type="button"
                 onClick={() => onNavigate('/public-v2/services')}
                 className="pt-3 border-t border-neutral-200 text-xs font-semibold text-black hover:underline inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
               >
@@ -256,7 +253,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               {operatingCycleStages.map((stage, idx) => (
                 <React.Fragment key={idx}>
                   <div className="px-3 py-1.5 border border-black bg-white font-mono text-xs flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="text-[9px] text-neutral-400 font-bold">{idx + 1}.</span>
+                    <span className="text-xs text-neutral-400 font-bold">{idx + 1}.</span>
                     <span className="font-bold text-black">{stage}</span>
                   </div>
                   {idx < operatingCycleStages.length - 1 && (
@@ -304,7 +301,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
             </p>
           </div>
 
-          <button
+          <button type="button"
             onClick={() => onNavigate('/public-v2/accounting-assistant')}
             className="px-6 py-3 bg-black text-white hover:bg-neutral-800 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2 border border-black flex-shrink-0"
           >
@@ -335,13 +332,10 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
                 </div>
                 <div className="space-y-1">
                   <h3 className="font-bold text-black text-sm">
-                    Demonstration Submission Registered
+                    Demonstration: nothing was sent
                   </h3>
-                  <p className="text-xs text-neutral-700">
-                    Confirmation Code: <span className="font-mono font-bold text-black">{mockConfirmationCode}</span>
-                  </p>
                   <p className="text-xs text-neutral-600 pt-1 leading-relaxed">
-                    Notice: This alternative Public Page 2 website is running in demonstration mode. A local mock record was registered for {formData.name} regarding {formData.service}. No actual email was transmitted.
+                    Nothing was sent or saved. This page only shows how a form could look. To reach the practice, call or write to us as shown on the main website.
                   </p>
                 </div>
               </div>
@@ -501,7 +495,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
                     className="mt-0.5 h-4 w-4 rounded-none border-neutral-400 text-black focus:ring-black"
                   />
                   <span className="text-xs text-neutral-600 leading-normal">
-                    I understand this demonstration form creates a local mock confirmation and does not transmit confidential financial documents. No email or third-party transmission is initiated.
+                    I understand this demonstration form sends and saves nothing. It does not transmit confidential financial documents. No email or third-party transmission is initiated.
                   </span>
                 </label>
               </div>

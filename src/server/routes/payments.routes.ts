@@ -1,12 +1,12 @@
 /**
- * Stripe PCI-Compliant Payments, Subscriptions & Webhook Replay Protection
- * Enforces idempotency keys, duplicate payment prevention, refund records,
- * and signed webhook event validation.
+ * Legacy invoice payments (development only; the durable billing routes replace them).
+ * No charge is possible. An invoice becomes paid only through a signed provider event that proves the amount.
  */
 
+import { shareOfDollars } from '../exactCents';
 import { Router, Request, Response, NextFunction } from 'express';
-import { randomUUID, createHmac, timingSafeEqual } from 'crypto';
-import { db, WebhookRecord } from '../db';
+import { db } from '../db';
+import { settlementEvidence, verifyStripeSignature, type SettlementEvidence } from '../integrations/stripeSignature';
 import { authenticateToken, AuthenticatedRequest } from '../auth';
 import { Invoice } from '../../types';
 import { isStaffCurrentlyAssignedToClient } from '../assignment-authorization';
@@ -33,42 +33,16 @@ export function requireLiveStripeProcessor(_req: Request, res: Response, next: N
   });
 }
 
-// Process Checkout / Payment with Idempotency Key & Amount Authority
+// Checks who may pay and how much is due. It never settles: no provider is commissioned.
 paymentsRouter.post('/charge', authenticateToken, requireLiveStripeProcessor, (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const {
       amount,
-      currency,
       invoiceId,
-      servicePlanId,
-      description,
-      paymentMethod,
-      idempotencyKey,
       discountCode
     } = req.body;
-
-    // IDEMPOTENCY KEY & DUPLICATE PAYMENT PREVENTION
-    if (idempotencyKey) {
-      const existingWebhook = Array.from(db.webhooks.values()).find(w => w.idempotencyKey === idempotencyKey);
-      if (existingWebhook) {
-        db.logSecurityEvent({
-          eventType: 'IDEMPOTENT_DUPLICATE_PAYMENT_INTERCEPTED',
-          ipAddress: req.ip || 'unknown',
-          userId: req.user.id,
-          details: `Duplicate payment charge intercepted for idempotency key ${idempotencyKey}. Returned existing transaction response.`,
-          severity: 'info'
-        });
-
-        return res.status(200).json({
-          message: 'Idempotent request recognized: payment was previously processed.',
-          status: 'paid',
-          idempotentReplay: true,
-          transaction: existingWebhook.payload
-        });
-      }
-    }
 
     let targetInvoice: Invoice | undefined;
     let finalAmount = 0;
@@ -114,7 +88,7 @@ paymentsRouter.post('/charge', authenticateToken, requireLiveStripeProcessor, (r
     if (discountCode) {
       const code = String(discountCode).toUpperCase().trim();
       if (code === 'PALMETTO10') {
-        appliedDiscount = Math.round(finalAmount * 0.10 * 100) / 100;
+        appliedDiscount = shareOfDollars(finalAmount, 10, 100);
         finalAmount = Math.max(0, finalAmount - appliedDiscount);
       } else if (code === 'LEGACY25') {
         appliedDiscount = 25;
@@ -124,78 +98,18 @@ paymentsRouter.post('/charge', authenticateToken, requireLiveStripeProcessor, (r
 
     finalAmount = Math.round(finalAmount * 100) / 100;
 
-    if (targetInvoice) {
-      targetInvoice.status = 'paid';
-      targetInvoice.paidAt = new Date().toISOString();
-      targetInvoice.paymentMethod = paymentMethod || 'Visa ending in 4242 (Stripe PCI)';
-      db.invoices.set(targetInvoice.id, targetInvoice);
-    } else {
-      // Create new paid invoice
-      const newInvId = `inv_${randomUUID()}`;
-      targetInvoice = {
-        id: newInvId,
-        invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
-        clientId: req.user.clientId || req.user.id,
-        clientName: req.user.name,
-        servicePlanId,
-        description: description || 'DESTRIA TAX SERVICES LLC Professional Engagement Settlement',
-        amount: finalAmount,
-        currency: currency || 'USD',
-        status: 'paid',
-        issuedDate: new Date().toISOString().split('T')[0],
-        dueDate: new Date().toISOString().split('T')[0],
-        paidAt: new Date().toISOString(),
-        paymentMethod: paymentMethod || 'Stripe Test Mode (PCI DSS Compliant)'
-      };
-      db.invoices.set(newInvId, targetInvoice);
-    }
-
-    // Record idempotent transaction record
-    const recordedWebhook: WebhookRecord = {
-      id: `txn_${randomUUID()}`,
-      idempotencyKey: idempotencyKey || `idem_${randomUUID()}`,
-      source: 'stripe',
-      eventType: 'payment_intent.succeeded',
-      payload: {
-        invoiceId: targetInvoice.id,
-        amount: finalAmount,
-        discountApplied: appliedDiscount,
-        currency: currency || 'USD',
-        receiptNumber: `REC-${Date.now().toString().slice(-8)}`,
-        settledAt: new Date().toISOString(),
-        stripeChargeId: `ch_test_${randomUUID().slice(0, 16)}`
-      },
-      status: 'processed',
-      processedAt: new Date().toISOString()
-    };
-    db.webhooks.set(recordedWebhook.id, recordedWebhook);
-
-    // Update onboarding payment status if client is onboarding
-    const onboarding = db.onboardingStates.get(req.user.id);
-    if (onboarding) {
-      onboarding.paymentMethodAuthorized = true;
-      db.onboardingStates.set(req.user.id, onboarding);
-    }
-
-    db.logAudit({
-      userId: req.user.id,
-      userName: req.user.name,
-      userRole: req.user.role,
-      action: 'PAYMENT_SETTLED_PCI',
-      resource: `Invoice #${targetInvoice.invoiceNumber}`,
-      details: `Payment of $${finalAmount.toFixed(2)} USD successfully processed. Receipt: ${recordedWebhook.payload.receiptNumber}.`,
-      ipAddress: req.ip || 'unknown',
-      severity: 'info'
+    // No payment provider is commissioned, so no charge can happen here. The invoice, the client's onboarding and the
+    // audit log stay as they are: only a verified provider event (POST /webhook) settles an invoice.
+    return res.status(503).json({
+      code: 'PAYMENT_PROVIDER_NOT_COMMISSIONED',
+      error: 'Card payment is not available. Nothing was charged and the invoice is unchanged.',
+      status: 'NOT_CHARGED',
+      invoiceId: targetInvoice?.id,
+      amountDue: finalAmount,
+      discountApplied: appliedDiscount
     });
-
-    return res.status(200).json({
-      success: true,
-      message: 'Payment settled successfully.',
-      invoice: targetInvoice,
-      receipt: recordedWebhook.payload
-    });
-  } catch (error: any) {
-    return res.status(500).json({ error: error.message || 'Payment processing failure.' });
+  } catch {
+    return res.status(500).json({ error: 'Payment processing failure.' });
   }
 });
 
@@ -211,34 +125,22 @@ paymentsRouter.post('/webhook', (req: Request, res: Response) => {
     return res.status(503).json({ error: 'Stripe webhook secret is not configured.', code: 'WEBHOOK_SECRET_NOT_CONFIGURED' });
   }
   const { id, type, data } = req.body || {};
-
-  {
-    if (typeof signature !== 'string' || !signature) {
-      return res.status(400).json({ error: 'Missing stripe-signature header.' });
-    }
-
-    try {
-      const payload = (req as any).rawBody ? (req as any).rawBody.toString('utf8') : JSON.stringify(req.body);
-      const computed = createHmac('sha256', webhookSecret)
-        .update(payload)
-        .digest('hex');
-
-      const sigBuf = Buffer.from(signature);
-      const compBuf = Buffer.from(computed);
-
-      const isValid = sigBuf.length === compBuf.length && timingSafeEqual(sigBuf, compBuf);
-      if (!isValid) {
-        db.logSecurityEvent({
-          eventType: 'STRIPE_WEBHOOK_SIGNATURE_MISMATCH',
-          ipAddress: req.ip || 'unknown',
-          details: 'Incoming webhook failed cryptographic HMAC signature check.',
-          severity: 'critical'
-        });
-        return res.status(400).json({ error: 'Webhook signature verification failed.' });
-      }
-    } catch {
-      return res.status(400).json({ error: 'Signature calculation error.' });
-    }
+  if (typeof signature !== 'string' || !signature) {
+    return res.status(400).json({ error: 'Missing stripe-signature header.' });
+  }
+  // The signature covers the exact bytes received (captured by the JSON parser), never a re-serialised body.
+  const raw = (req as any).rawBody;
+  if (!Buffer.isBuffer(raw)) return res.status(400).json({ error: 'The raw request body is required.', code: 'WEBHOOK_RAW_BODY_REQUIRED' });
+  try {
+    verifyStripeSignature(raw.toString('utf8'), signature, webhookSecret);
+  } catch {
+    db.logSecurityEvent({
+      eventType: 'STRIPE_WEBHOOK_SIGNATURE_MISMATCH',
+      ipAddress: req.ip || 'unknown',
+      details: 'Incoming webhook failed the signature check.',
+      severity: 'critical'
+    });
+    return res.status(400).json({ error: 'Webhook signature verification failed.' });
   }
 
   // Duplicate webhook replay protection requires a stable provider event id (a generated id never deduplicates).
@@ -250,17 +152,19 @@ paymentsRouter.post('/webhook', (req: Request, res: Response) => {
     return res.status(200).json({ received: true, status: 'duplicate_ignored' });
   }
 
-  // If webhook contains an invoice payment confirmation, settle invoice
-  if (type === 'invoice.payment_succeeded' || type === 'payment_intent.succeeded') {
-    const invoiceId = data?.object?.metadata?.invoiceId || data?.invoiceId;
-    if (invoiceId) {
-      const inv = db.invoices.get(invoiceId);
-      if (inv && inv.status !== 'paid') {
-        inv.status = 'paid';
-        inv.paidAt = new Date().toISOString();
-        inv.paymentMethod = 'Stripe Webhook Settlement';
-        db.invoices.set(inv.id, inv);
+  // An invoice is settled only by an event that proves its full amount in its own currency. Anything else is refused
+  // without being recorded, so the provider repeats it and a person sees it.
+  let evidence: SettlementEvidence | null;
+  try { evidence = settlementEvidence({ type, data }); } catch { return res.status(400).json({ error: 'The event does not prove a payment.', code: 'PAYMENT_EVIDENCE_INCOMPLETE' }); }
+  if (evidence) {
+    const inv = db.invoices.get(evidence.invoiceId);
+    if (!inv) return res.status(404).json({ error: 'The event names no known invoice.', code: 'INVOICE_NOT_FOUND' });
+    if (inv.status !== 'paid') {
+      if (Math.round(Number(inv.amount) * 100) !== evidence.amountCents || String(inv.currency).toUpperCase() !== evidence.currency) {
+        db.logSecurityEvent({ eventType: 'PAYMENT_AMOUNT_MISMATCH', ipAddress: req.ip || 'unknown', details: `A verified payment event does not match invoice ${inv.id}.`, severity: 'critical' });
+        return res.status(409).json({ error: 'The payment does not match the invoice.', code: 'PAYMENT_AMOUNT_MISMATCH' });
       }
+      db.invoices.set(inv.id, { ...inv, status: 'paid', paidAt: new Date().toISOString(), paymentMethod: 'Stripe (verified event)' });
     }
   }
 

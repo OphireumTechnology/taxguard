@@ -316,9 +316,9 @@ calendarRouter.post(['/book', '/confirm-booking'], authenticateToken, async (req
     } = req.body;
 
     const clientId = req.user?.id || 'guest_prospect';
-    const effectiveClientName = clientName || req.user?.name || 'Valued Tax Client';
-    const effectiveClientEmail = clientEmail || req.user?.email || 'client@example.com';
-    const effectiveClientPhone = clientPhone || req.user?.phone || '+1-803-555-0100';
+    const effectiveClientName = clientName || req.user?.name;
+    const effectiveClientEmail = clientEmail || req.user?.email;
+    const effectiveClientPhone = clientPhone || req.user?.phone;
 
     const targetStaffId = staffId || 'user_accountant_desmond';
     const staffUser = db.users.get(targetStaffId);
@@ -348,16 +348,7 @@ calendarRouter.post(['/book', '/confirm-booking'], authenticateToken, async (req
     const referenceCode = `AR-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const { startUtc, endUtc } = formatSlotUtc(date, timeSlot, staffAvailability?.timeZone);
 
-    // Two-Way Google Calendar / Microsoft Outlook Sync Synthesis:
-    // Generate private meeting link and neutral calendar event title
-    const isVirtual = meetingType === 'virtual';
-    const virtualMeetingUrl = isVirtual
-      ? `https://meet.google.com/art-${randomUUID().slice(0, 4)}-${randomUUID().slice(0, 3)}`
-      : undefined;
-
-    // Neutral title mandated by privacy requirements
-    const externalCalendarTitle = 'Destria Tax Services, LLC Appointment';
-    const mockGoogleEventId = `gcal_${randomUUID().slice(0, 12)}`;
+    // No calendar or meeting provider is commissioned, so there is no meeting link, external event or synchronization to report.
 
     // Create the confirmed appointment in portal database
     const newAppointment: any = {
@@ -380,14 +371,10 @@ calendarRouter.post(['/book', '/confirm-booking'], authenticateToken, async (req
       endUtc,
       type: meetingType,
       meetingType,
-      virtualMeetingUrl,
-      meetingLink: virtualMeetingUrl,
       officeLocationAddress: meetingType === 'in_office' ? '1201 Main St, Suite 1400, Columbia, SC 29201' : undefined,
       status: 'confirmed',
       notes,
-      googleCalendarEventId: mockGoogleEventId,
-      syncStatus: 'synchronized',
-      lastSyncAttempt: new Date().toISOString(),
+      syncStatus: 'not_configured',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -405,28 +392,27 @@ calendarRouter.post(['/book', '/confirm-booking'], authenticateToken, async (req
       startUtc,
       endUtc,
       isAllDay: false,
-      displayLabel: 'Unavailable', // Masked for privacy
-      externalEventId: mockGoogleEventId
+      displayLabel: 'Unavailable' // Masked for privacy
     });
 
     // Record audit event
     db.logAuditEvent(
       clientId,
       req.user?.role || 'client',
-      'APPOINTMENT_BOOKED_AND_SYNCHRONIZED',
+      'APPOINTMENT_BOOKED',
       'appointments',
       aptId,
-      { referenceCode, staffId: targetStaffId, date, timeSlot, externalCalendarTitle },
+      { referenceCode, staffId: targetStaffId, date, timeSlot },
       req.ip || '127.0.0.1'
     );
 
     return res.json({
       success: true,
-      message: 'Consultation confirmed and synchronized with calendar.',
+      message: 'Consultation confirmed.',
       appointment: newAppointment
     });
-  } catch (err: any) {
-    return res.status(500).json({ error: 'Failed to complete calendar booking.', details: err.message });
+  } catch {
+    return res.status(500).json({ error: 'Failed to complete calendar booking.', code: 'CALENDAR_BOOKING_FAILED' });
   }
 });
 
@@ -571,7 +557,7 @@ calendarRouter.post('/connect-provider', authenticateToken, (req: AuthenticatedR
   db.logAuditEvent(
     req.user.id,
     req.user.role,
-    'CALENDAR_PROVIDER_CONNECTED',
+    'CALENDAR_AUTHORIZATION_REQUESTED',
     'calendarConnections',
     connId,
     { provider, email: connection.providerAccountEmail },

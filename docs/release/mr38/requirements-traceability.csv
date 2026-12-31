@@ -1,0 +1,173 @@
+id,requirement,status,changed_in_mr38,evidence_or_missing
+01.01,"Remote head, branch and working tree verified",VERIFIED,no,Remote 1d172997 before work; tree clean
+01.02,MR33–MR35 reports inspected and reconciled with Actions results,VERIFIED,no,"Reports 3, 14, 15"
+01.03,"Inventory of routes, components, server modules, functions, migrations, adapters and tests",VERIFIED,no,"Report 2; evidence/control-inventory.json, rpc-coverage.json, portal-route-audit.json (docs/release/mr36)"
+01.04,Gaps classified and prioritized,VERIFIED,no,Report 3 (docs/release/mr36)
+02.01,"Tables, columns, types, nullability, keys, unique and check constraints, indexes compared",VERIFIED,no,schemaReconciliation.db.test.ts; report 5 (docs/release/mr36)
+02.02,"Functions, signatures and triggers compared",VERIFIED,no,Same
+02.03,"RLS policies, grants and role memberships reconciled",VERIFIED,no,Local schema has none; canonical counts in report 5 (docs/release/mr36)
+02.04,Storage policies reconciled,BLOCKED_APPROVAL,no,Bucket policy exists only on the hosted project; no read access
+02.05,"Audit relationships, tenant and tax-year isolation",VERIFIED,no,"Database suite, incl. engagementScopedAccess, ledgerYearScope, composition"
+02.06,All 23 local-only tables mapped to canonical entities,VERIFIED,no,"19 equivalent, 3 partial, 1 without a counterpart; evidence/d13-local-table-mapping.json"
+02.07,Supabase accepted as the authoritative schema (D13),BLOCKED_APPROVAL,yes,Owner decision; three open questions in docs/release/mr37/01-d13-decision-plan.md
+02.08,Rollback scripts for the existing proposals,VERIFIED,yes,117 scripts rehearsed; 179 data guards proven with a real row (migration-rollback-verification.csv)
+02.09,Migration proposals and rollbacks for the partial and missing concepts,BLOCKED_APPROVAL,no,The brief allows these only after D13; design contracts in report 4 (docs/release/mr36)
+03.01,Client onboarding,VERIFIED,no,"onb_*, register_client_with_onboarding"
+03.02,Client profile management,VERIFIED,no,update_client_profile (first real-database test in MR36)
+03.03,Questionnaire revisions,VERIFIED,no,"collection_save, collection_get, collection_claim"
+03.04,Document request workflows,VERIFIED,no,docreq_*
+03.05,Secure document classification,PARTIALLY_IMPLEMENTED,no,Staff review works; automatic classification needs the OCR provider
+03.06,Source evidence binding,VERIFIED,no,"tax_evidence_trace, tax_conclusion_trace, tax_run_lineage"
+03.07,Certified financial facts,PARTIALLY_IMPLEMENTED,yes,MR38: a reviewed extraction becomes a certified fact in the local application (mr38ProfessionalInput.http.test.ts). No production function and no screen button yet
+03.08,Staff assignments,VERIFIED,no,"practice_assign, practice_unassign, case_restaff"
+03.09,Case workflow transitions,VERIFIED,no,"case_advance, case_return, case_set_hold (hold first tested in MR36)"
+03.10,Independent reviews,VERIFIED,no,"tax_return_qc_*, tax_run_review, tax_conclusion_review"
+03.11,Ledger posting,VERIFIED,no,"ledger_post_entry_once, ledger_reverse_entry_once"
+03.12,Reconciliations,VERIFIED,no,"ledger_start_reconciliation, ledger_finalize_reconciliation"
+03.13,Financial statements,VERIFIED,no,"ledger_trial_balance_exact, ledger_general_ledger_exact, phase15Reporting.db"
+03.14,Tax calculations,BLOCKED_APPROVAL,no,Mechanism verified; the 2025 figures need a CPA
+03.15,Approved-return sealing,VERIFIED,no,tax_return_final_authorize; immutable afterwards
+03.16,Signature packages,VERIFIED,no,tax_return_signature_release / _withdraw; nothing is signed
+03.17,Filing reservations,BLOCKED_APPROVAL,no,Only in the local application; no canonical function
+03.18,Provider callbacks,BLOCKED_APPROVAL,no,Same
+03.19,Filing acknowledgments,BLOCKED_APPROVAL,no,Same
+03.20,Notice handling,BLOCKED_APPROVAL,no,No canonical table or function
+03.21,Compliance monitoring,PARTIALLY_IMPLEMENTED,no,Deadlines and escalations exist (practice_deadline_escalations); no stage 15 item function
+03.22,Document retention,BLOCKED_APPROVAL,no,Needs a retention and legal hold policy
+03.23,Renewal and annual rollover,BLOCKED_APPROVAL,no,"Canonical tables exist, no functions; carry-over snapshot missing (D13)"
+03.24,Every called production function runs in a test,VERIFIED,no,"260 of 278 on real PostgreSQL, the other 18 in the in-memory suite"
+03.25,"Concurrency, replay and isolation tests for every function",PARTIALLY_IMPLEMENTED,yes,"MR38.3: 261 of 281 functions answered a real, valid request, and the same request by eight people without the right was refused, empty or answered by design (evidence/authorization-replay.json). The other 20 name no person and are closed to browser roles (functionPrivileges.db.test.ts). Still missing: a concurrency test for every write"
+03.26,Production routing boundary preserved,VERIFIED,no,Boundary smoke passes; no local router mounted
+04.01,Client portal,PARTIALLY_IMPLEMENTED,no,"Works locally; signature, notices and files need providers"
+04.02,Accountant portal,PARTIALLY_IMPLEMENTED,no,Works locally; its production routes wait for approval
+04.03,Bookkeeper portal,PARTIALLY_IMPLEMENTED,yes,MR38: now a session in the route audit; no bank feed
+04.04,Reviewer portal,PARTIALLY_IMPLEMENTED,no,Works locally; production routes wait for approval
+04.05,Manager portal,PARTIALLY_IMPLEMENTED,no,Works locally; production routes wait for approval
+04.06,Administrator portal,PARTIALLY_IMPLEMENTED,no,Works locally; staff access API has no production route
+04.07,Super administrator portal,PARTIALLY_IMPLEMENTED,no,"Browser-verified; no tenant management, no production API, audit entries in memory"
+04.08,AI workforce command center,PARTIALLY_IMPLEMENTED,no,Shows live governance state; no agent is commissioned
+04.09,Inventory of interactive controls,VERIFIED,no,"2,101 controls in 226 files, 0 without effect (static check)"
+04.10,"Each action traced to service, route, function, authorization, audit and test",PARTIALLY_IMPLEMENTED,no,"Component, handler and API call are inventoried; the rest is per module, not per control"
+04.11,Privileged actions enforced on the server,VERIFIED,no,"Route audit, access-control and database suites"
+05.01,Synthetic account through the authorized provisioning path,VERIFIED,no,bootstrapSuperAdministrator; per-run random values
+05.02,Sign-in,VERIFIED,no,Defect D38 fixed
+05.03,MFA,VERIFIED,no,"Wrong code refused, form kept"
+05.04,Dashboard,VERIFIED,no,Every dashboard opens; role unchanged
+05.05,User management,VERIFIED,no,Page and durable directory
+05.06,Tenant management,NOT_STARTED,no,One tenant per deployment; the console says so
+05.07,Security center,VERIFIED,no,"Page rendered, accessibility checked"
+05.08,Audit center,VERIFIED,no,Same
+05.09,AI control center,VERIFIED,no,Same
+05.10,Platform settings,VERIFIED,no,Same
+05.11,Account recovery,BLOCKED_EXTERNAL,no,"Closed without a commissioned identity provider, and says so"
+05.12,Session revocation,VERIFIED,no,"Own page (D40 fixed); revocation on real PostgreSQL; provider suites 08, 09, 12"
+05.13,Role changes,NOT_STARTED,no,No function changes a member's role; a new invitation is needed
+05.14,Administrative invitations,VERIFIED,no,"Proven session, second approver; nobody can be invited as super administrator"
+05.15,Cross-tenant restrictions,VERIFIED,no,With a positive control
+05.16,Privilege escalation protection,VERIFIED,no,Browser and database
+05.17,O1: canonical redirect without a loop,VERIFIED,no,"Every role, both widths"
+05.18,Durable audit of dashboard inspection,BLOCKED_APPROVAL,no,Memory only; needs a schema proposal
+06.01,01 Onboard,PARTIALLY_IMPLEMENTED,no,Gate verified; hosted identity and consent policy missing
+06.02,02 Collect,PARTIALLY_IMPLEMENTED,no,Gate verified; scanner and private storage not commissioned
+06.03,03 Validate,PARTIALLY_IMPLEMENTED,yes,Review of extracted values repaired (D43); OCR not commissioned
+06.04,04 Record,PARTIALLY_IMPLEMENTED,yes,Reviewed extraction to certified fact works locally; production function missing
+06.05,05 Reconcile,VERIFIED,no,Second person finalizes
+06.06,06 Review,VERIFIED,no,Reviewer is never the preparer
+06.07,07 Report,PARTIALLY_IMPLEMENTED,no,Statements verified; no stored report history
+06.08,08 Plan,PARTIALLY_IMPLEMENTED,no,Review gate verified; advisory policy not approved
+06.09,09 Prepare,BLOCKED_APPROVAL,no,2025 Form 1040 only; figures need a CPA
+06.10,10 Approve,VERIFIED,no,Sealed and immutable
+06.11,11 Sign,BLOCKED_EXTERNAL,no,Fails closed
+06.12,12 File,BLOCKED_EXTERNAL,no,Fails closed
+06.13,13 Government feedback,BLOCKED_EXTERNAL,no,Fails closed; nothing fabricated
+06.14,14 Resolve,BLOCKED_APPROVAL,no,Rule only; no canonical notice table
+06.15,15 Monitor,PARTIALLY_IMPLEMENTED,no,Rule verified; unreachable behind stage 12
+06.16,16 Archive,BLOCKED_APPROVAL,no,Closed; no custody authority or retention policy
+06.17,17 Renew,BLOCKED_APPROVAL,no,Verified in isolation in the local application
+06.18,18 Repeat,BLOCKED_APPROVAL,no,Same
+07.01,Agent specifications,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.02,Agent handlers,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.03,Specialist validation,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.04,Evidence requirements,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.05,Provider contracts,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.06,Model selection,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.07,Durable job queues,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.08,Processing claims,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.09,Concurrency limits,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.10,Idempotency,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.11,Retry classification,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.12,Cancellation,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.13,Human escalation,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.14,Audit records,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.15,Versioned policies,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.16,Token accounting,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.17,Cost monitoring,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.18,Model response validation,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.19,Prompt-injection defenses,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.20,Sensitive-data minimization,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.21,Provider availability,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.22,Global and individual kill switches,VERIFIED,no,Local tests with synthetic data (report 10) (docs/release/mr36)
+07.23,A39 stays reserved; agents advisory only,VERIFIED,no,Report 10 (docs/release/mr36)
+07.24,Agents commissioned for real work,BLOCKED_APPROVAL,no,0 of 61; needs provider terms and owner approval
+08.01,Electronic signatures,BLOCKED_EXTERNAL,no,"Interface, callback check and sandbox double exist"
+08.02,Electronic filing,BLOCKED_EXTERNAL,no,Same; needs EFIN/ETIN and IRS testing
+08.03,OCR,BLOCKED_EXTERNAL,no,"Adapter exists, off"
+08.04,Malware scanning,BLOCKED_EXTERNAL,no,Signed client exists; uploads stay quarantined
+08.05,Document storage,BLOCKED_EXTERNAL,no,Adapter exists; hosted bucket not checked
+08.06,Email,BLOCKED_EXTERNAL,no,"Sender exists, off"
+08.07,SMS,NOT_STARTED,no,No adapter; owner to decide whether it is wanted
+08.08,Payments,BLOCKED_EXTERNAL,yes,"Sandbox only. A proposal stores signed provider events and settles an invoice once, in full or in part; refunds and disputes go to a reconciliation list (paymentProviderEvents.db.test.ts). A real provider account is missing"
+08.09,Bank data,NOT_STARTED,no,No adapter; owner to decide
+08.10,AI model providers,BLOCKED_EXTERNAL,no,"Gateways exist, off"
+08.11,Alert delivery,IMPLEMENTED_UNVERIFIED,yes,"Signed webhook, off by default, tested with a stand-in receiver; no real channel or on-call person"
+08.12,"Consistent interface: authentication, callback verification, replay, idempotency, redacted logs",PARTIALLY_IMPLEMENTED,yes,"Complete for signature, filing, payments and the unwired calendar adapter; partial elsewhere"
+08.13,Circuit breaking,VERIFIED,yes,"Circuit breaker on OCR, malware scanner, staff mail, OpenAI and alert delivery (mr38ProviderResilience.test.ts). The Gemini and local model gateways refuse to run outside tests, so they do not need it yet"
+08.14,Uncommissioned integrations stay off,VERIFIED,no,Validator and tests
+09.01,Configuration registry with classification,VERIFIED,no,137 settings; environmentRegistry.ts
+09.02,.env.example with placeholders and explanations,VERIFIED,no,Generated; a test fails on drift
+09.03,Staging validation,VERIFIED,no,30 development-only settings refused
+09.04,Production startup validation,PARTIALLY_IMPLEMENTED,yes,"Refusal of development settings is in pull request 126; tested together with this branch, not merged"
+09.05,D37 cannot be bypassed by configuration,VERIFIED,no,localAuthProductionRefusal.test.ts
+10.01,Authentication,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.02,MFA,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.03,Session security,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.04,JWT validation,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.05,Tenant isolation,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.06,Role-based authorization,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.07,RLS,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.08,Function grants,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.09,Pinned SECURITY DEFINER search paths,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.10,File upload security,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.11,Private storage,BLOCKED_APPROVAL,no,Hosted bucket policy cannot be read
+10.12,Shared rate limiting,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.13,Callback authentication,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.14,Audit-chain integrity,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.15,Idempotency,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.16,Maker-checker separation,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.17,Approved-return immutability,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.18,Dependency security,VERIFIED,no,Local; report 13 (docs/release/mr36)
+10.19,Secret exposure,BLOCKED_APPROVAL,no,Current code clean; 2 Google API keys are public in Git history and must be revoked
+10.20,Error redaction,VERIFIED,yes,"MR38.3: extended to all practice and bookkeeping routes and to the production application (mr38PaymentAndErrors.test.ts, mr38ProductionErrors.http.test.ts)"
+10.21,Production environment boundaries,VERIFIED,no,97 checks
+10.22,13 unvalidated constraints investigated,BLOCKED_APPROVAL,no,Review tool and test exist; validating needs hosted data
+10.23,D23 options documented,VERIFIED,no,Report 13; no rewrite done (docs/release/mr36)
+10.24,GitHub alerts reviewed,VERIFIED,no,2 secret alerts open; Dependabot off; no code scanning
+10.25,Outside penetration test,BLOCKED_APPROVAL,no,Not commissioned
+11.01,Portal route audit job,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.02,Workforce browser job,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.03,Super administrator job,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.04,Production function coverage job,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.05,Migration integrity job,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.06,Security boundaries job,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.07,Node 20 deprecation,IMPLEMENTED_UNVERIFIED,yes,Both manual workflows moved to Node 24 actions; neither has been run since
+11.08,Dependency deprecation warnings investigated,VERIFIED,yes,"MR38.3: the punycode and url.parse() warnings are printed by the GitHub setup-node action itself, in its set-up and clean-up steps. No project package or script prints them"
+11.09,Redacted diagnostics kept,VERIFIED,yes,Passed on GitHub for a768f6a4 (pull request 125); not yet run on the MR38 commits
+11.10,Skipped Supabase Preview explained,VERIFIED,no,External integration not configured
+11.11,No automatic merge or deploy,VERIFIED,no,Contract test
+12.01,Open pull request inventory refreshed,VERIFIED,no,56 open
+12.02,Classification reassessed,VERIFIED,no,Unchanged; report 15 (docs/release/mr36)
+12.03,Closing or merging unrelated pull requests,BLOCKED_APPROVAL,no,Not done
+13.01,Staging architecture and exact instructions,VERIFIED,no,"Reports 16, 17"
+13.02,Staging environment exists and is accepted,BLOCKED_APPROVAL,no,Not created
+14.01,Every listed suite run on the final code commit,VERIFIED,no,Report 14 (docs/release/mr36)
+15.01,18 reports with a documented denominator,VERIFIED,no,This set

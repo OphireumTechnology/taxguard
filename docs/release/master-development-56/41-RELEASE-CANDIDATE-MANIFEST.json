@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "branch": "claude/master-development-56.0",
+  "tested_commit": "4f1d60602b15f1ba1005a68526c6ea74f392a384",
+  "base_commit": "c0c60522",
+  "decision": {
+    "development": "GO",
+    "staging": "NO-GO",
+    "production": "NO-GO"
+  },
+  "checks": {
+    "load": {
+      "status": "PASSED",
+      "seconds": 85
+    },
+    "security": {
+      "status": "PASSED",
+      "seconds": 21
+    },
+    "trace": {
+      "status": "PASSED",
+      "seconds": 1
+    },
+    "branding": {
+      "status": "PASSED",
+      "seconds": 1
+    },
+    "manifest": {
+      "status": "PASSED",
+      "seconds": 0
+    },
+    "format": {
+      "status": "PASSED",
+      "seconds": 1
+    },
+    "secrets": {
+      "status": "PASSED",
+      "seconds": 3
+    },
+    "audit": {
+      "status": "PASSED",
+      "seconds": 2
+    },
+    "guard": {
+      "status": "PASSED",
+      "seconds": 6
+    },
+    "typecheck": {
+      "status": "PASSED",
+      "seconds": 37
+    },
+    "build": {
+      "status": "PASSED",
+      "seconds": 13
+    },
+    "secrets-build": {
+      "status": "PASSED",
+      "seconds": 0
+    },
+    "secrets-commits": {
+      "status": "PASSED",
+      "seconds": 1
+    },
+    "whitelabel": {
+      "status": "PASSED",
+      "seconds": 1
+    },
+    "boundary": {
+      "status": "PASSED",
+      "seconds": 7
+    },
+    "dependency": {
+      "status": "PASSED",
+      "seconds": 14
+    },
+    "controls": {
+      "status": "PASSED",
+      "seconds": 75
+    },
+    "unit": {
+      "status": "PASSED",
+      "seconds": 398
+    },
+    "db1": {
+      "status": "PASSED",
+      "seconds": 748
+    },
+    "db2": {
+      "status": "PASSED",
+      "seconds": 593
+    },
+    "db3": {
+      "status": "PASSED",
+      "seconds": 659
+    },
+    "functions": {
+      "status": "PASSED",
+      "seconds": 131
+    },
+    "relcand": {
+      "status": "PASSED",
+      "seconds": 29
+    },
+    "rpc-coverage": {
+      "status": "PASSED",
+      "seconds": 0
+    },
+    "backup": {
+      "status": "PASSED",
+      "seconds": 31
+    },
+    "recovery": {
+      "status": "PASSED",
+      "seconds": 26
+    },
+    "workforce": {
+      "status": "PASSED",
+      "seconds": 15
+    },
+    "e2e-devonly": {
+      "status": "PASSED",
+      "seconds": 45
+    },
+    "e2e-default": {
+      "status": "PASSED",
+      "seconds": 2403
+    },
+    "e2e-provider": {
+      "status": "PASSED",
+      "seconds": 740
+    },
+    "e2e-superadmin": {
+      "status": "PASSED",
+      "seconds": 63
+    },
+    "e2e-audit": {
+      "status": "PASSED",
+      "seconds": 373
+    },
+    "form-mapping-15-1": {
+      "status": "PASSED",
+      "seconds": 1199
+    },
+    "form-mapping-15-2": {
+      "status": "PASSED",
+      "seconds": 1198
+    },
+    "form-mapping-15-3": {
+      "status": "PASSED",
+      "seconds": 1197
+    },
+    "authorization": {
+      "status": "PASSED",
+      "seconds": 1018
+    },
+    "races": {
+      "status": "PASSED",
+      "seconds": 1
+    }
+  },
+  "tests": {
+    "passed": 7744,
+    "failed": 0,
+    "skipped": 1
+  },
+  "migrations": 156,
+  "rollbacks": 143,
+  "migrations_applied_to_hosted_databases": 0,
+  "requirements": {
+    "total": 230,
+    "by_status": {
+      "VERIFIED_LOCAL": 168,
+      "CPA_BLOCKED": 17,
+      "APPROVAL_BLOCKED": 35,
+      "PROVIDER_BLOCKED": 9,
+      "IMPLEMENTED_UNVERIFIED": 1
+    }
+  },
+  "agents": {
+    "examined": 60,
+    "certified": 0,
+    "released": 0,
+    "reserved": [
+      "A39"
+    ]
+  },
+  "open_gaps": 27,
+  "hosted_ci": null,
+  "signed_by": null,
+  "approved_by": null
+}

@@ -12,6 +12,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { reportClientError } from '../../utils/telemetry';
+import { claimPagePartReload, isPagePartFailure } from './pagePartFailure';
 import { COMPANY_BRANDING, COMPANY_CONTACT, COMPANY_MAILTO_HREF } from '../../config/companyBranding';
 
 interface Props {
@@ -32,6 +33,7 @@ interface State {
   userRole: string | null;
   timestamp: string | null;
   showDevDiagnostics: boolean;
+  reloading: boolean;
 }
 
 /**
@@ -71,7 +73,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
       route: null,
       userRole: null,
       timestamp: null,
-      showDevDiagnostics: false
+      showDevDiagnostics: false,
+      reloading: false
     };
   }
 
@@ -79,7 +82,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     const errorStr = (error?.message || '').toLowerCase();
     let errorCategory: State['errorCategory'] = 'runtime';
 
-    if (errorStr.includes('dynamically imported module') || errorStr.includes('loading chunk') || errorStr.includes('chunkloaderror')) {
+    if (isPagePartFailure(errorStr)) {
       errorCategory = 'chunk';
     } else if (errorStr.includes('network') || errorStr.includes('fetch') || errorStr.includes('econnrefused')) {
       errorCategory = 'network';
@@ -154,6 +157,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
     } catch {
       // Silent catch
     }
+
+    // A missing file is fetched again by loading the page once more; the report above gets a moment to leave.
+    if (isPagePartFailure(error?.message) && typeof window !== 'undefined' && claimPagePartReload(window.sessionStorage, navigator.onLine !== false)) {
+      this.setState({ reloading: true });
+      window.setTimeout(() => window.location.reload(), 300);
+    }
   }
 
   private handleReload = () => {
@@ -210,6 +219,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   };
 
   public render() {
+    if (this.state.reloading) return <p role="status" className="min-h-screen bg-[#071A2E] p-10 text-center text-sm text-slate-200">Loading this screen again…</p>;
     if (this.state.hasError) {
       const { fallbackTitle, fallbackMessage } = this.props;
       const { 
@@ -229,8 +239,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
       let description = fallbackMessage || 'Our secure client portal encountered an unexpected state. All client records and encrypted tax documents remain fully safeguarded.';
 
       if (errorCategory === 'chunk') {
-        title = 'Application Update Available';
-        description = 'A newer version of the DESTRIA TAX SERVICES, LLC portal is available. Please reload the workspace to update your secure session.';
+        title = 'This screen could not be loaded';
+        description = 'A part of this screen did not arrive. The connection may have dropped, or a newer version was published. Check your connection and reload.';
       } else if (errorCategory === 'network') {
         title = 'Network Connection Interrupted';
         description = 'Unable to establish a secure connection to firm backend servers. Please verify your internet connection and retry.';
@@ -240,7 +250,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen bg-[#07172B] flex items-center justify-center p-6 text-slate-100 selection:bg-[#C6A15B] selection:text-[#07172B]">
+        <div className="min-h-screen bg-[#071A2E] flex items-center justify-center p-6 text-slate-100 selection:bg-[#D4A843] selection:text-[#071A2E]">
           <div className="max-w-2xl w-full bg-[#0D2340] border border-[#1E3A5F] rounded-3xl p-8 sm:p-10 shadow-2xl space-y-6 text-center">
             
             <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center shadow-lg">
@@ -248,7 +258,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </div>
 
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-[#C6A15B] uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-[#D4A843] uppercase tracking-wider">
                 Firm Security &amp; Resilience Boundary
               </span>
               <h1 className="font-serif text-2xl sm:text-3xl font-extrabold text-white">
@@ -260,8 +270,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </div>
 
             {incidentId && (
-              <div className="p-3 rounded-xl bg-[#07172B] border border-[#1E3A5F] text-[11px] text-slate-400 font-mono inline-block">
-                Reference ID: <span className="text-[#C6A15B] font-semibold">{incidentId}</span>
+              <div className="p-3 rounded-xl bg-[#071A2E] border border-[#1E3A5F] text-[11px] text-slate-400 font-mono inline-block">
+                Reference ID: <span className="text-[#D4A843] font-semibold">{incidentId}</span>
               </div>
             )}
 
@@ -269,7 +279,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-xs text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-all flex items-center justify-center gap-2 shadow-lg"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-xs text-[#071A2E] bg-[#D4A843] hover:bg-[#D9BF7A] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2 shadow-lg"
               >
                 <RefreshCw className="w-4 h-4" />
                 Reload Portal
@@ -277,7 +287,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-xs text-slate-200 bg-[#07172B] hover:text-white border border-[#1E3A5F] hover:border-[#C6A15B] transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-xs text-slate-200 bg-[#071A2E] hover:text-white border border-[#1E3A5F] hover:border-[#D4A843] transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2"
               >
                 <Home className="w-4 h-4" />
                 Return to Overview
@@ -290,7 +300,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 <button
                   type="button"
                   onClick={this.toggleDevDiagnostics}
-                  className="w-full py-2 px-3 rounded-xl bg-[#07172B]/80 hover:bg-[#07172B] border border-[#1E3A5F] text-[11px] text-slate-300 font-mono flex items-center justify-between transition-colors"
+                  className="w-full py-2 px-3 rounded-xl bg-[#071A2E]/80 hover:bg-[#071A2E] border border-[#1E3A5F] text-[11px] text-slate-300 font-mono flex items-center justify-between transition-colors"
                 >
                   <span className="flex items-center gap-2 text-amber-400 font-semibold">
                     <Bug className="w-3.5 h-3.5" />
@@ -302,7 +312,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 </button>
 
                 {showDevDiagnostics && (
-                  <div className="mt-2 p-4 rounded-xl bg-[#06172C] border border-amber-500/30 text-xs font-mono space-y-2.5">
+                  <div className="mt-2 p-4 rounded-xl bg-[#06182B] border border-amber-500/30 text-xs font-mono space-y-2.5">
                     <div className="text-[10px] uppercase tracking-wider text-amber-400/90 font-bold border-b border-[#1E3A5F] pb-1">
                       Protected Diagnostic Report (Never Expose in Production)
                     </div>
@@ -340,11 +350,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <div className="border-t border-[#1E3A5F] pt-4">
               <p className="text-[11px] text-slate-400">
                 Need direct assistance? Contact client concierge at{' '}
-                <a href={COMPANY_MAILTO_HREF} className="text-[#C6A15B] hover:underline font-medium">
+                <a href={COMPANY_MAILTO_HREF} className="text-[#D4A843] hover:underline font-medium">
                   {COMPANY_BRANDING.email}
                 </a>{' '}
                 or call{' '}
-                <a href={COMPANY_CONTACT.phoneHref} className="text-[#C6A15B] hover:underline font-medium whitespace-nowrap">
+                <a href={COMPANY_CONTACT.phoneHref} className="text-[#D4A843] hover:underline font-medium whitespace-nowrap">
                   {COMPANY_CONTACT.phoneDisplay}
                 </a>.
               </p>

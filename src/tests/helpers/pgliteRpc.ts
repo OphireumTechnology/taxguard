@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import {buildMigrationManifest} from '../../../scripts/staging/migration-manifest.mjs';
 import type { PGlite } from '@electric-sql/pglite';
+import { AUTHZ_DIR, replayAsOutsiders, type RolledBack } from '../../tests-db/authorizationReplay';
+import { RACE_DIR, raceTwice } from '../../tests-db/raceReplay';
+
+const rolledBack = (pg: PGlite): RolledBack => attempts => pg.transaction(async tx => { try { await attempts(tx); } finally { await tx.rollback(); } });
 
 /** Supabase-style rpc() over PGlite: named arguments, Postgres error code and message passed through. */
 export function pgliteRpc(pg: () => PGlite, calls?: Array<{ name: string; args: Record<string, unknown> }>) {
@@ -14,10 +18,16 @@ export function pgliteRpc(pg: () => PGlite, calls?: Array<{ name: string; args: 
       const values = keys.map(k => { const v = args[k];
         if (Array.isArray(v) && v.every(x => x === null || typeof x !== 'object')) return v;
         return v !== null && typeof v === 'object' ? JSON.stringify(v) : v; });
+      const sql = `SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`;
+      const report = AUTHZ_DIR ? await replayAsOutsiders(rolledBack(pg()), name, args, sql, keys, values) : null;
       try {
-        const result = await pg().query<{ r: unknown }>(`SELECT public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) AS r`, values);
-        return { data: JSON.parse(JSON.stringify(result.rows[0].r)), error: null };
-      } catch (error: any) { return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }
+        // Only the real PostgreSQL server that stands in for PGlite (npm run test:db:functions) has a pool.
+        const pool = RACE_DIR ? await (pg() as unknown as { serverPool?: () => Promise<import('pg').Pool> }).serverPool?.() : undefined;
+        const raced = pool ? await raceTwice(pool, name, sql, values, true) : null;
+        const data = JSON.parse(JSON.stringify(raced ? raced.answer : (await pg().query<{ r: unknown }>(sql, values)).rows[0].r));
+        report?.(data, null);
+        return { data, error: null };
+      } catch (error: any) { report?.(null, error); return { data: null, error: { code: error.code, message: error.message, details: error.detail ?? null } }; }
     },
   };
 }

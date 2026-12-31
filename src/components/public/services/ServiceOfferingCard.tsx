@@ -32,7 +32,7 @@ export const ServiceOfferingCard: React.FC<ServiceOfferingCardProps> = ({
   const Icon = item.icon;
 
   return (
-    <article className="group relative h-full rounded-2xl bg-[#081C33]/92 backdrop-blur-md border border-slate-700/65 hover:border-[#D4A843]/65 focus-within:border-[#D4A843]/75 flex flex-col justify-between overflow-hidden transition-all duration-300 hover:-translate-y-0.5 shadow-[0_14px_40px_-24px_rgba(2,13,24,0.9)] hover:shadow-[0_22px_50px_-22px_rgba(212,168,67,0.28)]">
+    <article className="group relative h-full rounded-2xl bg-[#081C33]/92 backdrop-blur-md border border-slate-700/65 hover:border-[#D4A843]/65 focus-within:border-[#D4A843]/75 flex flex-col justify-between overflow-hidden transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 hover:-translate-y-0.5 shadow-[0_14px_40px_-24px_rgba(2,13,24,0.9)] hover:shadow-[0_22px_50px_-22px_rgba(212,168,67,0.28)]">
       {/* Top champagne-gold border illumination on hover/focus */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-[#E5B552]/85 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300"

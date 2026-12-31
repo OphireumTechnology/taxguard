@@ -1,4 +1,5 @@
-﻿import { Pool } from 'pg';
+﻿import { Pool, type PoolConfig } from 'pg';
+import { postgresPoolConfig } from '../../taxguard/postgresPool';
 import { SupabaseDurableSessions } from '../../supabase-db';
 import { GovernanceControlPlane } from './GovernanceControlPlane';
 import { KillSwitchService } from './KillSwitchService';
@@ -21,8 +22,22 @@ export function governanceDatabaseTarget(env:Readonly<Record<string,string|undef
   if(env.NODE_ENV==='production') return env.DATABASE_URL?{url:env.DATABASE_URL,tls:true}:null;
   const local=env.TAXGUARD_AI_GOVERNANCE_LOCAL_DATABASE_URL;
   if(!local) return null;
-  try { const u=new URL(local); return ['postgres:','postgresql:'].includes(u.protocol)&&LOOPBACK_HOSTS.includes(u.hostname)?{url:local,tls:false}:null; }
+  try { const u=new URL(local); return ['postgres:','postgresql:'].includes(u.protocol)&&LOOPBACK_HOSTS.includes(u.hostname)&&!u.search?{url:local,tls:false}:null; }
   catch { return null; }
+}
+
+/** The emergency stop and the approvals: the same connection rule and the same limits as every other store. */
+export function createGovernancePool(env:NodeJS.ProcessEnv=process.env):Pool {
+  const target=governanceDatabaseTarget(env);
+  if(!target)throw new GovernanceError('AI_GOVERNANCE_UNAVAILABLE',503);
+  let config:PoolConfig;
+  try {
+    const checked=postgresPoolConfig({...env,DATABASE_URL:target.tls?target.url:'postgresql://local:local@localhost/local'});
+    config={...checked,...(target.tls?{}:{connectionString:target.url,ssl:false}),max:3,idleTimeoutMillis:10000,application_name:'taxguard-governance'};
+  } catch { throw new GovernanceError('AI_GOVERNANCE_UNAVAILABLE',503); }
+  const pool=new Pool(config);
+  pool.on('error',()=>console.warn('AI_GOVERNANCE_DATABASE_UNAVAILABLE'));
+  return pool;
 }
 
 /** No in-memory fallback, model activation or migration execution. */
@@ -31,8 +46,7 @@ function productionResources() {
   if(!target||process.env.TAXGUARD_AI_GOVERNANCE_ENABLED!=='true'||
     !process.env.SUPABASE_URL||!process.env.SUPABASE_SERVICE_ROLE_KEY||!process.env.TAXGUARD_TENANT_ID)throw new GovernanceError('AI_GOVERNANCE_UNAVAILABLE',503);
   if(!shared) {
-    const pool=new Pool({connectionString:target.url,...(target.tls?{ssl:{rejectUnauthorized:true}}:{}),max:3,connectionTimeoutMillis:5000,idleTimeoutMillis:10000});
-    pool.on('error',()=>console.warn('AI_GOVERNANCE_DATABASE_UNAVAILABLE'));
+    const pool=createGovernancePool();
     const durable=new SupabaseDurableSessions();
     shared={db:new PgGovernanceDatabase(pool),sessions:{verify:async token=>{
       // Only live durable tokens: never session fallback or browser-supplied User objects.

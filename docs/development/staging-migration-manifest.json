@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "89eaf7c4c2ddf1ebed8000669ffc5b3a8c2b4622a9edd00f91d520ede361083b",
+  "executionPlanSha256": "461efc36e9acb29cfc0cd97d256b10b91f7bc4512644771ba845337c220a5be5",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -7100,6 +7100,1388 @@
         "--   3. BEFORE UPDATE transition & immutability guard trigger enforcing",
         "--      canonical 11-state transitions, terminal-state lock, immutable",
         "--      correlation_id/tenant_id/created_at, and monotonic updated_at —"
+      ]
+    },
+    {
+      "order": 130,
+      "file": "docs/proposed-migrations/20261221090000_taxguard_shared_rate_limits.sql",
+      "kind": "proposal",
+      "version": "20261221090000",
+      "sha256": "1aeb2c86c64b56791e01abeab28bacf5dc7ade16362c370ce13cac12f4e5d8ea",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "referencedDependencies": [],
+      "declaredObjects": [
+        "taxguard_rate_limit_counters",
+        "taxguard_rate_limit_hit",
+        "taxguard_rate_limit_purge"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261221090000_taxguard_shared_rate_limits.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON TABLE public.taxguard_rate_limit_counters FROM PUBLIC, anon, authenticated, service_role;",
+        "EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', f.sig);",
+        "EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.sig);"
+      ],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard Master Recovery 34.0 (Phase 4)",
+        "-- Shared rate limits for every server instance",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. Additive and idempotent.",
+        "--   1. One counter row per (policy, key hash, fixed window). The server sends an",
+        "--      HMAC of the IP, account, tenant or user, never the raw value.",
+        "--   2. taxguard_rate_limit_hit counts and decides in one statement. Concurrent",
+        "--      callers on any number of servers serialize on the counter row, so exactly",
+        "--      `limit` requests are admitted per window.",
+        "--   3. A refused request does not grow the counter past limit + 1.",
+        "--   4. taxguard_rate_limit_purge deletes expired windows in bounded batches."
+      ]
+    },
+    {
+      "order": 131,
+      "file": "docs/proposed-migrations/20261224090000_taxguard_assign_staff_authority.sql",
+      "kind": "proposal",
+      "version": "20261224090000",
+      "sha256": "ff114de50c6caa827b03ca953a77751ccafd8819ae3c51bd2df2b1f0f468e70a",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_assign_staff"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_assign_staff",
+          "previousFile": "supabase/migrations/20261004000000_taxguard_private_storage_client_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224090000_taxguard_assign_staff_authority.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_assign_staff(VARCHAR, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, TEXT)",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_assign_staff(VARCHAR, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, TEXT)"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR38.3 (gap R13)",
+        "-- Staff assignment checks its caller and records an audit entry",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No table or row changes.",
+        "--   1. The person who assigns must be an active member of the practice with one",
+        "--      of the roles the server route already demands. Until now the function",
+        "--      believed whatever name the server passed.",
+        "--   2. Every new assignment writes one entry to taxguard_audit_log in the same",
+        "--      transaction. A repeated request that changes nothing writes nothing.",
+        "--   3. Everything else is the behaviour of migration 20261004000000.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261224090000_taxguard_assign_staff_authority.rollback.sql"
+      ]
+    },
+    {
+      "order": 132,
+      "file": "docs/proposed-migrations/20261224100000_taxguard_payment_provider_events.sql",
+      "kind": "proposal",
+      "version": "20261224100000",
+      "sha256": "e5ada8e47b28ddb355168ebe1caa1e83d67f2b16def5df3126bdcb081f375b1c",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261015070000_taxguard_billing_access_overlay.sql",
+        "docs/proposed-migrations/20261019020000_taxguard_refund_idempotency.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_payment_provider_events",
+        "taxguard_pay_events_immutable",
+        "taxguard_pay_apply_event",
+        "taxguard_pay_reconciliation"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224100000_taxguard_payment_provider_events.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_payment_provider_events FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_pay_events_immutable() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_pay_apply_event(text,text,text,text,text,text,text,bigint,text,boolean,timestamptz) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_pay_apply_event(text,text,text,text,text,text,text,bigint,text,boolean,timestamptz) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_pay_reconciliation(text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_pay_reconciliation(text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MC34: payment provider events, settlement and reconciliation",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No existing row changes.",
+        "--   1. Every signed provider event about a payment, refund or dispute is kept",
+        "--      once in an append-only ledger. The server verifies the signature first.",
+        "--   2. A settlement pays the invoice it names, in full or in part, once per",
+        "--      provider payment. Money that cannot be applied (wrong currency, closed",
+        "--      invoice, more than the balance) is kept as REVIEW_REQUIRED, never lost",
+        "--      and never forced onto an invoice.",
+        "--   3. Refunds and disputes are recorded only. They never change an invoice: a",
+        "--      manager records the refund with taxguard_bill_refund_keyed."
+      ]
+    },
+    {
+      "order": 133,
+      "file": "docs/proposed-migrations/20261224110000_taxguard_super_admin_inspection_audit.sql",
+      "kind": "proposal",
+      "version": "20261224110000",
+      "sha256": "2a326639ef5ede4d80f64752e98fdf70d18966e7c84e114219d548b1bb5808aa",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_super_admin_record_view"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224110000_taxguard_super_admin_inspection_audit.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_super_admin_record_view(text,text,text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_super_admin_record_view(text,text,text,text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MC34 (gap R8): durable audit of super administrator inspections",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No table or row changes.",
+        "-- Opening a dashboard in the super administrator console writes one entry to",
+        "-- taxguard_audit_log. Until now that entry lived in server memory and was lost",
+        "-- on restart. The person must be an active super administrator with a live MFA",
+        "-- session, proven by the hash of the session token. It grants nothing.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261224110000_taxguard_super_admin_inspection_audit.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 134,
+      "file": "docs/proposed-migrations/20261224130000_taxguard_ledger_report_history.sql",
+      "kind": "proposal",
+      "version": "20261224130000",
+      "sha256": "4bc6cbf44dcaf4342f43ee7e969d0305311b16ad273ffd4e4bd0ccf469f5a473",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018120000_taxguard_report_cent_transport.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018120000_taxguard_report_cent_transport.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_ledger_report_versions",
+        "taxguard_ledger_report_immutable",
+        "taxguard_ledger_report_checksum",
+        "taxguard_ledger_report_json",
+        "taxguard_ledger_report_get",
+        "taxguard_ledger_report_save",
+        "taxguard_ledger_report_list",
+        "taxguard_ledger_event_year"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_ledger_event_year",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261224130000_taxguard_ledger_report_history.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_ledger_report_versions FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_report_immutable() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_report_checksum(text,text,integer,date,integer,integer,jsonb,integer,integer) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_report_json(public.taxguard_ledger_report_versions, boolean) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_event_year(text,text,jsonb) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_report_save(text,text,text,integer,date,text,text) FROM PUBLIC, anon, authenticated;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_report_list(text,text,text,integer) FROM PUBLIC, anon, authenticated;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ledger_report_get(text,text,text,uuid) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ledger_report_save(text,text,text,integer,date,text,text) TO service_role;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ledger_report_list(text,text,text,integer) TO service_role;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ledger_report_get(text,text,text,uuid) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR39: stored, versioned ledger reports",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No existing row changes.",
+        "-- Until now the trial balance and the statements were calculated on every view,",
+        "-- so nobody could show what a report said on an earlier day.",
+        "--   1. Saving a report stores the exact trial balance in cents as a numbered",
+        "--      version. The database reads the figures itself, in one statement; the",
+        "--      caller cannot supply any.",
+        "--   2. A version can never be changed or deleted. Its checksum is verified on",
+        "--      every read. Statements are derived from the stored figures.",
+        "--   3. Access is that of the ledger: active staff assigned to the client and the"
+      ]
+    },
+    {
+      "order": 135,
+      "file": "docs/proposed-migrations/20261224140000_taxguard_tax_draft_duplicates.sql",
+      "kind": "proposal",
+      "version": "20261224140000",
+      "sha256": "d89c522503e60b0469ff8ed17dba6cde74e93feb90c811c80f8ba0c8f0e97937",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261019110000_taxguard_tax_form_mapping.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261019110000_taxguard_tax_form_mapping.sql",
+        "docs/proposed-migrations/20261019130000_taxguard_form_rule_approval_authority.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_rule_set_draft",
+        "taxguard_tax_form_rule_draft",
+        "taxguard_tax_return_template_draft"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_tax_rule_set_draft",
+          "previousFile": "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_tax_form_rule_draft",
+          "previousFile": "docs/proposed-migrations/20261019110000_taxguard_tax_form_mapping.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_tax_return_template_draft",
+          "previousFile": "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 3,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL (review only, not applied to any hosted database). Depends on 20261012330000 (tax engine foundation),",
+        "-- 20261019110000 (form mapping) and 20261019120000 (tax returns).",
+        "-- Two identical drafts sent at the same moment were both stored, because each function looked for a duplicate before",
+        "-- it waited for its turn. The three functions now wait first and look afterwards. Nothing else in them changes.",
+        "-- Current definition: 20261012330000. Changed: the duplicate check follows the lock.",
+        "-- Current definition: 20261019110000. Changed: the duplicate check follows the lock.",
+        "-- Current definition: 20261019120000. Changed: the duplicate check follows the lock."
+      ]
+    },
+    {
+      "order": 136,
+      "file": "docs/proposed-migrations/20261224150000_taxguard_ledger_import_duplicates.sql",
+      "kind": "proposal",
+      "version": "20261224150000",
+      "sha256": "3eb8fe036481728e41f79af76128cd7709aabc9e4dca979ebcf93629b734dd29",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_ledger_ingest_transactions"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_ledger_ingest_transactions",
+          "previousFile": "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Two identical bank imports sent at the same moment were both stored as NOT_DUPLICATE, because neither saw the rows of",
+        "-- the other. Imports of one account now run one after another, so the second is marked POSSIBLE_DUPLICATE, or skipped",
+        "-- when its rows carry the bank's own number. Nothing else changes; the rights of the function stay as they are."
+      ]
+    },
+    {
+      "order": 137,
+      "file": "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+      "kind": "proposal",
+      "version": "20261223120000",
+      "sha256": "90f251d1a1f2fef3fefeba83dae7090c234d0e56b46e80d0c9fae6a786a41d50",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
+        "docs/proposed-migrations/20261019231000_taxguard_signature_package_staff_scope.sql",
+        "docs/proposed-migrations/20261019220000_taxguard_tax_run_liveness.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261019115000_taxguard_tax_approval_authority.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
+        "docs/proposed-migrations/20261019180000_taxguard_return_final_authorization.sql",
+        "docs/proposed-migrations/20261012340000_taxguard_mfa_recovery_completion.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_external_provider_commissions",
+        "taxguard_return_external_signature_evidence",
+        "taxguard_return_external_signature_reviews",
+        "taxguard_return_filing_preparations",
+        "taxguard_external_evidence_immutable",
+        "taxguard_external_commission",
+        "taxguard_external_current_package",
+        "taxguard_external_actor",
+        "taxguard_external_signature_record",
+        "taxguard_external_signature_review",
+        "taxguard_external_attested_ids",
+        "taxguard_external_filing_prepare",
+        "taxguard_external_return_status"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon, authenticated, service_role', t);",
+        "REVOKE ALL ON FUNCTION public.taxguard_external_evidence_immutable(),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_external_signature_record(text,text,text,uuid,jsonb),"
+      ],
+      "securityDefinerDeclarations": 8,
+      "notValidConstraints": 0,
+      "header": [
+        "-- REVIEW ONLY. Canonical Stage 11 evidence review and Stage 12 filing preparation.",
+        "-- No transport, signature verification, taxpayer consent collection, or government acceptance is performed.",
+        "-- Requires the owner's explicit provider commissioning and RETURN_EXTERNAL_EVIDENCE policy; neither is seeded.",
+        "-- Manual evidence is a staff attestation about an external receipt, NOT cryptographic provider verification.",
+        "-- Never changes final readiness, portal signature status, or returnUse.",
+        "-- Owner-maintained, append-only history. Latest version for each kind is authoritative.",
+        "-- An owner can disable a provider by adding a disabled version; no server RPC can commission one.",
+        "-- Public entry points lock the return version before checking scope/current state. No direct table access.",
+        "-- Strict, bounded JSON input. No signed bytes, credentials, or client PII are accepted.",
+        "-- Current evidence is tied to the current provider commission, current version, consent and all named signers.",
+        "-- Read-only scoped progress. A stale package or provider version can never appear current."
+      ]
+    },
+    {
+      "order": 138,
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "kind": "proposal",
+      "version": "20261225100000",
+      "sha256": "0cf385fbe86e8d58c067c1b2d3aaa8cde2dad09d4c5691068f4b0b99d7fbafc9",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_b2t_set_mapping",
+        "taxguard_ledger_set_cleared"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_b2t_set_mapping",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_ledger_set_cleared",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Two changes to unfinished work left no audit entry: the tax category given to an account, and a bank transaction ticked",
+        "-- or unticked on a statement. Each change now writes one entry in the same",
+        "-- transaction; a repeated request that changes nothing writes none. Checks, results and rights of the functions stay as they are."
+      ]
+    },
+    {
+      "order": 139,
+      "file": "docs/proposed-migrations/20261226090000_taxguard_internal_note_duplicates.sql",
+      "kind": "proposal",
+      "version": "20261226090000",
+      "sha256": "4a8ce31cdeaaaf699cca79371b9aad619e86bb157d563105e59e35d0e0e21a81",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_practice_add_note",
+        "taxguard_case_add_note"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_practice_add_note",
+          "previousFile": "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_case_add_note",
+          "previousFile": "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_practice_add_note(text, text, text, text, text, uuid), public.taxguard_case_add_note(text, text, text, text, uuid)",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_practice_add_note(text, text, text, text, text, uuid), public.taxguard_case_add_note(text, text, text, text, uuid) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261018100000 (practice client scope) and 20261012260000 (case workflow).",
+        "-- An internal note that was sent again, because its answer was lost, was stored twice. The server now gives each note its",
+        "-- number, derived from the key of the request, so the primary key (tenant, client, note) admits one copy. A repeated",
+        "-- request gives the first result again and writes no second audit entry; another text under the same number is refused.",
+        "-- No table changes. The versions without a number are removed, so that no unprotected way stays open.",
+        "-- Current definition: 20261018100000. Added: p_note.",
+        "-- Current definition: 20261012260000. Added: p_note."
+      ]
+    },
+    {
+      "order": 140,
+      "file": "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+      "kind": "proposal",
+      "version": "20261226100000",
+      "sha256": "88b4d679eede79081137193d9f63fdbc22b0fc8827eb027e7e3e1bd8b955bfea",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_ledger_start_reconciliation",
+        "taxguard_tax_research_open",
+        "taxguard_tax_conclusion_propose"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_ledger_start_reconciliation",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_tax_research_open",
+          "previousFile": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_tax_conclusion_propose",
+          "previousFile": "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 3,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261018070000 (ledger year scope), 20261018150000 (tax research) and 20261019100000 (tax conclusions).",
+        "-- A bank reconciliation, a research memo or a tax conclusion that was sent again, because its answer was lost, was stored",
+        "-- twice, and each open one keeps the case from going on. The second reconciliation could not even be finished, because",
+        "-- its transactions belong to the first. An identical request now gives the open one again and writes nothing. A",
+        "-- reconciliation that is already finalized cannot be opened again with the same figures. Nothing else changes; the",
+        "-- rights of the functions stay as they are.",
+        "-- Current definition: 20261018070000. Added: the lock and the check for an identical one.",
+        "-- Current definition: 20261018150000. Added: the lock and the check for an identical draft of the same person.",
+        "-- Current definition: 20261019100000. Added: the lock and the check for an identical draft of the same person."
+      ]
+    },
+    {
+      "order": 141,
+      "file": "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql",
+      "kind": "proposal",
+      "version": "20261226110000",
+      "sha256": "4a977e390e865eb0427b9670a2440ac2a7f9609241d1ce1b73f8a10dab73b59e",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_official_notices",
+        "taxguard_notice_record",
+        "taxguard_notice_move",
+        "taxguard_notice_list"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_official_notices FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_notice_record(text, text, text, uuid, jsonb), public.taxguard_notice_move(text, text, text, uuid, text, integer, text, text), public.taxguard_notice_list(text, text, text)",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_notice_record(text, text, text, uuid, jsonb), public.taxguard_notice_move(text, text, text, uuid, text, integer, text, text), public.taxguard_notice_list(text, text, text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 3,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012260000 (case workflow) and 20261018090000 (case access by live assignment).",
+        "-- A register of letters from tax offices for a case (stages 13 and 14). Until now such a letter could be recorded only in the",
+        "-- local development application. A record says what the office wrote, until when an answer is due and what the practice did.",
+        "-- It never sends anything to an office, never confirms a filing and never changes the stage of a case.",
+        "--   * One record for each letter: the same office, code and date on one case is refused under another request.",
+        "--   * OPEN, IN_PROGRESS, READY_FOR_REVIEW, CLOSED. The person who prepared the outcome cannot close it: closing needs the",
+        "--     case reviewer or a manager, and a reason. Each step is in the audit log."
+      ]
+    },
+    {
+      "order": 142,
+      "file": "docs/proposed-migrations/20261226120000_taxguard_case_renewals.sql",
+      "kind": "proposal",
+      "version": "20261226120000",
+      "sha256": "9bf68205c57cf410c98866dd07e95a9ca30429bd81def217d87f0c4b5a3fd391",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_renewals",
+        "taxguard_case_renewal_items",
+        "taxguard_case_renew",
+        "taxguard_renewal_item_propose",
+        "taxguard_renewal_item_decide",
+        "taxguard_renewal_get"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_renewals, public.taxguard_case_renewal_items FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_renew(text, text, text), public.taxguard_renewal_item_propose(text, text, text, uuid, text, text, bigint),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_renew(text, text, text), public.taxguard_renewal_item_propose(text, text, text, uuid, text, text, bigint),"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012250000 (practice management), 20261012260000 (case workflow) and 20261018090000 (case access).",
+        "-- The yearly renewal (stages 17 and 18). Until now it existed only in the local development application.",
+        "--   * One next year for each case. It is a DRAFT engagement: new terms, a new team and a new case follow the usual steps.",
+        "--     Nothing of the old year counts as confirmed in the new one.",
+        "--   * An item worth carrying over (an unused loss, a credit) is a proposal of one person. The case reviewer or a manager,",
+        "--     never the same person, confirms or rejects it. A confirmed item is a note for the preparer, not a figure in a return.",
+        "-- The older table taxguard_renewal_records has no function and stays as it is: decision D13 is not touched."
+      ]
+    },
+    {
+      "order": 143,
+      "file": "docs/proposed-migrations/20261226130000_taxguard_lookup_indexes.sql",
+      "kind": "proposal",
+      "version": "20261226130000",
+      "sha256": "50b1da509b2754f7966d62d697ab2e642a6721f355a35b93bfba41914ea4e5d3",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261012360000_taxguard_tax_rule_verification_cases.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012360000_taxguard_tax_rule_verification_cases.sql",
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+        "supabase/migrations/20261008030000_taxguard_ai_gateway_admission.sql"
+      ],
+      "declaredObjects": [],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Indexes for links that functions search by and that had none that helps. The clearest case: the lines of an invoice were",
+        "-- searched by invoice number without an index, so opening one invoice read the lines of every invoice of every practice.",
+        "-- Only columns that are really searched on tables that grow are listed. The other links without an index of their own point",
+        "-- to short fixed lists or are served by an index that starts with the practice; one more index for them would only slow",
+        "-- down every write. No data and no rule changes.",
+        "-- Building an index stops writes to that table for its duration. On a large live table, build it beforehand with",
+        "-- CREATE INDEX CONCURRENTLY under the same name; IF NOT EXISTS then skips it here."
+      ]
+    },
+    {
+      "order": 144,
+      "file": "docs/proposed-migrations/20261226140000_taxguard_repeated_citations.sql",
+      "kind": "proposal",
+      "version": "20261226140000",
+      "sha256": "fe304fbc01d3ab5ba4eb6b4421bc58487149187ddfc973875e46c5ded1605983",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_research_cite",
+        "taxguard_b2t_generate_workpaper"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_tax_research_cite",
+          "previousFile": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_b2t_generate_workpaper",
+          "previousFile": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 2,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261018070000 (ledger year scope) and 20261018150000 (tax research).",
+        "-- A citation or a book-to-tax workpaper that was sent again, because its answer was lost, was stored twice. An identical",
+        "-- request now gives the one that exists. Two people's citations at the same moment also no longer want the same number.",
+        "-- Nothing else changes; the rights of the functions stay as they are.",
+        "-- Current definition: 20261018150000. Added: the lock and the check for an identical one.",
+        "-- Current definition: 20261018070000. Added: the lock and the check for an identical open one."
+      ]
+    },
+    {
+      "order": 145,
+      "file": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+      "kind": "proposal",
+      "version": "20261226150000",
+      "sha256": "3fdabf7788e2ef76ab04adfe54f4132f5862beec44ad28f3753433fb4a8fddf4",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_file_seals",
+        "taxguard_case_file_seals_guard",
+        "taxguard_case_file_contents",
+        "taxguard_case_file_seal",
+        "taxguard_case_file_seals_list",
+        "taxguard_case_file_check"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_file_seals FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_file_seals_guard(), public.taxguard_case_file_contents(text, text, text), public.taxguard_case_file_seal(text, text, text),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_file_seal(text, text, text), public.taxguard_case_file_seals_list(text, text, text), public.taxguard_case_file_check(text, text, text, uuid) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012260000 (case workflow), 20261012290000 (book-to-tax), 20261018090000 (case access) and 20261019120000 (returns).",
+        "-- A seal of the case file (stage 16): a dated list of every checked document, workpaper and return version of a case with",
+        "-- its checksum. Later it shows which file was changed, is missing or was added. A seal is never changed or deleted.",
+        "-- It is not a backup, it archives and deletes nothing, and it sets no retention period: those need the owner's policy.",
+        "-- Internal: what is in the case file now. Files that still wait for their scan are not part of it."
+      ]
+    },
+    {
+      "order": 146,
+      "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
+      "kind": "proposal",
+      "version": "20261227090000",
+      "sha256": "ca4877716755620d4f63cd433e6ba9f62ddadc7027b0ef825b5bcad43820358a",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_reviewed_fact_lineage",
+        "taxguard_doc_record_fact",
+        "taxguard_doc_list_facts",
+        "taxguard_doc_invalidate_fact_lineage"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_reviewed_fact_lineage FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_doc_record_fact(text, text, text, uuid, text, text, text, text) FROM PUBLIC, anon, authenticated;",
+        "REVOKE ALL ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_doc_record_fact(text, text, text, uuid, text, text, text, text) TO service_role;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_doc_list_facts(text, text, text, integer, text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_doc_invalidate_fact_lineage() FROM PUBLIC, anon, authenticated, service_role;"
+      ],
+      "securityDefinerDeclarations": 3,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012270000 (document vault), 20261018060000 (engagement-scoped access), and 20261012250000 (practice).",
+        "-- Adds durable R12 reviewed-fact promotion with exact document-version and checksum lineage (AG-D025).",
+        "-- Every fact links to its exact (tenant_id, client_id, document_id, document_version) and source extraction id.",
+        "-- No historical fact resolves its source by selecting the latest document version.",
+        "-- Atomically mark exact-version RECORDED facts DISPUTED whenever their source document version",
+        "-- leaves VERIFIED+CLEAN (SUPERSEDED, REJECTED, REPLACEMENT_REQUESTED, REJECTED_MALWARE, or quarantined)."
+      ]
+    },
+    {
+      "order": 147,
+      "file": "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
+      "kind": "proposal",
+      "version": "20261226160000",
+      "sha256": "4b21c2a0ab248e268f3a68864f70edfe389303ec951d715f3643420b518b66ee",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql",
+        "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012230000_taxguard_session_management.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_diagnostic_runs",
+        "taxguard_diagnostic_findings",
+        "taxguard_diagnostic_events",
+        "taxguard_diagnostic_history_guard",
+        "taxguard_diagnostic_actor",
+        "taxguard_diagnostic_answer",
+        "taxguard_diagnostic_collect",
+        "taxguard_diagnostic_run_record",
+        "taxguard_diagnostic_move",
+        "taxguard_diagnostic_overview",
+        "taxguard_diagnostic_findings_list",
+        "taxguard_diagnostic_finding_get"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_diagnostic_runs, public.taxguard_diagnostic_findings, public.taxguard_diagnostic_events FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_diagnostic_history_guard(), public.taxguard_diagnostic_actor(text, text, text), public.taxguard_diagnostic_answer(text, jsonb), public.taxguard_diagnostic_collect(text, text, text),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_diagnostic_collect(text, text, text), public.taxguard_diagnostic_run_record(text, text, text, uuid, text, jsonb), public.taxguard_diagnostic_move(text, text, text, uuid, text, integer, text, text),"
+      ],
+      "securityDefinerDeclarations": 7,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012230000 (staff sessions), 20261012260000 (case workflow), 20261019240000 (job queue), 20261226110000 (letters from tax offices)",
+        "-- and the core migration 20261122120000 (AI workforce).",
+        "-- Diagnostics: fixed checks of the database and of the work of one practice, a history of every diagnosis that cannot be",
+        "-- changed, and the steps of a finding from detected to reported. It repairs nothing by itself. Only an administrator with",
+        "-- a live MFA session can use it. Results hold identifiers and counts, never names, amounts or texts of clients.",
+        "-- Internal: an active administrator with a live MFA session, or an error.",
+        "-- Internal: one answer. At most 200 subjects are listed; \"truncated\" says that there are more.",
+        "-- Stores one diagnosis and brings the findings up to date. Sent again with the same number, it changes nothing.",
+        "-- One step of a finding. A person writes every step; approval, verification and a false alarm need a second person."
+      ]
+    },
+    {
+      "order": 148,
+      "file": "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
+      "kind": "proposal",
+      "version": "20261226170000",
+      "sha256": "d288812e8f42215c2f7b834a48caa6ec73a2168b3f9c7ff6aabd17fe7f3d0499",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_doc_confirm_bytes"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261226170000_taxguard_document_bytes.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_doc_confirm_bytes(text, text, text, text, integer, text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_doc_confirm_bytes(text, text, text, text, integer, text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR49 (phase 6: verification of the bytes of a document)",
+        "-- The stored file is compared with the checksum of its upload before a download",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No table or row changes.",
+        "--   The checksum is recorded when a file is uploaded, but until now nobody compared the stored file with it again.",
+        "--   The server reads the file, computes its checksum and asks this function. The database decides and, when the file is",
+        "--   not the one that was uploaded, writes DOCUMENT_INTEGRITY_FAILED to taxguard_audit_log. It answers instead of raising,",
+        "--   because an error would take the audit entry back. Whether the person may download at all is decided before, by",
+        "--   taxguard_doc_authorize_download; this function repeats its engagement check and gives no path, name or checksum.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261226170000_taxguard_document_bytes.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 149,
+      "file": "docs/proposed-migrations/20261227100000_taxguard_ai_case_documents.sql",
+      "kind": "proposal",
+      "version": "20261227100000",
+      "sha256": "ccb21a681725897a5d75e3e1a2bfe8371944311ec7a55d6b017532d8f80af7b6",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql"
+      ],
+      "declaredObjects": [
+        "ai_validate_case_scope"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "ai_validate_case_scope",
+          "previousFile": "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227100000_taxguard_ai_case_documents.rollback.sql"
+      ],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (AI agents can reach the documents of a case)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   Agents may read only documents listed in ai_evidence_sources. Nothing in the product ever filled that list, and its",
+        "--   check asked for a document that names its case, which uploads never do. So no agent could reach a real document.",
+        "--   1. The check also accepts a document without a case if engagement and tax year are those of the case. There is",
+        "--      exactly one such case. A document that names another case is still refused.",
+        "--   2. Each version of a document is listed once per case, also when two people open the list at the same moment.",
+        "--   The server enters only checked, clean documents, after it has checked the staff member's assignment to the case.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227100000_taxguard_ai_case_documents.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 150,
+      "file": "docs/proposed-migrations/20261227110000_taxguard_ai_workforce_history.sql",
+      "kind": "proposal",
+      "version": "20261227110000",
+      "sha256": "eef3cc648cf5a3659c922f79f035c37498ce43d8ef93f37606ac0e015766a45c",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql",
+        "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql"
+      ],
+      "declaredObjects": [],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227110000_taxguard_ai_workforce_history.rollback.sql"
+      ],
+      "grantsAndRevocations": [],
+      "securityDefinerDeclarations": 0,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (results and decisions of the agents cannot be changed afterwards)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   The other AI records (runs, security events, governance decisions) refuse every UPDATE and DELETE since migration",
+        "--   20261008000000. The results of the agents and the decisions of people about them did not. The server only ever adds",
+        "--   rows to both tables; jobs change their state and stay as they are.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227110000_taxguard_ai_workforce_history.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 151,
+      "file": "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
+      "kind": "proposal",
+      "version": "20261227115000",
+      "sha256": "e907687d6ec6074caf284bd0543525d10994f62cafb5f9c17309c110610b8986",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_document_byte_checks",
+        "taxguard_document_byte_checks_guard",
+        "taxguard_case_file_bytes_now",
+        "taxguard_case_file_bytes_state",
+        "taxguard_case_file_bytes_next",
+        "taxguard_case_file_bytes_record"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227115000_taxguard_document_byte_checks.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_document_byte_checks FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_document_byte_checks_guard(), public.taxguard_case_file_bytes_now(text, text, text), public.taxguard_case_file_bytes_state(text, text, text),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_file_bytes_state(text, text, text), public.taxguard_case_file_bytes_next(text, text, text, timestamptz, integer),"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261226150000 (seal of the case file), 20261018090000 (case access) and 20261012270000 (documents).",
+        "-- A seal compares recorded checksums with each other. It does not know whether the stored files are still there and",
+        "-- unchanged. Here the server reads the stored files of a case, a few at a time, and sends the checksum of what it read.",
+        "-- The database compares, writes DOCUMENT_INTEGRITY_FAILED for a file that differs, and keeps every result. It reads no",
+        "-- file itself, repairs nothing, and proves nothing about a backup.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227115000_taxguard_document_byte_checks.rollback.sql",
+        "-- Internal: the documents of a case file, as in its seal, each with the result of its last comparison.",
+        "-- Identifiers and results only: no path and no checksum.",
+        "-- The next files to compare: those without a result since the given time. Only for the server, which reads the files.",
+        "-- The server says what it read; the database decides. A null checksum means that the file could not be read."
+      ]
+    },
+    {
+      "order": 152,
+      "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
+      "kind": "proposal",
+      "version": "20261227120000",
+      "sha256": "63db1d28e0571cea1d294df8e4a4cd64f954c405367244fe3b19d16249c9b8a0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
+        "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
+        "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+        "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_diagnostic_collect_records",
+        "taxguard_diagnostic_finding_get",
+        "taxguard_diagnostic_work"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_diagnostic_finding_get",
+          "previousFile": "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227120000_taxguard_diagnostic_records.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_diagnostic_collect_records(text, text, text), public.taxguard_diagnostic_finding_get(text, text, text, uuid), public.taxguard_diagnostic_work(text, text, text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_diagnostic_collect_records(text, text, text), public.taxguard_diagnostic_finding_get(text, text, text, uuid), public.taxguard_diagnostic_work(text, text, text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 3,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261226160000 (diagnostics), 20261012240000 (ledger), 20261012280000 (billing), 20261012270000 (documents), 20261226170000 (bytes of",
+        "-- a document), 20261227115000 (stored files of a case) and the core migration 20261122120000 (AI workforce).",
+        "-- More diagnostic checks, of records that must agree with each other: open cases and the people assigned to them, journal",
+        "-- entries, invoices with their lines, credits and payments, and stored documents. They only read. A result holds",
+        "-- identifiers, never amounts, names, paths or checksums. Also: a finding names the version and environment of its last",
+        "-- measurement, and the command center counts the approvals that wait and lists the last steps of findings.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227120000_taxguard_diagnostic_records.rollback.sql",
+        "-- The audit log is large; these entries are few.",
+        "-- As in 20261226160000. Added: the version and the environment of the last measurement.",
+        "-- What waits for a decision of a person, counted, and the last steps of findings without their texts."
+      ]
+    },
+    {
+      "order": 153,
+      "file": "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+      "kind": "proposal",
+      "version": "20261227130000",
+      "sha256": "beab7c1f18e902fa19cc4eff9d5d8b2606793782f1e8f3637ee0445a0999b8c0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_evidence_resolve"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_tax_evidence_resolve",
+          "previousFile": "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227130000_taxguard_evidence_checksum.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_tax_evidence_resolve(public.taxguard_cases, text, text) FROM PUBLIC, anon, authenticated, service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (a document without a usable checksum is no evidence for a tax figure)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   The download, the agents and the collected documents already refuse a document whose recorded checksum is missing or",
+        "--   damaged. A calculation, a conclusion and the approval of either did not look at it. Otherwise identical to the",
+        "--   function of 20261019100000.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227130000_taxguard_evidence_checksum.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 154,
+      "file": "docs/proposed-migrations/20261227140000_taxguard_case_evidence_list.sql",
+      "kind": "proposal",
+      "version": "20261227140000",
+      "sha256": "21bb71627fc4a413b78d98dd86b82769a6f9f4e33d1b1da82d02562b14aaca6c",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_tax_case_evidence"
+      ],
+      "supersededFunctions": [],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227140000_taxguard_case_evidence_list.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_tax_case_evidence(text, text, text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_tax_case_evidence(text, text, text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (what a calculation of this case may rest on)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. Read only; no row changes.",
+        "--   The preparer had to type an accepted value again and to know the internal number of its proof. This lists the",
+        "--   reviewed documents and the values that a person accepted. The same question that later judges a calculation decides",
+        "--   what is listed, so nothing is offered that would be refused. Nothing becomes a fact by being listed or chosen.",
+        "-- Access: as every read of a case (taxguard_case_actor): assigned staff and managers. Clients have none.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227140000_taxguard_case_evidence_list.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 155,
+      "file": "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql",
+      "kind": "proposal",
+      "version": "20261227150000",
+      "sha256": "c4a6a440a22ba4f05cbfb2f990081263bfe99795fa8edf2694bbed0753422b37",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+        "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_b2t_prepare_adjustment"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_b2t_prepare_adjustment",
+          "previousFile": "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [
+        "-- Rollback: docs/proposed-migrations/rollback/20261227150000_taxguard_adjustment_checksum.rollback.sql"
+      ],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_b2t_prepare_adjustment(text,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_b2t_prepare_adjustment(text,text,text,text,jsonb) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 1,
+      "notValidConstraints": 0,
+      "header": [
+        "-- ============================================================================",
+        "-- TaxGuard MR50 (a document without a usable checksum is no evidence for a book-to-tax adjustment)",
+        "-- ============================================================================",
+        "-- Proposal only: requires owner review before staging. No row changes.",
+        "--   The same rule as 20261227130000 for tax figures. A repeated request still returns the adjustment that was recorded.",
+        "--   Otherwise identical to the function of 20261019080000.",
+        "-- Rollback: docs/proposed-migrations/rollback/20261227150000_taxguard_adjustment_checksum.rollback.sql",
+        "-- ============================================================================"
+      ]
+    },
+    {
+      "order": 156,
+      "file": "docs/proposed-migrations/20261228090000_taxguard_case_workpapers.sql",
+      "kind": "proposal",
+      "version": "20261228090000",
+      "sha256": "3efbfa8d26a93f36624a91f7b474232dc17519d6d40c7412ee65a966382b4cd0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+        "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+        "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+        "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+        "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+        "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_workpapers",
+        "taxguard_case_workpapers_guard",
+        "taxguard_case_workpaper_stale",
+        "taxguard_case_workpaper_json",
+        "taxguard_case_workpaper_scope",
+        "taxguard_case_workpaper_writer",
+        "taxguard_case_workpaper_content",
+        "taxguard_case_workpaper_create",
+        "taxguard_case_workpaper_revise",
+        "taxguard_case_workpaper_submit",
+        "taxguard_case_workpaper_review",
+        "taxguard_case_workpaper_list",
+        "taxguard_case_review_queue",
+        "taxguard_case_file_contents"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_case_file_contents",
+          "previousFile": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_workpapers FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_workpapers_guard(), public.taxguard_case_workpaper_stale(public.taxguard_case_workpapers, public.taxguard_cases),",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_workpaper_create(text, text, text, jsonb), public.taxguard_case_workpaper_revise(text, text, uuid, jsonb), public.taxguard_case_workpaper_submit(text, text, uuid),"
+      ],
+      "securityDefinerDeclarations": 12,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on 20261012290000 (book-to-tax), 20261018090000 (case access), 20261019100000 (conclusions), 20261019120000 (returns),",
+        "-- 20261226150000 (case file seal) and 20261227130000 (evidence checksum).",
+        "--",
+        "-- Work papers of a case. Until now only the book-to-tax figures had a stored work paper. What was looked at, what was done",
+        "-- and what follows from it could be written down only as a loose note that nobody reviewed.",
+        "--   * The live preparer of the case writes a paper: purpose, work done, conclusion, and the reviewed documents or accepted",
+        "--     values it rests on. The database stores the version and checksum of each source at that moment.",
+        "--   * Nothing is overwritten. A change is a new version, and the one before it stays readable.",
+        "--   * The live reviewer of the case, never the writer, approves it or returns it with a note.",
+        "--   * If a source was replaced or withdrawn later, the paper is out of date: it can be neither submitted nor approved.",
+        "--   * A work paper is no tax fact. It changes no figure, no return and no stage."
       ]
     }
   ]

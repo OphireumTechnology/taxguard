@@ -14,8 +14,11 @@
  * - Identity Verification Wizard (`POST /api/onboarding/identity-verification` & `GET`).
  */
 
+import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
+import { getEffectiveMinPasswordLength } from '../security/passwordPolicy';
 import crypto from 'crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { SqlExecutor, TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent } from '../db/database';
 import {
@@ -71,8 +74,9 @@ export async function allocateCanonicalClientId(tx: SqlExecutor): Promise<string
   return clientId;
 }
 
-function validatePasswordStrength(password: string): string | null {
-  if (password.length < 12) return 'Password must be at least 12 characters.';
+export function validatePasswordStrength(password: string): string | null {
+  if (password.length > MAX_PASSWORD_LENGTH) return `Password must be at most ${MAX_PASSWORD_LENGTH} characters.`;
+  if (password.length < getEffectiveMinPasswordLength('client_registration')) return `Password must be at least ${getEffectiveMinPasswordLength('client_registration')} characters.`;
   if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
     return 'Password must include uppercase, lowercase, and numeric characters.';
   }
@@ -280,7 +284,7 @@ async function ensureClientProvisioningTx(
 }
 
 export function createClientRegistrationRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // Client Registration — Production fails closed to Supabase Auth (matching PR #93 410 contract)
   router.post('/auth/register', async (req: Request, res: Response) => {

@@ -12,6 +12,8 @@
  * It refuses to start in production, beside a .env file, or with any Supabase project in the
  * environment. No production service, credential or data is ever touched.
  */
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import http from 'node:http';
@@ -43,7 +45,7 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
   INSERT INTO taxguard_identities(tenant_id,uid,user_data) SELECT m.tenant_id,m.uid,jsonb_build_object('id',m.uid,'tenantId',m.tenant_id,'role',m.role,'status',m.status,'email',n.email,'name',n.name)
     -- Seeded clients stand for clients whose Stage 01 onboarding was already completed (Stage 02 suites).
     || CASE WHEN m.role = 'client' THEN jsonb_build_object('onboardingStatus','COMPLETED','onboardingCompletedAt','2026-01-02T00:00:00.000000Z') ELSE '{}'::jsonb END
-    FROM taxguard_members m JOIN (VALUES ${identityNames}) AS n(uid,email,name) ON n.uid = m.uid WHERE m.uid LIKE 'e2e-%';
+    FROM taxguard_members m JOIN (VALUES ${identityNames}) AS n(uid,email,name) ON n.uid = m.uid WHERE m.uid LIKE 'e2e-%' OR m.uid LIKE 'user_sa_%';
   -- Synthetic stand-in for the owner-approved approval authority (proposal 20261019115000): no RPC can write these
   -- tables. Only e2e-rev holds a (synthetic) verified eligibility and a template-approval designation; the draft review
   -- policy needs the case reviewer assignment only. No other reviewer or administrator is authorized.
@@ -99,6 +101,8 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
     ('${E2E.tenant}','d0000000-0000-4000-8000-000000000003','accountant','active'),
     -- MFA recovery retry / cancellation / self-reactivation (provider suite 09 only).
     ('${E2E.tenant}','d0000000-0000-4000-8000-000000000004','accountant','active'),('${E2E.tenant}','d0000000-0000-4000-8000-000000000005','accountant','active'),
+    -- Two administrators for the agents that examine the practice (suite 19 only).
+    ('${E2E.tenant}','d0000000-0000-4000-8000-000000000ad1','admin','active'),('${E2E.tenant}','d0000000-0000-4000-8000-000000000ad2','admin','active'),
     -- Durable Stage 10 final authorizer (suite 07 only).
     ('${E2E.tenant}','d0000000-0000-4000-8000-0000000000fa','reviewer','active'),
     -- An administrator of ANOTHER tenant (cross-tenant denial): no membership in this deployment's tenant.
@@ -121,7 +125,8 @@ await q(`INSERT INTO taxguard_tenants(id,name) VALUES('${E2E.tenant}','Synthetic
 //   POST /rest/v1/rpc/<taxguard_*>        -> the database RPC (PostgREST semantics)
 //   GET  /storage/v1/bucket/<vault>       -> a PRIVATE bucket (public: false)
 //   POST /storage/v1/object/<vault>/<p>   -> write-once object store held in memory
-//   POST /storage/v1/object/sign/<vault>/<p> -> a signed URL on an .invalid host (never fetched)
+//   GET  /storage/v1/object/<vault>/<p>   -> the stored bytes
+//   POST /e2e/stored-file                 -> other bytes (or none) for one stored file, to test the checks
 //   POST /e2e/scan                        -> the external malware scanner's verdict, recorded
 //                                            through one-use job/verdict RPCs (fake detection only)
 // Everything else is 404, so any unexpected provider call fails closed.
@@ -142,6 +147,18 @@ if (PROVIDER_PROFILE) {
     INSERT INTO taxguard_case_assignments(case_id,tenant_id,uid,role) VALUES('e2e-ai-case','${E2E.tenant}','d0000000-0000-4000-8000-000000000002','preparer');
     INSERT INTO taxguard_staff_assignments(id,tenant_id,client_id,engagement_id,tax_year,role,user_id,assigned_by,status,effective_from)
       VALUES('e2e-ai-asg-1','${E2E.tenant}','E2EAIC1','e2e-ai-engagement',2025,'preparer','d0000000-0000-4000-8000-000000000002','e2e-seed','ACTIVE',now()-interval '1 day');
+    -- Documents for the agents (provider suite 18): a case of its own with an independent reviewer.
+    INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name,status) VALUES('${E2E.tenant}','E2EAID1','e2e-aid-client-owner','Synthetic Agent Documents Client','active');
+    INSERT INTO taxguard_engagements(tenant_id,client_id,engagement_id,type,status) VALUES('${E2E.tenant}','E2EAID1','e2e-aid-engagement','tax_preparation','active');
+    INSERT INTO taxguard_tax_years(tenant_id,client_id,engagement_id,tax_year,status) VALUES('${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,'active');
+    INSERT INTO taxguard_cases(case_id,tenant_id,client_id,engagement_id,tax_year,active_stage,client_uid,preparer_uid,reviewer_uid,created_by,updated_by)
+      VALUES('e2e-aid-case','${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,3,'e2e-aid-client-owner','d0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-0000000000a5','e2e-seed','e2e-seed');
+    INSERT INTO taxguard_stage_states(case_id,tenant_id,stage_number,status) SELECT 'e2e-aid-case','${E2E.tenant}',n,CASE WHEN n<3 THEN 'COMPLETED' WHEN n=3 THEN 'IN_PROGRESS' ELSE 'LOCKED' END FROM generate_series(1,18) n;
+    INSERT INTO taxguard_case_assignments(case_id,tenant_id,uid,role) VALUES('e2e-aid-case','${E2E.tenant}','d0000000-0000-4000-8000-000000000002','preparer'),
+      ('e2e-aid-case','${E2E.tenant}','d0000000-0000-4000-8000-0000000000a5','reviewer');
+    INSERT INTO taxguard_staff_assignments(id,tenant_id,client_id,engagement_id,tax_year,role,user_id,assigned_by,status,effective_from)
+      VALUES('e2e-aid-asg-1','${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,'preparer','d0000000-0000-4000-8000-000000000002','e2e-seed','ACTIVE',now()-interval '1 day'),
+        ('e2e-aid-asg-2','${E2E.tenant}','E2EAID1','e2e-aid-engagement',2025,'reviewer','d0000000-0000-4000-8000-0000000000a5','e2e-seed','ACTIVE',now()-interval '1 day');
     -- Journey B (provider suite 14): a durable practice manager used by no other suite. The new client
     -- itself is NOT seeded; it is provisioned by the server on its first verified sign-in.
     INSERT INTO taxguard_members(tenant_id,uid,role,status) VALUES('${E2E.tenant}','d0000000-0000-4000-8000-0000000000d1','practice_manager','active'),
@@ -188,14 +205,18 @@ const shim = http.createServer((req, res) => {
     }
     if (req.method === 'POST' && (m = /^\/rest\/v1\/rpc\/(taxguard_[a-z0-9_]+)$/.exec(path))) {
       const args = json(); if (!args) return send(400, { code: 'PGRST102', message: 'Invalid JSON' });
+      // The server's own reset worker ticks every 30 seconds and could finish a job between two steps of a test.
+      // Here it finds no job: the tests run the same worker themselves, through /e2e/run-reset-worker.
+      if (m[1] === 'taxguard_mfa_job_claim' && String(args.p_worker).startsWith('server-')) return send(200, null);
       const r = await rpc.rpc(m[1], args);
       return r.error ? send(400, { code: r.error.code, message: r.error.message, details: r.error.details, hint: null }) : send(200, r.data);
     }
     if (req.method === 'GET' && (m = /^\/storage\/v1\/bucket\/([a-z0-9_-]+)$/.exec(path)))
       return send(200, { id: m[1], name: m[1], owner: '', public: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
-    if (req.method === 'POST' && (m = /^\/storage\/v1\/object\/sign\/([a-z0-9_-]+)\/(.+)$/.exec(path))) {
-      if (!objects.has(m[1] + '/' + decodeURIComponent(m[2]))) return send(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
-      return send(200, { signedURL: '/object/sign/' + m[1] + '/' + m[2] + '?token=e2e-synthetic' });
+    if (req.method === 'GET' && (m = /^\/storage\/v1\/object\/([a-z0-9_-]+)\/(.+)$/.exec(path))) {
+      const bytes = objects.get(m[1] + '/' + decodeURIComponent(m[2]));
+      if (!bytes) return send(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': bytes.length }); return void res.end(bytes);
     }
     if (req.method === 'POST' && (m = /^\/storage\/v1\/object\/([a-z0-9_-]+)\/(.+)$/.exec(path))) {
       const id = m[1] + '/' + decodeURIComponent(m[2]);
@@ -211,6 +232,31 @@ const shim = http.createServer((req, res) => {
         [E2E.tenant, 'SYNTHETIC TEST CONSENT. This placeholder exists only in disposable end-to-end tests and is not approved IRC section 7216 wording.']);
       return send(200, { version: 'SYNTHETIC-E2E-1' });
     }
+    // For the load rehearsal: what this process uses, all database connections taken for a moment, and all of them cut.
+    if (req.method === 'POST' && path === '/e2e/usage') {
+      // With {collect:true} only memory that is really in use is counted.
+      if (json()?.collect) { setFlagsFromString('--expose-gc'); runInNewContext('gc')(); }
+      const pool = database.pool, cpu = process.cpuUsage(), memory = process.memoryUsage();
+      const db = (await pool.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=current_database()`)).rows[0].n;
+      return send(200, { cpuMs: Math.round((cpu.user + cpu.system) / 1000), rssMb: Math.round(memory.rss / 1048576), heapMb: Math.round(memory.heapUsed / 1048576), connections: db, waiting: pool.waitingCount });
+    }
+    if (req.method === 'POST' && path === '/e2e/hold-connections') {
+      const held = await Promise.all(Array.from({ length: database.pool.options.max ?? 10 }, () => database.pool.connect()));
+      setTimeout(() => held.forEach(client => client.release()), Math.min(Number(json()?.ms) || 1000, 5000));
+      return send(200, { held: held.length });
+    }
+    // A long audit log (synthetic entries of the last weeks), for measuring the whole way from the browser to the database.
+    if (req.method === 'POST' && path === '/e2e/audit-entries') {
+      const count = Math.min(Number(json()?.count) || 1000, 500_000);
+      await database.pool.query(`INSERT INTO taxguard_audit_log(tenant_id,action,actor_uid,actor_role,metadata,timestamp)
+        SELECT $1,(ARRAY['CASE_OPENED','DOCUMENT_READ','INVOICE_ISSUED','SESSION_CREATED'])[1+i%4],'u'||i%200,'accountant',jsonb_build_object('clientId','c'||i%5000),now()-i*interval '1 second' FROM generate_series(1,$2::int) i`, [E2E.tenant, count]);
+      await database.pool.query('ANALYZE taxguard_audit_log');
+      return send(200, { count });
+    }
+    if (req.method === 'POST' && path === '/e2e/cut-connections') {
+      const cut = await database.pool.query(`SELECT count(pg_terminate_backend(pid))::int AS n FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()`);
+      return send(200, { cut: cut.rows[0].n });
+    }
     if (req.method === 'POST' && path === '/e2e/scan') {
       const b = json() || {};
       const document=(await database.pool.query('SELECT hash FROM taxguard_documents WHERE tenant_id=$1 AND client_id=$2 AND document_id=$3 AND version=$4',[b.tenant,b.client,b.documentId,b.version])).rows[0];
@@ -218,6 +264,14 @@ const shim = http.createServer((req, res) => {
       const job=await rpc.rpc('taxguard_doc_scan_request',{p_tenant:b.tenant,p_client:b.client,p_document_id:b.documentId,p_version:b.version,p_provider:'e2e-synthetic-scanner',p_ttl_seconds:60});if(job.error)return send(400,{code:job.error.message});
       const r = await rpc.rpc('taxguard_doc_scan_complete', {p_tenant:b.tenant,p_scan_id:job.data.scanId,p_provider:'e2e-synthetic-scanner',p_verdict:b.result});
       return r.error ? send(400, { code: r.error.message }) : send(200, r.data);
+    }
+    // Damage or loss in the file store that no request of the product can cause: other bytes, or none, under the same name.
+    if (req.method === 'POST' && path === '/e2e/stored-file') {
+      const b = json() || {}, names = [...objects.keys()].filter(name => name.includes(`/docs/${b.documentId}_v`));
+      if (names.length !== 1) return send(400, { code: 'STORED_FILE_NOT_FOUND' });
+      const before = objects.get(names[0])!.toString('base64');
+      if (typeof b.base64 === 'string') objects.set(names[0], Buffer.from(b.base64, 'base64')); else objects.delete(names[0]);
+      return send(200, { before });
     }
     // Stand-in for an external OCR provider's output: SYNTHETIC field proposals recorded through the same RPC the vault
     // uses after a clean scan. The database refuses documents that are not clean; proposals are never verified values.
@@ -254,7 +308,9 @@ if (PROVIDER_PROFILE) {
     `postgres://${encodeURIComponent(g.user ?? '')}:${encodeURIComponent(g.password ?? '')}@127.0.0.1:${g.port}/${encodeURIComponent(g.database ?? '')}`;
 }
 process.env.TAXGUARD_MFA_RESET_PROVIDER = 'supabase-admin';
-if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey }), { mode: 0o600 });
+if (process.env.E2E_CONTROL_FILE) fs.writeFileSync(process.env.E2E_CONTROL_FILE, JSON.stringify({ origin: process.env.SUPABASE_URL, key: serviceKey,
+  // Public browser settings for a built website (E2E_BUILT_SITE).
+  site: Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith('VITE_'))) }), { mode: 0o600 });
 
 // Enrol the synthetic users in the local identity store, then start the real server.
 try {
@@ -262,6 +318,8 @@ try {
   const { hashPassword } = await import('../../src/server/auth');
   const { registerTotpSecret } = await import('../../src/server/totp');
   for (const u of users) {
+    // Only the server's own bootstrapSuperAdministrator may create a super administrator (from the runner's environment).
+    if (u.role === 'super_admin') continue;
     db.users.set(u.id, { id: u.id, email: u.email, name: u.name, role: u.role, tenantId: u.tenantId, clientId: u.clientId, authorizedClientIds: u.authorizedClientIds,
       mfaEnabled: true, status: 'active', isVerified: true, onboardingStatus: 'approved', onboardingStep: 15, createdAt: new Date().toISOString() } as any);
     db.userPasswords.set(u.email.toLowerCase(), hashPassword(u.password));

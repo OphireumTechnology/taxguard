@@ -4,6 +4,7 @@
  * ruleSetDefinition.ts; the database enforces maker-checker, verified sources, approval, pinning,
  * idempotency, nondeterminism refusal and immutability. Stages 9-18 stay blocked.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 import { definitionHash, evaluateRuleSet, TaxEngineError, TAX_ENGINE_VERSION, validateRuleSet, type CalculationRequest, type RuleSetDefinition } from './ruleSetDefinition';
 import { TaxDecimal } from '../../../taxguard/calculation/TaxDecimal';
@@ -42,11 +43,16 @@ const STATUS: Record<string, number> = { TAX_CONTENT_ROLE_REQUIRED: 403, TAX_CON
   TAX_RETURN_SIGNATURE_NOT_INDEPENDENT: 409, TAX_RETURN_SIGNATURE_NOT_AUTHORIZED: 409, TAX_RETURN_SIGNATURE_CONSENT_REQUIRED: 409,
   TAX_RETURN_SIGNATURE_CONSENT_CHANGED: 409, TAX_RETURN_SIGNATURE_SIGNER_INVALID: 409, TAX_RETURN_SIGNATURE_ALREADY_RELEASED: 409,
   TAX_RETURN_SIGNATURE_NOT_RELEASED: 409, TAX_RETURN_SIGNATURE_HISTORY_IMMUTABLE: 409,
+  TAX_EXTERNAL_ACTOR_REQUIRED: 403, TAX_EXTERNAL_SESSION_REQUIRED: 403, TAX_EXTERNAL_PACKAGE_STALE: 409, TAX_EXTERNAL_PROVIDER_DISABLED: 409,
+  TAX_EXTERNAL_RECEIPT_CONFLICT: 409, TAX_EXTERNAL_REVIEW_CONFLICT: 409, TAX_EXTERNAL_EVIDENCE_INCOMPLETE: 409, TAX_EXTERNAL_PREPARATION_CONFLICT: 409,
   TAX_RETURN_PREPARATION_REFUSED: 409, TAX_RETURN_NOT_DRAFT: 409, TAX_RETURN_NOT_SUBMITTED: 409, TAX_RETURN_STALE: 409, TAX_RETURN_IMMUTABLE: 409,
   TAX_FORM_MAPPING_PREPARER_REQUIRED: 403, TAX_FORM_MAPPING_REFUSED: 409, TAX_FORM_MAPPING_EMPTY: 409, TAX_FORM_MAPPING_IMMUTABLE: 409,
   // Tax research memos (proposal 20261018150000).
   RESEARCH_REVIEWER_REQUIRED: 403, RESEARCH_MEMO_NOT_EDITABLE: 409, RESEARCH_MEMO_NOT_SUBMITTED: 409, RESEARCH_VERSION_CONFLICT: 409,
   RESEARCH_AUTHORITY_REQUIRED: 409, RESEARCH_SOURCE_NOT_VERIFIED: 409, RESEARCH_MEMO_IMMUTABLE: 409,
+  // Work papers of a case (proposal 20261228090000).
+  WORKPAPER_PREPARER_REQUIRED: 403, WORKPAPER_REVIEWER_REQUIRED: 403, WORKPAPER_NOT_REVISABLE: 409, WORKPAPER_NOT_CHANGED: 409, WORKPAPER_NOT_DRAFT: 409,
+  WORKPAPER_NOT_SUBMITTED: 409, WORKPAPER_STALE: 409, WORKPAPER_SOURCE_UNRESOLVED: 409, WORKPAPER_IMMUTABLE: 409, CASE_NOT_ACTIVE: 409,
   // Case readiness diagnostics and risk assessments (proposals 20261018160000 and 20261018170000).
   DIAGNOSTIC_REVIEWER_REQUIRED: 403, DIAGNOSTIC_NOT_WAIVABLE: 409, DIAGNOSTIC_NOT_OPEN: 409, DIAGNOSTIC_HISTORY_IMMUTABLE: 409, RISK_ASSESSMENT_IMMUTABLE: 409 };
 const statusOf = (code: string) => STATUS[code] ?? (code.endsWith('_NOT_FOUND') ? 404 : 400);
@@ -60,6 +66,7 @@ export class TaxEngineStore {
     if (response?.error) {
       const { code, message, details } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new TaxEngineStoreError(message, statusOf(message), details ?? undefined);
+      if (isDatabaseInputError(response.error, args)) throw new TaxEngineStoreError('INPUT_INVALID', 400);
       throw new TaxEngineStoreError('TAX_ENGINE_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;
@@ -165,6 +172,24 @@ export class TaxEngineStore {
     return this.call('taxguard_tax_research_review', { p_tenant: tenant, p_actor: actor, p_memo: this.memo(memoId), p_decision: decision, p_note: note, p_version: version });
   }
 
+  // Work papers of a case (proposal 20261228090000). The database decides who writes and who reviews, keeps every version and
+  // checks the sources; only the documented fields reach it. The queue lists what waits for a decision and decides nothing.
+  private paper(v: string) { if (!UUID.test(v)) throw new TaxEngineStoreError('WORKPAPER_NOT_FOUND', 404); return v; }
+  workpapers(tenant: string, actor: string, caseId: string) { return this.call<any[]>('taxguard_case_workpaper_list', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
+  createWorkpaper(tenant: string, actor: string, caseId: string, body: unknown) {
+    return this.call('taxguard_case_workpaper_create', { p_tenant: tenant, p_actor: actor, p_case: caseId, p_body: workpaperBody(body) });
+  }
+  reviseWorkpaper(tenant: string, actor: string, workpaperId: string, body: unknown) {
+    return this.call('taxguard_case_workpaper_revise', { p_tenant: tenant, p_actor: actor, p_workpaper: this.paper(workpaperId), p_body: workpaperBody(body) });
+  }
+  submitWorkpaper(tenant: string, actor: string, workpaperId: string) {
+    return this.call('taxguard_case_workpaper_submit', { p_tenant: tenant, p_actor: actor, p_workpaper: this.paper(workpaperId) });
+  }
+  reviewWorkpaper(tenant: string, actor: string, workpaperId: string, decision: 'approve' | 'return', note: string) {
+    return this.call('taxguard_case_workpaper_review', { p_tenant: tenant, p_actor: actor, p_workpaper: this.paper(workpaperId), p_decision: decision, p_note: note });
+  }
+  caseReviewQueue(tenant: string, actor: string, caseId: string) { return this.call('taxguard_case_review_queue', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
+
   // Case readiness diagnostics: deterministic checks over the case's durable records. Severities come from the governed
   // rule table; only INFO and WARNING can be acknowledged, by the case reviewer or a manager. A malformed id reads as not found.
   diagnostics(tenant: string, actor: string, caseId: string) { return this.call('taxguard_case_diagnostics_list', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
@@ -202,6 +227,7 @@ export class TaxEngineStore {
   traceConclusion(tenant: string, actor: string, conclusionId: string) {
     return this.call('taxguard_tax_conclusion_trace', { p_tenant: tenant, p_actor: actor, p_conclusion: this.conclusion(conclusionId) });
   }
+  caseEvidence(tenant: string, actor: string, caseId: string) { return this.call('taxguard_tax_case_evidence', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
   traceEvidence(tenant: string, actor: string, caseId: string, ref: string) { return this.call('taxguard_tax_evidence_trace', { p_tenant: tenant, p_actor: actor, p_case: caseId, p_ref: ref }); }
   conclusionReadiness(tenant: string, actor: string, caseId: string) { return this.call('taxguard_tax_conclusion_readiness', { p_tenant: tenant, p_actor: actor, p_case: caseId }); }
 
@@ -343,6 +369,22 @@ export class TaxEngineStore {
   signaturePackages(tenant: string, actor: string, returnVersionId: string) {
     return this.call<any[]>('taxguard_tax_return_signature_list', { p_tenant: tenant, p_actor: actor, p_version: this.returnVersion(returnVersionId) });
   }
+  // Review-only external receipt evidence. No route signs, transmits, or unlocks return use.
+  externalReturnStatus(tenant: string, actor: string, returnVersionId: string) {
+    return this.call('taxguard_external_return_status', { p_tenant: tenant, p_actor: actor, p_version: this.returnVersion(returnVersionId) });
+  }
+  recordExternalSignature(tenant: string, actor: string, sessionHash: string, returnVersionId: string, input: unknown) {
+    return this.call('taxguard_external_signature_record', { p_tenant: tenant, p_actor: actor, p_session_hash: sessionHash,
+      p_version: this.returnVersion(returnVersionId), p_input: input ?? null });
+  }
+  reviewExternalSignature(tenant: string, actor: string, sessionHash: string, returnVersionId: string, input: unknown) {
+    return this.call('taxguard_external_signature_review', { p_tenant: tenant, p_actor: actor, p_session_hash: sessionHash,
+      p_version: this.returnVersion(returnVersionId), p_input: input ?? null });
+  }
+  prepareExternalFiling(tenant: string, actor: string, sessionHash: string, returnVersionId: string, input: unknown) {
+    return this.call('taxguard_external_filing_prepare', { p_tenant: tenant, p_actor: actor, p_session_hash: sessionHash,
+      p_version: this.returnVersion(returnVersionId), p_input: input ?? null });
+  }
   // Return comparison (proposal 20261019200000): read-only differences from the previous version and the prior-year return.
   // Variance flags come only from the owner's approved variance policy; none is seeded.
   returnComparison(tenant: string, actor: string, returnVersionId: string) {
@@ -363,6 +405,11 @@ function finalAuthorizationBody(body: unknown) {
   const unexpected = Object.keys(b).some(k => !['outcome', 'attestationVersion', 'acknowledged', 'note'].includes(k));
   return { outcome: b.outcome ?? null, attestationVersion: b.attestationVersion ?? null, acknowledged: b.acknowledged ?? null,
     ...(b.note === undefined ? {} : { note: b.note }), ...(unexpected ? { unexpectedField: true } : {}) };
+}
+
+function workpaperBody(body: unknown) {
+  const b = (body && typeof body === 'object' && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
+  return { title: b.title ?? null, purpose: b.purpose ?? null, workDone: b.workDone ?? null, conclusion: b.conclusion ?? null, sources: Array.isArray(b.sources) ? b.sources.slice(0, 51) : b.sources ?? [] };
 }
 
 /** Only the documented fields reach the database; links are type and reference pairs. */

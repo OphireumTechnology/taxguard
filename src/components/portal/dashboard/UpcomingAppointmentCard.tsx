@@ -113,7 +113,7 @@ export const UpcomingAppointmentCard: React.FC<UpcomingAppointmentCardProps> = (
           <div className="p-3.5 rounded-xl bg-[#06182B] border border-slate-800 space-y-2">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-[#102D4F] border border-[#D4A843]/40 flex flex-col items-center justify-center text-[#D4A843] shrink-0">
-                <span className="text-[9px] font-mono uppercase font-bold">
+                <span className="text-xs font-mono uppercase font-bold">
                   {new Date(appointment.dateTime).toLocaleDateString(undefined, { month: 'short' })}
                 </span>
                 <span className="text-sm font-bold font-serif text-white">

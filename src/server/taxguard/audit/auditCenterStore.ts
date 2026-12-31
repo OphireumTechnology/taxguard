@@ -3,6 +3,7 @@
  * scope, redaction (allow-listed identifier and status fields only), range and page limits are
  * enforced by the database; this class validates shapes and maps codes to HTTP statuses.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import type { PracticeRpcClient } from '../practice/practiceStore';
 
 export class AuditCenterError extends Error {
@@ -20,6 +21,7 @@ export class AuditCenterStore {
     if (response?.error) {
       const { code, message } = response.error;
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new AuditCenterError(message, STATUS[message] ?? 400);
+      if (isDatabaseInputError(response.error, args)) throw new AuditCenterError('INPUT_INVALID', 400);
       throw new AuditCenterError('AUDIT_STORE_UNAVAILABLE', 503);
     }
     return response?.data as T;

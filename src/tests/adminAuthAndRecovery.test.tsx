@@ -522,15 +522,14 @@ describe('Administrator recovery callback race regression', () => {
     };
 
     try {
+      // As the provider does it: there is a session only after the code was exchanged.
+      let session: { access_token: string } | null = null;
       const recoveryAuth = createMockAuthClient({
-        exchangeCodeForSession: vi.fn().mockResolvedValue({
-          data: { session: { access_token: 'tok-refresh-1' } },
-          error: null
+        exchangeCodeForSession: vi.fn(async () => {
+          session = { access_token: 'tok-refresh-1' };
+          return { data: { session }, error: null };
         }),
-        getSession: vi
-          .fn()
-          .mockResolvedValueOnce({ data: { session: null }, error: null })
-          .mockResolvedValue({ data: { session: { access_token: 'tok-refresh-1' } }, error: null }),
+        getSession: vi.fn(async () => ({ data: { session }, error: null })),
         getUser: vi.fn().mockResolvedValue({
           data: { user: { id: 'admin-refresh-uid', email: 'admin@destriataxservices.com' } },
           error: null

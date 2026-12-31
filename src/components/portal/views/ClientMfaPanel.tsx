@@ -115,7 +115,7 @@ export function ClientMfaPanel({ user, read = readClientMfaStatus, enrollmentAva
   useEffect(() => { load(); return () => { seq.current++; }; }, [load]);
   const canEnrol = enrollmentAvailable();
   const offerEnrolment = canEnrol && status?.state === 'READY' && status.verifiedFactors === 0;
-  return <section aria-labelledby="client-mfa-heading" aria-busy={status === null} className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-3 text-slate-300">
+  return <section aria-labelledby="client-mfa-heading" aria-busy={status === null} className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-3 text-slate-300">
     <h2 id="client-mfa-heading" className="font-bold text-white">MFA & Credentials</h2>
     <ClientMfaStatusBody status={status} user={user} enrollmentAvailable={canEnrol} />
     {offerEnrolment && <ClientTotpEnrollment onEnrolled={() => { setTimeout(() => { void app?.logout(); }, 2500); }} />}

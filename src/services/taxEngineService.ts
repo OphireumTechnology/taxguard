@@ -27,9 +27,14 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   const data = await response.json().catch(() => null);
   if (getStoredToken() !== token) throw new TaxEngineRequestError(409, 'SESSION_CHANGED');
   if (!response.ok) throw new TaxEngineRequestError(response.status, typeof data?.code === 'string' ? data.code : undefined, typeof data?.detail === 'string' ? data.detail : undefined);
+  if (method === 'POST') for (const listener of [...listeners]) listener();
   return data as T;
 }
+const listeners = new Set<() => void>();
+/** Tells when something was stored, so that a list of open work can be read again. Returns how to stop listening. */
+export function onTaxEngineChange(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
 const id = (v: string) => '/' + encodeURIComponent(v);
+export interface CaseEvidence { ref: string; kind: 'DOCUMENT' | 'EXTRACTION'; documentId: string; fileName?: string; category?: string; fieldKey?: string; value?: string; decidedBy?: string }
 export const taxEngineService = {
   sources: () => request<{ items: TaxSource[] }>('GET', '/sources').then(r => r.items),
   registerSource: (source: NewTaxSource) => request<TaxSource>('POST', '/sources', source),
@@ -46,8 +51,19 @@ export const taxEngineService = {
   removeTest: (ruleSetId: string, testId: string) => request('POST', '/rule-sets' + id(ruleSetId) + '/tests' + id(testId) + '/remove', {}),
   /** The server evaluates every test with the deterministic engine and records the run; the browser computes nothing. */
   runTests: (ruleSetId: string) => request<{ testCount: number; passedCount: number; allPassed: boolean }>('POST', '/rule-sets' + id(ruleSetId) + '/run-tests', {}),
+  startRun: (caseId: string, input: { ruleSetId: string; filingStatus?: string; inputs: Array<{ factPath: string; value: string; evidenceIds: string[] }> }) =>
+    request<{ run_id: string; status: string; replayed: boolean }>('POST', '/cases' + id(caseId) + '/runs', input),
   caseRuns: (caseId: string) => request<{ items: CalculationRun[]; returnUse: 'BLOCKED' }>('GET', '/cases' + id(caseId) + '/runs').then(r => r.items),
   reviewRun: (runId: string, decision: 'approve' | 'reject', note: string) => request<CalculationRun>('POST', '/runs' + id(runId) + '/' + decision, { note }),
+  /** Reviewed documents and accepted values of the case that a calculation may rest on. */
+  caseEvidence: (caseId: string) => request<{ items: CaseEvidence[] }>('GET', '/cases' + id(caseId) + '/evidence').then(r => r.items),
+  /** Work papers of a case: written by its preparer, decided by its reviewer, every version kept. */
+  workpapers: (caseId: string) => request<{ items: CaseWorkpaper[] }>('GET', '/cases' + id(caseId) + '/workpapers').then(r => r.items),
+  createWorkpaper: (caseId: string, body: WorkpaperInput) => request<CaseWorkpaper>('POST', '/cases' + id(caseId) + '/workpapers', body),
+  reviseWorkpaper: (workpaperId: string, body: WorkpaperInput) => request<CaseWorkpaper>('POST', '/workpapers' + id(workpaperId) + '/revise', body),
+  submitWorkpaper: (workpaperId: string) => request<CaseWorkpaper>('POST', '/workpapers' + id(workpaperId) + '/submit'),
+  reviewWorkpaper: (workpaperId: string, decision: 'approve' | 'return', note: string) => request<CaseWorkpaper>('POST', '/workpapers' + id(workpaperId) + '/' + decision, { note }),
+  caseReviewQueue: (caseId: string) => request<CaseReviewQueue>('GET', '/cases' + id(caseId) + '/review-queue'),
   runLineage: (runId: string) => request<RunLineage>('GET', '/runs' + id(runId) + '/lineage'),
   caseConclusions: (caseId: string) => request<{ items: TaxConclusion[] }>('GET', '/cases' + id(caseId) + '/conclusions').then(r => r.items),
   proposeConclusion: (caseId: string, body: ConclusionInput) => request<TaxConclusion>('POST', '/cases' + id(caseId) + '/conclusions', body),
@@ -58,6 +74,12 @@ export const taxEngineService = {
   traceConclusion: (conclusionId: string) => request<ConclusionTrace>('GET', '/conclusions' + id(conclusionId) + '/trace'),
   conclusionReadiness: (caseId: string) => request<ConclusionReadiness>('GET', '/cases' + id(caseId) + '/conclusions/readiness'),
   /** Deterministic form mapping: the server derives every value from approved, current conclusions; the browser sends only the rule. */
+  formRule: (ruleId: string) => request<FormRule & { definition: unknown }>('GET', '/form-rules' + id(ruleId)),
+  draftFormRule: (definition: unknown) => request<FormRule>('POST', '/form-rules', { definition }),
+  decideFormRule: (ruleId: string, action: 'submit' | 'approve' | 'reject', note?: string) => request<FormRule>('POST', '/form-rules' + id(ruleId) + '/' + action, note ? { note } : {}),
+  returnTemplate: (templateRuleId: string) => request<ReturnTemplate & { definition: unknown }>('GET', '/return-templates' + id(templateRuleId)),
+  draftReturnTemplate: (definition: unknown) => request<ReturnTemplate>('POST', '/return-templates', { definition }),
+  decideReturnTemplate: (templateRuleId: string, action: 'submit' | 'approve' | 'reject', note?: string) => request<ReturnTemplate>('POST', '/return-templates' + id(templateRuleId) + '/' + action, note ? { note } : {}),
   formRules: (taxYear?: number) => request<{ items: FormRule[] }>('GET', '/form-rules' + (taxYear ? '?taxYear=' + taxYear : '')).then(r => r.items),
   caseFormMappings: (caseId: string) => request<{ items: FormMapping[] }>('GET', '/cases' + id(caseId) + '/form-mappings').then(r => r.items),
   mapForm: (caseId: string, ruleId: string) => request<FormMapping>('POST', '/cases' + id(caseId) + '/form-mappings', { ruleId }),
@@ -103,6 +125,14 @@ export const taxEngineService = {
     request<SignaturePackage>('POST', '/returns' + id(returnVersionId) + '/signature-package', input),
   withdrawSignaturePackage: (returnVersionId: string, reason: string) =>
     request<SignaturePackage>('POST', '/returns' + id(returnVersionId) + '/signature-package/withdraw', { reason }),
+  externalReturnStatus: (returnVersionId: string) =>
+    request<ExternalReturnStatus>('GET', '/returns' + id(returnVersionId) + '/external-evidence'),
+  recordExternalSignature: (returnVersionId: string, input: ExternalReceiptInput) =>
+    request<{ evidenceId: string; status: 'RECORDED_UNVERIFIED'; returnUse: 'BLOCKED' }>('POST', '/returns' + id(returnVersionId) + '/external-evidence', input),
+  reviewExternalSignature: (returnVersionId: string, input: ExternalReviewInput) =>
+    request<{ evidenceId: string; status: 'ATTESTED' | 'REJECTED'; verification: 'MANUAL_ATTESTATION_ONLY'; returnUse: 'BLOCKED' }>('POST', '/returns' + id(returnVersionId) + '/external-evidence/review', input),
+  prepareExternalFiling: (returnVersionId: string, input: ExternalPreparationInput) =>
+    request<{ preparationId: string; status: 'PREPARED_NOT_TRANSMITTED'; returnUse: 'BLOCKED' }>('POST', '/returns' + id(returnVersionId) + '/filing-preparation', input),
   /** Read-only comparison with the previous version and the prior-year return. Flags come only from an approved variance policy. */
   returnComparison: (returnVersionId: string) => request<ReturnComparison>('GET', '/returns' + id(returnVersionId) + '/comparison'),
   /** Tax research memos for one case. The server enforces scope, authority levels and maker-checker; research never feeds a return. */
@@ -187,6 +217,26 @@ export interface SignatureContext { readiness: ReturnReadiness; releasable: { re
   consent: { consentVersion: number; text: string } | null; candidates: Array<{ uid: string; name: string | null }>; signature: 'NOT_AVAILABLE'; returnUse: 'BLOCKED' }
 /** The release a person makes. acknowledged must be true, and consentVersion the text they were shown. */
 export interface SignatureReleaseInput { consentVersion: number; acknowledged: true; signers: string[] }
+export interface ExternalProviderConfig { providerId: string; configVersion: number }
+export interface ExternalReceiptInput extends ExternalProviderConfig {
+  packageId: string; formsSha256: string; signerUid: string; receiptId: string; receiptSha256: string;
+}
+export interface ExternalReviewInput {
+  evidenceId: string; receiptSha256: string; decision: 'ATTESTED' | 'REJECTED'; reviewReference: string;
+}
+export interface ExternalPreparationInput extends ExternalProviderConfig {
+  packageId: string; formsSha256: string; acknowledgePreparationOnly: true;
+}
+export interface ExternalEvidenceItem extends ExternalProviderConfig {
+  evidenceId: string; signerUid: string; receiptId: string; receiptSha256: string; recordedBy: string;
+  status: 'RECORDED_UNVERIFIED' | 'ATTESTED' | 'REJECTED'; reviewedBy: string | null;
+}
+export interface ExternalReturnStatus {
+  packageId: string | null; packageCurrent: boolean; formsSha256: string | null; requiredSigners: number; attestedSigners: number;
+  signatureProvider: ExternalProviderConfig | null; filingProvider: ExternalProviderConfig | null; items: ExternalEvidenceItem[];
+  preparationId: string | null; preparationCurrent: boolean; signature: 'NOT_AVAILABLE'; filing: 'NOT_TRANSMITTED';
+  returnUse: 'BLOCKED'; verification: 'MANUAL_ATTESTATION_ONLY';
+}
 export const SIGNATURE_STATUS_REASON_LABELS: Record<string, string> = {
   FINAL_AUTHORIZATION_NOT_CURRENT: 'the Stage 10 authorization is no longer current',
   FINAL_AUTHORIZATION_CHANGED: 'a newer Stage 10 decision exists',
@@ -310,6 +360,13 @@ export interface RunLineage { runId: string; status: CalculationRun['status']; r
 /** A governed tax determination for a case (proposal 20261019100000); never model output, never used for a return yet. */
 export const CONCLUSION_TYPES = ['INCOME_INCLUSION', 'DEDUCTION', 'DEPRECIATION', 'CREDIT_ELIGIBILITY', 'FILING_STATUS', 'ENTITY_CLASSIFICATION', 'BASIS',
   'CAPITAL_GAIN_LOSS', 'CARRYFORWARD', 'STATE_ALLOCATION', 'BOOK_TO_TAX_ADJUSTMENT', 'OTHER'] as const;
+export interface WorkpaperInput { title: string; purpose: string; workDone: string; conclusion: string; sources: string[] }
+export interface CaseWorkpaper { workpaperId: string; caseId: string; taxYear: number; number: number; version: number; supersedesId: string | null; title: string; purpose: string;
+  workDone: string; conclusion: string; status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'SUPERSEDED'; contentSha256: string; preparedBy: string; createdAt: string; submittedAt: string | null;
+  reviewedBy: string | null; reviewedAt: string | null; reviewOutcome: 'APPROVED' | 'RETURNED' | null; reviewNote: string | null; stale: Array<{ ref: string; reason: string }>;
+  sources: Array<{ ref: string; documentId: string; documentVersion: number; documentSha256: string; fileName?: string; fieldKey?: string; value?: string }> }
+export type ReviewItemKind = 'WORKPAPER' | 'CALCULATION' | 'RESEARCH' | 'CONCLUSION' | 'RETURN_VERSION' | 'BOOK_TO_TAX';
+export interface CaseReviewQueue { caseId: string; reviewer: boolean; waiting: Array<{ kind: ReviewItemKind; id: string; title: string; preparedBy: string; since: string; canDecide: boolean }> }
 export type ConclusionLinkType = 'EVIDENCE' | 'CALCULATION' | 'RESEARCH' | 'WORKPAPER';
 export interface ConclusionInput { type: string; statement: string; amount?: string | null; links: Array<{ type: ConclusionLinkType; ref: string }> }
 export interface TaxConclusion { conclusionId: string; lineageId: string; version: number; supersedesId: string | null; caseId: string; taxYear: number; type: string;
@@ -343,7 +400,7 @@ export function unresolvedSource(detail?: string): { type: string; ref: string; 
 export const EVIDENCE_REASON_LABELS: Record<string, string> = {
   NOT_FOUND: 'no such evidence for this client', OUT_OF_SCOPE: 'belongs to another engagement or tax year', NOT_DECIDED: 'the extracted value is not decided yet',
   VALUE_REJECTED: 'the extracted value was rejected', DOCUMENT_SUPERSEDED: 'a newer version of the document replaced it',
-  DOCUMENT_NOT_REVIEWED: 'the document is not reviewed', VALUE_MISMATCH: 'the decided value differs from the input',
+  DOCUMENT_NOT_REVIEWED: 'the document is not reviewed', DOCUMENT_CHECKSUM_MISSING: 'the checksum of the document is missing or damaged', VALUE_MISMATCH: 'the decided value differs from the input',
   UNRECOGNISED_REFERENCE: 'cite extraction:<field id> or document:<document id>',
 };
 /** The server's detail for TAX_CALC_EVIDENCE_UNRESOLVED: comma-separated factPath|ref|reason. */
@@ -480,6 +537,10 @@ export function taxEngineMessage(error: unknown): string {
     TAX_FORM_MAPPING_PREPARER_REQUIRED: 'Only the case\'s preparer can map the case to a form.',
     TAX_FORM_MAPPING_NOT_FOUND: 'This form mapping is not available to you. Access follows your live assignment to the case.',
     TAX_FORM_MAPPING_EMPTY: 'Refused: the mapping rule produced no value for this case.',
+    TAX_FORM_RULE_INPUT_INVALID: 'The mapping rule is not valid. Check its tax year, form, source, dates and lines; a rejection needs a note of at least 10 characters.',
+    TAX_FORM_RULE_DUPLICATE: 'An identical mapping rule already exists. Nothing was added.',
+    TAX_FORM_RULE_NOT_DRAFT: 'Only a draft mapping rule can be submitted.',
+    TAX_FORM_RULE_NOT_PENDING: 'Only a mapping rule awaiting review can be approved or rejected.',
     TAX_FORM_RULE_NOT_FOUND: 'This mapping rule no longer exists or is not visible to you.',
     TAX_FORM_RULE_NOT_APPROVED: 'Only an approved mapping rule can be used. A newer approval may have superseded this one.',
     TAX_FORM_RULE_SCOPE_MISMATCH: 'This mapping rule is for another tax year or return family than the case.',
@@ -487,6 +548,10 @@ export function taxEngineMessage(error: unknown): string {
     TAX_RETURN_PREPARER_REQUIRED: 'Only the case\'s preparer can prepare or submit the draft return.',
     TAX_RETURN_REVIEWER_REQUIRED: 'Only the case\'s independent reviewer can approve or return the draft return.',
     TAX_RETURN_NOT_FOUND: 'This draft return is not available to you. Access follows your live assignment to the case.',
+    TAX_RETURN_TEMPLATE_INPUT_INVALID: 'The return template is not valid. Check its tax year, source, dates and forms; a rejection needs a note of at least 10 characters.',
+    TAX_RETURN_TEMPLATE_DUPLICATE: 'An identical return template already exists. Nothing was added.',
+    TAX_RETURN_TEMPLATE_NOT_DRAFT: 'Only a draft return template can be submitted.',
+    TAX_RETURN_TEMPLATE_NOT_PENDING: 'Only a return template awaiting review can be approved or rejected.',
     TAX_RETURN_TEMPLATE_NOT_FOUND: 'This return template no longer exists or is not visible to you.',
     TAX_RETURN_TEMPLATE_NOT_APPROVED: 'Only an approved return template can be used. A newer approval may have superseded this one.',
     TAX_RETURN_TEMPLATE_NOT_EFFECTIVE: 'This return template is not in effect today (outside its effective dates). Nothing was written.',
@@ -516,6 +581,15 @@ export function taxEngineMessage(error: unknown): string {
     TAX_RETURN_ATTESTATION_CHANGED: 'The attestation text changed while you were reviewing it. Read the new text before deciding.',
     TAX_RETURN_FINAL_ALREADY_DECIDED: 'A decision is already recorded on these inputs. A new decision needs a changed input, such as a new quality control review.',
     TAX_RETURN_FINAL_INPUT_INVALID: 'Confirm the acknowledgement; declining needs a note of at least 10 characters.',
+    TAX_EXTERNAL_ACTOR_REQUIRED: 'An authorized, independent reviewer with the approved case designation is required.',
+    TAX_EXTERNAL_SESSION_REQUIRED: 'Sign in again using your authenticator before recording, reviewing or preparing external evidence.',
+    TAX_EXTERNAL_PACKAGE_STALE: 'The return signature package is no longer current. Refresh before continuing.',
+    TAX_EXTERNAL_PROVIDER_DISABLED: 'An owner-approved provider commission is missing or disabled.',
+    TAX_EXTERNAL_RECEIPT_CONFLICT: 'The external receipt conflicts with recorded evidence. Refresh and reconcile it.',
+    TAX_EXTERNAL_REVIEW_CONFLICT: 'An independent review already exists or conflicts with this decision.',
+    TAX_EXTERNAL_EVIDENCE_INCOMPLETE: 'Every named signer needs independently attested evidence before filing preparation.',
+    TAX_EXTERNAL_PREPARATION_CONFLICT: 'A preparation already exists for this package under different evidence or configuration.',
+    TAX_EXTERNAL_INPUT_INVALID: 'The submitted evidence does not match the current package or required fields.',
     TAX_RETURN_SIGNATURE_SESSION_REQUIRED: 'Releasing for signature needs your own multi-factor session. Sign in again with your authenticator.',
     TAX_RETURN_SIGNATURE_NOT_INDEPENDENT: 'The preparer of a return cannot release it for client signature.',
     TAX_RETURN_SIGNATURE_CONSENT_REQUIRED: 'The practice has no approved signature consent text, so the return cannot be released for signature.',
@@ -530,9 +604,20 @@ export function taxEngineMessage(error: unknown): string {
     TAX_CALC_REVIEWER_REQUIRED: 'Only the case\'s independent reviewer can decide on a calculation run.',
     TAX_CALC_ALREADY_REVIEWED: 'This calculation run has already been reviewed.',
     TAX_CALC_INPUT_INVALID: 'Enter a review note of at least 10 characters.',
+    TAX_CALC_TAX_YEAR_MISMATCH: 'This rule set is for another tax year than the case.',
+    TAX_ENGINE_INPUT_INVALID: 'The calculation was refused: check each value and the filing status.',
+    TAX_ENGINE_REQUIRED_INPUT_MISSING: 'The calculation was refused: a required value is missing.',
+    TAX_ENGINE_EVIDENCE_REQUIRED: 'The calculation was refused: every value needs evidence.',
     TAX_CALC_CASE_NOT_FOUND: 'This case is not available to you.',
     TAX_CALC_RUN_NOT_FOUND: 'This calculation run no longer exists or is not visible to you.',
     TAX_ENGINE_ACCESS_DENIED: 'Your role cannot use the tax rules service.',
+    WORKPAPER_PREPARER_REQUIRED: 'Only the preparer of the case can write a work paper, and only its writer can send it for review.',
+    WORKPAPER_REVIEWER_REQUIRED: 'Only the reviewer of the case can decide on a work paper.',
+    WORKPAPER_NOT_FOUND: 'This work paper is not available to you. Access follows your live assignment to the case.',
+    WORKPAPER_INPUT_INVALID: 'Check the work paper: a title of 3 to 200 characters, at least 10 characters in each other field, each source once, and a note of 10 to 2,000 characters to return it.',
+    WORKPAPER_NOT_REVISABLE: 'This version can no longer be changed. Refresh to see the newest one.', WORKPAPER_NOT_CHANGED: 'Nothing was changed, so no new version was made.',
+    WORKPAPER_NOT_DRAFT: 'Only a draft can be sent for review.', WORKPAPER_NOT_SUBMITTED: 'Only a work paper that waits for review can be decided.',
+    WORKPAPER_STALE: 'Refused: a source changed after the paper was written. A new version is needed.', CASE_NOT_ACTIVE: 'This case is closed, so nothing can be changed in it.',
     RESEARCH_MEMO_NOT_FOUND: 'This research memo is not available to you. Access follows your live assignment to the case.',
     RESEARCH_INPUT_INVALID: 'Check the entry: a question or conclusion of at least 10 characters, a note of at least 5, and support that matches the authority level (a verified source for authoritative, a reference for secondary or internal guidance, nothing for AI inference).',
     RESEARCH_SOURCE_NOT_VERIFIED: 'Authoritative support must be a verified source that covers this tax year.',
@@ -552,6 +637,10 @@ export function taxEngineMessage(error: unknown): string {
     TAX_ENGINE_STORE_UNAVAILABLE: 'The tax rules service is not enabled in this environment.',
   };
   if (error.code === 'TAX_SOURCE_NOT_VERIFIED') return `Submit refused: source ${error.detail ?? ''} is not verified yet.`.replace('  ', ' ');
+  if (error.code === 'WORKPAPER_SOURCE_UNRESOLVED') {
+    const [ref, reason] = (error.detail ?? '').split('|');
+    return 'Refused: a source cannot be used for this case' + (ref && reason ? ` (${ref}: ${staleReason(reason)}).` : '.');
+  }
   if (error.code === 'TAX_CONCLUSION_SOURCE_UNRESOLVED') {
     const u = unresolvedSource(error.detail);
     return 'Refused: a cited source does not resolve for this case' + (u ? ` (${u.type.toLowerCase()} ${u.ref}: ${staleReason(u.reason)}).` : '.');

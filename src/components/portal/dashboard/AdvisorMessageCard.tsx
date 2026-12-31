@@ -11,7 +11,7 @@ export const AdvisorMessageCard: React.FC<AdvisorMessageCardProps> = ({ onOpenCo
       <div className="space-y-3.5">
         <div className="flex items-center justify-between border-b border-[#183458] pb-3">
           <div className="space-y-0.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
               Direct Advisory
             </span>
             <h3 className="font-serif text-base font-bold text-white">From Your Tax Advisor</h3>
@@ -24,7 +24,7 @@ export const AdvisorMessageCard: React.FC<AdvisorMessageCardProps> = ({ onOpenCo
 
         {/* Advisor Details */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] font-bold flex items-center justify-center text-sm shadow-sm flex-shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] font-bold flex items-center justify-center text-sm shadow-sm flex-shrink-0">
             DH
           </div>
           <div>
@@ -38,7 +38,7 @@ export const AdvisorMessageCard: React.FC<AdvisorMessageCardProps> = ({ onOpenCo
         </div>
 
         {/* Message Snippet */}
-        <div className="p-3.5 rounded-xl bg-[#06172C] border border-[#183458] text-xs text-slate-300 relative">
+        <div className="p-3.5 rounded-xl bg-[#06182B] border border-[#183458] text-xs text-slate-300 relative">
           <p className="italic leading-relaxed">
             &ldquo;We&apos;ve completed the initial review of your wage and 1099 documents. We need your latest business bank statement to finalize the Schedule C deductions before secondary CPA sign-off.&rdquo;
           </p>
@@ -53,7 +53,7 @@ export const AdvisorMessageCard: React.FC<AdvisorMessageCardProps> = ({ onOpenCo
         <button
           type="button"
           onClick={onOpenConversation}
-          className="text-xs font-semibold text-[#C6A15B] hover:text-[#D9BF7A] flex items-center gap-1"
+          className="text-xs font-semibold text-[#D4A843] hover:text-[#D9BF7A] flex items-center gap-1"
         >
           <span>Open conversation</span>
           <ChevronRight className="w-3.5 h-3.5" />

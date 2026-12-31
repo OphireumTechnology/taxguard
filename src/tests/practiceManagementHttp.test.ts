@@ -21,7 +21,7 @@ const call = async (method: 'GET' | 'POST', path: string, body?: unknown, key: s
 
 beforeAll(async () => {
   fixture = await capabilityFixture();
-  await applyProposals(fixture.pg, /^20261012250000_/);
+  await applyProposals(fixture.pg, /^(20261012(2[4-9]|30)0000|20261018(07|10)0000|20261226090000)_/);
   await fixture.pg.exec(`INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name,email) VALUES('tenantA','pmClient1','o1','Synthetic Household One','one@example.test'),
       ('tenantA','pmClient2','o2','Synthetic Business Two','two@example.test'),('tenantB','pmForeign','o3','Foreign Synthetic','f@example.test');
     INSERT INTO taxguard_members(tenant_id,uid,role,status) SELECT 'tenantA', k, v, 'active' FROM (VALUES ${Object.entries(roles).map(([k, v]) => `('${k}','${v}')`).join(',')}) x(k, v);
@@ -57,7 +57,12 @@ describe('client and engagement lifecycle', () => {
     expect((await call('POST', `/clients/pmClient1/engagements/${engagementId}/team`, { taxYear: 2025, role: 'preparer', userId: 'pm-acct', reason: 'Back to original preparer' })).status).toBe(201);
 
     as('pm-acct');
-    expect((await call('POST', '/clients/pmClient1/notes', { engagementId, body: 'Synthetic note: client prefers email.' })).status).toBe(201);
+    const note = { engagementId, body: 'Synthetic note: client prefers email.' }, stored = await call('POST', '/clients/pmClient1/notes', note, 'note-key-0001');
+    expect(stored.status).toBe(201); expect(stored.body.created).toBe(true);
+    // Sent again because its answer was lost: the same note, once.
+    expect((await call('POST', '/clients/pmClient1/notes', note, 'note-key-0001')).body).toEqual({ noteId: stored.body.noteId, created: false });
+    const changed = await call('POST', '/clients/pmClient1/notes', { ...note, body: 'Another text' }, 'note-key-0001');
+    expect([changed.status, changed.body.code]).toEqual([409, 'PRACTICE_IDEMPOTENCY_CONFLICT']);
     const first = await call('POST', '/clients/pmClient1/tasks', { title: 'Collect synthetic W-2', assignedUserId: 'pm-acct', engagementId, taxYear: 2025, priority: 'HIGH', dueDate: '2026-02-15T00:00:00Z' });
     const second = await call('POST', '/clients/pmClient1/tasks', { title: 'Prepare draft workpapers', assignedUserId: 'pm-acct', engagementId, dependencies: [first.body.taskId] });
     expect(second.status).toBe(201);
@@ -130,6 +135,7 @@ describe('client and engagement lifecycle', () => {
 
   it('requires idempotency keys for created records and keeps notes append-only', async () => {
     expect((await call('POST', '/clients/pmClient1/tasks', { title: 'No key task' }, null)).body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+    expect((await call('POST', '/clients/pmClient1/notes', { body: 'No key note' }, null)).body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
     await expect(fixture.pg.query("UPDATE taxguard_engagement_notes SET body='edited'")).rejects.toThrow('NOTE_IMMUTABLE');
     await expect(fixture.pg.query("DELETE FROM taxguard_engagement_notes")).rejects.toThrow('NOTE_IMMUTABLE');
   });

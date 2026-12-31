@@ -18,7 +18,7 @@ export const PublicV2Logo: React.FC<PublicV2LogoProps> = ({
   onClick
 }) => {
   const dimensions = {
-    sm: { img: 'h-10 w-10 min-w-[40px] min-h-[40px]', px: 40, src: BRAND_ASSETS.destriaLogo, title: 'text-sm font-semibold', sub: 'text-[9px]' },
+    sm: { img: 'h-10 w-10 min-w-[40px] min-h-[40px]', px: 40, src: BRAND_ASSETS.destriaLogo, title: 'text-sm font-semibold', sub: 'text-xs' },
     md: {
       img: 'h-11 w-11 min-w-[44px] min-h-[44px] sm:h-12 sm:w-12 sm:min-w-[48px] sm:min-h-[48px] lg:h-[60px] lg:w-[60px] lg:min-w-[60px] lg:min-h-[60px]',
       px: 60,

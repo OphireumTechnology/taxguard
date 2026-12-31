@@ -1,0 +1,497 @@
+branch,where,commit,last_commit,behind,ahead,changes_not_contained,pull_requests,classification,reason
+claude/master-development-56.0,local,4f1d6060,2027-01-01,0,0,0,,Active development,This work
+claude/master-development-57.0,local,9b876a78,2027-01-01,1,15,14,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+main,local,d5670e7d,2026-12-02,647,0,0,,Active development,The production branch. Not changed
+review/claude-sync-record-20261231,local,4fdf8ebf,2026-12-31,547,4,4,,Active development,"Coordination notes only, no program code"
+claude/mr33-integration,local,a768f6a4,2026-12-23,142,0,0,125:open,Awaiting approval,Every commit is contained here
+backup-ophireum-main-before-taxguard,local,3bf80d43,2026-09-28,1298,2,2,,Duplicate,Local copy of the remote branch
+claude/development,local,beec9630,2026-11-22,715,1,1,,Duplicate,Local copy of the remote branch
+claude/master-23-durable-portal-workflow,local,05f326a7,2026-12-05,552,0,0,108:open,Duplicate,Local copy of the remote branch
+claude/mr48-integration,local,401e9cd4,2026-12-26,55,0,0,131:open,Duplicate,Local copy of the remote branch
+claude/mr49-diagnostics,local,f596d136,2026-12-27,52,0,0,133:open,Duplicate,Local copy of the remote branch
+claude/mr50-integration,local,c0c60522,2026-12-27,31,0,0,134:open,Duplicate,Local copy of the remote branch
+claude/reviewer-durable-coverage-20261127,local,5b332899,2026-11-27,652,0,0,91:merged,Duplicate,Local copy of the remote branch
+claude/security-db-reconciliation-20261122,local,0edf2057,2026-11-22,690,0,0,69:merged,Duplicate,Local copy of the remote branch
+claude/taxguard-dev-20261012,local,5e99c18a,2026-10-13,1092,0,0,,Duplicate,Local copy of the remote branch
+claude/taxguard-phase10-staging-readiness,local,123cc349,2026-10-14,1080,0,0,16:merged,Duplicate,Local copy of the remote branch
+claude/taxguard-phase12b-frontend-completion,local,da72b3d3,2026-10-15,1070,0,0,19:merged,Duplicate,Local copy of the remote branch
+claude/taxguard-phase13a-contract-completion,local,29dcbdef,2026-10-17,1060,0,0,,Duplicate,Local copy of the remote branch
+claude/taxguard-phase13b-security-workflow-completion,local,9a5c82ae,2026-10-17,1059,0,0,,Duplicate,Local copy of the remote branch
+claude/taxguard-phase7-20261013,local,03d57a5d,2026-10-13,1086,0,0,12:merged,Duplicate,Local copy of the remote branch
+claude/taxguard-phase8-durable-operations,local,c2e5d95f,2026-10-14,1084,0,0,13:merged,Duplicate,Local copy of the remote branch
+claude/taxguard-phase9-durable-completion,local,aff28619,2026-10-14,1082,0,0,14:merged,Duplicate,Local copy of the remote branch
+feature/taxguard-ai-agents,local,8e4735fb,2026-10-07,1171,0,0,,Duplicate,Local copy of the remote branch
+fix-ci-lockfile,local,688a1ec9,2026-09-28,1291,0,0,1:merged,Duplicate,Local copy of the remote branch
+fix-error-boundary-classification,local,daa7e9ae,2026-09-28,1289,0,0,,Duplicate,Local copy of the remote branch
+fix/destria-official-logo-20261107,local,ab83f1bc,2026-11-07,794,1,1,54:open,Duplicate,Local copy of the remote branch
+fix/revert-d5670e7,local,539a8880,2026-12-03,647,2,2,,Duplicate,Local copy of the remote branch
+integration/taxguard-main-reconcile-20261013,local,f1d72f87,2026-10-13,1088,0,0,11:merged,Duplicate,Local copy of the remote branch
+recovery/taxguard-master-23-enterprise-completion,local,ef23c21e,2026-12-05,553,0,0,107:open,Duplicate,Local copy of the remote branch
+sync/taxguard-development-20261011,local,d0c81734,2026-10-16,1093,1,1,10:merged,Duplicate,Local copy of the remote branch
+taxguard-m16-compliant-final,local,feb47f1b,2026-09-28,1296,0,0,,Duplicate,Local copy of the remote branch
+taxguard-m17-ai-tax-preparation-agent,local,33f934c0,2026-09-29,1285,0,0,,Duplicate,Local copy of the remote branch
+taxguard-m18-3b-production-authority,local,4b492845,2026-09-29,1280,0,0,2:merged,Duplicate,Local copy of the remote branch
+backup-a7d5461-before-repair,local,a7d5461d,2026-10-01,1242,0,0,,Integrated,Every commit is contained here
+backup-pre-authoritative-integration-20261003-114352,local,731b7a59,2026-10-03,1225,0,0,,Integrated,Every commit is contained here
+claude/heuristic-proskuriakova-d61b7a,local,2a63192b,2026-12-12,547,0,0,,Integrated,Every commit is contained here
+claude/local-ai-commissioning-readiness,local,2a63192b,2026-12-12,547,0,0,,Integrated,Every commit is contained here
+claude/md56-admin-recovery,local,0412d13a,2026-12-31,2,0,0,,Integrated,Every commit is contained here
+claude/mr32-canonical-candidate,local,98514d21,2026-12-06,542,0,0,,Integrated,Every commit is contained here
+claude/mr33-audit,local,2a63192b,2026-12-12,547,0,0,,Integrated,Every commit is contained here
+claude/mr34-workforce-integration,local,018a3250,2026-12-21,168,0,0,,Integrated,Every commit is contained here
+claude/taxguard-issue65-authority-restore,local,9c9e5f96,2026-11-22,766,0,0,,Integrated,Every commit is contained here
+claude/taxguard-phase12c-frontend-integration,local,da72b3d3,2026-10-15,1070,0,0,,Integrated,Every commit is contained here
+claude/taxguard-phase12c-wip-snapshot,local,82cda69c,2026-10-16,1070,1,0,,Integrated,"Other commits, same changes: every patch is contained here"
+claude/taxguard-release-candidate-20261122,local,aecc42e2,2026-11-22,736,0,0,,Integrated,Every commit is contained here
+codex/mr38-3-sprint,local,25e2d99b,2026-12-25,94,0,0,,Integrated,Every commit is contained here
+codex/mr38-master-completion,local,833073a9,2026-12-24,118,0,0,,Integrated,Every commit is contained here
+feature/dashboard-masterplan,local,8e4735fb,2026-10-07,1171,0,0,,Integrated,Every commit is contained here
+integration/taxguard-drive-d-20261010-123950,local,d5e8d002,2026-10-11,1156,0,0,,Integrated,Every commit is contained here
+local/mr383-with-pr126,local,0611c492,2026-12-24,117,5,0,,Integrated,"Other commits, same changes: every patch is contained here"
+local/mr39-with-127,local,f46122ae,2026-12-26,64,0,0,,Integrated,Every commit is contained here
+local/mr43,local,b003d1f1,2026-12-25,92,0,0,,Integrated,Every commit is contained here
+local/mr44,local,a9ae06dd,2026-12-25,91,0,0,,Integrated,Every commit is contained here
+local/mr45,local,c06bd13e,2026-12-26,85,0,0,,Integrated,Every commit is contained here
+local/mr48-fix,local,a34d6669,2026-12-26,56,0,0,,Integrated,Every commit is contained here
+local/mr50-a10,local,4813a7f6,2026-12-26,53,0,0,,Integrated,Every commit is contained here
+local/mr50-ag,local,da1cb2a1,2026-12-26,54,0,0,,Integrated,Every commit is contained here
+pr82,local,490cf573,2026-11-24,656,0,0,,Integrated,Every commit is contained here
+pr91,local,5b332899,2026-11-27,652,0,0,,Integrated,Every commit is contained here
+recovery/block117-destria-integration,local,3065d073,2026-11-05,794,0,0,,Integrated,Every commit is contained here
+taxguard-m18-4-complete-system,local,daddcf2d,2026-09-30,1258,0,0,3:merged,Integrated,Every commit is contained here
+taxguard-m18-live-authority,local,256c49d1,2026-09-29,1284,0,0,,Integrated,Every commit is contained here
+taxguard-production-boundary,local,256c49d1,2026-09-29,1284,0,0,,Integrated,Every commit is contained here
+backup-m16-710-pass,local,b7f59b41,2026-09-26,1298,87,84,,Local-only,84 changes exist only on this computer or differ from the remote branch
+backup-m16-current-final,local,3eef36d3,2026-09-26,1298,86,83,,Local-only,83 changes exist only on this computer or differ from the remote branch
+backup-taxguard-m16-710-final,local,3eef36d3,2026-09-26,1298,86,83,,Local-only,83 changes exist only on this computer or differ from the remote branch
+backup-taxguard-m16-safety-freeze,local,3eef36d3,2026-09-26,1298,86,83,,Local-only,83 changes exist only on this computer or differ from the remote branch
+claude/audit-fixes-dbb682fd,local,bf591b65,2026-12-06,563,2,1,,Local-only,1 changes exist only on this computer or differ from the remote branch
+claude/ip-source-identification-20261123,local,4c5e83b5,2026-11-23,685,1,1,,Local-only,1 changes exist only on this computer or differ from the remote branch
+intelligence-core-sprint-1,local,601cbac9,2026-09-22,1298,59,57,,Local-only,57 changes exist only on this computer or differ from the remote branch
+local/block114-acquisition,local,62503808,2026-11-06,800,2,2,,Local-only,2 changes exist only on this computer or differ from the remote branch
+local/mr44-steps,local,438243a5,2026-12-25,94,6,6,,Local-only,6 changes exist only on this computer or differ from the remote branch
+local/mr50-a10-wip,local,55dbaa38,2026-12-26,55,1,1,,Local-only,1 changes exist only on this computer or differ from the remote branch
+repair/taxguard-block117-claude,local,eb5ace9b,2026-11-10,787,8,7,,Local-only,7 changes exist only on this computer or differ from the remote branch
+taxguard-m10-development,local,a790871f,2026-09-24,1298,68,65,,Local-only,65 changes exist only on this computer or differ from the remote branch
+taxguard-m11-development,local,48ee43c9,2026-09-24,1298,69,66,,Local-only,66 changes exist only on this computer or differ from the remote branch
+taxguard-m12-development,local,db0b7a82,2026-09-24,1298,70,67,,Local-only,67 changes exist only on this computer or differ from the remote branch
+taxguard-m13-development,local,188e6128,2026-09-24,1298,71,68,,Local-only,68 changes exist only on this computer or differ from the remote branch
+taxguard-m14-development,local,ded883d3,2026-09-24,1298,73,70,,Local-only,70 changes exist only on this computer or differ from the remote branch
+taxguard-m15-development,local,4d5ad2e2,2026-09-24,1298,74,71,,Local-only,71 changes exist only on this computer or differ from the remote branch
+taxguard-m16-clean,local,3eef36d3,2026-09-26,1298,86,83,,Local-only,83 changes exist only on this computer or differ from the remote branch
+taxguard-m16-gemini-integration,local,b7f59b41,2026-09-26,1298,87,84,,Local-only,84 changes exist only on this computer or differ from the remote branch
+taxguard-m16-linear-final,local,03ed50bf,2026-09-27,1298,53,51,,Local-only,51 changes exist only on this computer or differ from the remote branch
+taxguard-m7-5,local,579366cb,2026-09-24,1298,64,61,,Local-only,61 changes exist only on this computer or differ from the remote branch
+taxguard-m8-development,local,bf80aaab,2026-09-24,1298,65,62,,Local-only,62 changes exist only on this computer or differ from the remote branch
+taxguard-m9-development,local,7daae91e,2026-09-24,1298,66,63,,Local-only,63 changes exist only on this computer or differ from the remote branch
+taxguard-production-deployment,local,4184afb7,2026-09-24,1298,76,73,,Local-only,73 changes exist only on this computer or differ from the remote branch
+taxguard-production-go-live,local,29d41b88,2026-09-25,1298,85,82,,Local-only,82 changes exist only on this computer or differ from the remote branch
+taxguard-production-integration,local,6b3d85fd,2026-09-24,1298,75,72,,Local-only,72 changes exist only on this computer or differ from the remote branch
+antigravity/master-development-57.0,remote,52790a16,2026-12-31,40,2,2,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+antigravity/master-development-58.0,remote,8f7acb6a,2027-01-01,40,5,5,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+main,remote,2a63192b,2026-12-12,547,0,0,,Active development,The production branch. Not changed
+review/a10-processing-claim-authority-20261231,remote,7b777d94,2026-12-31,512,791,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a11-snapshot-authorization-20261231,remote,0a5e0c72,2026-12-31,512,795,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a12-bookkeeping-provenance-20261231,remote,22c01575,2026-12-31,512,801,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a13-period-rollforward-20261231,remote,012073b1,2026-12-31,512,805,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a14-journal-review-evidence-20270101,remote,7623d619,2027-01-01,512,811,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a15-equity-rollforward-20270101,remote,a8a3ca67,2027-01-01,512,815,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a16-bridge-approval-evidence-20270101,remote,510c327d,2027-01-01,512,818,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/a17-research-evidence-integrity-20270101,remote,6206fde6,2027-01-01,512,821,not counted,,Active development,"Published during this check; combined in the 57.0 branch, not here"
+review/antigravity-sync-record-20261231,remote,2c9021aa,2027-01-01,547,6,6,,Active development,"Coordination notes only, no program code"
+review/claude-sync-record-20261231,remote,4fdf8ebf,2026-12-31,547,4,4,,Active development,"Coordination notes only, no program code"
+review/unified-development-sync,remote,ea454af6,2026-12-31,547,1,1,,Active development,"Coordination notes only, no program code"
+antigravity/independent-audit-integration-03,remote,97e18b2b,2026-12-26,85,2,2,130:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+antigravity/master-development-4.1,remote,6b869a64,2026-12-27,52,0,0,132:open,Awaiting approval,Every commit is contained here
+antigravity/ui-ux-phase1,remote,e9b78b00,2026-12-27,43,0,0,135:open,Awaiting approval,Every commit is contained here
+antigravity/ui-ux-phase2,remote,82911647,2026-12-31,42,0,0,136:open,Awaiting approval,Every commit is contained here
+chatgpt/master-recovery-1.0,remote,895600bf,2026-12-03,646,1,1,92:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+chatgpt/mr38-release-hardening-20261223,remote,1aaff269,2026-12-23,141,0,0,126:open,Awaiting approval,Every commit is contained here
+chatgpt/mr39-canonical-filing-20261223,remote,915bb7e7,2026-12-23,140,0,0,127:open,Awaiting approval,Every commit is contained here
+chore/production-verification-runner-20261117,remote,bbd69ac2,2026-11-17,784,2,2,67:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+claude/master-23-durable-portal-workflow,remote,05f326a7,2026-12-05,552,0,0,108:open,Awaiting approval,Every commit is contained here
+claude/mr33-integration,remote,c06bd13e,2026-12-26,85,0,0,125:open,Awaiting approval,Every commit is contained here
+claude/mr48-integration,remote,401e9cd4,2026-12-26,55,0,0,131:open,Awaiting approval,Every commit is contained here
+claude/mr49-diagnostics,remote,f596d136,2026-12-27,52,0,0,133:open,Awaiting approval,Every commit is contained here
+claude/mr50-integration,remote,c0c60522,2026-12-27,31,0,0,134:open,Awaiting approval,Every commit is contained here
+codex/taxguard-completion-32,remote,9f8d5745,2026-12-16,536,0,0,123:open,Awaiting approval,Every commit is contained here
+codex/taxguard-phase15-adjustment-idempotency,remote,99f9623b,2026-10-19,1043,5,5,29:open,Awaiting approval,Open pull request; 5 changes are not contained as such
+codex/taxguard-phase15-billing-write-retries,remote,5f4276a1,2026-10-19,1043,8,7,31:open,Awaiting approval,Open pull request; 7 changes are not contained as such
+codex/taxguard-phase15-catalog-concurrency,remote,a27159fe,2026-10-19,1043,11,10,34:open,Awaiting approval,Open pull request; 10 changes are not contained as such
+codex/taxguard-phase15-financial-idempotency,remote,c05e152c,2026-10-19,1043,4,4,28:open,Awaiting approval,Open pull request; 4 changes are not contained as such
+codex/taxguard-phase15-financial-reporting-integrated,remote,b1ce7d6a,2026-10-18,1043,1,1,25:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+codex/taxguard-phase15-financial-reporting-integrity,remote,b4c048ac,2026-10-18,1081,2,2,24:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+codex/taxguard-phase15-ledger-write-retries,remote,378255e4,2026-10-19,1043,9,8,32:open,Awaiting approval,Open pull request; 8 changes are not contained as such
+codex/taxguard-phase15-line-removal-retries,remote,a8bc4fe0,2026-10-19,1043,10,9,33:open,Awaiting approval,Open pull request; 9 changes are not contained as such
+codex/taxguard-phase15-monetary-precision,remote,93de71e5,2026-10-18,1043,2,2,26:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+codex/taxguard-phase15-refund-idempotency,remote,af349723,2026-10-19,1043,6,6,30:open,Awaiting approval,Open pull request; 6 changes are not contained as such
+codex/taxguard-phase15-report-input-validation,remote,19d710ca,2026-10-18,1043,3,3,27:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+copilot/taxguard-ai-independent-qa-20261018,remote,03705cab,2026-10-18,1159,6,5,23:open,Awaiting approval,Open pull request; 5 changes are not contained as such
+docs/ci-status-accuracy-20261213,remote,badace78,2026-12-13,547,2,2,121:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+docs/taxguard-engineering-20261212,remote,b0e474c5,2026-12-12,567,8,2,117:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+feature/destria-ai-financial-motion-20261107,remote,06a11c4b,2026-11-07,800,19,17,57:open,Awaiting approval,Open pull request; 17 changes are not contained as such
+feature/destria-ai-financial-motion-main-20261107,remote,6ef33f11,2026-11-07,792,1,1,58:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/ai-studio-main-auto-deploy-20261105,remote,573dbb53,2026-11-05,795,1,1,50:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/aistudio-integration-89,remote,9e438926,2026-12-04,630,3,3,99:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+fix/artaxserv-production-sync,remote,14b74c77,2026-11-05,797,1,1,47:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/destria-official-logo-20261107,remote,ab83f1bc,2026-11-07,794,1,1,54:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/master-10-ci-format-traceability,remote,4fa9ef20,2026-12-04,628,3,3,100:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+fix/master-13-readiness-fail-closed,remote,a29df104,2026-12-04,625,3,3,101:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+fix/taxguard-aistudio-sync-ci-20261116,remote,0a8ef1fb,2026-11-16,786,1,1,63:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/taxguard-api-fail-closed-20261116,remote,ab0b7ac4,2026-11-16,786,1,1,62:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/taxguard-cloud-contract-repair-20261106,remote,d03403cd,2026-11-06,794,10,10,53:open,Awaiting approval,Open pull request; 10 changes are not contained as such
+fix/taxguard-contract-rootcause-20261116,remote,a7e2dd2d,2026-11-16,785,33,33,64:open,Awaiting approval,Open pull request; 33 changes are not contained as such
+fix/taxguard-linux-rollup-main,remote,d79355f1,2026-10-10,1160,3,3,6:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+fix/taxguard-production-release-safety,remote,f11b81ba,2026-10-10,1160,1,1,7:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+fix/taxguard-strategy-category-contract-20261106,remote,24b601fa,2026-11-06,794,3,3,52:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+fix/taxguard-user-invoice-contracts-20261105,remote,c669e5f4,2026-11-05,795,3,3,51:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+fix/validate-main-before-pages-cutover-20261105,remote,27af07b6,2026-11-06,795,2,2,49:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+fix/workforce-ci-304,remote,9b72bd9b,2026-11-23,685,11,11,70:open,Awaiting approval,Open pull request; 11 changes are not contained as such
+ip/ophireum-source-identification,remote,ab172700,2026-11-23,685,7,7,74:open,Awaiting approval,Open pull request; 7 changes are not contained as such
+recovery/master-14-postgres-foundation,remote,112db7e9,2026-12-05,578,25,23,103:open,Awaiting approval,Open pull request; 23 changes are not contained as such
+recovery/master-7.6-registration,remote,6e82691d,2026-12-03,633,0,0,95:open,Awaiting approval,Every commit is contained here
+recovery/master-8.1-consolidated,remote,9a8c5c5d,2026-12-04,634,1,1,96:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+recovery/taxguard-master-22-browser-acceptance,remote,b9c63320,2026-12-05,568,3,3,106:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+recovery/taxguard-master-23-enterprise-completion,remote,ef23c21e,2026-12-05,553,0,0,107:open,Awaiting approval,Every commit is contained here
+recovery/taxguard-remote-ci-506,remote,f64461c0,2026-12-07,567,4,4,110:open,Awaiting approval,Open pull request; 4 changes are not contained as such
+repair/empty-state-button-variant-20261210,remote,fc4f72ee,2026-12-18,564,0,0,115:open,Awaiting approval,Every commit is contained here
+repair/manual-only-pages-release-gate-20261123,remote,b0355190,2026-11-23,685,3,3,72:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+repair/workforce-sql-extension-regex-20261123,remote,28259f06,2026-11-23,685,26,26,71:open,Awaiting approval,Open pull request; 26 changes are not contained as such
+review/a10-requeue-verification-20261212,remote,c8d3de07,2026-12-12,374,0,0,118:open,Awaiting approval,Every commit is contained here
+review/admin-recovery-truthful-status-20261123,remote,a36341a5,2026-11-23,658,5,5,81:open,Awaiting approval,Open pull request; 5 changes are not contained as such
+review/ci-112-protected-service-restoration,remote,95545dc8,2026-12-08,567,1,1,113:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+review/durable-portal-postgres-proof-20261205,remote,43903904,2026-12-05,553,3,3,109:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+review/live-workflow-strict-forward-transition,remote,d4be5e64,2026-12-07,567,3,3,111:open,Awaiting approval,Open pull request; 3 changes are not contained as such
+review/mr46-tax-year-tenant-regression-20261226,remote,1d3004e0,2026-12-26,87,1,1,129:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+review/ophireum-ip-inventory-20261123,remote,c0eb5c0d,2026-11-23,685,1,1,73:open,Awaiting approval,Open pull request; 1 changes are not contained as such
+review/stage04-malformed-blocking-evidence,remote,44cf88d5,2026-12-19,544,0,0,124:open,Awaiting approval,Every commit is contained here
+review/stage05-blocking-evidence-20261225,remote,e93bdc83,2026-12-25,547,2,2,128:open,Awaiting approval,Open pull request; 2 changes are not contained as such
+review/storage-managed-schema-migration-20261123,remote,df78ba79,2026-11-23,658,13,13,83:open,Awaiting approval,Open pull request; 13 changes are not contained as such
+review/workflow-resume-audit-20261208,remote,552badcc,2026-12-10,567,8,8,114:open,Awaiting approval,Open pull request; 8 changes are not contained as such
+backup-ophireum-main-before-taxguard,remote,3bf80d43,2026-09-28,1298,2,2,,Historical,"No pull request, last commit before December"
+claude/development,remote,beec9630,2026-11-22,715,1,1,,Historical,"No pull request, last commit before December"
+claude/master-17-registration,remote,c3218fd7,2026-12-05,578,23,22,104:merged,Historical,Its pull request was merged earlier
+copilot/taxguard-independent-test-development,remote,89ad52d4,2026-10-18,1159,2,1,,Historical,"No pull request, last commit before December"
+docs/animated-process-illustrations,remote,244c046e,2026-12-12,548,9,9,120:merged,Historical,Its pull request was merged earlier
+feature/destria-remote-brand-integration,remote,75c84ff8,2026-11-05,800,9,9,46:merged,Historical,Its pull request was merged earlier
+fix/destria-founder-legacy-photo-fallback-20261107,remote,b959f139,2026-11-07,800,21,19,,Historical,"No pull request, last commit before December"
+fix/destria-homepage-on-verified-taxguard,remote,41d32507,2026-11-05,800,13,12,48:merged,Historical,Its pull request was merged earlier
+fix/destria-logo-circle-production-20261107,remote,92b00b8b,2026-11-07,800,18,16,,Historical,"No pull request, last commit before December"
+fix/destria-logo-production-release-20261107,remote,c261cc82,2026-11-07,800,16,14,,Historical,"No pull request, last commit before December"
+fix/taxguard-traceability-evidence-diagnostics-20261116,remote,af068d54,2026-11-16,785,32,32,,Historical,"No pull request, last commit before December"
+integration/manual-pages-gate-validation-20261123,remote,9b5196fa,2026-11-23,685,27,27,,Historical,"No pull request, last commit before December"
+integration/taxguard-pr6-pr7-safety,remote,c16f17c0,2026-10-10,1160,4,4,8:merged,Historical,Its pull request was merged earlier
+recovery/destria-from-verified-baseline,remote,14a2614f,2026-11-05,800,14,12,,Historical,"No pull request, last commit before December"
+recovery/taxguard-canonical-routing-test-20261116,remote,a1ecea9b,2026-11-16,785,34,34,,Historical,"No pull request, last commit before December"
+recovery/taxguard-pre-rebrand-dependencies-20261116,remote,e74ca5e0,2026-11-16,785,25,25,,Historical,"No pull request, last commit before December"
+release/destria-founder-portrait-20261107,remote,7502f4e6,2026-11-07,800,20,18,,Historical,"No pull request, last commit before December"
+release/destria-verified-pages,remote,e58cc202,2026-11-05,800,15,13,,Historical,"No pull request, last commit before December"
+repair/integrated-dev-server-20261123,remote,73b4cc36,2026-11-23,685,1,1,,Historical,"No pull request, last commit before December"
+repair/manual-pages-approval-20261122,remote,cc9fd3d4,2026-11-22,687,1,1,,Historical,"No pull request, last commit before December"
+review/ai-workforce-a10,remote,82d7b1b6,2026-11-26,687,57,57,,Historical,"No pull request, last commit before December"
+review/auth-recovery-audit-hardening,remote,309d78f6,2026-11-30,653,12,12,,Historical,"No pull request, last commit before December"
+review/pr81-pages-staging-preparation-20261124,remote,8cd91a7f,2026-11-24,658,6,6,,Historical,"No pull request, last commit before December"
+sync/taxguard-branding-release-20261122,remote,e456b4c5,2026-11-22,757,1,1,68:merged,Historical,Its pull request was merged earlier
+sync/taxguard-development-20261011,remote,d0c81734,2026-10-16,1093,1,1,10:merged,Historical,Its pull request was merged earlier
+sync/taxguard-repair-validation-20261116,remote,95af0f9e,2026-11-16,785,57,57,,Historical,"No pull request, last commit before December"
+aistudio/phase-b-ui-snapshot,remote,f57e506b,2026-10-29,915,0,0,,Integrated,Every commit is contained here
+antigravity/mr48-complete-system,remote,ef374cc0,2026-12-27,44,0,0,,Integrated,Every commit is contained here
+claude/master-7.7-registration,remote,b59cbed6,2026-12-03,633,1,0,,Integrated,"Other commits, same changes: every patch is contained here"
+claude/reviewer-durable-coverage-20261127,remote,5b332899,2026-11-27,652,0,0,91:merged,Integrated,Every commit is contained here
+claude/security-db-reconciliation-20261122,remote,0edf2057,2026-11-22,690,0,0,69:merged,Integrated,Every commit is contained here
+claude/taxguard-ai-architecture-overview-reconciliation,remote,346d34c7,2026-10-29,903,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block66-evidence-conclusion-traceability,remote,8e3f2f5c,2026-10-28,929,0,0,37:merged,Integrated,Every commit is contained here
+claude/taxguard-block67-deterministic-form-mapping,remote,011e9d46,2026-10-29,923,0,0,41:merged 38:merged,Integrated,Every commit is contained here
+claude/taxguard-block68-return-preparation,remote,0acd5f8a,2026-10-29,896,0,0,44:merged,Integrated,Every commit is contained here
+claude/taxguard-block69-calculation-verification,remote,4c32a953,2026-10-29,894,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block70-return-diagnostics,remote,3b4916c7,2026-10-29,892,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block71-return-risk,remote,3bc111a2,2026-10-29,891,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block72-quality-control,remote,8d38dcec,2026-10-30,890,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block73-final-authorization,remote,05cccbf6,2026-10-30,885,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block74-signature-package,remote,45bc27b7,2026-10-30,884,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block75-return-comparison,remote,e8568472,2026-10-30,883,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block76-ai-evaluation-view,remote,164878d5,2026-10-30,882,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block77-operational-alerts,remote,a8ce81c1,2026-10-31,881,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block78-return-review-queue,remote,4958e1d0,2026-10-31,879,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block79-function-access-inventory,remote,865df135,2026-10-31,846,0,0,45:merged,Integrated,Every commit is contained here
+claude/taxguard-block80-staff-client-scope,remote,7a203363,2026-10-31,844,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block81-production-route-inventory,remote,788eceda,2026-10-31,843,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block82-durable-job-queue,remote,6ee344f8,2026-10-31,841,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block83-client-requests,remote,a12444c8,2026-10-31,840,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block84-task-reassignment,remote,fce9f2d8,2026-11-01,839,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block85-deadline-escalation,remote,313b05c5,2026-11-01,838,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block86-staff-notifications,remote,3a577ed7,2026-11-01,837,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block87-coverage-corrections,remote,33a3613f,2026-11-01,835,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block88-practice-search,remote,ea52cb5e,2026-11-01,834,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block89-remaining-work,remote,59275554,2026-11-01,833,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block90-practice-ui,remote,9b8a65b2,2026-11-01,832,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block91-task-reassign-ui,remote,1f937e10,2026-11-01,831,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block92-admin-jobs-ui,remote,14a7d394,2026-11-01,830,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block93-staff-workload-ui,remote,3a2fcc0b,2026-11-01,829,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block94-traceability-browser-evidence,remote,51957bfc,2026-11-01,828,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block95-case-authority-map,remote,af927070,2026-11-01,827,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block96-active-clients,remote,2eef61fa,2026-11-01,826,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block97-cutover-dependencies,remote,9ce4e004,2026-11-01,825,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block98-cutover-helpers,remote,cdb8cde0,2026-11-01,823,0,0,,Integrated,Every commit is contained here
+claude/taxguard-block99-new-panels-a11y,remote,1b558592,2026-11-01,822,0,0,,Integrated,Every commit is contained here
+claude/taxguard-ci-whitespace-restored-files,remote,29aafd20,2026-10-29,908,0,0,43:merged,Integrated,Every commit is contained here
+claude/taxguard-dev-20261012,remote,5e99c18a,2026-10-13,1092,0,0,,Integrated,Every commit is contained here
+claude/taxguard-form-rule-approval-authority,remote,2381bd9e,2026-10-29,891,0,0,,Integrated,Every commit is contained here
+claude/taxguard-integration-68-72,remote,d0b7099f,2026-10-31,848,0,0,,Integrated,Every commit is contained here
+claude/taxguard-phase10-staging-readiness,remote,123cc349,2026-10-14,1080,0,0,16:merged,Integrated,Every commit is contained here
+claude/taxguard-phase12b-frontend-completion,remote,da72b3d3,2026-10-15,1070,0,0,19:merged,Integrated,Every commit is contained here
+claude/taxguard-phase13a-contract-completion,remote,29dcbdef,2026-10-17,1060,0,0,,Integrated,Every commit is contained here
+claude/taxguard-phase13b-security-workflow-completion,remote,9a5c82ae,2026-10-17,1059,0,0,,Integrated,Every commit is contained here
+claude/taxguard-phase14-block65-evidence-lineage,remote,7aca22a9,2026-10-27,965,0,0,,Integrated,Every commit is contained here
+claude/taxguard-phase14-full-platform-development,remote,563bbda3,2026-10-27,966,0,0,22:merged,Integrated,Every commit is contained here
+claude/taxguard-phase7-20261013,remote,03d57a5d,2026-10-13,1086,0,0,12:merged,Integrated,Every commit is contained here
+claude/taxguard-phase8-durable-operations,remote,c2e5d95f,2026-10-14,1084,0,0,13:merged,Integrated,Every commit is contained here
+claude/taxguard-phase9-durable-completion,remote,aff28619,2026-10-14,1082,0,0,14:merged,Integrated,Every commit is contained here
+claude/taxguard-register-after-main-sync,remote,40cff20b,2026-10-31,847,0,0,,Integrated,Every commit is contained here
+claude/taxguard-restore-main-after-aistudio-sync,remote,701ac4ff,2026-10-29,914,0,0,42:merged,Integrated,Every commit is contained here
+claude/taxguard-revert-second-unreviewed-deletion,remote,c0a1ee8d,2026-10-29,917,0,0,40:merged,Integrated,Every commit is contained here
+claude/taxguard-revert-unreviewed-main-deletion,remote,1c5676de,2026-10-29,926,0,0,39:merged,Integrated,Every commit is contained here
+claude/taxguard-tax-engine-privilege-sweep,remote,3e499cab,2026-10-30,877,0,0,,Integrated,Every commit is contained here
+codex/destria-mail-branding,remote,0b0bc1e6,2026-12-12,551,0,0,116:merged,Integrated,Every commit is contained here
+codex/taxguard-phase10-staging-readiness,remote,f0549efc,2026-10-14,1080,0,0,15:merged,Integrated,Every commit is contained here
+codex/taxguard-phase11-completion,remote,79346f21,2026-10-14,1072,0,0,17:merged,Integrated,Every commit is contained here
+codex/taxguard-phase12-staging-acceptance,remote,9cd83915,2026-10-18,1048,0,0,18:merged,Integrated,Every commit is contained here
+codex/taxguard-phase12c-frontend-recovery,remote,f7e900f7,2026-10-18,1044,0,0,20:merged,Integrated,Every commit is contained here
+codex/taxguard-phase13b-mfa-session-security,remote,b080217c,2026-10-18,1056,0,0,21:merged,Integrated,Every commit is contained here
+consolidation/taxguard-20261027,remote,311e5146,2026-10-27,964,0,0,35:merged,Integrated,Every commit is contained here
+deploy/destria-ai-motion-pages-20261107,remote,1bd396ea,2026-11-07,792,1,0,59:merged,Integrated,"Other commits, same changes: every patch is contained here"
+deploy/destria-founder-cache-fallback-20261107,remote,4c99de0c,2026-11-07,789,1,0,61:merged,Integrated,"Other commits, same changes: every patch is contained here"
+deploy/destria-founder-photo-pages-20261107,remote,de3eb1bd,2026-11-07,790,1,0,60:merged,Integrated,"Other commits, same changes: every patch is contained here"
+docs/taxguard-ai-architecture-overview,remote,f11ceff1,2026-12-12,549,0,0,119:merged,Integrated,Every commit is contained here
+feature/taxguard-ai-agents,remote,8e4735fb,2026-10-07,1171,0,0,,Integrated,Every commit is contained here
+fix-ci-lockfile,remote,688a1ec9,2026-09-28,1291,0,0,1:merged,Integrated,Every commit is contained here
+fix-error-boundary-classification,remote,daa7e9ae,2026-09-28,1289,0,0,,Integrated,Every commit is contained here
+fix/destria-pages-circle-pin-20261107,remote,4fc7b35f,2026-11-07,793,1,0,56:merged,Integrated,"Other commits, same changes: every patch is contained here"
+fix/destria-pages-pin-logo-release-20261107,remote,9fe355df,2026-11-07,794,1,0,55:merged,Integrated,"Other commits, same changes: every patch is contained here"
+fix/official-contact-8032001257,remote,54b2eef8,2026-12-04,632,0,0,98:merged,Integrated,Every commit is contained here
+fix/taxguard-dependency-security-20261010,remote,56c38314,2026-10-10,1159,1,0,9:merged,Integrated,"Other commits, same changes: every patch is contained here"
+integration/taxguard-main-reconcile-20261013,remote,f1d72f87,2026-10-13,1088,0,0,11:merged,Integrated,Every commit is contained here
+integration/taxguard-phase15,remote,3ec878c4,2026-10-27,936,0,0,36:merged,Integrated,Every commit is contained here
+rc/taxguard-20261122,remote,aecc42e2,2026-11-22,736,0,0,,Integrated,Every commit is contained here
+recovery/master-5.4-ci-restoration,remote,6e15ab61,2026-12-03,634,0,0,93:merged,Integrated,Every commit is contained here
+recovery/master-7.5-patch-ci,remote,36a8f842,2026-12-03,641,0,0,94:merged,Integrated,Every commit is contained here
+recovery/master-7.8-consolidated,remote,036d52f4,2026-12-04,583,0,0,97:merged,Integrated,Every commit is contained here
+recovery/taxguard-master-22-onboarding-bridge,remote,566d7334,2026-12-05,569,0,0,105:merged,Integrated,Every commit is contained here
+repair/admin-ci-routing-traceability-45121409313,remote,26f3dc79,2026-11-23,673,0,0,77:merged,Integrated,Every commit is contained here
+repair/admin-password-recovery-callback-20261123,remote,955b8286,2026-11-23,665,0,0,78:merged,Integrated,Every commit is contained here
+repair/admin-recovery-remove-simulated-latency-20261123,remote,63142b72,2026-11-23,662,0,0,79:merged,Integrated,Every commit is contained here
+repair/admin-recovery-session-validation-20261123,remote,04641ae3,2026-11-23,659,0,0,80:merged,Integrated,Every commit is contained here
+repair/backend-source-recovery-20261107,remote,74b0b87c,2026-11-03,800,0,0,,Integrated,Every commit is contained here
+repair/staff-portal-ci-45106924250,remote,0b823239,2026-11-23,678,0,0,76:merged,Integrated,Every commit is contained here
+restore/taxguard-pre-repair-20261109,remote,ab438140,2026-11-07,788,0,0,,Integrated,Every commit is contained here
+review/a09-verified-collection-20261226,remote,d2d3f738,2026-12-31,512,787,not counted,,Integrated,"Taken over in 4eaad39e, its six later A10 commits unchanged up to 68aa33f6; A12-A26 and its A09 table on purpose not (R30)"
+review/a10-advisory-correlation-20261208,remote,8cee78f5,2026-12-08,496,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-dispositions-20261206,remote,bdbe0e30,2026-12-06,550,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-insert-validation-20261210,remote,e090a214,2026-12-10,430,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-refresh-error-20261209,remote,969f862a,2026-12-09,490,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-reread-validation-20261209,remote,270f8246,2026-12-09,484,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-review-gate-20261210,remote,63cc96bf,2026-12-10,421,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-review-options-20261210,remote,e54c4709,2026-12-10,425,0,0,,Integrated,Every commit is contained here
+review/a10-advisory-stage-20261210,remote,78dd47fa,2026-12-10,428,0,0,,Integrated,Every commit is contained here
+review/a10-api-evidence-uuid-20261208,remote,a7363950,2026-12-08,514,0,0,,Integrated,Every commit is contained here
+review/a10-atomic-advisory-completion-20261206,remote,c141b7ae,2026-12-06,560,0,0,,Integrated,Every commit is contained here
+review/a10-atomic-evidence-order-20261207,remote,cd878c1f,2026-12-07,516,0,0,,Integrated,Every commit is contained here
+review/a10-authorized-job-replay-20261205,remote,fbf8812a,2026-12-05,567,0,0,,Integrated,Every commit is contained here
+review/a10-claim-ack-20261209,remote,6e0185f0,2026-12-09,459,0,0,,Integrated,Every commit is contained here
+review/a10-claim-conflict-refresh-20261209,remote,c42599dc,2026-12-09,486,0,0,,Integrated,Every commit is contained here
+review/a10-claim-receipt-20261209,remote,5af0806c,2026-12-09,461,0,0,,Integrated,Every commit is contained here
+review/a10-claim-receipt-20261211,remote,f47e3c92,2026-12-11,401,0,0,,Integrated,Every commit is contained here
+review/a10-claim-recovery-20261212,remote,9503dbc9,2026-12-12,381,0,0,,Integrated,Every commit is contained here
+review/a10-claim-terminal-readback-20261212,remote,d149e71c,2026-12-12,379,0,0,,Integrated,Every commit is contained here
+review/a10-commit-outcome-20261209,remote,ccad1dcc,2026-12-09,469,0,0,,Integrated,Every commit is contained here
+review/a10-completed-replay-validation-20261209,remote,9bfc5cba,2026-12-09,475,0,0,,Integrated,Every commit is contained here
+review/a10-completion-ownership-20261212,remote,d6ccba01,2026-12-12,521,0,0,,Integrated,Every commit is contained here
+review/a10-completion-pin-validation-20261210,remote,9c32848e,2026-12-10,432,0,0,,Integrated,Every commit is contained here
+review/a10-completion-readback-20261211,remote,b1ad240e,2026-12-11,395,0,0,,Integrated,Every commit is contained here
+review/a10-completion-receipt-20261209,remote,18625cbb,2026-12-09,471,0,0,,Integrated,Every commit is contained here
+review/a10-completion-uncertainty-20261211,remote,99949c8b,2026-12-11,397,0,0,,Integrated,Every commit is contained here
+review/a10-concurrent-submission-20261205,remote,300cee49,2026-12-05,563,0,0,,Integrated,Every commit is contained here
+review/a10-decision-confirmation-20261208,remote,9a256a22,2026-12-08,511,0,0,,Integrated,Every commit is contained here
+review/a10-decision-error-reread-20261209,remote,036dfd47,2026-12-09,483,0,0,,Integrated,Every commit is contained here
+review/a10-decision-evidence-outage-20261212,remote,4260ba64,2026-12-12,389,0,0,,Integrated,Every commit is contained here
+review/a10-decision-history-main,remote,0a4ed65a,2026-12-04,624,0,0,102:merged,Integrated,Every commit is contained here
+review/a10-decision-inputs-20261206,remote,438e3e61,2026-12-06,547,0,0,,Integrated,Every commit is contained here
+review/a10-decision-network-recovery-20261208,remote,2975c781,2026-12-08,507,0,0,,Integrated,Every commit is contained here
+review/a10-decision-receipt-roundtrip-20261208,remote,196d2939,2026-12-08,504,0,0,,Integrated,Every commit is contained here
+review/a10-decision-receipt-scope-20261208,remote,11a6da8d,2026-12-08,505,0,0,,Integrated,Every commit is contained here
+review/a10-decision-receipt-validation-20261209,remote,d904db5b,2026-12-09,477,0,0,,Integrated,Every commit is contained here
+review/a10-decision-refresh-20261206,remote,4721591b,2026-12-06,551,0,0,,Integrated,Every commit is contained here
+review/a10-decision-retry-20261210,remote,cfb274d1,2026-12-10,413,0,0,,Integrated,Every commit is contained here
+review/a10-decision-save-outcome-20261209,remote,6a27cc2b,2026-12-09,467,0,0,,Integrated,Every commit is contained here
+review/a10-decision-staging-provenance-20261207,remote,bb007a8c,2026-12-07,534,0,0,,Integrated,Every commit is contained here
+review/a10-dispatcher-decision-policy-20261207,remote,1bee1a28,2026-12-07,527,0,0,,Integrated,Every commit is contained here
+review/a10-durable-advisory-binding-20261206,remote,5d3b26c4,2026-12-06,559,0,0,,Integrated,Every commit is contained here
+review/a10-durable-case-binding-20261205,remote,dc1c8498,2026-12-05,565,0,0,,Integrated,Every commit is contained here
+review/a10-durable-pin-metadata-20261208,remote,93356959,2026-12-08,501,0,0,,Integrated,Every commit is contained here
+review/a10-durable-pin-validation-20261206,remote,6224526c,2026-12-06,542,0,0,,Integrated,Every commit is contained here
+review/a10-durable-replay-maker-20261207,remote,0b50f67f,2026-12-07,535,0,0,,Integrated,Every commit is contained here
+review/a10-durable-source-selection-20261206,remote,4e99c4c5,2026-12-06,541,0,0,,Integrated,Every commit is contained here
+review/a10-durable-staging-approval-20261207,remote,7447ecb7,2026-12-07,533,0,0,,Integrated,Every commit is contained here
+review/a10-exclusive-processing-20261205,remote,b7b767a8,2026-12-05,562,0,0,,Integrated,Every commit is contained here
+review/a10-failed-job-20261210,remote,f3288db1,2026-12-10,405,0,0,,Integrated,Every commit is contained here
+review/a10-history-evidence-outage-20261212,remote,7ae50ab5,2026-12-12,383,0,0,,Integrated,Every commit is contained here
+review/a10-history-integrity-20261207,remote,cafbfc8d,2026-12-07,532,0,0,,Integrated,Every commit is contained here
+review/a10-history-scope-integrity-20261210,remote,9e7be9e9,2026-12-10,451,0,0,,Integrated,Every commit is contained here
+review/a10-http-input-types-20261207,remote,6250ec91,2026-12-07,528,0,0,,Integrated,Every commit is contained here
+review/a10-incomplete-decision-response-20261208,remote,300aa6f6,2026-12-08,506,0,0,,Integrated,Every commit is contained here
+review/a10-inspection-authority-20261207,remote,4df43560,2026-12-07,531,0,0,,Integrated,Every commit is contained here
+review/a10-invalid-advisory-reread-20261208,remote,0f62112c,2026-12-08,503,0,0,,Integrated,Every commit is contained here
+review/a10-job-receipt-integrity-20261209,remote,9b26bb21,2026-12-09,465,0,0,,Integrated,Every commit is contained here
+review/a10-job-start-reread-20261209,remote,8aba9560,2026-12-09,482,0,0,,Integrated,Every commit is contained here
+review/a10-locked-disposition-20261206,remote,51a051e2,2026-12-06,549,0,0,,Integrated,Every commit is contained here
+review/a10-locked-review-gate-20261210,remote,dc3797f7,2026-12-10,419,0,0,,Integrated,Every commit is contained here
+review/a10-locked-review-options-20261210,remote,e7751786,2026-12-10,423,0,0,,Integrated,Every commit is contained here
+review/a10-malformed-evidence-pins-20261208,remote,0672d258,2026-12-08,502,0,0,,Integrated,Every commit is contained here
+review/a10-nonempty-review-pins-20261210,remote,9117dcd6,2026-12-10,440,0,0,,Integrated,Every commit is contained here
+review/a10-panel-action-lock-20261209,remote,1a46db4b,2026-12-09,487,0,0,,Integrated,Every commit is contained here
+review/a10-panel-evidence-validation-20261208,remote,f8bc2639,2026-12-08,515,0,0,,Integrated,Every commit is contained here
+review/a10-panel-list-scope-20261209,remote,be106578,2026-12-09,489,0,0,,Integrated,Every commit is contained here
+review/a10-panel-scope-refresh-20261207,remote,d7a36bc9,2026-12-07,530,0,0,,Integrated,Every commit is contained here
+review/a10-panel-stage-gate-20261209,remote,b4b85df8,2026-12-09,488,0,0,,Integrated,Every commit is contained here
+review/a10-postgres-review-stage-20261210,remote,09af9083,2026-12-10,446,0,0,,Integrated,Every commit is contained here
+review/a10-pre-save-retry-20261212,remote,a4358280,2026-12-12,376,0,0,,Integrated,Every commit is contained here
+review/a10-preserve-completed-job-20261207,remote,9eb7667b,2026-12-07,536,0,0,,Integrated,Every commit is contained here
+review/a10-process-tenant-input-20261207,remote,ce8fc89b,2026-12-07,520,0,0,,Integrated,Every commit is contained here
+review/a10-processing-failure-reread-20261209,remote,f3a5824d,2026-12-09,485,0,0,,Integrated,Every commit is contained here
+review/a10-processing-inputs-20261206,remote,d94e8e2b,2026-12-06,546,0,0,,Integrated,Every commit is contained here
+review/a10-processing-job-scope-20261207,remote,f79b725c,2026-12-07,517,0,0,,Integrated,Every commit is contained here
+review/a10-processing-network-recovery-20261208,remote,3e7078d9,2026-12-08,493,0,0,,Integrated,Every commit is contained here
+review/a10-processing-receipt-20261208,remote,3e1d5849,2026-12-08,492,0,0,,Integrated,Every commit is contained here
+review/a10-processing-recovery-20261211,remote,3fdb1839,2026-12-11,399,0,0,,Integrated,Every commit is contained here
+review/a10-processing-replay-status-20261206,remote,ddc67d31,2026-12-06,557,0,0,,Integrated,Every commit is contained here
+review/a10-processor-authority-20261206,remote,4d5f8dcf,2026-12-06,545,0,0,,Integrated,Every commit is contained here
+review/a10-queued-evidence-validation-20261209,remote,34bc92ac,2026-12-09,473,0,0,,Integrated,Every commit is contained here
+review/a10-receipt-integrity-20261210,remote,1c7c6dbd,2026-12-10,411,0,0,,Integrated,Every commit is contained here
+review/a10-replay-authority-20261206,remote,3eb838a0,2026-12-06,544,0,0,,Integrated,Every commit is contained here
+review/a10-replay-evidence-outage-20261212,remote,219a7418,2026-12-12,391,0,0,,Integrated,Every commit is contained here
+review/a10-replay-evidence-selection-20261207,remote,df41c393,2026-12-07,519,0,0,,Integrated,Every commit is contained here
+review/a10-replay-storage-20261212,remote,83771e94,2026-12-12,393,0,0,,Integrated,Every commit is contained here
+review/a10-replay-submission-correlation-20261208,remote,5f1bfe9d,2026-12-08,495,0,0,,Integrated,Every commit is contained here
+review/a10-required-job-fingerprint-20261206,remote,1495465e,2026-12-06,543,0,0,,Integrated,Every commit is contained here
+review/a10-retry-scope-20261213,remote,92f779b7,2026-12-13,512,0,0,,Integrated,Every commit is contained here
+review/a10-retry-status-20261209,remote,fc678b92,2026-12-09,481,0,0,,Integrated,Every commit is contained here
+review/a10-retry-ui-20261210,remote,995ad597,2026-12-10,416,0,0,,Integrated,Every commit is contained here
+review/a10-revalidate-completed-evidence-20261205,remote,37f240e1,2026-12-05,566,0,0,,Integrated,Every commit is contained here
+review/a10-review-evidence-integrity-20261206,remote,d40f7f00,2026-12-06,556,0,0,,Integrated,Every commit is contained here
+review/a10-review-evidence-limit-20261210,remote,0e9e588c,2026-12-10,438,0,0,,Integrated,Every commit is contained here
+review/a10-review-evidence-ui-20261212,remote,b990a1d3,2026-12-12,386,0,0,,Integrated,Every commit is contained here
+review/a10-review-gate-read-alignment-20261210,remote,c99008a5,2026-12-10,417,0,0,,Integrated,Every commit is contained here
+review/a10-review-history-validation-20261209,remote,f2ec3a6c,2026-12-09,479,0,0,,Integrated,Every commit is contained here
+review/a10-review-options-integrity-20261209,remote,59bedc14,2026-12-09,455,0,0,,Integrated,Every commit is contained here
+review/a10-review-pin-validation-20261210,remote,d1da7d88,2026-12-10,434,0,0,,Integrated,Every commit is contained here
+review/a10-review-policy-alignment-20261210,remote,7e9a6f41,2026-12-10,453,0,0,,Integrated,Every commit is contained here
+review/a10-review-rationale-limit-20261208,remote,a7e2647b,2026-12-08,508,0,0,,Integrated,Every commit is contained here
+review/a10-review-target-binding-20261209,remote,39b84754,2026-12-09,457,0,0,,Integrated,Every commit is contained here
+review/a10-reviewer-availability-20261206,remote,196715ef,2026-12-06,555,0,0,,Integrated,Every commit is contained here
+review/a10-reviewer-revocation-20261206,remote,b6b72266,2026-12-06,554,0,0,,Integrated,Every commit is contained here
+review/a10-scoped-submission-retries-20261205,remote,8d07ff73,2026-12-05,564,0,0,,Integrated,Every commit is contained here
+review/a10-sql-decision-pin-shape-20261210,remote,ccca600d,2026-12-10,444,0,0,,Integrated,Every commit is contained here
+review/a10-sql-pin-fingerprint-20261210,remote,5319f5d3,2026-12-10,442,0,0,,Integrated,Every commit is contained here
+review/a10-sql-review-binding-20261210,remote,e78aec7b,2026-12-10,447,0,0,,Integrated,Every commit is contained here
+review/a10-sql-selection-20261210,remote,76248885,2026-12-10,449,0,0,,Integrated,Every commit is contained here
+review/a10-staff-submission-reference-20261208,remote,c24c74ae,2026-12-08,494,0,0,,Integrated,Every commit is contained here
+review/a10-stale-processing-ui-20261207,remote,12cc1814,2026-12-07,537,0,0,,Integrated,Every commit is contained here
+review/a10-stale-retry-response-20261208,remote,d5fc7ec2,2026-12-08,512,0,0,,Integrated,Every commit is contained here
+review/a10-store-retry-20261210,remote,d6309daa,2026-12-10,403,0,0,,Integrated,Every commit is contained here
+review/a10-submission-authority-20261207,remote,b865ed60,2026-12-07,539,0,0,,Integrated,Every commit is contained here
+review/a10-submission-correlation-20261208,remote,d6ce4bb9,2026-12-08,497,0,0,,Integrated,Every commit is contained here
+review/a10-submission-receipt-20261209,remote,19d31956,2026-12-09,491,0,0,,Integrated,Every commit is contained here
+review/a10-submission-source-binding-20261206,remote,1a783c01,2026-12-06,540,0,0,,Integrated,Every commit is contained here
+review/a10-submission-validation-20261207,remote,29dbad21,2026-12-07,518,0,0,,Integrated,Every commit is contained here
+review/a10-submit-receipt-20261210,remote,f85607ee,2026-12-10,408,0,0,,Integrated,Every commit is contained here
+review/a10-submit-save-outcome-20261209,remote,deb4c26e,2026-12-09,463,0,0,,Integrated,Every commit is contained here
+review/a10-superseded-job-state-20261207,remote,80694fc4,2026-12-07,538,0,0,,Integrated,Every commit is contained here
+review/acceptance-20261212,remote,5a829fe5,2026-12-12,529,0,0,,Integrated,Every commit is contained here
+review/acceptance-recovery-20261212,remote,ffe1c4c4,2026-12-12,525,0,0,,Integrated,Every commit is contained here
+review/admin-recovery-pr81-reconciled,remote,3aa11335,2026-11-24,654,0,0,84:merged,Integrated,Every commit is contained here
+review/aistudio-landing-sync-20261122,remote,42ef1123,2026-11-22,717,0,0,,Integrated,Every commit is contained here
+review/fix-consultation-private-marker-timestamp,remote,490cf573,2026-11-24,656,0,0,82:merged,Integrated,Every commit is contained here
+review/portal-acceptance-20261212,remote,41474aa6,2026-12-12,517,0,0,,Integrated,Every commit is contained here
+review/source-repair-20261212,remote,d7937c18,2026-12-12,543,0,0,,Integrated,Every commit is contained here
+review/stages09-18-aistudio-20261122,remote,3d2d58df,2026-11-22,722,0,0,,Integrated,Every commit is contained here
+review/workforce-a11-lineage-20261213,remote,f5f5e291,2026-12-13,498,0,0,,Integrated,Every commit is contained here
+review/workforce-a11-panel-20261213,remote,0573edcc,2026-12-13,496,0,0,,Integrated,Every commit is contained here
+review/workforce-a12-20261213,remote,e431e9db,2026-12-13,494,0,0,,Integrated,Every commit is contained here
+review/workforce-a12-panel-20261213,remote,171e3dde,2026-12-13,492,0,0,,Integrated,Every commit is contained here
+review/workforce-a13-20261213,remote,8d5673c8,2026-12-13,490,0,0,,Integrated,Every commit is contained here
+review/workforce-a13-panel-20261213,remote,6364ffc4,2026-12-13,488,0,0,,Integrated,Every commit is contained here
+review/workforce-a14-20261213,remote,0ac15592,2026-12-13,486,0,0,,Integrated,Every commit is contained here
+review/workforce-a14-panel-20261213,remote,7970da1f,2026-12-13,484,0,0,,Integrated,Every commit is contained here
+review/workforce-a15-20261213,remote,77049618,2026-12-13,482,0,0,,Integrated,Every commit is contained here
+review/workforce-a15-panel-20261213,remote,b711e0eb,2026-12-13,480,0,0,,Integrated,Every commit is contained here
+review/workforce-a16-bridge-20261213,remote,6a07fe9e,2026-12-13,478,0,0,,Integrated,Every commit is contained here
+review/workforce-a16-panel-20261213,remote,dc2441dd,2026-12-13,476,0,0,,Integrated,Every commit is contained here
+review/workforce-a17-20261213,remote,2e872486,2026-12-13,474,0,0,,Integrated,Every commit is contained here
+review/workforce-a17-panel-20261213,remote,eae75841,2026-12-13,472,0,0,,Integrated,Every commit is contained here
+review/workforce-a18-20261213,remote,a146bdaf,2026-12-13,470,0,0,,Integrated,Every commit is contained here
+review/workforce-a18-panel-20261213,remote,0a7c404d,2026-12-13,468,0,0,,Integrated,Every commit is contained here
+review/workforce-a19-20261213,remote,a779abb9,2026-12-13,466,0,0,,Integrated,Every commit is contained here
+review/workforce-a19-panel-20261213,remote,f59feb7a,2026-12-13,464,0,0,,Integrated,Every commit is contained here
+review/workforce-a20-20261214,remote,5b958b4b,2026-12-14,462,0,0,,Integrated,Every commit is contained here
+review/workforce-a20-panel-20261214,remote,ee4a43db,2026-12-14,460,0,0,,Integrated,Every commit is contained here
+review/workforce-a21-20261214,remote,f9ce2386,2026-12-14,458,0,0,,Integrated,Every commit is contained here
+review/workforce-a21-panel-20261214,remote,50002d0c,2026-12-14,456,0,0,,Integrated,Every commit is contained here
+review/workforce-a22-20261214,remote,2141c9c5,2026-12-14,454,0,0,,Integrated,Every commit is contained here
+review/workforce-a22-panel-20261214,remote,b1b0a1ff,2026-12-14,452,0,0,,Integrated,Every commit is contained here
+review/workforce-a23-20261214,remote,7f076a7d,2026-12-14,449,0,0,,Integrated,Every commit is contained here
+review/workforce-a23-panel-20261214,remote,9ee0677c,2026-12-14,447,0,0,,Integrated,Every commit is contained here
+review/workforce-a24-20261214,remote,38c77445,2026-12-14,444,0,0,,Integrated,Every commit is contained here
+review/workforce-a24-panel-20261214,remote,8264fb11,2026-12-14,439,0,0,,Integrated,Every commit is contained here
+review/workforce-a25-20261214,remote,01a15507,2026-12-14,436,0,0,,Integrated,Every commit is contained here
+review/workforce-a25-panel-20261214,remote,14742198,2026-12-14,433,0,0,,Integrated,Every commit is contained here
+review/workforce-a26-20261214,remote,5c854bf1,2026-12-14,428,0,0,,Integrated,Every commit is contained here
+review/workforce-advisory-agent-filter-20261207,remote,d46e87e0,2026-12-07,522,0,0,,Integrated,Every commit is contained here
+review/workforce-advisory-case-authority-20261207,remote,806a863a,2026-12-07,523,0,0,,Integrated,Every commit is contained here
+review/workforce-advisory-decision-policy-20261207,remote,b1bf1561,2026-12-07,525,0,0,,Integrated,Every commit is contained here
+review/workforce-advisory-list-scope-20261207,remote,22d279e2,2026-12-07,524,0,0,,Integrated,Every commit is contained here
+review/workforce-advisory-query-scope-20261207,remote,aef2ea40,2026-12-07,521,0,0,,Integrated,Every commit is contained here
+review/workforce-ambiguous-evidence-20261208,remote,a2b28aec,2026-12-08,499,0,0,,Integrated,Every commit is contained here
+review/workforce-decision-concurrency-20261206,remote,a84c2b47,2026-12-06,552,0,0,,Integrated,Every commit is contained here
+review/workforce-decision-durable-scope-20261206,remote,df00653e,2026-12-06,553,0,0,,Integrated,Every commit is contained here
+review/workforce-decision-http-validation-20261207,remote,4889002c,2026-12-07,526,0,0,,Integrated,Every commit is contained here
+review/workforce-decision-reread-20261206,remote,42edda4e,2026-12-06,548,0,0,,Integrated,Every commit is contained here
+review/workforce-decision-response-fields-20261208,remote,70a4cdaf,2026-12-08,509,0,0,,Integrated,Every commit is contained here
+review/workforce-duplicate-count-20261213,remote,72cd9cc7,2026-12-13,504,0,0,,Integrated,Every commit is contained here
+review/workforce-evidence-identity-replay-20261208,remote,4065b88c,2026-12-08,498,0,0,,Integrated,Every commit is contained here
+review/workforce-evidence-input-validation-20261206,remote,eeb3de8e,2026-12-06,558,0,0,,Integrated,Every commit is contained here
+review/workforce-group-display-20261213,remote,e92235db,2026-12-13,500,0,0,,Integrated,Every commit is contained here
+review/workforce-group-evidence-20261213,remote,e934d864,2026-12-13,502,0,0,,Integrated,Every commit is contained here
+review/workforce-input-integrity-20261212,remote,c25d33c1,2026-12-12,514,0,0,,Integrated,Every commit is contained here
+review/workforce-manual-pages-main-reconciliation-20261123,remote,002104c9,2026-11-23,683,0,0,75:merged,Integrated,Every commit is contained here
+review/workforce-persisted-decision-response-20261208,remote,35e0ea1b,2026-12-08,510,0,0,,Integrated,Every commit is contained here
+review/workforce-receipts-20261213,remote,9dd5c5bf,2026-12-13,508,0,0,,Integrated,Every commit is contained here
+review/workforce-reread-20261213,remote,2eaaa17b,2026-12-13,506,0,0,,Integrated,Every commit is contained here
+review/workforce-response-cache-20261207,remote,c1c730c2,2026-12-07,529,0,0,,Integrated,Every commit is contained here
+review/workforce-safe-retry-20261213,remote,97e25540,2026-12-13,510,0,0,,Integrated,Every commit is contained here
+review/workforce-source-record-validation-20261208,remote,e7b5fa72,2026-12-08,500,0,0,,Integrated,Every commit is contained here
+review/workforce-stale-job-claim-20261208,remote,4d8b9bab,2026-12-08,513,0,0,,Integrated,Every commit is contained here
+sync/taxguard-development-20261010-053705,remote,cd10a3a6,2026-10-10,1161,0,0,5:merged,Integrated,Every commit is contained here
+sync/taxguard-issue65-authority-restore-20261118,remote,99ef0d9c,2026-11-18,768,0,0,,Integrated,Every commit is contained here
+sync/ui-ux-system-4.0,remote,c06bd13e,2026-12-26,85,0,0,,Integrated,Every commit is contained here
+taxguard-m16-compliant-final,remote,feb47f1b,2026-09-28,1296,0,0,,Integrated,Every commit is contained here
+taxguard-m17-ai-tax-preparation-agent,remote,33f934c0,2026-09-29,1285,0,0,,Integrated,Every commit is contained here
+taxguard-m18-3b-production-authority,remote,4b492845,2026-09-29,1280,0,0,2:merged,Integrated,Every commit is contained here
+taxguard-m18-4-complete-system,remote,17c26a92,2026-09-30,1260,0,0,3:merged,Integrated,Every commit is contained here
+antigravity/ui-ux-phase3,remote,42fe8917,2026-12-31,40,1,1,,Requires investigation,1 changes are not contained and nobody asked for them in a pull request
+chatgpt/mr46-tax-year-tenant-regression-ci-20261226,remote,1d3004e0,2026-12-26,87,1,1,,Duplicate,Same commit as pull request 129; its test is contained in MR50
+claude/master-17-protected-projects,remote,fb53c1eb,2026-12-05,577,32,25,,Superseded,"Compared file by file: the files exist here, in the same or a later form. Single changed lines were not judged one by one"
+codex/taxguard-completion-33.1,remote,4e243181,2026-12-17,536,7,7,,Historical,"Reports and pictures only, no program code"
+fix/revert-d5670e7,remote,539a8880,2026-12-03,647,2,2,,Superseded,"Compared file by file: the files exist here, in the same or a later form. Single changed lines were not judged one by one"
+recovery/master-7.7-registration,remote,c0d16f49,2026-12-03,633,3,2,,Superseded,"Compared file by file: the files exist here, in the same or a later form. Single changed lines were not judged one by one"
+recovery/master-8.6-registration,remote,96896df9,2026-12-04,603,1,1,,Superseded,"Compared file by file: the files exist here, in the same or a later form. Single changed lines were not judged one by one"
+recovery/taxguard-master-18-unified-commissioning,remote,bb1b0fac,2026-12-05,577,2,1,,Superseded,"Compared file by file: the files exist here, in the same or a later form. Single changed lines were not judged one by one"
+review/a10-decision-write-evidence,remote,d5829084,2026-12-05,623,24,24,,Superseded,Earlier step of the A10 work; its last branch was compared by files and taken over in 4eaad39e. Single commits were not compared
+review/a10-queued-readback-20261212,remote,4db71403,2026-12-12,374,2,2,,Superseded,Earlier step of the A10 work; its last branch was compared by files and taken over in 4eaad39e. Single commits were not compared
+review/a10-retry-binding-20261212,remote,1a9ddb08,2026-12-12,374,4,4,,Superseded,Earlier step of the A10 work; its last branch was compared by files and taken over in 4eaad39e. Single commits were not compared
+review/a10-review-snapshot-20261214,remote,679cb4a5,2026-12-26,512,484,not counted,,Superseded,Earlier step of the A10 work; its last branch was compared by files and taken over in 4eaad39e. Single commits were not compared
+review/a10-selection-integrity-20261214,remote,ea78a95c,2026-12-14,687,67,67,,Superseded,Earlier step of the A10 work; its last branch was compared by files and taken over in 4eaad39e. Single commits were not compared
+review/a10-staff-evidence-inspection,remote,2e47d425,2026-12-04,653,215,215,,Superseded,Earlier step of the A10 work; its last branch was compared by files and taken over in 4eaad39e. Single commits were not compared
+review/admin-recovery-concurrency-20261204,remote,69f8ab33,2026-12-04,653,17,17,,Superseded,Compared line by line. The repairs that apply here were built again with tests (D175 to D179); the rest was not needed
+review/admin-recovery-dispatch-guard-20261202,remote,0f0c6eac,2026-12-02,653,13,13,,Superseded,Compared line by line. The repairs that apply here were built again with tests (D175 to D179); the rest was not needed
+review/development-atlas-20261214,remote,c887a466,2026-12-14,547,4,4,,Historical,"Reports and pictures only, no program code"
+review/durable-portal-live-read-20261205,remote,8f894c4c,2026-12-05,553,1,1,,Superseded,"Compared file by file: the files exist here, in the same or a later form. Single changed lines were not judged one by one"

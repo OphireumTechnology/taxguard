@@ -24,7 +24,7 @@ export const FinancialTechnologyServiceCard: React.FC<FinancialTechnologyService
   onScheduleConsultation
 }) => {
   return (
-    <article className="group relative flex flex-col justify-between rounded-2xl border border-[rgba(148,163,184,0.2)] bg-gradient-to-b from-[#0D2542] to-[#081A30] p-6 sm:p-8 shadow-[0_18px_46px_rgba(2,10,20,0.42)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[rgba(212,168,67,0.52)]">
+    <article className="group relative flex flex-col justify-between rounded-2xl border border-[rgba(148,163,184,0.2)] bg-gradient-to-b from-[#0D2542] to-[#081A30] p-6 sm:p-8 shadow-[0_18px_46px_rgba(2,10,20,0.42)] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[rgba(212,168,67,0.52)]">
       {/* Subtle Top Metallic-Gold Hairline Accent on Hover */}
       <div
         aria-hidden="true"

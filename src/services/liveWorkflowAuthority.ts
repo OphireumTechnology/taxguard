@@ -20,6 +20,9 @@ export interface LiveWorkflowAuthoritySnapshot {
   eligibility: LiveWorkflowEligibility | null;
 
   error: string | null;
+
+  /** Machine-readable code of the last failure (for example DURABLE_ONBOARDING_PROVIDER_REQUIRED), when the server sent one. */
+  errorCode?: string | null;
 }
 
 type Listener =
@@ -30,7 +33,8 @@ let snapshot: LiveWorkflowAuthoritySnapshot = {
   taxYear: null,
   workflow: null,
   eligibility: null,
-  error: null
+  error: null,
+  errorCode: null
 };
 
 const listeners = new Set<Listener>();
@@ -88,7 +92,8 @@ export class LiveWorkflowAuthority {
         taxYear: workflow.taxYear,
         workflow,
         eligibility,
-        error: null
+        error: null,
+        errorCode: null
       });
     }
     return snapshot;
@@ -107,7 +112,8 @@ export class LiveWorkflowAuthority {
       update({
         status: 'loading',
         taxYear,
-        error: null
+        error: null,
+        errorCode: null
       });
     }
 
@@ -166,7 +172,8 @@ export class LiveWorkflowAuthority {
         taxYear,
         workflow,
         eligibility,
-        error: null
+        error: null,
+        errorCode: null
       });
 
       return snapshot;
@@ -185,7 +192,11 @@ export class LiveWorkflowAuthority {
         error:
           error instanceof Error
             ? error.message
-            : 'Unable to hydrate LIVE workflow.'
+            : 'Unable to hydrate LIVE workflow.',
+        errorCode:
+          typeof (error as { code?: unknown })?.code === 'string'
+            ? (error as { code: string }).code
+            : null
       });
 
       throw error;
@@ -206,7 +217,8 @@ export class LiveWorkflowAuthority {
       taxYear: null,
       workflow: null,
       eligibility: null,
-      error: null
+      error: null,
+        errorCode: null
     };
 
     publish();

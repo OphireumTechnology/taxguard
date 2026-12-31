@@ -19,7 +19,7 @@ export const IndustryImage: React.FC<IndustryImageProps> = ({
 }) => {
   return (
     <div
-      className={`relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-[#1E3A5F] bg-[#07172B] shadow-lg group ${className}`}
+      className={`relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-[#1E3A5F] bg-[#071A2E] shadow-lg group ${className}`}
     >
       <picture className="w-full h-full block">
         {srcWebp && <source srcSet={srcWebp} type="image/webp" />}
@@ -36,12 +36,12 @@ export const IndustryImage: React.FC<IndustryImageProps> = ({
       </picture>
 
       <div
-        className="absolute inset-0 bg-gradient-to-t from-[#06172C]/90 via-[#06172C]/25 to-transparent pointer-events-none"
+        className="absolute inset-0 bg-gradient-to-t from-[#06182B]/90 via-[#06182B]/25 to-transparent pointer-events-none"
         aria-hidden="true"
       />
 
       <div
-        className="absolute inset-0 ring-1 ring-inset ring-white/10 group-hover:ring-[#C6A15B]/40 transition-colors rounded-2xl pointer-events-none"
+        className="absolute inset-0 ring-1 ring-inset ring-white/10 group-hover:ring-[#D4A843]/40 transition-colors rounded-2xl pointer-events-none"
         aria-hidden="true"
       />
 
@@ -50,7 +50,7 @@ export const IndustryImage: React.FC<IndustryImageProps> = ({
           {industryName}
         </span>
         {formsTag && (
-          <span className="text-[10px] font-mono text-[#C6A15B] bg-[#07172B]/90 px-2 py-0.5 rounded border border-[#1E3A5F]">
+          <span className="text-[10px] font-mono text-[#D4A843] bg-[#071A2E]/90 px-2 py-0.5 rounded border border-[#1E3A5F]">
             {formsTag}
           </span>
         )}

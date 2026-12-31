@@ -1,5 +1,15 @@
+import { a10ComparisonKey, validA10Principal } from '../../../../shared/a10ReviewHistory';
+import { compareAmendment } from '../amendmentComparison';
+import { assessNotice } from '../noticeAssessment';
+import { rejectionPlan } from '../rejectionPlan';
+import { filingChecklist } from '../filingChecklist';
+import { signatureChecklist } from '../signatureChecklist';
+import { qualityChecks, failedQualityChecks } from '../qualityChecks';
+import { reviewChecklist } from '../reviewChecklist';
+import { assessMateriality } from '../materiality';
+import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
-import { sha256Json } from '../authority';
+import { filingHandoff } from '../filingHandoff';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -9,50 +19,40 @@ import {
 
 const SRC = 'src/server/ai/workforce/batches/batch4ReviewRelease.ts';
 
-function intOr(v: unknown, fallback = 0): number {
-  return typeof v === 'number' && Number.isSafeInteger(v) ? v : fallback;
-}
 
-function strArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : [];
-}
 
 /** A32: Exception Agent — classifies open case exceptions and routes to responsible human reviewer role. */
 export function runA32Exception(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const items = Array.isArray(payload.exceptions) ? payload.exceptions : [];
-  const routed: Json[] = [];
-  let criticalCount = 0;
-
-  for (const item of items) {
-    if (!item || typeof item !== 'object') continue;
-    const rec = item as Record<string, unknown>;
-    const code = typeof rec.code === 'string' ? rec.code : 'UNSPECIFIED_EXCEPTION';
-    const sev = typeof rec.severity === 'string' ? rec.severity.toUpperCase() : 'WARNING';
-    if (sev === 'CRITICAL' || sev === 'HIGH') criticalCount++;
-    routed.push({
-      code,
-      severity: sev,
-      routed_to_role: sev === 'CRITICAL' ? 'CPA_EA' : 'REVIEWER',
-      auto_resolved: false,
-    });
-  }
-
+  let drafts: ReturnType<typeof draftExceptions>;
+  try { drafts = draftExceptions(payload.exceptions); }
+  catch { throw new WorkforceError('INVALID_EXCEPTION_INPUT', 400); }
+  const scope = ctx.scope;
+  const sources = new Set<string>();
+  const routed = drafts.map(draft => {
+    const doc = ctx.evidence.find(e => e.source_id === draft.source_id && e.tenant_id === scope.tenant_id &&
+      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
+      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
+      Number.isSafeInteger(e.document_version) && e.document_version > 0);
+    if (draft.source_id && !doc) throw new WorkforceError('EXCEPTION_SOURCE_UNAVAILABLE', 403);
+    if (doc) sources.add(doc.source_id);
+    return { ...draft, document_version: doc?.document_version ?? null };
+  });
+  const criticalCount = routed.filter(row => row.blocking).length;
+  const incomplete = routed.some(row => !row.task_id || !row.document_version);
+  const summary = `Proposed ${routed.length} exception routes, ${criticalCount} high or critical. Human confirmation required.`;
   return {
-    status: criticalCount > 0 ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Classified and routed ${routed.length} exception(s) (${criticalCount} high/critical). No exceptions auto-cleared.`,
-    findings: [
-      {
-        code: criticalCount > 0 ? 'CRITICAL_EXCEPTIONS_ROUTED' : 'EXCEPTIONS_ROUTED_ADVISORY',
-        severity: criticalCount > 0 ? 'HIGH' : 'INFO',
-        summary: `Routed ${routed.length} exception(s) for human resolution.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Reviewer/CPA must investigate and record documented resolution evidence.',
-      },
-    ],
-    structured_data: { routed_exceptions: routed, critical_count: criticalCount },
+    status: incomplete ? 'EVIDENCE_REQUIRED' : routed.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: criticalCount ? 'CRITICAL_EXCEPTIONS_ROUTED' : 'EXCEPTIONS_ROUTED_ADVISORY',
+      severity: criticalCount ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
+      summary, evidence_source_ids: [...sources],
+      recommended_human_action: 'Verify task ownership and supporting evidence before assigning or resolving exceptions.',
+    }],
+    structured_data: { routed_exceptions: routed, critical_count: criticalCount, assignment_written: false },
   };
 }
 
@@ -61,18 +61,20 @@ export function runA33RiskMateriality(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const grossIncome = intOr(payload.gross_income_cents, 0);
-  const disputedAmount = intOr(payload.disputed_position_cents, 0);
-  const openExceptions = intOr(payload.open_exceptions, 0);
-  const hasForeignReporting = payload.has_foreign_reporting === true;
-
-  let score = 0;
-  if (grossIncome >= 50_000_000) score += 25; // >= $500k
-  if (disputedAmount >= 500_000) score += 35; // >= $5,000
-  if (openExceptions > 0) score += Math.min(30, openExceptions * 10);
-  if (hasForeignReporting) score += 25;
-  score = Math.min(100, score);
-  const tier = score >= 60 ? 'CRITICAL' : score >= 30 ? 'HIGH' : 'MATERIAL';
+  let assessment: ReturnType<typeof assessMateriality>;
+  try { assessment = assessMateriality(payload); }
+  catch { throw new WorkforceError('INVALID_RISK_INPUT', 400); }
+  const scope = ctx.scope;
+  const documents = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
+    e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year && e.document_status === 'VERIFIED' &&
+    e.quarantine_status === 'CLEAN' && Number.isSafeInteger(e.document_version) && e.document_version > 0);
+  if (!assessment.complete) return {
+    status: 'EVIDENCE_REQUIRED', summary: 'Incomplete risk signals require CPA/EA review.',
+    findings: [{ code: 'RISK_INPUTS_MISSING', severity: 'WARNING', summary: assessment.missing.join(', '),
+      evidence_source_ids: [], recommended_human_action: 'Confirm missing inputs before scoring.' }],
+    structured_data: { missing_inputs: assessment.missing, auto_approval_permitted: false, human_review_required: true },
+  };
+  const { absolute: score, absoluteTier: tier, rationale } = assessment;
 
   return {
     status: 'REVIEW_REQUIRED',
@@ -82,13 +84,14 @@ export function runA33RiskMateriality(
         code: `RISK_TIER_${tier}`,
         severity: tier === 'CRITICAL' ? 'CRITICAL' : tier === 'HIGH' ? 'HIGH' : 'INFO',
         summary: `Computed risk score ${score}/100; automatic approval is strictly prohibited (OV-09).`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: documents.map(e => e.source_id),
         authority_citations: ['TaxGuard OV-09 (Always Human Review)'],
         recommended_human_action: 'CPA/EA must evaluate material tax positions and document risk sign-off.',
       },
     ],
     structured_data: {
-      risk_score: score,
+      risk_score: score, rationale, evidence_missing: !documents.length,
+      evidence_versions: documents.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
       risk_tier: tier,
       auto_approval_permitted: false,
       human_review_required: true,
@@ -102,14 +105,59 @@ export function runA34ReviewerSupport(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const openQuestions = strArray(payload.review_questions);
-  const workpapersComplete = payload.workpapers_complete === true;
-  const unresolvedDiagnostics = intOr(payload.unresolved_diagnostics, 0);
-
-  const generatedQuestions: string[] = [...openQuestions];
-  if (!workpapersComplete) generatedQuestions.push('Confirm all supporting workpapers are linked to verified source documents.');
-  if (unresolvedDiagnostics > 0) generatedQuestions.push(`Resolve ${unresolvedDiagnostics} open return diagnostic(s) before final QC.`);
-  if (ctx.evidence.length === 0) generatedQuestions.push('Attach at least one clean verified evidence record to this review.');
+  const { actor, caseRecord: record, scope } = ctx;
+  if (!record || record.tenant_id !== scope.tenant_id || record.tax_case_id !== scope.tax_case_id ||
+      record.client_id !== scope.client_id || record.tax_year !== scope.tax_year ||
+      actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      actor.session_revoked === true || !validA10Principal(actor.uid) || actor.uid !== record.reviewer_uid ||
+      !validA10Principal(record.preparer_uid) || !validA10Principal(record.client_uid) ||
+      a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid) ||
+      a10ComparisonKey(actor.uid) === a10ComparisonKey(record.client_uid) ||
+      ![6, 10, 12, 13, 14].includes(record.active_stage) || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
+    throw new WorkforceError('INDEPENDENT_REVIEW_REQUIRED', 403);
+  let checklist: ReturnType<typeof reviewChecklist>;
+  try { checklist = reviewChecklist(payload); }
+  catch { throw new WorkforceError('INVALID_REVIEW_CHECKLIST', 400); }
+  const { questions, sources, actions, workpapersComplete, unresolvedDiagnostics } = checklist;
+  // Check scope and uniqueness before filtering so a verified row cannot mask a stale copy.
+  const available = new Set<string>();
+  const records = new Map<string, typeof ctx.evidence[number]>();
+  for (const e of ctx.evidence) {
+    if (!e || e.tenant_id !== scope.tenant_id || e.client_id !== scope.client_id ||
+        e.tax_case_id !== scope.tax_case_id || e.tax_year !== scope.tax_year ||
+        !validA10Principal(e.source_id) || available.has(a10ComparisonKey(e.source_id)))
+      throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+    available.add(a10ComparisonKey(e.source_id));
+    if (e.document_record_id !== undefined) {
+      if (!validA10Principal(e.document_record_id)) throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+      const key = a10ComparisonKey(e.document_record_id);
+      const prior = records.get(key);
+      if (prior && (prior.document_version !== e.document_version || prior.source_hash !== e.source_hash ||
+          prior.document_status !== e.document_status || prior.quarantine_status !== e.quarantine_status))
+        throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+      records.set(key, e);
+    }
+  }
+  const selected = sources.length ? ctx.evidence.filter(e => sources.includes(e.source_id)) : ctx.evidence;
+  // Count each blocked source once, with quarantine taking precedence.
+  const blockers = { quarantine: 0, verification: 0, invalid_version: 0 };
+  const docs = selected.filter(e => {
+    if (e.quarantine_status !== 'CLEAN') blockers.quarantine++;
+    else if (e.document_status !== 'VERIFIED') blockers.verification++;
+    else if (!Number.isSafeInteger(e.document_version) || e.document_version <= 0) blockers.invalid_version++;
+    else return true;
+    return false;
+  });
+  const ids = new Set(docs.map(e => e.source_id));
+  if (sources.length && docs.length !== sources.length)
+    throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
+  const gaps = selected.length - docs.length;
+  const generatedQuestions = [...questions, ...actions.map(a => a.message)];
+  if (blockers.quarantine) generatedQuestions.push(`Request a quarantine review for ${blockers.quarantine} source(s).`);
+  if (blockers.verification) generatedQuestions.push(`Confirm verification status for ${blockers.verification} source(s).`);
+  if (blockers.invalid_version) generatedQuestions.push(`Obtain a valid document version for ${blockers.invalid_version} source(s).`);
+  if (!docs.length) generatedQuestions.push('Attach a verified case document.');
 
   return {
     status: generatedQuestions.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -117,14 +165,18 @@ export function runA34ReviewerSupport(
     findings: [
       {
         code: generatedQuestions.length ? 'REVIEW_QUESTIONS_IDENTIFIED' : 'REVIEW_SUPPORT_COMPLETE',
-        severity: unresolvedDiagnostics > 0 ? 'HIGH' : 'INFO',
+        severity: actions.length || gaps || !docs.length ? 'HIGH' : 'INFO',
         summary: generatedQuestions.join(' ') || 'No additional review questions identified.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: [...ids],
         recommended_human_action: 'Independent reviewer (distinct from preparer) must complete Stage 13/14 attestation.',
       },
     ],
     structured_data: {
-      review_questions: generatedQuestions,
+      distinct_verified_document_count: docs.every(e => validA10Principal(e.document_record_id))
+        ? new Set(docs.map(e => a10ComparisonKey(e.document_record_id))).size : null,
+      review_questions: generatedQuestions, verified_count: docs.length, unverified_count: gaps, evidence_blockers: blockers,
+      evidence_versions: docs.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
+      attestation_recorded: false,
       workpapers_complete: workpapersComplete,
       unresolved_diagnostics: unresolvedDiagnostics,
       workflow_advanced: false,
@@ -137,13 +189,35 @@ export function runA35QualityControl(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const { actor, scope, caseRecord: record } = ctx;
+  if (!record || record.tenant_id !== scope.tenant_id || record.client_id !== scope.client_id ||
+      record.tax_case_id !== scope.tax_case_id || record.tax_year !== scope.tax_year ||
+      actor.tenant_id !== scope.tenant_id || actor.status !== 'active' || actor.session_revoked === true ||
+      !validA10Principal(actor.uid) || !validA10Principal(record.preparer_uid) ||
+      (['reviewer', 'senior_reviewer'].includes(actor.role) && actor.uid !== record.reviewer_uid) ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) || a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid))
+    throw new WorkforceError('QC_INDEPENDENT_ACCESS_REQUIRED', 403);
+  let report: ReturnType<typeof qualityChecks>;
+  try { report = qualityChecks(payload); }
+  catch { throw new WorkforceError('QC_INVALID_INPUT', 400); }
+  // Resolve uniqueness before eligibility so a blocked copy cannot be masked.
+  const matches = report.source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+    a10ComparisonKey(e.source_id) === a10ComparisonKey(report.source as string)) : [];
+  const doc = matches[0];
+  if (report.source && (!doc || matches.length !== 1 || !validA10Principal(doc.source_id) ||
+      doc.source_id !== report.source || doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+      doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+      doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+      !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
+    throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
   const checks = {
-    second_level_review_signed: payload.second_level_review_signed === true,
-    zero_critical_diagnostics: intOr(payload.critical_diagnostics, 0) === 0,
-    reconciliations_tied: payload.reconciliations_tied === true,
-    citations_verified: payload.citations_verified === true,
+    ...report.checks,
+    reviewed_version_matches: !!doc && report.version !== null && doc.document_version === report.version,
+    independent_review_assignment: validA10Principal(record.reviewer_uid) &&
+      a10ComparisonKey(record.preparer_uid) !== a10ComparisonKey(record.reviewer_uid),
+    case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status),
   };
-  const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+  const failed = failedQualityChecks(checks);
 
   return {
     status: failed.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -155,11 +229,13 @@ export function runA35QualityControl(
         code: failed.length ? 'QC_CHECKLIST_GAPS' : 'QC_CHECKLIST_SATISFIED',
         severity: failed.length ? 'HIGH' : 'INFO',
         summary: failed.length ? `Unmet QC gates: ${failed.join(', ')}.` : 'All QC checklist items confirmed.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: doc ? [doc.source_id] : [],
         recommended_human_action: 'CPA/EA completes formal QC sign-off in Quality Control Queue.',
       },
     ],
-    structured_data: { checks, failed_checks: failed, qc_approved: false },
+    structured_data: { checks, failed_checks: failed, qc_approved: false,
+      reviewed_version: report.version, evidence_version: doc?.document_version ?? null,
+      open_exceptions: report.exceptions, critical_diagnostics: report.diagnostics, release_authorized: false },
   };
 }
 
@@ -168,11 +244,38 @@ export function runA36SignatureReadiness(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  let report: ReturnType<typeof signatureChecklist>;
+  try { report = signatureChecklist(payload); }
+  catch { throw new WorkforceError('INVALID_SIGNATURE_INPUT', 400); }
+  const { scope, actor, caseRecord } = ctx;
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      caseRecord.tenant_id !== scope.tenant_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_year !== scope.tax_year ||
+      !['accountant', 'operations', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role))
+    throw new WorkforceError('SIGNATURE_SCOPE_DENIED', 403);
+  const records = new Set<string>();
+  const docs = report.ids.map(id => {
+    // A blocked or stale alias must not disappear during eligibility filtering.
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
+    const doc = matches[0];
+    if (!doc || matches.length !== 1 || !validA10Principal(id) || doc.source_id !== id ||
+        doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+        doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+        doc.quarantine_status !== 'CLEAN' || doc.document_status !== 'VERIFIED' ||
+        !Number.isSafeInteger(doc.document_version) || doc.document_version <= 0)
+      throw new WorkforceError('SIGNATURE_SOURCE_UNAVAILABLE', 403);
+    if (doc.document_record_id !== undefined) {
+      if (!validA10Principal(doc.document_record_id) || records.has(a10ComparisonKey(doc.document_record_id)))
+        throw new WorkforceError('SIGNATURE_SOURCE_UNAVAILABLE', 403);
+      records.add(a10ComparisonKey(doc.document_record_id));
+    }
+    return doc;
+  });
   const checks = {
-    qc_approved: payload.qc_approved === true,
-    taxpayer_identity_verified: payload.taxpayer_identity_verified === true,
-    zero_open_exceptions: intOr(payload.open_exceptions, 0) === 0,
-    final_return_locked: payload.final_return_locked === true,
+    ...report.checks,
+    case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status),
+    approved_version_matches: docs.some(d => d.source_id === report.returnId && d.document_version === report.approved),
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
 
@@ -180,18 +283,21 @@ export function runA36SignatureReadiness(
     status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
     summary: missing.length
       ? `Signature readiness blocked by ${missing.length} unmet prerequisite(s): ${missing.join(', ')}.`
-      : 'Signature prerequisites satisfied; staff may route Form 8879 to taxpayer for human signature.',
+      : 'Checklist matches supplied metadata. Staff must confirm approval and consent before routing.',
     findings: [
       {
         code: missing.length ? 'SIGNATURE_PREREQUISITES_UNMET' : 'SIGNATURE_PREREQUISITES_MET',
         severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'All Form 8879 prerequisites met.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'Metadata checks complete. Human confirmation required.',
+        evidence_source_ids: report.ids,
         authority_citations: ['IRS Form 8879 e-File Signature Authorization'],
         recommended_human_action: 'Authorized staff initiates taxpayer signature request; AI never signs.',
       },
     ],
-    structured_data: { checks, unmet_prerequisites: missing, signature_applied: false },
+    structured_data: { checks, unmet_prerequisites: missing, signature_applied: false, routing_authorized: false,
+      approved_return_version: report.approved, package_return_version: report.packaged, consent_return_version: report.consent,
+      package_issued_at_ms: report.issued, package_expires_at_ms: report.expires,
+      evidence_versions: docs.map(d => ({ source_id: d.source_id, document_version: d.document_version })) },
     authority_citations: ['IRS Form 8879'],
   };
 }
@@ -201,11 +307,43 @@ export function runA37FilingReadiness(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
+    throw new WorkforceError('FILING_SCOPE_DENIED', 403);
+  let report: ReturnType<typeof filingChecklist>;
+  try { report = filingChecklist(payload); }
+  catch { throw new WorkforceError('INVALID_FILING_INPUT', 400); }
+  const ids: string[] = [];
+  const usedDocuments = new Set<string>();
+  const records = report.records.map(row => {
+    if (!row.source_id) return { ...row, document_version: null };
+    const id = row.source_id;
+    // Detect conflicting aliases before filtering by scope or verification.
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
+    const doc = matches[0];
+    if (!doc || matches.length !== 1 || !validA10Principal(id) || doc.source_id !== id ||
+        doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+        doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+        doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+        !Number.isSafeInteger(doc.document_version) || doc.document_version < 1)
+      throw new WorkforceError('FILING_SOURCE_UNAVAILABLE', 403);
+    if (doc.document_record_id !== undefined) {
+      if (!validA10Principal(doc.document_record_id) || usedDocuments.has(a10ComparisonKey(doc.document_record_id)))
+        throw new WorkforceError('FILING_SOURCE_UNAVAILABLE', 403);
+      usedDocuments.add(a10ComparisonKey(doc.document_record_id));
+    }
+    ids.push(doc.source_id);
+    return { ...row, document_version: doc.document_version };
+  });
   const checks = {
-    form_8879_signed: payload.form_8879_signed === true,
-    cpa_release_recorded: payload.cpa_release_recorded === true,
-    zero_blocking_diagnostics: intOr(payload.blocking_diagnostics, 0) === 0,
-    filing_authorization_confirmed: payload.filing_authorization_confirmed === true,
+    ...report.checks,
+    case_ready: caseRecord.status === 'READY',
+    return_version_current: records.some(r => r.kind === 'return' && r.document_version !== null &&
+      r.document_version === r.return_version),
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
 
@@ -213,17 +351,17 @@ export function runA37FilingReadiness(
     status: missing.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: missing.length
       ? `Filing readiness NOT MET (${missing.join(', ')}). Live e-file remains disabled.`
-      : 'Filing readiness prerequisites verified; explicit human filer authorization required before any submission.',
+      : 'Supplied metadata matches. Authorized filer must verify signatures and release records.',
     findings: [
       {
         code: missing.length ? 'FILING_GATES_UNMET' : 'FILING_GATES_VERIFIED_ADVISORY',
         severity: missing.length ? 'HIGH' : 'INFO',
-        summary: missing.length ? `Unmet filing gates: ${missing.join(', ')}.` : 'All pre-filing checks met.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: missing.length ? `Unmet filing gates: ${missing.join(', ')}.` : 'Metadata checks complete. Human verification pending.',
+        evidence_source_ids: ids,
         recommended_human_action: 'Authorized human filer reviews final authorization queue.',
       },
     ],
-    structured_data: { checks, unmet_gates: missing, filing_transmitted: false },
+    structured_data: { checks, unmet_gates: missing, evidence_records: records, filing_authorized: false, filing_transmitted: false },
   };
 }
 
@@ -232,26 +370,48 @@ export function runA38FilingManifest(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const forms = strArray(payload.included_forms);
-  if (forms.length === 0) throw new WorkforceError('FILING_PACKAGE_FORMS_REQUIRED', 400);
-  const manifestHash = sha256Json({ scope: ctx.scope, forms: [...forms].sort() });
-
+  const { scope, actor, caseRecord } = ctx;
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+       actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
+      !['cpa', 'ea', 'senior_reviewer'].includes(actor.role) ||
+      caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
+    throw new WorkforceError('HANDOFF_SCOPE_DENIED', 403);
+  let draft: ReturnType<typeof filingHandoff>;
+  try { draft = filingHandoff(scope, payload); }
+  catch { throw new WorkforceError('INVALID_FILING_HANDOFF', 400); }
+  const { forms, checksum: manifestHash, blockers, source, version } = draft;
+  const matches = source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+    a10ComparisonKey(e.source_id) === a10ComparisonKey(source)) : [];
+  const doc = matches[0];
+  if (source && (!validA10Principal(source) || matches.length !== 1 || !doc || doc.source_id !== source ||
+      doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+      doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year || doc.document_status !== 'VERIFIED' ||
+      doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
+    throw new WorkforceError('HANDOFF_SOURCE_UNAVAILABLE', 403);
+  if (doc && version !== undefined && doc.document_version !== version) blockers.push('STALE_PACKAGE');
+  if (caseRecord.status !== 'READY') blockers.push('CASE_NOT_READY');
+  const needsCorrection = blockers.length > 0;
+  blockers.push('EXPLICIT_FILER_AUTHORIZATION_REQUIRED');
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Prepared advisory filing manifest (${forms.length} form(s), checksum ${manifestHash.slice(0, 12)}...). Live IRS/state transmission is strictly disabled per OV-10.`,
     findings: [
       {
         code: 'FILING_MANIFEST_PREPARED_TRANSMISSION_BLOCKED',
-        severity: 'INFO',
+        severity: needsCorrection ? 'WARNING' : 'INFO',
         summary: 'Package manifest assembled for authorized human filer inspection; no external transmission occurred.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        evidence_source_ids: doc ? [doc.source_id] : [],
         authority_citations: ['TaxGuard OV-10 (Live Filing Disabled)'],
         recommended_human_action: 'Authorized human filer verifies manifest checksum; live e-file requires separate owner cutover.',
       },
     ],
     structured_data: {
+      handoff_status: needsCorrection ? 'CORRECTION_REQUIRED' : 'AWAITING_FILER_REVIEW',
       included_forms: forms,
-      manifest_sha256: manifestHash,
+      manifest_sha256: manifestHash, manifest_schema: 'A38-v2', blockers,
+      requested_package_version: version ?? null, evidence_version: doc?.document_version ?? null,
+      filing_authorized: false,
       live_transmission_performed: false,
       external_submission_allowed: false,
     },
@@ -275,32 +435,54 @@ export function runA40RejectionResolution(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const rejectionCode = typeof payload.rejection_code === 'string' ? payload.rejection_code.trim().toUpperCase() : '';
-  if (!rejectionCode) throw new WorkforceError('REJECTION_CODE_REQUIRED', 400);
-
-  const catalog: Record<string, { category: string; remediation: string }> = {
-    'IND-031-04': { category: 'PRIOR_YEAR_AGI_MISMATCH', remediation: 'Verify prior-year Form 1040 Line 11 AGI or IRS IP PIN with taxpayer.' },
-    'R0000-500-01': { category: 'PRIMARY_SSN_NAME_MISMATCH', remediation: 'Verify primary taxpayer last name against Social Security card.' },
-    'F8962-070': { category: 'MISSING_FORM_8962', remediation: 'Obtain Form 1095-A from taxpayer and complete Form 8962 reconciliation.' },
-  };
-  const match = catalog[rejectionCode] ?? {
-    category: 'UNMAPPED_MEF_RULE',
-    remediation: 'Inspect official IRS/state MeF business rule specification and verify affected return fields manually.',
-  };
-
+  const { scope, actor, caseRecord } = ctx;
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.client_id !== scope.client_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('REJECTION_SCOPE_DENIED', 403);
+  let plan: ReturnType<typeof rejectionPlan>;
+  try { plan = rejectionPlan(payload); }
+  catch { throw new WorkforceError('INVALID_REJECTION_INPUT', 400); }
+  function evidence(id: unknown) {
+    if (id === undefined) return null;
+    if (!validA10Principal(id)) throw new WorkforceError('INVALID_REJECTION_INPUT', 400);
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
+    const doc = matches[0];
+    if (matches.length !== 1 || !doc || doc.source_id !== id || doc.tenant_id !== scope.tenant_id ||
+        doc.client_id !== scope.client_id || doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+        (doc.document_record_id !== undefined && !validA10Principal(doc.document_record_id)) ||
+        doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN' ||
+        !Number.isSafeInteger(doc.document_version) || doc.document_version < 1)
+      throw new WorkforceError('REJECTION_SOURCE_UNAVAILABLE', 403);
+    return doc;
+  }
+  const notice = evidence(plan.notice);
+  const snapshot = evidence(plan.snapshot);
+  if (notice?.document_record_id && snapshot?.document_record_id &&
+      a10ComparisonKey(notice.document_record_id) === a10ComparisonKey(snapshot.document_record_id))
+    throw new WorkforceError('REJECTION_SOURCE_UNAVAILABLE', 403);
+  const gaps: string[] = [];
+  if (!notice) gaps.push('REJECTION_NOTICE_REQUIRED');
+  if (!snapshot) gaps.push('RETURN_SNAPSHOT_REQUIRED');
+  if (!plan.version) gaps.push('REJECTED_VERSION_REQUIRED');
+  else if (snapshot && snapshot.document_version !== plan.version) gaps.push('RETURN_VERSION_MISMATCH');
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Diagnosed rejection ${rejectionCode} (${match.category}). Proposed remediation ready for preparer; return not altered.`,
-    findings: [
-      {
-        code: `REJECTION_${match.category}`,
-        severity: 'HIGH',
-        summary: `${rejectionCode}: ${match.remediation}`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer must correct underlying workpaper and route corrected return through review & re-authorization.',
-      },
-    ],
-    structured_data: { rejection_code: rejectionCode, diagnosis_category: match.category, recommended_remediation: match.remediation, return_modified: false },
+    status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary: gaps.length ? 'Confirm the rejection notice and matching return version before correction.'
+      : 'Draft correction plan requires independent confirmation of the rejection and return.',
+    findings: [{
+      code: 'REJECTION_' + plan.category, severity: 'HIGH', summary: plan.remediation,
+      evidence_source_ids: [notice, snapshot].flatMap(doc => doc ? [doc.source_id] : []),
+      recommended_human_action: plan.known ? 'Preparer must verify the rejection and document changes.' : 'Escalate for CPA/EA review.',
+    }],
+    structured_data: {
+      next_action: gaps.length ? 'COLLECT_EVIDENCE' : plan.known ? 'PREPARER_REVIEW' : 'CPA_EA_ESCALATION',
+      rejection_code: plan.code, diagnosis_category: plan.category, recommended_remediation: plan.remediation,
+      correction_steps: plan.steps, evidence_gaps: gaps, rejected_return_version: plan.version ?? null,
+      notice_version: notice?.document_version ?? null, snapshot_version: snapshot?.document_version ?? null,
+      return_modified: false, resubmission_authorized: false },
   };
 }
 
@@ -309,27 +491,45 @@ export function runA41TaxNotice(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const noticeCode = typeof payload.notice_code === 'string' ? payload.notice_code.trim().toUpperCase() : '';
-  const noticeDate = typeof payload.notice_date === 'string' ? payload.notice_date : '';
-  if (!noticeCode || !noticeDate || Number.isNaN(Date.parse(noticeDate))) {
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('NOTICE_SCOPE_DENIED', 403);
+  let notice: ReturnType<typeof assessNotice>;
+  try { notice = assessNotice(payload); }
+  catch { throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400); }
+  const expected = payload.notice_document_version;
+  if (expected !== undefined && (typeof expected !== 'number' || !Number.isSafeInteger(expected) || expected < 1))
     throw new WorkforceError('TAX_NOTICE_INVALID_INPUT', 400);
-  }
-  const responseDays = noticeCode.startsWith('CP2000') ? 30 : noticeCode.startsWith('CP3219') ? 90 : 30;
-  const dueDate = new Date(Date.parse(noticeDate) + responseDays * 86_400_000).toISOString().slice(0, 10);
-
+  const source = notice.source as string | null | undefined;
+  const matches = source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+    a10ComparisonKey(e.source_id) === a10ComparisonKey(source)) : [];
+  const doc = matches[0];
+  if (source && (!validA10Principal(source) || !doc || matches.length !== 1 || doc.source_id !== source ||
+      doc.tenant_id !== scope.tenant_id || doc.client_id !== scope.client_id ||
+      doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year || !['RELEASED', 'VERIFIED'].includes(doc.document_status) ||
+      doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
+    throw new WorkforceError('NOTICE_SOURCE_UNAVAILABLE', 403);
+  const nextAction = !doc ? 'OBTAIN_NOTICE'
+    : expected !== undefined && expected !== doc.document_version ? 'REFRESH_NOTICE_METADATA'
+    : notice.kind === 'MANUAL_CLASSIFICATION' ? 'CLASSIFY_NOTICE'
+    : !notice.proposed ? 'VERIFY_PRINTED_DATE' : 'CPA_EA_REVIEW';
+  const due = nextAction === 'CPA_EA_REVIEW' ? notice.proposed : null;
+  const summary = due ? `${notice.code} candidate date ${due} requires CPA/EA verification.`
+    : 'Immediately verify the notice and applicable deadline. No deadline inferred.';
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Classified government notice ${noticeCode} (dated ${noticeDate}): statutory response window ${responseDays} days (target ${dueDate}). Routed to CPA/EA.`,
-    findings: [
-      {
-        code: 'GOVERNMENT_NOTICE_CLASSIFIED',
-        severity: noticeCode.startsWith('CP3219') ? 'CRITICAL' : 'HIGH',
-        summary: `Notice ${noticeCode} requires CPA/EA review before response due date ${dueDate}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'CPA/EA must verify notice authenticity, Power of Attorney (Form 2848), and draft formal response.',
-      },
-    ],
-    structured_data: { notice_code: noticeCode, notice_date: noticeDate, response_window_days: responseDays, calculated_due_date: dueDate },
+    status: due ? 'REVIEW_REQUIRED' : 'EVIDENCE_REQUIRED',
+    summary,
+    findings: [{ code: 'GOVERNMENT_NOTICE_CLASSIFIED', severity: due ? notice.severity : 'CRITICAL',
+      summary, evidence_source_ids: doc ? [doc.source_id] : [], recommended_human_action: nextAction === 'REFRESH_NOTICE_METADATA'
+        ? 'Immediately recheck the code and printed date against the current notice version.' : notice.action }],
+    structured_data: { next_action: nextAction, requested_document_version: (expected as number | undefined) ?? null,
+      notice_code: notice.code, notice_date: notice.date, deadline_kind: notice.kind,
+      proposed_due_date: due, calculated_due_date: null, response_window_days: null,
+      printed_interval_days: due ? notice.days : null, document_version: doc?.document_version ?? null,
+      deadline_confirmed: false, response_sent: false },
   };
 }
 
@@ -338,14 +538,37 @@ export function runA42Amendment(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const originalTax = intOr(payload.original_tax_cents, -1);
-  const correctedTax = intOr(payload.corrected_tax_cents, -1);
-  const reason = typeof payload.amendment_reason === 'string' ? payload.amendment_reason.trim() : '';
-  if (originalTax < 0 || correctedTax < 0 || reason.length < 5) {
-    throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400);
+  const { actor, scope, caseRecord } = ctx;
+  if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
+      actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
+      !REVIEW_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
+      caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
+      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('AMENDMENT_SCOPE_DENIED', 403);
+  let comparison: ReturnType<typeof compareAmendment>;
+  try { comparison = compareAmendment(payload); }
+  catch { throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400); }
+  const { originalTax, correctedTax, varianceCents: netChange, changes, steps, filing, procedure } = comparison;
+  function verifiedSource(id: string, version: number) {
+    const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
+      a10ComparisonKey(e.source_id) === a10ComparisonKey(id));
+    const doc = matches[0];
+    if (!validA10Principal(id) || !doc || matches.length !== 1 || doc.source_id !== id ||
+        doc.document_version !== version || doc.tenant_id !== scope.tenant_id ||
+        doc.client_id !== scope.client_id || doc.tax_case_id !== scope.tax_case_id ||
+        doc.tax_year !== scope.tax_year || doc.document_status !== 'VERIFIED' || doc.quarantine_status !== 'CLEAN')
+      throw new WorkforceError('AMENDMENT_SOURCE_UNAVAILABLE', 403);
+    return doc;
   }
-  const netChange = correctedTax - originalTax;
-
+  const original = payload.original_filing_source_id;
+  const ids = new Set<string>();
+  if (original !== undefined) {
+    if (!validA10Principal(original) || original.length > 128 || filing === null)
+      throw new WorkforceError('AMENDMENT_INVALID_INPUT', 400);
+    ids.add(verifiedSource(original, filing).source_id);
+  } else if (filing !== null) {
+    steps.unshift('OBTAIN_ORIGINAL_FILING_SOURCE');
+  }
+  for (const change of changes) ids.add(verifiedSource(change.source, change.version).source_id);
   return {
     status: 'REVIEW_REQUIRED',
     summary: `Amendment analysis: tax delta ${netChange} cents (${originalTax} → ${correctedTax}). CPA/EA review required before preparing amended return.`,
@@ -353,13 +576,14 @@ export function runA42Amendment(
       {
         code: 'AMENDMENT_WORKFLOW_IDENTIFIED',
         severity: 'HIGH',
-        summary: `Net tax change of ${netChange} cents (${netChange > 0 ? 'additional tax due' : netChange < 0 ? 'refund claim' : 'no tax change'}). Reason: ${reason}.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        summary: `Tax change of ${netChange} cents. ${changes.length} changed items require verification.`,
+        evidence_source_ids: [...ids],
         authority_citations: ['IRC §6511 (Refund Statute of Limitations)', 'Form 1040-X / 1120-X Instructions'],
         recommended_human_action: 'CPA/EA must verify statute of limitations and authorize formal amended return engagement.',
       },
     ],
-    structured_data: { original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, amendment_filed: false },
+    structured_data: { original_filing_source_id: (original as string | undefined) ?? null, original_version_matched: original !== undefined,
+      original_tax_cents: originalTax, corrected_tax_cents: correctedTax, net_change_cents: netChange, changes, steps, filing, procedure, amendment_filed: false },
     authority_citations: ['IRC §6511'],
   };
 }
@@ -382,7 +606,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Risk & Materiality Agent', workflow_stages: [12, 13, 14],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting'],
+    authorized_inputs: ['scope', 'gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting', 'open_exceptions_by_severity'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA33RiskMateriality',
@@ -390,7 +614,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A34', batch_id: 'BATCH_4_REVIEW_RELEASE', category: 'RISK_QC',
-    overview_name: 'Reviewer Agent', workflow_stages: [12, 13, 14],
+    overview_name: 'Reviewer Agent', workflow_stages: [6, 10, 12, 13, 14],
     allowed_roles: ['reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL'],
     authorized_inputs: ['scope', 'review_questions', 'workpapers_complete', 'unresolved_diagnostics', 'evidence_source_ids'],
@@ -404,7 +628,8 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Quality-Control Agent', workflow_stages: [14, 15],
     allowed_roles: ['reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'second_level_review_signed', 'critical_diagnostics', 'reconciliations_tied', 'citations_verified'],
+    authorized_inputs: ['scope', 'second_level_review_signed', 'critical_diagnostics', 'reconciliations_tied', 'citations_verified',
+      'open_exceptions', 'reviewed_version', 'return_source_id'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA35QualityControl',
@@ -415,7 +640,9 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Signature Readiness Agent', workflow_stages: [15, 16],
     allowed_roles: ['accountant', 'operations', 'reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'qc_approved', 'taxpayer_identity_verified', 'open_exceptions', 'final_return_locked'],
+    authorized_inputs: ['scope', 'qc_approved', 'taxpayer_identity_verified', 'open_exceptions', 'final_return_locked',
+      'identity_verified', 'approved_return_version', 'package_return_version', 'consent_return_version', 'consent_active',
+      'package_issued_at_ms', 'package_expires_at_ms', 'return_source_id', 'package_source_id', 'consent_source_id'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA36SignatureReadiness',
@@ -426,7 +653,10 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Filing Readiness Agent', workflow_stages: [16, 17],
     allowed_roles: ['reviewer', 'senior_reviewer', 'cpa', 'ea'], required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'form_8879_signed', 'cpa_release_recorded', 'blocking_diagnostics', 'filing_authorization_confirmed'],
+    authorized_inputs: ['scope', 'form_8879_signed', 'cpa_release_recorded', 'blocking_diagnostics', 'filing_authorization_confirmed',
+      'package_validated', 'return_source_id', 'signature_source_id', 'release_source_id', 'authorization_source_id',
+      'validation_source_id', 'return_version', 'signature_return_version', 'release_return_version',
+      'authorization_return_version', 'validation_return_version'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'CRITICAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA37FilingReadiness',
@@ -437,7 +667,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Filing Agent', workflow_stages: [17],
     allowed_roles: ['cpa', 'ea', 'senior_reviewer'], required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'included_forms'], authorized_tools: ['filing.prepare'],
+    authorized_inputs: ['scope', 'included_forms', 'package_source_id', 'package_version', 'readiness_passed'], authorized_tools: ['filing.prepare'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'CRITICAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA38FilingManifest',
     handler: runA38FilingManifest,
@@ -457,7 +687,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Rejection Resolution Agent', workflow_stages: [17, 18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
-    authorized_inputs: ['scope', 'rejection_code'], authorized_tools: ['workflow.read'],
+    authorized_inputs: ['scope', 'rejection_code', 'rejection_source_id', 'return_source_id', 'rejected_return_version'], authorized_tools: ['workflow.read'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'STAFF_PREPARER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA40RejectionResolution',
     handler: runA40RejectionResolution,
@@ -467,7 +697,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Notice Agent', workflow_stages: [18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'notice_code', 'notice_date'], authorized_tools: ['workflow.read', 'tax_authority.search'],
+    authorized_inputs: ['scope', 'notice_code', 'notice_date', 'notice_source_id', 'printed_due_date', 'notice_document_version'], authorized_tools: ['workflow.read', 'tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA41TaxNotice',
     handler: runA41TaxNotice,
@@ -477,7 +707,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Amendment Agent', workflow_stages: [18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'ESCALATE'],
-    authorized_inputs: ['scope', 'original_tax_cents', 'corrected_tax_cents', 'amendment_reason'],
+    authorized_inputs: ['scope', 'original_tax_cents', 'corrected_tax_cents', 'amendment_reason', 'amendment_items', 'original_filing_version', 'procedure_id', 'original_filing_source_id'],
     authorized_tools: ['workflow.read', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA42Amendment',

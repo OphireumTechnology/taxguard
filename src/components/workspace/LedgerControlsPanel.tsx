@@ -19,6 +19,11 @@ const MESSAGES: Record<string, string> = {
   IDEMPOTENCY_KEY_REQUIRED: 'The request could not be safely repeated. Try the action again.',
   INVALID_POSTING_DATE: 'The reversal date must be a valid date on or after the original entry.',
   TRANSACTION_ALREADY_POSTED: 'This transaction is already in the ledger. Reverse its entry to change the categorization.',
+  ACCOUNT_CONFLICT: 'That account number is already used for this client.',
+  TRANSACTION_ALREADY_RECONCILED: 'This transaction was already cleared on another statement.',
+  RECONCILIATION_ALREADY_CLOSED: 'This reconciliation is already finalized.',
+  BANK_ACCOUNT_NOT_FOUND: 'Choose an open bank or card account of this client.',
+  LEDGER_CONCURRENT_UPDATE: 'Someone else changed this at the same moment. Refresh and try again.',
   ACCOUNT_NOT_IN_CHART: 'The selected account is not an active account in this client\'s chart of accounts.',
 };
 export function ledgerMessage(error: unknown): string {
@@ -96,14 +101,14 @@ export function LedgerControlsPanel({ clientId, taxYear, entries, onChanged }: {
         {p.status !== 'OPEN' && <button type="button" className={button} disabled={busy} onClick={() => setReopen({ id: p.id, reason: '' })}>Reopen…</button>}
         {reopen?.id === p.id && <form className="flex w-full flex-wrap gap-2" onSubmit={e => { e.preventDefault(); void run(() => bookkeepingService.reopenPeriod(clientId, taxYear, p.id, reopen.reason), `${p.periodName} reopened.`); }}>
           <label className="flex flex-1 flex-col">Justification (recorded)<input className={input} required minLength={5} maxLength={500} value={reopen.reason} onChange={e => setReopen({ id: p.id, reason: e.target.value })} /></label>
-          <button className={button} disabled={busy || reopen.reason.trim().length < 5}>Confirm reopen</button><button type="button" className={button} onClick={() => setReopen(null)}>Cancel</button>
+          <button type="submit" className={button} disabled={busy || reopen.reason.trim().length < 5}>Confirm reopen</button><button type="button" className={button} onClick={() => setReopen(null)}>Cancel</button>
         </form>}
       </li>)}</ul>}
       <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); void run(() => bookkeepingService.openPeriod(clientId, taxYear, newPeriod.periodName.trim(), newPeriod.startDate, newPeriod.endDate), 'Period defined.').then(ok => { if (ok) setNewPeriod({ periodName: '', startDate: '', endDate: '' }); }); }}>
         <label className="flex flex-col">Period name<input className={input} required maxLength={32} pattern="[A-Za-z0-9_\-]+" placeholder={`${taxYear}-Q1`} value={newPeriod.periodName} onChange={e => setNewPeriod({ ...newPeriod, periodName: e.target.value })} /></label>
         <label className="flex flex-col">Start<input type="date" className={input} required min={`${taxYear}-01-01`} max={`${taxYear}-12-31`} value={newPeriod.startDate} onChange={e => setNewPeriod({ ...newPeriod, startDate: e.target.value })} /></label>
         <label className="flex flex-col">End<input type="date" className={input} required min={`${taxYear}-01-01`} max={`${taxYear}-12-31`} value={newPeriod.endDate} onChange={e => setNewPeriod({ ...newPeriod, endDate: e.target.value })} /></label>
-        <button className={button} disabled={busy}>Define period</button>
+        <button type="submit" className={button} disabled={busy}>Define period</button>
       </form>
     </div>
 
@@ -118,7 +123,7 @@ export function LedgerControlsPanel({ clientId, taxYear, entries, onChanged }: {
             ? bookkeepingService.rejectJournalEntry(clientId, taxYear, e.id, r.note, e.version) : bookkeepingService.requestJournalCorrection(clientId, taxYear, e.id, r.note, e.version),
             r.decision === 'reject' ? `${e.entryNumber} rejected.` : `${e.entryNumber} returned to the preparer.`); }}>
           <label className="flex flex-1 flex-col">{returning.decision === 'reject' ? 'Rejection reason (recorded)' : 'Correction requested (recorded)'}<input className={input} required minLength={5} maxLength={500} value={returning.note} onChange={ev => setReturning({ ...returning, note: ev.target.value })} /></label>
-          <button className={button} disabled={busy || returning.note.trim().length < 5}>Confirm</button><button type="button" className={button} onClick={() => setReturning(null)}>Cancel</button>
+          <button type="submit" className={button} disabled={busy || returning.note.trim().length < 5}>Confirm</button><button type="button" className={button} onClick={() => setReturning(null)}>Cancel</button>
         </form>}
       </li>)}</ul>}
       {returned.length > 0 && <div className="space-y-1"><h5 className="font-bold text-amber-200">Returned for correction ({returned.length})</h5><ul>{returned.map(e => <li key={e.id}>
@@ -133,7 +138,7 @@ export function LedgerControlsPanel({ clientId, taxYear, entries, onChanged }: {
       {reversal && <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); void run(() => bookkeepingService.reverseJournalEntry(clientId, taxYear, reversal.id, reversal.postingDate, reversal.reason, reversalKey.current), 'Reversing entry prepared for review.'); }}>
         <label className="flex flex-col">Reversal date<input type="date" className={input} required value={reversal.postingDate} onChange={e => setReversal({ ...reversal, postingDate: e.target.value })} /></label>
         <label className="flex flex-1 flex-col">Reason (recorded)<input className={input} required minLength={5} maxLength={500} value={reversal.reason} onChange={e => setReversal({ ...reversal, reason: e.target.value })} /></label>
-        <button className={button} disabled={busy || reversal.reason.trim().length < 5}>Prepare reversal</button>
+        <button type="submit" className={button} disabled={busy || reversal.reason.trim().length < 5}>Prepare reversal</button>
       </form>}
     </div>
   </section>;

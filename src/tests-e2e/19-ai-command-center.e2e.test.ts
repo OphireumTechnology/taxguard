@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { api, apiLogin, closeBrowser, dumpOnFailure, newSession, ORIGIN, sessionWithToken, type Session } from './helpers';
+import { loaded, api, apiLogin, closeBrowser, dumpOnFailure, newSession, ORIGIN, sessionWithToken, type Session } from './helpers';
 
 // Block 108: this profile has no governance database, so the AI Command Center must fail closed: no figures, whoever asks.
 // Its real service, database and sessions are exercised in provider/16-ai-command-center.e2e.test.ts.
@@ -47,7 +47,7 @@ describe('without a governance database', () => {
 
   it('never leaves a client on the page', async () => {
     const s = await sessionWithToken(await apiLogin('e2e-client'), ROUTE);
-    await s.page.waitForURL(url => !url.pathname.startsWith('/admin/master'));
+    await s.page.waitForURL(url => !url.pathname.startsWith('/admin/master')); await loaded(s);
     expect(await center(s).count()).toBe(0);
     await s.context.close();
   });

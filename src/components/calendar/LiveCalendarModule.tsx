@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -401,6 +402,15 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
     }
   };
 
+  // The stored state, never an assumption: a request is not a connection.
+  const connectionLabel = (provider: 'google_calendar' | 'microsoft_outlook') => {
+    const status = connections.find(c => c.provider === provider)?.status;
+    if (status === 'connected' || status === 'synchronization_active') return 'Connected';
+    if (status === 'authorization_pending') return 'Requested, not connected';
+    if (status === 'reauthorization_required' || status === 'token_expired' || status === 'provider_error') return 'Needs attention';
+    return 'Not connected';
+  };
+
   // Connect Provider
   const handleConnectProvider = async (provider: 'google_calendar' | 'microsoft_outlook') => {
     try {
@@ -543,7 +553,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               <button
                 type="button"
                 onClick={() => setActiveTab('book')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   activeTab === 'book' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                 }`}
               >
@@ -552,7 +562,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               <button
                 type="button"
                 onClick={() => setActiveTab('my_appointments')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   activeTab === 'my_appointments' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                 }`}
               >
@@ -562,7 +572,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <button
                   type="button"
                   onClick={() => setActiveTab('sync')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     activeTab === 'sync' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -573,7 +583,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <button
                   type="button"
                   onClick={() => setActiveTab('founder')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     activeTab === 'founder' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -584,7 +594,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <button
                   type="button"
                   onClick={() => setActiveTab('admin')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                     activeTab === 'admin' ? 'bg-[#D4A843] text-[#06182B] shadow-xs' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -602,7 +612,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <button
             type="button"
             onClick={() => setActiveTab('book')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               activeTab === 'book' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
             }`}
           >
@@ -611,7 +621,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <button
             type="button"
             onClick={() => setActiveTab('my_appointments')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               activeTab === 'my_appointments' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
             }`}
           >
@@ -620,7 +630,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <button
             type="button"
             onClick={() => setActiveTab('sync')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               activeTab === 'sync' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
             }`}
           >
@@ -630,7 +640,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
             <button
               type="button"
               onClick={() => setActiveTab('founder')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                 activeTab === 'founder' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -641,7 +651,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
             <button
               type="button"
               onClick={() => setActiveTab('admin')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                 activeTab === 'admin' ? 'bg-[#D4A843] text-[#06182B]' : 'text-[#A9B7C8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -666,15 +676,15 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
           <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div>
-              <span className="text-[#7F91A6] block">Date &amp; Time</span>
+              <span className="text-[#94A3B8] block">Date &amp; Time</span>
               <span className="font-bold text-[#F8FAFC]">{formatFriendlyDate(bookingSuccess.date)} at {bookingSuccess.timeSlot}</span>
             </div>
             <div>
-              <span className="text-[#7F91A6] block">Assigned Advisor</span>
+              <span className="text-[#94A3B8] block">Assigned Advisor</span>
               <span className="font-bold text-[#F8FAFC]">{bookingSuccess.accountantName}</span>
             </div>
             <div>
-              <span className="text-[#7F91A6] block">Meeting Format</span>
+              <span className="text-[#94A3B8] block">Meeting Format</span>
               {bookingSuccess.virtualMeetingUrl ? (
                 <a
                   href={bookingSuccess.virtualMeetingUrl}
@@ -686,7 +696,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   <span>Join Google Meet</span>
                 </a>
               ) : (
-                <span className="font-bold text-[#F8FAFC]">{bookingSuccess.officeLocationAddress || 'Direct Telephone'}</span>
+                <span className="font-bold text-[#F8FAFC]">{bookingSuccess.meetingType === 'virtual' ? 'Video call (no link yet)' : bookingSuccess.officeLocationAddress || 'Direct Telephone'}</span>
               )}
             </div>
           </div>
@@ -765,7 +775,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   return (
                     <label
                       key={m.id}
-                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer text-xs transition-all ${
+                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                         isSelected
                           ? 'border-[rgba(212,168,67,0.80)] bg-[rgba(212,168,67,0.12)] text-[#F8FAFC] shadow-xs'
                           : 'border-[rgba(148,163,184,0.18)] bg-[#102D4F] text-[#A9B7C8] hover:border-slate-500 hover:text-white'
@@ -779,12 +789,12 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                         className="hidden"
                       />
                       <div className="flex items-center space-x-2.5">
-                        <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#D4A843]' : 'text-[#7F91A6]'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#D4A843]' : 'text-[#94A3B8]'}`} />
                         <div>
                           <div className={`font-semibold ${isSelected ? 'text-[#F8FAFC]' : 'text-slate-200'}`}>
                             {m.title}
                           </div>
-                          <div className="text-[10px] text-[#7F91A6]">{m.sub}</div>
+                          <div className="text-[10px] text-[#94A3B8]">{m.sub}</div>
                         </div>
                       </div>
                       {isSelected && (
@@ -807,7 +817,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 placeholder="Briefly state your primary tax question or filing needs..."
                 value={clientNotes}
                 onChange={e => setClientNotes(e.target.value)}
-                className="w-full p-3 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#7F91A6] focus:border-[#D4A843] outline-none transition-all"
+                className="w-full p-3 rounded-xl text-xs bg-[#102D4F] border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#D4A843] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60] transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               />
             </div>
           </div>
@@ -903,7 +913,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                         type="button"
                         disabled={isHolding}
                         onClick={() => handleHoldSlot(slot)}
-                        className={`p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
+                        className={`p-3 rounded-xl border text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] relative flex flex-col justify-between ${
                           isSelected
                             ? 'border-[rgba(212,168,67,0.80)] bg-[rgba(212,168,67,0.14)] text-[#F8FAFC] shadow-sm ring-1 ring-[#D4A843]'
                             : 'bg-[#102D4F] border-[rgba(148,163,184,0.18)] hover:border-[rgba(212,168,67,0.40)] text-[#F8FAFC]'
@@ -988,7 +998,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           ) : (
             <div className="space-y-3">
               {appointments.map(apt => (
-                <div key={apt.id} className="p-4 rounded-xl border border-[rgba(148,163,184,0.18)] bg-[#102D4F] flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+                <div key={apt.id} className="p-4 rounded-xl border border-[rgba(148,163,184,0.18)] bg-[#102D4F] flex flex-col md:flex-row md:items-center justify-between gap-4 transition-[color,background-color,border-color,opacity,transform,box-shadow]">
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-sm text-[#F8FAFC]">{apt.serviceType}</span>
@@ -1059,7 +1069,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
           <div className="border-b border-[rgba(148,163,184,0.18)] pb-4">
             <h2 className="text-lg font-bold text-[#F8FAFC] font-serif">External Calendar Synchronization</h2>
             <p className="text-xs text-[#A9B7C8]">
-              Connect Google Calendar and Microsoft Outlook for two-way free/busy synchronization.
+              Request a connection to Google Calendar or Microsoft Outlook. Synchronization is not available yet.
             </p>
           </div>
 
@@ -1076,15 +1086,14 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                     <p className="text-xs text-[#A9B7C8]">OAuth 2.0 Free/Busy &amp; Event Creation</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Connected
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+                  {connectionLabel('google_calendar')}
                 </span>
               </div>
 
               <div className="text-xs text-[#A9B7C8] space-y-1">
                 <div>• Automatic busy block masking as &ldquo;Unavailable&rdquo;</div>
                 <div>• Neutral appointment creation (&ldquo;DESTRIA TAX SERVICES, LLC Appointment&rdquo;)</div>
-                <div>• Automatic Google Meet link synthesis</div>
               </div>
 
               <button
@@ -1093,7 +1102,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 onClick={() => handleConnectProvider('google_calendar')}
                 className="w-full py-2 bg-[#143657] border border-[rgba(148,163,184,0.18)] rounded-lg text-xs font-semibold text-[#F8FAFC] hover:border-[#D4A843]/50 transition-colors"
               >
-                Sync Now / Refresh Connection
+                Request Google Calendar
               </button>
             </div>
 
@@ -1110,14 +1119,12 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
-                  Available
+                  {connectionLabel('microsoft_outlook')}
                 </span>
               </div>
 
               <div className="text-xs text-[#A9B7C8] space-y-1">
                 <div>• Sync personal Outlook calendar busy times</div>
-                <div>• Microsoft Teams meeting integration</div>
-                <div>• Enterprise tenant delegation</div>
               </div>
 
               <button
@@ -1126,7 +1133,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 onClick={() => handleConnectProvider('microsoft_outlook')}
                 className="w-full py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-lg text-xs font-semibold transition-colors"
               >
-                Connect Microsoft Outlook
+                Request Microsoft Outlook
               </button>
             </div>
           </div>
@@ -1191,7 +1198,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 type="number"
                 value={founderControls.maxMeetingsPerDay || 5}
                 onChange={e => setFounderControls({ ...founderControls, maxMeetingsPerDay: parseInt(e.target.value, 10) })}
-                className="w-full p-2 border border-[rgba(148,163,184,0.18)] rounded-lg text-sm bg-[#071A2E] text-[#F8FAFC] font-mono outline-none"
+                className="w-full p-2 border border-[rgba(148,163,184,0.18)] rounded-lg text-sm bg-[#071A2E] text-[#F8FAFC] font-mono outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
               />
             </div>
           </div>
@@ -1201,7 +1208,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               type="button"
               disabled={isSavingFounderControls}
               onClick={handleSaveFounderControls}
-              className="px-6 py-2.5 bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] font-bold rounded-xl text-xs transition-all flex items-center space-x-2"
+              className="px-6 py-2.5 bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] font-bold rounded-xl text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center space-x-2"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Save Founder Controls</span>
@@ -1220,19 +1227,19 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Total Appointments</span>
+              <span className="text-[#94A3B8] text-xs block">Total Appointments</span>
               <span className="text-2xl font-bold text-[#F8FAFC]">{adminOverview.totalAppointments}</span>
             </div>
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Active Confirmed</span>
+              <span className="text-[#94A3B8] text-xs block">Active Confirmed</span>
               <span className="text-2xl font-bold text-emerald-400">{adminOverview.confirmedAppointments}</span>
             </div>
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Staff Practitioners</span>
+              <span className="text-[#94A3B8] text-xs block">Staff Practitioners</span>
               <span className="text-2xl font-bold text-[#F8FAFC]">{adminOverview.staffCount}</span>
             </div>
             <div className="p-4 bg-[#102D4F] rounded-xl border border-[rgba(148,163,184,0.18)]">
-              <span className="text-[#7F91A6] text-xs block">Active Holds</span>
+              <span className="text-[#94A3B8] text-xs block">Active Holds</span>
               <span className="text-2xl font-bold text-[#D4A843]">{adminOverview.activeHoldsCount}</span>
             </div>
           </div>
@@ -1241,14 +1248,14 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
 
       {/* RESCHEDULE MODAL */}
       {rescheduleModalApt && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <DialogLayer label="Reschedule Consultation" onClose={() => setRescheduleModalApt(null)} className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[#0D2745] rounded-2xl max-w-md w-full p-6 border border-[rgba(148,163,184,0.18)] text-[#F8FAFC] shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[rgba(148,163,184,0.18)] pb-3">
               <h3 className="font-bold text-base text-[#F8FAFC]">Reschedule Consultation</h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setRescheduleModalApt(null)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC]"
+                className="text-[#94A3B8] hover:text-[#F8FAFC]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1269,7 +1276,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                 <select
                   value={newRescheduleTime}
                   onChange={e => setNewRescheduleTime(e.target.value)}
-                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] outline-none"
+                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                 >
                   <option value="09:00">09:00 AM (EDT)</option>
                   <option value="10:00">10:00 AM (EDT)</option>
@@ -1288,7 +1295,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
                   placeholder="e.g., Client schedule conflict..."
                   value={rescheduleReason}
                   onChange={e => setRescheduleReason(e.target.value)}
-                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] placeholder-[#7F91A6] outline-none"
+                  className="w-full p-2.5 border border-[rgba(148,163,184,0.18)] rounded-xl bg-[#102D4F] text-[#F8FAFC] placeholder-[#94A3B8] outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                 />
               </div>
             </div>
@@ -1310,7 +1317,7 @@ export const LiveCalendarModule: React.FC<LiveCalendarModuleProps> = ({ embedded
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

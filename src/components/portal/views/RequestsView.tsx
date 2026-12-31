@@ -25,7 +25,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({ requests, onRespond 
     <div className="space-y-6">
       <div className="p-6 sm:p-7 rounded-2xl bg-[#0A1F38] border border-[#183458] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-[#C6A15B]">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4A843]">
             Inquiries &amp; Information Clarifications
           </span>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-white mt-1">
@@ -57,7 +57,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({ requests, onRespond 
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#183458] pb-3">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#C6A15B]/15 text-[#C6A15B] flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg bg-[#D4A843]/15 text-[#D4A843] flex items-center justify-center">
                       <HelpCircle className="w-4 h-4" />
                     </div>
                     <div>
@@ -75,7 +75,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({ requests, onRespond 
                   </span>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#06172C] border border-[#183458] text-xs text-slate-200 leading-relaxed font-medium">
+                <div className="p-4 rounded-xl bg-[#06182B] border border-[#183458] text-xs text-slate-200 leading-relaxed font-medium">
                   &ldquo;{req.question}&rdquo;
                 </div>
 
@@ -99,14 +99,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({ requests, onRespond 
                       value={replies[req.id] || ''}
                       onChange={(e) => setReplies({ ...replies, [req.id]: e.target.value })}
                       placeholder="Provide details or clarification..."
-                      className="w-full bg-[#06172C] border border-[#183458] rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#C6A15B]"
+                      className="w-full bg-[#06182B] border border-[#183458] rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D4A843]"
                     />
                     <div className="flex justify-end">
                       <button
                         type="button"
                         onClick={() => handleSendResponse(req.id)}
                         disabled={!replies[req.id]?.trim()}
-                        className="px-5 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#D9BF7A] text-[#06172C] font-bold text-xs flex items-center gap-1.5 shadow-md disabled:opacity-50"
+                        className="px-5 py-2 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#06182B] font-bold text-xs flex items-center gap-1.5 shadow-md disabled:opacity-50"
                       >
                         <span>Submit Response</span>
                         <Send className="w-3.5 h-3.5" />

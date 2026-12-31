@@ -25,8 +25,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       dimPx: 44,
       src: BRAND_ASSETS.destriaLogo,
       titleClass: 'text-sm sm:text-base',
-      subCompanyClass: 'text-[9px] sm:text-[10px]',
-      taglineClass: 'text-[8px] sm:text-[9px]'
+      subCompanyClass: 'text-xs sm:text-[10px]',
+      taglineClass: 'text-[8px] sm:text-xs'
     },
     md: {
       imgClass:
@@ -34,8 +34,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       dimPx: 64,
       src: BRAND_ASSETS.destriaLogo,
       titleClass: 'text-sm sm:text-base lg:text-lg',
-      subCompanyClass: 'text-[9px] sm:text-[10px] lg:text-[11px]',
-      taglineClass: 'text-[9px]'
+      subCompanyClass: 'text-xs sm:text-[10px] lg:text-[11px]',
+      taglineClass: 'text-xs'
     },
     lg: {
       imgClass: 'h-16 w-16 min-w-[64px] min-h-[64px] sm:h-[72px] sm:w-[72px] sm:min-w-[72px] sm:min-h-[72px]',

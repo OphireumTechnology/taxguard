@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "antigravity-04-1",
+  "generatedAt": "2026-12-26T15:35:25.036Z",
+  "branch": "antigravity/master-development-4.1",
+  "baseCommit": "a34d666934c22d93122cf1530d75b06b1",
+  "candidateCommit": "COMMIT_CREATED_IMMEDIATELY_AFTER_REPORT_GENERATION",
+  "workspace": "D:\\TaxGuard\\Repository\\taxguard-antigravity-04",
+  "developmentDecision": "GO_FOR_REVIEW",
+  "stagingDecision": "NO-GO",
+  "productionDecision": "NO-GO",
+  "metrics": {
+    "requirementsTotal": 230,
+    "sourceImplemented": "130/230 (56.5%)",
+    "automatedValidated": "60/230 (26.1%)",
+    "permanentDatabase": "14/145 (9.7%)",
+    "apiIntegration": "59/235 (25.1%)",
+    "frontendIntegration": "19/47 (40.4%)",
+    "portalFeaturesVerified": "38/57 (66.67%)",
+    "stagingReadiness": "7/13 (53.85%)",
+    "productionReadiness": "3/12 (25.00%)",
+    "aiAgentsTotal": 61,
+    "aiAgentA39Status": "RESERVED_FAIL_CLOSED_503",
+    "migrationsTotal": 145,
+    "rpcFunctionsInventoried": 130
+  },
+  "browserSuites": {
+    "workforceBrowser": {
+      "status": "PASS",
+      "filesPassed": 1,
+      "passed": 1,
+      "failed": 0,
+      "durationSeconds": 16.18,
+      "browser": "Microsoft Edge"
+    },
+    "e2eSuperadmin": {
+      "status": "PASS",
+      "filesPassed": 1,
+      "passed": 30,
+      "failed": 0,
+      "cspBlocked": 0,
+      "durationSeconds": 47.79,
+      "browser": "Microsoft Edge"
+    },
+    "e2eAudit": {
+      "status": "PASS",
+      "filesPassed": 3,
+      "passed": 21,
+      "failed": 0,
+      "cspBlocked": 0,
+      "durationSeconds": 352.73,
+      "browser": "Microsoft Edge"
+    },
+    "e2eDefault": "PENDING_HOSTED_CI",
+    "e2eProvider": "PENDING_HOSTED_CI",
+    "latestMr48Remote": "401e9cd41214dcc63633abe0991bc5e4ef2c3709"
+  }
+}

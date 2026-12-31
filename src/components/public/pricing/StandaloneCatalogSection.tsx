@@ -267,7 +267,7 @@ export const StandaloneCatalogSection: React.FC<StandaloneCatalogSectionProps> =
                   </h3>
                   <p className="text-xs sm:text-sm text-[#A9B7C8] mt-1">{category.description}</p>
                 </div>
-                <span className="text-xs text-[#7F91A6] tabular-nums shrink-0">
+                <span className="text-xs text-[#94A3B8] tabular-nums shrink-0">
                   {services.length} {services.length === 1 ? 'service' : 'services'}
                 </span>
               </div>
@@ -283,7 +283,7 @@ export const StandaloneCatalogSection: React.FC<StandaloneCatalogSectionProps> =
                   return (
                     <article
                       key={svc.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-all duration-200 ${
+                      className={`flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ${
                         isAdded
                           ? 'border-[#D4A843] bg-[#102D4F]'
                           : 'border-[rgba(148,163,184,0.18)] bg-[#0D2745] hover:border-[rgba(212,168,67,0.45)]'

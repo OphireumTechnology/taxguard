@@ -118,7 +118,7 @@ export const RightContextRail: React.FC<RightContextRailProps> = ({
                   {item.type === 'success' && <CheckCircle2 className="w-3 h-3 text-emerald-400" />}
                   <span>{item.title}</span>
                 </span>
-                <span className="text-[9px] font-mono text-slate-400">{item.timestamp}</span>
+                <span className="text-xs font-mono text-slate-400">{item.timestamp}</span>
               </div>
               <p className="text-[11px] text-slate-300 mt-1 leading-snug">
                 {item.description}

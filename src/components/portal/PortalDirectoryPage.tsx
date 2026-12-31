@@ -117,7 +117,7 @@ export const PortalDirectoryPage: React.FC<PortalDirectoryPageProps> = ({ onNavi
             return (
               <div 
                 key={card.id}
-                className="bg-[#0D2745] border border-slate-700/60 rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-[#D4A843]/50 transition-all duration-200 shadow-xl"
+                className="bg-[#0D2745] border border-slate-700/60 rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 shadow-xl"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">

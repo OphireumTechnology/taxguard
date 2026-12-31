@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
+import { LoadFailure } from '../common/LoadFailure';
 
 type Matter = { matterId: string; category: string; title: string; summary: string | null; status: string; externalAttorney: string | null; lawFirm: string | null;
   attorneyBarNumber: string | null; filingDeadline: string | null; version: number; updatedAt: string; cancelReason: string | null;
@@ -38,6 +39,7 @@ export function legalErrorText(error: unknown) {
 export function LegalMattersPanel({ clientId }: { clientId: string }) {
   const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error' | 'off'; items: Matter[]; error?: string }>({ status: 'loading', items: [] });
   const [disclaimer, setDisclaimer] = useState<{ version: string; text: string } | null>(null);
+  const [disclaimerFailed, setDisclaimerFailed] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ category: 'estate_trust', title: '', summary: '', acknowledged: false });
@@ -47,7 +49,7 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
     setState(s => ({ ...s, status: 'loading' }));
     call<Matter[]>('GET', `/clients/${encodeURIComponent(clientId)}/matters`).then(items => setState({ status: 'ready', items }))
       .catch(e => setState({ status: e?.status === 503 ? 'off' : 'error', items: [], error: legalErrorText(e) }));
-    call<{ version: string; text: string }>('GET', '/disclaimer').then(setDisclaimer).catch(() => undefined);
+    call<{ version: string; text: string }>('GET', '/disclaimer').then(d => { setDisclaimer(d); setDisclaimerFailed(false); }).catch(() => setDisclaimerFailed(true));
   }, [clientId]);
   useEffect(() => { load(); }, [load]);
   const run = async (purpose: string, fn: (key: string) => Promise<unknown>, text: string): Promise<boolean> => {
@@ -60,6 +62,7 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
   return <section aria-label="Legal coordination" className="space-y-3 text-sm">
     <h4>Legal coordination (independent counsel)</h4>
     {disclaimer && <p className="text-slate-400">{disclaimer.text}</p>}
+    {!disclaimer && disclaimerFailed && <LoadFailure what="The statement you must read before a request" retry={load} />}
     {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
     {state.status === 'loading' && state.items.length === 0 && <p role="status">Loading legal matters…</p>}
     {state.status === 'error' && <p role="alert">{state.error} <button type="button" onClick={load}>Retry</button></p>}
@@ -81,7 +84,7 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
       <label className="block">Title<input value={form.title} minLength={3} maxLength={200} onChange={e => { setForm({ ...form, title: e.target.value }); keys.current.delete('create'); }} /></label>
       <label className="block">Summary<textarea value={form.summary} maxLength={2000} onChange={e => { setForm({ ...form, summary: e.target.value }); keys.current.delete('create'); }} /></label>
       <label><input type="checkbox" checked={form.acknowledged} onChange={e => setForm({ ...form, acknowledged: e.target.checked })} /> The disclaimer above was presented and acknowledged</label>
-      <button disabled={busy}>Open matter</button>
+      <button type="submit" disabled={busy}>Open matter</button>
     </form>
   </section>;
 }
@@ -98,16 +101,16 @@ function MatterActions({ matter: m, busy, onAction, onEdit }: { matter: Matter; 
       {(['externalAttorney', 'lawFirm', 'attorneyBarNumber'] as const).map(k => <label key={k}>{k === 'externalAttorney' ? 'External attorney' : k === 'lawFirm' ? 'Law firm' : 'Bar number'}
         <input value={counsel[k]} maxLength={200} onChange={e => { setCounsel({ ...counsel, [k]: e.target.value }); onEdit('counsel'); }} /></label>)}
       <label>Filing deadline<input type="date" value={counsel.filingDeadline} onChange={e => { setCounsel({ ...counsel, filingDeadline: e.target.value }); onEdit('counsel'); }} /></label>
-      <button disabled={busy}>Save counsel details</button>
+      <button type="submit" disabled={busy}>Save counsel details</button>
     </form>
     <form aria-label="Reference a document" onSubmit={e => { e.preventDefault(); onAction('evidence', 'documents', { documentId: evidence.documentId.trim(), version: Number(evidence.version) }, 'Document referenced.'); }}>
       <label>Vault document ID<input value={evidence.documentId} maxLength={128} onChange={e => { setEvidence({ ...evidence, documentId: e.target.value }); onEdit('evidence'); }} /></label>
       <label>Version<input type="number" min={1} value={evidence.version} onChange={e => { setEvidence({ ...evidence, version: e.target.value }); onEdit('evidence'); }} /></label>
-      <button disabled={busy || !evidence.documentId.trim()}>Reference document</button>
+      <button type="submit" disabled={busy || !evidence.documentId.trim()}>Reference document</button>
     </form>
     <form aria-label="Cancel matter" onSubmit={e => { e.preventDefault(); onAction('cancel', 'status', { version: m.version, action: 'cancel', reason: reason.trim() }, 'Matter cancelled.'); }}>
       <label>Cancellation reason<input value={reason} maxLength={500} onChange={e => { setReason(e.target.value); onEdit('cancel'); }} /></label>
-      <button disabled={busy || reason.trim().length < 5}>Cancel matter</button>
+      <button type="submit" disabled={busy || reason.trim().length < 5}>Cancel matter</button>
     </form>
   </div>;
 }

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { circuitFor } from '../../integrations/circuitBreaker';
 
 type Receipt = {
   messageId?: string; senderKind?: string; own?: boolean; visibility?: string; replayed?: boolean;
@@ -24,6 +25,7 @@ export async function withStaffNotice<T>(
       throw new Error('Mail configuration unavailable');
     }
     const key = createHash('sha256').update(JSON.stringify([tenant, client, receipt.messageId])).digest('hex');
+    await circuitFor('STAFF_MAIL', transport).run(async () => {
     const response = await transport('https://api.resend.com/emails', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
       headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json',
@@ -42,7 +44,8 @@ export async function withStaffNotice<T>(
         }
       })
     });
-    if (!response.ok) throw new Error('Delivery rejected');
+    if (!response.ok) throw Object.assign(new Error('Delivery rejected'), { ours: response.status >= 400 && response.status < 500 && response.status !== 429 });
+    }, error => !(error as { ours?: boolean }).ours);
   } catch {
     // The portal write already committed. Never prompt a duplicate post or log client data.
     console.warn('DESTRIA_STAFF_NOTICE_FAILED');
