@@ -1,5 +1,5 @@
 import { validA10Rationale, validA10ActiveError, A10_REVIEW_ACTIONS, validA10Actions, validA10Principal, uniqueA10ReviewHistory } from '../../../shared/a10ReviewHistory';
-import { a10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
+import { a10Instant, sameA10Instant, validA10DecisionTime } from '../../../shared/a10ReviewTime';
 export { validA10DecisionTime };
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -232,6 +232,25 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
         JSON.stringify(finding.evidence_source_ids) !== JSON.stringify(canonical.evidence_source_ids)) return false;
   }
   return true;
+}
+
+// A status transition may change progress fields, never the submitted evidence or audit identity.
+export function matchesA10JobTransition(job: WorkforceJobRecord, next: WorkforceJobRecord): boolean {
+  const before = job.metadata_payload;
+  const after = next.metadata_payload;
+  return next.job_id === job.job_id && next.tenant_id === job.tenant_id &&
+    next.client_id === job.client_id && next.tax_case_id === job.tax_case_id &&
+    next.tax_year === job.tax_year && next.case_record_id === job.case_record_id &&
+    next.agent_id === 'A10' && next.workflow_stage === 3 &&
+    next.requested_by === job.requested_by && next.idempotency_key === job.idempotency_key &&
+    sameA10Instant(job.created_at, next.created_at) &&
+    validA10DecisionTime(job.updated_at, next.updated_at) &&
+    !!before && !!after && typeof before.evidence_fingerprint === 'string' &&
+    after.evidence_fingerprint === before.evidence_fingerprint &&
+    after.submission_request_fingerprint === before.submission_request_fingerprint &&
+    after.purpose === before.purpose && after.evidence_count === before.evidence_count &&
+    Array.isArray(job.evidence_source_ids) && Array.isArray(next.evidence_source_ids) &&
+    isDeepStrictEqual(job.evidence_source_ids, next.evidence_source_ids);
 }
 
 function consistentA10JobState(job: WorkforceJobRecord): boolean {
@@ -792,16 +811,7 @@ export class A10DuplicateWorkflowService {
 
     const readMatchingJob = async () => {
       const current = await this.store.getJob(actor.tenant_id, job.job_id).catch(() => null);
-      if (current?.job_id === job.job_id &&
-          current.tenant_id === scope.tenant_id && current.client_id === scope.client_id &&
-          current.tax_case_id === scope.tax_case_id && current.tax_year === scope.tax_year &&
-          current.case_record_id === job.case_record_id && current.agent_id === 'A10' &&
-          current.workflow_stage === 3 && current.requested_by === job.requested_by &&
-          current.idempotency_key === job.idempotency_key &&
-          current.metadata_payload?.evidence_fingerprint === expectedFingerprint &&
-          Array.isArray(current.evidence_source_ids) && Array.isArray(job.evidence_source_ids) &&
-          current.evidence_source_ids.length === job.evidence_source_ids.length &&
-          job.evidence_source_ids.every((id, index) => current.evidence_source_ids[index] === id)) {
+      if (current && matchesA10JobTransition(job, current)) {
         return current;
       }
       return null;
@@ -812,16 +822,8 @@ export class A10DuplicateWorkflowService {
       claimId = randomUUID();
       try {
         const claimed = await this.store.updateJobStatus(actor.tenant_id, job.job_id, 'PROCESSING', { claim_id: claimId });
-        if (claimed?.status !== 'PROCESSING' || !consistentA10JobState(claimed) || claimed.job_id !== job.job_id ||
-            claimed.tenant_id !== scope.tenant_id || claimed.client_id !== scope.client_id ||
-            claimed.tax_case_id !== scope.tax_case_id || claimed.tax_year !== scope.tax_year ||
-            claimed.idempotency_key !== job.idempotency_key || claimed.advisory_id != null ||
-            claimed.case_record_id !== job.case_record_id || claimed.agent_id !== 'A10' ||
-            claimed.workflow_stage !== 3 || claimed.requested_by !== job.requested_by ||
-            claimed.metadata_payload?.evidence_fingerprint !== job.metadata_payload?.evidence_fingerprint ||
-            !Array.isArray(claimed.evidence_source_ids) || !Array.isArray(job.evidence_source_ids) ||
-            claimed.evidence_source_ids.length !== job.evidence_source_ids.length ||
-            job.evidence_source_ids.some((id, index) => claimed.evidence_source_ids[index] !== id)) {
+        if (claimed?.status !== 'PROCESSING' || !consistentA10JobState(claimed) ||
+            !matchesA10JobTransition(job, claimed)) {
           throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
         }
         break;
@@ -890,11 +892,9 @@ export class A10DuplicateWorkflowService {
       savingAdvisory = true;
       const completedJob = await this.store.completeJobWithAdvisory(advisory, claimId);
 
-      if (completedJob?.status !== 'COMPLETED' || completedJob.job_id !== job.job_id ||
-          completedJob.advisory_id !== advisory.advisory_id || completedJob.agent_id !== 'A10' ||
-          completedJob.workflow_stage !== 3 || completedJob.tenant_id !== scope.tenant_id ||
-          completedJob.client_id !== scope.client_id || completedJob.tax_case_id !== scope.tax_case_id ||
-          completedJob.tax_year !== scope.tax_year) {
+      if (completedJob?.status !== 'COMPLETED' || !consistentA10JobState(completedJob) ||
+          completedJob.advisory_id !== advisory.advisory_id ||
+          !matchesA10JobTransition(job, completedJob)) {
         throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
       }
       return { job: completedJob, advisory, replayed: false };
