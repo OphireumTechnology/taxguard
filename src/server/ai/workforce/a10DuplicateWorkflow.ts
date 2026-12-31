@@ -235,6 +235,7 @@ function matchesA10Results(advisory: WorkforceAdvisoryOutput): boolean {
 }
 
 function consistentA10JobState(job: WorkforceJobRecord): boolean {
+  if (!validA10DecisionTime(job.created_at, job.updated_at)) return false;
   if (job.status === 'COMPLETED') {
     return typeof job.advisory_id === 'string' && WORKFORCE_UUID_PATTERN.test(job.advisory_id) &&
       job.error_code === null;
@@ -674,6 +675,10 @@ export class A10DuplicateWorkflowService {
 
     if (caseRecord.case_record_id !== job.case_record_id) {
       throw new WorkforceError('WORKFORCE_JOB_CASE_CHANGED', 409);
+    }
+
+    if (!validA10DecisionTime(job.created_at, job.updated_at)) {
+      throw new WorkforceError('A10_PROCESSING_UNCONFIRMED', 503);
     }
 
     const recheckProcessorAuthority = async () => {
