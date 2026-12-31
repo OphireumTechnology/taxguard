@@ -39,10 +39,12 @@ export function runA12Bookkeeping(
   }
 
   const classifyAccount = (desc: string, amountCents: number): {
-    account_code: string; account_name: string; category: string; classification_reason: string;
+    account_code: string; account_name: string; category: string; classification_reason: string; matched_word?: string;
   } => {
     const words = new Set(desc.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []);
     const has = (...terms: string[]) => terms.some(term => words.has(term));
+    // The word as the statement writes it, so that the accountant sees why an account was proposed.
+    const word = (...terms: string[]) => desc.match(/[\p{L}\p{N}]+/gu)?.find(w => terms.includes(w.toUpperCase()));
     const suspense = (classification_reason: string) => ({
       account_code: '6999', account_name: 'Uncategorized — Accountant Review Required',
       category: 'SUSPENSE', classification_reason,
@@ -57,20 +59,20 @@ export function runA12Bookkeeping(
 
     const expenseCandidates = [];
     if (has('PAYROLL', 'ADP', 'GUSTO'))
-      expenseCandidates.push({ account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6100', account_name: 'Payroll & Wages Expense', category: 'EXPENSE', matched_word: word('PAYROLL', 'ADP', 'GUSTO') });
     if (has('RENT', 'RENTAL', 'LEASE'))
-      expenseCandidates.push({ account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6200', account_name: 'Rent Expense', category: 'EXPENSE', matched_word: word('RENT', 'RENTAL', 'LEASE') });
     if (has('MEAL', 'MEALS', 'RESTAURANT', 'CAFE'))
-      expenseCandidates.push({ account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6410', account_name: 'Business Meals (50% Limit Review)', category: 'EXPENSE', matched_word: word('MEAL', 'MEALS', 'RESTAURANT', 'CAFE') });
     if (has('SOFTWARE', 'SAAS', 'CLOUD'))
-      expenseCandidates.push({ account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE' });
+      expenseCandidates.push({ account_code: '6300', account_name: 'Software & Subscriptions', category: 'EXPENSE', matched_word: word('SOFTWARE', 'SAAS', 'CLOUD') });
     if (expenseCandidates.length > 1) return suspense('AMBIGUOUS_DESCRIPTOR');
     if (amountCents > 0) {
       if (expenseCandidates.length) return suspense('DIRECTION_CONFLICT');
       // Client and deposit labels alone do not establish earned revenue.
       if (has('INVOICE', 'REVENUE') || (has('CLIENT') && has('PAYMENT'))) {
         return { account_code: '4000', account_name: 'Service Revenue', category: 'INCOME',
-          classification_reason: 'INFLOW_REVENUE_DESCRIPTOR' };
+          classification_reason: 'INFLOW_REVENUE_DESCRIPTOR', matched_word: word('INVOICE', 'REVENUE', 'CLIENT') };
       }
     } else if (expenseCandidates.length === 1) {
       if (has('REVENUE')) return suspense('AMBIGUOUS_DESCRIPTOR');
@@ -113,7 +115,7 @@ export function runA12Bookkeeping(
     }
     const evidenceSourceIds = [...new Set<string>(refs)];
     if (typeof code === 'string' && code.trim() && code.trim() !== '6999') continue;
-    const suggestion = classifyAccount(desc, amountCents);
+    const { matched_word: matchedWord, ...suggestion } = classifyAccount(desc, amountCents);
     if (suggestion.category === 'SUSPENSE') suspenseCount++;
     proposals.push({
       transaction_id: id,
@@ -127,8 +129,8 @@ export function runA12Bookkeeping(
           : suggestion.classification_reason === 'ZERO_AMOUNT' ? 'Zero amount requires accountant review; no income or expense suggested.'
           : 'No supported descriptor matched. Accountant classification required.'
         : suggestion.category === 'INCOME'
-          ? 'Positive amount with a revenue-related descriptor. Confirm source before posting.'
-          : 'Negative amount matched ' + suggestion.account_name + '. Confirm business purpose before posting.',
+          ? `Matched ${matchedWord}. Positive amount with a revenue-related descriptor. Confirm source before posting.`
+          : `Matched ${matchedWord}. Negative amount fits ${suggestion.account_name}. Confirm business purpose before posting.`,
       ledger_posted: false,
     });
   }
@@ -464,6 +466,42 @@ export function runA15FinancialStatement(
       difference_cents: cents(BigInt(closing) - BigInt(opening) - BigInt(movement)),
     });
   }
+  const beginningEquity = payload.beginning_equity_cents;
+  const contributions = payload.owner_contributions_cents;
+  const distributions = payload.owner_distributions_cents;
+  const otherAdjustments = payload.other_equity_adjustments_cents;
+  let equityRollforward: Json = null;
+  // This optional comparison is all-or-none. Values are supplied statement
+  // amounts, not independently verified ledger balances. Contributions and
+  // distributions are nonnegative magnitudes; other adjustments are signed.
+  if ([beginningEquity, contributions, distributions, otherAdjustments].some(v => v !== undefined)) {
+    if (!isInt(beginningEquity) || !isInt(contributions) || !isInt(distributions) ||
+      !isInt(otherAdjustments) || contributions < 0 || distributions < 0) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_INVALID_EQUITY_ROLLFORWARD', 400);
+    }
+    // Perform all intermediate arithmetic exactly; even safe input integers
+    // can produce unsafe intermediate sums which later cancel.
+    const expectedExact = BigInt(beginningEquity) + BigInt(netIncome) + BigInt(contributions) -
+      BigInt(distributions) + BigInt(otherAdjustments);
+    const differenceExact = BigInt(equity) - expectedExact;
+    const max = BigInt(Number.MAX_SAFE_INTEGER);
+    if ([expectedExact, differenceExact].some(value => value < -max || value > max)) {
+      throw new WorkforceError('FINANCIAL_STATEMENT_UNSAFE_ARITHMETIC', 400);
+    }
+    const expected = Number(expectedExact);
+    const difference = Number(differenceExact);
+    equityRollforward = {
+      beginning_equity_cents: beginningEquity, net_income_cents: netIncome,
+      owner_contributions_cents: contributions, owner_distributions_cents: distributions,
+      other_equity_adjustments_cents: otherAdjustments, reported_ending_equity_cents: equity,
+      expected_ending_equity_cents: expected, difference_cents: difference,
+    };
+    checks.push({
+      code: 'ENDING_EQUITY_MISMATCH',
+      line_ids: ['total_equity_cents', 'beginning_equity_cents', 'net income', 'owner_contributions_cents', 'owner_distributions_cents', 'other_equity_adjustments_cents'],
+      difference_cents: difference,
+    });
+  }
   const differences = checks.filter(check => check.difference_cents !== 0);
   const summary = `${differences.length} discrepancies in ${checks.length} statement checks. Net income ${netIncome} cents. ` +
     (marginPct === null ? 'Margin unavailable for nonpositive revenue.' : `Net margin ${marginPct}%.`);
@@ -480,6 +518,7 @@ export function runA15FinancialStatement(
     })) : [{ ...review, code: 'FINANCIAL_STATEMENTS_TIED_ADVISORY', severity: 'INFO', summary }],
     structured_data: {
       statement_checks: checks,
+      equity_rollforward: equityRollforward,
       total_revenue_cents: revenue,
       total_expenses_cents: expenses,
       ...(isInt(reported) ? { reported_net_income_cents: reported } : {}),
@@ -596,7 +635,8 @@ export const BATCH_2_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: ['accountant', 'reviewer', 'senior_reviewer', 'cpa', 'ea'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'total_assets_cents', 'total_liabilities_cents', 'total_equity_cents', 'total_revenue_cents', 'total_expenses_cents',
-      'reported_net_income_cents', 'opening_cash_cents', 'net_cash_flow_cents', 'closing_cash_cents'],
+      'reported_net_income_cents', 'opening_cash_cents', 'net_cash_flow_cents', 'closing_cash_cents',
+      'beginning_equity_cents', 'owner_contributions_cents', 'owner_distributions_cents', 'other_equity_adjustments_cents'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'FINANCIAL_DATA'],
     output_audience: 'ACCOUNTANT', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA15FinancialStatement',

@@ -152,7 +152,8 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                    } : id === 'A14' ? { lines: [
                     { account_code: '1010', debit_cents: 7500, credit_cents: 0, source_id: DOC_1, document_version: 1 },
                     { account_code: '4000', debit_cents: 0, credit_cents: 7500 },
-                  ] } : id === 'A15' ? { ...h.input().payload, reported_net_income_cents: 300001, opening_cash_cents: 50, net_cash_flow_cents: -10, closing_cash_cents: 38 } : id === 'A16' ? { ...h.input().payload, book_depreciation_cents: 500, tax_depreciation_cents: 800 } : id === 'A17' ? {
+                  ] } : id === 'A15' ? { ...h.input().payload, reported_net_income_cents: 300001, opening_cash_cents: 50, net_cash_flow_cents: -10, closing_cash_cents: 38,
+                    beginning_equity_cents: 250000, owner_contributions_cents: 60000, owner_distributions_cents: 10000, other_equity_adjustments_cents: 5 } : id === 'A16' ? { ...h.input().payload, book_depreciation_cents: 500, tax_depreciation_cents: 800 } : id === 'A17' ? {
                     tax_issue: 'Synthetic research', authority_citations: ['Example'],
                     authority_versions: [{ citation: 'Example', jurisdiction: 'US', version: 'v2', effective_from: '2025-06-01' }],
                    } : id === 'A18' ? {
@@ -254,11 +255,12 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(await rows.first().innerText()).toContain(DOC_1 + ' · Version 1');
           expect(await rows.last().innerText()).toContain('4000 · Credit 7500 cents');
           expect(await rows.last().innerText()).toContain('Supporting reference missing');
+          expect(await page.getByRole('region', { name: 'Journal draft' }).innerText()).toContain('This draft cannot be approved yet: At least one line has no supporting document.');
           expect([...h.store.advisories.values()][0].structured_data.posting_allowed).toBe(false);
         }
         if (id === 'A15') {
           const rows = page.getByRole('region', { name: 'Statement checks' }).getByRole('listitem');
-          expect(await rows.allTextContents()).toEqual(['Balance sheet · Balanced', 'Net income · +1 cents', 'Cash flow · -2 cents']);
+          expect(await rows.allTextContents()).toEqual(['Balance sheet · Balanced', 'Net income · +1 cents', 'Cash flow · -2 cents', 'Equity · -5 cents']);
         }
         if (id === 'A16') {
           const panel = page.getByRole('region', { name: 'Book-to-tax adjustments' });

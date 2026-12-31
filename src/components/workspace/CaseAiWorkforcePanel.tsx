@@ -14,7 +14,7 @@ import {
 } from '../../services/aiWorkforceService';
 
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
-import { A13PeriodRollforwardView, type A13PeriodRollforwardData } from './A13PeriodRollforwardView';
+import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -253,7 +253,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           {selectedAgent === 'A18' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS or HOH) and gross_income_cents. Optional amounts above_the_line_adjustments_cents and itemized_deductions_cents default to zero.</span>}
           {selectedAgent === 'A17' && <span className="block text-slate-300">Enter a redacted tax_issue and authority_citations. Match each authority_versions entry in order using citation, jurisdiction, version, effective_from and optional effective_through (YYYY-MM-DD).</span>}
           {selectedAgent === 'A16' && <span className="block text-slate-300">Enter signed book_net_income_cents. Optional nonnegative amounts include business_meals_cents, penalties_cents, book_depreciation_cents and tax_depreciation_cents. Omitted amounts count as zero.</span>}
-          {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together.</span>}
+          {selectedAgent === 'A15' && <span className="block text-slate-300">Enter total_assets_cents, total_liabilities_cents, total_equity_cents, total_revenue_cents and total_expenses_cents. Optionally include reported_net_income_cents. For cash checks include opening_cash_cents, net_cash_flow_cents and closing_cash_cents together. For the equity check include beginning_equity_cents, owner_contributions_cents, owner_distributions_cents and other_equity_adjustments_cents together.</span>}
           {selectedAgent === 'A14' && (
             <span className="block text-slate-300">
               Supply at least two lines with account_code, debit_cents and credit_cents.
@@ -546,7 +546,7 @@ function ReconciliationDetails({ advisory }: { advisory: ClientWorkforceAdvisory
         </ul>
       ) : <p>{bank.length + ledger.length ? 'No unique matches.' : 'Only balances were compared.'}</p>}
       {/* Only when opening balances were given; without them the advisory says nothing about the period. */}
-      {data?.period_rollforward !== undefined && <A13PeriodRollforwardView data={data.period_rollforward as unknown as A13PeriodRollforwardData} />}
+      {data?.period_rollforward !== undefined && <AccountingWorkforceAdvisoryView agentId="A13" structuredData={data} />}
       <p>Accountant review required. This advisory leaves the period open.</p>
     </section>
   );
@@ -584,6 +584,12 @@ function validJournalDraft(advisory: ClientWorkforceAdvisory): boolean {
     JSON.stringify(missing) === JSON.stringify(data.unsupported_line_numbers);
 }
 
+const JOURNAL_BLOCKERS: Record<string, string> = {
+  JOURNAL_LINE_SUPPORT_REQUIRED: 'At least one line has no supporting document.',
+  JOURNAL_NO_NET_CHANGE: 'The lines cancel each other out.',
+  JOURNAL_INVALID_STORED_PROPOSAL: 'The stored draft could not be verified.',
+};
+
 function JournalDraft({ advisory }: { advisory: ClientWorkforceAdvisory }) {
   if (!validJournalDraft(advisory)) {
     return <p role="alert">Journal details could not be verified. Run A14 again before review.</p>;
@@ -605,6 +611,11 @@ function JournalDraft({ advisory }: { advisory: ClientWorkforceAdvisory }) {
         ))}
       </ol>
       <p>Debits {String(data.total_debits_cents)} cents · Credits {String(data.total_credits_cents)} cents</p>
+      {Array.isArray(data.approval_blockers) && data.approval_blockers.length > 0 && (
+        <p role="status" className="text-amber-300">
+          This draft cannot be approved yet: {data.approval_blockers.map(code => JOURNAL_BLOCKERS[String(code)] ?? String(code)).join(' ')} Return it for correction or reject it.
+        </p>
+      )}
     </section>
   );
 }
@@ -621,6 +632,7 @@ function statementRows(advisory: ClientWorkforceAdvisory) {
     { label: 'Cash flow', code: 'CASH_FLOW_MISMATCH',
       keys: ['closing_cash_cents', 'opening_cash_cents', 'net_cash_flow_cents'] },
   ];
+  const equity = d.equity_rollforward as Record<string, unknown> | null | undefined;
   const integer = (value: unknown): value is number => Number.isSafeInteger(value);
   const revenue = d.total_revenue_cents;
   const expenses = d.total_expenses_cents;
@@ -640,6 +652,17 @@ function statementRows(advisory: ClientWorkforceAdvisory) {
         (rows.length === 0 && d.balance_sheet_diff_cents !== difference)) return null;
     rows.push({ label, difference });
   }
+  if (equity) {
+    const check = d.statement_checks[rows.length];
+    const amounts = [equity.beginning_equity_cents, equity.net_income_cents, equity.owner_contributions_cents,
+      equity.owner_distributions_cents, equity.other_equity_adjustments_cents, equity.reported_ending_equity_cents];
+    if (!amounts.every(integer) || equity.net_income_cents !== income || equity.reported_ending_equity_cents !== d.total_equity_cents) return null;
+    const [start, net, paidIn, paidOut, other, end] = amounts.map(BigInt);
+    const difference = check?.difference_cents;
+    if (check?.code !== 'ENDING_EQUITY_MISMATCH' || !integer(difference) || difference !== equity.difference_cents ||
+        BigInt(difference) !== end - (start + net + paidIn - paidOut + other)) return null;
+    rows.push({ label: 'Equity', difference });
+  }
   return rows.length === d.statement_checks.length ? rows : null;
 }
 
@@ -652,6 +675,7 @@ function StatementChecks({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       <ul>{rows.map(({ label, difference }) => (
         <li key={label}>{label} · {difference === 0 ? 'Balanced' : (difference > 0 ? '+' : '') + difference + ' cents'}</li>
       ))}</ul>
+      {advisory.structured_data.equity_rollforward && <AccountingWorkforceAdvisoryView agentId="A15" structuredData={advisory.structured_data} />}
     </section>
   );
 }
@@ -700,6 +724,12 @@ function TaxBridge({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       ))}</ul>
       <p>Net adjustment {bridge.net} cents · Estimated taxable income {bridge.estimate} cents</p>
       <p>Tax professional review required. No return has been updated.</p>
+      {advisory.structured_data.adjustment_bridge && (
+        <details>
+          <summary>Documents and approval checks of this bridge</summary>
+          <AccountingWorkforceAdvisoryView agentId="A16" structuredData={advisory.structured_data} evidencePins={advisory.evidence_pins} />
+        </details>
+      )}
     </section>
   );
 }

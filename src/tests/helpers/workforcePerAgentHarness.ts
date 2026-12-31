@@ -99,11 +99,14 @@ export class RecordingWorkforceStore implements WorkforceStore {
     this.calls.push('getJob');
     return [...this.jobs.values()].find(j => j.tenant_id === tenantId && j.job_id === jobId) ?? null;
   }
-  async updateJobStatus(tenantId: string, jobId: string, status: WorkforceJobStatus, patch?: { advisory_id?: string | null; error_code?: string | null }) {
+  async updateJobStatus(tenantId: string, jobId: string, status: WorkforceJobStatus, patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string }) {
     this.calls.push('updateJobStatus');
     for (const [key, job] of this.jobs) {
       if (job.tenant_id === tenantId && job.job_id === jobId) {
-        const next = { ...job, status, advisory_id: patch?.advisory_id ?? job.advisory_id, error_code: patch?.error_code ?? job.error_code, updated_at: new Date().toISOString() };
+        // As in the database: a running job names its claim, and every other state removes it.
+        const { processing_claim: _ended, ...metadata } = job.metadata_payload;
+        const metadata_payload = status === 'PROCESSING' && patch?.claim_id ? { ...metadata, processing_claim: patch.claim_id } : metadata;
+        const next = { ...job, metadata_payload, status, advisory_id: patch?.advisory_id ?? job.advisory_id, error_code: patch?.error_code ?? job.error_code, updated_at: new Date().toISOString() };
         this.jobs.set(key, next);
         return next;
       }
