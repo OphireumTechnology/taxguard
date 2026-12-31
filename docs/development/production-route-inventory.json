@@ -681,6 +681,7 @@
         "GET /api/bookkeeping/reconciliations",
         "GET /api/bookkeeping/reports",
         "GET /api/bookkeeping/reports/:id",
+        "GET /api/bookkeeping/reports/:id/file",
         "GET /api/bookkeeping/transactions",
         "GET /api/bookkeeping/trial-balance",
         "GET /api/bookkeeping/work-queue",

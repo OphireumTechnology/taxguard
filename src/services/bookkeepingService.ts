@@ -281,6 +281,10 @@ class BookkeepingService {
   getSavedReport(clientId: string, taxYear: number, reportId: string) {
     return this.read<{ report: SavedLedgerReport }>(`/reports/${encodeURIComponent(reportId)}`, { clientId, taxYear: String(taxYear) });
   }
+  /** The stored version as a spreadsheet file, written by the server. */
+  savedReportFile(clientId: string, taxYear: number, reportId: string) {
+    return this.read<{ file: { name: string; mediaType: string; content: string } }>(`/reports/${encodeURIComponent(reportId)}/file`, { clientId, taxYear: String(taxYear) });
+  }
   saveReport(clientId: string, taxYear: number, input: { asOf?: string; note?: string }, idempotencyKey: string) {
     return this.mutate<{ report: SavedLedgerReport }>('/reports', { clientId, taxYear, ...input }, idempotencyKey);
   }

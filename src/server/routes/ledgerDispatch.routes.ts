@@ -14,6 +14,7 @@ import { globalBookkeepingEngine } from '../taxguard/bookkeeping/bookkeeping.eng
 import { selectLedger } from '../taxguard/bookkeeping/ledgerBackend';
 import { generateStandardChartOfAccounts } from '../taxguard/bookkeeping/defaultAccounts';
 import { generalLedger } from '../taxguard/bookkeeping/ledgerReports';
+import { ledgerReportFile } from '../taxguard/bookkeeping/ledgerReportFile';
 import { ReportAmountError } from '../taxguard/bookkeeping/reportMoney';
 import { LedgerStoreError, toCents, type LedgerScope, type SqlLedgerStore } from '../taxguard/bookkeeping/sqlLedgerStore';
 import type { JournalEntry } from '../taxguard/bookkeeping/types';
@@ -241,13 +242,15 @@ export function registerLedgerDispatch(router: Router) {
     const report = await store.saveReport(s, uid(req), s.taxYear, { asOf: reportCutoff(req.body?.asOf), note, idempotencyKey: idempotencyKey(req) });
     return res.status(report.replayed ? 200 : 201).json({ report });
   }, needsDurable);
-  route('get', '/reports/:id', async (req, res, s, store) => {
+  const savedReport = async (req: AuthenticatedRequest, s: LedgerScope & { taxYear: number }, store: SqlLedgerStore) => {
     requireStaff(req);
     if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(req.params.id)) throw new LedgerStoreError('LEDGER_REPORT_NOT_FOUND', 404);
     const report = await store.getReport(s, uid(req), req.params.id);
     if (report.taxYear !== s.taxYear) throw new LedgerStoreError('LEDGER_REPORT_NOT_FOUND', 404);
-    return res.json({ report });
-  }, needsDurable);
+    return report;
+  };
+  route('get', '/reports/:id', async (req, res, s, store) => res.json({ report: await savedReport(req, s, store) }), needsDurable);
+  route('get', '/reports/:id/file', async (req, res, s, store) => res.json({ file: ledgerReportFile(s.clientId, await savedReport(req, s, store)) }), needsDurable);
   route('get', '/history', async (req, res, s, store) => {
     requireStaff(req);
     const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);

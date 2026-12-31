@@ -149,6 +149,14 @@ describe('tax planning of a case', () => {
     expect(sealed.find((x: any) => x.version === 1)).toMatchObject({ id: planId, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
+  it('seals the stored ledger reports of the client and year with the case, and of no other client or year', async () => {
+    const save = (client: string, year: number, key: string) => db.pool.query(`SELECT taxguard_ledger_report_save($1, $2, 'pln-admin', $3, NULL, NULL, $4) AS r`, [T, client, year, key]).then(r => r.rows[0].r);
+    await db.pool.query(`INSERT INTO taxguard_members(tenant_id, uid, role, status) VALUES ($1, 'pln-admin', 'admin', 'active')`, [T]);
+    const mine = await save(C, 2025, 'pln-report-key-1'); await save(C, 2024, 'pln-report-key-2'); await save(C2, 2025, 'pln-report-key-3');
+    const sealed = (await db.pool.query(`SELECT taxguard_case_file_contents($1, $2, $3) AS f`, [T, C, caseId])).rows[0].f.filter((x: any) => x.kind === 'LEDGER_REPORT');
+    expect(sealed).toEqual([{ kind: 'LEDGER_REPORT', id: mine.reportId, version: 1, sha256: mine.checksum }]);
+  });
+
   it('says that a plan is out of date when its evidence is replaced, and refuses to approve it', async () => {
     const open = (await write(plan({ title: 'Synthetic late idea' }))).body;
     await doc('pln-w2', 2, 'PENDING_REVIEW');

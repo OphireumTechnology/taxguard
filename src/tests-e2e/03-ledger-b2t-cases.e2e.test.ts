@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ORIGIN, api, apiLogin, C, FOREIGN_CLIENT, UNASSIGNED_CLIENT, closeBrowser, control, dumpOnFailure, ensureStaffed, loaded, openModule, realErrors, sees, selectByText, staffLogin, type Session } from './helpers';
 
@@ -136,6 +137,13 @@ describe('bookkeeping in the Ledger Workspace (bookkeeper UI)', () => {
     await panel.getByRole('button', { name: 'View version 1' }).click();
     await panel.getByRole('heading', { name: `Version 1, up to ${Y}-12-31` }).waitFor();
     expect((await ledger('rev', 'GET', `/reports/${first[0].reportId}`)).body.report).toEqual(before);
+    // The open version as a file: the stored figures, not those of the ledger now.
+    const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'Download version 1 (CSV)' }).click()]);
+    expect(file.suggestedFilename()).toBe(`ledger-report-${Y}-version-1.csv`);
+    const content = await readFile(await file.path(), 'utf8');
+    expect(content).toContain(first[0].checksum); expect(content).toContain(`Net income,${before.statements.profitAndLoss.netIncome.toFixed(2)}\r\n`);
+    await panel.getByText(`Version 1 was downloaded as ledger-report-${Y}-version-1.csv.`).waitFor();
+    expect((await ledger('client', 'GET', `/reports/${first[0].reportId}/file`)).status).toBe(403);
     // Restore the balances that the later book-to-tax steps expect; the saved versions stay.
     const reversal = (await ledger('bk', 'POST', `/journal-entries/${entry.id}/reverse`, { postingDate: `${Y}-03-26`, reason: 'Synthetic correction' })).body.entry;
     await ledger('rev', 'POST', `/journal-entries/${reversal.id}/approve`, { version: reversal.version });

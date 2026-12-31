@@ -6026,7 +6026,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "5947d991cb7356eff57898463a9bd193cde7b3d21a3230d9e274ff0d0f4c3949",
+      "sha256": "388b248ad2837995bb9804651926bd287fb591473b2d2876d48965f6513ad73b",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9141,7 +9141,7 @@
     "src/server/productionApp.ts": "7fe9272f5363b2cf42adbab32a63914a5be0268409bcc1214e473408a4eb1e52",
     "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "b3f365cbdd524f6992b90d6cc0b9ed6a524873926920b86809db76e611d929b5",
-    "src/server/routes/ledgerDispatch.routes.ts": "ca8848f3985b1148a90107dc85c4faad1330691d8052135797764fca4e09a9d4",
+    "src/server/routes/ledgerDispatch.routes.ts": "701c35c220634a3f14cd78d32482f07a2d8afd15637dd747644b1844ffc3718a",
     "src/server/routes/profile-amendment.routes.ts": "683d6fe4c0f618a89f0cf3ea36a53f1f35bb9c8b05f037f18ec02e5f33c63514",
     "src/server/routes/retiredLegacyRoutes.ts": "848153c049beb9ed5116d2942ba53d07d5036b0c50c0f71f6cb3e5843b4ad073",
     "src/server/securityEventRecorder.ts": "74a242fb3951141fc699f9dddfc4318f7ca5b80445979fc98858df3cf371d82b",

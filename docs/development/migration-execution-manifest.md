@@ -169,7 +169,7 @@ Tables reachable by anon or authenticated after every file, with Supabase defaul
 | 154 | `20261227140000_taxguard_case_evidence_list` | proposal | ok | 0 | 1 | — | 1, 79, 153 | 0 | — | — |
 | 155 | `20261227150000_taxguard_adjustment_checksum` | proposal | ok | 0 | 0 | taxguard_b2t_prepare_adjustment (from #98) | 1, 27, 32, 77 | 0 | — | — |
 | 156 | `20261228090000_taxguard_case_workpapers` | proposal | ok | 1 | 12 | taxguard_case_file_contents (from #145) | 1, 29, 32, 36, 79, 83, 100, 103, 153 | 0 | — | — |
-| 157 | `20261231090000_taxguard_case_plans` | proposal | ok | 1 | 9 | taxguard_case_file_contents (from #156), taxguard_case_review_queue (from #156) | 1, 29, 32, 36, 79, 83, 87, 100, 103, 156 | 0 | — | — |
+| 157 | `20261231090000_taxguard_case_plans` | proposal | ok | 1 | 9 | taxguard_case_file_contents (from #156), taxguard_case_review_queue (from #156) | 1, 29, 32, 36, 79, 83, 87, 100, 103, 134, 156 | 0 | — | — |
 | 158 | `taxguard-audit-append-only.proposal` | separate-proposal | not re-runnable | 0 | 1 | — | 1 | 0 | — | — |
 
 ## Not re-runnable files

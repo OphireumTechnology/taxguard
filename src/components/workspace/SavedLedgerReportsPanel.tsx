@@ -41,6 +41,17 @@ export function SavedLedgerReportsPanel({ clientId, taxYear }: { clientId: strin
     try { const { report } = await bookkeepingService.getSavedReport(clientId, taxYear, id); if (latest.current === key) setOpen(report); }
     catch (error) { if (latest.current === key) { setOpen(null); setMessage({ role: 'alert', text: problem(error) }); } }
   };
+  const download = async (report: SavedLedgerReport) => {
+    const key = scope; setBusy(true); setMessage(null);
+    try {
+      const { file } = await bookkeepingService.savedReportFile(clientId, taxYear, report.reportId);
+      if (latest.current !== key) return;
+      const url = URL.createObjectURL(new Blob([file.content], { type: file.mediaType + ';charset=utf-8' })), link = document.createElement('a');
+      link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage({ role: 'status', text: `Version ${report.version} was downloaded as ${file.name}.` });
+    } catch (error) { if (latest.current === key) setMessage({ role: 'alert', text: problem(error).replace('The saved reports could not be loaded', 'The file could not be made') }); }
+    finally { if (latest.current === key) setBusy(false); }
+  };
 
   return <section aria-labelledby="saved-reports-heading" className="space-y-3 rounded-2xl border border-slate-700/60 bg-[#0D2745] p-4 text-xs text-slate-300">
     <h3 id="saved-reports-heading" className="font-mono font-bold uppercase tracking-wider text-slate-300">Saved reports</h3>
@@ -74,6 +85,7 @@ export function SavedLedgerReportsPanel({ clientId, taxYear }: { clientId: strin
           <td className="p-1">{i.endingDebit ? money(i.endingDebit) : ''}</td><td className="p-1">{i.endingCredit ? money(i.endingCredit) : ''}</td></tr>)}</tbody></table></div>
       {open.changes && <><h5 className="font-bold text-white">Changes since version {open.previousVersion}</h5>
         {open.changes.length === 0 ? <p>No balance changed.</p> : <ul>{open.changes.map(c => <li key={c.accountNumber}>{c.accountNumber} · {c.accountName}: {money(c.before)} to {money(c.after)}</li>)}</ul>}</>}
+      <button type="button" className={button} disabled={busy} onClick={() => void download(open)}>Download version {open.version} (CSV)</button>
       <p className="break-all font-mono text-slate-400">Checksum {open.checksum}</p>
     </div>}
   </section>;

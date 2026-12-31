@@ -1,6 +1,6 @@
 -- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.
 -- Depends on 20261012330000 (tax engine), 20261018090000 (case access), 20261018190000 (evidence of a calculation) and
--- 20261228090000 (work papers, review list, case file).
+-- 20261228090000 (work papers, review list, case file) and 20261224130000 (stored ledger reports).
 --
 -- Tax planning of a case (stage 8). Until now the reviewer confirmed that planning was written down, but there was no place
 -- to write it. A plan starts from one stored calculation of the case and shows what the same approved rules give if some
@@ -259,7 +259,7 @@ BEGIN
         FROM public.taxguard_case_plans WHERE tenant_id = p_tenant AND case_id = p_case AND status = 'SUBMITTED') q), '[]'::jsonb));
 END $$;
 
--- Current definition: 20261228090000. Added: the plans of the case that were decided.
+-- Current definition: 20261228090000. Added: the plans of the case that were decided, and the stored ledger reports of its client and year.
 CREATE OR REPLACE FUNCTION public.taxguard_case_file_contents(p_tenant text, p_client text, p_case text) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
   SELECT COALESCE(jsonb_agg(jsonb_build_object('kind', kind, 'id', id, 'version', version, 'sha256', sha) ORDER BY kind, id COLLATE "C", version), '[]'::jsonb) FROM (
@@ -267,6 +267,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_te
       WHERE tenant_id = p_tenant AND client_id = p_client AND case_id = p_case AND quarantine_status = 'CLEAN'
     UNION ALL SELECT 'WORKPAPER', workpaper_id::text, 1, snapshot_sha256::text FROM public.taxguard_b2t_workpapers WHERE tenant_id = p_tenant AND client_id = p_client AND case_id = p_case
     UNION ALL SELECT 'CASE_WORKPAPER', workpaper_id::text, version, content_sha256::text FROM public.taxguard_case_workpapers WHERE tenant_id = p_tenant AND client_id = p_client AND case_id = p_case AND reviewed_by IS NOT NULL
+    UNION ALL SELECT 'LEDGER_REPORT', v.report_id::text, v.version, v.content_sha256::text FROM public.taxguard_ledger_report_versions v JOIN public.taxguard_cases k
+      ON k.tenant_id = v.tenant_id AND k.client_id = v.client_id AND k.tax_year = v.tax_year WHERE k.tenant_id = p_tenant AND k.client_id = p_client AND k.case_id = p_case
     UNION ALL SELECT 'CASE_PLAN', plan_id::text, plan_no, content_sha256::text FROM public.taxguard_case_plans WHERE tenant_id = p_tenant AND client_id = p_client AND case_id = p_case AND reviewed_by IS NOT NULL
     UNION ALL SELECT 'RETURN_VERSION', return_version_id::text, version, forms_sha256::text FROM public.taxguard_tax_return_versions WHERE tenant_id = p_tenant AND case_id = p_case) f $$;
 
