@@ -82,7 +82,7 @@ export const FounderPage: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <button type="button"
                 onClick={() => setCurrentPage('book_consultation')}
                 className="w-full py-3.5 rounded-xl text-xs font-bold text-[#06172C] bg-gradient-to-r from-[#C99A3D] to-[#E2BD67] hover:brightness-105 transition-all flex items-center justify-center gap-2 shadow-lg active:scale-95"
               >

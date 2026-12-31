@@ -24,7 +24,7 @@ export const CookiePreferencesModal: React.FC = () => {
             <Cookie className="w-5 h-5" />
             <h3 className="font-serif text-lg font-bold text-white">Cookie & Privacy Preferences</h3>
           </div>
-          <button aria-label="Close"
+          <button type="button" aria-label="Close"
             onClick={() => setCookieModalOpen(false)}
             className="p-1 rounded-lg hover:bg-[#132E52] text-slate-400 hover:text-white"
           >
@@ -86,7 +86,7 @@ export const CookiePreferencesModal: React.FC = () => {
         </div>
 
         <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#1E3A5F]">
-          <button
+          <button type="button"
             onClick={() => {
               setAnalytics(true);
               setPreferences(true);
@@ -97,7 +97,7 @@ export const CookiePreferencesModal: React.FC = () => {
           >
             Accept All
           </button>
-          <button
+          <button type="button"
             onClick={handleSave}
             className="px-5 py-2 rounded-lg text-xs font-bold text-[#07172B] bg-[#C6A15B] hover:bg-[#D9BF7A] transition-colors"
           >

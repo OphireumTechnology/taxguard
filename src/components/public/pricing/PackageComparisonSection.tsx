@@ -58,7 +58,7 @@ export const PackageComparisonSection: React.FC<PackageComparisonSectionProps> =
             isIncluded
               ? 'font-medium text-white tabular-nums'
               : isNone
-                ? 'text-[#7F91A6]'
+                ? 'text-[#94A3B8]'
                 : 'text-[#A9B7C8] tabular-nums'
           }
         >

@@ -85,14 +85,14 @@ export function BillingWorkspacePanel() {
       <label>Billing method<select value={service.billingMethod} onChange={e => setService({ ...service, billingMethod: e.target.value })}>{BILLING_METHODS.map(m => <option key={m} value={m}>{m.replaceAll('_', ' ').toLowerCase()}</option>)}</select></label>
       <label>Price<input required inputMode="decimal" value={service.baseFee} onChange={e => setService({ ...service, baseFee: e.target.value })} /></label>
       <label>Reason (required for a new price)<input maxLength={500} value={service.reason} onChange={e => setService({ ...service, reason: e.target.value })} /></label>
-      <button disabled={busy}>Save service</button>
+      <button type="submit" disabled={busy}>Save service</button>
     </form>
     <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); openClient(clientInput.trim()); }}>
-      <label>Client identifier<input value={clientInput} maxLength={64} onChange={e => setClientInput(e.target.value)} /></label><button>Open client billing</button>
+      <label>Client identifier<input value={clientInput} maxLength={64} onChange={e => setClientInput(e.target.value)} /></label><button type="submit">Open client billing</button>
     </form>
     {invoices && <>
       <form className="tg-manager-controls" onSubmit={e => { e.preventDefault(); void run('create-' + clientId, () => billingApi.create(clientId, dueDate, keyFor('create-' + clientId)), 'Draft invoice created.'); }}>
-        <label>New invoice due date<input type="date" required value={dueDate} onChange={e => setDueDate(e.target.value)} /></label><button disabled={busy}>Create draft invoice</button>
+        <label>New invoice due date<input type="date" required value={dueDate} onChange={e => setDueDate(e.target.value)} /></label><button type="submit" disabled={busy}>Create draft invoice</button>
       </form>
       {invoices.length === 0 && <p role="status">No invoices for this client.</p>}
       {invoices.map(inv => <article key={inv.invoiceId} className="tg-manager-card">
@@ -109,7 +109,7 @@ export function BillingWorkspacePanel() {
           <label>Quantity<input required inputMode="decimal" value={line.quantity} onChange={e => setLine({ ...line, quantity: e.target.value })} /></label>
           <label>Rate override (optional)<input inputMode="decimal" value={line.unitRate} onChange={e => setLine({ ...line, unitRate: e.target.value })} /></label>
           {line.unitRate && <label>Override reason<input required minLength={5} value={line.overrideReason} onChange={e => setLine({ ...line, overrideReason: e.target.value })} /></label>}
-          <button disabled={busy}>Add line</button>
+          <button type="submit" disabled={busy}>Add line</button>
           <button type="button" disabled={busy} onClick={() => run('submit', () => billingApi.transition(clientId, inv.invoiceId, 'submit', inv.rowVersion), 'Submitted for approval.')}>Submit for approval</button>
         </form>}
         {inv.status === 'PENDING_APPROVAL' && <div>
@@ -120,7 +120,7 @@ export function BillingWorkspacePanel() {
         {['ISSUED', 'PARTIALLY_PAID', 'PAST_DUE'].includes(inv.status) && <form onSubmit={e => { e.preventDefault(); void run('pay-' + inv.invoiceId, () => billingApi.recordPayment(clientId, inv.invoiceId, pay.amount, pay.method, keyFor('pay-' + inv.invoiceId)), 'Payment recorded.'); }}>
           <label>Payment amount<input required inputMode="decimal" value={pay.amount} onChange={e => setPay({ ...pay, amount: e.target.value })} /></label>
           <label>Method<select value={pay.method} onChange={e => setPay({ ...pay, method: e.target.value })}>{['CHECK', 'ACH', 'WIRE'].map(m => <option key={m}>{m}</option>)}</select></label>
-          <button disabled={busy}>Record payment</button>
+          <button type="submit" disabled={busy}>Record payment</button>
           <button type="button" disabled={busy || !pay.amount || note.trim().length < 5} onClick={() => run('credit-' + inv.invoiceId, () => billingApi.requestCredit(clientId, inv.invoiceId, pay.amount, note, keyFor('credit-' + inv.invoiceId)), 'Credit requested for approval.')}>Request credit (amount + note)</button>
           <label>Note<input value={note} maxLength={500} onChange={e => setNote(e.target.value)} /></label>
         </form>}
@@ -138,7 +138,7 @@ export function BillingWorkspacePanel() {
               <p>Records money already returned to the client outside TaxGuard (up to ${refundable.toFixed(2)}). A practice manager is required; nothing is sent to a payment provider.</p>
               <label>Refund amount<input autoFocus inputMode="decimal" required value={refund!.amount} onChange={e => setRefund({ ...refund!, amount: e.target.value })} /></label>
               <label>Refund reason (recorded)<input required minLength={5} maxLength={500} value={refund!.reason} onChange={e => setRefund({ ...refund!, reason: e.target.value })} /></label>
-              <button disabled={busy || !/^\d{1,12}(\.\d{1,2})?$/.test(refund!.amount.trim()) || refund!.reason.trim().length < 5}>Record refund</button>
+              <button type="submit" disabled={busy || !/^\d{1,12}(\.\d{1,2})?$/.test(refund!.amount.trim()) || refund!.reason.trim().length < 5}>Record refund</button>
               <button type="button" disabled={busy} onClick={() => { refundReturnFocus.current = refund!.paymentId; setRefund(null); }}>Cancel</button>
             </form>}</li>;
         })}</ul>}

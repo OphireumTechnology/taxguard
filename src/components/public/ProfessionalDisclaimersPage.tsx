@@ -105,11 +105,11 @@ export const ProfessionalDisclaimersPage: React.FC = () => {
             </p>
             <p>
               <strong className="text-white">Client Financial Privacy:</strong> Review our{' '}
-              <button onClick={() => setCurrentPage('privacy')} className="text-[#C6A15B] underline hover:text-white">
+              <button type="button" onClick={() => setCurrentPage('privacy')} className="text-[#C6A15B] underline hover:text-white">
                 GLBA-Compliant Privacy Policy
               </button>{' '}
               and{' '}
-              <button onClick={() => setCurrentPage('terms')} className="text-[#C6A15B] underline hover:text-white">
+              <button type="button" onClick={() => setCurrentPage('terms')} className="text-[#C6A15B] underline hover:text-white">
                 Terms of Service
               </button>.
             </p>

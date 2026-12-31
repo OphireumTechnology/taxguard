@@ -161,10 +161,10 @@ export const HeroFinancialEcosystem: React.FC = () => {
       </div>
 
       {/* Subtle Top Utility Strip: Ecosystem Title + Accessible Motion Pause Control */}
-      <div className="w-full max-w-[500px] flex items-center justify-between gap-3 px-1 pb-1">
+      <div className="w-full max-w-[500px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 pb-1">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-px w-5 bg-gradient-to-r from-[#D4A843] to-transparent flex-shrink-0" aria-hidden="true" />
-          <span className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#A9B7C8] truncate">
+          <span className="h-px w-4 sm:w-5 bg-gradient-to-r from-[#D4A843] to-transparent flex-shrink-0" aria-hidden="true" />
+          <span className="text-[11px] font-medium tracking-[0.08em] sm:tracking-[0.14em] uppercase text-[#A9B7C8]">
             Financial Intelligence Ecosystem
           </span>
         </div>

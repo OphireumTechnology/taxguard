@@ -77,7 +77,7 @@ export const RoleSwitcherBanner: React.FC = () => {
 
           {/* Direct portal shortcuts */}
           {currentRole === 'client' && currentPage !== 'client_portal' && (
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('client_login')}
               className="hidden sm:inline-flex bg-[#C99A3D]/20 text-[#E2BD67] hover:bg-[#C99A3D]/30 px-2 py-1 rounded text-[11px] font-semibold transition-colors items-center gap-1 whitespace-nowrap"
             >
@@ -86,7 +86,7 @@ export const RoleSwitcherBanner: React.FC = () => {
           )}
 
           {currentRole === 'accountant' && currentPage !== 'accountant_workspace' && (
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('accountant_workspace')}
               className="hidden sm:inline-flex bg-[#C99A3D]/20 text-[#E2BD67] hover:bg-[#C99A3D]/30 px-2 py-1 rounded text-[11px] font-semibold transition-colors items-center gap-1 whitespace-nowrap"
             >
@@ -95,7 +95,7 @@ export const RoleSwitcherBanner: React.FC = () => {
           )}
 
           {currentRole === 'senior_reviewer' && currentPage !== 'reviewer_workspace' && (
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('reviewer_workspace')}
               className="hidden sm:inline-flex bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 px-2 py-1 rounded text-[11px] font-semibold transition-colors items-center gap-1 whitespace-nowrap border border-purple-500/40"
             >
@@ -104,7 +104,7 @@ export const RoleSwitcherBanner: React.FC = () => {
           )}
 
           {(currentRole === 'admin' || currentRole === 'super_admin') && currentPage !== 'admin_dashboard' && (
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('admin_dashboard')}
               className="hidden sm:inline-flex bg-[#C99A3D] text-[#06172C] hover:bg-[#E2BD67] px-2 py-1 rounded text-[11px] font-bold transition-colors items-center gap-1 whitespace-nowrap"
             >

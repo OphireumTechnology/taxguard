@@ -163,7 +163,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
         {documents.length > 1 && (
           <div className="flex items-center gap-1.5 bg-[#0D2746] p-1 rounded-xl border border-[#244567]">
             {documents.map(doc => (
-              <button
+              <button type="button"
                 key={doc.id}
                 onClick={() => {
                   setSelectedDocId(doc.id);
@@ -185,7 +185,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
         {/* Zoom & Page Controls */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-[#0D2746] px-2 py-1 rounded-lg border border-[#244567]">
-            <button
+            <button type="button"
               onClick={() => handleZoom('out')}
               className="p-1 text-slate-300 hover:text-white rounded"
               title="Zoom Out"
@@ -193,14 +193,14 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <span className="text-[11px] font-mono text-[#E2B957] px-1">{zoomLevel}%</span>
-            <button
+            <button type="button"
               onClick={() => handleZoom('in')}
               className="p-1 text-slate-300 hover:text-white rounded"
               title="Zoom In"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
-            <button
+            <button type="button"
               onClick={() => handleZoom('reset')}
               className="p-1 text-slate-300 hover:text-white rounded ml-1"
               title="Reset Zoom"
@@ -210,7 +210,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
           </div>
 
           <div className="flex items-center gap-1 bg-[#0D2746] px-2 py-1 rounded-lg border border-[#244567]">
-            <button aria-label="Previous page"
+            <button type="button" aria-label="Previous page"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               className="p-1 text-slate-300 hover:text-white disabled:opacity-40"
@@ -220,7 +220,7 @@ export const WatermarkedDocumentReviewer: React.FC<WatermarkedDocumentReviewerPr
             <span className="text-[11px] font-mono text-slate-300">
               Page {currentPage} of {activeDoc.totalPages}
             </span>
-            <button aria-label="Next page"
+            <button type="button" aria-label="Next page"
               disabled={currentPage >= activeDoc.totalPages}
               onClick={() => setCurrentPage(prev => Math.min(activeDoc.totalPages, prev + 1))}
               className="p-1 text-slate-300 hover:text-white disabled:opacity-40"

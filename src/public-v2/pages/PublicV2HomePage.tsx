@@ -143,7 +143,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
 
           {/* Primary Action Buttons */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-            <button
+            <button type="button"
               onClick={onOpenConsultation}
               className="px-6 py-3 bg-black text-white text-xs sm:text-sm font-medium hover:bg-neutral-800 transition-colors inline-flex items-center gap-2 border border-black"
             >
@@ -151,7 +151,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </button>
 
-            <button
+            <button type="button"
               onClick={() => onNavigate('/public-v2/services')}
               className="px-6 py-3 bg-white text-black border border-black text-xs sm:text-sm font-medium hover:bg-neutral-100 transition-colors inline-flex items-center gap-2"
             >
@@ -159,7 +159,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
 
-            <button
+            <button type="button"
               onClick={() => onNavigate('/public-v2/accounting-assistant')}
               className="px-6 py-3 bg-neutral-100 text-black border border-black text-xs sm:text-sm font-semibold hover:bg-black hover:text-white transition-colors inline-flex items-center gap-2"
             >
@@ -195,7 +195,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               Core Accounting & Tax Services
             </h2>
           </div>
-          <button
+          <button type="button"
             onClick={() => onNavigate('/public-v2/services')}
             className="text-xs font-semibold text-black hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
           >
@@ -222,7 +222,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
                 </p>
               </div>
 
-              <button
+              <button type="button"
                 onClick={() => onNavigate('/public-v2/services')}
                 className="pt-3 border-t border-neutral-200 text-xs font-semibold text-black hover:underline inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
               >
@@ -301,7 +301,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
             </p>
           </div>
 
-          <button
+          <button type="button"
             onClick={() => onNavigate('/public-v2/accounting-assistant')}
             className="px-6 py-3 bg-black text-white hover:bg-neutral-800 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2 border border-black flex-shrink-0"
           >

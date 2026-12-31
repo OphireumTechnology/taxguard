@@ -70,7 +70,7 @@ export function ClientLegalPanel({ clientId }: { clientId: string }) {
       <label>Title<input value={form.title} minLength={3} maxLength={200} onChange={e => set({ title: e.target.value })} /></label>
       <label>Summary (optional)<textarea value={form.summary} maxLength={2000} onChange={e => set({ summary: e.target.value })} /></label>
       <label><input type="checkbox" checked={form.acknowledged} onChange={e => set({ acknowledged: e.target.checked })} /> I have read the statement above</label>
-      <button className="tg-client-primary-button" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
+      <button type="submit" className="tg-client-primary-button" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
     </form>
   </section>;
 }
@@ -105,7 +105,7 @@ export function ClientAdvisorRequestPanel({ clientId }: { clientId: string }) {
       <h3>Request a different advisor</h3>
       <label>Reason (at least 10 characters)<textarea value={form.reason} maxLength={2000} onChange={e => { setForm({ ...form, reason: e.target.value }); key.current = newKey(); }} /></label>
       <label>Preferred specialization (optional)<input value={form.preferredSpecialization} maxLength={200} onChange={e => { setForm({ ...form, preferredSpecialization: e.target.value }); key.current = newKey(); }} /></label>
-      <button className="tg-client-primary-button" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
+      <button type="submit" className="tg-client-primary-button" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
     </form>}
   </section>;
 }

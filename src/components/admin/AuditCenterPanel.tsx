@@ -101,7 +101,7 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
         <option value="">All categories</option>{categories.map(c => <option key={c.category} value={c.category}>{c.category.toLowerCase()} ({c.count})</option>)}</select>{categoriesFailed && <small role="alert">The categories could not be loaded.</small>}</label>
       {field('action', 'Exact action code')}{field('actorUid', 'Actor UID')}{field('clientId', 'Client ID')}
       <label className="flex items-center gap-2"><input type="checkbox" checked={securityOnly} onChange={e => setSecurityOnly(e.target.checked)} /> Security events only (sessions, staff access and MFA, sign-in, AI governance)</label>
-      <button type="submit" className="rounded border border-slate-500 px-3 py-2">Apply filters</button>
+      <button type="submit" disabled={state.status === 'loading'} className="rounded-lg border border-slate-500 bg-[#102D4F] px-3 py-2 font-semibold text-[#F8FAFC] hover:border-[#D4A843]/60 disabled:opacity-50 disabled:cursor-not-allowed">Apply filters</button>
     </form>
     {securityOnly && <section aria-labelledby="security-volume-heading">
       <h3 id="security-volume-heading" className="font-bold text-white">Security event volume</h3>
@@ -112,7 +112,7 @@ export function AuditCenterPanel({ securityOnly: initialSecurity = false }: { se
       {volume.categories.length > 0 && <table className="text-left"><caption className="sr-only">Security event volume by category</caption>
         <thead><tr>{['Category', 'Recorded', 'Suppressed'].map(h => <th key={h} scope="col" className="p-2">{h}</th>)}</tr></thead>
         <tbody>{volume.categories.map(c => <tr key={c.category} className="border-t border-slate-700"><td className="p-2">{c.category.toLowerCase()}</td>
-          <td className="p-2">{c.recorded}</td><td className="p-2">{c.suppressed}</td></tr>)}</tbody></table>}
+          <td className="p-2 tabular-nums">{c.recorded}</td><td className="p-2 tabular-nums">{c.suppressed}</td></tr>)}</tbody></table>}
     </section>}
     {state.status === 'loading' && state.items.length === 0 && <p role="status">Loading audit records…</p>}
     {state.status === 'error' && <p role="alert">{state.error} <button type="button" onClick={() => load(applied)}>Retry</button></p>}

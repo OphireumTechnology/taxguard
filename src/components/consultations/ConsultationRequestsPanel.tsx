@@ -106,7 +106,7 @@ function RequestDetail({ q, busy, onAction, onEdit }: { q: Req; busy: boolean; o
       <label>Responsible staff UID<input maxLength={128} value={c.staffUid} onChange={e => edit({ staffUid: e.target.value })} /></label>
       <label><input type="checkbox" checked={c.confirm} onChange={e => edit({ confirm: e.target.checked })} /> Confirm now</label>
       {c.local && !startsAt && <p role="alert">That local time does not exist in this time zone (or the zone is invalid).</p>}
-      <button disabled={busy || !startsAt}>Convert to appointment</button>
+      <button type="submit" disabled={busy || !startsAt}>Convert to appointment</button>
     </form>}
   </div>;
 }

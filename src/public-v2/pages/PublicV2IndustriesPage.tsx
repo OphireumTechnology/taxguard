@@ -102,7 +102,7 @@ export const PublicV2IndustriesPage: React.FC<PublicV2IndustriesPageProps> = ({
             </div>
 
             <div className="pt-4 border-t border-neutral-200">
-              <button
+              <button type="button"
                 onClick={onOpenConsultation}
                 className="w-full py-2 bg-neutral-100 hover:bg-black hover:text-white text-black border border-black text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
               >

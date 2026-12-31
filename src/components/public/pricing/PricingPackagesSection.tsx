@@ -274,7 +274,7 @@ export const PricingPackagesSection: React.FC<PricingPackagesSectionProps> = ({
                   {pkg.secondaryCtaLabel}
                 </button>
 
-                <p className="text-center text-[11px] text-[#7F91A6]">
+                <p className="text-center text-[11px] text-[#94A3B8]">
                   No online payment · Final scope confirmed after consultation
                 </p>
               </div>

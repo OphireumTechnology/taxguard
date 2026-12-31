@@ -331,13 +331,13 @@ const AppContent: React.FC = () => {
             Access to standalone TaxGuard console has been removed. TaxGuard AI operates as an integrated service layer within authorized role dashboards. Please log in to your designated role dashboard.
           </p>
           <div className="pt-2 flex gap-3">
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('home')}
               className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition"
             >
               Return Home
             </button>
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('portal')}
               className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition"
             >
