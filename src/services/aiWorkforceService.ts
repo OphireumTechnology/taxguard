@@ -110,6 +110,9 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
       'Content-Type': 'application/json',
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  }).catch(error => {
+    if (getStoredToken() !== token) throw new AiWorkforceRequestError(409, 'SESSION_CHANGED');
+    throw error;
   });
 
   const data = await response.json().catch(() => null);
@@ -415,10 +418,15 @@ export function matchesA10DecisionReceipt(
 }
 
 // One pending review per advisory, held only for the lifetime of the scoped panel.
+export function lostA10Access(error: unknown): boolean {
+  return error instanceof AiWorkforceRequestError &&
+    (error.status === 401 || error.status === 403 || error.code === 'SESSION_CHANGED');
+}
+
 export function shouldRecheckA10Decision(error: unknown, requestId: string): boolean {
   if (!requestId) return false;
   if (!(error instanceof AiWorkforceRequestError)) return true;
-  if (error.status === 401 || error.status === 403 || error.code === 'STALE_EVIDENCE_CONFLICT') return false;
+  if (lostA10Access(error) || error.code === 'STALE_EVIDENCE_CONFLICT') return false;
   // Evidence may become unavailable during the post-commit read. Never repeat the write.
   return error.status >= 500 || error.status === 408 || error.code === 'WORKFORCE_DECISION_UNCONFIRMED' ||
     error.code === 'CONCURRENT_DECISION_CONFLICT';
