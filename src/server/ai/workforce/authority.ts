@@ -206,11 +206,19 @@ export function assertCaseScopeMatch(
 }
 
 export function validateEvidenceSelection(requestedSourceIds: unknown, maxItems = 50): asserts requestedSourceIds is readonly string[] {
-  if (!Array.isArray(requestedSourceIds) || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems) {
+  if (!Number.isSafeInteger(maxItems) || maxItems < 1 || !Array.isArray(requestedSourceIds) ||
+      Object.getPrototypeOf(requestedSourceIds) !== Array.prototype || requestedSourceIds.length === 0 || requestedSourceIds.length > maxItems ||
+      Reflect.ownKeys(requestedSourceIds).length !== requestedSourceIds.length + 1) {
     throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
   }
   const seen = new Set<string>();
-  for (const id of requestedSourceIds) {
+  // Validate the indexed UUIDs the adapter will receive without running caller code.
+  for (let index = 0; index < requestedSourceIds.length; index++) {
+    const slot = Object.getOwnPropertyDescriptor(requestedSourceIds, index);
+    if (!slot?.enumerable || !('value' in slot)) {
+      throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_SELECTION', 400);
+    }
+    const id: unknown = slot.value;
     if (typeof id !== 'string' || !UUID_PATTERN.test(id)) {
       throw new WorkforceError('WORKFORCE_INVALID_EVIDENCE_ID', 400);
     }
