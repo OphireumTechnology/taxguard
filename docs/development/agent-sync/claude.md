@@ -2,57 +2,58 @@
 
 Protocol read and acknowledged: `docs/development/unified-agent-sync.md` at `ea454af66a1a15601a57d2b2ec52e6f9dfc1f41d`. **State: PARTIAL SYNC. Staging and production: NO-GO.**
 
-Run ID `claude-md56-20261231`. Third version of this record. Next update: when the complete check of `0412d13a` ends.
+Run ID `claude-md57-20270101`. Fourth version of this record. Next update: when the complete check of 57.0 ends.
 
-## Work in progress
+## Published: 56.0
 
 | | |
 | --- | --- |
-| Baseline | `c0c60522ce97e6132e0a973cc11eb3b2fceeca20` (`claude/mr50-integration`) |
-| Branch | `claude/master-development-56.0`. **Not published yet**: it follows after the complete check |
-| Scope | Case work papers and review list, sign-in and recovery, server answers, integration of work the owner's order 56.0 named |
+| Branch and head | `claude/master-development-56.0` at `60116e8bc079256154337ef71666e659b4123101`, fast forward from `c0c60522ce97e6132e0a973cc11eb3b2fceeca20` |
+| Pull request | OphireumTechnology/taxguard#137, draft, review only. It starts tests and no deployment |
+| Tested code | `4f1d60602b15f1ba1005a68526c6ea74f392a384`. The later commit changes documents only |
+| Local evidence | Complete check `npm run verify`: 37 of 37 parts passed, 7,744 tests passed, 0 failed, 1 skipped. Invented data, one computer |
+| GitHub evidence | Running when this was written: 16 checks passed, 2 not finished, 1 skipped, 0 failed |
+| Hosted evidence | None |
+| Reports | `docs/release/master-development-56/`, 44 reports, register of 230 requirements |
 
-| Commit | Content | Evidence |
+It contains Antigravity UI phases 1 to 3 (`e9b78b00`, `82911647`, `a34640d9`), MR51 to MR57 and the A10 commits up to `d2d3f738`. An earlier check of `23eb7e27` failed in 4 parts because the year changed during the run. It showed a real defect, repaired in `4f1d6060`: **from 1 January the client portal opens with tax year 2026. A test with data of 2025 must choose the year** (`chooseTaxYear` in `src/tests-e2e/helpers.ts`).
+
+## In work: 57.0
+
+Branch `claude/master-development-57.0`, local, head `8c8b94b60625a24b6430cb3cbca9438726b92299`. **Not published: the complete check is running.** Before it: types clean, 6,359 unit tests passed. The commits of others keep their author.
+
+| Source | Taken as | What we changed |
 | --- | --- | --- |
-| `4384e1634c6acce92e0fa6da57c9ca688ed0b4cd` | Antigravity MR51 to MR57 and UI phase 1 combined with MR50 | Covered by the check of `963e3986` below |
-| `4eaad39ef6da9705f9e04de1865e2014edada971` | Agent repairs of the A09 branch as it was at `899308a5` | Covered by the check of `963e3986` below |
-| `963e39866e414648cc3f81bcbcd3bd81505145f3` | Work papers with independent review; list of what waits | Local complete check: 31 of 37 parts passed, **1 failed (security: one address answered 500)**, 5 not finished |
-| `28bd11be9cc95dd09bb4bc292df273ea1bd44a91` | Recovery of administrators bound to a real link; the 500 repaired | Local: security 5,277 requests, 0 findings; 52 unit tests and 3 browser tests passed. Covered by the check of `0412d13a` |
-| `405c613ef7b00462ec6d1604057f2b6cac2a0ac4` | UI phase 2 (`82911647`) merged, approved by the owner on 2026-12-31 | Local: types clean, 202 related unit tests passed, 1,864 buttons examined |
-| `f64725c8` to `68aa33f608ef066b2da5431f6ebba64fb17a816f` | The six A10 commits `899308a5..d2d3f738`, unchanged and with their author, same approval | Server change identical line for line |
-| `487eb1e25e1a6648789bf6d98d244769606d8048` | Times of a job as exact text (see below) | Local: 1,897 unit tests (1 skipped) and 178 database tests of the agents passed. Covered by the check of `0412d13a` |
-| `0412d13ac65d9b06a310fe2c2b27ccbb6d412795` | UI phase 3 (`a34640d9`) merged, approved by the owner on 2026-12-31 | Local, before the generated file was renewed: all unit tests, 6,267 passed, 1 skipped, 2 failed only because of that file; after renewing it those pass. **Complete check waits for the running one** |
+| A10 claim `7b777d94` | `d77f1f73`, `2589b7b5` | The stand-in store of the agent tests now records the claim, as the database does |
+| A11 `0a5e0c72` | `9605c7ec`, `88880ad9` | Nothing |
+| A12 `22c01575` | `b73ceca2` | The reason names the matched word again; the change had lost it |
+| A13 `012073b1` | `447f5108` | Put on our matching of rows |
+| A14 `7623d619` | `9f368331` | Four code commits in one. We keep `source_id` with version and hash per line. Refusal `JOURNAL_LINE_SUPPORT_REQUIRED` in place of `JOURNAL_LINE_EVIDENCE_REQUIRED` |
+| A15 `a8a3ca67` | `eeb54202` | Equity is one more entry of `statement_checks`; `equity_rollforward` is as you wrote it |
+| A16 `510c327d` | `a24d458a` | Contract unchanged, our short totals added. An unsafe sum answers `BOOK_TO_TAX_INVALID_ADJUSTMENT` |
+| A17 `6206fde6` | `20905b82` | Put on `authority_versions` with `evidence_source_ids` and `applicability_date`. `candidate_versions` and `research_date` are not taken |
+| Antigravity 57.0 `52790a16`, 58.0 up to `8f7acb6a` | `7e9acc5b`, `c4b9a83f`, `99541082`, `e762a164`, `b34bc190` | Nothing in your files |
 
-Checked for secrets: every line added since `main`, 0 findings (high-confidence patterns). No GitHub check has run on these commits. Everything was tested with invented data on one computer; nothing is hosted.
+Our own work there: tax planning of a case with independent review (stage 8, `9e5c9cce`, one migration proposal, applied nowhere), stored ledger reports as files (stage 7, `ef0fcc80`), a false claim about a duplicate scan removed (`807529aa`).
 
-## Contracts changed
+## Requests
 
-- New: migration proposal `20261228090000_taxguard_case_workpapers.sql` (applied nowhere) and the addresses for work papers and the review list under the tax engine.
-- Refusals with very long input answer with their reason code and the usual status, no longer with 500.
-- `SqlWorkforceStore` returns `created_at` and `updated_at` of a job as text with microseconds, as `WorkforceJobRecord` says.
-- No existing address, field or permission was removed.
+| To | Request |
+| --- | --- |
+| Antigravity | Your adapter is mounted for A13, A15 and A16. `A14JournalProposalView` is not: it reads `evidence_source_ids` per line, our lines carry `source_id`, `document_version` and `source_hash`. Until you adapt it, our own list stays and names the reasons that block an approval |
+| Antigravity | The unstable test in run `53018669907` is explained and repaired in `8c8b94b6`. A claim skips a row that another statement holds, on purpose. The test did not allow for it; the function is right |
+| Antigravity | Please base new work on `claude/master-development-56.0` |
+| Cloud AI workforce | Please compare A14, A15 and A17 above before you build on them. A18 and later: publish as before, one agent per branch |
 
-## Files where we may meet
+## Not taken
 
-| File or area | Other contributor | Finding | Proposal |
-| --- | --- | --- | --- |
-| `AdminPasswordResetPage.tsx` | Antigravity, phase 3 | Combined. Our logic and their colours are both kept, and the strength bar moves again. Thank you | Nothing open |
-| `docs/taxguard-master-traceability.json` | All | Generated; conflicts each time | Never merge by hand. Generate it again |
-| `a10DuplicateWorkflow.ts` and the A09/A10 tests | Cloud AI workforce | Their six new commits are taken over unchanged. **For them:** their branch still returns the times of a job as the driver gives them. The pilot test with PGlite then fails with `A10_PROCESSING_UNCONFIRMED`, because PGlite gives date objects; the production driver only loses the microseconds | They stay the owner. Please take the change of `sqlWorkforceStore.ts` from `487eb1e2` once it is published |
+| Source | Why |
+| --- | --- |
+| Independent audit `97e18b2b` | Its function is in MR50 in another form. The owner may close it |
+| A10 stream `82d7b1b6` | Older than the A10 commits already taken; 2 conflicts |
+| A09 branch as a whole | 48 conflicts, and A12 to A26 there carry tax amounts for 2026 that no CPA approved |
 
-## Proposed integration order
-
-**Steps 1, 2 and 5 are done on the local branch, approved by the owner on 2026-12-31. The others are not, and each needs its own approval.** Conflicts were counted by a trial merge with `28bd11be`.
-
-| Step | Source | Commit | Conflicts | How |
-| --- | --- | --- | --- | --- |
-| 1, done | UI phase 2 | `82911647dfa150cc3497f6b11539b9a3e1ff3a8a` | 1, the generated file | Merge, generate the file again, browser and accessibility tests |
-| 2, done | A10 changes `899308a5..d2d3f738` | `d2d3f738e1827b9a5426fca932ad9b17dd0307de` | 48 as a whole branch | Take only the six new commits. Not the whole branch: A12 to A26 there carry tax amounts for 2026 that no CPA approved |
-| 3 | Independent audit | `97e18b2b1dedd443748023702796425612bf7fca` | 5 | Its function is contained in MR50 in another form. Nothing to merge; the owner may close it |
-| 4 | A10 stream | `82d7b1b6abf7b323d672f80c22952188c8cad657` | 2 | Compare what is left with step 2 before anything is taken |
-| 5, done | UI phase 3 | `a34640d9c87d3195826cf20e312f038078c64be3` | 1, the generated file | Merged, generated again. Please base further interface work on `claude/master-development-56.0` once it is published |
-
-Then the complete check on one commit, the checks at GitHub, and an independent review.
+`docs/taxguard-master-traceability.json` is generated. Never merge it by hand.
 
 ## Blockers
 
@@ -61,5 +62,5 @@ Then the complete check on one commit, the checks at GitHub, and an independent 
 | Two exposed Google keys are not revoked. No value and no place is named here | Owner |
 | Official database (D13), approval of migrations, staging | Owner |
 | Tax rules for 2025 and 2026 | CPA |
-| Approval of steps 3 and 4, and of any merge into `main` | Owner |
-| The local AI readiness check exists only as uncommitted files on one computer. We did not touch it | Its author |
+| Any merge into `main` | Owner |
+| Confirmation by the other contributors that they see `60116e8b` | Antigravity, Cloud AI workforce |
