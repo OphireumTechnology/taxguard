@@ -66,6 +66,14 @@ interface StageOneIdentityWizardProps {
   onNavigateToDashboard?: () => void;
 }
 
+/** This page cannot see other clients, so it never says that it looked for a duplicate. The server does that for the staff. */
+export function LiveDuplicateNotice() {
+  return <div role="note" className="p-4 rounded-2xl bg-[#071A2E] border border-[#1E3A5F] text-xs text-slate-300">
+    <div className="font-bold text-white">The practice checks this</div>
+    <p className="mt-1">This page cannot compare your details with other clients. A member of our team sees possible duplicates before your onboarding is approved. You do not need to do anything.</p>
+  </div>;
+}
+
 /**
  * Every signed-in client role is LIVE, including a prospective client and a client with no e-mail on record: none of them
  * may reach the demonstration environment selector or a browser-held dossier (Block 104). Only the artest2026
@@ -1235,29 +1243,29 @@ export const StageOneIdentityWizard: React.FC<StageOneIdentityWizardProps> = ({
           <div className="space-y-6">
             <div className="border-b border-[#1E3A5F] pb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-lg font-bold text-white">6. Automated 5-Point Duplicate Resolution</h2>
+                <h2 className="font-serif text-lg font-bold text-white">6. Duplicate Check</h2>
                 <p className="text-xs text-slate-300">
-                  Real-time cross-verification across TIN, Legal Name, Email, Telephone, and Physical Address.
+                  {isLiveClient ? 'Whether you already have a record with the practice.' : 'Example of the comparison by TIN, legal name, email, telephone and address.'}
                 </p>
               </div>
-              <button type="button"
+              {!isLiveClient && <button type="button"
                 onClick={handleRunDuplicateCheck}
                 disabled={isSimulatingCheck}
                 className="px-3 py-1.5 rounded-xl bg-[#D4A843] hover:bg-[#D9BF7A] text-[#071A2E] font-bold text-xs flex items-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSimulatingCheck ? 'animate-spin' : ''}`} />
-                <span>{isSimulatingCheck ? 'Scanning Registry...' : 'Re-run Duplicate Scan'}</span>
-              </button>
+                <span>{isSimulatingCheck ? 'Comparing…' : 'Repeat the example'}</span>
+              </button>}
             </div>
 
             {/* Duplicate Status Banner */}
-            {dossier.duplicateCheck.status === 'CLEARED' ? (
+            {dossier.duplicateCheck.status === 'CLEARED' && isLiveClient ? <LiveDuplicateNotice /> : dossier.duplicateCheck.status === 'CLEARED' ? (
               <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex items-center gap-3 text-emerald-200 text-xs">
                 <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
                 <div>
-                  <div className="font-bold text-white">Zero Duplicate Collisions Detected</div>
+                  <div className="font-bold text-white">No duplicate in this example</div>
                   <p className="text-emerald-300 text-[11px] mt-0.5">
-                    Cross-referenced against firm client repository across SSN/EIN, legal entity name, email domain, telephone, and street address.
+                    Fictional data only. Nothing was compared with records of the practice.
                   </p>
                 </div>
               </div>

@@ -531,7 +531,7 @@ export class StageOneOnboardingService {
     );
     blockingItems.push({
       id: 'gate_duplicate_check',
-      label: 'Automated 5-Point Duplicate Resolution',
+      label: 'No open question about a duplicate record',
       satisfied: dupSatisfied,
       blockingReason: dupSatisfied ? undefined : 'Duplicate collision detected across TIN/Name/Email/Phone/Address. Review required.'
     });
