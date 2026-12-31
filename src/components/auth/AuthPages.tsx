@@ -209,7 +209,7 @@ export const ClientLoginPage: React.FC = () => {
               <div className="space-y-1">
                 <span>{error}</span>
                 {errorCode && (
-                  <div className="text-[10px] font-mono text-rose-300/80">
+                  <div className="text-xs font-mono text-rose-300/80">
                     Code: {errorCode}
                   </div>
                 )}
@@ -832,7 +832,7 @@ export const ClientRegisterPage: React.FC = () => {
               <div className="space-y-1">
                 <span>{error}</span>
                 {errorCode && (
-                  <div className="text-[10px] font-mono text-red-300/80">
+                  <div className="text-xs font-mono text-red-300/80">
                     Status: {registrationState} &bull; Code: {errorCode}
                     {errorCorrelationId ? ` • Ref: ${errorCorrelationId}` : ''}
                   </div>
@@ -1270,7 +1270,7 @@ export const StaffLoginPage: React.FC = () => {
               {errorReference && (
                 <span
                   data-testid="login-error-reference"
-                  className="block mt-1 text-[10px] text-rose-200/80 font-mono tabular-nums"
+                  className="block mt-1 text-xs text-rose-200/80 font-mono tabular-nums"
                 >
                   Reference: {errorReference}
                 </span>

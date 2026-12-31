@@ -272,7 +272,7 @@ export const PreCallWaitingRoom: React.FC<PreCallWaitingRoomProps> = ({
               )}
 
               {/* Watermark preview overlay */}
-              <div className="absolute top-2 left-2 px-2.5 py-1 rounded bg-[#06182B]/80 border border-[#244567] text-[10px] text-white font-mono flex items-center gap-1.5 backdrop-blur-xs pointer-events-none">
+              <div className="absolute top-2 left-2 px-2.5 py-1 rounded bg-[#06182B]/80 border border-[#244567] text-xs text-white font-mono flex items-center gap-1.5 backdrop-blur-xs pointer-events-none">
                 <ShieldCheck className="w-3 h-3 text-[#E2B957]" />
                 <span>{clientName} &bull; {referenceCode}</span>
               </div>

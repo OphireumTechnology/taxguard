@@ -254,7 +254,7 @@ export const AdminPortalTechnologyHero: React.FC<AdminPortalTechnologyHeroProps>
                 </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#00C2D1] tabular-nums">
+                    <span className="font-mono text-xs font-bold text-[#00C2D1] tabular-nums">
                       {pillar.index}
                     </span>
                     <h3 className="text-xs font-bold tracking-wide text-white">

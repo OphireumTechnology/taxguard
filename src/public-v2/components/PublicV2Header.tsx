@@ -63,7 +63,7 @@ export const PublicV2Header: React.FC<PublicV2HeaderProps> = ({
         <span>Public Page 2 Preview — Alternative Minimalist Site for Demonstration</span>
         <button type="button"
           onClick={() => onNavigate('/')}
-          className="underline hover:text-neutral-300 ml-4 text-[10px] hidden sm:inline-block"
+          className="underline hover:text-neutral-300 ml-4 text-xs hidden sm:inline-block"
         >
           Return to Primary Site
         </button>

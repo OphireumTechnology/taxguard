@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { appointmentErrorText, appointmentsService, CATEGORY_LABEL, formatAppointmentTime, MODE_LABEL, newAppointmentKey, STATUS_LABEL, zonedLocalToIso,
   type Appointment, type AppointmentCategory, type AppointmentMode } from '../../services/appointmentsService';
 import { ConsultationRoomPanel } from './ConsultationRoomPanel';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 import { useLatest, useNewest } from '../../utils/useLatest';
 
 type Mode = { kind: 'client'; clientId: string } | { kind: 'staff' } | { kind: 'practice' };
@@ -74,7 +75,7 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
   const heading = mode.kind === 'client' ? 'My appointments' : mode.kind === 'staff' ? 'My appointment schedule' : 'Practice appointment calendar';
   const row = (a: Appointment) => <li key={a.appointmentId} className="space-y-1">
     <button type="button" className="w-full text-left" aria-expanded={openId === a.appointmentId} onClick={() => openId === a.appointmentId ? setOpenId(null) : openDetail(a)}>
-      <strong>{a.title}</strong> · {STATUS_LABEL[a.status]} · {CATEGORY_LABEL[a.category]} · {MODE_LABEL[a.mode]}
+      <strong>{a.title}</strong> · <Badge tone={a.status === 'CONFIRMED' ? 'success' : a.status === 'REQUESTED' ? 'warning' : a.status === 'CANCELLED' ? 'error' : 'neutral'}>{STATUS_LABEL[a.status]}</Badge> · {CATEGORY_LABEL[a.category]} · {MODE_LABEL[a.mode]}
       {!isClient && <> · client {a.clientName || a.clientId}{mode.kind === 'practice' ? ` · staff ${a.staffUid ?? 'unassigned'}` : ''}</>}
       <br /><small>{formatAppointmentTime(a, viewerZone)}</small>
     </button>
@@ -93,9 +94,9 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
     </header>
     <p>Times are shown in each appointment's own time zone{viewerZone ? `; your device uses ${viewerZone}` : ''}.{!isClient && ` Showing ${new Date(from).toLocaleDateString()} – ${new Date(from + 14 * DAY).toLocaleDateString()}.`}</p>
     {mode.kind === 'practice' && <label>Filter by staff UID (blank for everyone)<input value={staffFilter} maxLength={128} onChange={e => setStaffFilter(e.target.value)} /></label>}
-    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-    {items.status === 'loading' && !items.data && <p role="status">Loading appointments…</p>}
-    {items.status === 'error' && <p role="alert">{items.error} <button type="button" onClick={() => load()}>Retry</button></p>}
+    {notice && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
+    {items.status === 'loading' && !items.data && <LoadingIndicator label="Loading appointments…" />}
+    {items.status === 'error' && <Alert tone="error">{items.error} <button type="button" className="ml-2 underline font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]" onClick={() => load()}>Retry</button></Alert>}
     {items.status === 'ready' && list.length === 0 && <p>No appointments{isClient ? ' yet' : ' in this period'}.</p>}
     {upcoming.length > 0 && <><h3 className="font-bold">Upcoming</h3><ul aria-label="Upcoming appointments" className="space-y-2">{upcoming.map(row)}</ul></>}
     {rest.length > 0 && <><h3 className="font-bold">{isClient ? 'History' : 'Other appointments in this period'}</h3><ul aria-label="Appointment history" className="space-y-2">{rest.map(row)}</ul></>}

@@ -63,14 +63,14 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
     switch (currentRole) {
       case 'super_admin':
       case 'admin':
-        return <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Admin</span>;
+        return <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Admin</span>;
       case 'senior_reviewer':
-        return <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Senior CPA</span>;
+        return <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Senior CPA</span>;
       case 'client':
       case 'prospective_client':
-        return <span className="bg-[#D4A843]/20 text-[#E2BD67] border border-[#D4A843]/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Client</span>;
+        return <span className="bg-[#D4A843]/20 text-[#E2BD67] border border-[#D4A843]/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Client</span>;
       default:
-        return <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Staff</span>;
+        return <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Staff</span>;
     }
   };
 
@@ -117,7 +117,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
                   </span>
                   {getRoleBadge()}
                 </div>
-                <div className="flex items-center gap-1 text-[10px] text-emerald-400">
+                <div className="flex items-center gap-1 text-xs text-emerald-400">
                   <ShieldCheck className="w-3 h-3 text-emerald-400 flex-shrink-0" />
                   <span>256-Bit TLS &bull; Role-Scoped Access Controls</span>
                 </div>
@@ -152,7 +152,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
                       <span className="font-semibold text-slate-200 text-xs truncate max-w-[140px]">
                         {currentUser.name || currentUser.email}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         {/* Only clients have a client ID; never derive one from a staff user ID. */}
                         {['client', 'prospective_client'].includes(currentUser.role)
                           ? `Client ID: #${currentUser.clientId || currentUser.id?.slice(-5) || 'USER'}`

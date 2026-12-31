@@ -176,7 +176,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
             {trustStatements.map((stmt, idx) => (
               <div key={idx} className="space-y-1 text-center sm:text-left border-l border-neutral-200 pl-3 first:border-0 first:pl-0">
-                <span className="text-[10px] font-mono text-neutral-500 font-bold">0{idx + 1}</span>
+                <span className="text-xs font-mono text-neutral-500 font-bold">0{idx + 1}</span>
                 <p className="text-xs sm:text-sm font-bold text-black tracking-tight leading-snug">
                   {stmt}
                 </p>
@@ -211,7 +211,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
               className="border border-neutral-300 hover:border-black p-6 space-y-4 bg-white transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col justify-between group"
             >
               <div className="space-y-2">
-                <span className="text-[10px] font-mono text-neutral-400 font-bold group-hover:text-black">
+                <span className="text-xs font-mono text-neutral-400 font-bold group-hover:text-black">
                   [ 0{idx + 1} ]
                 </span>
                 <h3 className="text-base font-bold text-black tracking-tight leading-snug">
@@ -289,7 +289,7 @@ export const PublicV2HomePage: React.FC<PublicV2HomePageProps> = ({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="border-2 border-black p-8 sm:p-12 bg-white flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-black text-white text-[10px] font-mono uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-black text-white text-xs font-mono uppercase tracking-wider">
               <MessageSquareCode className="w-3.5 h-3.5 text-white" />
               <span>Interactive Knowledge Feature</span>
             </div>

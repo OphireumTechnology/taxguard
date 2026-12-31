@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '../../services/api';
 import { apiEndpoint } from '../../config/apiEndpoint';
 import { LoadFailure } from '../common/LoadFailure';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 
 type Matter = { matterId: string; category: string; title: string; summary: string | null; status: string; externalAttorney: string | null; lawFirm: string | null;
   attorneyBarNumber: string | null; filingDeadline: string | null; version: number; updatedAt: string; cancelReason: string | null;
@@ -63,12 +64,12 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
     <h4>Legal coordination (independent counsel)</h4>
     {disclaimer && <p className="text-slate-400">{disclaimer.text}</p>}
     {!disclaimer && disclaimerFailed && <LoadFailure what="The statement you must read before a request" retry={load} />}
-    {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-    {state.status === 'loading' && state.items.length === 0 && <p role="status">Loading legal matters…</p>}
-    {state.status === 'error' && <p role="alert">{state.error} <button type="button" onClick={load}>Retry</button></p>}
+    {notice && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
+    {state.status === 'loading' && state.items.length === 0 && <LoadingIndicator label="Loading legal matters…" />}
+    {state.status === 'error' && <Alert tone="error">{state.error} <button type="button" className="ml-2 underline font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]" onClick={load}>Retry</button></Alert>}
     {state.status === 'ready' && state.items.length === 0 && <p>No legal coordination matters for this client.</p>}
     <ul className="space-y-2">{state.items.map(m => <li key={m.matterId} className="rounded border p-2 space-y-1">
-      <strong>{m.title}</strong> · {CATEGORIES[m.category] ?? m.category} · {m.status.replaceAll('_', ' ').toLowerCase()}
+      <strong>{m.title}</strong> · {CATEGORIES[m.category] ?? m.category} · <Badge tone={m.status === 'COMPLETED' ? 'success' : m.status === 'CANCELLED' ? 'error' : m.status === 'COUNSEL_REVIEW' || m.status === 'TRANSMITTED_TO_COUNSEL' ? 'info' : 'warning'}>{m.status.replaceAll('_', ' ').toLowerCase()}</Badge>
       {m.filingDeadline && <> · deadline {m.filingDeadline}</>}{m.cancelReason && <> · cancelled: {m.cancelReason}</>}
       <p>Counsel: {m.externalAttorney ? `${m.externalAttorney}, ${m.lawFirm}` : 'not recorded'} · Evidence: {m.documents.length ? m.documents.map(d => `${d.fileName ?? d.documentId} v${d.version}`).join(', ') : 'none'}</p>
       {!['COMPLETED', 'CANCELLED'].includes(m.status) && <MatterActions matter={m} busy={busy} onAction={(purpose, path, body, text) => void run(purpose + m.matterId, key => call('POST', `${base}/${m.matterId}/${path}`, body, key), text)}

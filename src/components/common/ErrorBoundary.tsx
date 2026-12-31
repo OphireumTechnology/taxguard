@@ -306,14 +306,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
                     <Bug className="w-3.5 h-3.5" />
                     Development Technical Diagnostics
                   </span>
-                  <span className="flex items-center gap-1 text-slate-400 text-[10px]">
+                  <span className="flex items-center gap-1 text-slate-400 text-xs">
                     {showDevDiagnostics ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </span>
                 </button>
 
                 {showDevDiagnostics && (
                   <div className="mt-2 p-4 rounded-xl bg-[#06182B] border border-amber-500/30 text-xs font-mono space-y-2.5">
-                    <div className="text-[10px] uppercase tracking-wider text-amber-400/90 font-bold border-b border-[#1E3A5F] pb-1">
+                    <div className="text-xs uppercase tracking-wider text-amber-400/90 font-bold border-b border-[#1E3A5F] pb-1">
                       Protected Diagnostic Report (Never Expose in Production)
                     </div>
                     <div>

@@ -24,7 +24,7 @@ export const PublicV2Logo: React.FC<PublicV2LogoProps> = ({
       px: 60,
       src: BRAND_ASSETS.destriaLogo,
       title: 'text-base lg:text-lg font-bold',
-      sub: 'text-[10px]'
+      sub: 'text-xs'
     },
     lg: { img: 'h-16 w-16 min-w-[64px] min-h-[64px]', px: 64, src: BRAND_ASSETS.destriaLogo, title: 'text-lg font-bold', sub: 'text-xs' },
     xl: { img: 'h-24 w-24 min-w-[96px] min-h-[96px]', px: 96, src: BRAND_ASSETS.destriaLogoHero, title: 'text-2xl font-bold', sub: 'text-sm' }

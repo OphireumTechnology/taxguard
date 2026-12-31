@@ -169,7 +169,7 @@ export const PublicV2ResourcesPage: React.FC<PublicV2ResourcesPageProps> = ({
                 </div>
                 <p className="text-neutral-600 text-[11px] mt-1 leading-relaxed">{src.desc}</p>
               </div>
-              <span className="font-mono text-[10px] text-neutral-500 group-hover:underline">{src.url}</span>
+              <span className="font-mono text-xs text-neutral-500 group-hover:underline">{src.url}</span>
             </a>
           ))}
         </div>

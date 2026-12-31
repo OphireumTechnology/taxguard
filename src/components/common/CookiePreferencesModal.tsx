@@ -43,7 +43,7 @@ export const CookiePreferencesModal: React.FC = () => {
             <div className="space-y-1 pr-4">
               <div className="font-semibold text-white flex items-center gap-2">
                 Essential Security Cookies
-                <span className="text-[10px] bg-[#D4A843]/20 text-[#D4A843] px-1.5 py-0.5 rounded">Always Required</span>
+                <span className="text-xs bg-[#D4A843]/20 text-[#D4A843] px-1.5 py-0.5 rounded">Always Required</span>
               </div>
               <p className="text-slate-400">
                 Necessary for secure authentication, CSRF tokens, encrypted sessions, and document upload verification.
