@@ -25,3 +25,5 @@ Scope refinement: add browser-safe pure fixed template formatter `src/shared/a43
 
 ### Integration decision and blockers
 A43 scope released at this checkpoint. Use A43-only hunks when integrating later; MD60 remains reference baseline, A42 stays separate, and current Claude record acknowledged A42 but contains subsequent local-only work. Cross-agent acknowledgement of A43 and latest safe publication absent. Sync PARTIAL; A39 reserved, staging, production and live filing NO-GO. No main/PR mutation, force push, merge, manual rerun, deployment, secret/production setting/migration or user local drive access. Next inspect exact hosted results and continue next nonoverlapping dependency-ready A44 or repair any A43 failure.
+
+**Hosted interim verdict, same exact A43 code:** 3/9 jobs complete successfully (security boundaries, migration integrity, workforce browser wrapper); remaining six in progress. Build-and-test job confirms patch formatting, integration guard, new-commit credential scan, lint, TypeScript validation, build and production-only dependency startup all passed. Native full test and DB verdicts still pending; no new CI rerun requested.
