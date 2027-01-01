@@ -1063,7 +1063,7 @@ export function runA24Depreciation(
   };
 }
 
-/** A25: Payroll Tax Agent — reconciles Form 941 quarterly wages vs. Form W-3/W-2 totals in integer cents. */
+/** A25: compare reported payroll records in integer cents, never authorize payment or filing. */
 export function runA25PayrollTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
@@ -1073,71 +1073,176 @@ export function runA25PayrollTax(
       throw new WorkforceError('PAYROLL_INVALID_WAGE_TOTALS', 400);
     return value;
   }
+  const exact = (n: bigint) => {
+    if (n < 0n || n > BigInt(Number.MAX_SAFE_INTEGER)) throw new WorkforceError('PAYROLL_INVALID_WAGE_TOTALS', 400);
+    return Number(n);
+  };
   const wages = amount(payload.form_941_total_wages_cents);
   const w3 = amount(payload.form_w3_total_wages_cents);
   const withheld = payload.form_941_withheld_cents === undefined ? null : amount(payload.form_941_withheld_cents);
-  const w3Withheld = payload.form_w3_withheld_cents === undefined ? null : amount(payload.form_w3_withheld_cents);
+  const canonicalW3 = payload.form_w3_withheld_cents === undefined ? null : amount(payload.form_w3_withheld_cents);
+  const legacyW3 = payload.form_w3_federal_withholding_cents === undefined ? null : amount(payload.form_w3_federal_withholding_cents);
+  if (canonicalW3 !== null && legacyW3 !== null && canonicalW3 !== legacyW3)
+    throw new WorkforceError('PAYROLL_CONFLICTING_WITHHOLDING', 400);
+  const w3Withheld = canonicalW3 ?? legacyW3;
   const variance = wages - w3;
   const withholdingVariance = withheld === null || w3Withheld === null ? null : withheld - w3Withheld;
-  const sources = ctx.evidence.map(e => e.source_id);
+  const selected = new Map(ctx.evidence.map(e => [e.source_id, e]));
+  const pin = (id: string) => {
+    const doc = selected.get(id)!;
+    return { source_id: doc.source_id, document_record_id: doc.document_record_id,
+      document_version: doc.document_version, source_hash: doc.source_hash };
+  };
+  const source = (id: unknown): string => {
+    if (typeof id !== 'string' || !selected.has(id)) throw new WorkforceError('PAYROLL_SOURCE_NOT_SELECTED', 403);
+    return id;
+  };
   const issues: string[] = [];
   if (variance) issues.push('ANNUAL_WAGE_VARIANCE');
   if (withholdingVariance === null) issues.push('WITHHOLDING_INCOMPLETE');
   else if (withholdingVariance) issues.push('ANNUAL_WITHHOLDING_VARIANCE');
-  if (!sources.length) issues.push('SUPPORT_MISSING');
+  if (!selected.size) issues.push('SUPPORT_MISSING');
 
-  const input = payload.quarters ?? [];
-  if (payload.quarters === null || !Array.isArray(input) || input.length > 4)
-    throw new WorkforceError('PAYROLL_INVALID_QUARTERS', 400);
+  // Explicit annual fact links, not every document selected for the advisory.
+  const facts = { form_941_total_wages_cents: wages, form_w3_total_wages_cents: w3,
+    form_941_withheld_cents: withheld, form_w3_withheld_cents: w3Withheld };
+  type Field = keyof typeof facts;
+  const fields = Object.keys(facts) as Field[];
+  const links = new Map<Field, string[]>();
+  const raw = payload.annual_payroll_evidence;
+  if (raw !== undefined) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null))
+      throw new WorkforceError('PAYROLL_INVALID_EVIDENCE', 400);
+    for (const [key, value] of Object.entries(raw)) {
+      const field = fields.find(f => f === (key === 'form_w3_federal_withholding_cents' ? 'form_w3_withheld_cents' : key));
+      const ids = typeof value === 'string' ? [value] : value;
+      if (!field || facts[field] === null || links.has(field) || !Array.isArray(ids) || ids.length > 50 ||
+          Array.from(ids).some(id => typeof id !== 'string'))
+        throw new WorkforceError('PAYROLL_INVALID_EVIDENCE', 400);
+      links.set(field, [...new Set(Array.from(ids).map(source))].sort());
+    }
+  }
+  const annualEvidence = fields.filter(field => facts[field] !== null).map(field => ({
+    field, evidence_source_ids: links.get(field) ?? [], evidence_pins: (links.get(field) ?? []).map(pin),
+  }));
+  const unlinked = annualEvidence.filter(row => !row.evidence_source_ids.length).map(row => row.field);
+  const missingAnnual = fields.filter(field => facts[field] === null);
+  const w3Sources = new Set([...(links.get('form_w3_total_wages_cents') ?? []),
+    ...(links.get('form_w3_withheld_cents') ?? [])]);
+  const annualSourcesOverlap = [...(links.get('form_941_total_wages_cents') ?? []),
+    ...(links.get('form_941_withheld_cents') ?? [])].some(id => w3Sources.has(id));
+
+  // Preserve the MD57 row fields for its existing worksheet. Legacy row aliases are
+  // accepted only as a separate input shape; mixing two lists is ambiguous.
+  if (payload.quarters !== undefined && payload.quarterly_payroll !== undefined)
+    throw new WorkforceError('PAYROLL_CONFLICTING_QUARTERS', 400);
+  const legacy = payload.quarterly_payroll !== undefined;
+  const input = (legacy ? payload.quarterly_payroll : payload.quarters);
+  const rows = input === undefined ? [] : input;
+  if (!Array.isArray(rows) || rows.length > 4) throw new WorkforceError('PAYROLL_INVALID_QUARTERS', 400);
   const seen = new Set<number>();
-  let sumWages = 0;
-  let sumWithheld = 0;
-  const quarters = input.map(row => {
-    if (!row || typeof row !== 'object' || Array.isArray(row) || row.tax_year !== ctx.scope.tax_year ||
-        ![1, 2, 3, 4].includes(row.quarter) || seen.has(row.quarter))
+  let sumWages = 0n, sumWithheld = 0n, registerWages = 0n, registerWithheld = 0n;
+  let grossWageVariance = 0n, grossWithholdingVariance = 0n;
+  const quarters = Array.from(rows).map(row => {
+    if (!row || typeof row !== 'object' || Array.isArray(row) ||
+        (Object.getPrototypeOf(row) !== Object.prototype && Object.getPrototypeOf(row) !== null) ||
+        row.tax_year !== ctx.scope.tax_year || ![1, 2, 3, 4].includes(row.quarter) || seen.has(row.quarter))
       throw new WorkforceError('PAYROLL_INVALID_QUARTERS', 400);
-    if (!sources.includes(row.source_id)) throw new WorkforceError('PAYROLL_SOURCE_NOT_SELECTED', 403);
+    const alternateFields = legacy
+      ? ['source_id', 'register_source_id', 'wages_cents', 'withheld_cents', 'register_wages_cents', 'register_withheld_cents']
+      : ['form_941_source_id', 'form_941_wages_cents', 'form_941_federal_withholding_cents', 'payroll_wages_cents', 'payroll_federal_withholding_cents'];
+    if (alternateFields.some(field => row[field] !== undefined))
+      throw new WorkforceError('PAYROLL_CONFLICTING_QUARTERS', 400);
+    const formSource = source(legacy ? row.form_941_source_id : row.source_id);
+    // The canonical optional register_source_id and legacy payroll_source_id cannot disagree.
+    if (!legacy && row.register_source_id !== undefined && row.payroll_source_id !== undefined &&
+        row.register_source_id !== row.payroll_source_id) throw new WorkforceError('PAYROLL_INVALID_QUARTERS', 400);
+    const registerRef = legacy ? row.payroll_source_id :
+      row.register_source_id === undefined ? row.payroll_source_id : row.register_source_id;
+    const registerSource = registerRef === undefined ? null : source(registerRef);
     const quarter = Number(row.quarter);
     seen.add(quarter);
-    const reported = amount(row.wages_cents);
-    const tax = amount(row.withheld_cents);
-    sumWages = amount(sumWages + reported);
-    sumWithheld = amount(sumWithheld + tax);
-    return { quarter, source_id: String(row.source_id), wages_cents: reported, withheld_cents: tax,
-      register_wages_cents: row.register_wages_cents, register_withheld_cents: row.register_withheld_cents,
-      wage_variance_cents: reported - amount(row.register_wages_cents),
-      withholding_variance_cents: tax - amount(row.register_withheld_cents) };
+    const reported = amount(legacy ? row.form_941_wages_cents : row.wages_cents);
+    const tax = amount(legacy ? row.form_941_federal_withholding_cents : row.withheld_cents);
+    const register = amount(legacy ? row.payroll_wages_cents : row.register_wages_cents);
+    const registerTax = amount(legacy ? row.payroll_federal_withholding_cents : row.register_withheld_cents);
+    const wageDiff = reported - register;
+    const taxDiff = tax - registerTax;
+    sumWages += BigInt(reported); sumWithheld += BigInt(tax);
+    registerWages += BigInt(register); registerWithheld += BigInt(registerTax);
+    grossWageVariance += BigInt(Math.abs(wageDiff)); grossWithholdingVariance += BigInt(Math.abs(taxDiff));
+    return { quarter, source_id: formSource, wages_cents: reported, withheld_cents: tax,
+      register_wages_cents: register, register_withheld_cents: registerTax,
+      wage_variance_cents: wageDiff, withholding_variance_cents: taxDiff,
+      form_941_evidence_pin: pin(formSource), register_source_id: registerSource,
+      register_evidence_pin: registerSource === null ? null : pin(registerSource),
+      separate_reported_sources: registerSource !== null && registerSource !== formSource };
   }).sort((a, b) => a.quarter - b.quarter);
+  const observedWages = exact(sumWages), observedWithheld = exact(sumWithheld);
+  const observedRegisterWages = exact(registerWages), observedRegisterWithheld = exact(registerWithheld);
+  const grossWages = exact(grossWageVariance), grossWithheld = exact(grossWithholdingVariance);
+  const netWages = observedWages - observedRegisterWages;
+  const netWithheld = observedWithheld - observedRegisterWithheld;
+  const offsets = grossWages > Math.abs(netWages) || grossWithheld > Math.abs(netWithheld);
   const missing = [1, 2, 3, 4].filter(q => !seen.has(q));
   if (missing.length) issues.push('QUARTER_COVERAGE_INCOMPLETE');
   else {
-    if (sumWages !== wages) issues.push('QUARTER_WAGES_DISAGREE_WITH_TOTAL');
-    if (withheld !== null && sumWithheld !== withheld) issues.push('QUARTER_WITHHOLDING_DISAGREES_WITH_TOTAL');
+    if (observedWages !== wages) issues.push('QUARTER_WAGES_DISAGREE_WITH_TOTAL');
+    if (withheld !== null && observedWithheld !== withheld) issues.push('QUARTER_WITHHOLDING_DISAGREES_WITH_TOTAL');
   }
   const affected = quarters.filter(q => q.wage_variance_cents || q.withholding_variance_cents);
-  const periods = (rows: number[]) => rows.map(q => 'Q' + q).join(', ');
+  const unsupported = quarters.filter(q => !q.separate_reported_sources).map(q => q.quarter);
+  const rollup = {
+    form_941_wages_cents: missing.length ? null : observedWages - wages,
+    form_941_withholding_cents: missing.length || withheld === null ? null : observedWithheld - withheld,
+    register_minus_w3_wages_cents: missing.length ? null : observedRegisterWages - w3,
+    register_minus_w3_withholding_cents: missing.length || w3Withheld === null ? null : observedRegisterWithheld - w3Withheld,
+  };
+  const reviewBlockers = [
+    ...(missingAnnual.length ? ['ANNUAL_PAYROLL_FACTS_REQUIRED'] : []),
+    ...(unlinked.length ? ['ANNUAL_PAYROLL_FACT_EVIDENCE_REQUIRED'] : []),
+    ...(annualSourcesOverlap ? ['SEPARATE_ANNUAL_FORM_SOURCES_REQUIRED'] : []),
+    ...(unsupported.length ? ['SEPARATE_QUARTER_REGISTER_SOURCES_REQUIRED'] : []),
+  ];
   const discrepancy = Boolean(variance || withholdingVariance || affected.length ||
-    issues.some(i => i.includes('DISAGREE')));
+    issues.some(i => i.includes('DISAGREE')) || Object.values(rollup).some(value => value !== null && value !== 0));
+  const periods = (ids: number[]) => ids.map(q => 'Q' + q).join(', ');
+  const sourceIds = [...new Set([...annualEvidence.flatMap(row => row.evidence_source_ids),
+    ...quarters.flatMap(row => [row.source_id, ...(row.register_source_id ? [row.register_source_id] : [])])])].sort();
   const summary = 'Annual 941 less W-3 in cents · wages ' + variance + ' · federal withholding ' +
     (withholdingVariance ?? 'unresolved') +
     (affected.length ? '. Register differences · ' + affected.map(q =>
       'Q' + q.quarter + ' wages ' + q.wage_variance_cents + ', withholding ' + q.withholding_variance_cents).join(' / ') : '') +
     (missing.length ? '. Missing ' + periods(missing) : '') +
-    (issues.length ? '. Review ' + issues.join(', ') : '');
+    (offsets ? '. Offsetting quarter variances require separate review.' : '') +
+    (issues.length || reviewBlockers.length ? '. Review ' + [...issues, ...reviewBlockers].join(', ') : '') +
+    '. Reported amounts only; verify common wage basis, source records and approved rules. Payment and filing are not authorized.';
   const citations = ['Form 941 Instructions', 'Form W-2/W-3 General Instructions'];
+  const incomplete = issues.length > 0 || reviewBlockers.length > 0;
   return {
-    status: discrepancy || issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY', summary,
+    status: discrepancy || incomplete ? 'REVIEW_REQUIRED' : 'ADVISORY', summary,
     findings: [{
       code: variance || withholdingVariance ? 'PAYROLL_941_W3_VARIANCE' :
-        discrepancy ? 'PAYROLL_QUARTER_VARIANCE' : issues.length ? 'PAYROLL_INCOMPLETE' : 'PAYROLL_RECONCILED_ADVISORY',
-      severity: discrepancy ? 'HIGH' : issues.length ? 'WARNING' : 'INFO', summary,
-      evidence_source_ids: sources, authority_citations: citations,
-      recommended_human_action: 'Verify payroll records, coverage and adjustments before filing.',
+        discrepancy ? 'PAYROLL_QUARTER_VARIANCE' : incomplete ? 'PAYROLL_INCOMPLETE' : 'PAYROLL_RECONCILED_ADVISORY',
+      severity: discrepancy ? 'HIGH' : incomplete ? 'WARNING' : 'INFO', summary,
+      evidence_source_ids: sourceIds, authority_citations: citations,
+      recommended_human_action: 'Verify payroll records, comparable wage basis, coverage and adjustments before filing.',
     }],
     structured_data: { tax_year: ctx.scope.tax_year, form_941_wages_cents: wages, form_w3_wages_cents: w3,
       variance_cents: variance, form_941_withheld_cents: withheld, form_w3_withheld_cents: w3Withheld,
       withholding_variance_cents: withholdingVariance, quarters, missing_quarters: missing,
-      affected_quarters: affected.map(q => q.quarter), issues, filing_authorized: false, payment_authorized: false },
+      affected_quarters: affected.map(q => q.quarter), issues,
+      annual_fact_evidence: annualEvidence, missing_annual_facts: missingAnnual, annual_facts_without_evidence: unlinked,
+      annual_sources_overlap: annualSourcesOverlap, unsupported_quarters: unsupported,
+      observed_quarter_totals: { wages_cents: observedWages, withheld_cents: observedWithheld,
+        register_wages_cents: observedRegisterWages, register_withheld_cents: observedRegisterWithheld },
+      annual_rollup_variances: rollup, observed_net_wage_variance_cents: netWages,
+      observed_net_withholding_variance_cents: netWithheld, observed_absolute_wage_variance_cents: grossWages,
+      observed_absolute_withholding_variance_cents: grossWithheld, offsetting_quarter_variances: offsets,
+      review_blockers: reviewBlockers, comparison_basis_verified: false, facts_verified: false,
+      reconciliation_verified: false, rule_set_approved: false, filing_authorized: false,
+      payment_authorized: false, return_use: 'BLOCKED' },
     authority_citations: citations,
   };
 }
@@ -1786,7 +1891,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'form_941_total_wages_cents', 'form_w3_total_wages_cents',
-      'form_941_withheld_cents', 'form_w3_withheld_cents', 'quarters'],
+      'form_941_withheld_cents', 'form_w3_withheld_cents', 'quarters',
+      'form_w3_federal_withholding_cents', 'quarterly_payroll', 'annual_payroll_evidence'],
     authorized_tools: ['database.read'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA25PayrollTax',
