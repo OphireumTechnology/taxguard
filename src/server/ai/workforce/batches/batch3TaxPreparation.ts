@@ -1,4 +1,5 @@
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../../../tax/federalStandardDeduction';
+import { reconcileCalculation, CalculationEvidenceError } from '../../../../ai/calculationEvidence';
 import { estimateTax } from '../../../../ai/estimatedTax';
 import type { Json } from '../../../../ai/types';
 import {
@@ -1507,107 +1508,25 @@ export function runA28CalculationVerification(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const gaps: string[] = [];
-  const differences: string[] = [];
-  function amount(value: unknown) {
-    const result = intOr(value, -1);
-    if (result < 0) throw new WorkforceError('CALC_VERIFICATION_INVALID_INPUTS', 400);
-    return result;
+  try {
+    const result = reconcileCalculation(payload, ctx.scope.tax_year, ctx.evidence);
+    return {
+      status: result.complete ? 'ADVISORY' : 'REVIEW_REQUIRED',
+      summary: result.summary,
+      findings: [{
+        code: result.mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' :
+          result.complete ? 'CALCULATION_REPORTED_EVIDENCE_MATCH' : 'CALCULATION_VERIFICATION_INCOMPLETE',
+        severity: result.mismatch ? 'CRITICAL' : result.complete ? 'INFO' : 'WARNING',
+        summary: result.summary,
+        evidence_source_ids: result.sources,
+        recommended_human_action: 'Confirm actual snapshot approval and reproduce the calculation through the tax engine using the approved rules. Acknowledgment does not approve a return.',
+      }],
+      structured_data: result.data,
+    };
+  } catch (error) {
+    if (error instanceof CalculationEvidenceError) throw new WorkforceError(error.code, error.status);
+    throw error;
   }
-  function reported(key: string) {
-    if (payload[key] !== undefined) return amount(payload[key]);
-    gaps.push(key);
-    return null;
-  }
-  function reference(key: string) {
-    const value = payload[key];
-    if (value === undefined) {
-      gaps.push(key);
-      return null;
-    }
-    if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$/.test(value))
-      throw new WorkforceError('CALC_INVALID_REFERENCE', 400);
-    return value;
-  }
-  const sources = ctx.evidence.map(e => e.source_id);
-  const snapshot = reference('snapshot_source_id');
-  if (snapshot !== null && !sources.includes(snapshot))
-    throw new WorkforceError('CALC_SNAPSHOT_OUT_OF_SCOPE', 403);
-  const engine = reference('engine_version');
-  const rules = reference('rule_set_id');
-  const tax = amount(payload.computed_total_tax_cents);
-  const paid = amount(payload.total_payments_and_credits_cents);
-  const due = reported('reported_balance_due_cents');
-  const refund = reported('reported_refund_cents');
-  const expectedDue = Math.max(0, tax - paid);
-  const expectedRefund = Math.max(0, paid - tax);
-  if (due !== null && due !== expectedDue) differences.push('balance_due');
-  if (refund !== null && refund !== expectedRefund) differences.push('refund');
-
-  function reconcile(key: string, total: number) {
-    const lines = payload[key];
-    if (lines === undefined) {
-      gaps.push(key);
-      return null;
-    }
-    if (!Array.isArray(lines) || !lines.length || lines.length > 256)
-      throw new WorkforceError('CALC_INVALID_COMPONENTS', 400);
-    let sum = 0;
-    for (const line of lines) sum = amount(sum + amount(line));
-    if (sum !== total) differences.push(key);
-    return sum;
-  }
-  const taxSum = reconcile('tax_components_cents', tax);
-  const paidSum = reconcile('payment_components_cents', paid);
-  const comparison = payload.comparison_output;
-  let comparisonSource: string | null = null;
-  const variances: Record<string, number> = {};
-  if (comparison !== undefined) {
-    if (!comparison || typeof comparison !== 'object' || Array.isArray(comparison))
-      throw new WorkforceError('CALC_INVALID_COMPARISON', 400);
-    const other = comparison as Record<string, unknown>;
-    const id = other.source_id;
-    if (typeof id !== 'string' || !id.trim() || id === snapshot || !sources.includes(id))
-      throw new WorkforceError('CALC_COMPARISON_OUT_OF_SCOPE', 403);
-    if (!snapshot || !engine || !rules || other.snapshot_source_id !== snapshot ||
-        other.engine_version !== engine || other.rule_set_id !== rules)
-      throw new WorkforceError('CALC_COMPARISON_CONTEXT_MISMATCH', 400);
-    comparisonSource = id;
-    const expected = { computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
-      balance_due_cents: expectedDue, refund_cents: expectedRefund };
-    for (const [key, value] of Object.entries(expected)) {
-      variances[key] = amount(other[key]) - value;
-      if (variances[key] !== 0) differences.push('comparison_output.' + key);
-    }
-  }
-  const mismatch = differences.length > 0;
-  const complete = !mismatch && gaps.length === 0;
-  const summary = mismatch ? `Calculation discrepancies in ${differences.join(', ')}.`
-    : complete ? 'Supplied component sums and reported balances agree to the cent. Reviewer confirmation required.'
-    : `Incomplete verification. Supply ${gaps.join(', ')}.`;
-  return {
-    status: complete ? 'ADVISORY' : 'REVIEW_REQUIRED',
-    summary,
-    findings: [{
-      code: mismatch ? 'CALCULATION_VERIFICATION_MISMATCH' : complete ? 'CALCULATION_VERIFIED_ADVISORY' : 'CALCULATION_VERIFICATION_INCOMPLETE',
-      severity: mismatch ? 'CRITICAL' : complete ? 'INFO' : 'WARNING',
-      summary,
-      evidence_source_ids: [snapshot, comparisonSource].filter((id): id is string => id !== null),
-      recommended_human_action: 'Confirm snapshot approval and reproduce the calculation using the recorded engine and rules before accepting.',
-    }],
-    structured_data: {
-      verified_tie_out: due === expectedDue && refund === expectedRefund,
-      components_and_balances_match: complete, engine_replayed: false, filing_authorized: false,
-      snapshot_source_id: snapshot, engine_version: engine, rule_set_id: rules,
-      comparison_source_id: comparisonSource,
-      comparison_minus_expected_cents: comparisonSource ? variances : null,
-      missing_inputs: gaps, discrepancies: differences,
-      tax_component_sum_cents: taxSum, payment_component_sum_cents: paidSum,
-      computed_total_tax_cents: tax, total_payments_and_credits_cents: paid,
-      reported_balance_due_cents: due, reported_refund_cents: refund,
-      expected_balance_due_cents: expectedDue, expected_refund_cents: expectedRefund,
-    },
-  };
 }
 
 /** A29: Return Preparation Agent — checks assembly prerequisites (verified facts, calc run, mapped schedules) without writing return. */
@@ -2074,7 +1993,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents',
-      'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents', 'comparison_output'],
+      'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents', 'comparison_output', 'calculation_evidence'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA28CalculationVerification',

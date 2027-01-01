@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runA28CalculationVerification as verify } from '../server/ai/workforce/batches/batch3TaxPreparation';
 
 function run(extra: Record<string, unknown> = {}) {
-  return verify({ evidence: [{ source_id: 'snapshot' }, { source_id: 'output' }] } as unknown as Parameters<typeof verify>[0], {
+  return verify({ scope: { tax_year: 2025 }, evidence: [{ source_id: 'snapshot', document_record_id: 'snapshot-doc', document_version: 1, source_hash: '1'.repeat(64) }, { source_id: 'output', document_record_id: 'output-doc', document_version: 1, source_hash: '2'.repeat(64) }] } as unknown as Parameters<typeof verify>[0], {
     snapshot_source_id: 'snapshot', engine_version: 'v1', rule_set_id: 'annual',
     computed_total_tax_cents: 100, total_payments_and_credits_cents: 120,
     reported_balance_due_cents: 0, reported_refund_cents: 20,
@@ -16,7 +16,7 @@ test('ties refund and balance to supplied components without claiming replay', (
   assert.equal(run().structured_data.engine_replayed, false);
   assert.deepEqual(run().findings[0]?.evidence_source_ids, ['snapshot']);
   assert.equal(run({ computed_total_tax_cents: 130, tax_components_cents: [130],
-    reported_balance_due_cents: 10, reported_refund_cents: 0 }).status, 'ADVISORY');
+    reported_balance_due_cents: 10, reported_refund_cents: 0 }).status, 'REVIEW_REQUIRED');
 });
 test('detects offsetting discrepancies despite matching net refund', () => {
   const result = run({ tax_components_cents: [101], payment_components_cents: [121] });
@@ -44,7 +44,9 @@ test('A28 detects equal shifts in comparison tax and payments despite identical 
   assert.deepEqual(result.structured_data.discrepancies, [
     'comparison_output.computed_total_tax_cents', 'comparison_output.total_payments_and_credits_cents']);
   const match = run({ comparison_output: output });
-  assert.deepEqual(match.findings[0]?.evidence_source_ids, ['snapshot', 'output']);
+  assert.deepEqual(match.findings[0]?.evidence_source_ids, ['output', 'snapshot']);
+  assert.equal(match.structured_data.evidence_linked_comparison_match, false);
+  assert.equal(match.status, 'REVIEW_REQUIRED');
   assert.equal(match.structured_data.engine_replayed, false);
 });
 test('A28 rejects unrelated comparison evidence, inconsistent versions and missing amounts', () => {

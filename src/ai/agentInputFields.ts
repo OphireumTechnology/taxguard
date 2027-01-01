@@ -33,7 +33,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A25: ['form_941_total_wages_cents', 'form_w3_total_wages_cents', 'form_941_withheld_cents', 'form_w3_withheld_cents', 'quarters', 'form_w3_federal_withholding_cents', 'quarterly_payroll', 'annual_payroll_evidence'],
   A26: ['prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents', 'estimated_payments_cents', 'filing_status', 'regular_individual_rules', 'full_prior_return'],
   A27: ['strategy_name', 'baseline_tax_cents', 'scenario_tax_cents', 'rule_set', 'assumptions', 'implementation_cost_cents', 'alternatives'],
-  A28: ['computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents', 'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents', 'comparison_output'],
+  A28: ['computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents', 'reported_refund_cents', 'snapshot_source_id', 'engine_version', 'rule_set_id', 'tax_components_cents', 'payment_components_cents', 'comparison_output', 'calculation_evidence'],
   A29: ['verified_facts_complete', 'approved_calculation_run', 'form_mapping_complete', 'open_blocking_exceptions', 'selected_forms', 'required_forms'],
   A30: ['form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions'],
   A31: ['has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents', 'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents'],
