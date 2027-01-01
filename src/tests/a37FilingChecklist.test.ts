@@ -5,9 +5,11 @@ import { runA37FilingReadiness as readiness } from '../server/ai/workforce/batch
 
 const scope = { tenant_id: 't', tax_case_id: 'case', client_id: 'client', tax_year: 2025 };
 const actor = { uid: 'staff', tenant_id: 't', role: 'reviewer', status: 'active' };
-const caseRecord = { ...scope, status: 'READY' };
-const evidence = ['return', 'signature', 'release', 'authorization', 'validation'].map(source_id => ({
-  ...scope, source_id, document_version: 2, document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
+const facts = { open_points: 0, serious_diagnostics: 0, approved_calculations: 1,
+  returns: { current: 1, approved: 1, quality_passed: 1, authorized: 1, released: 1, signed: 1 } };
+const caseRecord = { ...scope, status: 'READY', client_uid: 'client-user', preparationFacts: facts };
+const evidence = ['return', 'signature', 'release', 'authorization', 'validation'].map((source_id, i) => ({
+  ...scope, source_id, document_record_id: source_id, source_hash: String(i + 1).repeat(64), document_version: 2, document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
 const payload = { form_8879_signed: true, cpa_release_recorded: true, blocking_diagnostics: 0,
   filing_authorization_confirmed: true, package_validated: true, return_version: 2,
   signature_return_version: 2, release_return_version: 2, authorization_return_version: 2, validation_return_version: 2,
@@ -53,4 +55,32 @@ test('release and filing authorization cannot reuse one document under different
   assert.equal(run({}, { evidence: rows }).status, 'ADVISORY');
   assert.throws(() => run({}, { evidence: rows.map(d => d.source_id === 'authorization'
     ? { ...d, document_record_id: 'RELEASE' } : d) }), { code: 'FILING_SOURCE_UNAVAILABLE' });
+});
+
+test('typed signatures, release and zero diagnostics cannot supersede missing or inconsistent server records', () => {
+  for (const preparationFacts of [undefined, { ...facts, open_points: null },
+    { ...facts, open_points: 1 }, { ...facts, serious_diagnostics: null }, { ...facts, serious_diagnostics: 1 },
+    { ...facts, returns: null }, { ...facts, returns: { ...facts.returns, signed: null } },
+    { ...facts, returns: { ...facts.returns, signed: 0 } }, { ...facts, returns: { ...facts.returns, released: 0 } },
+    { ...facts, returns: { ...facts.returns, approved: 0 } }, { ...facts, returns: { ...facts.returns, quality_passed: 0 } },
+    { ...facts, returns: { ...facts.returns, authorized: 0 } }, { ...facts, returns: { ...facts.returns, current: 2 } },
+    { ...facts, returns: { ...facts.returns, current: 0 } }, { ...facts, returns: { ...facts.returns, signed: 2 } }]) {
+    const result = run({}, { caseRecord: { ...caseRecord, preparationFacts } });
+    assert.equal(result.status, 'REVIEW_REQUIRED');
+    assert.equal(result.structured_data.filing_authorized, false);
+  }
+  const result = run();
+  assert.equal(result.structured_data.recorded_filing_counts_complete, true);
+  assert.equal(result.structured_data.exact_package_attested, false);
+  assert.equal(result.structured_data.signatures_independently_verified, false);
+});
+test('a missing role-specific hash or record blocks filing readiness', () => {
+  for (const patch of [{ source_hash: 'invalid' }, { document_record_id: undefined }]) {
+    const result = run({}, { evidence: evidence.map(d => d.source_id === 'signature' ? { ...d, ...patch } : d) });
+    assert.equal(result.status, 'REVIEW_REQUIRED');
+    assert.ok((result.structured_data.unmet_gates as string[]).includes('filing_evidence_pins_complete'));
+  }
+});
+test('a client cannot act as a filing reviewer even with a staff role', () => {
+  assert.throws(() => run({}, { actor: { ...actor, uid: 'CLIENT-USER' } }), { code: 'FILING_SCOPE_DENIED' });
 });

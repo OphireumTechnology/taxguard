@@ -164,6 +164,10 @@ export class WorkforceDispatcher {
       if (!assigned) {
         throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
       }
+      // Replays must cross the same client-identity gate as a newly executed A37 handler.
+      if (spec.agent_id === 'A37' && (!validA10Principal(actor.uid) || !validA10Principal(caseRecord.client_uid) ||
+          a10ReviewConflict(actor.uid, caseRecord.client_uid)))
+        throw new WorkforceError('FILING_SCOPE_DENIED', 403);
       if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
         caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
       }
@@ -192,6 +196,10 @@ export class WorkforceDispatcher {
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
       : spec.agent_id === 'A33' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         payload: safePayload, recorded_case_facts: caseRecord?.preparationFacts ?? null,
+        document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
+      : spec.agent_id === 'A37' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
+        payload: safePayload, recorded_case_facts: caseRecord?.preparationFacts ?? null,
+        recorded_case_status: caseRecord?.status ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
       : baseFingerprint;
 
@@ -513,6 +521,37 @@ export class WorkforceDispatcher {
         throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
       }
       await recheckCollectionAssignment(this.env, actor, freshActor, caseRecord);
+    }
+
+    if (spec.agent_id === 'A37') {
+      const current = await this.env.loadCase(freshActor.tenant_id, scope);
+      const acknowledge = rawRequest.decision === 'ACKNOWLEDGE';
+      assertCaseScopeMatch(current, scope, acknowledge ? spec.workflow_stages : undefined);
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role ||
+          !['cpa', 'ea', 'senior_reviewer'].includes(freshActor.role) ||
+          !validA10Principal(freshActor.uid) ||
+          [current.client_uid, current.preparer_uid, advisory.requested_by].some(uid =>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid, uid)) ||
+          !(await this.env.isStaffAssigned(freshActor, current)) ||
+          (acknowledge && current.active_stage !== advisory.workflow_stage))
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
+        spec.agent_id, current.active_stage, spec.authorized_tools);
+      if (acknowledge) {
+        const facts = this.env.loadPreparationFacts
+          ? await this.env.loadPreparationFacts(current, true) : current.preparationFacts ?? null;
+        if (advisory.structured_data.recorded_case_status !== current.status ||
+            sha256Json(advisory.structured_data.recorded_case_facts ?? null) !== sha256Json(facts))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'FILING_CASE_SNAPSHOT_CHANGED' });
+        const latest = advisory.evidence_pins.length
+          ? await this.env.loadEvidence(scope.tenant_id, scope, advisory.evidence_pins.map(pin => pin.source_id)) : [];
+        const stale = detectStaleEvidence(advisory.evidence_pins, latest, scope);
+        const previous = advisory.structured_data.filing_evidence_states;
+        const states = latest.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0]));
+        // Legacy advisories lack this status snapshot: rerun instead of attesting unbound readiness.
+        if (stale.stale || !Array.isArray(previous) || sha256Json(previous) !== sha256Json(states))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'FILING_VERIFICATION_STATE_CHANGED' });
+      }
     }
 
     if (spec.agent_id === 'A34') {

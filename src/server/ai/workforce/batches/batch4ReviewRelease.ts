@@ -408,7 +408,8 @@ export function runA37FilingReadiness(
   if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
       caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
-      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
+      caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year ||
+      !validA10Principal(caseRecord.client_uid) || a10ComparisonKey(actor.uid) === a10ComparisonKey(caseRecord.client_uid))
     throw new WorkforceError('FILING_SCOPE_DENIED', 403);
   let report: ReturnType<typeof filingChecklist>;
   try { report = filingChecklist(payload); }
@@ -416,7 +417,7 @@ export function runA37FilingReadiness(
   const ids: string[] = [];
   const usedDocuments = new Set<string>();
   const records = report.records.map(row => {
-    if (!row.source_id) return { ...row, document_version: null };
+    if (!row.source_id) return { ...row, document_version: null, document_record_id: null, source_hash: null };
     const id = row.source_id;
     // Detect conflicting aliases before filtering by scope or verification.
     const matches = ctx.evidence.filter(e => typeof e.source_id === 'string' &&
@@ -434,15 +435,39 @@ export function runA37FilingReadiness(
       usedDocuments.add(a10ComparisonKey(doc.document_record_id));
     }
     ids.push(doc.source_id);
-    return { ...row, document_version: doc.document_version };
+    return { ...row, document_version: doc.document_version,
+      document_record_id: validA10Principal(doc.document_record_id) ? doc.document_record_id : null,
+      source_hash: typeof doc.source_hash === 'string' && /^[a-f0-9]{64}$/.test(doc.source_hash) ? doc.source_hash : null };
   });
   const recorded = recordedFacts(ctx);
+  // Typed assertions can never substitute for unavailable server-side counts.
+  const count = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const current = count(recorded?.returns?.current);
+  const approved = count(recorded?.returns?.approved);
+  const qualityPassed = count(recorded?.returns?.quality_passed);
+  const authorized = count(recorded?.returns?.authorized);
+  const released = count(recorded?.returns?.released);
+  const signed = count(recorded?.returns?.signed);
+  const openPoints = count(recorded?.open_points);
+  const serious = count(recorded?.serious_diagnostics);
+  const available = current !== null && [approved, qualityPassed, authorized, released, signed]
+    .every(n => n !== null && n <= current);
+  const allCurrent = (n: number | null) => current !== null && current > 0 && n === current;
   const checks = {
     ...report.checks,
-    form_8879_signed: report.checks.form_8879_signed && onRecord(recorded, 'signed'),
-    cpa_release_recorded: report.checks.cpa_release_recorded && onRecord(recorded, 'authorized'),
-    zero_blocking_diagnostics: report.checks.zero_blocking_diagnostics && !recorded?.serious_diagnostics,
-    zero_open_points: !recorded?.open_points,
+    form_8879_signed: report.checks.form_8879_signed && allCurrent(signed),
+    cpa_release_recorded: report.checks.cpa_release_recorded && allCurrent(authorized) && allCurrent(released),
+    zero_blocking_diagnostics: report.checks.zero_blocking_diagnostics && serious === 0,
+    zero_open_points: openPoints === 0,
+    recorded_return_counts_available: available,
+    recorded_current_returns_approved: allCurrent(approved),
+    recorded_current_returns_quality_passed: allCurrent(qualityPassed),
+    recorded_current_returns_authorized: allCurrent(authorized),
+    recorded_current_returns_released: allCurrent(released),
+    recorded_current_returns_signed: allCurrent(signed),
+    filing_evidence_pins_complete: records.every(row => row.source_id !== null &&
+      row.document_record_id !== null && row.document_version !== null && row.source_hash !== null),
     case_ready: caseRecord.status === 'READY',
     return_version_current: records.some(r => r.kind === 'return' && r.document_version !== null &&
       r.document_version === r.return_version),
@@ -453,7 +478,7 @@ export function runA37FilingReadiness(
     status: missing.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: missing.length
       ? `Filing readiness NOT MET (${missing.join(', ')}). Live e-file remains disabled.`
-      : 'Supplied metadata matches. Authorized filer must verify signatures and release records.',
+      : 'Supplied metadata and server case-level counts match. Authorized filer must verify the exact signed package and authorization records.',
     findings: [
       {
         code: missing.length ? 'FILING_GATES_UNMET' : 'FILING_GATES_VERIFIED_ADVISORY',
@@ -463,7 +488,14 @@ export function runA37FilingReadiness(
         recommended_human_action: 'Authorized human filer reviews final authorization queue.',
       },
     ],
-    structured_data: { checks, unmet_gates: missing, recorded_case_facts: recorded, evidence_records: records, filing_authorized: false, filing_transmitted: false },
+    structured_data: { checks, unmet_gates: missing, recorded_case_facts: recorded, evidence_records: records,
+      recorded_case_status: caseRecord.status,
+      recorded_filing_counts: { current, approved, quality_passed: qualityPassed, authorized, released, signed,
+        open_points: openPoints, serious_diagnostics: serious },
+      recorded_filing_counts_complete: available && openPoints !== null && serious !== null,
+      filing_evidence_states: ctx.evidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])),
+      exact_package_attested: false, signatures_independently_verified: false,
+      filing_authorized: false, filing_transmitted: false },
   };
 }
 
