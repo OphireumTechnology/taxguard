@@ -4,7 +4,7 @@ import { createPerAgentHarness, DOC_1, DOC_2 } from './helpers/workforcePerAgent
 import { getWorkforceAgentSpec } from '../server/ai/workforce/WorkforceDispatcher';
 import type { WorkforceAdvisoryOutput } from '../server/ai/workforce/contracts';
 import type { Json } from '../ai/types';
-import { runA14JournalEntry } from '../server/ai/workforce/batches/batch2Accounting';
+import { a14JournalApprovalBlockers, runA14JournalEntry } from '../server/ai/workforce/batches/batch2Accounting';
 
 const run = (lines: unknown[]) => runA14JournalEntry(
   { scope: {}, evidence: [{ source_id: 'doc', document_version: 1, document_record_id: 'r', source_hash: 'h' }] } as unknown as Parameters<typeof runA14JournalEntry>[0],
@@ -71,6 +71,16 @@ test('A14 explicitly reports both missing evidence and offsetting account effect
   ]);
   assert.equal(result.structured_data.account_catalog_verified, false);
   assert.equal(result.structured_data.posting_allowed, false);
+});
+
+test('A14 refuses a stored line that names another record, version or checksum than its evidence', () => {
+  const pin = { source_id: 'doc', document_record_id: 'r', document_version: 1, source_hash: 'h' };
+  const data = run([{ ...debit, source_id: 'doc' }, { ...credit, source_id: 'doc' }]).structured_data;
+  assert.deepEqual(a14JournalApprovalBlockers(data, [pin]), []);
+  for (const changed of [{ document_record_id: 'other' }, { document_record_id: undefined }, { document_version: 2 }, { source_hash: 'x' }]) {
+    const lines = (data.lines as Record<string, unknown>[]).map((line, n) => (n ? line : { ...line, ...changed }));
+    assert.deepEqual(a14JournalApprovalBlockers({ ...data, lines }, [pin]), ['JOURNAL_INVALID_STORED_PROPOSAL'], JSON.stringify(changed));
+  }
 });
 
 test('A14 dispatcher keeps incomplete or zero-effect drafts correctable, never approvable', async () => {

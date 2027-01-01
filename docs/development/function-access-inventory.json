@@ -415,6 +415,26 @@
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Staff identity, sessions, MFA recovery, membership, audit centre and security events."
     },
+    "taxguard_profile_change_create": {
+      "category": "CLIENT_SELF",
+      "reason": "For the client's own portal account: the actor must be the active owner of that client, checked again after the lock."
+    },
+    "taxguard_profile_change_decide": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Decision on a correction to the client identity: a practice manager with access to that client (p_manage), never the requester or the client's own owner."
+    },
+    "taxguard_profile_change_list": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Corrections to the client identity: the client owner, who sees no internal note, or staff with client-level access (client-level by design)."
+    },
+    "taxguard_profile_change_queue": {
+      "category": "MANAGER_ONLY",
+      "reason": "Refused unless the actor is a practice manager (or administrator), who is tenant-wide by design."
+    },
+    "taxguard_profile_change_withdraw": {
+      "category": "CLIENT_SELF",
+      "reason": "For the client's own portal account: the actor must be the active owner of that client, checked again after the lock."
+    },
     "taxguard_rar_create": {
       "category": "CLIENT_LEVEL_BY_DESIGN",
       "reason": "Client-level records with no engagement or tax year (Stage 01 onboarding identity, chart of accounts, bank feeds, notifications, consultations, reassignment requests), recorded as client-level by design in the Phase 14 dossier."

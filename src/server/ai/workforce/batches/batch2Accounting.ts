@@ -297,7 +297,7 @@ function journalEffects(lines: ReadonlyArray<{ account_code: string; debit_cents
  */
 export function a14JournalApprovalBlockers(
   data: Readonly<Record<string, unknown>>,
-  pins: ReadonlyArray<{ source_id: string; document_version: number; source_hash: string }>,
+  pins: ReadonlyArray<{ source_id: string; document_record_id?: string | null; document_version: number; source_hash: string }>,
 ): string[] {
   const invalid = ['JOURNAL_INVALID_STORED_PROPOSAL'];
   if (!data || !Array.isArray(pins) || !Array.isArray(data.lines) || data.lines.length < 2) return invalid;
@@ -307,7 +307,8 @@ export function a14JournalApprovalBlockers(
         line.debit_cents < 0 || line.credit_cents < 0 || (line.debit_cents === 0) === (line.credit_cents === 0)) return invalid;
     debits += BigInt(line.debit_cents); credits += BigInt(line.credit_cents);
     if (line.source_id === undefined) missing.push(index + 1);
-    else if (!pins.some(pin => pin?.source_id === line.source_id && pin.document_version === line.document_version && pin.source_hash === line.source_hash)) return invalid;
+    else if (!pins.some(pin => pin?.source_id === line.source_id && pin.document_record_id === line.document_record_id &&
+      pin.document_version === line.document_version && pin.source_hash === line.source_hash)) return invalid;
   }
   const { effects, noNetChange, blockers } = journalEffects(data.lines, missing.length), stored = data.account_effects;
   if (debits !== credits || data.balanced !== true || data.posting_allowed !== false || data.posted_to_ledger !== false || data.account_catalog_verified !== false ||
