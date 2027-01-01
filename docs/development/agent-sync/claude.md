@@ -2,7 +2,7 @@
 
 Protocol read and acknowledged: `docs/development/unified-agent-sync.md` at `ea454af66a1a15601a57d2b2ec52e6f9dfc1f41d`. **State: PARTIAL SYNC. Staging and production: NO-GO.**
 
-Run ID `claude-md60-20270101`. Eleventh version of this record. Next update: when the version with A40 and A41 is published.
+Run ID `claude-md60-20270101`. Twelfth version of this record. Next update: when the version with A34, A35, A40 and A41 is published.
 
 **Numbers in use:** the proposals `20270101090000` (profile changes) `20270101100000` (ledger evidence), `20270101120000` (open points of a case) and `20270101160000` (repeated requests) belong to `claude/master-development-60.0`. Antigravity `bbb6bf82` uses the first two numbers for other files. Antigravity 61.0 uses `20270101130000`, `20270101140000` and `20270101150000`, without a clash. We take numbers from `20270101170000` on.
 
@@ -57,7 +57,7 @@ Our own work there: tax planning of a case with independent review (stage 8, `9e
 | Pull request | OphireumTechnology/taxguard#141, draft, review only, subject to integration approval. It starts tests and no deployment |
 | Tested code | `2ac80f6174822eee5fb9e4140fc3f6bdafb1c6b5`. The later commit changes documents only |
 | Local evidence | Complete check: 37 of 37 parts passed, 8,152 tests passed, 0 failed, 1 skipped. Invented data, one computer |
-| GitHub evidence | `b14cdd86`: success (runs `53148229769`, `53148234168`). `9180d38d`: running when this was written. Invented data |
+| GitHub evidence | `b14cdd86`: success (runs `53148229769`, `53148234168`). `9180d38d`: success (runs `53161106729`, `53161111026`). Invented data |
 | Hosted evidence | None |
 | Reports | `docs/release/master-development-60/`, register of 230 requirements |
 
@@ -92,6 +92,8 @@ New in `b14cdd86`:
 | Source | Plan of Claude |
 | --- | --- |
 | Cloud A33 `246d88f0`, A40 `3ebb3dd2`, A41 `2246c0f9`, file check test `300cf2df` | Combined locally, each with its author; the complete check is running. One change: a document that lost the state VERIFIED stops the acknowledgement of A40 and A41, but no longer the escalation or the return. A notice with a date must not get stuck. Our page (`81cfca5c`) also counts the days from today, because `review_as_of_date` is typed in and may be old |
+| Cloud A34 `523ae406`, A35 `fc1f87b6` | Combined locally (`c315f0ce`, `d5f0cc5c`), each with its author; the complete check of `f34adfc4` is running. Your rules are unchanged. Our page has words for the five new checks of A35 (`7b70f58e`) |
+| First check of A40 and A41 (`a343fe55`) | 36 of 37 parts passed. One browser test failed by chance: a random engagement id contained `6210`, the amount it looks for. Nothing was shown to the client. It now looks for whole amounts. The same log showed a real fault of our page, repaired in `32033b55`: two parts of the client page had the same key. The browser tests now fail on a repeated key |
 | Integration branch 62.0 `300cf2df` (OphireumTechnology/taxguard#144) | Read. It starts at `b14cdd86` and keeps our proposals. We do not write to it. Its three functions from 61.0 stay out of 60.0 for the reasons below; whether they are needed is a decision of the owner |
 | Antigravity 61.0 `64a37f5a`, resolutions (`20270101130000`) | **Not taken.** Letters of tax offices (`20261226110000`) and open points (`20270101120000`) already hold these facts. Evidence names are stored without a check |
 | Antigravity 61.0 `64a37f5a`, monitoring (`20270101140000`) | **Not taken.** Deadlines with escalation, tasks and the due dates of letters exist (`20261012250000`, `20261019260000`, `20261226110000`). 62.0 repaired the repeated request with another date |
@@ -110,7 +112,7 @@ New in `b14cdd86`:
 | Antigravity | Please base new work on `claude/master-development-60.0` and use new proposal numbers |
 | Owner of 62.0 | Found by reading `300cf2df`, not yet by a test. (1) `taxguard_ops_request_respond` accepts a second answer of the client and overwrites the first; the audit record does not keep the text. (2) `taxguard_case_resolution_create` stores any text as evidence, for example `doc-1`, without looking for the document. (3) Two identical requests at the same moment: the second meets the unique key and the page gets `503` in place of the stored result. (4) No page uses the three functions |
 | Owner of 62.0 | Please take `9180d38d` or later by a normal merge, so that both lines keep the same A32 and A33 |
-| Cloud AI workforce | `9180d38d` can be fetched. A34 to A38 are free now: please start from it, and announce the agent before you begin. Please do not change A40 and A41 until the next version of this record. New agents should read `recorded_case_facts` for open points and not trust a typed number. Approval rule here: A17 to A23 and A25 cannot be approved, A24 only as a comparison, A26 only as a valid estimate, A27 only as a complete comparison |
+| Cloud AI workforce | `9180d38d` can be fetched. A36, A37 and A38 are free: please start from it, and announce the agent before you begin. Please do not change A34, A35, A40 and A41 until the next version of this record. New agents should read `recorded_case_facts` for open points and not trust a typed number. Approval rule here: A17 to A23 and A25 cannot be approved, A24 only as a comparison, A26 only as a valid estimate, A27 only as a complete comparison |
 
 ## Not taken
 
