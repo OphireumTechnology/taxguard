@@ -71,6 +71,12 @@ export function getWorkforceAgentSpec(agentId: string): WorkforceAgentSpec {
   return spec;
 }
 
+/** A40 depends on the VERIFIED classification as well as immutable document pins. */
+function a40EvidenceFingerprint(fingerprint: string, evidence: readonly import('./contracts').AuthorizedDocumentEvidence[]): string {
+  return sha256Json({ fingerprint, verification_states: [...evidence].sort((a, b) => a.source_id.localeCompare(b.source_id))
+    .map(e => ({ source_id: e.source_id, document_status: e.document_status })) });
+}
+
 /** Asked again after an agent has worked and before its result is stored. */
 export async function assertStillAuthorized(env: WorkforceEnvironment, token: string, actor: WorkforceActor, spec: Pick<WorkforceAgentSpec, 'agent_id' | 'allowed_roles' | 'authorized_tools'>,
   caseRecord: WorkforceCaseRecord | null, requestedStage: number): Promise<void> {
@@ -182,7 +188,8 @@ export class WorkforceDispatcher {
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
     const collection = spec.agent_id === 'A09' ? collectionSnapshot(caseRecord) : null;
-    const effectiveFingerprint = collection ? sha256Json({ scope, collection, fingerprint }) :
+    const effectiveFingerprint = spec.agent_id === 'A40' && pins.length > 0 ? a40EvidenceFingerprint(fingerprint, verifiedEvidence) :
+      collection ? sha256Json({ scope, collection, fingerprint }) :
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
@@ -470,6 +477,10 @@ export class WorkforceDispatcher {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
+      // A40 must not accept a previously verified rejection after its evidence classification changes.
+      if (advisory.agent_id === 'A40' &&
+          a40EvidenceFingerprint(buildEvidencePins(liveEvidence).fingerprint, liveEvidence) !== advisory.evidence_fingerprint)
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'REJECTION_EVIDENCE_STATE_CHANGED' });
       // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
       if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))

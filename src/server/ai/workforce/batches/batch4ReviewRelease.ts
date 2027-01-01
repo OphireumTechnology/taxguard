@@ -527,6 +527,11 @@ export function runA40RejectionResolution(
       rejection_code: plan.code, diagnosis_category: plan.category, recommended_remediation: plan.remediation,
       correction_steps: plan.steps, evidence_gaps: gaps, rejected_return_version: plan.version ?? null,
       notice_version: notice?.document_version ?? null, snapshot_version: snapshot?.document_version ?? null,
+      source_evidence: { rejection_notice: notice ? { source_id: notice.source_id, document_record_id: notice.document_record_id ?? null,
+        document_version: notice.document_version, source_hash: notice.source_hash ?? null } : null,
+        return_snapshot: snapshot ? { source_id: snapshot.source_id, document_record_id: snapshot.document_record_id ?? null,
+          document_version: snapshot.document_version, source_hash: snapshot.source_hash ?? null } : null },
+      rejection_code_verified: false, approved_return_snapshot_verified: false,
       return_modified: false, resubmission_authorized: false },
   };
 }
