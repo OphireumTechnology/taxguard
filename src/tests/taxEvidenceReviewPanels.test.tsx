@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CreditReview, DeductionReview, DepreciationReview, PayrollReview } from '../components/workspace/CaseAiWorkforcePanel';
+import { CreditReview, DeductionReview, DepreciationReview, PayrollReview, EstimateReview } from '../components/workspace/CaseAiWorkforcePanel';
 import { A17ResearchCitationsView, type A17ResearchData } from '../components/workspace/A17ResearchCitationsView';
-import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax } from '../server/ai/workforce/batches/batch3TaxPreparation';
+import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax, runA26EstimatedTax } from '../server/ai/workforce/batches/batch3TaxPreparation';
 
 // The review panels read what the agents really return, so a change on one side fails here.
 const pins = ['doc-1', 'doc-2'].map((source_id, n) => ({ source_id, document_record_id: 'record-' + n, document_version: 1, source_hash: 'hash-' + n }));
@@ -115,5 +115,36 @@ describe('A25 payroll worksheet', () => {
     const old = show({}, { quarters: rows, missing_annual_facts: undefined, annual_facts_without_evidence: undefined, annual_sources_overlap: undefined, offsetting_quarter_variances: undefined });
     expect(old).toContain('Annual wages in cents · 941 400 · W-3 400 · Difference 0');
     expect(old).not.toContain('text-amber-300');
+  });
+});
+
+describe('A26 payment estimate', () => {
+  const amounts = { projected_current_tax_cents: 2000000, prior_year_tax_cents: 1500000, prior_year_agi_cents: 9000000, expected_withholding_cents: 300000, estimated_payments_cents: 300000,
+    filing_status: 'SINGLE', regular_individual_rules: true, full_prior_return: true };
+  const receipt = { tax_year: 2025, source_id: 'doc-2', amount_cents: 300000, payment_date: '2025-04-15' };
+  const full = { ...amounts, payment_receipts: [receipt], estimate_fact_evidence: Object.fromEntries(Object.keys(amounts).map(k => [k, ['doc-1']])) };
+  const show = (payload: Record<string, unknown> = {}, change = {}) => text(<EstimateReview advisory={advisory('A26', runA26EstimatedTax, { ...full, ...payload }, change)} />);
+  it('shows the schedule and asks for nothing when every entry has a document', () => {
+    const html = show();
+    expect(html).toContain('1500000 cents · Still open 900000 cents');
+    expect(html).toContain('Payment 1 · planned 300000 · already covered 300000 · open 0 cents');
+    expect(html).toContain('Receipt doc-2 · 300000 cents · 2025-04-15');
+    expect(html).not.toContain('text-amber-300');
+  });
+  it('names entries without a document, missing receipts and a difference', () => {
+    const html = show({ estimate_fact_evidence: {}, payment_receipts: [{ ...receipt, amount_cents: 200000, payment_date: null }] });
+    expect(html).toContain('No document named for: expected tax of this year, tax of the prior year');
+    expect(html).toContain('differ from the payments entered by -100000 cents');
+    expect(html).toContain('A receipt has no payment date.');
+    expect(html).toContain('cannot be approved yet');
+    expect(show({ payment_receipts: undefined })).toContain('No receipts were given');
+  });
+  it('still shows an estimate saved before receipts were named, but not as ready for approval', () => {
+    const html = show({}, { payment_receipts: undefined, fact_evidence: undefined, missing_estimate_facts: undefined, estimate_facts_without_evidence: undefined });
+    expect(html).toContain('Still open 900000 cents'); expect(html).toContain('cannot be approved yet');
+  });
+  it('refuses a changed schedule, a changed total and a receipt outside the run', () => {
+    for (const change of [{ remaining_due_cents: 1 }, { receipt_total_cents: 1 }, { installments: [] }, { payment_receipts: [{ ...receipt, source_id: 'elsewhere' }] }, { payment_authorized: true }])
+      expect(show({}, change)).toContain('Rerun A26 before review.');
   });
 });

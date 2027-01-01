@@ -52,7 +52,7 @@ export function estimateTax(p: Readonly<Record<string, unknown>>, year: number) 
 
 // Scope and provenance are bound by the production dispatcher, not by the caller.
 // Source pins prove selected document identity/version, not that reported facts are true.
-type EstimatePin = { source_id: string; document_record_id: string; document_version: number; source_hash: string };
+export type EstimatePin = { source_id: string; document_record_id: string; document_version: number; source_hash: string };
 const FACT_FIELDS = ['projected_current_tax_cents', 'prior_year_tax_cents', 'prior_year_agi_cents',
   'expected_withholding_cents', 'estimated_payments_cents', 'filing_status', 'regular_individual_rules', 'full_prior_return'] as const;
 type Field = typeof FACT_FIELDS[number];
@@ -122,8 +122,9 @@ export function estimateEvidence(payload: Readonly<Record<string, unknown>>, yea
     if (seen.has(id) || seenRecords.has(pin.document_record_id) || seenHashes.has(pin.source_hash))
       return invalid('ESTIMATE_DUPLICATE_RECEIPT');
     seen.add(id); seenRecords.add(pin.document_record_id); seenHashes.add(pin.source_hash);
-    const date = row.payment_date === undefined || row.payment_date === null ? null : row.payment_date;
-    if (date !== null && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    const given: unknown = row.payment_date ?? null;
+    const date = typeof given === 'string' ? given : null;
+    if (given !== null && (date === null || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
         !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date))
       return invalid('ESTIMATE_INVALID_PAYMENT_DATE');
     total += BigInt(row.amount_cents);

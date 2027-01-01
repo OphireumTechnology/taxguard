@@ -1,6 +1,7 @@
 import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
 import { A09_STAGES, confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import { depreciationComparison, depreciationProposalApproval } from '../../ai/depreciationReview';
+import { estimateTax, validEstimate, type EstimatePin } from '../../ai/estimatedTax';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -239,7 +240,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
         <label className="block space-y-1">
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
           <span className="block text-slate-300">{selectedAgent} {AGENT_INPUT_FIELDS[selectedAgent]?.length ? `accepts: ${AGENT_INPUT_FIELDS[selectedAgent]!.join(', ')}.` : 'needs no parameters.'} Amounts are whole cents.</span>
-          {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. Verify dates separately.</span>}
+          {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. In estimate_fact_evidence, name the documents for each entry, for example {'{'}"prior_year_tax_cents": ["document id"]{'}'}. In payment_receipts, give tax_year, source_id, amount_cents and payment_date (YYYY-MM-DD) for each payment, each with its own document. Enter an empty list if nothing was paid.</span>}
           {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Add register_source_id, the separate document of the payroll register. Omit unavailable periods. In annual_payroll_evidence, name the documents for each annual entry, for example {'{'}"form_w3_total_wages_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out. Approval of the comparison needs a document for every entry: in asset_evidence, name them, for example {'{'}"cost_basis_cents": ["document id"]{'}'}. business_use_bps is optional, in hundredths of a percent. To compare with another calculation, name it in engine_source_id and enter engine_first_year_straight_line_cents and engine_first_year_declining_balance_200_cents.</span>}
           {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Do not enter SSNs. In credit_evidence, name the documents for each entry, for example {'{'}"credit_magi_cents": ["document id"]{'}'}. Optionally add reported_carryover_cents. To compare with another calculation, name it in engine_source_id and enter engine_pre_limit_combined_cents, or engine_pre_limit_ctc_cents for children only.</span>}
@@ -333,6 +334,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A20' && <EntityReview advisory={adv} />}
             {adv.agent_id === 'A24' && <DepreciationReview advisory={adv} />}
             {adv.agent_id === 'A25' && <PayrollReview advisory={adv} />}
+            {adv.agent_id === 'A26' && <EstimateReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
@@ -379,8 +381,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
                 {!!decisionNote[adv.advisory_id] && !prepareWorkforceRationale(adv.agent_id, decisionNote[adv.advisory_id]) && (
                   <span role="status">Enter a readable reason of at least 10 characters.</span>
                 )}
-                {adv.permitted_decisions.filter(dec => adv.agent_id !== 'A24' || dec !== 'APPROVE_PROPOSAL' ||
-                  depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins)).map(dec => (
+                {adv.permitted_decisions.filter(dec => dec !== 'APPROVE_PROPOSAL' || canApproveDetails(adv)).map(dec => (
                   <button
                     key={dec}
                     type="button"
@@ -799,6 +800,10 @@ const FACT_NAMES: Record<string, string> = {
   gds_200_eligible: '200% method eligibility', held_at_year_end: 'held at year end',
   form_941_total_wages_cents: '941 wages', form_w3_total_wages_cents: 'W-3 wages',
   form_941_withheld_cents: '941 withholding', form_w3_withheld_cents: 'W-3 withholding',
+  projected_current_tax_cents: 'expected tax of this year', prior_year_tax_cents: 'tax of the prior year',
+  prior_year_agi_cents: 'AGI of the prior year', expected_withholding_cents: 'expected withholding',
+  estimated_payments_cents: 'payments already made', regular_individual_rules: 'ordinary individual rules',
+  full_prior_return: 'full prior return',
 };
 
 function OpenFacts({ missing, unsupported }: { missing: unknown; unsupported: unknown }) {
@@ -908,6 +913,13 @@ const A09_STATE: Record<string, string> = {
   missing: 'Not received', pending: 'Received, waiting for review', correction: 'Has to be corrected', resolved: 'Done or not needed',
 };
 
+/** The server asks the same rule again, so the page offers no approval that it would refuse. */
+function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
+  if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
+  if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
+  return true;
+}
+
 function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
   switch (adv.agent_id) {
     case 'A10': return false;
@@ -919,6 +931,7 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A19': return Boolean(stateRows(adv));
     case 'A20': return Boolean(entityDetails(adv));
     case 'A25': return Boolean(payrollDetails(adv));
+    case 'A26': return Boolean(estimateDetails(adv));
     case 'A23': return Boolean(creditDetails(adv));
     case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
@@ -1269,5 +1282,50 @@ export function PayrollReview({ advisory }: { advisory: PayrollAdvisory }) {
     {data.unsupported.length > 0 && <p className="text-amber-300">No separate payroll register named for: {data.unsupported.map(n => `Q${n}`).join(', ')}.</p>}
     {more.offsetting_quarter_variances === true && <p className="text-amber-300">Differences in the quarters cancel each other out. Check each quarter.</p>}
     <p>Review does not authorize payment or filing.</p>
+  </section>;
+}
+
+type EstimateReceipt = { source_id: string; amount_cents: number; payment_date: string | null };
+
+/** The schedule is calculated again from the stored entries. A result that does not add up is not shown. */
+function estimateDetails(adv: CreditAdvisory) {
+  const d = adv.structured_data, year = adv.scope.tax_year;
+  if (adv.agent_id !== 'A26' || adv.human_review_required !== true || adv.authoritative_mutation !== false ||
+      adv.external_submission_allowed !== false || d?.tax_year !== year || d.payment_authorized !== false ||
+      d.filing_authorized !== false || !Array.isArray(d.gaps) || !Array.isArray(d.installments)) return null;
+  try {
+    const { proposal } = estimateTax(d, year), rows = proposal?.installments ?? [], stored: unknown[] = d.installments;
+    const same = (row: object, other: unknown) => Object.entries(row).every(([key, value]) => (other as Record<string, unknown> | null)?.[key] === value);
+    if (stored.length !== rows.length || !rows.every((row, n) => same(row, stored[n])) ||
+        (proposal ? !(['safe_harbor_target_cents', 'remaining_due_cents', 'unapplied_cents'] as const).every(key => d[key] === proposal[key]) : d.safe_harbor_target_cents !== null)) return null;
+    const list = d.payment_receipts;
+    if (list === undefined || list === null) return { proposal, receipts: null, total: null, difference: null };
+    const pins: readonly unknown[] = adv.evidence_pins;
+    if (!Array.isArray(list) || !list.every((r): r is EstimateReceipt => typeof r?.source_id === 'string' && Number.isSafeInteger(r.amount_cents) && r.amount_cents > 0 &&
+        (r.payment_date === null || typeof r.payment_date === 'string') && pins.some(p => (p as { source_id?: unknown } | null)?.source_id === r.source_id))) return null;
+    const total = list.reduce((sum, r) => sum + r.amount_cents, 0), paid = d.estimated_payments_cents;
+    const difference = typeof paid === 'number' ? total - paid : null;
+    if (!Number.isSafeInteger(total) || d.receipt_total_cents !== total || d.receipt_minus_reported_cents !== difference) return null;
+    return { proposal, receipts: list, total, difference };
+  } catch { return null; }
+}
+
+export function EstimateReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = estimateDetails(advisory), d = advisory.structured_data;
+  if (!data) return <p role="alert">This payment estimate is inconsistent. Rerun A26 before review.</p>;
+  return <section aria-label="Estimated payments">
+    {data.proposal ? <>
+      <p>Amount to reach by payments and withholding · {data.proposal.safe_harbor_target_cents} cents · Still open {data.proposal.remaining_due_cents} cents</p>
+      {data.proposal.installments.map(row => <p key={row.period}>Payment {row.period} · planned {row.scheduled_cents} · already covered {row.applied_cents} · open {row.remaining_cents} cents</p>)}
+    </> : <p>No schedule was calculated.</p>}
+    {advisory.scope.tax_year !== 2025 && <p className="text-amber-300">Only 2025 has a schedule. No CPA has confirmed the amounts of another year.</p>}
+    {data.receipts?.map(r => <p key={r.source_id}>Receipt {r.source_id} · {r.amount_cents} cents · {r.payment_date ?? 'no date'}</p>)}
+    {data.receipts === null && <p className="text-amber-300">No receipts were given for the payments already made.</p>}
+    {!!data.difference && <p className="text-amber-300">The receipts differ from the payments entered by {data.difference} cents.</p>}
+    {data.receipts?.some(r => r.payment_date === null) && <p className="text-amber-300">A receipt has no payment date.</p>}
+    <OpenFacts missing={d.missing_estimate_facts} unsupported={d.estimate_facts_without_evidence} />
+    {!validEstimate(d, advisory.scope.tax_year, advisory.evidence_pins as readonly EstimatePin[]) &&
+      <p role="status" className="text-amber-300">This estimate cannot be approved yet. Add what is missing and rerun A26.</p>}
+    <p>Approval accepts the schedule only. It pays nothing, files nothing and decides no penalty.</p>
   </section>;
 }
