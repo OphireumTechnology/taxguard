@@ -312,7 +312,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             <p role="alert" key={adv.advisory_id}>The details of this A09 result could not be verified. Run the check again.</p>
           );
           return (
-          <article key={adv.advisory_id} className="rounded-lg border border-slate-700 bg-[#0A223D]/70 p-3 space-y-2">
+          <article key={adv.advisory_id} data-advisory-id={adv.advisory_id} className="rounded-lg border border-slate-700 bg-[#0A223D]/70 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#D4A843]">
                 {adv.agent_id} · {adv.agent_name}

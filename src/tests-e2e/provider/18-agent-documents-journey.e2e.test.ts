@@ -73,16 +73,48 @@ it('fills in the document of an evidence link, and runs another agent with a tic
 it('shows the document requests that an A09 result was made from, and takes a decision from the reviewer only while they are unchanged', async () => {
   const ask = async (title: string, required: boolean) => { const sent = await fetch(`${ORIGIN}/api/vault/clients/${CLIENT}/requests`, { method: 'POST', headers: { Authorization: `Bearer ${tokens[MANAGER]}`, 'Content-Type': 'application/json', 'Idempotency-Key': 'agent-a09-' + title.replaceAll(' ', '-') },
     body: JSON.stringify({ engagementId: 'e2e-aid-engagement', taxYear: 2025, title, category: 'income', required }) }); expect(sent.status, await sent.text()).toBeLessThan(300); };
+  const a09Advisories = async () => {
+    const response = await api(tokens[PREPARER], 'GET', `/api/ai-workforce/cases/${CASE}/advisories?${new URLSearchParams({ client_id: CLIENT, tax_year: '2025', agent_id: 'A09' })}`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    return response.body.items as { advisory_id: string }[];
+  };
   await ask('Synthetic wages', true); await ask('Synthetic letter', false);
-  const run = async () => { const s = await openCase(PREPARER); await s.page.getByLabel('Select application agent').selectOption('A09'); await s.page.getByRole('button', { name: 'Run A09 Advisory' }).click(); await s.page.getByText('Document requests of revision', { exact: false }).first().waitFor(); return s; };
-  const s = await run(), table = s.page.getByRole('table', { name: 'Document requests at the time of this result' }).first(); await table.waitFor();
+  // A prior advisory already has the same heading. A heading-only wait can close the page before the
+  // second execution finishes, racing the subsequent request mutation with the snapshot creation.
+  const run = async () => {
+    const before = new Set((await a09Advisories()).map(a => a.advisory_id));
+    const session = await openCase(PREPARER);
+    await session.page.getByLabel('Select application agent').selectOption('A09');
+    await session.page.getByRole('button', { name: 'Run A09 Advisory' }).click();
+    let advisoryId = '';
+    await expect.poll(async () => {
+      const fresh = (await a09Advisories()).filter(a => !before.has(a.advisory_id));
+      advisoryId = fresh.length === 1 ? fresh[0].advisory_id : '';
+      return advisoryId;
+    }, { timeout: 30_000 }).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    await session.page.locator(`article[data-advisory-id="${advisoryId}"]`).getByText('Document requests of revision', { exact: false }).waitFor();
+    return { session, advisoryId };
+  };
+  const first = await run(), s = first.session;
+  const table = s.page.locator(`article[data-advisory-id="${first.advisoryId}"]`).getByRole('table', { name: 'Document requests at the time of this result' });
+  await table.waitFor();
   expect(await table.getByRole('row').count()).toBe(3); expect(await table.innerText()).toMatch(/Required\s+Not received/); expect(await table.innerText()).toMatch(/Optional\s+Not received/);
   expect(await auditAccessibility(s.page, 'details[open]')).toEqual([]); expect(realErrors(s)).toEqual([]); await s.context.close();
-  const judge = async () => { const r = await openCase(REVIEWER), card = r.page.getByRole('article').filter({ hasText: 'Document requests of revision' }).first(); await card.getByLabel('Review reason for A09').fill('Synthetic review of the list'); await card.getByRole('button', { name: 'ACKNOWLEDGE' }).click(); return r; };
-  const r = await judge(); await sees(r.page, 'Recorded human decision (ACKNOWLEDGE) for A09.'); await r.context.close();
-  // A request that is added after the result: the old result can no longer be judged.
-  await (await run()).context.close(); await ask('Synthetic later statement', true);
-  const late = await judge(); await late.page.getByRole('alert').first().waitFor(); expect(await late.page.getByText('Recorded human decision (ACKNOWLEDGE) for A09.').count()).toBe(0); await late.context.close();
+  const judge = async (advisoryId: string) => {
+    const r = await openCase(REVIEWER), card = r.page.locator(`article[data-advisory-id="${advisoryId}"]`);
+    await card.waitFor();
+    await card.getByLabel('Review reason for A09').fill('Synthetic review of the list');
+    await card.getByRole('button', { name: 'ACKNOWLEDGE' }).click();
+    return r;
+  };
+  const r = await judge(first.advisoryId); await sees(r.page, 'Recorded human decision (ACKNOWLEDGE) for A09.'); await r.context.close();
+  // Confirm the exact second advisory exists BEFORE changing its backing document requests.
+  // This must fail closed: the reviewer cannot acknowledge a stale collection snapshot.
+  const second = await run(); await second.session.context.close();
+  await ask('Synthetic later statement', true);
+  const late = await judge(second.advisoryId); await late.page.getByRole('alert').first().waitFor();
+  expect(await late.page.getByText('Recorded human decision (ACKNOWLEDGE) for A09.').count()).toBe(0);
+  await late.context.close();
 });
 
 it('says so when the list cannot be loaded, and loads it on request', async () => {
