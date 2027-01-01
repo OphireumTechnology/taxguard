@@ -62,6 +62,7 @@ function isValidIsoDate(s: unknown): s is string {
 export function verifyA17ResearchData(
   data: A17ResearchData | null | undefined,
   expectedTaxYear?: number,
+  evidencePins?: readonly { source_id: string }[],
 ): { valid: boolean; gaps: string[] } {
   if (!data || typeof data !== 'object') return { valid: false, gaps: ['RESEARCH_INVALID_DATA'] };
   if (data.sources_verified !== false || data.position_approved !== false) {
@@ -94,6 +95,11 @@ export function verifyA17ResearchData(
     const citation = data.authorities[index];
     if (typeof citation !== 'string' || !citation.trim() || check?.citation !== citation) {
       return { valid: false, gaps: ['RESEARCH_INVALID_CITATIONS'] };
+    }
+    const refs: unknown = check.evidence_source_ids;
+    if (refs !== undefined && (!Array.isArray(refs) || refs.some(id => typeof id !== 'string' ||
+        (evidencePins && !evidencePins.some(pin => pin?.source_id === id))))) {
+      return { valid: false, gaps: ['TAX_RESEARCH_INVALID_EVIDENCE'] };
     }
     if (check.applicability === 'VERSION_REQUIRED') continue;
     const { effective_from: start, effective_through: end, jurisdiction, version } = check;
@@ -129,11 +135,13 @@ export function verifyA17ResearchData(
 export function A17ResearchCitationsView({
   data,
   expectedTaxYear,
+  evidencePins,
 }: {
   data: A17ResearchData | null | undefined;
   expectedTaxYear?: number;
+  evidencePins?: readonly { source_id: string }[];
 }) {
-  const verified = verifyA17ResearchData(data, expectedTaxYear);
+  const verified = verifyA17ResearchData(data, expectedTaxYear, evidencePins);
 
   if (!verified.valid || !data) {
     return (
@@ -170,7 +178,7 @@ export function A17ResearchCitationsView({
       ) : (
         <Card surface="deep" className="space-y-2">
           <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
-            {data.source_checks.map(check => {
+            {data.source_checks.map((check, index) => {
               const detail =
                 check.applicability === 'VERSION_REQUIRED'
                   ? 'Version required'
@@ -182,7 +190,7 @@ export function A17ResearchCitationsView({
                     ].join(' · ');
               const refs = check.evidence_source_ids ?? [];
               return (
-                <li key={check.citation} className="space-y-0.5 tabular-nums">
+                <li key={index} className="space-y-0.5 tabular-nums">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
                       <strong className="text-[#F8FAFC]">{check.citation}</strong> · {detail}

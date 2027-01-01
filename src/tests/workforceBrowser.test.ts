@@ -336,6 +336,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Excluded by limit · 800000 cents');
           expect(details).toContain('Candidate subtotal · 3710000 cents');
           expect(details).toContain('VERIFY QUALIFYING DEBT');
+          expect(details).toContain('No document named for: filing status');
           expect(details).toContain('Filing is not authorized');
         }
         verified.push(id);
