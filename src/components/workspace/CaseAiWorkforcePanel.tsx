@@ -15,6 +15,7 @@ import {
 
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
+import { A17ResearchCitationsView, type A17ResearchData } from './A17ResearchCitationsView';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -744,23 +745,14 @@ function researchRows(advisory: ClientWorkforceAdvisory) {
   return rows;
 }
 
-const RESEARCH_GAPS: Record<string, string> = {
-  AUTHORITY_VERSION_MISSING: 'A citation has no version.', AUTHORITY_EVIDENCE_REQUIRED: 'A citation names no supporting document.',
-  AUTHORITY_NOT_YET_EFFECTIVE: 'A source was not yet in force on the given day.', AUTHORITY_EXPIRED: 'A source was no longer in force on the given day.',
-};
-
 function ResearchMemo({ advisory }: { advisory: ClientWorkforceAdvisory }) {
-  const gaps = Array.isArray(advisory.structured_data?.review_gaps) ? advisory.structured_data.review_gaps : [];
   const rows = researchRows(advisory);
   if (!rows) return <p role="alert">Citation details are inconsistent or missing. Run A17 again before review.</p>;
   return (
-    <section aria-label="Tax research memo">
-      <p>{String(advisory.structured_data.tax_issue)}</p>
-      <p>Calendar year {advisory.scope.tax_year} · Unverified references. CPA/EA review required.</p>
-      {!rows.length && <p>No citations supplied.</p>}
-      <ul>{rows.map(({ citation, detail }) => <li key={citation}>{citation} · {detail}</li>)}</ul>
-      {gaps.length > 0 && <p className="text-amber-300">Open before anyone relies on it: {gaps.map(gap => RESEARCH_GAPS[String(gap)] ?? String(gap)).join(' ')}</p>}
-    </section>
+    <A17ResearchCitationsView
+      data={advisory.structured_data as unknown as A17ResearchData}
+      expectedTaxYear={advisory.scope.tax_year}
+    />
   );
 }
 

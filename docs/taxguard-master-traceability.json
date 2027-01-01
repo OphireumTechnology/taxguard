@@ -9831,6 +9831,18 @@
       ]
     },
     {
+      "file": "docs/release/master-dev-60/MASTER-DEVELOPMENT-60.0-PACKAGE.md",
+      "sha256": "829b817099d1024e55d4195a2252a581100f186f025fde824bb430dc0f59efbc",
+      "bytes": 6681,
+      "headings": [
+        "# TaxGuard Master Development 60.0 — Unified Evidence & Reconciliation Package",
+        "## 1. Exact Multi-Agent Baseline & Hosted CI Verification",
+        "## 2. Reconciled Canonical Development Register (Claude `198/230` vs Antigravity `130/230`)",
+        "## 3. AI Workforce A00–A60 Integration Snapshot",
+        "## 4. Database, API, Security & Release Gates"
+      ]
+    },
+    {
       "file": "docs/release/master-development-57/11-ARCHITECTURE.md",
       "sha256": "763dd3d7aa12263e23cbbd8b4c5579abeb730f6fc1de08f48dc89c7f78991906",
       "bytes": 2702,
