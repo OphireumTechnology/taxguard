@@ -16,6 +16,7 @@ import {
   type ClientWorkforceScope,
 } from '../../services/aiWorkforceService';
 
+import { AmendmentEvidenceReview, canApproveAmendment } from './AmendmentEvidenceReview';
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
 import { DiagnosticsReview, ExceptionsReview, MappingReview, ReleaseReview, RiskReview, canApproveMapping, diagnosticsDetails, exceptionDetails, mappingDetails, riskDetails } from './ReturnEvidenceReviews';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
@@ -353,6 +354,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A31' && <DiagnosticsReview advisory={adv} />}
             {adv.agent_id === 'A32' && <ExceptionsReview advisory={adv} />}
             {adv.agent_id === 'A33' && <RiskReview advisory={adv} />}
+            {adv.agent_id === 'A42' && <AmendmentEvidenceReview advisory={adv} />}
             {['A33', 'A34', 'A35', 'A36', 'A37', 'A38'].includes(adv.agent_id) && <ReleaseReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
@@ -934,6 +936,7 @@ const A09_STATE: Record<string, string> = {
 
 /** The server asks the same rule again, so the page offers no approval that it would refuse. */
 function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
+  if (adv.agent_id === 'A42') return canApproveAmendment(adv);
   if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A30') return canApproveMapping(adv);

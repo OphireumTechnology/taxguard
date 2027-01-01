@@ -1,3 +1,4 @@
+import { amendmentFingerprint, amendmentProposalApproval, buildAmendmentReview } from './amendmentEvidence';
 import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
@@ -172,6 +173,12 @@ export class WorkforceDispatcher {
       }
     }
 
+    // A42 must apply the same case-client identity boundary to retries before a cached result is returned.
+    if (spec.agent_id === 'A42' && (!caseRecord || !validA10Principal(actor.uid) ||
+        !validA10Principal(caseRecord.client_uid) || a10ReviewConflict(actor.uid, caseRecord.client_uid))) {
+      throw new WorkforceError('AMENDMENT_SCOPE_DENIED', 403);
+    }
+
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
       const maxItems = spec.agent_id === 'A10' ? 10 : 50;
@@ -186,7 +193,10 @@ export class WorkforceDispatcher {
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
-    const effectiveFingerprint = spec.agent_id === 'A32'
+    const effectiveFingerprint = spec.agent_id === 'A42' && caseRecord
+      ? amendmentFingerprint(scope, caseRecord.status, pins, verifiedEvidence,
+        buildAmendmentReview(scope, caseRecord.status, safePayload, verifiedEvidence).data)
+      : spec.agent_id === 'A32'
       ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
@@ -337,6 +347,10 @@ export class WorkforceDispatcher {
     // An emergency stop, an ended session or a withdrawn assignment during the work: nothing is kept.
     await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
 
+    if (spec.agent_id === 'A42') {
+      await this.assertA42Snapshot(actor, scope, pins, domainResult.structured_data, effectiveFingerprint);
+    }
+
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
       ? buildA10Output(randomUUID(), jobId, scope, pins, effectiveFingerprint, null,
@@ -358,7 +372,8 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+      permitted_decisions: (spec.agent_id === 'A42' && !amendmentProposalApproval(domainResult.structured_data, scope, pins)) ||
+        (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A30' && !mappingProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A27' && !planningProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
@@ -377,6 +392,37 @@ export class WorkforceDispatcher {
     if (!jobId) return this.store.saveAdvisory(advisory);
     await this.store.completeJobWithAdvisory(advisory);
     return advisory;
+  }
+
+  // A42's durable advisory is a scoped workflow comparison, not a filing authorization.
+  private async assertA42Snapshot(
+    actor: WorkforceActor,
+    scope: import('../../../ai/types').AICaseScope,
+    pins: WorkforceAdvisoryOutput['evidence_pins'],
+    data: WorkforceAdvisoryOutput['structured_data'],
+    fingerprint: string,
+    approvalRequestedBy?: string,
+  ): Promise<void> {
+    const spec = getWorkforceAgentSpec('A42');
+    const current = await this.env.loadCase(actor.tenant_id, scope);
+    assertCaseScopeMatch(current, scope, spec.workflow_stages);
+    if (!validA10Principal(actor.uid) || !validA10Principal(current.client_uid) ||
+        a10ReviewConflict(actor.uid, current.client_uid) || !await this.env.isStaffAssigned(actor, current)) {
+      throw new WorkforceError('AMENDMENT_SCOPE_DENIED', 403);
+    }
+    assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id), 'A42', current.active_stage, spec.authorized_tools);
+    if (approvalRequestedBy !== undefined &&
+        (!['cpa', 'ea'].includes(actor.role) || [current.preparer_uid, approvalRequestedBy].some(uid =>
+          !validA10Principal(uid) || a10ReviewConflict(actor.uid, uid)))) {
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    }
+    const live = pins.length ? await this.env.loadEvidence(scope.tenant_id, scope, pins.map(pin => pin.source_id)) : [];
+    if (data.amendment_schema !== 'A42-v2' || data.case_status !== current.status ||
+        detectStaleEvidence(pins, live, scope).stale ||
+        amendmentFingerprint(scope, current.status, pins, live, data) !== fingerprint ||
+        (approvalRequestedBy !== undefined && !amendmentProposalApproval(data, scope, pins, live))) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'AMENDMENT_SNAPSHOT_CHANGED' });
+    }
   }
 
   async recordHumanDecision(
@@ -425,6 +471,8 @@ export class WorkforceDispatcher {
     }
 
     if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A42' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !amendmentProposalApproval(advisory.structured_data, scope, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A27' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
@@ -529,6 +577,14 @@ export class WorkforceDispatcher {
       }
       assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
         spec.agent_id, current.active_stage, spec.authorized_tools);
+    }
+
+    if (spec.agent_id === 'A42' && rawRequest.decision === 'APPROVE_PROPOSAL') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role) {
+        throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      }
+      await this.assertA42Snapshot(freshActor, scope, advisory.evidence_pins, advisory.structured_data,
+        advisory.evidence_fingerprint, advisory.requested_by);
     }
 
     // Drafts stored before this rule may still offer approval: calculated again from the stored lines and evidence.

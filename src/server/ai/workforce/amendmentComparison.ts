@@ -1,6 +1,6 @@
 export function compareAmendment(p: Readonly<Record<string, unknown>>) {
-  function cents(value: unknown) {
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+  function cents(value: unknown, signed = false) {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (!signed && value < 0))
       throw new Error('AMENDMENT_INVALID_INPUT');
     return value;
   }
@@ -22,8 +22,9 @@ export function compareAmendment(p: Readonly<Record<string, unknown>>) {
     const line = reference(row.line).toUpperCase();
     if (seen.has(line)) throw new Error('AMENDMENT_INVALID_INPUT');
     seen.add(line);
-    const before = cents(row.original_cents);
-    const after = cents(row.corrected_cents);
+    const before = cents(row.original_cents, true);
+    const after = cents(row.corrected_cents, true);
+    if (!Number.isSafeInteger(after - before)) throw new Error('AMENDMENT_INVALID_INPUT');
     const source = reference(row.source_id);
     const version = cents(row.document_version);
     if (!version) throw new Error('AMENDMENT_INVALID_INPUT');
@@ -32,11 +33,16 @@ export function compareAmendment(p: Readonly<Record<string, unknown>>) {
   const filing = p.original_filing_version === undefined ? null : cents(p.original_filing_version);
   if (filing === 0) throw new Error('AMENDMENT_INVALID_INPUT');
   const procedure = p.procedure_id === undefined ? null : reference(p.procedure_id);
+  const originalSource = p.original_filing_source_id === undefined ? null : reference(p.original_filing_source_id);
+  const procedureSource = p.procedure_source_id === undefined ? null : reference(p.procedure_source_id);
+  const procedureVersion = p.procedure_document_version === undefined ? null : cents(p.procedure_document_version);
+  if ((originalSource && filing === null) || (procedureSource && (!procedure || !procedureVersion)) || procedureVersion === 0)
+    throw new Error('AMENDMENT_INVALID_INPUT');
   const steps = [
     ...(filing === null ? ['OBTAIN_ORIGINAL_VERSION'] : ['VERIFY_ORIGINAL_VERSION']),
     ...(changes.length ? ['VERIFY_CHANGED_ITEMS'] : ['REQUEST_CHANGED_ITEMS']),
     ...(procedure ? ['VERIFY_PROCEDURE_APPROVAL'] : ['REQUEST_APPROVED_PROCEDURE']),
     'CPA_EA_REVIEW',
   ];
-  return { originalTax, correctedTax, reason, varianceCents: correctedTax - originalTax, filing, procedure, changes, steps };
+  return { originalTax, correctedTax, reason, varianceCents: correctedTax - originalTax, filing, procedure, originalSource, procedureSource, procedureVersion, changes, steps };
 }

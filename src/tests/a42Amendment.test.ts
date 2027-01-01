@@ -6,8 +6,8 @@ import { dispatchSpecializedAgent } from '../server/ai/workforce/dispatcher';
 const scope = { tenant_id: 'firm', client_id: 'client', tax_case_id: 'case', tax_year: 2025 };
 const item = { line: '1a', original_cents: 20, corrected_cents: 15, source_id: 'doc', document_version: 2 };
 const payload = { original_tax_cents: 40, corrected_tax_cents: 40, amendment_reason: 'Revised wages', amendment_items: [item] };
-const doc = { ...scope, source_id: 'doc', document_version: 2, document_status: 'VERIFIED', quarantine_status: 'CLEAN' };
-const ctx = { scope, caseRecord: scope, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [doc] };
+const doc = { ...scope, source_id: 'doc', document_version: 2, document_record_id: 'doc-record', source_hash: 'a'.repeat(64), document_status: 'VERIFIED', quarantine_status: 'CLEAN' };
+const ctx = { scope, caseRecord: { ...scope, status: 'ACTIVE', client_uid: 'client-user' }, actor: { uid: 'staff', tenant_id: 'firm', status: 'active', role: 'ea' }, evidence: [doc] };
 const dispatch = (input: unknown) => dispatchSpecializedAgent({ agentId: 'A42', payload: input } as any);
 
 test('unchanged tax still requires review of revised wages', () => {
@@ -37,11 +37,12 @@ test('bind original version to a distinct scoped evidence reference when provide
   const input = { ...payload, original_filing_version: 1 };
   assert.ok((review(ctx as any, input).structured_data as any).steps.includes('OBTAIN_ORIGINAL_FILING_SOURCE'));
   const linked = { ...input, original_filing_source_id: 'filed' };
-  const filed = { ...doc, source_id: 'filed', document_version: 1 };
+  const filed = { ...doc, source_id: 'filed', document_version: 1, document_record_id: 'filed-record', source_hash: 'b'.repeat(64) };
   const invoke = (evidence: object[]) => review({ ...ctx, evidence } as any, linked);
   const result = invoke([doc, filed]);
   assert.deepEqual(result.findings[0]?.evidence_source_ids, ['filed', 'doc']);
   assert.equal(result.structured_data.original_version_matched, true);
+  assert.equal(result.structured_data.amendment_review_ready, false);
   for (const patch of [{ document_version: 3 }, { tenant_id: 'foreign' }, { quarantine_status: 'BLOCKED' }])
     assert.throws(() => invoke([doc, { ...filed, ...patch }]), { code: 'AMENDMENT_SOURCE_UNAVAILABLE' });
 });
