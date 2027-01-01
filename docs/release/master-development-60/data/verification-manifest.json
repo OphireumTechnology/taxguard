@@ -1,0 +1,584 @@
+{
+ "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+ "environment": {
+  "node": "v22.23.2",
+  "system": "Windows_NT 10.0.26300",
+  "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+  "cores": 12,
+  "memoryGb": 16,
+  "temporaryFiles": "D:\\TaxGuard\\Temp"
+ },
+ "startedAt": "2027-01-01T03:45:59.768Z",
+ "resumedAt": [],
+ "suites": {
+  "load": {
+   "status": "PASSED",
+   "command": "npm run -s test:load -- \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/load.json\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:45:59.772Z",
+   "log": "645862fd/load.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:26.048Z",
+   "seconds": 86
+  },
+  "security": {
+   "status": "PASSED",
+   "command": "npm run -s test:security -- \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/security.json\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:26.049Z",
+   "log": "645862fd/security.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:53.602Z",
+   "seconds": 28
+  },
+  "trace": {
+   "status": "PASSED",
+   "command": "node scripts/verify-local-traceability.mjs",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.603Z",
+   "log": "645862fd/trace.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:55.007Z",
+   "seconds": 1
+  },
+  "branding": {
+   "status": "PASSED",
+   "command": "node scripts/verify-branding.mjs",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.616Z",
+   "log": "645862fd/branding.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:55.939Z",
+   "seconds": 2
+  },
+  "manifest": {
+   "status": "PASSED",
+   "command": "node scripts/staging/migration-manifest.mjs && node scripts/staging/migration-review-bundle.mjs",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.629Z",
+   "log": "645862fd/manifest.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:54.539Z",
+   "seconds": 1
+  },
+  "format": {
+   "status": "PASSED",
+   "command": "git diff --check origin/main HEAD",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.645Z",
+   "log": "645862fd/format.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:54.303Z",
+   "seconds": 1
+  },
+  "secrets": {
+   "status": "PASSED",
+   "command": "npm run security:secrets",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.659Z",
+   "log": "645862fd/secrets.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:58.470Z",
+   "seconds": 5
+  },
+  "audit": {
+   "status": "PASSED",
+   "command": "npm audit --audit-level=high",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.676Z",
+   "log": "645862fd/audit.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:47:56.329Z",
+   "seconds": 3
+  },
+  "guard": {
+   "status": "PASSED",
+   "command": "node scripts/integration-guard.mjs --base origin/main --head HEAD",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.695Z",
+   "log": "645862fd/guard.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:01.610Z",
+   "seconds": 8
+  },
+  "typecheck": {
+   "status": "PASSED",
+   "command": "npx tsc --noEmit",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.712Z",
+   "log": "645862fd/typecheck.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:35.390Z",
+   "seconds": 42
+  },
+  "build": {
+   "status": "PASSED",
+   "command": "npm run build",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:47:53.730Z",
+   "log": "645862fd/build.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:09.432Z",
+   "seconds": 16
+  },
+  "secrets-build": {
+   "status": "PASSED",
+   "command": "node scripts/staging/scan-secrets.mjs --dir dist",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:48:35.391Z",
+   "log": "645862fd/secrets-build.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:35.892Z",
+   "seconds": 1
+  },
+  "secrets-commits": {
+   "status": "PASSED",
+   "command": "node scripts/staging/scan-secrets.mjs --range origin/main..HEAD",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:48:35.404Z",
+   "log": "645862fd/secrets-commits.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:37.302Z",
+   "seconds": 2
+  },
+  "whitelabel": {
+   "status": "PASSED",
+   "command": "npm run security:white-label",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:48:35.423Z",
+   "log": "645862fd/whitelabel.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:36.245Z",
+   "seconds": 1
+  },
+  "boundary": {
+   "status": "PASSED",
+   "command": "node scripts/production-boundary-smoke.mjs",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:48:35.447Z",
+   "log": "645862fd/boundary.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:43.109Z",
+   "seconds": 8
+  },
+  "dependency": {
+   "status": "PASSED",
+   "command": "node scripts/production-dependency-smoke.mjs",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:48:35.472Z",
+   "log": "645862fd/dependency.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:48:50.007Z",
+   "seconds": 15
+  },
+  "controls": {
+   "status": "PASSED",
+   "command": "npm run audit:controls -- \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/controls\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:48:35.495Z",
+   "log": "645862fd/controls.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T03:49:58.817Z",
+   "seconds": 83
+  },
+  "unit": {
+   "status": "PASSED",
+   "command": "npx vitest run",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:49:58.818Z",
+   "log": "645862fd/unit.log",
+   "environment": {},
+   "exitCode": 0,
+   "tests": {
+    "passed": 6480,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T03:57:44.856Z",
+   "seconds": 466
+  },
+  "db1": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=1/3",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:49:58.831Z",
+   "log": "645862fd/db1.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race",
+    "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/rollback.csv",
+    "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/privileges.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 273,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:04:02.813Z",
+   "seconds": 844
+  },
+  "db2": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=2/3",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:49:58.843Z",
+   "log": "645862fd/db2.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race",
+    "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/rollback.csv",
+    "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/privileges.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 398,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:01:26.769Z",
+   "seconds": 688
+  },
+  "db3": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.db.config.ts --shard=3/3",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T03:49:58.854Z",
+   "log": "645862fd/db3.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race",
+    "ROLLBACK_EVIDENCE_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/rollback.csv",
+    "FUNCTION_PRIVILEGES_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/privileges.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 254,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:02:32.058Z",
+   "seconds": 753
+  },
+  "functions": {
+   "status": "PASSED",
+   "command": "npx vitest run -c vitest.functions.config.ts",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:04:02.815Z",
+   "log": "645862fd/functions.log",
+   "environment": {
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/cov",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 223,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:06:19.433Z",
+   "seconds": 137
+  },
+  "relcand": {
+   "status": "PASSED",
+   "command": "npm run staging:migration:release-candidate",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:04:02.831Z",
+   "log": "645862fd/relcand.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T04:04:33.784Z",
+   "seconds": 31
+  },
+  "rpc-coverage": {
+   "status": "PASSED",
+   "command": "node scripts/release/rpc-coverage.mjs \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/cov\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:06:19.434Z",
+   "log": "645862fd/rpc-coverage.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T04:06:19.917Z",
+   "seconds": 0
+  },
+  "backup": {
+   "status": "PASSED",
+   "command": "npm run -s staging:backup:local",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:06:19.918Z",
+   "log": "645862fd/backup.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T04:06:54.041Z",
+   "seconds": 34
+  },
+  "recovery": {
+   "status": "PASSED",
+   "command": "npm run -s staging:recovery:local",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:06:54.043Z",
+   "log": "645862fd/recovery.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T04:07:23.011Z",
+   "seconds": 29
+  },
+  "workforce": {
+   "status": "PASSED",
+   "command": "npx vitest run workforceBrowser",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:07:23.012Z",
+   "log": "645862fd/workforce.log",
+   "environment": {},
+   "exitCode": 0,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:07:42.128Z",
+   "seconds": 19
+  },
+  "e2e-devonly": {
+   "status": "PASSED",
+   "command": "npm run test:e2e -- 15-phase12c-recovery",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:07:42.130Z",
+   "log": "645862fd/e2e-devonly.log",
+   "environment": {
+    "E2E_PROFILES": "default"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:08:36.804Z",
+   "seconds": 55
+  },
+  "e2e-default": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:08:36.806Z",
+   "log": "645862fd/e2e-default.log",
+   "environment": {
+    "E2E_PROFILES": "default",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1",
+    "TAXGUARD_RPC_COVERAGE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/cov-browser",
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 206,
+    "failed": 0,
+    "skipped": 1
+   },
+   "finishedAt": "2027-01-01T04:49:11.194Z",
+   "seconds": 2434
+  },
+  "e2e-provider": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:09:06.838Z",
+   "log": "645862fd/e2e-provider.log",
+   "environment": {
+    "E2E_PROFILES": "provider",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:21:43.410Z",
+   "seconds": 757
+  },
+  "e2e-superadmin": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:21:43.412Z",
+   "log": "645862fd/e2e-superadmin.log",
+   "environment": {
+    "E2E_PROFILES": "superadmin",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:23:01.249Z",
+   "seconds": 78
+  },
+  "e2e-audit": {
+   "status": "PASSED",
+   "command": "npm run test:e2e",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:23:01.251Z",
+   "log": "645862fd/e2e-audit.log",
+   "environment": {
+    "E2E_PROFILES": "audit",
+    "E2E_BUILT_SITE": "1",
+    "E2E_KEEP_LOG": "1",
+    "PORTAL_AUDIT_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/portal-audit.json",
+    "MENU_SWEEP_OUT": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/menu-sweep.json"
+   },
+   "exitCode": 0,
+   "tests": {
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0
+   },
+   "finishedAt": "2027-01-01T04:29:04.047Z",
+   "seconds": 363
+  },
+  "form-mapping-15-1": {
+   "status": "PASSED",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/repeat-1.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:49:11.196Z",
+   "log": "645862fd/form-mapping-15-1.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T05:09:10.187Z",
+   "seconds": 1199
+  },
+  "form-mapping-15-2": {
+   "status": "PASSED",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/repeat-2.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:49:41.226Z",
+   "log": "645862fd/form-mapping-15-2.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T05:09:39.225Z",
+   "seconds": 1198
+  },
+  "form-mapping-15-3": {
+   "status": "PASSED",
+   "command": "node scripts/e2e/repeat-journey.mjs 5 \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/repeat-3.json\" \"02-practice 03-ledger 07-tax-engine\" \"deterministic form mapping\" \"creates and activates an engagement|a client uploads through|after a clean scan|prepares a balanced|categorizes a bank|maps every balance|advances with system-verified|runs end to end with maker-checker|tax conclusions with evidence\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T04:50:11.215Z",
+   "log": "645862fd/form-mapping-15-3.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T05:10:08.931Z",
+   "seconds": 1198
+  },
+  "authorization": {
+   "status": "PASSED",
+   "command": "npm run test:db:authorization -- \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/authz\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T05:10:08.932Z",
+   "log": "645862fd/authorization.log",
+   "environment": {
+    "TAXGUARD_RPC_RACE_DIR": "D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race"
+   },
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T05:27:31.166Z",
+   "seconds": 1042
+  },
+  "races": {
+   "status": "PASSED",
+   "command": "node scripts/release/race-report.mjs \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race\" \"D:/TaxGuard/Temp/claude/s/198457802348/scratchpad/final60/645862fd/race.json\"",
+   "attempts": [],
+   "commit": "645862fde96e5ff59ad93e1cb6191e49a435ff7c",
+   "startedAt": "2027-01-01T05:27:31.168Z",
+   "log": "645862fd/races.log",
+   "environment": {},
+   "exitCode": 0,
+   "finishedAt": "2027-01-01T05:27:31.777Z",
+   "seconds": 1
+  }
+ },
+ "history": [],
+ "separately": [
+  {
+   "name": "hosted-ci",
+   "where": "GitHub Actions on the pushed commit"
+  },
+  {
+   "name": "supabase-preview",
+   "where": "Hosted database; needs a decision of the owner"
+  },
+  {
+   "name": "edge-functions",
+   "where": "Not applicable: the repository has none"
+  },
+  {
+   "name": "providers",
+   "where": "Real providers need test accounts; here they are stand-ins"
+  },
+  {
+   "name": "staging",
+   "where": "No staging environment exists"
+  },
+  {
+   "name": "independent-review",
+   "where": "By a person who did not write the code"
+  }
+ ],
+ "finishedAt": "2027-01-01T05:27:31.778Z"
+}

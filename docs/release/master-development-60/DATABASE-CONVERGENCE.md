@@ -1,0 +1,29 @@
+# Database
+
+**Nothing was applied to a hosted database.** D13 (which database is the official one) stays with the owner.
+
+| Fact | Number |
+| --- | --- |
+| Migrations in order | 159 |
+| of these proposals | 145 |
+| with a tested way back | 146 |
+| Functions in use | 331 |
+| Approved proposals | 0 |
+
+## New proposals
+
+| Nr | File | Depends on | Checksum |
+| --- | --- | --- | --- |
+| 158 | `20270101090000_taxguard_profile_changes.sql` | 3 | `554020dac0bf0f05` |
+| 159 | `20270101100000_taxguard_ledger_evidence.sql` | 3 | `f12956e5a11a39d2` |
+
+| Proposal | Protection |
+| --- | --- |
+| Profile changes | Old and new value cannot be changed. Nobody decides the own request. A decision compares the record again. Only the last four digits of a tax number are accepted |
+| Ledger evidence | The document must belong to the client, be verified and clean. Version and checksum are fixed. A link is removed only with a reason |
+
+## What was tested on a disposable database
+
+Every migration forward in order, twice where it may run twice; every way back; an interruption at each step; every function with the wrong person; the access of every function; backup and restore into a second database. Result: passed, see `REGRESSION-TEST-EVIDENCE.md`.
+
+How to apply, after approval: `docs/production/MIGRATION-INSTRUCTIONS.md`.
