@@ -15,6 +15,8 @@
 | A25 | Cloud `e615d806` | `f1120030` | Annual figures, quarters and payroll register each need their own document. Nothing is paid or filed |
 | A26 | Cloud `1660b5b6` | `4dccc51e`, `4cf4ecf2` | The plan for estimated payments can be approved only if every fact and receipt has a document. Only 2025 has one. Nothing is paid |
 | A27 | Cloud `43dc0338` | `75f917eb`, `f2012a2c` | Compares entered figures; it calculates nothing. Only a complete comparison can be approved, never a tax plan |
+| A28 | Cloud `5b3a0ba0` | `bcbd75cd`, `00b79ac9` | Compares the amounts of a calculation with their documents and with a second calculation. It runs no tax engine and approves nothing |
+| A29 | Cloud `c090d121` | `ea41360e`, `00b79ac9`, `c40cb7c8` | A checklist before a return is put together. Open points and approved calculations are counted by the server. It writes no return |
 
 ## All agents
 

@@ -46,5 +46,6 @@
 | Do the lists of allowed addresses match the pages? | Not for managers: three lists of a case were refused. Repaired (D200), and a test now compares them |
 | Is there a stored reference that nobody checked? | Yes: the documents of a ledger entry. Built (D194) |
 | Do page and server judge a result of an agent by the same rule? | Not for A14 and A24 to A27. Repaired (D195, D197, D198, D201) |
+| Does an agent believe a typed statement that the database could contradict? | Yes: A29, A33, A35 and A36 took the number of open points from the person. Repaired (D203) |
 
 A search never proves that nothing is left.

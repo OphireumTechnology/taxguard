@@ -12,6 +12,7 @@ The branch starts at `57c47044` (57.0). The commits of others keep their author.
 | Cloud A22, A23, A24 | `b20a0808`, `61d249f0`, `240d3f37` | Code unchanged |
 | Cloud A25 `e615d806` | `f1120030` | Code unchanged; our page shows its new answers |
 | Cloud A26 `1660b5b6`, A27 `43dc0338` | `4dccc51e`, `75f917eb` | Code unchanged except for the places where both met; our page shows their new answers |
+| Cloud A28 `5b3a0ba0`, A29 `c090d121` | `bcbd75cd`, `ea41360e` | Code unchanged except for the places where both met; our page shows them, and the server adds the facts on record to A29 |
 | `6a58aa9e` and `ce059411` | One commit | The browser test of A09 that failed by chance |
 | Antigravity 60.0 batch 3 `83f389af` | `418ee70a` | Only the removal of 26 unused calls |
 | Antigravity 60.0 batch 4 `bbb6bf82` | `86f1cfb0` | The idea of a stored exception; written again with a second person, a list and a stop for returns |
@@ -36,7 +37,7 @@ Nothing of theirs was deleted. It stays on their branches.
 | --- | --- |
 | Claude | Server, database, services, security, tests across parts |
 | Antigravity | Pages and browser acceptance |
-| Cloud AI workforce | Agents. A28 (`5b3a0ba0`) and A29 (`c090d121`) were published during the complete check and are not in this version. Next: A30 |
+| Cloud AI workforce | Agents. A30 `0f4278b8` and A31 `4b44f239` came during the last check and are combined next. Next for Cloud: A32 |
 
 ## Commits
 
@@ -68,3 +69,11 @@ Nothing of theirs was deleted. It stays on their branches.
 | `deaf5537` | Ophireum Multimedia Production | docs: record A27 evidence, test results and integrated A10 hosted acceptance boundary |
 | `f2012a2c` | ar-tax-services-portal | feat(ui): show the A27 comparison, what is open in it and why it cannot be approved |
 | `cb67fcfc` | ar-tax-services-portal | docs(traceability): refresh hashes for open points and A27 |
+| `3f715bd7` | ar-tax-services-portal | docs: 60.0 reports and evidence for cb67fcfc |
+| `bcbd75cd` | Ophireum Multimedia Production | feat(workforce): bind A28 reported calculation and component reconciliation to scoped evidence |
+| `ea41360e` | Ophireum Multimedia Production | feat(workforce): bind A29 return assembly to reported approval and form evidence |
+| `af83c6e3` | ar-tax-services-portal | test(ai): wait for the loaded result of A15, A18 and A19 before reading its rows |
+| `00b79ac9` | ar-tax-services-portal | feat(ui): show what A28 and A29 found open, in plain words |
+| `c40cb7c8` | ar-tax-services-portal | feat(workforce): A29 counts open points and approved calculations of the case itself |
+| `2a48a550` | ar-tax-services-portal | feat(workforce): A33, A35 and A36 count the open points of the case too |
+| `2536b628` | ar-tax-services-portal | fix(ui): say that open points or calculations may have changed, not only documents |
