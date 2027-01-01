@@ -10,6 +10,8 @@ import { assessMateriality, conservativeMaterialityTier, MATERIALITY_SIGNALS, pa
 import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
 import { filingHandoff } from '../filingHandoff';
+import { a38EvidenceStates, completeFilingFacts, type A38ReadinessProof } from '../filingReadinessEvidence';
+import { sha256Json } from '../authority';
 import {
   WorkforceError,
   type PreparationFacts,
@@ -471,10 +473,12 @@ export function runA37FilingReadiness(
 export function runA38FilingManifest(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
+  readinessProof: A38ReadinessProof | null = null,
 ): WorkforceDomainHandlerResult {
   const { scope, actor, caseRecord } = ctx;
   if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
        actor.tenant_id !== scope.tenant_id || actor.status !== 'active' ||
+      !validA10Principal(caseRecord.client_uid) || a10ComparisonKey(actor.uid) === a10ComparisonKey(caseRecord.client_uid) ||
       !['cpa', 'ea', 'senior_reviewer'].includes(actor.role) ||
       caseRecord.tenant_id !== scope.tenant_id || caseRecord.client_id !== scope.client_id ||
       caseRecord.tax_case_id !== scope.tax_case_id || caseRecord.tax_year !== scope.tax_year)
@@ -482,7 +486,7 @@ export function runA38FilingManifest(
   let draft: ReturnType<typeof filingHandoff>;
   try { draft = filingHandoff(scope, payload); }
   catch { throw new WorkforceError('INVALID_FILING_HANDOFF', 400); }
-  const { forms, checksum: manifestHash, blockers, source, version } = draft;
+  const { forms, blockers, source, version } = draft;
   const matches = source ? ctx.evidence.filter(e => typeof e.source_id === 'string' &&
     a10ComparisonKey(e.source_id) === a10ComparisonKey(source)) : [];
   const doc = matches[0];
@@ -491,11 +495,21 @@ export function runA38FilingManifest(
       doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year || doc.document_status !== 'VERIFIED' ||
       doc.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(doc.document_version) || doc.document_version < 1))
     throw new WorkforceError('HANDOFF_SOURCE_UNAVAILABLE', 403);
+  const packagePin = doc && validA10Principal(doc.document_record_id) &&
+    typeof doc.source_hash === 'string' && /^[a-f0-9]{64}$/.test(doc.source_hash)
+    ? { source_id: doc.source_id, document_record_id: doc.document_record_id,
+      document_version: doc.document_version, source_hash: doc.source_hash } : null;
+  if (doc && !packagePin && !blockers.includes('PACKAGE_REFERENCE_REQUIRED')) blockers.push('PACKAGE_REFERENCE_REQUIRED');
+  if (!readinessProof && !blockers.includes('A37_READINESS_REQUIRED')) blockers.push('A37_READINESS_REQUIRED');
   if (doc && version !== undefined && doc.document_version !== version) blockers.push('STALE_PACKAGE');
   if (caseRecord.status !== 'READY') blockers.push('CASE_NOT_READY');
   const recorded = recordedFacts(ctx);
-  if (recorded?.open_points || recorded?.serious_diagnostics || !onRecord(recorded, 'authorized') || !onRecord(recorded, 'signed'))
+  if (!completeFilingFacts(recorded ?? undefined))
     blockers.push('CASE_RECORDS_INCOMPLETE');
+  const manifestHash = sha256Json({ schema: 'A38-v3', scope, forms, requested_source: source ?? null,
+    requested_version: version ?? null, readiness_passed: payload.readiness_passed ?? null,
+    package_pin: packagePin, readiness_evidence: readinessProof, recorded_case_facts: recorded,
+    recorded_case_status: caseRecord.status, evidence_states: a38EvidenceStates(ctx.evidence) });
   const needsCorrection = blockers.length > 0;
   blockers.push('EXPLICIT_FILER_AUTHORIZATION_REQUIRED');
   return {
@@ -515,7 +529,10 @@ export function runA38FilingManifest(
       handoff_status: needsCorrection ? 'CORRECTION_REQUIRED' : 'AWAITING_FILER_REVIEW',
       included_forms: forms,
       recorded_case_facts: recorded,
-      manifest_sha256: manifestHash, manifest_schema: 'A38-v2', blockers,
+      manifest_sha256: manifestHash, manifest_schema: 'A38-v3', blockers,
+      package_source_id: source ?? null, package_pin: packagePin,
+      readiness_evidence: readinessProof, recorded_case_status: caseRecord.status,
+      filing_evidence_states: a38EvidenceStates(ctx.evidence), exact_package_attested: false,
       requested_package_version: version ?? null, evidence_version: doc?.document_version ?? null,
       filing_authorized: false,
       live_transmission_performed: false,

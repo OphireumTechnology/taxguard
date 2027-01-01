@@ -1,3 +1,5 @@
+import { a38EvidenceStates, loadA38ReadinessProof, type A38ReadinessProof } from './filingReadinessEvidence';
+import { runA38FilingManifest } from './batches/batch4ReviewRelease';
 import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
@@ -172,6 +174,11 @@ export class WorkforceDispatcher {
       }
     }
 
+    if (spec.agent_id === 'A38' && (!caseRecord || !validA10Principal(actor.uid) ||
+        !validA10Principal(caseRecord.client_uid) || a10ReviewConflict(actor.uid, caseRecord.client_uid))) {
+      throw new WorkforceError('HANDOFF_SCOPE_DENIED', 403);
+    }
+
     let verifiedEvidence = [] as readonly import('./contracts').AuthorizedDocumentEvidence[];
     if (spec.requires_evidence || sourceIds.length > 0) {
       const maxItems = spec.agent_id === 'A10' ? 10 : 50;
@@ -186,7 +193,7 @@ export class WorkforceDispatcher {
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
-    const effectiveFingerprint = spec.agent_id === 'A32'
+    let effectiveFingerprint = spec.agent_id === 'A32'
       ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
@@ -195,6 +202,14 @@ export class WorkforceDispatcher {
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
       : baseFingerprint;
 
+    const a38Proof = spec.agent_id === 'A38'
+      ? await loadA38ReadinessProof(this.env, this.store, scope, caseRecord,
+        safePayload.package_source_id, safePayload.package_version) : null;
+    if (spec.agent_id === 'A38') {
+      effectiveFingerprint = sha256Json({ scope, agent_id: 'A38', pins,
+        case_status: caseRecord?.status ?? null, facts: caseRecord?.preparationFacts ?? null,
+        evidence_states: a38EvidenceStates(verifiedEvidence), readiness_evidence: a38Proof });
+    }
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
     const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
       spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
@@ -203,7 +218,7 @@ export class WorkforceDispatcher {
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
-      return await this.runAndPersist(spec, token, actor, scope, caseRecord, intent, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
+      return await this.runAndPersist(spec, token, actor, scope, caseRecord, intent, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId, a38Proof);
     } catch (error) {
       if (jobId) {
         const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_EXECUTION_FAILED';
@@ -319,9 +334,9 @@ export class WorkforceDispatcher {
     pins: WorkforceAdvisoryOutput['evidence_pins'],
     effectiveFingerprint: string,
     jobId: string | null,
+    a38Proof: A38ReadinessProof | null,
   ): Promise<WorkforceAdvisoryOutput> {
-    const domainResult = await spec.handler(
-      {
+    const handlerContext = {
         actor,
         caseRecord,
         evidence: verifiedEvidence,
@@ -330,12 +345,17 @@ export class WorkforceDispatcher {
         request_id: intent.request_id,
         ocrConfig: this.env.getOcrProviderConfig(),
         gatewayConfigured: this.env.isLlmGatewayConfigured(),
-      },
-      safePayload,
-    );
+      };
+    const domainResult = spec.agent_id === 'A38'
+      ? runA38FilingManifest(handlerContext, safePayload, a38Proof)
+      : await spec.handler(handlerContext, safePayload);
 
     // An emergency stop, an ended session or a withdrawn assignment during the work: nothing is kept.
     await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
+
+    if (spec.agent_id === 'A38') {
+      await this.assertA38Snapshot(actor, scope, pins, domainResult.structured_data);
+    }
 
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
@@ -377,6 +397,35 @@ export class WorkforceDispatcher {
     if (!jobId) return this.store.saveAdvisory(advisory);
     await this.store.completeJobWithAdvisory(advisory);
     return advisory;
+  }
+
+  // Bind acknowledgements and persistence to a fresh server-owned snapshot.
+  // Correcting/rejecting an old advisory remains possible under the ordinary decision rules.
+  private async assertA38Snapshot(
+    actor: WorkforceActor,
+    scope: import('../../../ai/types').AICaseScope,
+    pins: WorkforceAdvisoryOutput['evidence_pins'],
+    data: WorkforceAdvisoryOutput['structured_data'],
+  ): Promise<void> {
+    const spec = getWorkforceAgentSpec('A38');
+    let current = await this.env.loadCase(actor.tenant_id, scope);
+    assertCaseScopeMatch(current, scope, spec.workflow_stages);
+    if (!validA10Principal(current.client_uid) || a10ReviewConflict(actor.uid, current.client_uid) ||
+        !await this.env.isStaffAssigned(actor, current)) throw new WorkforceError('HANDOFF_SCOPE_DENIED', 403);
+    assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id), 'A38', current.active_stage, spec.authorized_tools);
+    if (this.env.loadPreparationFacts) {
+      current = { ...current, preparationFacts: await this.env.loadPreparationFacts(current, true) };
+    }
+    const live = pins.length ? await this.env.loadEvidence(scope.tenant_id, scope, pins.map(p => p.source_id)) : [];
+    const proof = await loadA38ReadinessProof(this.env, this.store, scope, current,
+      data.package_source_id, data.requested_package_version);
+    if (data.manifest_schema !== 'A38-v3' || data.recorded_case_status !== current.status ||
+        sha256Json(data.recorded_case_facts ?? null) !== sha256Json(current.preparationFacts ?? null) ||
+        detectStaleEvidence(pins, live, scope).stale ||
+        sha256Json(data.filing_evidence_states ?? null) !== sha256Json(a38EvidenceStates(live)) ||
+        sha256Json(data.readiness_evidence ?? null) !== sha256Json(proof)) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'FILING_HANDOFF_SNAPSHOT_CHANGED' });
+    }
   }
 
   async recordHumanDecision(
@@ -513,6 +562,12 @@ export class WorkforceDispatcher {
         throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
       }
       await recheckCollectionAssignment(this.env, actor, freshActor, caseRecord);
+    }
+
+    if (spec.agent_id === 'A38' && rawRequest.decision === 'ACKNOWLEDGE') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role)
+        throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      await this.assertA38Snapshot(freshActor, scope, advisory.evidence_pins, advisory.structured_data);
     }
 
     if (spec.agent_id === 'A34') {

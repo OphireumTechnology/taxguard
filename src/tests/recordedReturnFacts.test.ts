@@ -43,7 +43,8 @@ it('A34 asks about the diagnostics and open points on record', () => {
 it('A38 names unfinished records as a reason', () => {
   const run = (facts: Facts) => (runA38FilingManifest(context(facts), { included_forms: ['FORM 1040'], readiness_passed: true }).structured_data as { blockers: string[] }).blockers.includes('CASE_RECORDS_INCOMPLETE');
   for (const facts of [{ open_points: 1 }, { serious_diagnostics: 1 }, { returns: { ...done, authorized: 0 } }, { returns: { ...done, signed: 0 } }]) expect(run(facts)).toBe(true);
-  for (const facts of [{}, undefined]) expect(run(facts)).toBe(false);
+  expect(run({})).toBe(false);
+  for (const facts of [undefined, { returns: null }, { open_points: null }, { serious_diagnostics: null }, { returns: { ...done, signed: null } }]) expect(run(facts)).toBe(true);
 });
 it('asks only for records that this database has, and answers null for the rest', async () => {
   const environment = (kept: Record<string, boolean>, asked: string[]) => new PgWorkforceEnvironment({ transaction: async (work: (sql: unknown) => unknown) => work({ query: async (text: string) => {
