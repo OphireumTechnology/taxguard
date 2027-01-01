@@ -17,6 +17,10 @@ import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
 import { A17ResearchCitationsView, type A17ResearchData } from './A17ResearchCitationsView';
 import { A24DepreciationEvidenceView, type A24EvidencePin } from './A24DepreciationEvidenceView';
+import { A22DeductionEvidenceView } from './A22DeductionEvidenceView';
+import { A23CreditEvidenceView } from './A23CreditEvidenceView';
+import { A25PayrollEvidenceView } from './A25PayrollEvidenceView';
+import type { ScopedEvidencePin } from './factEvidenceSupport';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -1047,6 +1051,10 @@ function DeductionReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
     <ul>{data.rows.map(row => <li key={row.label}>{row.label} · {row.value}</li>)}</ul>
     {data.issues.map((issue, i) => <p key={i}>{issue.replaceAll('_', ' ')}</p>)}
     <p>Preparer must verify eligibility and supporting records. Filing is not authorized.</p>
+    <A22DeductionEvidenceView
+      structuredData={advisory.structured_data}
+      evidencePins={advisory.evidence_pins as readonly ScopedEvidencePin[]}
+    />
   </section>;
 }
 
@@ -1104,6 +1112,10 @@ export function CreditReview({ advisory }: { advisory: CreditAdvisory }) {
     <strong>Combined candidate before liability limits · {money(data.total)}</strong>
     {data.issues.map(issue => <p key={issue}>{issue.replaceAll('_', ' ')}</p>)}
     <p>Preparer must verify eligibility, documentation and liability limits. Filing is not authorized.</p>
+    <A23CreditEvidenceView
+      structuredData={advisory.structured_data}
+      evidencePins={advisory.evidence_pins as readonly ScopedEvidencePin[]}
+    />
   </section>;
 }
 
@@ -1190,5 +1202,9 @@ export function PayrollReview({ advisory }: { advisory: PayrollAdvisory }) {
     {data.missing.map(n => <p key={n}>Q{n} missing</p>)}
     {data.issues.map(code => <p key={code}>{code.replaceAll('_', ' ')}</p>)}
     <p>Review does not authorize payment or filing.</p>
+    <A25PayrollEvidenceView
+      structuredData={advisory.structured_data}
+      evidencePins={advisory.evidence_pins as readonly ScopedEvidencePin[]}
+    />
   </section>;
 }

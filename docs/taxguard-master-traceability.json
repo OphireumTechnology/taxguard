@@ -6032,8 +6032,8 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "388b248ad2837995bb9804651926bd287fb591473b2d2876d48965f6513ad73b",
-      "bytes": 30337,
+      "sha256": "fa6e919722ac705dde7c7fae41383744897f06e808757ce4a26ece5040bd323a",
+      "bytes": 30446,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
         "## Not re-runnable files",
@@ -7724,6 +7724,12 @@
       "headings": []
     },
     {
+      "file": "docs/proposed-migrations/20270101090000_taxguard_profile_amendments.sql",
+      "sha256": "914c55607eadb95309f8be504b496c87c3e0df4b7765a79832c22110fa6f11d0",
+      "bytes": 15662,
+      "headings": []
+    },
+    {
       "file": "docs/proposed-migrations/rollback/20261012000000_taxguard_staff_session_assurance.rollback.sql",
       "sha256": "720957fd5b96011df4abbb6c9adc5116d24447cdd46fc9e16a0db64cbeccfdaf",
       "bytes": 1073,
@@ -8585,6 +8591,12 @@
       "file": "docs/proposed-migrations/rollback/20261231090000_taxguard_case_plans.rollback.sql",
       "sha256": "5332ccc3de83a1b6793fe2e5bef4efd62161a3df8a26f51aff141979f79f9c3c",
       "bytes": 5520,
+      "headings": []
+    },
+    {
+      "file": "docs/proposed-migrations/rollbacks/20270101090000_taxguard_profile_amendments.rollback.sql",
+      "sha256": "6b05cdfeeb2bc650a8287444a931c6f3b04b54a33f22e1fcf761e1892f9a5a86",
+      "bytes": 1078,
       "headings": []
     },
     {
@@ -9831,6 +9843,23 @@
       ]
     },
     {
+      "file": "docs/release/master-dev-60/MASTER-DEVELOPMENT-60.0-BATCH2.md",
+      "sha256": "c1db76d94d53c47046d5bdd55f76c53dd1c05c7f6687e23f4596160c4f1de23b",
+      "bytes": 10114,
+      "headings": [
+        "# TaxGuard Master Development 60.0 — Batch 2 Report",
+        "## 1. Hosted CI Diagnosis & Exact Root-Cause Fixes",
+        "## 2. Cloud Workforce A24 Detailed Fact-Evidence Interface",
+        "## 3. Source-Derived Database & API Convergence Matrix",
+        "### Database (`docs/development/migration-execution-manifest.json`)",
+        "### API (`docs/development/production-route-inventory.json` + `src/server/routeCutover.ts`)",
+        "## 4. Verification Evidence (Local — Strictly Separated from Hosted CI & Hosted Production)",
+        "## 5. Canonical Strict Metrics (Rebuilt via `node scripts/build-local-traceability.mjs`)",
+        "## 6. Remaining Owner / External Blockers",
+        "## 7. Next Actionable Technical Priorities (Batch 3)"
+      ]
+    },
+    {
       "file": "docs/release/master-dev-60/MASTER-DEVELOPMENT-60.0-PACKAGE.md",
       "sha256": "829b817099d1024e55d4195a2252a581100f186f025fde824bb430dc0f59efbc",
       "bytes": 6681,
@@ -9840,6 +9869,14 @@
         "## 2. Reconciled Canonical Development Register (Claude `198/230` vs Antigravity `130/230`)",
         "## 3. AI Workforce A00–A60 Integration Snapshot",
         "## 4. Database, API, Security & Release Gates"
+      ]
+    },
+    {
+      "file": "docs/release/master-dev-60/migration-dependency-plan.md",
+      "sha256": "4a64a36e232658cfd617c7995622b9eeb546802dc26475a64b5252522aeccb8b",
+      "bytes": 1291,
+      "headings": [
+        "# TaxGuard Executable Migration Dependency Plan (`docs/release/master-dev-60/migration-dependency-plan.md`)"
       ]
     },
     {
@@ -14333,7 +14370,7 @@
     "src/server/config/stagingEnvironmentValidator.ts": "5af61ffab24479bc6de35ac9fe68d93eb9542e44f2544af5b30174454dfc37c0",
     "src/server/legacyRouteBoundary.ts": "b1765b6cd0888721b8e8e0a4e2a52517a8532be52ba4e64c3dda9ee8876fe3f5",
     "src/server/observability/health.ts": "8d721077ed3d71dc72e8284344d96d1af51461ebc7c9666fb1628f66b0cf0b21",
-    "src/server/productionApp.ts": "7fe9272f5363b2cf42adbab32a63914a5be0268409bcc1214e473408a4eb1e52",
+    "src/server/productionApp.ts": "9b2ee9235f98790e29e914b6c245914e0ea02463ee5213ff43879d035a7176d2",
     "src/server/providerValidationTarget.ts": "48b4f073d12288883bb5eeff66bac202a3e9e322c41db947fac56d9afc65847b",
     "src/server/routes/bookkeeping.routes.ts": "b3f365cbdd524f6992b90d6cc0b9ed6a524873926920b86809db76e611d929b5",
     "src/server/routes/ledgerDispatch.routes.ts": "701c35c220634a3f14cd78d32482f07a2d8afd15637dd747644b1844ffc3718a",
@@ -14374,7 +14411,7 @@
     "src/server/taxguard/stageTwelveServerGate.ts": "12da2a85ee7086594e4b0696dd43f913ee3ff6799637a26c9da354b87582a184",
     "src/server/taxguard/stageTwoServerGate.ts": "2f3d6a2e3a47a375fef8e3002cfe11e245debf763ea18f9688b0739bf345846d",
     "src/server/taxguard/transactionalDatabase.ts": "278c78abbaae208975c02ca38156c3f68a915a1b5e0a1c82e35fcba0c5696c97",
-    "src/services/api.ts": "e15bd11fad60ca1af8dcecb51f39f856eb199f2711e40c6a52697e65691ef2ce",
+    "src/services/api.ts": "470b4512d33be0edf7d384b2d6139b477973db5172235457d700c3cb7a569a38",
     "src/services/clearLegacyWorkflowHints.ts": "0a8c71eb1be5c6070e6118fe1d3468f24238c12e30bd424393ca10573786a416",
     "src/supabase/clientMfa.ts": "f7ec42a26f2021c03c967d1b2c638f690596d1f5cfd4747938997b14a432455d",
     "src/taxguard/calculation/TaxCalculationContract.ts": "f141423cd4bd088618cdd64b6ea76956666db74d3e56621ac2aa93d424a7e863",

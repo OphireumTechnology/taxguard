@@ -74,7 +74,20 @@ it('shows the document requests that an A09 result was made from, and takes a de
   const ask = async (title: string, required: boolean) => { const sent = await fetch(`${ORIGIN}/api/vault/clients/${CLIENT}/requests`, { method: 'POST', headers: { Authorization: `Bearer ${tokens[MANAGER]}`, 'Content-Type': 'application/json', 'Idempotency-Key': 'agent-a09-' + title.replaceAll(' ', '-') },
     body: JSON.stringify({ engagementId: 'e2e-aid-engagement', taxYear: 2025, title, category: 'income', required }) }); expect(sent.status, await sent.text()).toBeLessThan(300); };
   await ask('Synthetic wages', true); await ask('Synthetic letter', false);
-  const run = async () => { const s = await openCase(PREPARER); await s.page.getByLabel('Select application agent').selectOption('A09'); await s.page.getByRole('button', { name: 'Run A09 Advisory' }).click(); await s.page.getByText('Document requests of revision', { exact: false }).first().waitFor(); return s; };
+  const a09Ids = async () => {
+    const r = await api(tokens[PREPARER], 'GET', `/api/ai-workforce/cases/${CASE}/advisories?${new URLSearchParams({ client_id: CLIENT, tax_year: '2025', agent_id: 'A09' })}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return (r.body.items as { advisory_id: string }[]).map(x => x.advisory_id);
+  };
+  const run = async () => {
+    const before = new Set(await a09Ids());
+    const s = await openCase(PREPARER);
+    await s.page.getByLabel('Select application agent').selectOption('A09');
+    await s.page.getByRole('button', { name: 'Run A09 Advisory' }).click();
+    await expect.poll(async () => (await a09Ids()).some(id => !before.has(id)), { timeout: 30_000 }).toBe(true);
+    await s.page.getByText('Document requests of revision', { exact: false }).first().waitFor();
+    return s;
+  };
   const s = await run(), table = s.page.getByRole('table', { name: 'Document requests at the time of this result' }).first(); await table.waitFor();
   expect(await table.getByRole('row').count()).toBe(3); expect(await table.innerText()).toMatch(/Required\s+Not received/); expect(await table.innerText()).toMatch(/Optional\s+Not received/);
   expect(await auditAccessibility(s.page, 'details[open]')).toEqual([]); expect(realErrors(s)).toEqual([]); await s.context.close();

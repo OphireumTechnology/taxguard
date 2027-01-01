@@ -415,6 +415,22 @@
       "category": "STAFF_ADMIN_SECURITY",
       "reason": "Staff identity, sessions, MFA recovery, membership, audit centre and security events."
     },
+    "taxguard_profile_amendment_create": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level profile amendment request with no engagement or tax year; client owner or authorized active staff via taxguard_profile_amend_actor, immutable once submitted, idempotent on request_key."
+    },
+    "taxguard_profile_amendment_effective": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Non-destructive client-level overlay of approved profile amendments across engagements/years; enforces taxguard_profile_amend_actor."
+    },
+    "taxguard_profile_amendment_list": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Client-level profile amendment history list; enforces taxguard_profile_amend_actor (client reads own only, staff scoped by taxguard_practice_client_access)."
+    },
+    "taxguard_profile_amendment_review": {
+      "category": "CLIENT_LEVEL_BY_DESIGN",
+      "reason": "Independent staff review of a client-level profile amendment; enforces active reviewer/manager/admin role, maker-checker (reviewed_by <> requested_by), sequential versioning, and immutability."
+    },
     "taxguard_rar_create": {
       "category": "CLIENT_LEVEL_BY_DESIGN",
       "reason": "Client-level records with no engagement or tax year (Stage 01 onboarding identity, chart of accounts, bank feeds, notifications, consultations, reassignment requests), recorded as client-level by design in the Phase 14 dossier."

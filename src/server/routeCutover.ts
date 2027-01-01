@@ -54,6 +54,9 @@ export const ROUTE_CUTOVER_CATALOG: readonly CutoverRoute[] = Object.freeze([
   { key: 'diagnostics', path: '/api/diagnostics', proposals: ['20261012230000', '20261012250000', '20261012260000', '20261226110000', '20261226160000', '20261227115000', '20261227120000'], sentinelRpcs: ['taxguard_diagnostic_overview', 'taxguard_diagnostic_collect', 'taxguard_diagnostic_collect_records'] },
   // Block 101: the public consultation form. Unauthenticated; the router keeps its own 8 KB body limit and rate limit.
   { key: 'public-consultations', path: '/api/public/consultation-requests', proposals: ['20261012250000', '20261012270000', '20261014400000', '20261014430000'], sentinelRpcs: ['taxguard_consult_submit'] },
+  // MR60 Batch 3: durable versioned profile amendments (maker-checker, immutable, non-destructive Stage 01 overlay).
+  { key: 'profile-amendments', path: '/api/profile-amendments', proposals: ['20261012250000', '20270101090000'],
+    sentinelRpcs: ['taxguard_profile_amendment_list', 'taxguard_profile_amendment_create', 'taxguard_profile_amendment_review', 'taxguard_profile_amendment_effective'] },
 ]);
 
 export type CutoverRefusal = 'NOT_REQUESTED' | 'UNKNOWN_ROUTE' | 'PROPOSAL_NOT_APPROVED';

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "620cea3af4c73091550add58d5f363e2d0fba03806746156b6f26c9d2304bbae",
+  "executionPlanSha256": "c1f99eb514d7daa98744db914ca7c3e984723756599dbf642415d49fba01ae2e",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8562,6 +8562,66 @@
         "--   * Projections stand only in this table. They are no calculation run, no conclusion and no figure of a return.",
         "--   * The live reviewer of the case, never the writer, approves it or returns it with a note. It can be approved only while",
         "--     its calculation is approved, the rules are approved and the evidence is unchanged."
+      ]
+    },
+    {
+      "order": 158,
+      "file": "docs/proposed-migrations/20270101090000_taxguard_profile_amendments.sql",
+      "kind": "proposal",
+      "version": "20270101090000",
+      "sha256": "914c55607eadb95309f8be504b496c87c3e0df4b7765a79832c22110fa6f11d0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261231090000_taxguard_case_plans.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_profile_amendments",
+        "taxguard_profile_amendments_guard",
+        "taxguard_profile_amendment_json",
+        "taxguard_profile_amend_actor",
+        "taxguard_profile_amendment_list",
+        "taxguard_profile_amendment_create",
+        "taxguard_profile_amendment_review",
+        "taxguard_profile_amendment_effective"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_profile_amendments FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amendments_guard() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amendment_json(public.taxguard_profile_amendments) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amend_actor(text,text,text,boolean) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amendment_list(text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_profile_amendment_list(text,text,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amendment_create(text,text,text,text,jsonb,jsonb,text,jsonb,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_profile_amendment_create(text,text,text,text,jsonb,jsonb,text,jsonb,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amendment_review(text,uuid,text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_profile_amendment_review(text,uuid,text,text,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_profile_amendment_effective(text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_profile_amendment_effective(text,text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 6,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL ONLY. REVIEW ONLY; NOT APPLIED anywhere external.",
+        "-- Depends on core schema (taxguard_tenants, taxguard_members, taxguard_clients, taxguard_audit_log)",
+        "-- and 20261012250000 (taxguard_practice_client_access).",
+        "--",
+        "-- Durable versioned profile amendments (replaces process-local profile-amendment store for",
+        "-- GET /api/profile/authoritative, GET /api/profile/amendments, POST /api/profile/amendments,",
+        "-- POST /api/profile/amendments/:id/review).",
+        "--   * Original certified Stage 01 dossier is NEVER mutated by this table or its RPCs.",
+        "--   * Every request is immutable once submitted; only status/review columns transition, and",
+        "--     APPROVED / REJECTED decisions are final.",
+        "--   * Maker-checker enforced in SQL: reviewer must be active authorized staff and NEVER the requestor.",
+        "--   * Approved amendments receive a monotonically increasing per-client resulting_version and"
       ]
     }
   ]
