@@ -104,7 +104,7 @@ export function appointmentErrorText(error: unknown): string {
     case 'APPOINTMENT_CLIENT_NOT_FOUND': case 'APPOINTMENT_NOT_FOUND': return 'This appointment is not available to you.';
     case 'ROOM_NOT_OPEN': return 'The room is not open. It opens 15 minutes before a confirmed video appointment starts.';
     case 'ROOM_EVENT_LIMIT': return 'Too many join and leave actions were recorded for this appointment. Contact your advisor.';
-    case 'IDEMPOTENCY_KEY_REUSED': return 'This request conflicts with one already sent. Refresh and try again.';
+    case 'IDEMPOTENCY_KEY_REUSED': return 'An earlier attempt was already recorded with other values. The list has been refreshed; check it before you try again.';
     default: return 'The server did not confirm this. Nothing was changed; try again.';
   }
 }

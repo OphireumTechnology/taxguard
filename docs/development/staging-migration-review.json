@@ -4,9 +4,9 @@
   "executionAllowed": false,
   "supabaseCliValidated": false,
   "externalApplicationStatus": "NOT_APPLIED",
-  "executionPlanSha256": "0112958bc1fa6bb798e478e868dfd9e29551fd365493fdf9460cc67dcdf61fb3",
-  "packetId": "f9a3795067373128655146d01bb000b98a182094aad51d60458a657a95facd05",
-  "outputDirectory": "qa/migration-review/f9a3795067373128655146d01bb000b98a182094aad51d60458a657a95facd05",
+  "executionPlanSha256": "c629a231040830800e368a3c06d769f3c78d890cb2af1f774289dddeef6c05d8",
+  "packetId": "dc366c1a9d745d19fbfdd8bdc6ed0781e3ae310269a026fc80af47a2fff1cd8c",
+  "outputDirectory": "qa/migration-review/dc366c1a9d745d19fbfdd8bdc6ed0781e3ae310269a026fc80af47a2fff1cd8c",
   "note": "Core versions preserved; proposed files use reserved valid review versions allocated in dependency order. Owner approves final versions and bundle before any external application. Source SQL content is copied without rewriting history.",
   "entries": [
     {
@@ -968,6 +968,12 @@
       "source": "docs/proposed-migrations/20270101120000_taxguard_case_exceptions.sql",
       "sourceSha256": "87c187b5bc2f51c1cd76b1680a3a96a0d7252643c70fcd7cc2f3fcec39cbe785",
       "version": "20261122120038"
+    },
+    {
+      "file": "20261122120039_review_taxguard_repeated_requests.sql",
+      "source": "docs/proposed-migrations/20270101160000_taxguard_repeated_requests.sql",
+      "sourceSha256": "24d6214c93ff88b0d649c6bcd3371cbf0f8d40c1c20081817441da31df45698d",
+      "version": "20261122120039"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "0112958bc1fa6bb798e478e868dfd9e29551fd365493fdf9460cc67dcdf61fb3",
+  "executionPlanSha256": "c629a231040830800e368a3c06d769f3c78d890cb2af1f774289dddeef6c05d8",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8745,6 +8745,117 @@
         "--   * While a point is not closed, a draft return of the case cannot be approved, finally authorized or released for signature.",
         "--   * A point changes no figure, no stage and no document, and sends nothing to the client.",
         "-- The idea of a stored exception comes from the Antigravity proposal of the same day (bbb6bf82). Letters from tax offices"
+      ]
+    },
+    {
+      "order": 161,
+      "file": "docs/proposed-migrations/20270101160000_taxguard_repeated_requests.sql",
+      "kind": "proposal",
+      "version": "20270101160000",
+      "sha256": "24d6214c93ff88b0d649c6bcd3371cbf0f8d40c1c20081817441da31df45698d",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261014400000_taxguard_appointments.sql",
+        "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql",
+        "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql",
+        "docs/proposed-migrations/20261018080000_taxguard_document_request_scope.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+        "docs/proposed-migrations/20261019270000_taxguard_staff_notifications.sql"
+      ],
+      "referencedDependencies": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+        "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+        "docs/proposed-migrations/20261019270000_taxguard_staff_notifications.sql",
+        "docs/proposed-migrations/20261012310000_taxguard_document_requests.sql",
+        "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql",
+        "docs/proposed-migrations/20261018080000_taxguard_document_request_scope.sql",
+        "docs/proposed-migrations/20261014400000_taxguard_appointments.sql",
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql",
+        "docs/proposed-migrations/20261014440000_taxguard_client_portal_reads.sql",
+        "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_practice_add_deadline",
+        "taxguard_practice_create_task",
+        "taxguard_practice_create_engagement",
+        "taxguard_docreq_insert",
+        "taxguard_apt_create",
+        "taxguard_legal_create",
+        "taxguard_rar_create"
+      ],
+      "supersededFunctions": [
+        {
+          "name": "taxguard_practice_add_deadline",
+          "previousFile": "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_practice_create_task",
+          "previousFile": "docs/proposed-migrations/20261019270000_taxguard_staff_notifications.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_practice_create_engagement",
+          "previousFile": "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_docreq_insert",
+          "previousFile": "docs/proposed-migrations/20261018080000_taxguard_document_request_scope.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_apt_create",
+          "previousFile": "docs/proposed-migrations/20261014400000_taxguard_appointments.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_legal_create",
+          "previousFile": "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        },
+        {
+          "name": "taxguard_rar_create",
+          "previousFile": "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql",
+          "review": "Check overload signatures and final grants in composed PostgreSQL."
+        }
+      ],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON FUNCTION public.taxguard_practice_add_deadline(text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_practice_add_deadline(text,text,text,text,jsonb) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_practice_create_task(text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_practice_create_task(text,text,text,text,jsonb) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_practice_create_engagement(text,text,text,text,text,text,text,integer[]) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_practice_create_engagement(text,text,text,text,text,text,text,integer[]) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_docreq_insert(text,text,text,text,text,jsonb,text) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_apt_create(text,text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_apt_create(text,text,text,text,text,jsonb) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_legal_create(text,text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_legal_create(text,text,text,text,text,jsonb) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_rar_create(text,text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_rar_create(text,text,text,text,text,jsonb) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 7,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSED MIGRATION: review only. Do not apply to a hosted database without the owner's approval.",
+        "-- Depends on the proposals that define these functions last; see docs/development/migration-execution-order.json.",
+        "--",
+        "-- A repeated request with other content is refused instead of answered as if it were the first one.",
+        "-- A person records a deadline, the answer is lost, the person corrects the date and sends again with the same key. Until",
+        "-- now the old date stayed and the page said that the deadline was recorded. The ledger, payments, notes and letters",
+        "-- already refuse this. Now deadlines, tasks, engagements, document requests, appointments, legal matters and requests for",
+        "-- another accountant do so too.",
+        "--   * Exactly the same request is still answered with the record it made.",
+        "--   * What someone else may change later is compared only while nothing was changed.",
+        "--   * Each function is its current definition with this comparison; nothing else differs. No table and no right changes."
       ]
     }
   ]

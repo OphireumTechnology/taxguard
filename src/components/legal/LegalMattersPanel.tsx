@@ -26,6 +26,7 @@ export function legalErrorText(error: unknown) {
     case 'LEGAL_STORE_UNAVAILABLE': return 'Legal coordination tracking is not available in this environment.';
     case 'LEGAL_COUNSEL_REQUIRED': return 'Record the external attorney and law firm before recording the referral.';
     case 'LEGAL_VERSION_CONFLICT': return 'This matter changed since it was loaded. Refresh and try again.';
+    case 'IDEMPOTENCY_KEY_REUSED': return 'An earlier attempt was already recorded with other values. The list has been refreshed; check it before you try again.';
     case 'LEGAL_REASON_REQUIRED': return 'Enter a reason (at least 5 characters).';
     case 'LEGAL_DISCLAIMER_REQUIRED': return 'The disclaimer must be acknowledged.';
     case 'LEGAL_DOCUMENT_NOT_ELIGIBLE': return 'Only scan-clean, non-rejected documents of this client can be referenced.';
@@ -56,7 +57,11 @@ export function LegalMattersPanel({ clientId }: { clientId: string }) {
   const run = async (purpose: string, fn: (key: string) => Promise<unknown>, text: string): Promise<boolean> => {
     if (busy) return false; setBusy(true); setNotice(null);
     try { await fn(keyFor(purpose)); keys.current.delete(purpose); setNotice({ error: false, text }); load(); return true; }
-    catch (e) { setNotice({ error: true, text: legalErrorText(e) }); return false; } finally { setBusy(false); }
+    catch (e) {
+      // An attempt whose answer was lost was saved with other values: show it, and let the next entry be a new one.
+      if ((e as { code?: string })?.code === 'IDEMPOTENCY_KEY_REUSED') { keys.current.delete(purpose); load(); }
+      setNotice({ error: true, text: legalErrorText(e) }); return false;
+    } finally { setBusy(false); }
   };
   if (state.status === 'off') return null;
   const base = `/clients/${encodeURIComponent(clientId)}/matters`;

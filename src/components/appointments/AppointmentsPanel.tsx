@@ -63,8 +63,12 @@ export function AppointmentsPanel({ mode, actorId }: { mode: Mode; actorId?: str
       setNotice({ error: false, text: success });
       reload();
       if (shown.current === result.appointmentId) openDetail(result);
-    } catch (error) { if (mounted.current) setNotice({ error: true, text: appointmentErrorText(error) }); }
-    finally { if (mounted.current) setBusy(false); }
+    } catch (error) {
+      if (!mounted.current) return;
+      // An attempt whose answer was lost was saved with other values: show it, and let the next entry be a new one.
+      if ((error as { code?: string })?.code === 'IDEMPOTENCY_KEY_REUSED') { resetKey(purpose); reload(); }
+      setNotice({ error: true, text: appointmentErrorText(error) });
+    } finally { if (mounted.current) setBusy(false); }
   };
 
   if (items.status === 'off') return null;

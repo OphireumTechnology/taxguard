@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "executionAllowed": false,
-  "manifestExecutionPlanSha256": "0112958bc1fa6bb798e478e868dfd9e29551fd365493fdf9460cc67dcdf61fb3",
+  "manifestExecutionPlanSha256": "c629a231040830800e368a3c06d769f3c78d890cb2af1f774289dddeef6c05d8",
   "note": "Review artifact. The SQL of every file is unchanged (same SHA-256); only the version under which a migration tool would record it differs. The server looks for originalVersion in the migration history, so proposedVersion must not be recorded there: follow docs/production/MIGRATION-INSTRUCTIONS.md. Applying anything to production requires owner approval.",
   "counts": {
-    "total": 160,
+    "total": 161,
     "core": 14,
-    "proposals": 146,
+    "proposals": 147,
     "remapped": 46,
     "invalidTimestamp": 33,
     "outOfOrder": 13
@@ -2284,6 +2284,25 @@
         "docs/proposed-migrations/20261019180000_taxguard_return_final_authorization.sql",
         "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
         "docs/proposed-migrations/20261231090000_taxguard_case_plans.sql"
+      ]
+    },
+    {
+      "order": 161,
+      "file": "docs/proposed-migrations/20270101160000_taxguard_repeated_requests.sql",
+      "kind": "proposal",
+      "originalVersion": "20270101160000",
+      "proposedVersion": "20270101160000",
+      "remapped": false,
+      "reason": null,
+      "sha256": "24d6214c93ff88b0d649c6bcd3371cbf0f8d40c1c20081817441da31df45698d",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20261014400000_taxguard_appointments.sql",
+        "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql",
+        "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql",
+        "docs/proposed-migrations/20261018080000_taxguard_document_request_scope.sql",
+        "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+        "docs/proposed-migrations/20261019270000_taxguard_staff_notifications.sql"
       ]
     }
   ]

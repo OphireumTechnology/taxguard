@@ -59,6 +59,7 @@ const MESSAGES: Record<string, string> = {
   DOC_REQUEST_REQUIREMENT_NOT_MET: 'This file does not meet the request (category or file type). Upload the requested document type.',
   DOC_REQUEST_SCOPE_MISMATCH: 'This file belongs to a different engagement or tax year.', DOC_REQUEST_CLOSED: 'This request is already closed.',
   DOC_REQUEST_WAIVER_REQUIRES_REVIEWER: 'Only the reviewer or a manager can waive a required request.', DOC_REQUEST_MANAGER_REQUIRED: 'A practice manager must do this.',
+  DOC_REQUEST_IDEMPOTENCY_CONFLICT: 'An earlier attempt was already recorded with other values. Check the list before you try again.',
   DOC_REQUEST_VERSION_CONFLICT: 'The request changed since it was loaded. Refresh and retry.', DOC_REQUEST_REMINDER_TOO_SOON: 'A reminder was already sent in the last 24 hours.',
   ENGAGEMENT_YEAR_NOT_OPEN: 'Select an open engagement and tax year.', DOC_REQUEST_INPUT_INVALID: 'Check the title, category, reason and dates, then retry.',
   DOC_REQUEST_TEMPLATE_NOT_FOUND: 'That checklist is not available.', DOC_REQUEST_STAFF_REQUIRED: 'This action is for practice staff.',

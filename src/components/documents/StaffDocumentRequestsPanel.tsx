@@ -4,6 +4,7 @@ import { documentRequestService, requestMessage, requestStatusText, type Checkli
 import { Alert } from '../ui';
 import { LoadFailure } from '../common/LoadFailure';
 import { useLatest, useNewest } from '../../utils/useLatest';
+import { repeatedRequestKey } from '../../hooks/repeatedRequestKey';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 type Target = { engagementId: string; title: string; taxYear: number };
@@ -23,6 +24,7 @@ export function StaffDocumentRequestsPanel() {
   const [tpl, setTpl] = useState({ templateId: '', name: '', lines: '' });
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const requestKey = useRef(repeatedRequestKey()).current; // a second click after a lost answer does not ask the client twice
 
   const latestMissing = useLatest(), latestClient = useLatest();
   const opened = useRef('');
@@ -96,8 +98,10 @@ export function StaffDocumentRequestsPanel() {
           </>}</td></tr>)}</tbody></table>}
       <label>Reason for waiver or withdrawal (recorded, at least 10 characters)<input maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label>
 
-      <form onSubmit={e => { e.preventDefault(); if (!form.target) return; void run(() => documentRequestService.create(clientId, { ...target(form.target), title: form.title, category: form.category,
-          required: form.required, dueDate: form.dueDate || undefined, instructions: form.instructions || undefined }), 'Request sent to the client portal.')
+      <form onSubmit={e => { e.preventDefault(); if (!form.target) return; const input = { ...target(form.target), title: form.title, category: form.category,
+          required: form.required, dueDate: form.dueDate || undefined, instructions: form.instructions || undefined };
+        void run(() => documentRequestService.create(clientId, input, requestKey.keyFor([clientId, input]))
+          .then(saved => { requestKey.confirmed(); return saved; }, error => { requestKey.failed(error); throw error; }), 'Request sent to the client portal.')
         .then(ok => { if (ok) setForm({ ...form, title: '', instructions: '' }); }); }}>
         <h4>New request</h4>
         {targetsFailed && <LoadFailure what="The engagements of this client" retry={() => loadClient(clientId)} />}

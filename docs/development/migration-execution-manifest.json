@@ -2,9 +2,9 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 161,
+    "files": 162,
     "core": 14,
-    "proposals": 146,
+    "proposals": 147,
     "tables": 217,
     "functions": 638,
     "securityDefinerFunctions": 505,
@@ -6293,6 +6293,70 @@
     },
     {
       "order": 161,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101160000_taxguard_repeated_requests.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [],
+      "functionsAdded": [],
+      "supersedes": [
+        {
+          "function": "taxguard_apt_create",
+          "previous": "docs/proposed-migrations/20261014400000_taxguard_appointments.sql"
+        },
+        {
+          "function": "taxguard_docreq_insert",
+          "previous": "docs/proposed-migrations/20261018080000_taxguard_document_request_scope.sql"
+        },
+        {
+          "function": "taxguard_legal_create",
+          "previous": "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql"
+        },
+        {
+          "function": "taxguard_practice_add_deadline",
+          "previous": "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql"
+        },
+        {
+          "function": "taxguard_practice_create_engagement",
+          "previous": "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+        },
+        {
+          "function": "taxguard_practice_create_task",
+          "previous": "docs/proposed-migrations/20261019270000_taxguard_staff_notifications.sql"
+        },
+        {
+          "function": "taxguard_rar_create",
+          "previous": "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql"
+        }
+      ],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 0,
+      "indexesAdded": 0,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        4,
+        28,
+        30,
+        34,
+        43,
+        45,
+        47,
+        48,
+        76,
+        78,
+        80,
+        119
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 162,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,
