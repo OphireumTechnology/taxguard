@@ -2,6 +2,7 @@ import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
 import { A09_STAGES, confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import { depreciationComparison, depreciationProposalApproval } from '../../ai/depreciationReview';
 import { estimateTax, validEstimate, type EstimatePin } from '../../ai/estimatedTax';
+import { planningIsConsistent, planningProposalApproval } from '../../ai/planningComparison';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import type { AgentId } from '../../ai/types';
@@ -241,6 +242,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
           <span className="block text-slate-300">{selectedAgent} {AGENT_INPUT_FIELDS[selectedAgent]?.length ? `accepts: ${AGENT_INPUT_FIELDS[selectedAgent]!.join(', ')}.` : 'needs no parameters.'} Amounts are whole cents.</span>
           {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. In estimate_fact_evidence, name the documents for each entry, for example {'{'}"prior_year_tax_cents": ["document id"]{'}'}. In payment_receipts, give tax_year, source_id, amount_cents and payment_date (YYYY-MM-DD) for each payment, each with its own document. Enter an empty list if nothing was paid.</span>}
+          {selectedAgent === 'A27' && <span className="block text-slate-300">Enter baseline_tax_cents, scenario_tax_cents, strategy_name, rule_set, assumptions and implementation_cost_cents (0 only if it really costs nothing). Up to nine more scenarios go into alternatives. Approval of the comparison needs planning_evidence: for the baseline and for each scenario the source_id, tax_year, calculation_ref, rule_set and total_tax_cents of its calculation, a cost_evidence for each scenario, and the documents in assumptions_source_id and rule_set_source_id.</span>}
           {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Add register_source_id, the separate document of the payroll register. Omit unavailable periods. In annual_payroll_evidence, name the documents for each annual entry, for example {'{'}"form_w3_total_wages_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out. Approval of the comparison needs a document for every entry: in asset_evidence, name them, for example {'{'}"cost_basis_cents": ["document id"]{'}'}. business_use_bps is optional, in hundredths of a percent. To compare with another calculation, name it in engine_source_id and enter engine_first_year_straight_line_cents and engine_first_year_declining_balance_200_cents.</span>}
           {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Do not enter SSNs. In credit_evidence, name the documents for each entry, for example {'{'}"credit_magi_cents": ["document id"]{'}'}. Optionally add reported_carryover_cents. To compare with another calculation, name it in engine_source_id and enter engine_pre_limit_combined_cents, or engine_pre_limit_ctc_cents for children only.</span>}
@@ -335,6 +337,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A24' && <DepreciationReview advisory={adv} />}
             {adv.agent_id === 'A25' && <PayrollReview advisory={adv} />}
             {adv.agent_id === 'A26' && <EstimateReview advisory={adv} />}
+            {adv.agent_id === 'A27' && <PlanningReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
@@ -917,6 +920,7 @@ const A09_STATE: Record<string, string> = {
 function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
   if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
+  if (adv.agent_id === 'A27') return planningProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   return true;
 }
 
@@ -932,6 +936,7 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A20': return Boolean(entityDetails(adv));
     case 'A25': return Boolean(payrollDetails(adv));
     case 'A26': return Boolean(estimateDetails(adv));
+    case 'A27': return Boolean(planningDetails(adv));
     case 'A23': return Boolean(creditDetails(adv));
     case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
@@ -1308,6 +1313,34 @@ function estimateDetails(adv: CreditAdvisory) {
     if (!Number.isSafeInteger(total) || d.receipt_total_cents !== total || d.receipt_minus_reported_cents !== difference) return null;
     return { proposal, receipts: list, total, difference };
   } catch { return null; }
+}
+
+type PlanningRow = { strategy_name: string; scenario_tax_cents: number; estimated_savings_cents: number; implementation_cost_cents: number | null };
+function planningDetails(adv: CreditAdvisory) {
+  const d = adv.structured_data;
+  if (adv.agent_id !== 'A27' || adv.human_review_required !== true || adv.authoritative_mutation !== false || adv.external_submission_allowed !== false ||
+      !d || !planningIsConsistent(d, adv.scope.tax_year, adv.evidence_pins as readonly EstimatePin[])) return null;
+  return { rows: d.comparisons as PlanningRow[], open: d.evidence_review_blockers as string[], missing: d.missing_inputs as string[], costs: d.missing_costs_for as string[],
+    lowest: d.lowest_total_cost_cents as number | null, leaders: d.lowest_cost_strategies as string[], baselineLowest: d.baseline_among_lowest === true };
+}
+const PLANNING_OPEN: Record<string, string> = { tax_mismatch: 'the tax differs from its calculation', rule_set_mismatch: 'the calculation used other rules', cost_mismatch: 'the cost differs from its document',
+  missing_calculation_link: 'no calculation is named', missing_cost_link: 'no document for the cost', missing_assumptions_link: 'No document for the assumptions', missing_rule_set_link: 'No document for the rules',
+  rule_set: 'the rules', assumptions: 'the assumptions', baseline_evidence: 'documents' };
+/** "First:cost_mismatch" in plain words. A name may contain a colon, so only the last part is the reason. */
+const planningOpen = (entry: string) => { const cut = entry.lastIndexOf(':'), why = entry.slice(cut + 1); return (cut < 0 ? '' : entry.slice(0, cut) + ': ') + (PLANNING_OPEN[why] ?? why); };
+
+export function PlanningReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = planningDetails(advisory), d = advisory.structured_data;
+  if (!data) return <p role="alert">This comparison is inconsistent. Rerun A27 before review.</p>;
+  return <section aria-label="Planning comparison">
+    <p>Tax without a change · {String(d.baseline_tax_cents)} cents</p>
+    {data.rows.map(r => <p key={r.strategy_name}>{r.strategy_name} · tax {r.scenario_tax_cents} · {r.estimated_savings_cents === 0 ? 'no change' : `${Math.abs(r.estimated_savings_cents)} ${r.estimated_savings_cents > 0 ? 'less' : 'more'}`} · cost {r.implementation_cost_cents ?? 'not entered'} cents</p>)}
+    {data.lowest !== null ? <p>Lowest tax and cost together · {data.lowest} cents · {[...(data.baselineLowest ? ['no change'] : []), ...data.leaders].join(', ')}</p> : <p>No order is given while something is open.</p>}
+    {data.missing.length > 0 && <p className="text-amber-300">Not entered: {data.missing.map(m => PLANNING_OPEN[m] ?? m).join(', ')}.</p>}
+    {data.open.length > 0 && <ul className="text-amber-300">{data.open.map(o => <li key={o}>{planningOpen(o)}</li>)}</ul>}
+    {!planningProposalApproval(d, advisory.scope.tax_year, advisory.evidence_pins as readonly EstimatePin[]) && <p role="status" className="text-amber-300">This comparison cannot be approved yet. Add what is missing and rerun A27.</p>}
+    <p>Entered figures are compared, not calculated. Approval accepts the comparison only. It approves no tax plan and shows nothing to the client.</p>
+  </section>;
 }
 
 export function EstimateReview({ advisory }: { advisory: CreditAdvisory }) {

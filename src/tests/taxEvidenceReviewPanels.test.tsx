@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CreditReview, DeductionReview, DepreciationReview, PayrollReview, EstimateReview } from '../components/workspace/CaseAiWorkforcePanel';
+import { CreditReview, DeductionReview, DepreciationReview, PayrollReview, EstimateReview, PlanningReview } from '../components/workspace/CaseAiWorkforcePanel';
 import { A17ResearchCitationsView, type A17ResearchData } from '../components/workspace/A17ResearchCitationsView';
-import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax, runA26EstimatedTax } from '../server/ai/workforce/batches/batch3TaxPreparation';
+import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax, runA26EstimatedTax, runA27TaxPlanning } from '../server/ai/workforce/batches/batch3TaxPreparation';
 
 // The review panels read what the agents really return, so a change on one side fails here.
 const pins = ['doc-1', 'doc-2'].map((source_id, n) => ({ source_id, document_record_id: 'record-' + n, document_version: 1, source_hash: 'hash-' + n }));
@@ -146,5 +146,30 @@ describe('A26 payment estimate', () => {
   it('refuses a changed schedule, a changed total and a receipt outside the run', () => {
     for (const change of [{ remaining_due_cents: 1 }, { receipt_total_cents: 1 }, { installments: [] }, { payment_receipts: [{ ...receipt, source_id: 'elsewhere' }] }, { payment_authorized: true }])
       expect(show({}, change)).toContain('Rerun A26 before review.');
+  });
+});
+
+describe('A27 planning comparison', () => {
+  const hash = ['a', 'b'].map((c, n) => ({ ...pins[n], source_hash: c.repeat(64) }));
+  const calc = (ref: string, total_tax_cents: number) => ({ source_id: 'doc-1', tax_year: 2025, calculation_ref: ref, rule_set: 'rules-1', total_tax_cents });
+  const full = { baseline_tax_cents: 100, scenario_tax_cents: 80, strategy_name: 'Plan: first', rule_set: 'rules-1', assumptions: 'Same income', implementation_cost_cents: 5,
+    planning_evidence: { baseline: calc('base', 100), scenarios: [{ ...calc('first', 80), strategy_name: 'Plan: first', cost_evidence: { source_id: 'doc-2', amount_cents: 5 } }], assumptions_source_id: 'doc-2', rule_set_source_id: 'doc-1' } };
+  const show = (payload: Record<string, unknown> = {}, change: Record<string, unknown> = {}) => {
+    const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'k', tax_year: 2025 };
+    const { structured_data } = runA27TaxPlanning({ scope, evidence: hash } as unknown as Parameters<Handler>[0], { ...full, ...payload });
+    return text(<PlanningReview advisory={{ agent_id: 'A27', scope, structured_data: { ...JSON.parse(JSON.stringify(structured_data)), ...change }, evidence_pins: hash, human_review_required: true, authoritative_mutation: false, external_submission_allowed: false } as never} />);
+  };
+  it('shows the order only for a complete comparison', () => {
+    const html = show(); expect(html).toContain('Plan: first · tax 80 · 20 less · cost 5 cents'); expect(html).toContain('Lowest tax and cost together · 85 cents · Plan: first'); expect(html).not.toContain('cannot be approved yet');
+    expect(html).toContain('It approves no tax plan and shows nothing to the client.');
+  });
+  it('names what is open in plain words and gives no order', () => {
+    const html = show({ planning_evidence: undefined, assumptions: undefined, implementation_cost_cents: undefined });
+    for (const part of ['cost not entered', 'No order is given', 'Not entered: the assumptions.', 'baseline: no calculation is named', 'Plan: first: no calculation is named', 'No document for the rules', 'cannot be approved yet']) expect(html).toContain(part);
+    expect(show({ scenario_tax_cents: 90 })).toContain('Plan: first: the tax differs from its calculation');
+  });
+  it('refuses changed figures, whether the comparison is complete or not', () => {
+    expect(show({}, { lowest_total_cost_cents: 1 })).toContain('Rerun A27 before review.'); expect(show({ planning_evidence: undefined }, { baseline_tax_cents: 99 })).toContain('Rerun A27 before review.');
+    expect(show({}, { presentation_authorized: true })).toContain('Rerun A27 before review.');
   });
 });

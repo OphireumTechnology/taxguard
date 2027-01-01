@@ -175,6 +175,18 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
+/** True when every stored figure, gap and link follows from the stored entries, complete or not. For showing a result. */
+export function planningIsConsistent(data: RecordValue, year: number, pins: readonly Pin[]): boolean {
+  const known = (row: RecordValue) => Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+  try {
+    const rows = data.comparisons as RecordValue[], links = data.planning_evidence as RecordValue;
+    const entries = rows.map(r => known({ strategy_name: r.strategy_name, scenario_tax_cents: r.scenario_tax_cents, implementation_cost_cents: r.implementation_cost_cents }));
+    const rebuilt = comparePlanning({ ...entries[0], baseline_tax_cents: data.baseline_tax_cents, ...known({ rule_set: data.rule_set, assumptions: data.assumptions }),
+      alternatives: entries.slice(1), planning_evidence: known({ ...links, scenarios: (links.scenarios as RecordValue[]).map(known) }) }, year, pins);
+    return JSON.stringify(canonical(rebuilt.data)) === JSON.stringify(canonical(data));
+  } catch { return false; }
+}
+
 /** Only permits an independent human to approve the comparison as an advisory.
  * Legacy, incomplete or altered outputs fail closed. Never approves a tax plan. */
 export function planningProposalApproval(data: RecordValue, year: number, pins: readonly Pin[]): boolean {
