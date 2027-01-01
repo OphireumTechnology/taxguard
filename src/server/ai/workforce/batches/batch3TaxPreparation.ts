@@ -1041,33 +1041,98 @@ export function runA23Credit(
   };
 }
 
-/** A24: Depreciation Agent — validates asset basis, placed-in-service date, recovery period, and straight-line/MACRS check. */
+/** A24: narrow first-year depreciation reference comparison; never an election or filing authorization. */
 export function runA24Depreciation(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const basis = payload.cost_basis_cents;
   const years = payload.recovery_period_years;
-  const date = payload.placed_in_service;
   const invalid = () => new WorkforceError('DEPRECIATION_INVALID_ASSET_PARAMS', 400);
   if (typeof basis !== 'number' || !Number.isSafeInteger(basis) || basis < 0 ||
       typeof years !== 'number' || !Number.isInteger(years) || years < 1 || years > 40) throw invalid();
-  if (date !== undefined && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) throw invalid();
+
+  const canonicalDate = payload.placed_in_service;
+  const legacyDate = payload.placed_in_service_date;
+  for (const value of [canonicalDate, legacyDate]) {
+    if (value !== undefined && (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) throw invalid();
+  }
+  if (canonicalDate !== undefined && legacyDate !== undefined && canonicalDate !== legacyDate)
+    throw new WorkforceError('DEPRECIATION_CONFLICTING_SERVICE_DATE', 400);
+  const date = canonicalDate ?? legacyDate;
+  const rawConvention = payload.convention;
+  if (rawConvention !== undefined && rawConvention !== 'HY' && rawConvention !== 'MQ' && rawConvention !== 'MM') throw invalid();
+  const canonicalHalfYear = payload.half_year_convention;
+  if (canonicalHalfYear !== undefined && typeof canonicalHalfYear !== 'boolean') throw invalid();
+  if (rawConvention !== undefined && canonicalHalfYear !== undefined && canonicalHalfYear !== (rawConvention === 'HY'))
+    throw new WorkforceError('DEPRECIATION_CONFLICTING_CONVENTION', 400);
+  const halfYear = canonicalHalfYear ?? (rawConvention === undefined ? undefined : rawConvention === 'HY');
+
   const issues: string[] = [];
   if (!date) issues.push('SERVICE_DATE_REQUIRED');
   else if (String(date).slice(0, 4) !== String(ctx.scope.tax_year)) issues.push('NOT_FIRST_YEAR');
   if (years !== 5 || ctx.scope.tax_year !== 2025) issues.push('OTHER_RULES_REQUIRED');
-  const sources = ctx.evidence.map(e => e.source_id);
-  if (!sources.length) issues.push('ASSET_EVIDENCE_REQUIRED');
-  for (const key of ['full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end']) {
-    if (payload[key] !== undefined && typeof payload[key] !== 'boolean') throw invalid();
-    if (payload[key] !== true) issues.push('CHECK_' + key.toUpperCase());
+  if (!ctx.evidence.length) issues.push('ASSET_EVIDENCE_REQUIRED');
+  const assumptions = {
+    full_calendar_year: payload.full_calendar_year, half_year_convention: halfYear,
+    gds_200_eligible: payload.gds_200_eligible, held_at_year_end: payload.held_at_year_end,
+  };
+  for (const [key, value] of Object.entries(assumptions)) {
+    if (value !== undefined && typeof value !== 'boolean') throw invalid();
+    if (value !== true) issues.push('CHECK_' + key.toUpperCase());
   }
-  // Use separately supplied basis after business-use allocation and elections.
+  // Separately supplied basis after business-use allocation/elections; never infer 100% business use.
   const adjusted = payload.depreciable_basis_cents;
   if (adjusted === undefined) issues.push('ADJUSTED_BASIS_REQUIRED');
   else if (typeof adjusted !== 'number' || !Number.isSafeInteger(adjusted) || adjusted < 0 || adjusted > basis) throw invalid();
+  const use = payload.business_use_bps;
+  if (use !== undefined && (typeof use !== 'number' || !Number.isSafeInteger(use) || use < 0 || use > 10000)) throw invalid();
+  const allocated = typeof use === 'number' ? Number((BigInt(basis) * BigInt(use) + 5000n) / 10000n) : null;
+  if (allocated !== null && typeof adjusted === 'number' && adjusted > allocated)
+    throw new WorkforceError('DEPRECIATION_ADJUSTED_BASIS_EXCEEDS_BUSINESS_USE', 400);
+
+  const facts = { cost_basis_cents: basis, recovery_period_years: years, placed_in_service: date,
+    depreciable_basis_cents: adjusted, ...assumptions, business_use_bps: use };
+  type Field = keyof typeof facts;
+  const fields = Object.keys(facts) as Field[];
+  const required = fields.filter(field => field !== 'business_use_bps');
+  const selected = new Map(ctx.evidence.map(doc => [doc.source_id, doc]));
+  const pin = (id: string) => {
+    const doc = selected.get(id)!;
+    return { source_id: doc.source_id, document_record_id: doc.document_record_id,
+      document_version: doc.document_version, source_hash: doc.source_hash };
+  };
+  const links = new Map<Field, string[]>();
+  const raw = payload.asset_evidence;
+  if (raw !== undefined) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null))
+      throw new WorkforceError('DEPRECIATION_INVALID_EVIDENCE', 400);
+    for (const [key, value] of Object.entries(raw)) {
+      const canonical = key === 'placed_in_service_date' ? 'placed_in_service' : key === 'convention' ? 'half_year_convention' : key;
+      const field = fields.find(f => f === canonical);
+      const ids = typeof value === 'string' ? [value] : value;
+      if (!field || facts[field] === undefined || links.has(field) || !Array.isArray(ids) || ids.length > 50 ||
+          Array.from(ids).some(id => typeof id !== 'string' || !selected.has(id)))
+        throw new WorkforceError('DEPRECIATION_INVALID_EVIDENCE', 400);
+      links.set(field, [...new Set(ids as string[])].sort());
+    }
+  }
+  const legacySource = payload.asset_source_id;
+  if (legacySource !== undefined) {
+    if (typeof legacySource !== 'string' || !selected.has(legacySource))
+      throw new WorkforceError('DEPRECIATION_INVALID_EVIDENCE', 400);
+    // The legacy asset document can support cost basis only, not every election/assumption.
+    if (links.has('cost_basis_cents') && !links.get('cost_basis_cents')!.includes(legacySource))
+      throw new WorkforceError('DEPRECIATION_INVALID_EVIDENCE', 400);
+    if (!links.has('cost_basis_cents')) links.set('cost_basis_cents', [legacySource]);
+  }
+  const factEvidence = fields.filter(field => facts[field] !== undefined).map(field => ({
+    field, evidence_source_ids: links.get(field) ?? [], evidence_pins: (links.get(field) ?? []).map(pin),
+  }));
+  const absentLinks = factEvidence.filter(row => !row.evidence_source_ids.length).map(row => row.field);
+  const missingFacts = required.filter(field => facts[field] === undefined);
   const rounded = (n: number, divisor: number) =>
     Number((2n * BigInt(n) + BigInt(divisor)) / (2n * BigInt(divisor)));
   const annual = rounded(basis, years);
@@ -1076,27 +1141,70 @@ export function runA24Depreciation(
     declining_balance_200_cents: rounded(adjusted, years),
     calculation_reference: 'IRS Pub. 946 (2025), chapter 4, Example 1, first year',
   } : null;
+  // Optional reported engine numbers, not independently executed or verified. Both treatments
+  // must be reported together for the same first-year adjusted-basis reference comparison.
+  const engineSource = payload.engine_source_id;
+  const straight = payload.engine_first_year_straight_line_cents;
+  const declining = payload.engine_first_year_declining_balance_200_cents;
+  let engineReference: { source_id: string; evidence_pin: ReturnType<typeof pin>; basis: string;
+    straight_line_cents: number; declining_balance_200_cents: number } | null = null;
+  if (engineSource !== undefined || straight !== undefined || declining !== undefined) {
+    if (typeof engineSource !== 'string' || !selected.has(engineSource))
+      throw new WorkforceError('DEPRECIATION_INVALID_ENGINE_SOURCE', 400);
+    if (typeof straight !== 'number' || !Number.isSafeInteger(straight) || straight < 0 ||
+        typeof declining !== 'number' || !Number.isSafeInteger(declining) || declining < 0)
+      throw new WorkforceError('DEPRECIATION_INVALID_ENGINE_AMOUNT', 400);
+    engineReference = { source_id: engineSource, evidence_pin: pin(engineSource), basis: 'FIRST_YEAR_HY_ADJUSTED_BASIS',
+      straight_line_cents: straight, declining_balance_200_cents: declining };
+  }
+  const deltas = options && engineReference ? {
+    straight_line_cents: options.straight_line_cents - engineReference.straight_line_cents,
+    declining_balance_200_cents: options.declining_balance_200_cents - engineReference.declining_balance_200_cents,
+  } : null;
+  const reconciliation = !engineReference ? 'NOT_PROVIDED' : !deltas ? 'UNRESOLVED' :
+    deltas.straight_line_cents === 0 && deltas.declining_balance_200_cents === 0 ? 'MATCH' : 'MISMATCH';
+  const blockers = [...(missingFacts.length ? ['ASSET_FACTS_REQUIRED'] : []),
+    ...(absentLinks.length ? ['ASSET_FACT_EVIDENCE_REQUIRED'] : []),
+    ...(reconciliation === 'MISMATCH' ? ['ENGINE_REFERENCE_MISMATCH'] : []),
+    ...(reconciliation === 'UNRESOLVED' ? ['ENGINE_REFERENCE_UNRESOLVED'] : [])];
+  const sources = [...new Set([...factEvidence.flatMap(row => row.evidence_source_ids),
+    ...(engineReference ? [engineReference.source_id] : [])])].sort();
   const summary = 'Full-year straight-line baseline ' + annual + ' cents. ' + (options
-    ? 'First-year half-year estimates in cents · straight line ' + options.straight_line_cents +
+    ? 'Reference-only first-year half-year estimates in cents · straight line ' + options.straight_line_cents +
       ' · 200% declining balance ' + options.declining_balance_200_cents
-    : 'First-year comparison withheld · ' + issues.join(', '));
+    : 'First-year comparison withheld · ' + issues.join(', ')) +
+    (blockers.length ? '. Comparison approval unavailable: ' + blockers.join(', ') : '') +
+    '. An independent comparison review cannot approve eligibility, tax rules, elections or filing.';
   const citations = ['IRC §168', 'IRC §179', 'IRS Pub. 946'];
   return {
     status: 'REVIEW_REQUIRED', summary,
     findings: [{
-      code: 'DEPRECIATION_SCHEDULE_PROPOSED', severity: options ? 'INFO' : 'WARNING', summary,
+      code: 'DEPRECIATION_SCHEDULE_PROPOSED', severity: options && !blockers.length ? 'INFO' : 'WARNING', summary,
       evidence_source_ids: sources, authority_citations: citations,
       recommended_human_action: 'Verify asset class, business use, convention, bonus and §179 adjustments and Form 4562 elections.',
+    }, {
+      code: 'DEPRECIATION_RULE_SET_UNAPPROVED', severity: 'HIGH',
+      summary: 'Document links and arithmetic review do not establish approved eligibility, elections or a filing position.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Obtain approved year-specific rules and independently verify every asset/election fact.',
     }],
     structured_data: {
       tax_year: ctx.scope.tax_year, cost_basis_cents: basis, recovery_period_years: years,
       annual_straight_line_cents: annual, placed_in_service: typeof date === 'string' ? date : null,
       depreciable_basis_cents: typeof adjusted === 'number' ? adjusted : null, first_year_options: options, issues,
-      full_calendar_year: payload.full_calendar_year === true,
-      half_year_convention: payload.half_year_convention === true,
-      gds_200_eligible: payload.gds_200_eligible === true,
-      held_at_year_end: payload.held_at_year_end === true,
-      eligibility_verified: false, election_authorized: false, filing_authorized: false,
+      full_calendar_year: assumptions.full_calendar_year === true,
+      half_year_convention: assumptions.half_year_convention === true,
+      gds_200_eligible: assumptions.gds_200_eligible === true,
+      held_at_year_end: assumptions.held_at_year_end === true,
+      fact_evidence: factEvidence, missing_facts: missingFacts, facts_without_evidence: absentLinks,
+      business_use_bps: typeof use === 'number' ? use : null, business_basis_cents: allocated,
+      reference_calculation: { algorithm: 'A24_FIRST_YEAR_HY_REFERENCE_V1', tax_year: ctx.scope.tax_year,
+        adjusted_basis_cents: typeof adjusted === 'number' ? adjusted : null, straight_line_divisor: options ? 10 : null,
+        declining_balance_200_divisor: options ? 5 : null },
+      engine_reference: engineReference, screening_minus_engine_cents: deltas, reconciliation,
+      comparison_review_blockers: blockers, reference_only: true, engine_execution_verified: false,
+      facts_verified: false, rule_set_approved: false, position_approved: false, election_applied: false,
+      eligibility_verified: false, election_authorized: false, filing_authorized: false, return_use: 'BLOCKED',
     },
     authority_citations: citations,
   };
@@ -1811,7 +1919,9 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
     authorized_inputs: ['scope', 'cost_basis_cents', 'recovery_period_years', 'placed_in_service',
-      'depreciable_basis_cents', 'full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end'],
+      'depreciable_basis_cents', 'full_calendar_year', 'half_year_convention', 'gds_200_eligible', 'held_at_year_end',
+      'placed_in_service_date', 'convention', 'business_use_bps', 'asset_source_id', 'asset_evidence',
+      'engine_source_id', 'engine_first_year_straight_line_cents', 'engine_first_year_declining_balance_200_cents'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA', 'FINANCIAL_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA24Depreciation',

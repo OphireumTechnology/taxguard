@@ -810,6 +810,9 @@ describe('A24 evidence and approval gate', () => {
         cost_basis_cents: 100000, recovery_period_years: 5, placed_in_service: '2025-04-01',
         depreciable_basis_cents: 90005, full_calendar_year: true, half_year_convention: true,
         gds_200_eligible: true, held_at_year_end: true,
+        ...(evidence ? { asset_evidence: Object.fromEntries(['cost_basis_cents', 'recovery_period_years',
+          'placed_in_service', 'depreciable_basis_cents', 'full_calendar_year', 'half_year_convention',
+          'gds_200_eligible', 'held_at_year_end'].map(field => [field, [DOC_1]])) } : {}),
       },
     }));
     const approve = () => h.dispatcher.recordHumanDecision('reviewer', {
