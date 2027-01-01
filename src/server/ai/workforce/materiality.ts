@@ -42,7 +42,7 @@ export function assessMateriality(input: Readonly<Record<string, unknown>>) {
   const points = { income: gross >= 50_000_000 ? 25 : 0, dispute: disputed >= 500_000 ? 35 : 0,
     exceptions: Math.min(3, count) * 10, foreign: foreign ? 25 : 0 };
   const absolute = Math.min(100, points.income + points.dispute + points.exceptions + points.foreign);
-  const absoluteTier = critical || absolute >= 60 ? 'CRITICAL' : high || absolute >= 30 ? 'HIGH' : 'MATERIAL';
+  const absoluteTier: 'CRITICAL' | 'HIGH' | 'MATERIAL' = critical || absolute >= 60 ? 'CRITICAL' : high || absolute >= 30 ? 'HIGH' : 'MATERIAL';
   // Round positive ratios to the nearest basis point without losing precision at the cutoffs.
   const denominator = BigInt(gross);
   const rounded = gross ? (BigInt(disputed) * BigInt(10000) + denominator / BigInt(2)) / denominator : null;
@@ -59,4 +59,34 @@ export function assessMateriality(input: Readonly<Record<string, unknown>>) {
       relative_score: relative, absolute_tier: absoluteTier, relative_tier: relativeTier,
       ratio_status: !gross ? 'ZERO_DENOMINATOR' : bps === null ? 'OUT_OF_RANGE' : 'AVAILABLE',
       requires_reconciliation: bps === null || absoluteTier !== relativeTier } };
+}
+
+/** Neither historical screen is an owner/CPA-approved policy. Use the more cautious tier for routing. */
+export function conservativeMaterialityTier(absolute: 'CRITICAL' | 'HIGH' | 'MATERIAL', relative: 'CRITICAL' | 'HIGH' | 'MATERIAL' | 'LOW' | null) {
+  if (absolute === 'CRITICAL' || relative === 'CRITICAL') return 'CRITICAL' as const;
+  if (absolute === 'HIGH' || relative === 'HIGH' || relative === null) return 'HIGH' as const;
+  return 'MATERIAL' as const;
+}
+
+/** Bounded metadata only, not an assertion that a document proves the entered amount. */
+export const MATERIALITY_SIGNALS = ['gross_income_cents', 'disputed_position_cents', 'has_foreign_reporting', 'open_exceptions_by_severity'] as const;
+type MaterialitySignal = typeof MATERIALITY_SIGNALS[number];
+interface RiskPin { source_id: string; document_version: number; source_hash: string }
+export function parseMaterialityPins(input: unknown): Partial<Record<MaterialitySignal, RiskPin>> {
+  if (input === undefined) return {};
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.getPrototypeOf(input) !== Object.prototype)
+    throw new TypeError('INVALID_RISK_SIGNAL_EVIDENCE');
+  const pins: Partial<Record<MaterialitySignal, RiskPin>> = {};
+  for (const [key, raw] of Object.entries(input)) {
+    if (!(MATERIALITY_SIGNALS as readonly string[]).includes(key) || !raw || typeof raw !== 'object' ||
+        Array.isArray(raw) || Object.getPrototypeOf(raw) !== Object.prototype)
+      throw new TypeError('INVALID_RISK_SIGNAL_EVIDENCE');
+    const pin = raw as Record<string, unknown>;
+    if (Object.keys(pin).length !== 3 || typeof pin.source_id !== 'string' || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(pin.source_id) ||
+        typeof pin.document_version !== 'number' || !Number.isSafeInteger(pin.document_version) || pin.document_version < 1 ||
+        typeof pin.source_hash !== 'string' || !/^[a-f0-9]{64}$/.test(pin.source_hash))
+      throw new TypeError('INVALID_RISK_SIGNAL_EVIDENCE');
+    pins[key as MaterialitySignal] = { source_id: pin.source_id, document_version: pin.document_version, source_hash: pin.source_hash };
+  }
+  return pins;
 }
