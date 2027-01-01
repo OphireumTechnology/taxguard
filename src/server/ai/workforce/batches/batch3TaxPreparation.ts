@@ -885,7 +885,7 @@ export function runA22Deduction(
   };
 }
 
-/** A23: Schedule 8812 Part I screening before the tax liability limit. */
+/** A23: Schedule 8812 Part I reference screening before liability limits; never an approved credit. */
 export function runA23Credit(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
@@ -893,10 +893,7 @@ export function runA23Credit(
   const issues: string[] = [];
   function read(key: string, signed = false): number | null {
     const n = payload[key];
-    if (n === undefined) {
-      issues.push(key.toUpperCase() + '_REQUIRED');
-      return null;
-    }
+    if (n === undefined) return null;
     if (typeof n !== 'number' || !Number.isSafeInteger(n) || (!signed && n < 0))
       throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
     return n;
@@ -904,40 +901,141 @@ export function runA23Credit(
   const children = read('qualifying_children_under_17');
   const others = read('other_qualifying_dependents');
   // Line 3 includes excluded income. AGI alone cannot substitute for it.
-  const magi = read('credit_magi_cents', true);
-  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
+  const canonicalMagi = read('credit_magi_cents', true);
+  const legacyMagi = read('modified_agi_cents', true);
+  if (canonicalMagi !== null && legacyMagi !== null && canonicalMagi !== legacyMagi)
+    throw new WorkforceError('CREDIT_CONFLICTING_MAGI', 400);
+  const magi = canonicalMagi ?? legacyMagi;
+  const carryover = read('reported_carryover_cents');
+  if (children === null) issues.push('QUALIFYING_CHILDREN_UNDER_17_REQUIRED');
+  if (others === null) issues.push('OTHER_QUALIFYING_DEPENDENTS_REQUIRED');
+  if (magi === null) issues.push('CREDIT_MAGI_CENTS_REQUIRED');
+  const rawStatus = payload.filing_status;
+  if (rawStatus !== undefined && typeof rawStatus !== 'string')
+    throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
+  const status = typeof rawStatus === 'string' ? rawStatus.trim().toUpperCase() : '';
+  if (status && !/^[A-Z][A-Z0-9_]{0,39}$/.test(status))
+    throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
   const threshold = status === 'MFJ' ? 40000000 :
     ['SINGLE', 'MFS', 'HOH', 'QSS'].includes(status) ? 20000000 : null;
   if (threshold === null) issues.push('FILING_STATUS_REQUIRED');
   const year = ctx.scope.tax_year;
+  // Only existing MD57 reference parameters. No approved rule set or 2026+ inference.
   const rate = year === 2025 ? 220000 : year === 2024 ? 200000 : null;
   if (rate === null) issues.push('CREDIT_YEAR_RULES_REQUIRED');
-  const gross = children === null || others === null || rate === null ? null : children * rate + others * 50000;
-  if (gross !== null && !Number.isSafeInteger(gross)) throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
-  const reduction = gross === null || threshold === null || magi === null ? null :
-    Math.min(gross, Math.ceil(Math.max(0, magi - threshold) / 100000) * 5000);
+  const grossExact = children === null || others === null || rate === null ? null :
+    BigInt(children) * BigInt(rate) + BigInt(others) * 50000n;
+  if (grossExact !== null && grossExact > BigInt(Number.MAX_SAFE_INTEGER))
+    throw new WorkforceError('CREDIT_INVALID_INPUT', 400);
+  const gross = grossExact === null ? null : Number(grossExact);
+  let reduction: number | null = null;
+  if (grossExact !== null && threshold !== null && magi !== null) {
+    const excess = BigInt(magi) - BigInt(threshold);
+    const rounded = excess > 0n ? ((excess + 99999n) / 100000n) * 5000n : 0n;
+    reduction = Number(rounded > grossExact ? grossExact : rounded);
+  }
   const candidate = gross === null || reduction === null ? null : gross - reduction;
   if (reduction) issues.push('PHASEOUT_APPLIED');
-  const sources = ctx.evidence.map(e => e.source_id);
-  if (!sources.length) issues.push('SUBSTANTIATION_MISSING');
+
+  const facts = { filing_status: threshold === null ? null : status, credit_magi_cents: magi,
+    qualifying_children_under_17: children, other_qualifying_dependents: others, reported_carryover_cents: carryover };
+  type Field = keyof typeof facts;
+  const fields = Object.keys(facts) as Field[];
+  const selected = new Map(ctx.evidence.map(doc => [doc.source_id, doc]));
+  const pin = (id: string) => {
+    const doc = selected.get(id)!;
+    return { source_id: doc.source_id, document_record_id: doc.document_record_id,
+      document_version: doc.document_version, source_hash: doc.source_hash };
+  };
+  const links = new Map<Field, string[]>();
+  const raw = payload.credit_evidence;
+  if (raw !== undefined) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null))
+      throw new WorkforceError('CREDIT_INVALID_EVIDENCE', 400);
+    for (const [key, value] of Object.entries(raw)) {
+      const field = fields.find(f => f === (key === 'modified_agi_cents' ? 'credit_magi_cents' : key));
+      const ids = typeof value === 'string' ? [value] : value;
+      if (!field || facts[field] === null || links.has(field) || !Array.isArray(ids) || ids.length > 50 ||
+          Array.from(ids).some(id => typeof id !== 'string' || !selected.has(id)))
+        throw new WorkforceError('CREDIT_INVALID_EVIDENCE', 400);
+      links.set(field, [...new Set(ids as string[])].sort());
+    }
+  }
+  const factEvidence = fields.filter(field => facts[field] !== null).map(field => ({
+    field, evidence_source_ids: links.get(field) ?? [], evidence_pins: (links.get(field) ?? []).map(pin),
+  }));
+  const absentLinks = factEvidence.filter(row => !row.evidence_source_ids.length).map(row => row.field);
+  const missingFacts = fields.filter(field => field !== 'reported_carryover_cents' && facts[field] === null);
+  // Keep the existing strict creditDetails worksheet issue contract. New findings separately
+  // distinguish a selected document from an explicit link (neither proves eligibility).
+  if (!ctx.evidence.length) issues.push('SUBSTANTIATION_MISSING');
+  const blockers = ['APPROVED_CREDIT_RULE_SET_REQUIRED', 'VERIFY_DEPENDENT_ELIGIBILITY', 'VERIFY_LIABILITY_AND_REFUNDABILITY_LIMITS'];
+  if (missingFacts.length) blockers.push('CREDIT_FACTS_REQUIRED');
+  if (absentLinks.length) blockers.push('CREDIT_FACT_EVIDENCE_REQUIRED');
+  if (carryover !== null && carryover > 0) blockers.push('CARRYOVER_TREATMENT_UNVERIFIED');
+
+  // A user-reported engine artifact is not an independently executed engine. Compare only like-for-like
+  // before liability limits, pinning the selected artifact. A child-only figure cannot be compared to a mixed credit.
+  const reference = payload.engine_source_id;
+  const combined = read('engine_pre_limit_combined_cents');
+  const childOnly = read('engine_pre_limit_ctc_cents');
+  let engineReference: { source_id: string; evidence_pin: ReturnType<typeof pin>; basis: string; reported_cents: number } | null = null;
+  let delta: number | null = null;
+  if (reference !== undefined || combined !== null || childOnly !== null) {
+    if (typeof reference !== 'string' || !selected.has(reference))
+      throw new WorkforceError('CREDIT_INVALID_ENGINE_SOURCE', 400);
+    if ((combined === null) === (childOnly === null))
+      throw new WorkforceError('CREDIT_INVALID_ENGINE_AMOUNT', 400);
+    const reported = combined ?? childOnly!;
+    engineReference = { source_id: reference, evidence_pin: pin(reference),
+      basis: combined !== null ? 'COMBINED_PRE_LIABILITY' : 'CHILD_ONLY_PRE_LIABILITY', reported_cents: reported };
+    if (candidate !== null && (combined !== null || others === 0)) delta = candidate - reported;
+  }
+  const reconciliation = delta === null ? 'UNRESOLVED' : delta === 0 ? 'MATCH' : 'MISMATCH';
+  if (!engineReference) blockers.push('ENGINE_REFERENCE_REQUIRED');
+  else if (delta === null) blockers.push('ENGINE_COMPARISON_UNRESOLVED');
+  else if (delta !== 0) blockers.push('ENGINE_REFERENCE_MISMATCH');
+  const sources = [...new Set([...factEvidence.flatMap(row => row.evidence_source_ids),
+    ...(engineReference ? [engineReference.source_id] : [])])].sort();
   const summary = (candidate === null ? 'Dependent credit unresolved.' :
-    'Combined child and other dependent credit before liability limits · ' + candidate + ' cents.') +
-    (issues.length ? ' Review ' + issues.join(', ') : '');
+    'Reference-only combined child and other dependent credit before liability limits · ' + candidate + ' cents.') +
+    ' Review: ' + [...issues, ...blockers].join(', ') + '. Filing is not authorized.';
   const citations = rate === null ? ['IRC §24'] : ['IRC §24', year + ' Schedule 8812 Part I lines 3–12'];
   return {
     status: 'REVIEW_REQUIRED', summary,
     findings: [{
-      code: 'TAX_CREDITS_SCREENED', severity: issues.length ? 'WARNING' : 'INFO', summary,
+      code: 'TAX_CREDITS_SCREENED', severity: 'WARNING', summary,
       evidence_source_ids: sources, authority_citations: citations,
       recommended_human_action: 'Verify dependent eligibility, SSNs, modified AGI, Form 8867 and liability limits. Review refundable credits separately.',
-    }],
+    }, {
+      code: 'CREDIT_RULE_SET_UNAPPROVED', severity: 'HIGH',
+      summary: 'Reference and document links cannot establish credit eligibility, approved carryovers or a filing position.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Independently verify eligible dependents, applicable rules, any reported carryover and liability limits.',
+    }, ...(engineReference ? [{
+      code: delta === null ? 'CREDIT_ENGINE_COMPARISON_UNRESOLVED' : delta === 0 ? 'CREDIT_ENGINE_REFERENCE_MATCH' : 'CREDIT_ENGINE_REFERENCE_MISMATCH',
+      severity: delta === 0 ? 'INFO' as const : 'WARNING' as const,
+      summary: delta === null ? 'Reported engine figure cannot be compared on the same basis.' :
+        'Reference minus reported engine figure: ' + delta + ' cents. Match does not verify the engine or source facts.',
+      evidence_source_ids: [engineReference.source_id],
+      recommended_human_action: 'Inspect the selected calculation artifact and reconcile its inputs, rules and scope.',
+    }] : [])],
     structured_data: {
       tax_year: year, filing_status: status, qualifying_children: children, other_qualifying_dependents: others,
       credit_magi_cents: magi, phaseout_start_cents: rate === null ? null : threshold,
       gross_credit_cents: gross, phaseout_reduction_cents: reduction, combined_candidate_cents: candidate,
       advisory_ctc_cents: others === 0 ? candidate : null, issues,
       form_8867_due_diligence_required: children !== 0 || others !== 0,
-      eligibility_verified: false, filing_authorized: false,
+      fact_evidence: factEvidence, missing_facts: missingFacts, facts_without_evidence: absentLinks,
+      reported_carryover_cents: carryover, carryover_applied_cents: 0, carryover_treatment_verified: false,
+      reference_calculation: { algorithm: 'A23_SCHEDULE_8812_PART_I_REFERENCE_V1', tax_year: year,
+        child_rate_cents: rate, other_dependent_rate_cents: rate === null ? null : 50000,
+        phaseout_increment_cents: 100000, phaseout_reduction_per_increment_cents: 5000, before_liability_limits: true },
+      engine_reference: engineReference, screening_minus_engine_cents: delta, reconciliation,
+      review_blockers: blockers, reference_only: true, engine_execution_verified: false,
+      facts_verified: false, rule_set_approved: false, position_approved: false,
+      eligibility_verified: false, filing_authorized: false, return_use: 'BLOCKED',
     },
     authority_citations: citations,
   };
@@ -1698,8 +1796,10 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A23', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Credit Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'qualifying_children_under_17', 'other_qualifying_dependents', 'credit_magi_cents', 'filing_status'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'qualifying_children_under_17', 'other_qualifying_dependents', 'credit_magi_cents', 'filing_status',
+      'modified_agi_cents', 'reported_carryover_cents', 'credit_evidence', 'engine_source_id',
+      'engine_pre_limit_combined_cents', 'engine_pre_limit_ctc_cents'],
     authorized_tools: ['tax_authority.search', 'calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA23Credit',
