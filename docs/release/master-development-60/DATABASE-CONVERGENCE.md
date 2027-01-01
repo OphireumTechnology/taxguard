@@ -4,9 +4,9 @@
 
 | Fact | Number |
 | --- | --- |
-| Migrations in order | 160 |
-| of these proposals | 146 |
-| with a tested way back | 147 |
+| Migrations in order | 161 |
+| of these proposals | 147 |
+| with a tested way back | 148 |
 | Functions in use | 334 |
 | Approved proposals | 0 |
 
@@ -17,6 +17,7 @@
 | 158 | `20270101090000_taxguard_profile_changes.sql` | 3 | `554020dac0bf0f05` |
 | 159 | `20270101100000_taxguard_ledger_evidence.sql` | 3 | `f12956e5a11a39d2` |
 | 160 | `20270101120000_taxguard_case_exceptions.sql` | 6 | `87c187b5bc2f51c1` |
+| 161 | `20270101160000_taxguard_repeated_requests.sql` | 7 | `24d6214c93ff88b0` |
 
 | Proposal | Protection |
 | --- | --- |

@@ -4,7 +4,7 @@
 
 | Service | Our side | Missing |
 | --- | --- | --- |
-| Hosted database | 160 migrations tested locally | D13, approval, an empty staging project |
+| Hosted database | 161 migrations tested locally | D13, approval, an empty staging project |
 | Sign-in | Tested with a stand-in | Hosted test project |
 | File storage | Tested with a stand-in | Bucket and keys |
 | Virus check | Files stay locked without one | Provider |

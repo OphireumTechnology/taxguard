@@ -186,7 +186,7 @@ taxguard_legal_transition,6,48,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_legal_update,2,16,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_list_mfa_recoveries,1,8,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_list_own_security_events,2,16,0,,0,UNAUTHORIZED_ACCESS_DENIED
-taxguard_list_own_sessions,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_list_own_sessions,6,48,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_list_staff_invitations,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_list_staff_members,1,8,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_mfa_job_claim,0,0,0,,0,NOT_APPLICABLE_WITH_JUSTIFICATION

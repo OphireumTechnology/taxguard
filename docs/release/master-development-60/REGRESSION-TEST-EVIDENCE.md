@@ -1,46 +1,46 @@
 # Tests
 
-Commit `22cdec42c269d9be92caa934fc76f28733bcdb9c`. Command: `npm run verify`. Environment: Windows 11, Node v22.23.2, local PostgreSQL 17, Microsoft Edge. Started 2027-01-01T10:07:58.680Z, ended 2027-01-01T11:48:42.689Z. Logs: `D:/TaxGuard/Verification/MD60/TestResults/final/22cdec42/` on the computer of the owner.
+Commit `7b75abf4b37c7fae645f11df8ed6707c671f571e`. Command: `npm run verify`. Environment: Windows 11, Node v22.23.2, local PostgreSQL 17, Microsoft Edge. Started 2027-01-01T12:06:08.660Z, ended 2027-01-01T13:48:31.605Z. Logs: `D:/TaxGuard/Verification/MD60/TestResults/final/7b75abf4/` on the computer of the owner.
 
 | Part | Result | Exit code | Seconds | Passed | Failed | Skipped |
 | --- | --- | --- | --- | --- | --- | --- |
-| load | PASSED | 0 | 85 |  |  |  |
-| security | PASSED | 0 | 26 |  |  |  |
+| load | PASSED | 0 | 86 |  |  |  |
+| security | PASSED | 0 | 27 |  |  |  |
 | trace | PASSED | 0 | 1 |  |  |  |
 | branding | PASSED | 0 | 1 |  |  |  |
 | manifest | PASSED | 0 | 1 |  |  |  |
 | format | PASSED | 0 | 1 |  |  |  |
 | secrets | PASSED | 0 | 3 |  |  |  |
-| audit | PASSED | 0 | 2 |  |  |  |
-| guard | PASSED | 0 | 10 |  |  |  |
-| typecheck | PASSED | 0 | 41 |  |  |  |
-| build | PASSED | 0 | 15 |  |  |  |
+| audit | PASSED | 0 | 3 |  |  |  |
+| guard | PASSED | 0 | 9 |  |  |  |
+| typecheck | PASSED | 0 | 40 |  |  |  |
+| build | PASSED | 0 | 13 |  |  |  |
 | secrets-build | PASSED | 0 | 1 |  |  |  |
 | secrets-commits | PASSED | 0 | 2 |  |  |  |
 | whitelabel | PASSED | 0 | 1 |  |  |  |
 | boundary | PASSED | 0 | 7 |  |  |  |
-| dependency | PASSED | 0 | 15 |  |  |  |
-| controls | PASSED | 0 | 83 |  |  |  |
-| unit | PASSED | 0 | 420 | 6598 | 0 | 0 |
-| db1 | PASSED | 0 | 791 | 273 | 0 | 0 |
-| db2 | PASSED | 0 | 658 | 413 | 0 | 0 |
-| db3 | PASSED | 0 | 708 | 254 | 0 | 0 |
-| functions | PASSED | 0 | 135 | 223 | 0 | 0 |
-| relcand | PASSED | 0 | 31 |  |  |  |
+| dependency | PASSED | 0 | 14 |  |  |  |
+| controls | PASSED | 0 | 82 |  |  |  |
+| unit | PASSED | 0 | 426 | 6598 | 0 | 0 |
+| db1 | PASSED | 0 | 781 | 279 | 0 | 0 |
+| db2 | PASSED | 0 | 624 | 413 | 0 | 0 |
+| db3 | PASSED | 0 | 708 | 257 | 0 | 0 |
+| functions | PASSED | 0 | 139 | 223 | 0 | 0 |
+| relcand | PASSED | 0 | 29 |  |  |  |
 | rpc-coverage | PASSED | 0 | 0 |  |  |  |
-| backup | PASSED | 0 | 32 |  |  |  |
-| recovery | PASSED | 0 | 26 |  |  |  |
-| workforce | PASSED | 0 | 16 | 1 | 0 | 0 |
-| e2e-devonly | PASSED | 0 | 45 | 10 | 0 | 0 |
-| e2e-default | PASSED | 0 | 2424 | 207 | 0 | 1 |
-| e2e-provider | PASSED | 0 | 768 | 91 | 0 | 0 |
-| e2e-superadmin | PASSED | 0 | 84 | 30 | 0 | 0 |
-| e2e-audit | PASSED | 0 | 348 | 21 | 0 | 0 |
-| form-mapping-15-1 | PASSED | 0 | 1199 |  |  |  |
+| backup | PASSED | 0 | 34 |  |  |  |
+| recovery | PASSED | 0 | 27 |  |  |  |
+| workforce | PASSED | 0 | 17 | 1 | 0 | 0 |
+| e2e-devonly | PASSED | 0 | 49 | 10 | 0 | 0 |
+| e2e-default | PASSED | 0 | 2439 | 207 | 0 | 1 |
+| e2e-provider | PASSED | 0 | 757 | 91 | 0 | 0 |
+| e2e-superadmin | PASSED | 0 | 82 | 30 | 0 | 0 |
+| e2e-audit | PASSED | 0 | 359 | 21 | 0 | 0 |
+| form-mapping-15-1 | PASSED | 0 | 1200 |  |  |  |
 | form-mapping-15-2 | PASSED | 0 | 1198 |  |  |  |
-| form-mapping-15-3 | PASSED | 0 | 1197 |  |  |  |
-| authorization | PASSED | 0 | 1083 |  |  |  |
-| races | PASSED | 0 | 0 |  |  |  |
+| form-mapping-15-3 | PASSED | 0 | 1198 |  |  |  |
+| authorization | PASSED | 0 | 1162 |  |  |  |
+| races | PASSED | 0 | 1 |  |  |  |
 
 The numbers of 57.0 are not used here.
 
@@ -68,5 +68,8 @@ Parts of the check ran before the final one, to find faults early.
 | `cb67fcfc` with a delayed list | Browser test of the agents | 1 failed, then 1 passed after the repair | The cause of the failure in run 53108338047 (D204) |
 | `2536b628` | Complete check | 8,072 passed, 0 failed, 1 skipped | Third published state of 60.0 |
 | `22cdec42` | Complete check | 8,121 passed, 0 failed, 1 skipped | Fourth published state of 60.0 |
+| Before `129c1c78` | Database test of repeated agent runs | 1 failed, then passed after the repair | The new check was written first and showed the defect (D206) |
+| Before `7b75abf4` | Unit tests | 6,596 passed, 1 failed | The requirement list was older than the new proposal. Written again |
+| `7b75abf4` | Complete check | 8,130 passed, 0 failed, 1 skipped | Fifth published state of 60.0 |
 
 No test was weakened or left out.

@@ -28,6 +28,7 @@ These fields are kept: `source_id`, `document_record_id`, `document_version`, `s
 | Antigravity `83f389af` | Its own profile corrections | Ours do the same, keep only the last four digits of a tax number and ask for a verified document. Both proposals have the number `20270101090000`; ours keeps it |
 | Antigravity `83f389af` | Pages for A22, A23 and A25 | Our page already shows these answers |
 | Antigravity `83f389af` | Record of answers to tax offices | The register of letters does this already, with a second person |
+| Antigravity 61.0 `64a37f5a` | Resolutions, monitoring and client requests, three proposals | The same facts already have a place: letters of tax offices and open points; deadlines, tasks and due dates of letters; message threads and document requests. A second place would let them differ |
 | Antigravity `bbb6bf82` | Archive check | It believes the caller who says that the archive is right. Our seal compares on the server |
 | Antigravity `bbb6bf82` | Legal hold | Nothing deletes files today, so it would protect nothing yet. It waits for the rules of the owner (R11) |
 
@@ -39,7 +40,7 @@ Nothing of theirs was deleted. It stays on their branches.
 | --- | --- |
 | Claude | Server, database, services, security, tests across parts |
 | Antigravity | Pages and browser acceptance |
-| Cloud AI workforce | Agents. Next: A32 |
+| Cloud AI workforce | Agents. Next: A32 and A33 |
 
 ## Commits
 
@@ -87,3 +88,6 @@ Nothing of theirs was deleted. It stays on their branches.
 | `7473f3d1` | ar-tax-services-portal | feat(ui): show A30 form lines, the A31 check and the records behind A33 to A38 in plain words |
 | `dbc9dd2b` | Ophireum Multimedia Production | feat(scripts): compare two branches by file and find proposal number collisions |
 | `22cdec42` | ar-tax-services-portal | test: run the source inventory test in the guard part of the complete check |
+| `fa89b381` | ar-tax-services-portal | docs: 60.0 reports and evidence for 22cdec42 |
+| `129c1c78` | ar-tax-services-portal | fix(workforce): a repeated request no longer returns a result made before the case records changed |
+| `7b75abf4` | ar-tax-services-portal | fix(database): refuse a repeated request with other content |

@@ -3,8 +3,8 @@
 | Situation | Way back |
 | --- | --- |
 | The new program has a fault | Deploy the commit before |
-| A migration has a fault | 147 of 160 have a tested way back in `docs/proposed-migrations/rollback/`. For the others restore the backup |
-| The three new proposals | All have a way back: first 20270101120000, then 20270101100000, then 20270101090000. **They refuse while real rows exist.** Export these rows first. Make a backup first |
+| A migration has a fault | 148 of 161 have a tested way back in `docs/proposed-migrations/rollback/`. For the others restore the backup |
+| The four new proposals | All have a way back: first 20270101160000, which only brings back the earlier functions; then 20270101120000, then 20270101100000, then 20270101090000. **The last three refuse while real rows exist.** Export these rows first. Make a backup first |
 | An agent behaves wrongly | Emergency stop in the governance page |
 | Data was written wrongly | Keep the data, stop writing, restore into a second database and compare |
 

@@ -2,7 +2,7 @@
  "schema": 1,
  "source": "docs/taxguard-master-traceability.json",
  "rule": "No row is added, removed or merged. VERIFIED_LOCAL: every test the row names passed on tested_commit.",
- "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+ "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
  "requirements": [
   {
    "id": "AGENT-A00",
@@ -42,7 +42,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Only bounded compatibility is built; specialist completeness and commissioned production execution are absent. All deployments remain DRAFT.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -83,7 +83,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -124,7 +124,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -166,7 +166,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -207,7 +207,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -248,7 +248,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -289,7 +289,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -330,7 +330,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -371,7 +371,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -412,7 +412,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -456,7 +456,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Only bounded compatibility is built; specialist completeness and commissioned production execution are absent. All deployments remain DRAFT.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -497,7 +497,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -538,7 +538,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -579,7 +579,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -620,7 +620,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -661,7 +661,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -703,7 +703,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -745,7 +745,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -787,7 +787,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -828,7 +828,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -870,7 +870,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -912,7 +912,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -954,7 +954,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -996,7 +996,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1038,7 +1038,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1080,7 +1080,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1122,7 +1122,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1163,7 +1163,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1204,7 +1204,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1245,7 +1245,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1286,7 +1286,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1327,7 +1327,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1368,7 +1368,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1409,7 +1409,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1453,7 +1453,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Only bounded compatibility is built; specialist completeness and commissioned production execution are absent. All deployments remain DRAFT.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -1495,7 +1495,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1537,7 +1537,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1579,7 +1579,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1621,7 +1621,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1660,7 +1660,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1701,7 +1701,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1742,7 +1742,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1784,7 +1784,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1825,7 +1825,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1866,7 +1866,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1907,7 +1907,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1948,7 +1948,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -1989,7 +1989,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2030,7 +2030,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2072,7 +2072,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2113,7 +2113,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2154,7 +2154,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2196,7 +2196,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2238,7 +2238,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2279,7 +2279,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2320,7 +2320,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2361,7 +2361,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2402,7 +2402,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2443,7 +2443,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2484,7 +2484,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2525,7 +2525,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Inert identity/negative denial coverage only. Per-ID responsibility, stages, data/tool/evidence mapping require authoritative policy; no specialist handler or grants.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -2562,7 +2562,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -2603,7 +2603,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable commissioning and approved consent sufficiency; dossier/provenance projections do not establish identity verification.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -2640,7 +2640,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -2684,7 +2684,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Verified private intake/vault and clean malware transport; quarantine must remain closed.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -2721,7 +2721,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -2764,7 +2764,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Authorized vault retrieval, verified OCR transport, independent fact review; duplicates are metadata advisory only.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -2800,7 +2800,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -2840,7 +2840,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Reviewed-fact adapter, lineage, authorized record operation; AI-16 writes remain denied.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -2876,7 +2876,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -2916,7 +2916,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable ledger/reconciliation adapter and independent human reconciliation controls.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -2952,7 +2952,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -2993,7 +2993,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable professional decisions, source/calculation/form lineage and separate human review.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3029,7 +3029,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3069,7 +3069,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Verified period/journal/return reporting and history adapter.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3105,7 +3105,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3145,7 +3145,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Reviewed facts, applicable authoritative rules and commissioned advisory policy.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3181,7 +3181,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3219,7 +3219,7 @@
     "Confirmation by a CPA",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Reviewed fact/rule binding and individually authorized preparation specialists.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3255,7 +3255,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3293,7 +3293,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Exact material action/target/evidence/idempotency and independent PREPARER -> REVIEWER -> CPA/EA attestation policy.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -3329,7 +3329,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3369,7 +3369,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Signature transport, immutable proof and taxpayer authorization; no wet-sign substitute inferred.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -3405,7 +3405,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3445,7 +3445,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Authorized filing/transmitter credentials, approved package and explicit human transmission authority.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -3481,7 +3481,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3521,7 +3521,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Verified receipt transport and durable tenant/case/year association.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -3557,7 +3557,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3612,7 +3612,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Authoritative notice evidence, independent professional response and provider actions. Staff record a tax office letter with its due date and a second person closes it (proposal unapplied, local tests only).",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3648,7 +3648,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3686,7 +3686,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Verified status/deadline/SLA providers and recorded monitoring history.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3722,7 +3722,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3779,7 +3779,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Archive verification, approved retention/legal hold and storage commissioning. A seal lists the files of a case with recorded checksums and shows later changes (proposal unapplied, local tests only); it is no backup and no archive.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -3815,7 +3815,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3873,7 +3873,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Scoped engagement/consent renewal and authorized human operation. A manager opens the next year once as a draft engagement (proposal unapplied, local tests only); terms and consent are not renewed by it.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -3909,7 +3909,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -3967,7 +3967,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Annual rollover contract; no prior-year facts or expired consent promoted to current authority. Items of the old year stay proposals until a second person decides (proposal unapplied, local tests only).",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4003,7 +4003,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4038,7 +4038,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Scoped provider-backed state advice, account-wide/year contracts, signatures and complete stage surfaces remain incomplete.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4074,7 +4074,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4109,7 +4109,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable source lineage/preview/version comparison and filing-readiness telemetry; commissioned AI preparation.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4145,7 +4145,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4180,7 +4180,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable discovery and artifact hydration/cutover; professional decisions/attestations.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4216,7 +4216,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4251,7 +4251,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable accounting/category/reconciliation/period close/reporting provider and human controls.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4287,7 +4287,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4322,7 +4322,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Capacity/SLA/event contracts and durable history. Scoped case-team reassignment exists only as review-only proposal 20261018105000 (caseRestaff.db, POST /api/cases/:caseId/team, Case team form); not live until approved and applied.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4356,7 +4356,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4391,7 +4391,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Scoped booking/send/read-receipt/escalation contracts and audited durable actions.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4427,7 +4427,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded recorded read functionality only; production commissioning and browser acceptance separate.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4462,7 +4462,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable staff/billing/retention views and approved administrative grants. Block 92: the job queue and practice search tabs read the durable stores (development only; proposals unapplied).",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -4497,7 +4497,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No canonical server role/capability/data visibility contract is established. Prepare designs only; do not invent role grants or financial privileges.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -4532,7 +4532,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No canonical server role/capability/data visibility contract is established. Prepare designs only; do not invent role grants or financial privileges.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -4567,7 +4567,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No canonical server role/capability/data visibility contract is established. Prepare designs only; do not invent role grants or financial privileges.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -4599,7 +4599,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "29 planned scenarios verified against canonical identities; actual browser execution remains NOT VERIFIED.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4631,7 +4631,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Detects missing coverage, protected paths, stale code/test/doc hashes and invented browser PASS; not independent release signoff.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -4663,7 +4663,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Provider is a loopback emulation; browser account-security panels gated without browser provider configuration.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -4705,7 +4705,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 035 unapplied; administrator-invitation policy (HC7) open.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -4764,7 +4764,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 034 unapplied; provider adapter disabled by default and unverified against a real provider.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -4805,7 +4805,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 037 unapplied; browser flows verified only against the loopback provider emulation, not a real non-production provider project.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -4856,7 +4856,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 036 unapplied; no real rule content or cases; stages 9-18 blocked.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -4888,7 +4888,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Offline PGlite audit only; no hosted database inspected; every proposal still needs human approval.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -4932,7 +4932,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 047 unapplied; local verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5102,7 +5102,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 048 unapplied; memory only until a durable store and fingerprint secret are configured.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5134,7 +5134,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 049 unapplied; owner approval of the Data API security model required.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5168,7 +5168,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 050 unapplied; local fake scanner only; no provider connected.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5202,7 +5202,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Development server only; retained routes listed in phase10-reviews.md.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5236,7 +5236,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Offline only; no staging project exists; not a release authorization.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5270,7 +5270,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "BLOCKED: no separate non-production project.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5302,7 +5302,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Loopback and disposable targets only; no hosted backup or restore performed.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5340,7 +5340,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No log shipping or alert routing configured.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5374,7 +5374,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No provider configured; nothing approved, staging-validated or commissioned; AI-16 blocked.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5406,7 +5406,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local verification only; no tax preparation, signature or filing exists.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5442,7 +5442,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local and loopback browser verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5475,7 +5475,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Static analysis of reachable source; legacy retained consumers documented. Block 101: every reachable /api call is matched to the production router that serves it (always or after cutover); the 53 call sites production never serves are reviewed in docs/development/frontend-production-route-contract.json and a new one fails the build. Request methods are not compared.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5509,7 +5509,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Loopback browser verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5545,7 +5545,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Build evidence, not live agent state (contract C7).",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5581,7 +5581,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No payment or mail transport commissioned.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5613,7 +5613,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local frontend/unit and synthetic browser evidence only; real provider and deployed independent acceptance remain unverified.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5647,7 +5647,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Loopback browser verification only; no outbound delivery or notification preference contract.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5679,7 +5679,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Administrator, manager, bookkeeper and client views exercised locally; case selection remains server-authorized and is not persisted by this hook.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5713,7 +5713,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Synthetic local storage/scanner only; actual storage and detection commissioning remain absent.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5745,7 +5745,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Bounded automated checks only; no manual assistive-technology audit or whole-product WCAG conformance claim.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5777,7 +5777,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Implemented in code (PR #18: server/database client projection, proposal 20261015030851); the client panel shows only the authorized clientReason, never internal review notes or reviewer identity. Proposal unapplied externally; not staging-commissioned.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5813,7 +5813,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal unapplied; local verification only; stages 09-18 stay blocked.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5849,7 +5849,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal unapplied; local verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5886,7 +5886,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal unapplied; professional dossier (credentials, PTIN/EFIN) awaits an owner data and retention decision.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5929,7 +5929,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal unapplied; no video provider commissioned; recording requires provider, consent and retention decisions.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -5972,7 +5972,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal unapplied; e-mail/SMS need a transport, channel-consent wording and retention policy (owner decision).",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6006,7 +6006,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No commissioning-record schema or approval workflow exists (owner decision); local verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6044,7 +6044,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Disabled by default; consent wording, retention and rate policy are owner decisions; the contact page keeps the e-mail hand-off.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6076,7 +6076,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Partial: enrolment needs client sign-in AAL2 verification and an approved client MFA policy; provider actions need a non-production project.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6110,7 +6110,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Loopback browser verification only; C7 live data fails closed outside a configured governance database.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6162,7 +6162,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 043 unapplied; local verification only. Block 101: the public router now has a production cutover entry (public-consultations, off until its proposals are approved) and keeps its 8 KB limit behind the production parser; retention period undecided; no e-mail.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6200,7 +6200,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 044 unapplied; local verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6251,7 +6251,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 045 unapplied; request limits and reviewer independence undecided.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6289,7 +6289,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 046 unapplied; legacy in-memory security events are not authoritative and not shown.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6357,7 +6357,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Direct RPC confidentiality and scoped denials tested locally; proposal unapplied and external acceptance unverified.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6389,7 +6389,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Disposable PostgreSQL harness verifies manifest before composition; invalid historical timestamps need reviewed CLI conversion; no external application.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6423,7 +6423,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Persisted events survive producer restart; pending queue is volatile; retention, custody and monitored outbox remain commissioning dependencies.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6457,7 +6457,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Fake transport only; no real scanner configured or document transmission enabled.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6491,7 +6491,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "HTTP 410 in durable/retired mode; legitimate unfinished workflows retained; no production routing change.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6523,7 +6523,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "All 61 agents DRAFT, zero budgets/models, no commissioned providers, AI-16 and tax stages 9-18 blocked.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6588,7 +6588,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 040 unapplied; verified on PGlite, local PostgreSQL concurrency tests and the loopback E2E server only; no external calendar sync; public booking remains legacy.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6633,7 +6633,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 041 unapplied; audit-log append-only trigger is the separate docs/sql proposal; local verification only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6692,7 +6692,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 042 unapplied; no signatures, filings or transmissions; referral approval rule and retention not defined by the product.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6752,7 +6752,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 039 unapplied; verified on PGlite, local PostgreSQL and the loopback E2E server only; no e-mail or SMS delivery; attachments through the vault only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6791,7 +6791,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 038 unapplied; structural coverage only, it does not validate rule content; no real rule content or cases; stages 9-18 blocked.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6859,7 +6859,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 033 unapplied; no real rule content; stage 9-18 remain blocked by policy.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6899,7 +6899,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 032 unapplied; legacy KPIs remain beside the durable panels; no capacity/SLA policy exists.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -6972,7 +6972,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 031 unapplied; no e-mail/SMS delivery provider; outbox only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7006,7 +7006,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local identity path only; Supabase sign-in, provider MFA and real scanner/storage not exercised; Edge only.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7038,7 +7038,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Opt-in local server; proposals remain unapplied to any hosted database.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7072,7 +7072,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposals 024/030 unapplied; legacy bookkeeper modules still read the in-memory projection. Local synthetic browser journeys (suite 03, durable ledger): the bookkeeper prepares and reconciles in the UI; the senior reviewer approves, returns for correction and is refused self-approval in the reviewer Ledger review UI, with the audit history shown there. Independent browser acceptance NOT VERIFIED. Ordinary non-bookkeeper entries post without review under proposal 024 (owner policy question).",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7138,7 +7138,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 029 unapplied; firm categories required (H07). Local synthetic browser journey (suite 03): the senior reviewer approves the mapping and workpaper in the reviewer UI, the preparer is refused (B2T_REVIEWER_REQUIRED), and a stale-family response is discarded. Preparer mapping and adjustment steps are API setup in that journey. Independent browser acceptance NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7206,7 +7206,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 028 unapplied; sandbox payment provider only (E04); no sales tax rules. Local synthetic browser journeys: suite 02 (an accountant drafts and submits, a different manager approves and the invoice is numbered; the client pays with the sandbox test card exactly once; a manager records an outside refund exactly once and the client never sees its reason). Independent browser acceptance NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7263,7 +7263,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 027 unapplied; scanner and OCR not commissioned (E02); retention execution absent. Local synthetic browser journeys: suite 02 (portal upload stays quarantined until a fake-scanner verdict; independent staff acceptance and client download; a public replacement reason while staff notes stay hidden; OCR proposals accepted, corrected or rejected in Document Review and never shown to the client). Independent browser acceptance NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7295,7 +7295,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Additive proposal remains unapplied externally; direct HTTP, SQL and browser synthetic regressions do not authorize hosted rollout.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7354,7 +7354,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 026 unapplied; stages 09-18 blocked; attestable-stage policy requires owner decision; reconcile with intake proposal 007.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7426,7 +7426,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 025 unapplied; development-only API; staff client creation and representatives blocked. Local synthetic browser journeys: suite 02 (the manager creates, activates and staffs an engagement in the UI) and the provider suite (tax years and deadlines). Independent browser acceptance NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7520,7 +7520,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 024 unapplied; commissioning and migration approval required. Multi-connection behaviour is verified on local PostgreSQL (Block 100 register correction): simultaneous postings get gap-free numbers, a replayed idempotency key creates one entry, one of two simultaneous reviewers decides, no posting lands after a concurrent hard close, and concurrent identical retries return one entry. No hosted database exercised.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7587,7 +7587,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Synthetic HTTP cycle against PGlite; document matching and accounting sync have no durable implementation (Block 81 inventory: DURABLE_FEATURE_NOT_AVAILABLE with the durable ledger). Local synthetic browser journeys: suite 03 (a balanced entry waits for an independent reviewer; reviewer approval, return and correction with self-approval refused; bank categorization and reconciliation to zero variance; book-to-tax approval) and suite 06 (the bookkeeper panels read the durable ledger). Independent browser acceptance NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7621,7 +7621,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "In-memory engine (not durable); the durable database ledger is the separate LEDGER-DURABLE row (proposal 024, unapplied) and its browser journeys are under LEDGER-WORKFLOWS; legacy accountant journal routes remain a separate ledger; browser execution of this in-memory engine NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7653,7 +7653,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposals unapplied; local only. Composition on a real local PostgreSQL server (src/tests-db/composition.db.test.ts: dependency order, idempotent re-apply, RLS, pinned search_path, no anon/authenticated execution) and multi-connection concurrency on that composition (src/tests-db/concurrency.db.test.ts, catalogConcurrency.db.test.ts) are verified (Block 100 register correction). No hosted database exercised.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7689,7 +7689,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Development-only API. Linked from the workspace header of every staff role (not client roles); Block 100 browser journey in suite 01 follows that link for the manager, accountant, reviewer, bookkeeper and administrator. Local synthetic browser journeys: suite 01 (the page renders and durable session management stays closed for local sessions) and suite 08 (durable sessions are listed and revoked through the real server; the browser page renders, but its tools report that they are not enabled without browser provider configuration). Independent browser acceptance NOT VERIFIED.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7725,7 +7725,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Proposal 023 unapplied; development-only router; no device metadata. Racing own and administrator revocations on local PostgreSQL connections converge to every session revoked, and exhausted lock retries fail closed (Block 100 register correction); the staff-wide security page is the STAFF-ACCOUNT-SECURITY row. No hosted database exercised.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -7757,7 +7757,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Billing/Compliance and unmapped roles denied; established canonical role mappings retained.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7791,7 +7791,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No practitioner authority from role or claimed credentials; legacy maker-checker is production-disabled and requires server context in synthetic tests.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7825,7 +7825,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No environment loading, provider connection or release grant; operator provisioning and independent acceptance remain required.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7857,7 +7857,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Command plan and injected outcome tests only. Fixture build remains sandbox-blocked, all real-browser workflows NOT VERIFIED.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7889,7 +7889,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No server authority or compliance certification; live filing remains denied.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7923,7 +7923,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Five-second probe deadline, cancellation and metadata-only queries; no deployed schema/health certification.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -7959,7 +7959,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Key regressions and existing SSR coverage; actual browser focus/session behavior remains NOT VERIFIED.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8013,7 +8013,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Full sequence tested in PGlite; platform roles/extensions, deployed grants and official proposal migration remain unverified.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8045,7 +8045,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Disposable SQL validation only; existing migration chain lacks this guard. Supabase CLI unavailable; official migration review/creation and deployment remain blocked. Owners can disable triggers; independent audit custody still required.",
    "previous_status": "IMPLEMENTED BUT INSUFFICIENTLY TESTED",
    "accepted": false
@@ -8079,7 +8079,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Malformed truthy evidence denied before forwarding; existing downstream authority remains mandatory.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8122,7 +8122,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Live IAM/provider verification remains external.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8156,7 +8156,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Deployed assignment provisioning is not performed.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8193,7 +8193,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local/disposable evidence; service-role bypass requires server checks; deployed roles/grants not verified.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8233,7 +8233,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No legal sufficiency conclusion or additional disclosure authority.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8268,7 +8268,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Responsible counsel/practitioner must approve exact use/disclosure and transport mapping. Raw taxpayer export remains denied.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -8302,7 +8302,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Source metadata cannot certify taxpayer identity or authorize actions.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8336,7 +8336,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Unmapped per-ID tools remain unavailable.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8370,7 +8370,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Production switch commissioning requires authorized operational controls.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8404,7 +8404,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No live model approval, pricing authority, sensitive export or fallback activated.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8438,7 +8438,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Counts/metadata compatibility only, not general execution.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8472,7 +8472,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Distributed fencing/failover/receipt reconciliation commissioning still external.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8506,7 +8506,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Production cutover/final APPROVED remains unavailable.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8540,7 +8540,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "All action/attestation/target/cutover blockers remain. Structural validation is not authorization.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8573,7 +8573,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No concrete approved operation or attestation sources; no target writer implemented.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -8609,7 +8609,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Disposable SQL validation passed; no released route/production factory/artifact hydration.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8647,7 +8647,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Local Map is not PostgreSQL durability. Schema-to-artifact/version reconciliation and authorized cutover needed. Block 81 inventory: 146 production routes refuse over in-memory state (23 have a durable router behind the cutover gate, 123 have no durable adapter); no route over process-local state answers in production. Block 82: durable job queue proposal 20261019240000 (review only) and cutover route jobs; the four in-memory job routes now have a durable replacement.",
    "previous_status": "MISSING OR INCOMPLETE",
    "accepted": false
@@ -8681,7 +8681,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Still process-local; distributed durable atomic reservation/receipt recovery required.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8716,7 +8716,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Current owner/state settlement checks pass; no real distributed leases/fencing, durable worker recovery or immutable claim audit.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8753,7 +8753,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Transport absent; never bypass quarantine or infer clean scan from configuration.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -8787,7 +8787,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Zero/missing confidence, page shapes, source/response bounds, timeout and endpoint/hash tests pass. Production native filesystem export denied; vault/consent/provider commissioning still blocked.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8819,7 +8819,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Applicable current-year/individual jurisdiction authority and reviewed fact binding required; not universal tax coverage.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -8897,7 +8897,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Durable scoped write authorization, maker-checker and idempotent execution are implemented with synthetic adapters only; proposal 20261203000000 awaits owner review; no commissioned transport/OAuth/read scope/external receipts; routes stay refused in production.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -8934,7 +8934,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "External Stripe setup and durable financial action contracts not commissioned.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -8968,7 +8968,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "No autonomous client contact. Durable send/receipt/calendar/SLA integration missing.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -9011,7 +9011,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Legacy samples stay unreleased; replace only through verified source pipeline.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -9047,7 +9047,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Authenticated browser/screen-reader interaction QA remains unperformed.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -9083,7 +9083,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Stored Windows Chromium report verifies 36 synthetic-shell tests; not the 29 full-product journeys, live authentication, provider commissioning or screen-reader acceptance.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -9115,7 +9115,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Initial main chunk 316.14 kB / 72.94 kB gzip versus 1,355.37 kB baseline; no 850 kB warning. Lazy client chunk 783.65 kB; no measured user latency claim.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -9149,7 +9149,7 @@
    "approvals_required": [
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Configuration alone is nonoperational; synthetic overrides cannot commission production. Real health/grants/cutover still external.",
    "previous_status": "IMPLEMENTED AND VALIDATED",
    "accepted": false
@@ -9184,7 +9184,7 @@
     "Provider contract and budget",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Historical runbooks contain unverified operational claims; current readiness plan must supersede them and keep signoff blank.",
    "previous_status": "REQUIRES EXTERNAL INFRASTRUCTURE",
    "accepted": false
@@ -9217,7 +9217,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -9250,7 +9250,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -9283,7 +9283,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false
@@ -9316,7 +9316,7 @@
     "Owner decision",
     "Owner release"
    ],
-   "tested_commit": "22cdec42c269d9be92caa934fc76f28733bcdb9c",
+   "tested_commit": "7b75abf4b37c7fae645f11df8ed6707c671f571e",
    "acceptance": "Canonical sequential execution depends on unresolved AI-16; independent negative tests do not complete this gate.",
    "previous_status": "REQUIRES HUMAN POLICY OR REGULATORY APPROVAL",
    "accepted": false

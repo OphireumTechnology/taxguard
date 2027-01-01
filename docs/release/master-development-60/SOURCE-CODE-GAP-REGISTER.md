@@ -47,5 +47,6 @@
 | Is there a stored reference that nobody checked? | Yes: the documents of a ledger entry. Built (D194) |
 | Do page and server judge a result of an agent by the same rule? | Not for A14 and A24 to A27. Repaired (D195, D197, D198, D201) |
 | Does an agent believe a typed statement that the database could contradict? | Yes: A29, A33, A35 and A36 took the number of open points from the person. Repaired (D203). A34 to A38 did the same with diagnostics, approvals and signatures. Repaired (D205) |
+| Can a repeated request bring back an old result or hide a correction? | Yes, in two places: agents that read the records of the case (D206) and seven functions of the database (D207). Repaired. Two more compare less than the whole content and stay as they are: opening a case does not compare the kind of return, and the public consultation form compares only the e-mail address. No page reaches the first with an old key, and the form makes a new key after every change |
 
 A search never proves that nothing is left.
