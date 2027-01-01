@@ -17,6 +17,7 @@ import {
 } from '../../services/aiWorkforceService';
 
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
+import { DiagnosticsReview, MappingReview, ReleaseReview, canApproveMapping, diagnosticsDetails, mappingDetails } from './ReturnEvidenceReviews';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
 import { A17ResearchCitationsView, type A17ResearchData } from './A17ResearchCitationsView';
 import { A24DepreciationEvidenceView, type A24EvidencePin } from './A24DepreciationEvidenceView';
@@ -246,6 +247,9 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           {selectedAgent === 'A27' && <span className="block text-slate-300">Enter baseline_tax_cents, scenario_tax_cents, strategy_name, rule_set, assumptions and implementation_cost_cents (0 only if it really costs nothing). Up to nine more scenarios go into alternatives. Approval of the comparison needs planning_evidence: for the baseline and for each scenario the source_id, tax_year, calculation_ref, rule_set and total_tax_cents of its calculation, a cost_evidence for each scenario, and the documents in assumptions_source_id and rule_set_source_id.</span>}
           {selectedAgent === 'A28' && <span className="block text-slate-300">Enter computed_total_tax_cents, total_payments_and_credits_cents, reported_balance_due_cents and reported_refund_cents, the single amounts in tax_components_cents and payment_components_cents, and snapshot_source_id, engine_version and rule_set_id. In calculation_evidence, add tax_year, snapshot_ref, the first calculation in primary_output, and a document for each single amount in tax_component_evidence and payment_component_evidence (component_index from 0, component_id, amount_cents, source_id). Put a second calculation into comparison_output.</span>}
           {selectedAgent === 'A29' && <span className="block text-slate-300">Enter selected_forms (form_id, depends_on, mapping_source_id), required_forms, open_blocking_exceptions and true or false for verified_facts_complete, approved_calculation_run and form_mapping_complete. In assembly_evidence, add tax_year and the documents and references behind them: facts, calculation, case_approval and one entry per form in mappings. The approvals themselves are decided on the pages of the case, not here.</span>}
+          {selectedAgent === 'A30' && <span className="block text-slate-300">Enter form_id, the amounts in fact_values and, for each one, its document in fact_source_ids and the version in fact_source_versions. Put the amounts of an earlier draft into previous_values. In mapping_evidence, add form_id, tax_year, snapshot_ref, the list of lines in schema, its approval in rule_approval, one entry per line in lines and the earlier draft in previous_snapshot.</span>}
+          {selectedAgent === 'A31' && <span className="block text-slate-300">Enter the figures of the draft return and its document in snapshot_source_id. List each W-2 in w2_workpapers. In diagnostic_evidence, add snapshot_ref, tax_year, return_form, the draft in snapshot, the list of checks in rule_profile, and w2_workpapers and schedule_c_workpapers, each with document, version and checksum.</span>}
+          {['A34', 'A35', 'A36', 'A37', 'A38'].includes(selectedAgent) && <span className="block text-slate-300">The server compares your entries with the records of the case: open points, diagnostics, approval, quality control, final authorization and signatures.</span>}
           {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Add register_source_id, the separate document of the payroll register. Omit unavailable periods. In annual_payroll_evidence, name the documents for each annual entry, for example {'{'}"form_w3_total_wages_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out. Approval of the comparison needs a document for every entry: in asset_evidence, name them, for example {'{'}"cost_basis_cents": ["document id"]{'}'}. business_use_bps is optional, in hundredths of a percent. To compare with another calculation, name it in engine_source_id and enter engine_first_year_straight_line_cents and engine_first_year_declining_balance_200_cents.</span>}
           {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Do not enter SSNs. In credit_evidence, name the documents for each entry, for example {'{'}"credit_magi_cents": ["document id"]{'}'}. Optionally add reported_carryover_cents. To compare with another calculation, name it in engine_source_id and enter engine_pre_limit_combined_cents, or engine_pre_limit_ctc_cents for children only.</span>}
@@ -343,6 +347,9 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A27' && <PlanningReview advisory={adv} />}
             {adv.agent_id === 'A28' && <CalculationReview advisory={adv} />}
             {adv.agent_id === 'A29' && <AssemblyReview advisory={adv} />}
+            {adv.agent_id === 'A30' && <MappingReview advisory={adv} />}
+            {adv.agent_id === 'A31' && <DiagnosticsReview advisory={adv} />}
+            {['A33', 'A34', 'A35', 'A36', 'A37', 'A38'].includes(adv.agent_id) && <ReleaseReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
@@ -925,6 +932,7 @@ const A09_STATE: Record<string, string> = {
 function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
   if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
+  if (adv.agent_id === 'A30') return canApproveMapping(adv);
   if (adv.agent_id === 'A27') return planningProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   return true;
 }
@@ -944,6 +952,8 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A27': return Boolean(planningDetails(adv));
     case 'A28': return Boolean(calculationDetails(adv));
     case 'A29': return Boolean(assemblyDetails(adv));
+    case 'A30': return Boolean(mappingDetails(adv));
+    case 'A31': return Boolean(diagnosticsDetails(adv));
     case 'A23': return Boolean(creditDetails(adv));
     case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
