@@ -134,7 +134,8 @@ export function evaluateReturnDiagnosticEvidence(ctx: Pick<WorkforceAgentContext
       w2Withholding !== facts.reported_w2_withholding_cents || (w2Withholding > 0) !== facts.has_w2_withholding)
     issue('DIAG_REPORT_W2_TOTAL_MISMATCH', 'Reconcile reported W-2 wages, withholding and count with versioned workpapers.');
   if (cMismatch || cRows.length !== facts.schedule_c_count || cNet !== facts.schedule_c_net_cents ||
-      (cRows.length > 0) !== facts.schedule_c_attached || (facts.has_schedule_c_income && !cRows.length))
+      (cRows.length > 0) !== facts.schedule_c_attached || (facts.has_schedule_c_income && !cRows.length) ||
+      (cNet > 0 && !facts.has_schedule_c_income))
     issue('DIAG_REPORT_SCHEDULE_C_MISMATCH', 'Reconcile Schedule C workpaper net amounts, schedule count and attachment.');
   return { issues, pins, linksMatch: issues.length === 0, report: {
     snapshot_ref: snapshotRef, tax_year: year, return_form: form, snapshot: { ...snapshotPin, facts },

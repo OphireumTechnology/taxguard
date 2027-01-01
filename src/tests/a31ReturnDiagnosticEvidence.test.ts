@@ -89,6 +89,20 @@ test('A31 independently blocks missing or inconsistent Schedule C workpaper summ
     assert.ok(data(p).blocking_codes.includes('DIAG_REPORT_SCHEDULE_C_MISMATCH'));
   }
 });
+test('A31 flags positive Schedule C net with a false income indicator and preserves independent warnings', () => {
+  const positive = { ...facts, has_schedule_c_income: false, schedule_c_net_cents: 2000 };
+  const inconsistent = { ...payload, has_schedule_c_income: false, diagnostic_evidence: { ...report,
+    snapshot: { ...report.snapshot, facts: positive },
+    schedule_c_workpapers: [{ ...report.schedule_c_workpapers[0], gross_income_cents: 12000, reported_net_cents: 2000 }] } };
+  assert.equal(run(inconsistent).status, 'REVIEW_REQUIRED');
+  assert.ok(data(inconsistent).blocking_codes.includes('DIAG_REPORT_SCHEDULE_C_MISMATCH'));
+  const zeroTax = { ...payload, total_tax_cents: 0, diagnostic_evidence: { ...report,
+    snapshot: { ...report.snapshot, facts: { ...facts, total_tax_cents: 0 } } } };
+  assert.equal(run(zeroTax).status, 'REVIEW_REQUIRED');
+  assert.deepEqual(data(zeroTax).blocking_codes, []);
+  assert.deepEqual(data(zeroTax).warning_codes, ['DIAG_ZERO_TAX_ON_POSITIVE_INCOME']);
+  assert.equal(data(zeroTax).official_diagnostics_cleared, false);
+});
 test('A31 accepts explicit zero W2 and schedule amounts but not unknown evidence', () => {
   const zero = { ...facts, has_w2_withholding: false, w2_count: 0, w2_wages_cents: 0,
     reported_w2_withholding_cents: 0, has_schedule_c_income: false, schedule_c_attached: false,
