@@ -14,6 +14,7 @@
  */
 
 import React, { useState } from 'react';
+import { DialogLayer } from '../../common/DialogLayer';
 import {
   MapPin,
   Building2,
@@ -298,7 +299,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
 
       {/* Reporting Modal */}
       {reportModalType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+        <DialogLayer label="Report a state change" onClose={() => setReportModalType(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
           <div className="bg-[#071A2E] border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-700 pb-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -311,7 +312,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
                   {reportModalType === 'business' && 'Report Out-of-State Business Nexus'}
                 </span>
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setReportModalType(null)}
                 className="text-slate-400 hover:text-white"
@@ -332,7 +333,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
                 <select
                   value={selectedStateCode}
                   onChange={(e) => setSelectedStateCode(e.target.value)}
-                  className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-medium outline-none"
+                  className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                 >
                   {US_STATES.map((s) => (
                     <option key={s.code} value={s.code} className="bg-[#071A2E] text-white">
@@ -351,7 +352,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
                     type="date"
                     value={moveDate}
                     onChange={(e) => setMoveDate(e.target.value)}
-                    className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-mono outline-none"
+                    className="w-full bg-[#06182B] border border-slate-700 rounded-lg p-2.5 text-white font-mono outline-none focus-visible:ring-2 focus-visible:ring-[#E1BB60]"
                   />
                 </div>
               )}
@@ -374,7 +375,7 @@ export const StateJurisdictionRequirementsPanel: React.FC<StateJurisdictionRequi
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </section>
   );

@@ -45,7 +45,7 @@ jobs:
       INTEGRATION_TOKEN_SET: ${{ secrets.TAXGUARD_INTEGRATION_TOKEN != '' }}
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: true
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload the change record
         if: always() && steps.range.outputs.count != '0'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: aistudio-change-record-${{ steps.range.outputs.head }}
           path: ${{ runner.temp }}/change-record.*

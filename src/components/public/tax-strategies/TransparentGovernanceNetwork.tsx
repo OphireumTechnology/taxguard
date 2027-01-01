@@ -189,7 +189,7 @@ export const TransparentGovernanceNetwork: React.FC<
                   onMouseLeave={() => setFocusedIndex(null)}
                   onFocus={() => setFocusedIndex(idx)}
                   onBlur={() => setFocusedIndex(null)}
-                  className={`group relative rounded-xl bg-[#06182B]/90 backdrop-blur-sm border p-4 flex flex-col justify-between gap-3 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                  className={`group relative rounded-xl bg-[#06182B]/90 backdrop-blur-sm border p-4 flex flex-col justify-between gap-3 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                     isPrimary
                       ? 'border-[#D4A843]/80 shadow-[0_12px_32px_-16px_rgba(212,168,67,0.38)] -translate-y-0.5'
                       : isHighlighted
@@ -235,7 +235,7 @@ export const TransparentGovernanceNetwork: React.FC<
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-slate-700/50 text-[10px] font-medium tracking-wide text-sky-300/85">
+                  <div className="pt-2.5 border-t border-slate-700/50 text-xs font-medium tracking-wide text-sky-300/85">
                     {stage.conceptTag}
                   </div>
                 </li>

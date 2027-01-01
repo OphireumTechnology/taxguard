@@ -42,7 +42,7 @@ export const FinancialTransparencyNetwork: React.FC<FinancialTransparencyNetwork
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-[rgba(148,163,184,0.14)]">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4A843]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D4A843]">
             Transparency &amp; Accountability Architecture
           </p>
           <h2 className="mt-1 font-serif text-base font-bold text-white">
@@ -120,7 +120,7 @@ export const FinancialTransparencyNetwork: React.FC<FinancialTransparencyNetwork
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="font-mono text-[10px] text-slate-400">{stage.step}</span>
+                  <span className="font-mono text-xs text-slate-400">{stage.step}</span>
                 </div>
                 <span className="mt-2 text-[11px] font-semibold leading-tight text-white">
                   {stage.label}

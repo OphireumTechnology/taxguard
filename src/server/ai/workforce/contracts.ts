@@ -85,6 +85,12 @@ export interface WorkforceActor {
 }
 
 export interface WorkforceCaseRecord extends AICaseScope {
+  // Server-loaded projection only. Never hydrate from the job payload.
+  readonly stageTwoManifest?: {
+    manifestId: string; manifestVersion: number; engagementId: string; clientId: string; taxYear: number;
+    requirements: readonly { requirementId: string; engagementId: string; taxYear: number;
+      requirementLevel: string; status: string }[];
+  };
   readonly case_record_id: string;
   readonly engagement_id: string;
   readonly active_stage: number;
@@ -294,19 +300,37 @@ export interface WorkforceStore {
     tenantId: string,
     jobId: string,
     status: WorkforceJobStatus,
-    patch?: { advisory_id?: string | null; error_code?: string | null },
+    patch?: { advisory_id?: string | null; error_code?: string | null; claim_id?: string },
   ): Promise<WorkforceJobRecord>;
+  /** Saves the result and the end of its job in one transaction. */
+  completeJobWithAdvisory(advisory: WorkforceAdvisoryOutput, claimId?: string): Promise<WorkforceJobRecord>;
+  /** Puts a job back in the queue when nobody has worked on it for five minutes (a stopped server). Null: it is still running or has ended. */
+  releaseAbandonedJob?(tenantId: string, jobId: string): Promise<WorkforceJobRecord | null>;
   saveAdvisory(advisory: WorkforceAdvisoryOutput): Promise<WorkforceAdvisoryOutput>;
   getAdvisory(tenantId: string, advisoryId: string): Promise<WorkforceAdvisoryOutput | null>;
   listCaseAdvisories(tenantId: string, taxCaseId: string, agentId?: AgentId): Promise<readonly WorkforceAdvisoryOutput[]>;
+  /** The last results of these agents in the practice, whatever they examined. */
+  listAgentAdvisories?(tenantId: string, agentIds: readonly AgentId[], limit: number): Promise<readonly WorkforceAdvisoryOutput[]>;
   recordDecisionAtomic(
     decision: WorkforceHumanDecisionRecord,
   ): Promise<WorkforceHumanDecisionRecord>;
   listAdvisoryDecisions(tenantId: string, advisoryId: string): Promise<readonly WorkforceHumanDecisionRecord[]>;
 }
 
+export interface CaseDocumentChoice {
+  source_id: string;
+  document_id: string;
+  document_version: number;
+  file_name: string;
+  category: string | null;
+}
+
 export interface WorkforceEnvironment {
   verifyActor(token: string): Promise<WorkforceActor | null>;
+  /** The recorded document requests of the case. Without it, A09 can only compare what the caller names. */
+  loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
+  /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
+  listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;
   isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean>;
   loadEvidence(

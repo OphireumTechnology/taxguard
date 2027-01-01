@@ -39,7 +39,22 @@ describe('reset job claiming under concurrency', () => {
       conns[1].query(`SELECT taxguard_mfa_job_report('tenantA', $1, $2, $3, '{"kind":"reset_verified","remainingFactors":0,"removedFactorHashes":[]}'::jsonb) AS r`, [uuid(1), old.lease_owner, old.fence])]);
     expect(staleReport.status).toBe('rejected'); // the old lease had expired before either statement ran
     expect(reclaim.status).toBe('fulfilled');
+    // The refused report may have held the row at that moment. The claim then skips it, and the next poll takes it.
+    if ((reclaim as PromiseFulfilledResult<pg.QueryResult>).value.rows[0].r === null) await conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-new', 60)`);
     const row = (await db.pool.query(`SELECT status, fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
     expect([row.status, Number(row.fence), row.lease_owner]).toEqual(['leased', 2, 'worker-new']);
+  });
+  it('skips an expired job that another statement holds, changes nothing, and takes it on the next poll', async () => {
+    const state = async () => { const r = (await db.pool.query(`SELECT fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(2)])).rows[0]; return [Number(r.fence), r.lease_owner]; };
+    const claim = async () => (await conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-next', 60) AS r`)).rows[0].r;
+    await db.pool.query(`UPDATE taxguard_mfa_reset_jobs SET lease_expires_at = now() - interval '1 second' WHERE job_id = $1`, [uuid(2)]);
+    const before = await state();
+    await conns[1].query('BEGIN');
+    await conns[1].query(`SELECT 1 FROM taxguard_mfa_reset_jobs WHERE job_id=$1 FOR UPDATE`, [uuid(2)]);
+    expect(await claim()).toBeNull();
+    await conns[1].query('ROLLBACK');
+    expect(await state()).toEqual(before);
+    expect(await claim()).toMatchObject({ jobId: uuid(2), fence: 2 });
+    expect(await state()).toEqual([2, 'worker-next']);
   });
 });

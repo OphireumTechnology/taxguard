@@ -6,7 +6,7 @@
 .tg-forms-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tg-forms-denied,.tg-forms-error{padding:16px;border-radius:8px;background:rgba(190,37,60,.18);border:1px solid rgba(255,138,138,.5);color:#FFD5D5}
 .tg-forms-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-.tg-forms-header h1{margin:2px 0;font-family:Georgia,serif;font-size:26px}
+.tg-forms-header h1{margin:2px 0;font-family:var(--tg-font-display);font-size:26px}
 .tg-forms-eyebrow{display:flex;align-items:center;gap:6px;margin:0;color:var(--f-gold);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .tg-forms-subtle{margin:0;color:var(--f-text-2);font-size:12px}
 .tg-forms-header-actions{display:flex;gap:8px;flex-wrap:wrap}

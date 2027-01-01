@@ -181,7 +181,7 @@ export const AboutHeroSection: React.FC<AboutHeroSectionProps> = ({
               <button
                 type="button"
                 onClick={onMeetFounder}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-[#06182B] bg-gradient-to-r from-[#C99A3D] via-[#D9AE51] to-[#E5BE68] hover:brightness-105 transition-all duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-[#06182B] bg-gradient-to-r from-[#D4A843] via-[#D9AE51] to-[#E5BE68] hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Meet Founder Desmond Hinds</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -190,7 +190,7 @@ export const AboutHeroSection: React.FC<AboutHeroSectionProps> = ({
               <button
                 type="button"
                 onClick={onExploreServices}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-100 bg-[#0B223C]/90 border border-[#D4A843]/35 hover:border-[#D4A843]/75 hover:bg-[#102D4F] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-100 bg-[#0B223C]/90 border border-[#D4A843]/35 hover:border-[#D4A843]/75 hover:bg-[#102D4F] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Explore Practice Services
               </button>

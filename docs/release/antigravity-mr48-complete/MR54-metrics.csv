@@ -1,0 +1,10 @@
+metric,numerator,denominator,percent,basis,methodology_unchanged
+source_implementation,130,230,56.5,"docs/taxguard-master-traceability.json build-local-traceability.mjs",true
+automated_validation,60,230,26.1,"docs/taxguard-master-traceability.json local automated tests",true
+permanent_database_implementation,14,145,9.7,"14 core + 131 proposed SQL migrations in DAG order (43 replay-safe)",true
+api_integration,59,235,25.1,"DURABLE=42, STATELESS=3, DIAGNOSTIC=14 (145 VOLATILE_REFUSED, 30 DURABLE_GATED, 1 PROVIDER_REFUSED)",true
+frontend_integration,19,47,40.4,"Bounded role shells and frontend contract rows implemented locally",true
+browser_acceptance_canonical,0,230,0.0,"Independent full canonical browser acceptance remains NOT VERIFIED",true
+ai_agents_registered,61,61,100.0,"A00 + A01-A60 (A39 reserved HTTP 503; 0/61 live)",true
+provider_adapters_live,0,17,0.0,"Zero live external providers commissioned",true
+antigravity_findings_repaired,25,26,96.2,"AG-D001..AG-D025 + AG-H001; AG-D014 pending owner policy approval",true

@@ -29,7 +29,8 @@ export class ScopedReadRepository {
           const rows=(await sql.query<EvidenceMetadata>(`SELECT e.source_id,e.document_record_id,e.document_version,e.source_hash,d.status AS document_status,d.quarantine_status
             FROM ai_evidence_sources e JOIN taxguard_documents d ON d.id=e.document_record_id
             WHERE e.source_id=ANY($1::uuid[]) AND e.tenant_id=$2 AND e.client_id=$3 AND e.tax_case_id=$4 AND e.tax_year=$5 AND e.case_record_id=$6
-            AND d.tenant_id=e.tenant_id AND d.client_id=e.client_id AND d.case_id=e.tax_case_id AND d.tax_year=e.tax_year
+            AND d.tenant_id=e.tenant_id AND d.client_id=e.client_id AND d.tax_year=e.tax_year
+            AND (d.case_id=e.tax_case_id OR (d.case_id IS NULL AND d.engagement_id=(SELECT engagement_id FROM taxguard_cases WHERE id=e.case_record_id)))
             AND d.version=e.document_version AND d.hash=e.source_hash AND d.status IN ('RELEASED','VERIFIED') AND d.quarantine_status='CLEAN'
             ORDER BY e.source_id LIMIT 10`,[ids,c.identity.tenant_id,scope.client_id,scope.tax_case_id,scope.tax_year,snapshot.case.id])).rows;
           if(rows.length!==ids.length) throw new GovernanceError('AI_CAPABILITY_EVIDENCE_DENIED');

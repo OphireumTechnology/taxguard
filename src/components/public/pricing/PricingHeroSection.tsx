@@ -238,7 +238,7 @@ export const PricingHeroSection: React.FC<PricingHeroSectionProps> = ({
               <button
                 type="button"
                 onClick={onExplorePlans}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4A843] px-6 py-3.5 text-sm font-bold text-[#06182B] shadow-lg shadow-[#D4A843]/15 transition-all duration-200 hover:bg-[#E1BB60] whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4A843] px-6 py-3.5 text-sm font-bold text-[#06182B] shadow-lg shadow-[#D4A843]/15 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 hover:bg-[#E1BB60] whitespace-nowrap shrink-0"
               >
                 <span>Explore Our Plans</span>
                 <ArrowDownRight aria-hidden="true" className="h-4 w-4" />
@@ -247,7 +247,7 @@ export const PricingHeroSection: React.FC<PricingHeroSectionProps> = ({
               <button
                 type="button"
                 onClick={onScheduleConsultation}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[rgba(212,168,67,0.45)] bg-[#0D2745]/80 px-6 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:border-[#E1BB60] hover:bg-[#143657] whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[rgba(212,168,67,0.45)] bg-[#0D2745]/80 px-6 py-3.5 text-sm font-semibold text-white transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 hover:border-[#E1BB60] hover:bg-[#143657] whitespace-nowrap shrink-0"
               >
                 <CalendarCheck aria-hidden="true" className="h-4 w-4 text-[#D4A843]" />
                 <span>Schedule a Consultation</span>

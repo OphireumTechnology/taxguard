@@ -142,7 +142,7 @@ export const PublicV2ServicesPage: React.FC<PublicV2ServicesPageProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
                 <span className="text-xs font-mono font-bold text-neutral-500">Service 0{idx + 1}</span>
-                <span className="text-[10px] font-mono bg-neutral-100 px-2 py-0.5 border border-neutral-300 text-black">
+                <span className="text-xs font-mono bg-neutral-100 px-2 py-0.5 border border-neutral-300 text-black">
                   {service.forms}
                 </span>
               </div>
@@ -171,7 +171,7 @@ export const PublicV2ServicesPage: React.FC<PublicV2ServicesPageProps> = ({
             </div>
 
             <div className="pt-4 border-t border-neutral-200">
-              <button
+              <button type="button"
                 onClick={onOpenConsultation}
                 className="w-full py-2.5 bg-black text-white hover:bg-neutral-800 text-xs font-medium transition-colors flex items-center justify-center gap-2"
               >
@@ -191,7 +191,7 @@ export const PublicV2ServicesPage: React.FC<PublicV2ServicesPageProps> = ({
             Explore our interactive Destria Accounting Guidance Assistant to review requirements for Schedule C, S-Corp returns, or W-2 vs 1099.
           </p>
         </div>
-        <button
+        <button type="button"
           onClick={() => onNavigate('/public-v2/accounting-assistant')}
           className="px-6 py-2.5 bg-white text-black border border-black text-xs font-semibold hover:bg-black hover:text-white transition-colors flex-shrink-0"
         >

@@ -37,7 +37,7 @@ export const EditorialSplitImage: React.FC<EditorialSplitImageProps> = ({
 
   return (
     <div
-      className={`relative w-full ${aspectClass} rounded-2xl sm:rounded-3xl overflow-hidden border border-[#1E3A5F] bg-[#07172B] group shadow-xl ${className}`}
+      className={`relative w-full ${aspectClass} rounded-2xl sm:rounded-3xl overflow-hidden border border-[#1E3A5F] bg-[#071A2E] group shadow-xl ${className}`}
     >
       <picture className="w-full h-full block">
         {finalWebp && <source srcSet={finalWebp} type="image/webp" />}
@@ -55,13 +55,13 @@ export const EditorialSplitImage: React.FC<EditorialSplitImageProps> = ({
 
       {/* Restrained bottom gradient */}
       <div
-        className="absolute inset-0 bg-gradient-to-t from-[#06172C]/85 via-transparent to-transparent pointer-events-none"
+        className="absolute inset-0 bg-gradient-to-t from-[#06182B]/85 via-transparent to-transparent pointer-events-none"
         aria-hidden="true"
       />
 
       {/* Subtle border highlight */}
       <div
-        className="absolute inset-0 ring-1 ring-inset ring-white/10 group-hover:ring-[#C6A15B]/40 transition-colors rounded-2xl sm:rounded-3xl pointer-events-none"
+        className="absolute inset-0 ring-1 ring-inset ring-white/10 group-hover:ring-[#D4A843]/40 transition-colors rounded-2xl sm:rounded-3xl pointer-events-none"
         aria-hidden="true"
       />
 
@@ -74,7 +74,7 @@ export const EditorialSplitImage: React.FC<EditorialSplitImageProps> = ({
             </div>
           )}
           {finalTag && (
-            <span className="text-[10px] text-[#E2BD67] font-semibold uppercase tracking-wider bg-[#07172B]/90 px-2.5 py-1 rounded-full border border-[#C6A15B]/30 shrink-0">
+            <span className="text-xs text-[#E2BD67] font-semibold uppercase tracking-wider bg-[#071A2E]/90 px-2.5 py-1 rounded-full border border-[#D4A843]/30 shrink-0">
               {finalTag}
             </span>
           )}

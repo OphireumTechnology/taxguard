@@ -1,3 +1,5 @@
+import { A09_STAGES } from '../../../../shared/a09Review';
+import { collectionSnapshot } from '../collectionSnapshot';
 import type { Json } from '../../../../ai/types';
 import { inspectSelectedDocumentDuplicates } from '../../documents/DocumentDuplicateAdvisory';
 import type { EvidenceMetadata } from '../../capabilities/contracts';
@@ -23,17 +25,18 @@ export function runA00SupervisorOrchestrator(
 ): WorkforceDomainHandlerResult {
   const requestedAgents = strArray(payload.target_agents);
   const stage = ctx.caseRecord?.active_stage ?? ctx.workflow_stage;
-  const recommended =
+  const candidates =
     requestedAgents.length > 0
       ? requestedAgents.filter(id => /^A(?:[0-5][0-9]|60)$/.test(id) && id !== 'A39')
       : stage <= 3
         ? ['A01', 'A05', 'A06', 'A09', 'A10']
         : stage <= 7
-          ? ['A12', 'A13', 'A16']
+          ? ['A09', 'A12', 'A13', 'A16']
           : stage <= 12
             ? ['A18', 'A28', 'A30', 'A31']
             : ['A32', 'A34', 'A35', 'A36', 'A37'];
 
+  const recommended = candidates.filter(id => id !== 'A09' || A09_STAGES.includes(stage));
   const blockedReserved = requestedAgents.includes('A39');
   const findings: WorkforceFinding[] = [
     {
@@ -46,6 +49,15 @@ export function runA00SupervisorOrchestrator(
       recommended_human_action: 'Confirm stage routing plan before launching individual bounded advisories.',
     },
   ];
+
+  if (requestedAgents.includes('A09') && !A09_STAGES.includes(stage)) {
+    findings.push({
+      code: 'A09_COLLECTION_STAGE_REQUIRED', severity: 'WARNING',
+      summary: `The missing document check runs in stages ${A09_STAGES.join(' and ')}.`,
+      evidence_source_ids: [],
+      recommended_human_action: 'Review the current case stage before requesting a collection check.',
+    });
+  }
 
   return {
     status: 'ADVISORY',
@@ -395,30 +407,74 @@ export function runA09MissingDocument(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const expected = strArray(payload.expected_document_types).map(s => s.toUpperCase());
-  const received = new Set(
-    [
-      ...ctx.evidence.map(e => (e.document_type ?? '').toUpperCase()),
-      ...strArray(payload.received_document_types).map(s => s.toUpperCase()),
-    ].filter(Boolean),
-  );
-  const missing = expected.filter(docType => !received.has(docType));
-
+  const snapshot = collectionSnapshot(ctx.caseRecord);
+  if (snapshot) {
+    const record = ctx.caseRecord!;
+    if (record.tenant_id !== ctx.scope.tenant_id || record.client_id !== ctx.scope.client_id ||
+        record.tax_case_id !== ctx.scope.tax_case_id || record.tax_year !== ctx.scope.tax_year ||
+        !A09_STAGES.includes(record.active_stage)) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 403);
+    const summary = snapshot.requirements.length
+      ? snapshot.mandatory_open + ' required document request(s) still open, revision ' + snapshot.manifest_version + '.'
+      : 'No document requests are recorded for this engagement and year. Create them before assessing completeness.';
+    return {
+      status: snapshot.outstanding_evidence ? 'EVIDENCE_REQUIRED'
+        : snapshot.mandatory_open || !snapshot.requirements.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
+      summary,
+      findings: [{
+        code: 'COLLECTION_MANIFEST_REVIEW', severity: snapshot.mandatory_open ? 'WARNING' : 'INFO',
+        summary, evidence_source_ids: [],
+        recommended_human_action: 'Check the open document requests of the case before asking the client for more documents.',
+      }],
+      structured_data: { collection_snapshot: snapshot },
+    };
+  }
+  function types(value: unknown): string[] {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > 100) throw new WorkforceError('INVALID_DOCUMENT_TYPES', 400);
+    const result = new Set<string>();
+    for (const type of value) {
+      if (typeof type !== 'string' || !type.trim() || type.length > 100 || /[\p{Cc}\p{Cf}]/u.test(type))
+        throw new WorkforceError('INVALID_DOCUMENT_TYPES', 400);
+      result.add(type.trim().toUpperCase());
+    }
+    return [...result];
+  }
+  const expected = types(payload.expected_document_types);
+  // Caller reports can guide follow-up but cannot establish receipt.
+  const reported = new Set(types(payload.received_document_types));
+  const verified = new Set<string>();
+  const sources = new Set<string>();
+  const scope = ctx.scope;
+  for (const row of ctx.evidence) {
+    if (!scope || row.tenant_id !== scope.tenant_id || row.client_id !== scope.client_id ||
+        row.tax_case_id !== scope.tax_case_id || row.tax_year !== scope.tax_year ||
+        row.quarantine_status !== 'CLEAN' || !Number.isSafeInteger(row.document_version) ||
+        row.document_version < 1 || !row.source_id?.trim() || !row.document_type?.trim()) continue;
+    const type = row.document_type.trim().toUpperCase();
+    if (!expected.includes(type)) continue;
+    if (row.document_status === 'VERIFIED') verified.add(type);
+    else if (row.document_status === 'RELEASED') reported.add(type);
+    else continue;
+    sources.add(row.source_id);
+  }
+  const missing = expected.filter(type => !verified.has(type));
+  const pending = missing.filter(type => reported.has(type));
+  const absent = missing.filter(type => !reported.has(type));
+  const summary = !expected.length ? 'Confirm the expected document list before assessing completeness.'
+    : missing.length ? missing.length + ' expected type(s) lack verification, including ' + pending.length + ' pending review.'
+    : 'All expected document types are represented in verified case evidence.';
   return {
-    status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: missing.length
-      ? `Identified ${missing.length} missing expected document type(s): ${missing.join(', ')}.`
-      : 'All expected document types are represented in verified case evidence.',
-    findings: [
-      {
-        code: missing.length ? 'MISSING_EVIDENCE_IDENTIFIED' : 'EXPECTED_DOCUMENTS_PRESENT',
-        severity: missing.length ? 'WARNING' : 'INFO',
-        summary: missing.length ? `Missing: ${missing.join(', ')}.` : 'No expected documents missing.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Review missing document list before issuing a client document request.',
-      },
-    ],
-    structured_data: { expected_documents: expected, missing_documents: missing },
+    status: !expected.length ? 'REVIEW_REQUIRED' : missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: !expected.length ? 'EXPECTED_DOCUMENTS_UNKNOWN' : missing.length ? 'MISSING_EVIDENCE_IDENTIFIED' : 'EXPECTED_DOCUMENTS_PRESENT',
+      severity: !expected.length || missing.length ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: [...sources],
+      recommended_human_action: 'Check pending uploads and confirm missing types before requesting documents.',
+    }],
+    structured_data: { expected_documents: expected, missing_documents: missing,
+      pending_review_documents: pending, unreported_documents: absent },
   };
 }
 
@@ -427,33 +483,54 @@ export function runA10DuplicateIndicator(
   ctx: WorkforceAgentContext,
   _payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  if (ctx.evidence.length === 0 || ctx.evidence.length > 10) {
+  const { actor, scope, caseRecord } = ctx;
+  const matches = (row: Pick<typeof scope, 'tenant_id' | 'client_id' | 'tax_case_id' | 'tax_year'>) =>
+    row.tenant_id === scope.tenant_id && row.client_id === scope.client_id &&
+    row.tax_case_id === scope.tax_case_id && row.tax_year === scope.tax_year;
+  if (actor.status !== 'active' || !actor.tenant_id?.trim() || actor.tenant_id !== scope.tenant_id ||
+      !['accountant', 'bookkeeper', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) ||
+      !scope.client_id || !scope.tax_case_id || !Number.isSafeInteger(scope.tax_year) ||
+      ctx.workflow_stage !== 3 || !caseRecord || !matches(caseRecord)) {
+    throw new WorkforceError('A10_SCOPE_DENIED', 403);
+  }
+  if (!Array.isArray(ctx.evidence) || ctx.evidence.length === 0 || ctx.evidence.length > 10) {
     throw new WorkforceError('AI_DOCUMENT_METADATA_INVALID', 400);
   }
-  const rows: EvidenceMetadata[] = ctx.evidence.map(e => ({
-    source_id: e.source_id,
-    document_record_id: e.document_record_id,
-    document_version: e.document_version,
-    source_hash: e.source_hash,
-    document_status: e.document_status as 'RELEASED' | 'VERIFIED',
-    quarantine_status: 'CLEAN',
-  }));
+  const rows: EvidenceMetadata[] = ctx.evidence.map((e): EvidenceMetadata => {
+    if (!e || !matches(e)) throw new WorkforceError('A10_SCOPE_DENIED', 403);
+    if (e.quarantine_status !== 'CLEAN' || (e.document_status !== 'RELEASED' && e.document_status !== 'VERIFIED')) {
+      throw new WorkforceError('AI_DOCUMENT_METADATA_INVALID', 400);
+    }
+    return {
+      source_id: e.source_id,
+      document_record_id: e.document_record_id,
+      document_version: e.document_version,
+      source_hash: e.source_hash,
+      document_status: e.document_status,
+      quarantine_status: e.quarantine_status,
+    };
+  });
   const report = inspectSelectedDocumentDuplicates(rows);
   return {
     status: 'ADVISORY',
     summary: `Exact SHA-256 byte check inspected ${rows.length} document(s): ${report.duplicate_groups.length} duplicate group(s). Fraud not assessed.`,
-    findings: [
-      {
-        code: report.duplicate_groups.length ? 'EXACT_BYTE_DUPLICATE_DETECTED' : 'NO_EXACT_BYTE_DUPLICATE',
-        severity: report.duplicate_groups.length ? 'WARNING' : 'INFO',
-        summary: report.duplicate_groups.length
-          ? `${report.duplicate_groups.length} exact byte-duplicate group(s) detected; equal hashes indicate equal recorded bytes only.`
-          : 'No exact byte duplicates detected among selected authorized documents.',
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Inspect duplicate group in Stage 3; live disposition awaits owner approval of A10 reviewer role.',
-      },
-    ],
+    findings: report.duplicate_groups.length
+      ? report.duplicate_groups.map(group => ({
+          code: 'EXACT_BYTE_DUPLICATE_DETECTED',
+          severity: 'WARNING' as const,
+          summary: `Exact byte match across ${group.document_record_ids.length} distinct document records. Fraud was not assessed.`,
+          evidence_source_ids: rows.filter(row => row.source_hash === group.source_hash).map(row => row.source_id),
+          recommended_human_action: 'Compare these matching records independently and preserve the source history.',
+        }))
+      : [{
+          code: 'NO_EXACT_BYTE_DUPLICATE',
+          severity: 'INFO',
+          summary: 'No exact byte duplicates detected among selected authorized documents.',
+          evidence_source_ids: rows.map(row => row.source_id),
+          recommended_human_action: 'Review the selected documents and acknowledge the result.',
+        }],
     structured_data: {
+      duplicate_group_count: report.duplicate_groups.length,
       coverage: report.coverage,
       fraud_assessed: false,
       authoritative_mutation: false,
@@ -471,38 +548,57 @@ export function runA11EvidenceChain(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const facts = Array.isArray(payload.case_facts) ? payload.case_facts : [];
+  const facts = payload.case_facts === undefined ? [] : payload.case_facts;
+  if (!Array.isArray(facts)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
   const sourceById = new Map(ctx.evidence.map(e => [e.source_id, e]));
   const chain: Json[] = [];
   const unlinked: string[] = [];
+  const stale: string[] = [];
+  const seen = new Set<string>();
+  const linkedSources = new Set<string>();
 
-  for (const f of facts) {
-    if (!f || typeof f !== 'object') continue;
-    const fact = f as Record<string, unknown>;
-    const factId = typeof fact.fact_id === 'string' ? fact.fact_id : 'unknown';
-    const sourceId = typeof fact.source_id === 'string' ? fact.source_id : '';
+  for (const fact of facts) {
+    if (!fact || typeof fact.fact_id !== 'string' || !fact.fact_id.trim() ||
+        (fact.source_id !== undefined && typeof fact.source_id !== 'string') ||
+        (fact.document_version !== undefined && (!Number.isSafeInteger(fact.document_version) || fact.document_version < 1)) ||
+        (fact.source_hash !== undefined && (typeof fact.source_hash !== 'string' || !/^[a-f0-9]{64}$/i.test(fact.source_hash)))) {
+      throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    }
+    const factId = fact.fact_id.trim();
+    const sourceId = fact.source_id?.trim() ?? '';
+    const key = JSON.stringify([factId, sourceId]);
+    if (seen.has(key)) throw new WorkforceError('WORKFORCE_INVALID_REQUEST', 400);
+    seen.add(key);
     const src = sourceById.get(sourceId);
     if (!src) {
       unlinked.push(factId);
       continue;
     }
+    if ((fact.document_version !== undefined && fact.document_version !== src.document_version) ||
+        (fact.source_hash !== undefined && fact.source_hash.toLowerCase() !== src.source_hash.toLowerCase())) {
+      stale.push(factId);
+      continue;
+    }
+    linkedSources.add(sourceId);
     const linkHash = sha256Json({ fact_id: factId, source_id: src.source_id, source_hash: src.source_hash, version: src.document_version });
     chain.push({ fact_id: factId, source_id: src.source_id, document_version: src.document_version, link_hash: linkHash });
   }
 
+  const incomplete = !facts.length || !!unlinked.length || !!stale.length;
+  const summary = facts.length
+    ? `${chain.length} linked references, ${unlinked.length} missing sources, ${stale.length} stale references.`
+    : 'Provide case facts and their source references to build an evidence chain.';
   return {
-    status: unlinked.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
-    summary: `Constructed ${chain.length} hash-linked evidence chain node(s); ${unlinked.length} fact(s) lack verified source linkage.`,
-    findings: [
-      {
-        code: unlinked.length ? 'UNLINKED_CASE_FACTS' : 'EVIDENCE_CHAIN_BUILT',
-        severity: unlinked.length ? 'WARNING' : 'INFO',
-        summary: unlinked.length ? `Unlinked fact IDs: ${unlinked.join(', ')}.` : `All ${chain.length} fact(s) linked to verified document versions.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
-        recommended_human_action: 'Preparer must verify source-to-fact lineage before return assembly.',
-      },
-    ],
-    structured_data: { chain, unlinked_fact_ids: unlinked },
+    status: incomplete ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
+    summary,
+    findings: [{
+      code: incomplete ? 'UNLINKED_CASE_FACTS' : 'EVIDENCE_CHAIN_BUILT',
+      severity: incomplete ? 'WARNING' : 'INFO',
+      summary,
+      evidence_source_ids: [...linkedSources],
+      recommended_human_action: 'Preparer must resolve missing or stale references and verify lineage before return assembly.',
+    }],
+    structured_data: { chain, unlinked_fact_ids: unlinked, stale_fact_ids: stale },
   };
 }
 
@@ -599,7 +695,7 @@ export const BATCH_1_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
   },
   {
     agent_id: 'A09', batch_id: 'BATCH_1_FOUNDATION_COLLECTION', category: 'DOCUMENT_INTELLIGENCE',
-    overview_name: 'Missing Document Agent', workflow_stages: [3, 4],
+    overview_name: 'Missing Document Agent', workflow_stages: A09_STAGES,
     allowed_roles: ['accountant', 'bookkeeper', 'operations', 'reviewer', 'senior_reviewer'],
     required_reviewer_role: 'REVIEWER', permitted_decisions: ['ACKNOWLEDGE', 'DISMISS', 'RETURN_FOR_CORRECTION'],
     authorized_inputs: ['scope', 'expected_document_types', 'received_document_types', 'evidence_source_ids'], authorized_tools: ['document.read', 'workflow.read'],
@@ -614,7 +710,7 @@ export const BATCH_1_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     required_reviewer_role: 'PENDING_OWNER_APPROVAL', permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'DISMISS', 'RETURN_FOR_CORRECTION'],
     authorized_inputs: ['scope', 'evidence_source_ids'], authorized_tools: ['document.read'],
     data_classes: ['INTERNAL'], output_audience: 'STAFF_REVIEWER', risk_level: 'MATERIAL',
-    requires_case_scope: true, requires_evidence: true, source_path: 'src/server/ai/workforce/a10DuplicateWorkflow.ts', handler_name: 'runA10DuplicateIndicator',
+    requires_case_scope: true, requires_evidence: true, source_path: 'src/server/ai/workforce/batches/batch1FoundationCollection.ts', handler_name: 'runA10DuplicateIndicator',
     handler: runA10DuplicateIndicator,
   },
   {

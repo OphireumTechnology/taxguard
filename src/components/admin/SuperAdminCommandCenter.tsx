@@ -321,10 +321,10 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
   return (
     <div
       data-testid="super-admin-command-center"
-      className="min-h-screen bg-[#061426] text-white flex flex-col"
+      className="min-h-screen bg-[#06182B] text-white flex flex-col"
     >
       {/* Executive Top Header Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#D4AF37]/25 bg-[#05101F]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#D4A843]/25 bg-[#05101F]/95 backdrop-blur-md">
         <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -332,7 +332,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
               onClick={() => setMobileNavOpen((open) => !open)}
               aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileNavOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#0B1F36] text-white lg:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#0B1F36] text-white lg:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -342,10 +342,10 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
             <div className="hidden h-6 w-px bg-white/15 sm:block" aria-hidden="true" />
 
             <div className="hidden sm:flex flex-col min-w-0">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#D4A843]">
                 Super Administrator Command Center
               </span>
-              <span className="truncate text-xs text-[#A8B8CC]">
+              <span className="truncate text-xs text-[#A9B7C8]">
                 {currentUser?.email} · Role:{' '}
                 <code className="font-mono text-white">{currentUser?.role}</code>
               </span>
@@ -357,7 +357,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
               role="status"
               aria-live="polite"
               data-testid="admin-audit-status"
-              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B1F36] px-2.5 py-1.5 font-mono text-[10px] text-[#A8B8CC]"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B1F36] px-2.5 py-1.5 font-mono text-xs text-[#A9B7C8]"
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
@@ -379,9 +379,9 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
             <button
               type="button"
               onClick={() => setRefreshTick((n) => n + 1)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#0B1F36] px-3 py-1.5 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#D4AF37]/45 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#0B1F36] px-3 py-1.5 text-xs font-semibold text-[#E2EAF4] transition-colors hover:border-[#D4A843]/45 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
             >
-              <RefreshCw className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+              <RefreshCw className="h-3.5 w-3.5 text-[#D4A843]" aria-hidden="true" />
               <span className="hidden sm:inline">Refresh</span>
             </button>
 
@@ -415,7 +415,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
           } w-72 shrink-0 flex-col justify-between border-r border-white/10 bg-[#07182D] lg:static lg:flex`}
         >
           <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-            <div className="px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#A8B8CC]">
+            <div className="px-3 py-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#A9B7C8]">
               Governance Modules (01–08)
             </div>
 
@@ -429,15 +429,15 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                   onClick={() => handleSelectModule(mod)}
                   aria-current={isActive ? 'page' : undefined}
                   data-testid={`admin-nav-${mod.id}`}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] ${
                     isActive
-                      ? 'bg-[#D4AF37] font-bold text-[#061426] shadow-sm'
+                      ? 'bg-[#D4A843] font-bold text-[#06182B] shadow-sm'
                       : 'text-[#CBD6E4] hover:bg-[#0B1F36] hover:text-white'
                   }`}
                 >
                   <span
-                    className={`font-mono text-[10px] tabular-nums ${
-                      isActive ? 'text-[#061426]/80 font-bold' : 'text-[#00C2D1]'
+                    className={`font-mono text-xs tabular-nums ${
+                      isActive ? 'text-[#06182B]/80 font-bold' : 'text-[#00C2D1]'
                     }`}
                   >
                     {mod.code}
@@ -449,13 +449,13 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
             })}
 
             <div className="mt-4 border-t border-white/10 pt-3">
-              <div className="px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#A8B8CC]">
+              <div className="px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#A9B7C8]">
                 Linked Workspaces
               </div>
               <button
                 type="button"
                 onClick={() => setCurrentPage('ai_command_center')}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#A8B8CC] hover:bg-[#0B1F36] hover:text-white"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#A9B7C8] hover:bg-[#0B1F36] hover:text-white"
               >
                 <Bot className="h-4 w-4 shrink-0 text-[#00C2D1]" aria-hidden="true" />
                 <span>Master AI Center (/admin/master/ai)</span>
@@ -463,9 +463,9 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
               <button
                 type="button"
                 onClick={() => setCurrentPage('super_admin_console')}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#A8B8CC] hover:bg-[#0B1F36] hover:text-white"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#A9B7C8] hover:bg-[#0B1F36] hover:text-white"
               >
-                <Activity className="h-4 w-4 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+                <Activity className="h-4 w-4 shrink-0 text-[#D4A843]" aria-hidden="true" />
                 <span>Staff Super Admin (/staff/super-admin)</span>
               </button>
             </div>
@@ -473,14 +473,14 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
 
           {/* Sidebar Security Posture Footer */}
           <div className="border-t border-white/10 bg-[#05101F]/70 p-3.5 text-[11px] space-y-1.5">
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#D4AF37]">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#D4A843]">
               <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>Least-Privilege Scope</span>
             </div>
-            <p className="text-[#A8B8CC] leading-relaxed">
+            <p className="text-[#A9B7C8] leading-relaxed">
               Tenant: <code className="font-mono text-white">{currentUser?.tenantId || 'server-scoped'}</code>
             </p>
-            <p className="text-[10px] text-[#8DA2BA]">
+            <p className="text-xs text-[#8DA2BA]">
               Taxpayer dossiers and audit log mutation remain disabled for administrative accounts.
             </p>
           </div>
@@ -492,7 +492,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
             {/* Module Header */}
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#D4AF37] tabular-nums">
+                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#D4A843] tabular-nums">
                   <span>Module {currentModuleDef.code}</span>
                   <span className="text-white/30">·</span>
                   <span className="text-[#00C2D1]">Destria Governance</span>
@@ -500,7 +500,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                 <h1 className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                   {inspectedEntry ? `${inspectedEntry.label} — Layout Inspection` : currentModuleDef.label}
                 </h1>
-                <p className="text-xs sm:text-sm text-[#A8B8CC]">
+                <p className="text-xs sm:text-sm text-[#A9B7C8]">
                   {inspectedEntry ? inspectedEntry.status : currentModuleDef.description}
                 </p>
               </div>
@@ -509,7 +509,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                 <button
                   type="button"
                   onClick={() => setInspectedDashboardId(null)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#D4AF37] px-3.5 py-2 text-xs font-bold text-[#061426] hover:bg-[#E5C562]"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#D4A843] px-3.5 py-2 text-xs font-bold text-[#06182B] hover:bg-[#E5C562]"
                 >
                   <span>Exit Layout Inspection</span>
                 </button>
@@ -541,7 +541,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                     <h2 className="text-base font-bold text-white">{inspectedEntry.label}</h2>
                     <p>{inspectedEntry.status}</p>
                     {inspectedEntry.mode === 'restricted' && (
-                      <p className="text-xs text-[#A8B8CC]">
+                      <p className="text-xs text-[#A9B7C8]">
                         Administrators are strictly prohibited from impersonating clients or opening
                         taxpayer accounts from this console.
                       </p>
@@ -558,13 +558,13 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                       <section className="rounded-2xl border border-white/12 bg-[#0B1F36] p-5 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A8B8CC]">
+                          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#A9B7C8]">
                             Server Health
                           </span>
                           <Activity className="h-4 w-4 text-[#00C2D1]" aria-hidden="true" />
                         </div>
                         {healthState.status === 'loading' ? (
-                          <p role="status" className="text-xs text-[#A8B8CC]">Checking server health…</p>
+                          <p role="status" className="text-xs text-[#A9B7C8]">Checking server health…</p>
                         ) : healthState.status === 'error' ? (
                           <p role="alert" className="text-xs text-amber-200">
                             System health endpoint unavailable. No substitute metrics shown.
@@ -574,7 +574,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                             <p className="text-lg font-bold capitalize text-white">
                               {healthState.data?.healthStatus || 'Unknown'}
                             </p>
-                            <p className="font-mono text-[11px] text-[#A8B8CC] tabular-nums">
+                            <p className="font-mono text-[11px] text-[#A9B7C8] tabular-nums">
                               Server UTC: {healthState.data?.serverTimestamp || '—'}
                             </p>
                           </div>
@@ -583,13 +583,13 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
 
                       <section className="rounded-2xl border border-white/12 bg-[#0B1F36] p-5 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A8B8CC]">
+                          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#A9B7C8]">
                             Session &amp; MFA Assurance
                           </span>
-                          <KeyRound className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+                          <KeyRound className="h-4 w-4 text-[#D4A843]" aria-hidden="true" />
                         </div>
                         {sessionState.status === 'loading' ? (
-                          <p role="status" className="text-xs text-[#A8B8CC]">Verifying session metadata…</p>
+                          <p role="status" className="text-xs text-[#A9B7C8]">Verifying session metadata…</p>
                         ) : sessionState.status === 'error' ? (
                           <p role="alert" className="text-xs text-amber-200">
                             Session telemetry unavailable from server.
@@ -603,7 +603,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                               </span>
                             </p>
                             {sessionState.data?.session && (
-                              <p className="font-mono text-[11px] text-[#A8B8CC] tabular-nums">
+                              <p className="font-mono text-[11px] text-[#A9B7C8] tabular-nums">
                                 Idle timeout: {sessionState.data.session.idleTimeoutMinutes} min
                               </p>
                             )}
@@ -613,13 +613,13 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
 
                       <section className="rounded-2xl border border-white/12 bg-[#0B1F36] p-5 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A8B8CC]">
+                          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#A9B7C8]">
                             Provider Readiness
                           </span>
-                          <Server className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+                          <Server className="h-4 w-4 text-[#D4A843]" aria-hidden="true" />
                         </div>
                         {readiness.status === 'loading' ? (
-                          <p role="status" className="text-xs text-[#A8B8CC]">Loading provider registry…</p>
+                          <p role="status" className="text-xs text-[#A9B7C8]">Loading provider registry…</p>
                         ) : readiness.status === 'error' ? (
                           <p role="alert" className="text-xs text-amber-200">
                             Provider report unavailable. No readiness is assumed.
@@ -636,7 +636,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                                   ADMIN_COMMAND_MODULES.find((m) => m.id === 'readiness')!
                                 )
                               }
-                              className="text-xs font-semibold text-[#D4AF37] hover:underline"
+                              className="text-xs font-semibold text-[#D4A843] hover:underline"
                             >
                               Inspect deployment readiness →
                             </button>
@@ -651,7 +651,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                         <h2 className="text-sm font-bold text-white">
                           Centralized Administration Modules
                         </h2>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#A8B8CC]">
+                        <span className="font-mono text-xs uppercase tracking-wider text-[#A9B7C8]">
                           Server-Enforced RBAC
                         </span>
                       </div>
@@ -663,18 +663,18 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                               key={mod.id}
                               type="button"
                               onClick={() => handleSelectModule(mod)}
-                              className="group rounded-xl border border-white/10 bg-[#061426]/85 p-4 text-left transition-colors hover:border-[#D4AF37]/45"
+                              className="group rounded-xl border border-white/10 bg-[#06182B]/85 p-4 text-left transition-colors hover:border-[#D4A843]/45"
                             >
                               <div className="flex items-center justify-between mb-2">
-                                <span className="font-mono text-[10px] font-bold text-[#00C2D1] tabular-nums">
+                                <span className="font-mono text-xs font-bold text-[#00C2D1] tabular-nums">
                                   {mod.code}
                                 </span>
-                                <Icon className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+                                <Icon className="h-4 w-4 text-[#D4A843]" aria-hidden="true" />
                               </div>
                               <div className="text-xs font-bold text-white group-hover:text-[#E6C96E]">
                                 {mod.label}
                               </div>
-                              <p className="mt-1 text-[11px] leading-relaxed text-[#A8B8CC]">
+                              <p className="mt-1 text-[11px] leading-relaxed text-[#A9B7C8]">
                                 {mod.description}
                               </p>
                             </button>
@@ -689,7 +689,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                         <h2 className="text-sm font-bold text-white">
                           Role Workspace Inspection Directory
                         </h2>
-                        <p className="text-xs text-[#A8B8CC]">
+                        <p className="text-xs text-[#A9B7C8]">
                           Inspect staff workspace layouts without assuming another user&apos;s role
                           or loading restricted taxpayer records. Every inspection is audit-logged.
                         </p>
@@ -701,14 +701,14 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                             >
                               <div className="min-w-0">
                                 <div className="font-semibold text-white">{entry.label}</div>
-                                <div className="text-[11px] text-[#A8B8CC]">
+                                <div className="text-[11px] text-[#A9B7C8]">
                                   {MODE_LABELS[entry.mode]}
                                 </div>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => setInspectedDashboardId(entry.id)}
-                                className="shrink-0 rounded-lg border border-white/15 bg-[#061426] px-2.5 py-1.5 text-[11px] font-semibold text-[#D4AF37] hover:border-[#D4AF37]/50"
+                                className="shrink-0 rounded-lg border border-white/15 bg-[#06182B] px-2.5 py-1.5 text-[11px] font-semibold text-[#D4A843] hover:border-[#D4A843]/50"
                               >
                                 Inspect
                               </button>
@@ -717,9 +717,9 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                         </ul>
                       </section>
 
-                      <section className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1F36] p-5 space-y-3">
+                      <section className="rounded-2xl border border-[#D4A843]/25 bg-[#0B1F36] p-5 space-y-3">
                         <div className="flex items-center gap-2">
-                          <ShieldCheck className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
+                          <ShieldCheck className="h-4 w-4 text-[#D4A843]" aria-hidden="true" />
                           <h2 className="text-sm font-bold text-white">
                             Mandatory Security &amp; Least-Privilege Safeguards
                           </h2>
@@ -776,7 +776,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                 {/* 03 — Security Command Center (/admin/security) */}
                 {activeModule === 'security' && (
                   <div data-testid="admin-module-security" className="space-y-6">
-                    <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0B1F36] p-5 space-y-2 text-xs">
+                    <div className="rounded-2xl border border-[#D4A843]/25 bg-[#0B1F36] p-5 space-y-2 text-xs">
                       <div className="flex items-center gap-2 font-bold text-[#E6C96E]">
                         <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                         <span>Active Session Security &amp; Event Telemetry</span>
@@ -838,8 +838,8 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                           onClick={() => setAiSubtab('control')}
                           className={`min-h-[38px] rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
                             aiSubtab === 'control'
-                              ? 'bg-[#D4AF37] text-[#061426]'
-                              : 'border border-white/15 bg-[#061426] text-[#CBD6E4] hover:text-white'
+                              ? 'bg-[#D4A843] text-[#06182B]'
+                              : 'border border-white/15 bg-[#06182B] text-[#CBD6E4] hover:text-white'
                           }`}
                         >
                           AI Control Center &amp; 61-Agent Matrix
@@ -886,14 +886,14 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                         <h2 className="text-base font-bold text-white">
                           Server-Enforced Security &amp; Session Policy
                         </h2>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#D4AF37]">
+                        <span className="font-mono text-xs uppercase tracking-wider text-[#D4A843]">
                           Read-Only Policy View
                         </span>
                       </div>
 
                       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
-                        <div className="rounded-xl border border-white/10 bg-[#061426]/85 p-4 space-y-1">
-                          <dt className="font-mono text-[10px] uppercase text-[#A8B8CC]">
+                        <div className="rounded-xl border border-white/10 bg-[#06182B]/85 p-4 space-y-1">
+                          <dt className="font-mono text-xs uppercase text-[#A9B7C8]">
                             Authorized Tenant Scope
                           </dt>
                           <dd className="font-mono text-sm font-bold text-white">
@@ -901,8 +901,8 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                           </dd>
                         </div>
 
-                        <div className="rounded-xl border border-white/10 bg-[#061426]/85 p-4 space-y-1">
-                          <dt className="font-mono text-[10px] uppercase text-[#A8B8CC]">
+                        <div className="rounded-xl border border-white/10 bg-[#06182B]/85 p-4 space-y-1">
+                          <dt className="font-mono text-xs uppercase text-[#A9B7C8]">
                             Privileged MFA Policy
                           </dt>
                           <dd className="text-sm font-bold text-[#00C2D1]">
@@ -910,8 +910,8 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                           </dd>
                         </div>
 
-                        <div className="rounded-xl border border-white/10 bg-[#061426]/85 p-4 space-y-1">
-                          <dt className="font-mono text-[10px] uppercase text-[#A8B8CC]">
+                        <div className="rounded-xl border border-white/10 bg-[#06182B]/85 p-4 space-y-1">
+                          <dt className="font-mono text-xs uppercase text-[#A9B7C8]">
                             Privileged Idle Timeout
                           </dt>
                           <dd className="font-mono text-sm font-bold text-white tabular-nums">
@@ -921,8 +921,8 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                           </dd>
                         </div>
 
-                        <div className="rounded-xl border border-white/10 bg-[#061426]/85 p-4 space-y-1">
-                          <dt className="font-mono text-[10px] uppercase text-[#A8B8CC]">
+                        <div className="rounded-xl border border-white/10 bg-[#06182B]/85 p-4 space-y-1">
+                          <dt className="font-mono text-xs uppercase text-[#A9B7C8]">
                             Public Administrator Registration
                           </dt>
                           <dd className="text-sm font-bold text-emerald-300">
@@ -932,9 +932,9 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                       </dl>
                     </section>
 
-                    <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#0B1F36] p-6 space-y-4">
+                    <section className="rounded-2xl border border-[#D4A843]/30 bg-[#0B1F36] p-6 space-y-4">
                       <div className="flex items-start gap-3">
-                        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+                        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#D4A843]" aria-hidden="true" />
                         <div className="space-y-1">
                           <h2 className="text-base font-bold text-white">
                             High-Risk Configuration Governance Gate
@@ -949,7 +949,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                         </div>
                       </div>
 
-                      <div className="space-y-3 rounded-xl border border-white/10 bg-[#061426]/85 p-4 text-xs">
+                      <div className="space-y-3 rounded-xl border border-white/10 bg-[#06182B]/85 p-4 text-xs">
                         <label className="block space-y-1.5">
                           <span className="font-semibold text-white">
                             Change control justification (required for approved configuration requests)
@@ -960,7 +960,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                             value={configReason}
                             onChange={(e) => setConfigReason(e.target.value)}
                             placeholder="Document ticket reference and authorization reason..."
-                            className="min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0B1F36] px-3 py-2 text-white placeholder:text-[#7F94AD] focus:border-[#D4AF37] focus:outline-none"
+                            className="min-h-[40px] w-full rounded-lg border border-white/15 bg-[#0B1F36] px-3 py-2 text-white placeholder:text-[#7F94AD] focus:border-[#D4A843] focus:outline-none"
                           />
                         </label>
 
@@ -977,7 +977,7 @@ export const SuperAdminCommandCenter: React.FC<SuperAdminCommandCenterProps> = (
                           </span>
                         </label>
 
-                        <p role="note" className="text-[11px] text-[#A8B8CC]">
+                        <p role="note" className="text-[11px] text-[#A9B7C8]">
                           No browser-side write endpoint is enabled for production secrets or
                           deployment infrastructure. Use the Staff &amp; Access or AI Emergency Stop
                           modules for server-authorized runtime controls.

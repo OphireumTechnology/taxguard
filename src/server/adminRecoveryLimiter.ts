@@ -18,9 +18,11 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  CANONICAL_ADMIN_RECOVERY_PATH,
   CANONICAL_ADMIN_RECOVERY_URL,
   getAuthorizedAdminRecoveryRedirectUrl
 } from '../config/authRecoveryPolicy';
+import { allowedProductionOrigins } from './config/productionStartupConfig';
 
 export const NEUTRAL_SERVER_ADMIN_RECOVERY_MESSAGE =
   'If the email address belongs to an authorized Destria Tax Services administrator account, a password recovery request has been submitted to the authentication provider.';
@@ -390,13 +392,17 @@ export async function processAdminRecoveryRequest(
   let redirectTarget: string;
   try {
     if (deps.isProduction) {
+      const staging = process.env.TAXGUARD_DEPLOYMENT_ENVIRONMENT === 'staging';
+      const stagingOrigin = staging ? allowedProductionOrigins(process.env)[0] : undefined;
+      if (staging && !stagingOrigin) throw new Error('UNAUTHORIZED_REDIRECT_URL');
+      const expected = stagingOrigin ? stagingOrigin + CANONICAL_ADMIN_RECOVERY_PATH : CANONICAL_ADMIN_RECOVERY_URL;
       if (input.redirectTo !== undefined) {
         const candidate = typeof input.redirectTo === 'string' ? input.redirectTo.trim() : '';
-        if (candidate !== CANONICAL_ADMIN_RECOVERY_URL) {
+        if (candidate !== expected) {
           throw new Error('UNAUTHORIZED_REDIRECT_URL');
         }
       }
-      redirectTarget = CANONICAL_ADMIN_RECOVERY_URL;
+      redirectTarget = expected;
     } else if (input.redirectTo !== undefined) {
       if (typeof input.redirectTo !== 'string') throw new Error('UNAUTHORIZED_REDIRECT_URL');
       redirectTarget = getAuthorizedAdminRecoveryRedirectUrl(input.redirectTo);

@@ -35,8 +35,8 @@ const dependencies = [
   'Reviewed facts, applicable authoritative rules and commissioned advisory policy.',
   'Reviewed fact/rule binding and individually authorized preparation specialists.',
   'Exact material action/target/evidence/idempotency and independent PREPARER -> REVIEWER -> CPA/EA attestation policy.',
-  'Signature transport, immutable proof and taxpayer authorization; no wet-sign substitute inferred.',
-  'Authorized filing/transmitter credentials, approved package and explicit human transmission authority.',
+  'Canonical manual receipt and independent attestation proposal built locally; verified provider transport, cryptographic proof and taxpayer authorization remain absent. No wet-sign substitute inferred.',
+  'Canonical preparation-only metadata proposal built locally; authorized filing/transmitter credentials, provider verification, explicit human transmission authority and government receipts remain absent.',
   'Verified receipt transport and durable tenant/case/year association.',
   'Authoritative notice evidence, independent professional response and provider actions.',
   'Verified status/deadline/SLA providers and recorded monitoring history.',
@@ -48,7 +48,7 @@ for (let i = 0; i < 18; i++) {
   const source = `src/server/taxguard/stage${numbers[i]}ServerGate.ts`;
   const tests = i < 3 ? ['src/tests/serverStageGateOrchestrator.test.ts', 'src/tests/caseAuthorityHttp.test.ts'] : i < 9 ? ['src/tests/productionStages04Through09.test.ts'] : ['src/tests/completeTaxGuardLifecycleStages10Through18.test.ts'];
   add(`STAGE-${String(i + 1).padStart(2, '0')}-GATE`, `LEGACY_18_V1 ${i+1} ${names[i]} deterministic gate`, valid, [source, 'src/server/taxguard/authority.repository.ts'], [...tests, 'src/tests/stageGateUnknownEvidence.test.ts'], 'Local gate tests do not prove external operations or deployed controls. Unknown count/review-policy regression hardening passed; Stage 01 absent-flag compatibility is not a new attestation policy.');
-  add(`STAGE-${String(i + 1).padStart(2, '0')}-PRODUCT`, `${names[i]} complete product experience/integration`, i === 9 ? policy : [10,11,12,15].includes(i) ? infra : missing, [source, 'src/components/workflow/LiveClientWorkflowRouter.tsx'], ['src/tests/clientStageActionTruthfulness.test.tsx', ...tests], dependencies[i]);
+  add(`STAGE-${String(i + 1).padStart(2, '0')}-PRODUCT`, `${names[i]} complete product experience/integration`, i === 9 ? policy : [10,11,12,15].includes(i) ? infra : missing, [source, 'src/components/workflow/LiveClientWorkflowRouter.tsx', ...([10,11].includes(i) ? ['docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql', 'src/components/workspace/ExternalReturnEvidencePanel.tsx', 'src/server/routes/taxEngine.routes.ts'] : [])], ['src/tests/clientStageActionTruthfulness.test.tsx', ...tests, ...([10,11].includes(i) ? ['src/tests-db/taxReturnSignaturePackage.db.test.ts'] : [])], dependencies[i]);
 }
 const roleRows = [
   ['CLIENT', 'src/components/portal/AuthenticatedClientDashboard.tsx', 'src/tests/clientDashboardMasterplan.test.tsx', 'Scoped provider-backed state advice, account-wide/year contracts, signatures and complete stage surfaces remain incomplete.'],

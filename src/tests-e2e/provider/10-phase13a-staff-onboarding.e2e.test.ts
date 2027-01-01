@@ -42,7 +42,7 @@ describe('C4 durable staff onboarding status', () => {
   it('shows the verified member status and next step, read from the server, with nothing to approve', async () => {
     const s = await signIn();
     await s.page.goto(ORIGIN + '/staff-onboarding', { waitUntil: 'domcontentloaded' });
-    const main = s.page.getByRole('main', { name: 'Your onboarding status' });
+    const main = s.page.getByRole('region', { name: 'Your onboarding status' });
     await main.getByText('Waiting for client assignments').waitFor();
     const t = await main.innerText();
     expect(t).toMatch(/Membership\s*Active · accountant/);

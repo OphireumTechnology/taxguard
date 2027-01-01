@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCasesRouter } from '../server/routes/cases.routes';
 import { CaseStore } from '../server/taxguard/practice/caseStore';
+import { CaseFollowUpStore } from '../server/taxguard/practice/caseFollowUpStore';
 import { PracticeStore } from '../server/taxguard/practice/practiceStore';
 import { SqlLedgerStore } from '../server/taxguard/bookkeeping/sqlLedgerStore';
 import { generateStandardChartOfAccounts } from '../server/taxguard/bookkeeping/defaultAccounts';
@@ -26,14 +27,14 @@ const call = async (method: 'GET' | 'POST', path: string, body?: unknown, key = 
 
 beforeAll(async () => {
   fixture = await capabilityFixture();
-  await applyProposals(fixture.pg, /^20261012(240000|250000|260000)_/);
+  await applyProposals(fixture.pg, /^(20261012(2[4-9]|30)0000|20261018(07|10)0000|20261226090000|20261226110000|20261226120000)_/);
   await fixture.pg.exec(`INSERT INTO taxguard_clients(tenant_id,client_id,owner_uid,name) VALUES('${T}','${C}','cw-owner','Synthetic Case Client');
     INSERT INTO taxguard_members(tenant_id,uid,role,status) SELECT '${T}', k, v, 'active' FROM (VALUES ${Object.entries(roles).map(([k, v]) => `('${k}','${v}')`).join(',')}) x(k, v);`);
   practice = new PracticeStore(pgliteRpc(() => fixture.pg));
   ledger = new SqlLedgerStore(pgliteRpc(() => fixture.pg));
   const store = new CaseStore(pgliteRpc(() => fixture.pg));
   const app = express(); app.use(express.json());
-  app.use('/cases', createCasesRouter({ store: () => store, authenticate: (req: any, _res, next) => { req.user = user; next(); } }));
+  app.use('/cases', createCasesRouter({ store: () => store, followUp: () => new CaseFollowUpStore(pgliteRpc(() => fixture.pg)), authenticate: (req: any, _res, next) => { req.user = user; next(); } }));
   server = createServer(app); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
 }, 60000);
@@ -154,7 +155,39 @@ describe('durable 18-stage case workflow', () => {
     as('cw-rev');
     expect((await call('GET', '/report')).body).toEqual({ byStage: { '6': 1 }, byStatus: { ACTIVE: 1 } });
     as('cw-manager');
-    expect((await call('POST', `/${caseId}/notes`, { body: 'Synthetic case note' })).status).toBe(201);
+    const stored = await call('POST', `/${caseId}/notes`, { body: 'Synthetic case note' }, 'case-note-key-1');
+    expect(stored.status).toBe(201);
+    // Sent again because its answer was lost: the same note, once.
+    expect((await call('POST', `/${caseId}/notes`, { body: 'Synthetic case note' }, 'case-note-key-1')).body).toEqual({ noteId: stored.body.noteId, created: false });
+    expect((await call('POST', `/${caseId}/notes`, { body: 'Another text' }, 'case-note-key-1')).status).toBe(409);
     expect((await call('GET', `/${caseId}`)).body.notes[0].body).toBe('Synthetic case note');
+  });
+
+  it('records letters from tax offices once and closes them only with a second person', async () => {
+    const letter = { agency: 'IRS', noticeCode: 'cp2000', noticeDate: '2026-01-05', receivedDate: '2026-01-08', responseDue: '2026-02-05', amountCents: 12345, summary: 'Synthetic letter about income' };
+    as('cw-other'); expect((await call('GET', `/${caseId}/notices`)).body.code).toBe('CASE_NOT_FOUND');
+    as('cw-prep');
+    expect((await call('POST', `/${caseId}/notices`, letter, 'short')).body.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+    expect(await call('POST', `/${caseId}/notices`, { ...letter, noticeDate: 'soon' })).toEqual({ status: 400, body: { code: 'NOTICE_INPUT_INVALID' } });
+    const first = await call('POST', `/${caseId}/notices`, letter, 'cw-letter-key-1'); expect(first.status).toBe(201);
+    expect((await call('POST', `/${caseId}/notices`, letter, 'cw-letter-key-1')).body).toEqual({ noticeId: first.body.noticeId, created: false });
+    const step = (to: string, v: number, extra = {}) => call('POST', `/${caseId}/notices/${first.body.noticeId}/status`, { to, version: v, ...extra });
+    expect((await step('IN_PROGRESS', 1)).status).toBe(200); expect((await step('IN_PROGRESS', 1)).status).toBe(409);
+    expect((await step('READY_FOR_REVIEW', 2, { outcome: 'RESPONSE_PREPARED' })).status).toBe(200);
+    expect(await step('CLOSED', 3, { reason: 'My own work' })).toEqual({ status: 403, body: { code: 'NOTICE_REVIEWER_REQUIRED' } });
+    as('cw-rev'); expect((await step('CLOSED', 3, { reason: 'Checked against the letter' })).status).toBe(200);
+    expect((await call('POST', `/${caseId}/notices/not-a-number/status`, { to: 'CLOSED', version: 1 })).status).toBe(400);
+    expect((await call('GET', `/${caseId}/notices`)).body.items).toMatchObject([{ noticeCode: 'CP2000', status: 'CLOSED', preparedBy: 'cw-prep', closedBy: 'cw-rev', amountCents: 12345, sentByTaxGuard: false }]);
+  });
+  it('opens the next year once as a draft; carried items need a second person', async () => {
+    as('cw-prep'); expect((await call('GET', `/${caseId}/renewal`)).body).toEqual({ renewal: null });
+    expect((await call('POST', `/${caseId}/renewal`, {})).status).toBe(403);
+    as('cw-manager'); const opened = await call('POST', `/${caseId}/renewal`, {}); expect(opened).toMatchObject({ status: 201, body: { fromYear: 2025, toYear: 2026, created: true } });
+    expect((await call('POST', `/${caseId}/renewal`, {})).body).toEqual({ ...opened.body, created: false });
+    as('cw-prep'); const item = await call('POST', `/${caseId}/renewal/items`, { category: 'CREDIT', description: 'Synthetic unused credit', amountCents: 5000 }, 'cw-item-key-1'); expect(item.status).toBe(201);
+    const decide = () => call('POST', `/${caseId}/renewal/items/${item.body.itemId}/decision`, { decision: 'CONFIRMED', reason: 'Agrees with the return' });
+    expect((await decide()).body.code).toBe('RENEWAL_REVIEWER_REQUIRED');
+    as('cw-rev'); expect((await decide()).status).toBe(200); expect((await decide()).body.code).toBe('RENEWAL_ITEM_DECIDED');
+    expect((await call('GET', `/${caseId}/renewal`)).body.renewal).toMatchObject({ engagementStatus: 'draft', items: [{ status: 'CONFIRMED', proposedBy: 'cw-prep', decidedBy: 'cw-rev' }] });
   });
 });

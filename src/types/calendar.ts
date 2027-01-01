@@ -196,7 +196,7 @@ export interface SynchronizedAppointment {
   // External calendar sync records
   googleCalendarEventId?: string;
   microsoftCalendarEventId?: string;
-  syncStatus: 'pending' | 'synchronized' | 'error';
+  syncStatus: 'not_configured' | 'pending' | 'synchronized' | 'error';
   lastSyncAttempt?: string;
   syncErrorDetails?: string;
 

@@ -5,7 +5,8 @@
  */
 
 import crypto from 'crypto';
-import { Router, type Request, type Response } from 'express';
+import { type Router, type Request, type Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAuditEvent } from '../db/database';
 import {
@@ -16,7 +17,7 @@ import {
 import { TaxQuestionnaireEngine, type TaxQuestionnaireAnswers } from '../taxguard/taxQuestionnaire';
 
 export function createOnboardingAndCollectionRouter(db: TaxGuardDatabase): Router {
-  const router = Router();
+  const router = createForwardingRouter();
 
   // --- Module 3: Client Onboarding & Profile ---
   router.get(

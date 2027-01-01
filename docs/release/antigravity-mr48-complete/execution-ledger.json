@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "antigravity-mr48-complete-ledger",
+  "generatedAt": "2026-12-26T18:07:42.538Z",
+  "branch": "antigravity/mr48-complete-system",
+  "startingCommit": "b633a7a2",
+  "baseCommit": "6b869a64a3ee58cce5c1ba1ec30cc20046228dc8",
+  "completedCheckpoints": [
+    {
+      "sha": "8cf06950",
+      "branch": "antigravity/audit-repair-mr46",
+      "summary": "Initial MR46 audit & D122-D132 repairs (preserved local)"
+    },
+    {
+      "sha": "97e18b2b",
+      "branch": "antigravity/independent-audit-integration-03",
+      "summary": "AG 3.0 Draft PR #130 (CI 51955862928 9/9 SUCCESS)"
+    },
+    {
+      "sha": "bdc65e46",
+      "branch": "antigravity/master-development-4.1",
+      "summary": "Drive D: migration + AG-D001..D019 + 30 reports/12 registers (CI 51973243142 9/9 SUCCESS)"
+    },
+    {
+      "sha": "d8f774f1",
+      "branch": "antigravity/master-development-4.1",
+      "summary": "taxYearRuleRegistry.ts + MR48/MR49/A09 reconciliation + 31-mr49-handover.md"
+    },
+    {
+      "sha": "8d0119d4",
+      "branch": "antigravity/master-development-4.1",
+      "summary": "Registry wired into calc entry points + R12 UI/service + MR51 report"
+    },
+    {
+      "sha": "6b869a64",
+      "branch": "antigravity/master-development-4.1",
+      "summary": "AG-D020/AG-D021 R12 version & invalidation fixes + MR52/MR53 reports (CI 51986845416 running)"
+    }
+  ],
+  "newlyExecutedHere": [
+    "test:security (PASS)",
+    "test:load (PASS)",
+    "docs/release/antigravity-mr48-complete (34 reports + 13 registers)"
+  ],
+  "blockedExternal": [
+    "R1",
+    "R2 (D13)",
+    "R3-R5",
+    "R6",
+    "R7/R30 (CPA)",
+    "R10/R18",
+    "R11/R17/R25",
+    "R16",
+    "R29",
+    "R31",
+    "AG-D014"
+  ],
+  "activeOtherAgentBranches": [
+    "origin/claude/mr48-integration (401e9cd4)",
+    "origin/claude/mr49-diagnostics (fa8223a7, PR #133 18/18 green)",
+    "origin/review/a09-verified-collection-20261226 (a63b7b8e)"
+  ]
+}

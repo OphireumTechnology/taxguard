@@ -17,6 +17,7 @@ import fs from 'fs';
 import path from 'path';
 import { Pool, type PoolClient } from 'pg';
 import type { PGlite as PGliteInstance } from '@electric-sql/pglite';
+import { assertLocalDevelopmentDatabase } from './developmentDatabaseGuard';
 
 export interface QueryResultRow {
   [key: string]: any;
@@ -883,9 +884,11 @@ export async function createTaxGuardDatabase(options?: {
   pgliteDataDir?: string;
   inMemory?: boolean;
 }): Promise<TaxGuardDatabase> {
-  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL ?? process.env.SUPABASE_DATABASE_URL;
+  // Who names a folder or memory gets exactly that, whatever address the environment holds.
+  const databaseUrl = options?.databaseUrl ?? (options?.pgliteDataDir === undefined ? process.env.DATABASE_URL ?? process.env.SUPABASE_DATABASE_URL : undefined);
 
   if (databaseUrl && !options?.inMemory) {
+    if (process.env.NODE_ENV !== 'production') assertLocalDevelopmentDatabase({ DATABASE_URL: databaseUrl });
     const pool = new Pool({ connectionString: databaseUrl });
     const db: TaxGuardDatabase = {
       driver: 'pg',

@@ -104,7 +104,7 @@ export const IndustriesClosingCta: React.FC<IndustriesClosingCtaProps> = ({
             <button
               type="button"
               onClick={onBookConsultation}
-              className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#C99A3D] via-[#D9AE51] to-[#E5BE68] text-[#06182B] font-bold text-xs sm:text-sm hover:brightness-105 transition-all duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#D4A843] via-[#D9AE51] to-[#E5BE68] text-[#06182B] font-bold text-xs sm:text-sm hover:brightness-105 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 shadow-lg shadow-[#D4A843]/15 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <span>Book Sector Discovery Consultation</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -113,7 +113,7 @@ export const IndustriesClosingCta: React.FC<IndustriesClosingCtaProps> = ({
             <button
               type="button"
               onClick={onExploreStrategies}
-              className="min-h-[44px] px-6 py-3 rounded-xl bg-[#0B223C]/90 border border-[#D4A843]/40 hover:border-[#D4A843] hover:bg-[#102D4F] text-slate-100 font-semibold text-xs sm:text-sm transition-all duration-200 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-6 py-3 rounded-xl bg-[#0B223C]/90 border border-[#D4A843]/40 hover:border-[#D4A843] hover:bg-[#102D4F] text-slate-100 font-semibold text-xs sm:text-sm transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <Compass className="w-4 h-4 text-[#D4A843] shrink-0" aria-hidden="true" />
               <span>Explore Tax Strategy Domains</span>

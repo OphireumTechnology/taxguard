@@ -167,44 +167,44 @@ export const TaxWorkflowProgress: React.FC<TaxWorkflowProgressProps> = ({
     switch (status) {
       case 'COMPLETED':
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/40">
             COMPLETED
           </span>
         );
       case 'WAITING_ON_CLIENT':
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-500/40 animate-pulse">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-amber-950 text-amber-300 border border-amber-500/40 animate-pulse">
             ACTION NEEDED
           </span>
         );
       case 'WAITING_ON_STAFF':
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-blue-950 text-blue-300 border border-blue-500/40">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-blue-950 text-blue-300 border border-blue-500/40">
             IN PREP
           </span>
         );
       case 'UNDER_REVIEW':
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-indigo-950 text-indigo-300 border border-indigo-500/40">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-indigo-950 text-indigo-300 border border-indigo-500/40">
             UNDER REVIEW
           </span>
         );
       case 'BLOCKED':
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-red-950 text-red-300 border border-red-500/40">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-red-950 text-red-300 border border-red-500/40">
             ATTENTION
           </span>
         );
       case 'IN_PROGRESS':
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#D4A843]/20 text-[#E2BD67] border border-[#D4A843]/40">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-bold bg-[#D4A843]/20 text-[#E2BD67] border border-[#D4A843]/40">
             ACTIVE
           </span>
         );
       case 'NOT_STARTED':
       default:
         return (
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-medium text-slate-500 border border-slate-800">
+          <span className="px-1.5 py-0.2 rounded text-xs font-mono font-medium text-slate-500 border border-slate-800">
             LOCKED
           </span>
         );
@@ -256,7 +256,7 @@ export const TaxWorkflowProgress: React.FC<TaxWorkflowProgressProps> = ({
                   onSelectStep(step);
                 }
               }}
-              className={`p-3 rounded-xl border flex flex-col justify-between transition-all select-none min-h-[92px] ${
+              className={`p-3 rounded-xl border flex flex-col justify-between transition-[color,background-color,border-color,opacity,transform,box-shadow] select-none min-h-[92px] ${
                 isCurrent
                   ? 'bg-[#102D4F] border-[#D4A843] ring-1 ring-[#D4A843]/40 shadow-lg'
                   : isCompleted

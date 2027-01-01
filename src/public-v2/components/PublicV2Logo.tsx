@@ -18,13 +18,13 @@ export const PublicV2Logo: React.FC<PublicV2LogoProps> = ({
   onClick
 }) => {
   const dimensions = {
-    sm: { img: 'h-10 w-10 min-w-[40px] min-h-[40px]', px: 40, src: BRAND_ASSETS.destriaLogo, title: 'text-sm font-semibold', sub: 'text-[9px]' },
+    sm: { img: 'h-10 w-10 min-w-[40px] min-h-[40px]', px: 40, src: BRAND_ASSETS.destriaLogo, title: 'text-sm font-semibold', sub: 'text-xs' },
     md: {
       img: 'h-11 w-11 min-w-[44px] min-h-[44px] sm:h-12 sm:w-12 sm:min-w-[48px] sm:min-h-[48px] lg:h-[60px] lg:w-[60px] lg:min-w-[60px] lg:min-h-[60px]',
       px: 60,
       src: BRAND_ASSETS.destriaLogo,
       title: 'text-base lg:text-lg font-bold',
-      sub: 'text-[10px]'
+      sub: 'text-xs'
     },
     lg: { img: 'h-16 w-16 min-w-[64px] min-h-[64px]', px: 64, src: BRAND_ASSETS.destriaLogo, title: 'text-lg font-bold', sub: 'text-xs' },
     xl: { img: 'h-24 w-24 min-w-[96px] min-h-[96px]', px: 96, src: BRAND_ASSETS.destriaLogoHero, title: 'text-2xl font-bold', sub: 'text-sm' }

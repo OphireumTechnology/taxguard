@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useRef, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   UploadCloud,
   FolderUp,
@@ -404,7 +405,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer ${
+          className={`border-2 border-dashed rounded-xl p-8 text-center transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer ${
             isDragging
               ? 'border-[#D4A843] bg-[#0D2745]/90 scale-[1.005]'
               : 'border-slate-700/80 bg-[#06182B]/60 hover:bg-[#06182B] hover:border-slate-600'
@@ -419,7 +420,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           <p className="text-xs text-[#A9B7C8] mt-1">
             or choose an authorized source above. Supported formats: PDF, CSV, Excel, Word, Text, Images
           </p>
-          <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-mono text-[#7F91A6]">
+          <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-mono text-[#94A3B8]">
             <span>Automated SHA-256 verification</span>
             <span>&bull;</span>
             <span>Local sandbox inspection</span>
@@ -469,7 +470,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Documents Found */}
           <div
             onClick={() => setQueueFilter('ALL')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'ALL'
                 ? 'bg-[#102D4F] border-[#D4A843] ring-1 ring-[#D4A843]/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -486,7 +487,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Accounting Relevant */}
           <div
             onClick={() => setQueueFilter('RELEVANT')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'RELEVANT'
                 ? 'bg-[#102D4F] border-[#10B981] ring-1 ring-[#10B981]/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -504,7 +505,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Needs Review */}
           <div
             onClick={() => setQueueFilter('NEEDS_REVIEW')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'NEEDS_REVIEW'
                 ? 'bg-[#102D4F] border-[#F59E0B] ring-1 ring-[#F59E0B]/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -522,7 +523,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Duplicates */}
           <div
             onClick={() => setQueueFilter('DUPLICATES')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'DUPLICATES'
                 ? 'bg-[#102D4F] border-rose-500 ring-1 ring-rose-500/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
@@ -540,13 +541,13 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {/* Not Accounting Related */}
           <div
             onClick={() => setQueueFilter('NON_ACCOUNTING')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${
+            className={`p-4 rounded-xl border cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
               queueFilter === 'NON_ACCOUNTING'
                 ? 'bg-[#102D4F] border-slate-500 ring-1 ring-slate-500/50'
                 : 'bg-[#06182B]/80 border-slate-800 hover:bg-[#06182B]'
             }`}
           >
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#7F91A6] font-semibold">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">
               Not Accounting Related
             </div>
             <div className="text-2xl font-bold font-mono text-[#A9B7C8] mt-1">
@@ -558,13 +559,13 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
         {/* Filter and Search Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
           <div className="relative w-full sm:w-80">
-            <Search className="w-3.5 h-3.5 text-[#7F91A6] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search filename or extracted vendor..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#7F91A6] focus:outline-none focus:border-[#D4A843]"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#D4A843]"
             />
           </div>
 
@@ -579,7 +580,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           {filteredDocs.map((doc) => (
             <div
               key={doc.id}
-              className="p-3.5 rounded-xl bg-[#06182B]/80 border border-slate-700/60 hover:border-slate-600 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3"
+              className="p-3.5 rounded-xl bg-[#06182B]/80 border border-slate-700/60 hover:border-slate-600 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
               <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="p-2 rounded-lg bg-[#102D4F] border border-slate-700 text-[#D4A843] shrink-0 mt-0.5">
@@ -590,23 +591,23 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                     <span className="text-xs font-bold text-[#F8FAFC] truncate">
                       {doc.filename}
                     </span>
-                    <span className="px-2 py-0.2 text-[9px] font-mono font-bold bg-[#102D4F] text-[#D4A843] border border-slate-700 rounded">
+                    <span className="px-2 py-0.2 text-xs font-mono font-bold bg-[#102D4F] text-[#D4A843] border border-slate-700 rounded">
                       {doc.classification.replace(/_/g, ' ')}
                     </span>
                     {doc.isDuplicate && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono font-bold bg-rose-950/70 text-rose-300 border border-rose-600/40 rounded flex items-center gap-1">
+                      <span className="px-2 py-0.2 text-xs font-mono font-bold bg-rose-950/70 text-rose-300 border border-rose-600/40 rounded flex items-center gap-1">
                         <Copy className="w-2.5 h-2.5" />
                         <span>Duplicate Hash</span>
                       </span>
                     )}
                     {doc.needsReview && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-600/40 rounded flex items-center gap-1">
+                      <span className="px-2 py-0.2 text-xs font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-600/40 rounded flex items-center gap-1">
                         <Clock className="w-2.5 h-2.5" />
                         <span>Needs CPA Review</span>
                       </span>
                     )}
                     {!doc.isAccountingRelevant && (
-                      <span className="px-2 py-0.2 text-[9px] font-mono text-[#7F91A6] bg-slate-900 border border-slate-800 rounded">
+                      <span className="px-2 py-0.2 text-xs font-mono text-[#94A3B8] bg-slate-900 border border-slate-800 rounded">
                         Non-Accounting
                       </span>
                     )}
@@ -650,7 +651,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
           ))}
 
           {filteredDocs.length === 0 && (
-            <div className="p-8 text-center bg-[#06182B]/40 border border-dashed border-slate-800 rounded-xl text-xs text-[#7F91A6]">
+            <div className="p-8 text-center bg-[#06182B]/40 border border-dashed border-slate-800 rounded-xl text-xs text-[#94A3B8]">
               No documents in the import queue match your active filter.
             </div>
           )}
@@ -661,17 +662,17 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
       {/* 3. MODALS: CLOUD STORAGE CONNECTOR */}
       {/* ========================================================================= */}
       {cloudModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Connect Google Drive and Cloud Storage" onClose={() => setCloudModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="flex items-center gap-2 text-[#F8FAFC] font-bold">
                 <Cloud className="w-5 h-5 text-sky-400" />
                 <span>Connect Google Drive &amp; Cloud Storage</span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setCloudModalOpen(false)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -712,24 +713,24 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* 4. MODALS: EMAIL CONNECTOR */}
       {/* ========================================================================= */}
       {emailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Connect Authorized Email Ingestion" onClose={() => setEmailModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="flex items-center gap-2 text-[#F8FAFC] font-bold">
                 <Mail className="w-5 h-5 text-amber-400" />
                 <span>Connect Authorized Email Ingestion</span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setEmailModalOpen(false)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -765,14 +766,14 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* 5. MODALS: INSPECT EXTRACTED RECORD */}
       {/* ========================================================================= */}
       {selectedDocForDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label={`Extraction details: ${selectedDocForDetails.filename}`} onClose={() => setSelectedDocForDetails(null)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-xl rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div className="min-w-0">
@@ -783,10 +784,10 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                   {selectedDocForDetails.filename}
                 </h3>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setSelectedDocForDetails(null)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -853,7 +854,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </div>
             )}
 
-            <div className="text-[10px] text-[#7F91A6] font-mono break-all bg-[#06182B] p-2.5 rounded-lg border border-slate-800">
+            <div className="text-[10px] text-[#94A3B8] font-mono break-all bg-[#06182B] p-2.5 rounded-lg border border-slate-800">
               SHA-256 Digest: {selectedDocForDetails.sha256}
             </div>
 
@@ -867,14 +868,14 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* ========================================================================= */}
       {/* 6. MODALS: REVIEW DOCUMENTS MODAL */}
       {/* ========================================================================= */}
       {reviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <DialogLayer label="Batch Review Summary" onClose={() => setReviewModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="w-full max-w-3xl rounded-2xl bg-[#0D2745] border border-slate-700 p-6 shadow-2xl space-y-5 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3 shrink-0">
               <div>
@@ -885,10 +886,10 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
                   Review {stats.relevant} Accounting Documents
                 </h3>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setReviewModalOpen(false)}
-                className="text-[#7F91A6] hover:text-[#F8FAFC] p-1"
+                className="text-[#94A3B8] hover:text-[#F8FAFC] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -947,7 +948,7 @@ export const AccountingDocumentIntakeAgentView: React.FC<AccountingDocumentIntak
               </div>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

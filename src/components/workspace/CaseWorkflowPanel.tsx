@@ -1,16 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CaseReviewQueuePanel } from './CaseReviewQueuePanel';
+import { CaseWorkpapersPanel } from './CaseWorkpapersPanel';
+import { CasePlansPanel } from './CasePlansPanel';
 import { CaseResearchPanel } from './CaseResearchPanel';
 import { CaseReadinessPanel } from './CaseReadinessPanel';
+import { CaseFollowUpPanel } from './CaseFollowUpPanel';
 import { caseMessage, caseService, checkLabel, dependencyLabel, restaffCandidates, stageLabel, type CaseDetail, type CaseQueueItem } from '../../services/caseService';
-import { practiceService, type PracticeClientDetail } from '../../services/practiceService';
+import { newPracticeKey, practiceService, type PracticeClientDetail } from '../../services/practiceService';
 import { taxEngineMessage, taxEngineService, type CalculationRun } from '../../services/taxEngineService';
 import { RunEvidence } from './RunEvidence';
+import { StartCalculationForm } from './StartCalculationForm';
 import { CaseConclusionsPanel } from './CaseConclusionsPanel';
 import { CaseFormMappingPanel } from './CaseFormMappingPanel';
 import { CaseDraftReturnPanel } from './CaseDraftReturnPanel';
 import { StageThreeDuplicateAdvisoryPanel } from './StageThreeDuplicateAdvisoryPanel';
 import { CaseAiWorkforcePanel } from './CaseAiWorkforcePanel';
 import { useApp } from '../../context/AppContext';
+import { useLatest, useNewest } from '../../utils/useLatest';
 
 const label = (v: string) => v.replace(/_/g, ' ');
 
@@ -25,6 +31,7 @@ export function CaseWorkflowPanel() {
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [statement, setStatement] = useState('');
   const [reason, setReason] = useState('');
+  const [caseNote, setCaseNote] = useState({ caseId: '', body: '', key: '' });
   const [returnStage, setReturnStage] = useState('');
   const [teamRole, setTeamRole] = useState<'preparer' | 'reviewer'>('reviewer');
   const [teamUser, setTeamUser] = useState('');
@@ -33,10 +40,13 @@ export function CaseWorkflowPanel() {
   const [busy, setBusy] = useState(false);
   const selectedRef = useRef(selected); selectedRef.current = selected;
 
+  const latestQueue = useLatest();
   const loadQueue = useCallback(() => {
+    const wanted = latestQueue();
     setQueue(q => ({ ...q, status: 'loading' }));
-    caseService.queue(role ? { role } : {}).then(r => setQueue({ status: 'ready', items: r.items })).catch(e => setQueue({ status: 'error', items: [], message: caseMessage(e) }));
-  }, [role]);
+    caseService.queue(role ? { role } : {}).then(r => { if (wanted()) setQueue({ status: 'ready', items: r.items }); }).catch(e => { if (wanted()) setQueue({ status: 'error', items: [], message: caseMessage(e) }); });
+  }, [role, latestQueue]);
+  const reloadQueue = useNewest(loadQueue);
   useEffect(() => { loadQueue(); }, [loadQueue]);
   const loadDetail = useCallback((caseId: string) => {
     setDetail(null); setConfirmed([]); setStatement('');
@@ -46,21 +56,32 @@ export function CaseWorkflowPanel() {
   useEffect(() => { if (selected) loadDetail(selected); }, [selected, loadDetail]);
 
   const run = async (op: () => Promise<unknown>, success: string) => {
-    if (busy || !selected) return;
+    if (busy || !selected) return false;
     const caseId = selected;
     setBusy(true); setNotice(null);
-    try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); loadQueue(); } }
-    catch (e) { if (selectedRef.current === caseId) setNotice({ error: true, text: caseMessage(e) }); }
+    try { await op(); if (selectedRef.current === caseId) { setNotice({ error: false, text: success }); setReason(''); loadDetail(caseId); } reloadQueue(); return true; }
+    catch (e) {
+      // An earlier note, whose answer was lost, was saved with another text: show it, and let the next attempt be a new one.
+      const recorded = (e as { code?: string })?.code === 'PRACTICE_IDEMPOTENCY_CONFLICT';
+      if (recorded) setCaseNote(n => n.caseId === caseId ? { ...n, key: newPracticeKey() } : n);
+      if (selectedRef.current === caseId) { setNotice({ error: true, text: caseMessage(e) }); if (recorded) loadDetail(caseId); }
+      return false;
+    }
     finally { setBusy(false); }
   };
   const c = detail?.case; const policy = detail?.stagePolicy;
   // Visibility only: the server decides who may restaff (managers and administrators) and re-checks every condition.
-  const managing = queue.items.find(q => q.caseId === selected)?.myRole === 'manager';
+  const myRole = queue.items.find(q => q.caseId === selected)?.myRole;
+  const managing = myRole === 'manager';
+  // A draft belongs to the case it was written for.
+  const noteText = c && caseNote.caseId === c.caseId ? caseNote.body : '';
   const teamClient = managing ? c?.clientId : undefined;
+  const latestTeam = useLatest();
   const loadTeam = useCallback((clientId: string) => {
+    const wanted = latestTeam();
     setTeam({ status: 'loading', rows: [] });
-    practiceService.clientDetail(clientId).then(d => setTeam({ status: 'ready', rows: d.team })).catch(() => setTeam({ status: 'error', rows: [] }));
-  }, []);
+    practiceService.clientDetail(clientId).then(d => { if (wanted()) setTeam({ status: 'ready', rows: d.team }); }).catch(() => { if (wanted()) setTeam({ status: 'error', rows: [] }); });
+  }, [latestTeam]);
   useEffect(() => { if (teamClient) loadTeam(teamClient); else setTeam({ status: 'idle', rows: [] }); }, [teamClient, loadTeam]);
   const candidates = c ? restaffCandidates(team.rows, c, teamRole) : [];
   // Tax calculation runs recorded for this case (proposal 033). They are advisory records: never used for a return.
@@ -75,10 +96,11 @@ export function CaseWorkflowPanel() {
   useEffect(() => { if (runCase) loadRuns(runCase); }, [runCase, loadRuns]);
   const decideRun = async (runId: string, decision: 'approve' | 'reject') => {
     if (busy || !selected) return;
+    const caseId = selected, here = () => selectedRef.current === caseId;
     setBusy(true); setNotice(null);
-    try { await taxEngineService.reviewRun(runId, decision, (runNotes[runId] ?? '').trim()); setNotice({ error: false, text: decision === 'approve' ? 'Calculation run approved.' : 'Calculation run rejected.' });
-      setRunNotes(n => ({ ...n, [runId]: '' })); loadRuns(selected); }
-    catch (e) { setNotice({ error: true, text: taxEngineMessage(e) }); }
+    try { await taxEngineService.reviewRun(runId, decision, (runNotes[runId] ?? '').trim()); if (here()) setNotice({ error: false, text: decision === 'approve' ? 'Calculation run approved.' : 'Calculation run rejected.' });
+      setRunNotes(n => ({ ...n, [runId]: '' })); if (here()) loadRuns(caseId); }
+    catch (e) { if (here()) setNotice({ error: true, text: taxEngineMessage(e) }); }
     finally { setBusy(false); }
   };
   return <section aria-labelledby="case-workflow-heading" className="tg-manager-card">
@@ -101,6 +123,7 @@ export function CaseWorkflowPanel() {
       {c && policy && <>
         <h3>{stageLabel(c.activeStage)} · {c.status}{c.holdReason ? ` (${c.holdReason})` : ''}</h3>
         <p>Preparer {c.preparerUid} · Reviewer {c.reviewerUid} · {c.returnFamily ?? 'return family not set'} · tax year {c.taxYear}</p>
+        <CaseReviewQueuePanel key={'queue-' + c.caseId} caseId={c.caseId} />
         <ol className="tg-stage-list">{detail!.stages.map(s => <li key={s.stage} aria-current={s.stage === c.activeStage ? 'step' : undefined}>
           {stageLabel(s.stage)} — {label(s.status.toLowerCase())}{s.evidenceType ? ` (${label(s.evidenceType.toLowerCase())})` : ''}</li>)}</ol>
         {policy.evidence === 'BLOCKED' && <p role="status">{dependencyLabel(policy.dependency)}</p>}
@@ -115,7 +138,7 @@ export function CaseWorkflowPanel() {
               onChange={e => setConfirmed(e.target.checked ? [...confirmed, item] : confirmed.filter(x => x !== item))} /> {label(item)}</label>)}
             <label>Attestation statement<textarea required minLength={10} maxLength={1000} value={statement} onChange={e => setStatement(e.target.value)} /></label>
           </fieldset>
-          <button disabled={busy || c.status !== 'ACTIVE'}>Attest and complete</button>
+          <button type="submit" disabled={busy || c.status !== 'ACTIVE'}>Attest and complete</button>
         </form>}
         <h4>Return or hold</h4>
         <label>Reason (recorded)<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
@@ -134,7 +157,7 @@ export function CaseWorkflowPanel() {
           {team.status === 'ready' && candidates.length === 0 && <p role="status">No one else holds the {teamRole} assignment for this engagement and year. Assign someone in Client Management first.</p>}
           {candidates.length > 0 && <label>New {teamRole}<select value={teamUser} onChange={e => setTeamUser(e.target.value)}><option value="">Select a person</option>
             {candidates.map(u => <option key={u} value={u}>{u}</option>)}</select></label>}
-          <button disabled={busy || !teamUser || reason.trim().length < 10 || !['ACTIVE', 'ON_HOLD'].includes(c.status)}>{busy ? 'Saving…' : 'Change case team'}</button>
+          <button type="submit" disabled={busy || !teamUser || reason.trim().length < 10 || !['ACTIVE', 'ON_HOLD'].includes(c.status)}>{busy ? 'Saving…' : 'Change case team'}</button>
         </form>}
         <section aria-labelledby="case-runs-heading">
           <h4 id="case-runs-heading">Tax calculation runs</h4>
@@ -156,6 +179,9 @@ export function CaseWorkflowPanel() {
                 <button type="button" disabled={busy || (runNotes[r.run_id] ?? '').trim().length < 10} onClick={() => decideRun(r.run_id, 'reject')}>Reject run</button>
               </form>}</td></tr>)}</tbody></table>}
         </section>
+        {myRole === 'preparer' && <StartCalculationForm key={'calculate-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} onRecorded={() => loadRuns(c.caseId)} />}
+        <CaseWorkpapersPanel key={'workpapers-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
+        <CasePlansPanel key={'plans-' + c.caseId} caseId={c.caseId} role={myRole ?? 'manager'} />
         {/* Mounted per case: no research state carries over from another case. */}
         <CaseResearchPanel key={c.caseId} caseId={c.caseId} taxYear={c.taxYear} />
         <CaseReadinessPanel key={'readiness-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} />
@@ -164,6 +190,16 @@ export function CaseWorkflowPanel() {
         <CaseDraftReturnPanel key={'draft-return-' + c.caseId} caseId={c.caseId} taxYear={c.taxYear} returnFamily={c.returnFamily ?? null} />
         <StageThreeDuplicateAdvisoryPanel key={'a10-' + c.caseId} tenantId={tenantId} clientId={c.clientId} caseId={c.caseId} taxYear={c.taxYear} activeStage={c.activeStage} />
         <CaseAiWorkforcePanel key={'workforce-' + c.caseId} tenantId={tenantId} clientId={c.clientId} caseId={c.caseId} taxYear={c.taxYear} activeStage={c.activeStage} />
+        <CaseFollowUpPanel key={'follow-up-' + c.caseId} caseId={c.caseId} managing={managing} />
+        <section aria-labelledby="case-notes-heading">
+          <h4 id="case-notes-heading">Internal notes</h4>
+          <p>Seen by the case team only, never by the client. A note cannot be changed or deleted.</p>
+          {detail!.notes.length === 0 ? <p>No notes yet.</p> : <ul>{detail!.notes.map(n => <li key={n.noteId}>{n.body} — {n.authorUid}, {n.createdAt.slice(0, 16).replace('T', ' ')}</li>)}</ul>}
+          <form aria-label="Add a case note" onSubmit={e => { e.preventDefault(); void run(() => caseService.addNote(c.caseId, noteText.trim(), caseNote.key), 'Note added.').then(saved => { if (saved) setCaseNote(n => n.key === caseNote.key ? { caseId: '', body: '', key: '' } : n); }); }}>
+            <label>New note<textarea value={noteText} maxLength={4000} onChange={e => setCaseNote(n => ({ caseId: c.caseId, body: e.target.value, key: n.caseId === c.caseId ? n.key : newPracticeKey() }))} /></label>
+            <button type="submit" disabled={busy || !noteText.trim()}>Add note</button>
+          </form>
+        </section>
         <h4>History</h4>
         <ul>{detail!.events.map((ev, i) => <li key={ev.at + i}>{label(ev.action.toLowerCase())} → {stageLabel(ev.toStage)}{ev.evidenceType ? ` · ${label(ev.evidenceType.toLowerCase())}` : ''}{ev.reason ? ` · ${ev.reason}` : ''} · {ev.actorUid} · {new Date(ev.at).toLocaleString()}</li>)}</ul>
       </>}

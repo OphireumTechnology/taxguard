@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 const fixture = vi.hoisted(() => ({ mode: 'default', nulls: 0 }));
 vi.mock('../context/AppContext', () => ({ useApp: () => ({ registrationState: fixture.mode === 'verify-error' ? 'EMAIL_VERIFICATION_REQUIRED' : 'IDLE', pendingVerificationEmail: 'synthetic@example.invalid' }) }));
-vi.mock('../supabase/auth', () => ({ requestPasswordReset: vi.fn(), validateRegistrationInput: vi.fn() }));
+vi.mock('../supabase/auth', () => ({ requestPasswordReset: vi.fn() }));
+vi.mock('../supabase/registrationValidation', () => ({ validateRegistrationInput: vi.fn() }));
 vi.mock('react', async importOriginal => {
   const actual = await importOriginal<typeof import('react')>();
   const state: typeof actual.useState = ((initial: any) => {

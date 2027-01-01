@@ -204,7 +204,7 @@ export const FinancialIntelligenceCore: React.FC<FinancialIntelligenceCoreProps>
                     if (!isSelected) onSelectStage(null);
                   }}
                   aria-pressed={isSelected}
-                  className={`w-full h-full text-left rounded-xl px-3.5 py-3.5 border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
+                  className={`w-full h-full text-left rounded-xl px-3.5 py-3.5 border transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5B552] ${
                     isActive
                       ? 'bg-[#0D2745]/95 border-[#D4A843]/75 shadow-[0_8px_28px_-12px_rgba(212,168,67,0.32)]'
                       : 'bg-[#06182B]/85 border-slate-700/60 hover:border-slate-500/70'
@@ -220,7 +220,7 @@ export const FinancialIntelligenceCore: React.FC<FinancialIntelligenceCoreProps>
                     >
                       <Icon className="w-3.5 h-3.5" />
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                    <span className="font-mono text-xs text-slate-400 tabular-nums">
                       0{stage.index + 1}
                     </span>
                   </div>

@@ -182,7 +182,7 @@ export const IndustryTechnologyVisual: React.FC<IndustryTechnologyVisualProps> =
         {/* Bottom Caption Overlay */}
         <div className="pointer-events-none absolute bottom-0 inset-x-0 px-5 py-4 border-t border-white/10 bg-[#051426]/78 backdrop-blur-sm flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <div className="text-[10px] font-bold tracking-[0.16em] uppercase text-[#E1BB60]">
+            <div className="text-xs font-bold tracking-[0.16em] uppercase text-[#E1BB60]">
               Sector {profile.sectorCode} · Visual Intelligence
             </div>
             <div className="text-xs sm:text-sm font-semibold text-white">
@@ -204,7 +204,7 @@ export const IndustryTechnologyVisual: React.FC<IndustryTechnologyVisualProps> =
               key={layer}
               className="flex items-center gap-2 text-xs text-slate-200/95 leading-snug"
             >
-              <span className="text-[10px] font-mono text-[#E1BB60]/90 tabular-nums shrink-0">
+              <span className="text-xs font-mono text-[#E1BB60]/90 tabular-nums shrink-0">
                 0{index + 1}
               </span>
               <span className="text-slate-600" aria-hidden="true">

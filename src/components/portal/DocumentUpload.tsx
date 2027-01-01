@@ -1,18 +1,19 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { 
-  UploadCloud, 
-  FileText, 
-  ShieldCheck, 
-  CheckCircle2, 
-  AlertCircle, 
-  Lock, 
-  RefreshCw, 
-  Hash, 
-  Search, 
+import {
+  UploadCloud,
+  FileText,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  Lock,
+  RefreshCw,
+  Hash,
+  Search,
   X,
   FileCheck,
   AlertTriangle
 } from 'lucide-react';
+import { documentYears, filingYear } from '../../utils/taxYear';
 export interface DocumentUploadProps {
   onUploadComplete?: (docMetadata: any) => void;
   defaultCategory?: string;
@@ -80,7 +81,7 @@ async function computeSha256(file: File): Promise<string> {
 
 export const DocumentUpload: React.FC<DocumentUploadProps> = ({
   defaultCategory = 'w2',
-  defaultTaxYear = 2025,
+  defaultTaxYear = filingYear(),
   allowedCategories = DEFAULT_CATEGORIES,
   className = ''
 }) => {
@@ -131,7 +132,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
     setUploadQueue(prev => [...prev, item]);
 
     const updateStatus = (status: ScanStatus, statusMessage: string, extra: Partial<UploadItemProgress> = {}) => {
-      setUploadQueue(prev => 
+      setUploadQueue(prev =>
         prev.map(p => p.file === file ? { ...p, status, statusMessage, ...extra } : p)
       );
     };
@@ -206,13 +207,13 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
   };
 
   return (
-    <div className={`rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-5 sm:p-6 shadow-xl space-y-6 ${className}`} id="client-document-upload-card">
-      
+    <div className={`rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-5 sm:p-6 shadow-xl space-y-6 ${className}`} id="client-document-upload-card">
+
       {/* Header & Compliance Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0B2748] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#C6A15B]" />
+            <ShieldCheck className="w-5 h-5 text-[#D4A843]" />
             <h3 className="font-serif text-lg font-bold text-white">
               Secure Document Submission
             </h3>
@@ -221,7 +222,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
             Client-side file validation and SHA-256 fingerprinting. Server-side scanning, encryption, and durable intake are required before acceptance.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0D2340] border border-[#1E3A5F] text-[11px] text-[#C6A15B] font-mono self-start sm:self-auto">
+        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0D2340] border border-[#1E3A5F] text-[11px] text-[#D4A843] font-mono self-start sm:self-auto">
           <Lock className="w-3.5 h-3.5" />
           <span>IRS Pub 4557 Compliant</span>
         </div>
@@ -231,17 +232,17 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="doc-upload-category" className="block text-xs font-semibold text-slate-300 mb-1">
-            Document Category <span className="text-[#C6A15B]">*</span>
+            Document Category <span className="text-[#D4A843]">*</span>
           </label>
           <select
             id="doc-upload-category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             disabled={isProcessing}
-            className="w-full bg-[#06172C] border border-[#1E3A5F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-hidden focus:border-[#C6A15B] transition-colors"
+            className="w-full bg-[#06182B] border border-[#1E3A5F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-hidden focus:border-[#D4A843] transition-colors"
           >
             {allowedCategories.map(cat => (
-              <option key={cat.value} value={cat.value} className="bg-[#07172B]">
+              <option key={cat.value} value={cat.value} className="bg-[#071A2E]">
                 {cat.label}
               </option>
             ))}
@@ -250,18 +251,18 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
 
         <div>
           <label htmlFor="doc-upload-tax-year" className="block text-xs font-semibold text-slate-300 mb-1">
-            Applicable Tax Year <span className="text-[#C6A15B]">*</span>
+            Applicable Tax Year <span className="text-[#D4A843]">*</span>
           </label>
           <select
             id="doc-upload-tax-year"
             value={selectedTaxYear}
             onChange={(e) => setSelectedTaxYear(Number(e.target.value))}
             disabled={isProcessing}
-            className="w-full bg-[#06172C] border border-[#1E3A5F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-hidden focus:border-[#C6A15B] transition-colors"
+            className="w-full bg-[#06182B] border border-[#1E3A5F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-hidden focus:border-[#D4A843] transition-colors"
           >
-            {[2025, 2024, 2023, 2022, 2021, 2020].map(yr => (
-              <option key={yr} value={yr} className="bg-[#07172B]">
-                Tax Year {yr} {yr === 2025 ? '(Current)' : ''}
+            {documentYears(selectedTaxYear).map(yr => (
+              <option key={yr} value={yr} className="bg-[#071A2E]">
+                Tax Year {yr} {yr === filingYear() ? '(Current)' : ''}
               </option>
             ))}
           </select>
@@ -275,7 +276,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
             <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-400" />
             <span>{errorMessage}</span>
           </div>
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={() => setErrorMessage(null)}
             className="text-rose-400 hover:text-white"
@@ -292,10 +293,10 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
         onDragOver={handleDrag}
         onDrop={handleDrop}
         onClick={() => !isProcessing && fileInputRef.current?.click()}
-        className={`relative border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all ${
+        className={`relative border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
           dragActive
-            ? 'border-[#C6A15B] bg-[#0E2849] shadow-lg scale-[1.005]'
-            : 'border-[#1E3A5F] hover:border-[#C6A15B]/70 bg-[#06172C]/70 hover:bg-[#06172C]'
+            ? 'border-[#D4A843] bg-[#0E2849] shadow-lg scale-[1.005]'
+            : 'border-[#1E3A5F] hover:border-[#D4A843]/70 bg-[#06182B]/70 hover:bg-[#06182B]'
         }`}
       >
         <input
@@ -309,17 +310,17 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
         />
 
         <div className="flex flex-col items-center justify-center space-y-3">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all ${
-            dragActive 
-              ? 'bg-[#C6A15B] text-[#07172B] shadow-lg' 
-              : 'bg-[#0D2340] border border-[#1E3A5F] text-[#C6A15B]'
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
+            dragActive
+              ? 'bg-[#D4A843] text-[#071A2E] shadow-lg'
+              : 'bg-[#0D2340] border border-[#1E3A5F] text-[#D4A843]'
           }`}>
             <UploadCloud className="w-7 h-7" />
           </div>
 
           <div className="space-y-1">
             <p className="text-sm font-semibold text-white">
-              Drag &amp; drop files here, or <span className="text-[#C6A15B] underline underline-offset-2">browse computer</span>
+              Drag &amp; drop files here, or <span className="text-[#D4A843] underline underline-offset-2">browse computer</span>
             </p>
             <p className="text-xs text-slate-400">
               PDF, JPG, PNG, TIFF, CSV, XLSX, DOCX &bull; Maximum file size: 50MB
@@ -333,7 +334,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
             </span>
             <span>&bull;</span>
             <span className="flex items-center gap-1">
-              <Hash className="w-3.5 h-3.5 text-[#C6A15B]" />
+              <Hash className="w-3.5 h-3.5 text-[#D4A843]" />
               SHA-256 Provenance
             </span>
           </div>
@@ -357,13 +358,13 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
 
           <div className="space-y-2.5">
             {uploadQueue.map((item, idx) => (
-              <div 
+              <div
                 key={idx}
-                className="p-4 rounded-xl bg-[#06172C] border border-[#1E3A5F] text-xs space-y-2"
+                className="p-4 rounded-xl bg-[#06182B] border border-[#1E3A5F] text-xs space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <FileText className="w-4 h-4 text-[#C6A15B] flex-shrink-0" />
+                    <FileText className="w-4 h-4 text-[#D4A843] flex-shrink-0" />
                     <span className="font-semibold text-white truncate">{item.file.name}</span>
                     <span className="text-[11px] text-slate-400 flex-shrink-0">
                       ({(item.file.size / (1024 * 1024)).toFixed(2)} MB)
@@ -409,7 +410,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
                     {item.statusMessage}
                   </span>
                   {item.sha256Hash && (
-                    <span className="font-mono text-[#C6A15B] text-[10px]">
+                    <span className="font-mono text-[#D4A843] text-[10px]">
                       SHA-256: {item.sha256Hash.substring(0, 16)}...{item.sha256Hash.substring(item.sha256Hash.length - 8)}
                     </span>
                   )}
@@ -417,8 +418,8 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
 
                 {/* Animated status track */}
                 {['validating', 'hashing', 'scanning', 'saving'].includes(item.status) && (
-                  <div className="w-full bg-[#07172B] rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-[#C6A15B] h-full animate-pulse w-3/4 rounded-full" />
+                  <div className="w-full bg-[#071A2E] rounded-full h-1.5 overflow-hidden">
+                    <div className="bg-[#D4A843] h-full animate-pulse w-3/4 rounded-full" />
                   </div>
                 )}
               </div>

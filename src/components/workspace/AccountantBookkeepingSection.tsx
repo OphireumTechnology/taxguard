@@ -168,7 +168,7 @@ export const AccountantBookkeepingSection: React.FC<AccountantBookkeepingSection
             : 'bg-red-950/60 border-red-500/40 text-red-300'
         }`}>
           <span>{notice.message}</span>
-          <button onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">&times;</button>
+          <button type="button" onClick={() => setNotice(null)} className="text-slate-400 hover:text-white">&times;</button>
         </div>
       )}
 
@@ -214,7 +214,7 @@ export const AccountantBookkeepingSection: React.FC<AccountantBookkeepingSection
 
           <div className="bg-[#0D2745] border border-slate-700/60 rounded-2xl overflow-hidden shadow-xl">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-[#071A2E] text-slate-400 uppercase font-mono text-[10px] border-b border-slate-700/60">
+              <thead className="bg-[#071A2E] text-slate-400 uppercase font-mono text-xs border-b border-slate-700/60">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Description</th>
@@ -240,7 +240,7 @@ export const AccountantBookkeepingSection: React.FC<AccountantBookkeepingSection
                         {txn.amount >= 0 ? `+$${txn.amount.toFixed(2)}` : `-$${Math.abs(txn.amount).toFixed(2)}`}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold ${
                           txn.classificationStatus === 'POSTED'
                             ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30'
                             : 'bg-amber-950 text-amber-300 border border-amber-500/30'
@@ -465,7 +465,7 @@ export const AccountantBookkeepingSection: React.FC<AccountantBookkeepingSection
                 <Link className="w-4 h-4 text-[#D4A843]" />
                 <span>5-Stage Controlled Write Synchronization Pipeline</span>
               </h3>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-amber-300 border border-amber-500/30">
+              <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-950 text-amber-300 border border-amber-500/30">
                 READ-ONLY DEFAULT ACTIVE
               </span>
             </div>

@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {BookkeepingEngine} from '../server/taxguard/bookkeeping/bookkeeping.engine';
 import {projectBookkeeper} from '../server/bookkeeperDashboardProjection';
+import {setLedgerStoreForTesting} from '../server/taxguard/bookkeeping/ledgerBackend';
 import {bookkeeperRequestAllowed} from '../server/bookkeeperAccess';
 import {canRenderDashboardShell} from '../components/layout/dashboardAccess';
 import {resolveAuthoritativeStaffWorkspace} from '../config/canonicalRouting';
@@ -27,3 +29,14 @@ it('preserves advisory AI proposals without posting, categorizing or reconciling
 it('retains actual journal creator/status and adjustments without fabricating review/audit events',()=>{const e=new BookkeepingEngine();const p=e.ensurePeriod('tenant','client',2024,'Q1','2024-01-01','2024-03-31');const a=e.ensureDefaultChartOfAccounts('tenant','client','1040_SCHED_C','fixture');const entry=e.createJournalEntry({tenantId:'tenant',clientId:'client',taxYear:2024,periodId:p.id,postingDate:'2024-02-01',transactionDate:'2024-02-01',description:'Stored adjustment',source:'ADJUSTING',isAdjusting:true,creatorUid:'maker',lines:[{id:'line-a',accountId:a[0].id,debit:10,credit:0},{id:'line-b',accountId:a[1].id,debit:0,credit:10}]});const view=projectBookkeeper(e,'tenant','client',2024,p.id);expect(view.journals[0].creator).toBe('maker');expect(view.journals[0].status).toBe(entry.status);expect(view.journals[0].adjusting).toBe(true);expect(view.journals[0].reviewer).toBeUndefined();expect(view.capabilities.periodClose).toBe(false);});
 it('reads reconciliation evidence without inferring closed/reconciled period state',()=>{const e=new BookkeepingEngine();e.startReconciliation({tenantId:'tenant',clientId:'client',accountId:'bank',taxYear:2024,statementPeriodStart:'2024-01-01',statementPeriodEnd:'2024-01-31',statementBeginningBalance:0,statementEndingBalance:100});const p=projectBookkeeper(e,'tenant','client',2024);expect(p.reconciliations).toHaveLength(1);expect(p.reconciliations[0].status).toBe('IN_PROGRESS');expect(p.periods).toEqual([]);expect(bookkeeperKpis(p).readyToClose).toBeNull();});
 it('scoped period reads are detached from accounting authority',()=>{const e=new BookkeepingEngine();const p=e.ensurePeriod('tenant','client',2024,'Q1','2024-01-01','2024-03-31');const read=e.getPeriods('tenant','client',2024);read[0].status='HARD_CLOSED';expect(e.getPeriods('tenant','client',2024)[0].status).toBe('OPEN');expect(p.status).toBe('OPEN');});
+it('lets a bookkeeper read every durable ledger address, the stored report file included, and change none of them by it', () => {
+  const inventory = JSON.parse(readFileSync('docs/development/production-route-inventory.json', 'utf8')) as object, groups: { routes: string[] }[] = [];
+  (function walk(v: unknown) { if (v && typeof v === 'object') { const g = v as { routes?: string[] }; if (Array.isArray(g.routes) && g.routes.includes('GET /api/bookkeeping/reports/:id')) groups.push(g as { routes: string[] }); Object.values(v).forEach(walk); } })(inventory);
+  expect(groups).toHaveLength(1);
+  const reads = groups[0].routes.filter(r => r.startsWith('GET ')).map(r => r.slice(4).replace(/:\w+/g, 'some-id')); expect(reads).toContain('/api/bookkeeping/reports/some-id/file');
+  setLedgerStoreForTesting({} as never); // only the choice of the store matters here
+  try {
+    expect(reads.filter(path => !bookkeeperRequestAllowed('bookkeeper', 'GET', path))).toEqual([]);
+    for (const [method, path] of [['POST', 'reports/some-id/file'], ['DELETE', 'reports/some-id/file'], ['GET', 'reports/some-id/file/more'], ['GET', 'reports/some-id/other'], ['GET', 'reports//file']]) expect(bookkeeperRequestAllowed('bookkeeper', method, '/api/bookkeeping/' + path), method + ' ' + path).toBe(false);
+  } finally { setLedgerStoreForTesting(null); }
+});
