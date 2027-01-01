@@ -8,3 +8,7 @@
 - Request Claude and Antigravity to avoid this exact function/contract slice while implementing; shared file edits elsewhere remain theirs. Full sync remains partial pending published cross-agent acknowledgements and current hosted evidence.
 
 - Additional narrowly scoped `WorkforceDispatcher.ts` change: bind A32 retry fingerprint to recorded facts, so a previously completed job cannot replay a misleading count after the server count changes. Verified this exact fingerprint block is unchanged in AG61 and PR #143. No other agents’ fingerprint policy changes.
+
+## Superseded
+
+No code was published on this provisional branch. Use `review/a32-exception-routing-md60-20270101` at handoff `40a4daefa84a8807d7cc7cd01fb7c51b6ea3047b`, code `7af980e6eb25a9808c2deaec71c520152477733c`, based on current MD60 `fa89b38126836827e80ef909258a774b7649ba30`. No merge or force push.
