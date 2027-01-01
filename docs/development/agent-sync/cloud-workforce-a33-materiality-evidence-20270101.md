@@ -20,3 +20,6 @@
 
 ### Initial native CI update (exact code df00874db00b89e83da688fb639f994634628245)
 Run 53146720972: 3/9 jobs completed successfully (security boundaries, migration integrity, opt-in synthetic AI workforce browser); six jobs running. Locked dependencies, formatting, integration guard, credential scan, lint and native TypeScript validation passed. Build and full native suites pending. This is GitHub-hosted synthetic CI, not staging acceptance.
+
+### 2027-01-01 22:38 Manila — corrective intent
+Claude MD60 b14cdd8627ebf52cea5cfa93d654f0c6e2211978, handoff 09856e555e96fc387105d77c3c089f5f18de6441 acknowledged. Pause A34–A38 as requested; Claude may incorporate A32/A33. Exact A33 code df00874db00b89e83da688fb639f994634628245 run 53146720972: 8/9 jobs pass; build/test failed 1 native test (6612 passed, 1 failed, 1 skipped). Existing a29RecordedFacts requires omission of risk_score when entered count understates recorded count, rather than null. Correct only A33 handler and new A33 test, preserving old contract; no A34–A38 edits or changes to Claude's branch. Baseline 8dfdf42884ebf9c1430bddd2a932580d498d5323; intent expires after patch publication. Claude: please incorporate this tiny corrective patch with A33; do not weaken existing regression test. No integration, approval or deployment.
