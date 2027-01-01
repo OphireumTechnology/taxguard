@@ -12,6 +12,8 @@ import type { Json } from '../../../../ai/types';
 import { filingHandoff } from '../filingHandoff';
 import {
   WorkforceError,
+  type PreparationFacts,
+  type ReturnFacts,
   type WorkforceAgentContext,
   type WorkforceAgentSpec,
   type WorkforceDomainHandlerResult,
@@ -57,7 +59,16 @@ export function runA32Exception(
 }
 
 /** Counted by the server, never taken from the request. null: nothing is known. */
-const recordedFacts = (ctx: WorkforceAgentContext) => ctx.caseRecord?.preparationFacts ? { ...ctx.caseRecord.preparationFacts } : null;
+const recordedFacts = (ctx: WorkforceAgentContext) => {
+  const facts = ctx.caseRecord?.preparationFacts;
+  return facts ? { ...facts, ...(facts.returns ? { returns: { ...facts.returns } } : {}) } as PreparationFacts & Record<string, Json> : null;
+};
+/** A record can only refute what a person entered, never confirm it. Without records the entry stands. */
+function onRecord(facts: PreparationFacts | null, key: Exclude<keyof ReturnFacts, 'current'>): boolean {
+  const returns = facts?.returns;
+  if (!returns || returns[key] === null) return true;
+  return returns.current > 0 && returns[key] === returns.current;
+}
 
 /** A33: Risk & Materiality Agent — deterministic materiality scoring; NEVER authorizes automatic approval (OV-09). */
 export function runA33RiskMateriality(
@@ -129,7 +140,9 @@ export function runA34ReviewerSupport(
       ![6, 10, 12, 13, 14].includes(record.active_stage) || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
     throw new WorkforceError('INDEPENDENT_REVIEW_REQUIRED', 403);
   let checklist: ReturnType<typeof reviewChecklist>;
-  try { checklist = reviewChecklist(payload); }
+  const recorded = recordedFacts(ctx), entered = payload.unresolved_diagnostics, serious = recorded?.serious_diagnostics ?? 0;
+  const tooFew = typeof entered === 'number' && Number.isSafeInteger(entered) && entered >= 0 && serious > entered;
+  try { checklist = reviewChecklist(tooFew ? { ...payload, unresolved_diagnostics: serious } : payload); }
   catch { throw new WorkforceError('INVALID_REVIEW_CHECKLIST', 400); }
   const { questions, sources, actions, workpapersComplete, unresolvedDiagnostics } = checklist;
   // Check scope and uniqueness before filtering so a verified row cannot mask a stale copy.
@@ -166,6 +179,7 @@ export function runA34ReviewerSupport(
     throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
   const gaps = selected.length - docs.length;
   const generatedQuestions = [...questions, ...actions.map(a => a.message)];
+  if (recorded?.open_points) generatedQuestions.push(`Close the ${recorded.open_points} open point(s) of the case.`);
   if (blockers.quarantine) generatedQuestions.push(`Request a quarantine review for ${blockers.quarantine} source(s).`);
   if (blockers.verification) generatedQuestions.push(`Confirm verification status for ${blockers.verification} source(s).`);
   if (blockers.invalid_version) generatedQuestions.push(`Obtain a valid document version for ${blockers.invalid_version} source(s).`);
@@ -177,7 +191,7 @@ export function runA34ReviewerSupport(
     findings: [
       {
         code: generatedQuestions.length ? 'REVIEW_QUESTIONS_IDENTIFIED' : 'REVIEW_SUPPORT_COMPLETE',
-        severity: actions.length || gaps || !docs.length ? 'HIGH' : 'INFO',
+        severity: actions.length || gaps || !docs.length || recorded?.open_points ? 'HIGH' : 'INFO',
         summary: generatedQuestions.join(' ') || 'No additional review questions identified.',
         evidence_source_ids: [...ids],
         recommended_human_action: 'Independent reviewer (distinct from preparer) must complete Stage 13/14 attestation.',
@@ -191,6 +205,7 @@ export function runA34ReviewerSupport(
       attestation_recorded: false,
       workpapers_complete: workpapersComplete,
       unresolved_diagnostics: unresolvedDiagnostics,
+      recorded_case_facts: recorded,
       workflow_advanced: false,
     },
   };
@@ -225,6 +240,8 @@ export function runA35QualityControl(
     throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
   const checks = {
     ...report.checks,
+    second_level_review_signed: report.checks.second_level_review_signed && onRecord(recorded, 'approved'),
+    zero_critical_diagnostics: report.checks.zero_critical_diagnostics && !recorded?.serious_diagnostics,
     zero_open_exceptions: report.checks.zero_open_exceptions && !recorded?.open_points,
     reviewed_version_matches: !!doc && report.version !== null && doc.document_version === report.version,
     independent_review_assignment: validA10Principal(record.reviewer_uid) &&
@@ -289,6 +306,9 @@ export function runA36SignatureReadiness(
   });
   const checks = {
     ...report.checks,
+    qc_approved: report.checks.qc_approved && onRecord(recorded, 'quality_passed'),
+    final_return_locked: report.checks.final_return_locked && onRecord(recorded, 'authorized'),
+    package_current: report.checks.package_current && onRecord(recorded, 'released'),
     zero_open_exceptions: report.checks.zero_open_exceptions && !recorded?.open_points,
     case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status),
     approved_version_matches: docs.some(d => d.source_id === report.returnId && d.document_version === report.approved),
@@ -355,8 +375,13 @@ export function runA37FilingReadiness(
     ids.push(doc.source_id);
     return { ...row, document_version: doc.document_version };
   });
+  const recorded = recordedFacts(ctx);
   const checks = {
     ...report.checks,
+    form_8879_signed: report.checks.form_8879_signed && onRecord(recorded, 'signed'),
+    cpa_release_recorded: report.checks.cpa_release_recorded && onRecord(recorded, 'authorized'),
+    zero_blocking_diagnostics: report.checks.zero_blocking_diagnostics && !recorded?.serious_diagnostics,
+    zero_open_points: !recorded?.open_points,
     case_ready: caseRecord.status === 'READY',
     return_version_current: records.some(r => r.kind === 'return' && r.document_version !== null &&
       r.document_version === r.return_version),
@@ -377,7 +402,7 @@ export function runA37FilingReadiness(
         recommended_human_action: 'Authorized human filer reviews final authorization queue.',
       },
     ],
-    structured_data: { checks, unmet_gates: missing, evidence_records: records, filing_authorized: false, filing_transmitted: false },
+    structured_data: { checks, unmet_gates: missing, recorded_case_facts: recorded, evidence_records: records, filing_authorized: false, filing_transmitted: false },
   };
 }
 
@@ -407,6 +432,9 @@ export function runA38FilingManifest(
     throw new WorkforceError('HANDOFF_SOURCE_UNAVAILABLE', 403);
   if (doc && version !== undefined && doc.document_version !== version) blockers.push('STALE_PACKAGE');
   if (caseRecord.status !== 'READY') blockers.push('CASE_NOT_READY');
+  const recorded = recordedFacts(ctx);
+  if (recorded?.open_points || recorded?.serious_diagnostics || !onRecord(recorded, 'authorized') || !onRecord(recorded, 'signed'))
+    blockers.push('CASE_RECORDS_INCOMPLETE');
   const needsCorrection = blockers.length > 0;
   blockers.push('EXPLICIT_FILER_AUTHORIZATION_REQUIRED');
   return {
@@ -425,6 +453,7 @@ export function runA38FilingManifest(
     structured_data: {
       handoff_status: needsCorrection ? 'CORRECTION_REQUIRED' : 'AWAITING_FILER_REVIEW',
       included_forms: forms,
+      recorded_case_facts: recorded,
       manifest_sha256: manifestHash, manifest_schema: 'A38-v2', blockers,
       requested_package_version: version ?? null, evidence_version: doc?.document_version ?? null,
       filing_authorized: false,

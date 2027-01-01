@@ -13,6 +13,7 @@ import {
   type WorkforceActor,
   type CaseDocumentChoice,
   type PreparationFacts,
+  type ReturnFacts,
   type WorkforceCaseRecord,
   type WorkforceEnvironment,
   type WorkforceStaffRole,
@@ -238,15 +239,42 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
   }
 
   /** Counts only. A table that a database does not have yet answers null, never 0: unknown is not "nothing open". */
-  async loadPreparationFacts(record: WorkforceCaseRecord): Promise<PreparationFacts> {
+  async loadPreparationFacts(record: WorkforceCaseRecord, withReturns = false): Promise<PreparationFacts> {
     return this.db.transaction(async sql => {
       const there = (await sql.query<{ points: boolean; runs: boolean }>(
         `SELECT to_regclass('public.taxguard_case_exceptions') IS NOT NULL AS points, to_regclass('public.taxguard_tax_calc_runs') IS NOT NULL AS runs`, [])).rows[0];
       const count = async (text: string) => Number((await sql.query<{ n: number }>(text, [record.tenant_id, record.tax_case_id])).rows[0].n);
-      return {
+      const facts: PreparationFacts = {
         open_points: there?.points ? await count(`SELECT count(*)::int AS n FROM public.taxguard_case_exceptions WHERE tenant_id = $1 AND case_id = $2 AND status <> 'CLOSED'`) : null,
         approved_calculations: there?.runs ? await count(`SELECT count(*)::int AS n FROM public.taxguard_tax_calc_runs WHERE tenant_id = $1 AND case_id = $2 AND status = 'REVIEW_APPROVED'`) : null,
       };
+      if (!withReturns) return facts;
+      // The functions of the database itself decide what is still current, so this check and the release gate cannot differ.
+      const kept = (await sql.query<{ diagnostics: boolean; returns: boolean; signatures: boolean }>(
+        `SELECT to_regclass('public.taxguard_case_diagnostics') IS NOT NULL AS diagnostics,
+                to_regprocedure('public.taxguard_tax_return_signature_status(text,uuid)') IS NOT NULL AS returns,
+                to_regprocedure('public.taxguard_external_attested_ids(text,uuid,text,integer)') IS NOT NULL AS signatures`, [])).rows[0];
+      const serious = kept?.diagnostics ? await count(
+        `SELECT count(*)::int AS n FROM public.taxguard_case_diagnostics d WHERE d.tenant_id = $1 AND d.case_id = $2 AND d.status <> 'CLEARED' AND d.severity IN ('BLOCKING','ERROR')` +
+        (kept.returns ? ` AND (d.affected_type <> 'RETURN_VERSION' OR EXISTS (SELECT 1 FROM public.taxguard_tax_return_versions v
+          WHERE v.tenant_id = d.tenant_id AND v.return_version_id::text = d.affected_id AND v.status <> 'SUPERSEDED'))` : '')) : null;
+      if (!kept?.returns) return { ...facts, serious_diagnostics: serious, returns: null };
+      const row = (await sql.query<ReturnFacts>(
+        `WITH r AS (
+           SELECT v.tenant_id, v.status, public.taxguard_tax_return_readiness_eval(v.tenant_id, v.return_version_id) AS ready,
+                  public.taxguard_tax_return_final_status(v.tenant_id, v.return_version_id) AS final,
+                  public.taxguard_tax_return_signature_status(v.tenant_id, v.return_version_id) AS package
+           FROM public.taxguard_tax_return_versions v WHERE v.tenant_id = $1 AND v.case_id = $2 AND v.status <> 'SUPERSEDED')
+         SELECT count(*)::int AS current, (count(*) FILTER (WHERE status = 'APPROVED'))::int AS approved,
+                (count(*) FILTER (WHERE (ready->>'ready')::boolean))::int AS quality_passed,
+                (count(*) FILTER (WHERE (final->>'current')::boolean AND final->'decision'->>'outcome' = 'AUTHORIZED'))::int AS authorized,
+                (count(*) FILTER (WHERE (package->>'current')::boolean))::int AS released,
+                ${kept.signatures ? `(count(*) FILTER (WHERE (package->>'current')::boolean AND (SELECT c.enabled AND cardinality(public.taxguard_external_attested_ids(
+                  r.tenant_id, (package->'package'->>'packageId')::uuid, c.provider_id, c.config_version)) >= jsonb_array_length(package->'package'->'signerUids')
+                  FROM public.taxguard_external_commission(r.tenant_id, 'SIGNATURE') c)))::int` : 'NULL::int'} AS signed
+         FROM r`, [record.tenant_id, record.tax_case_id])).rows[0];
+      return { ...facts, serious_diagnostics: serious, returns: { current: row.current, approved: row.approved, quality_passed: row.quality_passed,
+        authorized: row.authorized, released: row.released, signed: row.signed } };
     });
   }
 

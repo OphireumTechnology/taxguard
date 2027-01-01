@@ -85,8 +85,14 @@ export interface WorkforceActor {
 }
 
 /** These agents judge whether a case has open points. What is on record counts more than a typed number. */
-export const PREPARATION_FACT_AGENTS: readonly AgentId[] = ['A29', 'A33', 'A35', 'A36'];
-export type PreparationFacts = { readonly open_points: number | null; readonly approved_calculations: number | null };
+/** These also get the records of the returns: diagnostics, quality control, final authorization and signature. */
+export const RETURN_FACT_AGENTS: readonly AgentId[] = ['A34', 'A35', 'A36', 'A37', 'A38'];
+export const PREPARATION_FACT_AGENTS: readonly AgentId[] = ['A29', 'A33', ...RETURN_FACT_AGENTS];
+/** Counts over the returns of the case that are not replaced by a newer version. `signed` is null when this database keeps no signature evidence. */
+export type ReturnFacts = { readonly current: number; readonly approved: number; readonly quality_passed: number; readonly authorized: number;
+  readonly released: number; readonly signed: number | null };
+export type PreparationFacts = { readonly open_points: number | null; readonly approved_calculations: number | null;
+  readonly serious_diagnostics?: number | null; readonly returns?: ReturnFacts | null };
 
 export interface WorkforceCaseRecord extends AICaseScope {
   // Server-loaded projection only. Never hydrate from the job payload.
@@ -336,7 +342,7 @@ export interface WorkforceEnvironment {
   /** The recorded document requests of the case. Without it, A09 can only compare what the caller names. */
   loadCollectionManifest?(record: WorkforceCaseRecord): Promise<NonNullable<WorkforceCaseRecord['stageTwoManifest']>>;
   /** Open points and approved calculations on record. Without it, these agents can only compare what a person enters. */
-  loadPreparationFacts?(record: WorkforceCaseRecord): Promise<PreparationFacts>;
+  loadPreparationFacts?(record: WorkforceCaseRecord, withReturns?: boolean): Promise<PreparationFacts>;
   /** The checked documents of the case that an agent may read. The caller must have checked the person's access before. */
   listCaseDocuments?(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]>;
   loadCase(tenantId: string, scope: AICaseScope): Promise<WorkforceCaseRecord | null>;
