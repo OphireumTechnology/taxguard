@@ -724,65 +724,162 @@ export function runA22Deduction(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const year = ctx.scope.tax_year;
-  const status = typeof payload.filing_status === 'string' ? payload.filing_status.trim().toUpperCase() : '';
-  const issues: string[] = [];
-  function amount(key: string): number | null {
+  const rawStatus = payload.filing_status;
+  if (rawStatus !== undefined && typeof rawStatus !== 'string') {
+    throw new WorkforceError('DEDUCTION_INVALID_FILING_STATUS', 400);
+  }
+  const status = typeof rawStatus === 'string' ? rawStatus.trim().toUpperCase() : '';
+  if (status && !/^[A-Z][A-Z0-9_]{0,39}$/.test(status)) {
+    throw new WorkforceError('DEDUCTION_INVALID_FILING_STATUS', 400);
+  }
+  const knownStatus = ['SINGLE', 'MFJ', 'MFS', 'HOH', 'QSS'].includes(status);
+  const expenseFields = ['state_local_tax_paid_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'] as const;
+  const fields = ['filing_status', 'salt_magi_cents', ...expenseFields] as const;
+  type Field = typeof fields[number];
+  function amount(key: string, signed = false): number | null {
     const value = payload[key];
     if (value === undefined) return null;
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (value < 0 && key !== 'salt_magi_cents')) {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (!signed && value < 0)) {
       throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
     }
     return value;
   }
   const paid = amount('state_local_tax_paid_cents');
-  const magi = amount('salt_magi_cents');
+  const canonicalMagi = amount('salt_magi_cents', true);
+  const legacyMagi = amount('modified_agi_cents', true);
+  if (canonicalMagi !== null && legacyMagi !== null && canonicalMagi !== legacyMagi) {
+    throw new WorkforceError('DEDUCTION_CONFLICTING_MAGI', 400);
+  }
+  const magi = canonicalMagi ?? legacyMagi;
   const mortgage = amount('mortgage_interest_cents');
   const gifts = amount('charitable_contributions_cents');
+  const facts = { filing_status: knownStatus ? status : null, salt_magi_cents: magi,
+    state_local_tax_paid_cents: paid, mortgage_interest_cents: mortgage, charitable_contributions_cents: gifts };
+
+  // A selected document is not automatically substantiation of every reported amount.
+  // Accept the earlier cloud single-ID form, plus bounded multiple IDs per fact.
+  const selected = new Map(ctx.evidence.map(doc => [doc.source_id, doc]));
+  const links = new Map<Field, string[]>();
+  const raw = payload.deduction_evidence;
+  if (raw !== undefined) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null)) {
+      throw new WorkforceError('DEDUCTION_INVALID_EVIDENCE', 400);
+    }
+    for (const [key, value] of Object.entries(raw)) {
+      const field = fields.find(f => f === (key === 'modified_agi_cents' ? 'salt_magi_cents' : key));
+      const ids = typeof value === 'string' ? [value] : value;
+      if (!field || facts[field] === null || links.has(field) || !Array.isArray(ids) || ids.length > 50 ||
+          Array.from(ids).some(id => typeof id !== 'string' || !selected.has(id))) {
+        throw new WorkforceError('DEDUCTION_INVALID_EVIDENCE', 400);
+      }
+      links.set(field, [...new Set(ids as string[])].sort());
+    }
+  }
+  const pins = (field: Field) => (links.get(field) ?? []).map(id => {
+    const doc = selected.get(id)!;
+    return { source_id: doc.source_id, document_record_id: doc.document_record_id,
+      document_version: doc.document_version, source_hash: doc.source_hash };
+  });
+  const factEvidence = fields.filter(field => facts[field] !== null).map(field => ({
+    field, evidence_source_ids: links.get(field) ?? [], evidence_pins: pins(field),
+  }));
+  const withoutEvidence = factEvidence.filter(fact => !fact.evidence_source_ids.length).map(fact => fact.field);
+  const cited = [...new Set(factEvidence.flatMap(fact => fact.evidence_source_ids))].sort();
+
+  // Preserve MD57's existing 2024/2025 candidate reference calculation only.
+  // No candidate rule set has been approved for a return, and other years
+  // remain unresolved rather than adopting an unapproved number.
   const separate = status === 'MFS';
   const floor = separate ? 500000 : 1000000;
   let cap: number | null = null;
   let salt: number | null = null;
-  if (paid === null) issues.push('SALT_AMOUNT_MISSING');
-  else if (!['SINGLE', 'MFJ', 'MFS', 'HOH', 'QSS'].includes(status)) issues.push('FILING_STATUS_REQUIRED');
+  const saltReasons: string[] = [];
+  if (paid === null) saltReasons.push('SALT_AMOUNT_MISSING');
+  else if (!knownStatus) saltReasons.push('FILING_STATUS_REQUIRED');
   else if (year === 2024) cap = floor;
-  else if (year !== 2025) issues.push('SALT_YEAR_RULES_REQUIRED');
+  else if (year !== 2025) saltReasons.push('SALT_YEAR_RULES_REQUIRED');
   else if (magi === null) {
     if (paid <= floor) salt = paid;
-    else issues.push('SALT_MAGI_REQUIRED');
+    else saltReasons.push('SALT_MAGI_REQUIRED');
   } else {
-    // 2025 Schedule A line 5e worksheet. Apply MFS halving after the floor.
     const excess = Math.max(0, magi - (separate ? 25000000 : 50000000));
     const reduction = Math.round(Math.min(excess, 10000000) * 3 / 10);
     cap = Math.round((4000000 - reduction) / (separate ? 2 : 1));
   }
   if (paid !== null && cap !== null) salt = Math.min(paid, cap);
   const excluded = paid !== null && salt !== null ? paid - salt : null;
-  if (excluded) issues.push('SALT_CAP_APPLIED');
-  if (mortgage === null) issues.push('MORTGAGE_AMOUNT_MISSING');
-  if (gifts === null) issues.push('CHARITABLE_AMOUNT_MISSING');
-  const evidence = ctx.evidence.map(e => e.source_id);
-  if ((paid || mortgage || gifts) && !evidence.length) issues.push('SUBSTANTIATION_MISSING');
-  if (mortgage) issues.push('VERIFY_QUALIFYING_DEBT');
-  if (gifts) issues.push('VERIFY_GIFT_LIMITS_AND_RECEIPTS');
-  const total = salt === null || mortgage === null || gifts === null ? null : salt + mortgage + gifts;
-  if (total !== null && !Number.isSafeInteger(total)) throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+  if (excluded) saltReasons.push('SALT_CAP_APPLIED');
+
+  const mortgageReasons = mortgage === null ? ['MORTGAGE_AMOUNT_MISSING'] :
+    mortgage > 0 ? ['VERIFY_QUALIFYING_DEBT'] : [];
+  const giftReasons = gifts === null ? ['CHARITABLE_AMOUNT_MISSING'] :
+    gifts > 0 ? ['VERIFY_GIFT_LIMITS_AND_RECEIPTS'] : [];
+  const candidateAmounts = [salt, mortgage, gifts];
+  const expenseAmounts = [paid, mortgage, gifts];
+  const reasons = [saltReasons, mortgageReasons, giftReasons];
+  let linked = 0n;
+  let unlinked = 0n;
+  const candidates = expenseFields.map((field, i) => {
+    const reported = expenseAmounts[i];
+    const candidate = candidateAmounts[i];
+    const sources = links.get(field) ?? [];
+    if (candidate !== null) {
+      if (sources.length) linked += BigInt(candidate);
+      else unlinked += BigInt(candidate);
+    }
+    return {
+      field, paid_cents: reported, candidate_cents: candidate,
+      source_id: sources.length === 1 ? sources[0] : null,
+      evidence_source_ids: sources, evidence_pins: pins(field),
+      excluded_by_cap_cents: field === 'state_local_tax_paid_cents' ? excluded : reported === null ? null : 0,
+      review_reasons: [...(reported !== null && !sources.length ? ['MISSING_EVIDENCE'] : []), ...reasons[i],
+        ...(candidate === null ? ['CANDIDATE_UNRESOLVED'] : []), 'APPROVED_ELIGIBILITY_RULE_REQUIRED'],
+      eligibility_verified: false,
+    };
+  });
+  const combined = linked + unlinked;
+  if (![linked, unlinked, combined].every(v => Number.isSafeInteger(Number(v)))) {
+    throw new WorkforceError('DEDUCTION_INVALID_AMOUNT', 400);
+  }
+  const complete = candidateAmounts.every(value => value !== null);
+  const total = complete ? Number(combined) : null;
+  const missingFacts = fields.filter(field => facts[field] === null &&
+    (field !== 'salt_magi_cents' || year === 2025));
+  const issues = [...saltReasons, ...mortgageReasons, ...giftReasons];
+  if (!knownStatus && !issues.includes('FILING_STATUS_REQUIRED')) issues.push('FILING_STATUS_REQUIRED');
+  if (year === 2025 && magi === null && !issues.includes('SALT_MAGI_REQUIRED')) issues.push('SALT_MAGI_NOT_SUPPLIED');
+  if (withoutEvidence.some(field => expenseFields.some(expense => expense === field))) issues.push('SUBSTANTIATION_MISSING');
+  if (withoutEvidence.length) issues.push('DEDUCTION_FACT_EVIDENCE_REQUIRED');
+  issues.push('APPROVED_ELIGIBILITY_RULE_REQUIRED');
   const citations = ['IRC §164(b)(6)', 'IRC §163(h)', 'IRC §170'];
   if (year === 2025) citations.push('2025 Schedule A instructions, line 5e worksheet');
-  const summary = (total === null ? 'Candidate subtotal unresolved.' : 'Candidate subtotal before eligibility review ' + total + ' cents.') +
-    (issues.length ? ' Review: ' + issues.join(', ') : '');
+  const summary = total === null ? 'Candidate subtotal unresolved.' : 'Reference-only candidate subtotal before eligibility review ' + total + ' cents.';
   return {
-    status: 'REVIEW_REQUIRED', summary,
+    status: 'REVIEW_REQUIRED',
+    summary: summary + ' Review: ' + issues.join(', ') + '. Filing is not authorized.',
     findings: [{
       code: excluded ? 'SALT_CAP_APPLIED' : 'DEDUCTIONS_EVALUATED',
-      severity: issues.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: evidence,
+      severity: 'WARNING', summary: issues.join(', '), evidence_source_ids: cited,
       authority_citations: citations,
-      recommended_human_action: 'Verify eligible taxes, debt limits, gifts and supporting documents before itemizing.',
+      recommended_human_action: 'Verify eligible taxes, qualifying debt, gifts, receipts and case-year rules before itemizing.',
+    }, {
+      code: 'DEDUCTION_RULE_SET_UNAPPROVED', severity: 'HIGH',
+      summary: 'Document links and reference calculations cannot approve deduction eligibility or a filing position.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Independently verify evidence, applicable rules and limitations.',
     }],
     structured_data: {
       tax_year: year, filing_status: status, salt_paid_cents: paid, salt_magi_cents: magi,
       salt_cap_cents: cap, allowable_salt_cents: salt, salt_excluded_cents: excluded,
       mortgage_interest_cents: mortgage, charitable_contributions_cents: gifts,
-      total_itemized_cents: total, issues, eligibility_verified: false, filing_authorized: false,
+      total_itemized_cents: total, issues, gaps: issues, candidates, fact_evidence: factEvidence,
+      missing_facts: missingFacts, facts_without_evidence: withoutEvidence,
+      candidate_amounts_complete: complete, linked_candidate_subtotal_cents: Number(linked),
+      unlinked_candidate_subtotal_cents: Number(unlinked), reference_only: true,
+      salt_reference_year_supported: year === 2024 || year === 2025,
+      facts_verified: false, rule_set_approved: false, position_approved: false,
+      eligibility_verified: false, filing_authorized: false, return_use: 'BLOCKED',
     },
     authority_citations: citations,
   };
@@ -1590,8 +1687,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A22', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Deduction Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'salt_magi_cents', 'mortgage_interest_cents', 'charitable_contributions_cents'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'filing_status', 'state_local_tax_paid_cents', 'salt_magi_cents', 'mortgage_interest_cents', 'charitable_contributions_cents', 'modified_agi_cents', 'deduction_evidence'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA22Deduction',
