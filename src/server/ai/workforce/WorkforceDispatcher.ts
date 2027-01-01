@@ -182,10 +182,15 @@ export class WorkforceDispatcher {
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
     const collection = spec.agent_id === 'A09' ? collectionSnapshot(caseRecord) : null;
-    const effectiveFingerprint = collection ? sha256Json({ scope, collection, fingerprint }) :
+    const baseFingerprint = collection ? sha256Json({ scope, collection, fingerprint }) :
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
+    const effectiveFingerprint = spec.agent_id === 'A32'
+      ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
+        recorded_case_facts: caseRecord?.preparationFacts ?? null,
+        document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
+      : baseFingerprint;
 
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
     const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
@@ -470,6 +475,11 @@ export class WorkforceDispatcher {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
+      // The A32 route required VERIFIED sources; a downgrade to RELEASED blocks acknowledgement.
+      if (advisory.agent_id === 'A32' && rawRequest.decision === 'ACKNOWLEDGE' &&
+          advisory.findings.some(f => f.evidence_source_ids.some(id =>
+            !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'EXCEPTION_SOURCE_NOT_VERIFIED' });
       // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
       if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))

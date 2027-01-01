@@ -87,7 +87,7 @@ export interface WorkforceActor {
 /** These agents judge whether a case has open points. What is on record counts more than a typed number. */
 /** These also get the records of the returns: diagnostics, quality control, final authorization and signature. */
 export const RETURN_FACT_AGENTS: readonly AgentId[] = ['A34', 'A35', 'A36', 'A37', 'A38'];
-export const PREPARATION_FACT_AGENTS: readonly AgentId[] = ['A29', 'A33', ...RETURN_FACT_AGENTS];
+export const PREPARATION_FACT_AGENTS: readonly AgentId[] = ['A29', 'A32', 'A33', ...RETURN_FACT_AGENTS];
 /** Counts over the returns of the case that are not replaced by a newer version. `signed` is null when this database keeps no signature evidence. */
 export type ReturnFacts = { readonly current: number; readonly approved: number; readonly quality_passed: number; readonly authorized: number;
   readonly released: number; readonly signed: number | null };

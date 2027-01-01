@@ -33,30 +33,61 @@ export function runA32Exception(
   catch { throw new WorkforceError('INVALID_EXCEPTION_INPUT', 400); }
   const scope = ctx.scope;
   const sources = new Set<string>();
+  const recorded = recordedFacts(ctx);
+  const count = recorded?.open_points;
+  const openPoints = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
   const routed = drafts.map(draft => {
-    const doc = ctx.evidence.find(e => e.source_id === draft.source_id && e.tenant_id === scope.tenant_id &&
-      e.client_id === scope.client_id && e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year &&
-      e.quarantine_status === 'CLEAN' && e.document_status === 'VERIFIED' &&
-      Number.isSafeInteger(e.document_version) && e.document_version > 0);
-    if (draft.source_id && !doc) throw new WorkforceError('EXCEPTION_SOURCE_UNAVAILABLE', 403);
+    // An ambiguous source selection is not an authorized current evidence record.
+    const candidates = ctx.evidence.filter(e => e.source_id === draft.source_id);
+    const doc = candidates.length === 1 ? candidates[0] : undefined;
+    if (draft.source_id && (!doc || doc.tenant_id !== scope.tenant_id ||
+      doc.client_id !== scope.client_id || doc.tax_case_id !== scope.tax_case_id || doc.tax_year !== scope.tax_year ||
+      doc.quarantine_status !== 'CLEAN' || doc.document_status !== 'VERIFIED' ||
+      !Number.isSafeInteger(doc.document_version) || doc.document_version <= 0)) {
+      throw new WorkforceError('EXCEPTION_SOURCE_UNAVAILABLE', 403);
+    }
+    if (doc && draft.expected_document_version !== null &&
+      (doc.document_version !== draft.expected_document_version || doc.source_hash !== draft.expected_source_hash)) {
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
     if (doc) sources.add(doc.source_id);
-    return { ...draft, document_version: doc?.document_version ?? null };
+    const pin = doc && draft.expected_document_version !== null &&
+      typeof doc.document_record_id === 'string' && /^[a-zA-Z0-9_.:-]{1,128}$/.test(doc.document_record_id) &&
+      typeof doc.source_hash === 'string' && /^[a-f0-9]{64}$/.test(doc.source_hash)
+      ? { source_id: doc.source_id, document_record_id: doc.document_record_id,
+        document_version: doc.document_version, source_hash: doc.source_hash } : null;
+    const missing = [
+      ...(!draft.task_id ? ['TASK_REFERENCE'] : []),
+      ...(!draft.rule_version ? ['RULE_VERSION'] : []),
+      ...(!draft.failure_ref ? ['FAILURE_REFERENCE'] : []),
+      ...(!pin ? ['CURRENT_EVIDENCE_PIN'] : []),
+    ];
+    return { ...draft, document_version: doc?.document_version ?? null, evidence_pin: pin,
+      missing_metadata: missing, task_verified: false, assignment_verified: false,
+      source_contents_verified: false, failure_verified: false, resolution_written: false };
   });
   const criticalCount = routed.filter(row => row.blocking).length;
-  const incomplete = routed.some(row => !row.task_id || !row.document_version);
-  const summary = `Proposed ${routed.length} exception routes, ${criticalCount} high or critical. Human confirmation required.`;
+  const countGap = openPoints === null ? 'RECORDED_COUNT_UNAVAILABLE'
+    : routed.length < openPoints ? 'FEWER_DRAFTS_THAN_RECORDED_OPEN_POINTS' : null;
+  const incomplete = countGap !== null || routed.some(row => row.missing_metadata.length > 0);
+  const summary = `Proposed ${routed.length} exception routes, ${criticalCount} high or critical.` +
+    (openPoints === null ? ' Recorded open-point count unavailable.' : ` ${openPoints} recorded open points.`) +
+    ' Human confirmation required; count comparison does not establish that the same exceptions were covered.';
   return {
     status: incomplete ? 'EVIDENCE_REQUIRED' : routed.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary,
     findings: [{
-      code: criticalCount ? 'CRITICAL_EXCEPTIONS_ROUTED' : 'EXCEPTIONS_ROUTED_ADVISORY',
+      code: criticalCount ? 'CRITICAL_EXCEPTIONS_ROUTED' : countGap ?? 'EXCEPTIONS_ROUTED_ADVISORY',
       severity: criticalCount ? 'HIGH' : incomplete ? 'WARNING' : 'INFO',
       summary, evidence_source_ids: [...sources],
-      recommended_human_action: 'Verify task ownership and supporting evidence before assigning or resolving exceptions.',
+      recommended_human_action: 'Verify each failed rule, official open point, task ownership and supporting evidence before assigning or resolving exceptions.',
     }],
-    structured_data: { routed_exceptions: routed, critical_count: criticalCount, assignment_written: false },
+    structured_data: { routed_exceptions: routed, critical_count: criticalCount,
+      recorded_case_facts: recorded, recorded_open_point_count: openPoints, count_gap: countGap,
+      official_exception_coverage_verified: false, assignment_written: false, official_exceptions_cleared: false },
   };
 }
+
 
 /** Counted by the server, never taken from the request. null: nothing is known. */
 const recordedFacts = (ctx: WorkforceAgentContext) => {
