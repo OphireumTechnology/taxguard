@@ -16,7 +16,7 @@ The table above counts the addresses that the server knows without an approval. 
 
 | State | Number |
 | --- | --- |
-| AFTER_RELEASE | 264 |
+| AFTER_RELEASE | 269 |
 | VOLATILE_REFUSED | 145 |
 | DURABLE | 44 |
 | DURABLE_GATED | 32 |
@@ -36,5 +36,6 @@ They stay refused on purpose. They belong to the old pages and would lose data a
 | `/me/changes`, `/me/changes/:id/withdraw` | The client, for the own profile | Proposal 20270101090000 |
 | `/changes`, `/changes/:id/decision`, `/clients/:id/changes` | Practice manager, or staff of the client to read | Proposal 20270101090000 |
 | `/evidence`, `/journal-entries/:id/evidence`, `/evidence/:evidenceId/remove` | Accountant, reviewer and bookkeeper of the client | Proposal 20270101100000 |
+| `/api/cases/:id/exceptions`, and `/answer`, `/return`, `/close` of one point | Team of the case and practice manager | Proposal 20270101120000 |
 
 A bookkeeper sees only the names of bank statements and business records.

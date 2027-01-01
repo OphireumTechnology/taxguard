@@ -51,11 +51,14 @@ taxguard_bill_upsert_service_serialized,19,152,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_cancel_mfa_recovery,1,8,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_add_note,11,88,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_advance,16,128,0,,0,UNAUTHORIZED_ACCESS_DENIED
-taxguard_case_create,65,520,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_case_create,69,552,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_detail,28,224,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_diagnostic_acknowledge,2,16,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_diagnostics_list,3,24,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_diagnostics_run,21,168,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_case_exception_list,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_case_exception_move,10,80,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_case_exception_open,7,56,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_file_bytes_next,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_file_bytes_record,5,40,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_file_bytes_state,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
@@ -70,7 +73,7 @@ taxguard_case_queue,11,55,33,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_renew,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_restaff,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_return,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
-taxguard_case_review_queue,6,48,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_case_review_queue,10,80,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_risk_assess,7,56,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_risk_list,2,16,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_case_set_hold,6,48,0,,0,UNAUTHORIZED_ACCESS_DENIED
@@ -212,9 +215,9 @@ taxguard_portal_signature_packages,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_add_deadline,9,72,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_add_note,10,80,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_add_tax_year,1,8,0,,0,UNAUTHORIZED_ACCESS_DENIED
-taxguard_practice_assign,166,1328,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_practice_assign,170,1360,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_client_detail,6,48,0,,0,UNAUTHORIZED_ACCESS_DENIED
-taxguard_practice_create_engagement,120,960,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_practice_create_engagement,124,992,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_create_task,17,136,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_deadline_escalations,4,20,12,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_list_clients,9,45,27,,0,UNAUTHORIZED_ACCESS_DENIED
@@ -223,7 +226,7 @@ taxguard_practice_resolve_deadline,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_search,4,20,12,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_set_client_status,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_set_client_type,2,16,0,,0,UNAUTHORIZED_ACCESS_DENIED
-taxguard_practice_set_engagement_status,110,880,0,,0,UNAUTHORIZED_ACCESS_DENIED
+taxguard_practice_set_engagement_status,114,912,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_set_task_status,4,32,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_practice_unassign,7,56,0,,0,UNAUTHORIZED_ACCESS_DENIED
 taxguard_privileged_session,9,72,0,,0,UNAUTHORIZED_ACCESS_DENIED

@@ -25,4 +25,4 @@ None is accepted by a real client, accountant or CPA.
 
 ## Two persons
 
-The one who prepares never approves. This is checked by the database for ledger entries, calculations, plans, tax returns, profile changes and results of agents. No tax figure is confirmed by a CPA, for 2025 or for 2026.
+The one who prepares never approves. This is checked by the database for ledger entries, calculations, plans, tax returns, open points, profile changes and results of agents. No tax figure is confirmed by a CPA, for 2025 or for 2026.

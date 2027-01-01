@@ -13,6 +13,8 @@
 | A23 | Cloud `34cf8a4e` | `61d249f0` | Compares with another calculation only on the same basis. Cannot be approved |
 | A24 | Cloud `72e1ee39` | `240d3f37` | Only the comparison can be approved, and only if every fact has a document. No method is chosen |
 | A25 | Cloud `e615d806` | `f1120030` | Annual figures, quarters and payroll register each need their own document. Nothing is paid or filed |
+| A26 | Cloud `1660b5b6` | `4dccc51e`, `4cf4ecf2` | The plan for estimated payments can be approved only if every fact and receipt has a document. Only 2025 has one. Nothing is paid |
+| A27 | Cloud `43dc0338` | `75f917eb`, `f2012a2c` | Compares entered figures; it calculates nothing. Only a complete comparison can be approved, never a tax plan |
 
 ## All agents
 

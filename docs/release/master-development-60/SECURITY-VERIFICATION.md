@@ -4,7 +4,7 @@ Our own check, **not** an independent security test. That one is still missing (
 
 | Check | Result |
 | --- | --- |
-| Requests sent again as a wrong person | 21,848 to 331 functions; wrongly answered: 0 |
+| Requests sent again as a wrong person | 22,176 to 334 functions; wrongly answered: 0 |
 | Access of every function that names a person | Scoped to a case, or listed with a reviewed reason |
 | Secrets in files, website and new commits | None found (patterns with high confidence) |
 | Known holes of high severity in used packages | None |

@@ -40,9 +40,11 @@
 
 | Question | Answer |
 | --- | --- |
-| Does a page that people can open call an address that production refuses? | No. 39 such calls are still written in `src/services/api.ts`: 26 unused member, 7 unreached context action, 1 local console not released, 5 development only feature |
+| Does a page that people can open call an address that production refuses? | No. 13 such calls are still written in `src/services/api.ts`: 7 unreached context action, 1 local console not released, 5 development only feature |
 | Is there stored data that a client or an employee could not correct? | Yes: the approved profile. Built (D193) |
+| Is there a record that other systems of this kind have and ours lacked? | Yes: an open point of a case that stops the return. Built (D199) |
+| Do the lists of allowed addresses match the pages? | Not for managers: three lists of a case were refused. Repaired (D200), and a test now compares them |
 | Is there a stored reference that nobody checked? | Yes: the documents of a ledger entry. Built (D194) |
-| Do page and server judge a result of an agent by the same rule? | Not for A14, A24 and A25. Repaired (D195, D197, D198) |
+| Do page and server judge a result of an agent by the same rule? | Not for A14 and A24 to A27. Repaired (D195, D197, D198, D201) |
 
 A search never proves that nothing is left.
