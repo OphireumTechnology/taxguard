@@ -201,8 +201,14 @@ export function runA34ReviewerSupport(
       ![6, 10, 12, 13, 14].includes(record.active_stage) || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(record.status))
     throw new WorkforceError('INDEPENDENT_REVIEW_REQUIRED', 403);
   let checklist: ReturnType<typeof reviewChecklist>;
-  const recorded = recordedFacts(ctx), entered = payload.unresolved_diagnostics, serious = recorded?.serious_diagnostics ?? 0;
-  const tooFew = typeof entered === 'number' && Number.isSafeInteger(entered) && entered >= 0 && serious > entered;
+  const recorded = recordedFacts(ctx), entered = payload.unresolved_diagnostics;
+  const knownCount = (n: unknown): number | null =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null;
+  const enteredCount = knownCount(entered);
+  const serious = knownCount(recorded?.serious_diagnostics);
+  const openPoints = knownCount(recorded?.open_points);
+  const factsComplete = serious !== null && openPoints !== null;
+  const tooFew = enteredCount !== null && serious !== null && serious > enteredCount;
   try { checklist = reviewChecklist(tooFew ? { ...payload, unresolved_diagnostics: serious } : payload); }
   catch { throw new WorkforceError('INVALID_REVIEW_CHECKLIST', 400); }
   const { questions, sources, actions, workpapersComplete, unresolvedDiagnostics } = checklist;
@@ -240,7 +246,10 @@ export function runA34ReviewerSupport(
     throw new WorkforceError('REVIEW_SOURCE_UNAVAILABLE', 403);
   const gaps = selected.length - docs.length;
   const generatedQuestions = [...questions, ...actions.map(a => a.message)];
-  if (recorded?.open_points) generatedQuestions.push(`Close the ${recorded.open_points} open point(s) of the case.`);
+  if (serious === null) generatedQuestions.push('Obtain the server-recorded serious diagnostic count; an entered count cannot establish completeness.');
+  if (openPoints === null) generatedQuestions.push('Obtain the server-recorded open-point count.');
+  if (tooFew) generatedQuestions.push(`Reconcile the ${enteredCount} entered diagnostics with the ${serious} serious diagnostics recorded by the server.`);
+  if (openPoints !== null && openPoints > 0) generatedQuestions.push(`Close the ${openPoints} open point(s) of the case.`);
   if (blockers.quarantine) generatedQuestions.push(`Request a quarantine review for ${blockers.quarantine} source(s).`);
   if (blockers.verification) generatedQuestions.push(`Confirm verification status for ${blockers.verification} source(s).`);
   if (blockers.invalid_version) generatedQuestions.push(`Obtain a valid document version for ${blockers.invalid_version} source(s).`);
@@ -252,7 +261,7 @@ export function runA34ReviewerSupport(
     findings: [
       {
         code: generatedQuestions.length ? 'REVIEW_QUESTIONS_IDENTIFIED' : 'REVIEW_SUPPORT_COMPLETE',
-        severity: actions.length || gaps || !docs.length || recorded?.open_points ? 'HIGH' : 'INFO',
+        severity: actions.length || gaps || !docs.length || !factsComplete || tooFew || openPoints ? 'HIGH' : 'INFO',
         summary: generatedQuestions.join(' ') || 'No additional review questions identified.',
         evidence_source_ids: [...ids],
         recommended_human_action: 'Independent reviewer (distinct from preparer) must complete Stage 13/14 attestation.',
@@ -266,6 +275,12 @@ export function runA34ReviewerSupport(
       attestation_recorded: false,
       workpapers_complete: workpapersComplete,
       unresolved_diagnostics: unresolvedDiagnostics,
+      entered_unresolved_diagnostics: enteredCount,
+      recorded_serious_diagnostics: serious,
+      recorded_open_points: openPoints,
+      recorded_facts_complete: factsComplete,
+      diagnostic_count_disagreement: tooFew,
+      review_evidence_states: ctx.evidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])),
       recorded_case_facts: recorded,
       workflow_advanced: false,
     },

@@ -193,6 +193,9 @@ export class WorkforceDispatcher {
       : spec.agent_id === 'A33' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         payload: safePayload, recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
+      : spec.agent_id === 'A34' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
+        recorded_case_facts: caseRecord?.preparationFacts ?? null,
+        document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
       : baseFingerprint;
 
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
@@ -487,6 +490,17 @@ export class WorkforceDispatcher {
           advisory.findings.some(f => f.evidence_source_ids.some(id =>
             !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'RISK_SOURCE_NOT_VERIFIED' });
+      // A34 checklist conclusions also depend on verification state, not only immutable bytes.
+      // Remediation remains available on a verification-only change; acknowledgement requires a fresh run.
+      if (advisory.agent_id === 'A34' && rawRequest.decision === 'ACKNOWLEDGE') {
+        const previousStates = advisory.structured_data?.review_evidence_states;
+        const currentStates = liveEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0]));
+        if (previousStates !== undefined
+          ? sha256Json(previousStates) !== sha256Json(currentStates)
+          : advisory.findings.some(f => f.evidence_source_ids.some(id =>
+              !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'REVIEW_VERIFICATION_STATE_CHANGED' });
+      }
       // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
       if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))
