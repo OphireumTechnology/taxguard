@@ -5,6 +5,7 @@ import { reconcileCalculation, CalculationEvidenceError } from '../../../../ai/c
 import type { Json } from '../../../../ai/types';
 import { assemblyFormId, checkReturnAssemblyEvidence } from './returnAssemblyEvidence';
 import { canonicalFormLine, checkFormMappingEvidence, mappingSchemaVersion, MappingEvidenceError } from '../../../../ai/formMappingEvidence';
+import { evaluateReturnDiagnosticEvidence, ReturnDiagnosticEvidenceError } from '../../../../ai/returnDiagnosticEvidence';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -1797,13 +1798,22 @@ export function runA31ReturnDiagnostics(
   }
 
   if (missing.length) issues.push({ code: 'DIAG_INCOMPLETE', severity: 'CRITICAL', message: 'Missing inputs: ' + missing.join(', ') });
+  const versioned = (() => {
+    try { return evaluateReturnDiagnosticEvidence(ctx, payload); }
+    catch (error) {
+      if (error instanceof ReturnDiagnosticEvidenceError) throw new WorkforceError(error.code, error.status);
+      throw error;
+    }
+  })();
+  issues.push(...versioned.issues);
+  for (const pin of versioned.pins) cited.set(pin.source_id, pin.document_version);
   const sources = [...cited.keys()];
   const criticalCount = issues.filter(i => i.severity === 'CRITICAL').length;
   return {
     status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: issues.length
       ? `Return diagnostics found ${issues.length} issue(s) (${criticalCount} blocking/critical).`
-      : 'Return diagnostics passed baseline consistency checks; reviewer confirmation required.',
+      : 'Reported snapshot and workpaper consistency checks matched; independent reviewer confirmation required.',
     findings: issues.length
       ? issues.map(i => ({
           code: i.code,
@@ -1816,7 +1826,7 @@ export function runA31ReturnDiagnostics(
           {
             code: 'DIAGNOSTICS_CLEAR_ADVISORY',
             severity: 'INFO',
-            summary: 'No baseline return diagnostic errors detected.',
+            summary: 'No discrepancy detected in the reported baseline checks; source contents and official clearance remain unverified.',
             evidence_source_ids: sources,
             recommended_human_action: 'Proceed to human reviewer inspection.',
           },
@@ -1827,6 +1837,8 @@ export function runA31ReturnDiagnostics(
       w2_wage_sum_cents: wageSum,
       w2_wage_variance_cents: wageSum === null || wages === null ? null : wageSum - wages,
       missing_inputs: missing, w2_withholding_sum_cents: sum, filing_authorized: false,
+      diagnostic_evidence: versioned.report, reported_links_match: versioned.linksMatch,
+      diagnostic_profile_verified: false, source_contents_verified: false, official_diagnostics_cleared: false,
       evidence_versions: [...cited].map(([source_id, document_version]) => ({ source_id, document_version })) },
   };
 }
@@ -2003,7 +2015,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents',
-      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents'],
+      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents', 'diagnostic_evidence'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA31ReturnDiagnostics',
