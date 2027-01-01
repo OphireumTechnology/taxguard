@@ -146,7 +146,7 @@ export function runA33RiskMateriality(
     status: 'EVIDENCE_REQUIRED', summary: `The case has ${openPoints} open points on record, ${entered} entered. No score is given.`,
     findings: [{ code: 'RISK_OPEN_POINTS_DIFFER', severity: 'HIGH', summary: `${openPoints} on record, ${entered} entered`,
       evidence_source_ids: sourceIds, recommended_human_action: 'Check the recorded open points and reconcile all risk signals.' }],
-    structured_data: { ...provenance, missing_inputs: ['open_exceptions'], risk_score: null, score_provisional: true },
+    structured_data: { ...provenance, missing_inputs: ['open_exceptions'], score_provisional: true },
   };
   if (!assessment.complete) return {
     status: 'EVIDENCE_REQUIRED', summary: 'Incomplete risk signals require CPA/EA review.',

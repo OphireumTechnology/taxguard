@@ -54,7 +54,7 @@ test('missing server counts, pins, severity inventory, or ratio never yields a c
   }
   const understated = risk(input, 2);
   assert.equal(understated.status, 'EVIDENCE_REQUIRED');
-  assert.equal(understated.structured_data.risk_score, null);
+  assert.equal(Object.hasOwn(understated.structured_data, 'risk_score'), false);
   assert.equal(understated.structured_data.count_gap, 'FEWER_ENTERED_THAN_RECORDED');
 });
 
