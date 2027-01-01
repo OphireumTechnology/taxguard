@@ -260,7 +260,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect([...h.store.advisories.values()][0].structured_data.posting_allowed).toBe(false);
         }
         if (id === 'A15') {
-          const rows = page.getByRole('region', { name: 'Statement checks' }).getByRole('listitem');
+          const panel = page.getByRole('region', { name: 'Statement checks' });
+          await panel.waitFor(); // count() and allTextContents() do not wait for the list to load
+          const rows = panel.getByRole('listitem');
           expect(await rows.allTextContents()).toEqual(['Balance sheet · Balanced', 'Net income · +1 cents', 'Cash flow · -2 cents', 'Equity · -5 cents']);
         }
         if (id === 'A16') {
@@ -280,6 +282,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
         }
         if (id === 'A18') {
           const panel = page.getByRole('region', { name: 'Federal deduction comparison' });
+          await panel.waitFor();
           expect(await panel.getByRole('listitem').allTextContents()).toEqual([
             'Standard $15,750.00 · Taxable income $79,149.99',
             'Itemized $16,000.00 · Taxable income $78,899.99',
@@ -291,6 +294,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
         }
         if (id === 'A19') {
           const panel = page.getByRole('region', { name: 'State review checklist' });
+          await panel.waitFor();
           const rows = panel.getByRole('listitem');
           expect(await rows.count()).toBe(2);
           expect(await rows.first().innerText()).toContain('Check credit for other states');
