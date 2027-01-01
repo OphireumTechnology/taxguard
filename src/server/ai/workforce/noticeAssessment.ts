@@ -15,6 +15,8 @@ export function assessNotice(input: Readonly<Record<string, unknown>>) {
   const date = calendarDate(input.notice_date);
   const printed = input.printed_due_date === undefined ? null : calendarDate(input.printed_due_date);
   if (printed && printed < date) throw new TypeError('NOTICE_DATE_ORDER');
+  const reviewAsOfDate = input.review_as_of_date === undefined ? null : calendarDate(input.review_as_of_date);
+  if (reviewAsOfDate && reviewAsOfDate < date) throw new TypeError('NOTICE_REVIEW_DATE_ORDER');
   const source = input.notice_source_id;
   if (source !== undefined && (typeof source !== 'string' || !source.trim() || source.length > 128))
     throw new TypeError('INVALID_NOTICE_SOURCE');
@@ -25,7 +27,13 @@ export function assessNotice(input: Readonly<Record<string, unknown>>) {
     : mismatch ? 'Compare third-party reports to the return and confirm the reply date on the notice.'
     : 'Identify the issuing authority, required action and deadline before drafting a response.';
   const proposed = petition || mismatch ? printed : null;
-  return { code, date, source, kind, action, proposed,
+  // Calendar comparison only: both dates are caller-supplied; never infer a legal deadline.
+  const daysToPrintedDate = proposed && reviewAsOfDate ?
+    (Date.parse(proposed) - Date.parse(reviewAsOfDate)) / 86400000 : null;
+  const timing = daysToPrintedDate === null ? 'NOT_ASSESSED' :
+    daysToPrintedDate < 0 ? 'PRINTED_DATE_PASSED' :
+    daysToPrintedDate === 0 ? 'PRINTED_DATE_TODAY' : 'PRINTED_DATE_UPCOMING';
+  return { code, date, source, kind, action, proposed, reviewAsOfDate, daysToPrintedDate, timing,
     days: proposed ? (Date.parse(proposed) - Date.parse(date)) / 86400000 : null,
     severity: petition || !proposed ? 'CRITICAL' as const : 'HIGH' as const };
 }

@@ -163,6 +163,7 @@ export function runA41TaxNotice(ctx: SpecializedAgentContext): SpecializedAgentO
     authorityCitations: notice.code === 'CP3219A' ? ['IRC §6213 Statutory Notice of Deficiency Deadlines'] : [],
     structuredResult: { noticeCode: notice.code, noticeDate: notice.date, deadlineKind: notice.kind,
       windowDays: null, responseDeadlineIso: null, candidateDate: notice.proposed,
+      reviewAsOfDate: notice.reviewAsOfDate, printedDateTiming: 'NOT_ASSESSED', daysToPrintedDate: null,
       evidenceVerified: false, responseSent: false },
   };
 }

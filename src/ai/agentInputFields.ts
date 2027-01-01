@@ -45,7 +45,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A37: ['form_8879_signed', 'cpa_release_recorded', 'blocking_diagnostics', 'filing_authorization_confirmed', 'package_validated', 'return_source_id', 'signature_source_id', 'release_source_id', 'authorization_source_id', 'validation_source_id', 'return_version', 'signature_return_version', 'release_return_version', 'authorization_return_version', 'validation_return_version'],
   A38: ['included_forms', 'package_source_id', 'package_version', 'readiness_passed'],
   A40: ['rejection_code', 'rejection_source_id', 'return_source_id', 'rejected_return_version'],
-  A41: ['notice_code', 'notice_date', 'notice_source_id', 'printed_due_date', 'notice_document_version'],
+  A41: ['notice_code', 'notice_date', 'notice_source_id', 'printed_due_date', 'notice_document_version', 'review_as_of_date'],
   A42: ['original_tax_cents', 'corrected_tax_cents', 'amendment_reason', 'amendment_items', 'original_filing_version', 'procedure_id', 'original_filing_source_id'],
   A43: ['topic', 'requested_items', 'recipient_role', 'recipient_client_id'],
   A44: ['preferred_slots_iso', 'meeting_purpose', 'duration_minutes', 'free_windows', 'busy_windows', 'buffer_before_minutes', 'buffer_after_minutes'],

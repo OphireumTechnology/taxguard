@@ -71,8 +71,8 @@ export function getWorkforceAgentSpec(agentId: string): WorkforceAgentSpec {
   return spec;
 }
 
-/** A40 depends on the VERIFIED classification as well as immutable document pins. */
-function a40EvidenceFingerprint(fingerprint: string, evidence: readonly import('./contracts').AuthorizedDocumentEvidence[]): string {
+/** Notice and rejection review depends on document verification classification as well as immutable pins. */
+function reviewEvidenceStateFingerprint(fingerprint: string, evidence: readonly import('./contracts').AuthorizedDocumentEvidence[]): string {
   return sha256Json({ fingerprint, verification_states: [...evidence].sort((a, b) => a.source_id.localeCompare(b.source_id))
     .map(e => ({ source_id: e.source_id, document_status: e.document_status })) });
 }
@@ -188,7 +188,7 @@ export class WorkforceDispatcher {
 
     const { pins, fingerprint } = buildEvidencePins(verifiedEvidence);
     const collection = spec.agent_id === 'A09' ? collectionSnapshot(caseRecord) : null;
-    const effectiveFingerprint = spec.agent_id === 'A40' && pins.length > 0 ? a40EvidenceFingerprint(fingerprint, verifiedEvidence) :
+    const effectiveFingerprint = (spec.agent_id === 'A40' || spec.agent_id === 'A41') && pins.length > 0 ? reviewEvidenceStateFingerprint(fingerprint, verifiedEvidence) :
       collection ? sha256Json({ scope, collection, fingerprint }) :
       pins.length > 0
         ? fingerprint
@@ -477,10 +477,11 @@ export class WorkforceDispatcher {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
-      // A40 must not accept a previously verified rejection after its evidence classification changes.
-      if (advisory.agent_id === 'A40' &&
-          a40EvidenceFingerprint(buildEvidencePins(liveEvidence).fingerprint, liveEvidence) !== advisory.evidence_fingerprint)
-        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'REJECTION_EVIDENCE_STATE_CHANGED' });
+      // A40 and A41 must not accept an outdated advisory after evidence classification changes.
+      if ((advisory.agent_id === 'A40' || advisory.agent_id === 'A41') &&
+          reviewEvidenceStateFingerprint(buildEvidencePins(liveEvidence).fingerprint, liveEvidence) !== advisory.evidence_fingerprint)
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409,
+          { reason: advisory.agent_id === 'A40' ? 'REJECTION_EVIDENCE_STATE_CHANGED' : 'NOTICE_EVIDENCE_STATE_CHANGED' });
       // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
       if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))

@@ -565,20 +565,35 @@ export function runA41TaxNotice(
   const nextAction = !doc ? 'OBTAIN_NOTICE'
     : expected !== undefined && expected !== doc.document_version ? 'REFRESH_NOTICE_METADATA'
     : notice.kind === 'MANUAL_CLASSIFICATION' ? 'CLASSIFY_NOTICE'
-    : !notice.proposed ? 'VERIFY_PRINTED_DATE' : 'CPA_EA_REVIEW';
-  const due = nextAction === 'CPA_EA_REVIEW' ? notice.proposed : null;
-  const summary = due ? `${notice.code} candidate date ${due} requires CPA/EA verification.`
+    : !notice.proposed ? 'VERIFY_PRINTED_DATE'
+    : notice.reviewAsOfDate && expected === undefined ? 'VERIFY_NOTICE_VERSION'
+    : notice.daysToPrintedDate !== null && notice.daysToPrintedDate <= 0 ? 'URGENT_CPA_EA_REVIEW' : 'CPA_EA_REVIEW';
+  const due = nextAction === 'CPA_EA_REVIEW' || nextAction === 'URGENT_CPA_EA_REVIEW' ? notice.proposed : null;
+  const revisionConfirmed = !!doc && expected !== undefined && expected === doc.document_version;
+  const timingAssessed = !!due && revisionConfirmed && notice.daysToPrintedDate !== null;
+  const urgent = nextAction === 'URGENT_CPA_EA_REVIEW';
+  const summary = due ? urgent
+    ? `${notice.code}: supplied printed date ${due} is on or before supplied review date ${notice.reviewAsOfDate}. Urgent CPA/EA verification required; no legal deadline confirmed.`
+    : `${notice.code} candidate date ${due} requires CPA/EA verification.`
     : 'Immediately verify the notice and applicable deadline. No deadline inferred.';
   return {
     status: due ? 'REVIEW_REQUIRED' : 'EVIDENCE_REQUIRED',
     summary,
-    findings: [{ code: 'GOVERNMENT_NOTICE_CLASSIFIED', severity: due ? notice.severity : 'CRITICAL',
-      summary, evidence_source_ids: doc ? [doc.source_id] : [], recommended_human_action: nextAction === 'REFRESH_NOTICE_METADATA'
-        ? 'Immediately recheck the code and printed date against the current notice version.' : notice.action }],
+    findings: [{ code: 'GOVERNMENT_NOTICE_CLASSIFIED', severity: !due || urgent ? 'CRITICAL' : notice.severity,
+      summary, evidence_source_ids: doc ? [doc.source_id] : [], recommended_human_action: nextAction === 'REFRESH_NOTICE_METADATA' || nextAction === 'VERIFY_NOTICE_VERSION'
+        ? 'Immediately recheck the code and printed date against the current notice version.'
+        : urgent ? 'Prioritize CPA/EA review of the supplied printed date; do not assume timeliness, extensions or relief.' : notice.action }],
     structured_data: { next_action: nextAction, requested_document_version: (expected as number | undefined) ?? null,
       notice_code: notice.code, notice_date: notice.date, deadline_kind: notice.kind,
       proposed_due_date: due, calculated_due_date: null, response_window_days: null,
       printed_interval_days: due ? notice.days : null, document_version: doc?.document_version ?? null,
+      notice_document_version_matched: revisionConfirmed,
+      notice_source_evidence: doc ? { source_id: doc.source_id, document_record_id: doc.document_record_id ?? null,
+        document_version: doc.document_version, source_hash: doc.source_hash ?? null, document_status: doc.document_status } : null,
+      review_as_of_date: notice.reviewAsOfDate, review_date_source: notice.reviewAsOfDate ? 'CALLER_SUPPLIED' : null,
+      printed_date_timing: timingAssessed ? notice.timing : 'NOT_ASSESSED',
+      days_to_printed_date: timingAssessed ? notice.daysToPrintedDate : null,
+      notice_code_verified: false, printed_due_date_verified: false,
       deadline_confirmed: false, response_sent: false },
   };
 }
@@ -747,7 +762,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Notice Agent', workflow_stages: [18],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'notice_code', 'notice_date', 'notice_source_id', 'printed_due_date', 'notice_document_version'], authorized_tools: ['workflow.read', 'tax_authority.search'],
+    authorized_inputs: ['scope', 'notice_code', 'notice_date', 'notice_source_id', 'printed_due_date', 'notice_document_version', 'review_as_of_date'], authorized_tools: ['workflow.read', 'tax_authority.search'],
     data_classes: ['INTERNAL', 'TAX_DATA'], output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA41TaxNotice',
     handler: runA41TaxNotice,
