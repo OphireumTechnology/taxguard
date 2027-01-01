@@ -240,7 +240,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           <span className="text-slate-300 font-medium">Bounded metadata parameters (JSON, no raw documents/secrets)</span>
           <span className="block text-slate-300">{selectedAgent} {AGENT_INPUT_FIELDS[selectedAgent]?.length ? `accepts: ${AGENT_INPUT_FIELDS[selectedAgent]!.join(', ')}.` : 'needs no parameters.'} Amounts are whole cents.</span>
           {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. Verify dates separately.</span>}
-          {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Omit unavailable periods.</span>}
+          {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Add register_source_id, the separate document of the payroll register. Omit unavailable periods. In annual_payroll_evidence, name the documents for each annual entry, for example {'{'}"form_w3_total_wages_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out. Approval of the comparison needs a document for every entry: in asset_evidence, name them, for example {'{'}"cost_basis_cents": ["document id"]{'}'}. business_use_bps is optional, in hundredths of a percent. To compare with another calculation, name it in engine_source_id and enter engine_first_year_straight_line_cents and engine_first_year_declining_balance_200_cents.</span>}
           {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Do not enter SSNs. In credit_evidence, name the documents for each entry, for example {'{'}"credit_magi_cents": ["document id"]{'}'}. Optionally add reported_carryover_cents. To compare with another calculation, name it in engine_source_id and enter engine_pre_limit_combined_cents, or engine_pre_limit_ctc_cents for children only.</span>}
           {selectedAgent === 'A22' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), state_local_tax_paid_cents, salt_magi_cents, mortgage_interest_cents and charitable_contributions_cents. Omit unknown amounts. In deduction_evidence, name the documents for each entry, for example {'{'}"mortgage_interest_cents": ["document id"]{'}'}.</span>}
@@ -797,6 +797,8 @@ const FACT_NAMES: Record<string, string> = {
   placed_in_service: 'date placed in service', depreciable_basis_cents: 'adjusted basis', business_use_bps: 'business use',
   full_calendar_year: 'full calendar year', half_year_convention: 'half-year convention',
   gds_200_eligible: '200% method eligibility', held_at_year_end: 'held at year end',
+  form_941_total_wages_cents: '941 wages', form_w3_total_wages_cents: 'W-3 wages',
+  form_941_withheld_cents: '941 withholding', form_w3_withheld_cents: 'W-3 withholding',
 };
 
 function OpenFacts({ missing, unsupported }: { missing: unknown; unsupported: unknown }) {
@@ -1221,6 +1223,8 @@ function payrollDetails(adv: PayrollAdvisory) {
         q.withheld_cents - q.register_withheld_cents !== q.withholding_variance_cents) return null;
     const pin = adv.evidence_pins.find(p => p?.source_id === q.source_id);
     if (!pin || typeof pin.source_id !== 'string' || !pin.source_id || !money(pin.document_version) || !pin.document_version) return null;
+    // Older results name no register. A named one must be a selected document.
+    if (q.register_source_id && !adv.evidence_pins.some(p => p?.source_id === q.register_source_id)) return null;
     previous = q.quarter;
     wageSum += q.wages_cents;
     taxSum += q.withheld_cents;
@@ -1242,22 +1246,28 @@ function payrollDetails(adv: PayrollAdvisory) {
   if (JSON.stringify(d.issues) !== JSON.stringify(issues) ||
       JSON.stringify(d.missing_quarters) !== JSON.stringify(missing) ||
       JSON.stringify(d.affected_quarters) !== JSON.stringify(affected)) return null;
-  return { rows, wages, annual, difference, tax: money(tax) ? tax : 'Unknown', w3: money(w3) ? w3 : 'Unknown', missing, issues };
+  const unsupported = rows.filter(q => q.register_source_id !== undefined && (!q.register_source_id || q.register_source_id === q.source_id)).map(q => q.quarter);
+  return { rows, unsupported, wages, annual, difference, tax: money(tax) ? tax : 'Unknown', w3: money(w3) ? w3 : 'Unknown', missing, issues };
 }
 
 export function PayrollReview({ advisory }: { advisory: PayrollAdvisory }) {
-  const data = payrollDetails(advisory);
+  const data = payrollDetails(advisory), more = advisory.structured_data;
   if (!data) return <p role="alert">Payroll evidence or calculations are inconsistent. Rerun A25 before review.</p>;
   return <section aria-label="Payroll reconciliation">
     <p>Annual wages in cents · 941 {data.wages} · W-3 {data.annual} · Difference {data.wages - data.annual}</p>
     <p>Federal withholding in cents · 941 {data.tax} · W-3 {data.w3} · Difference {data.difference ?? 'Unknown'}</p>
     {data.rows.map(q => <div key={q.quarter}>
       <strong>Q{q.quarter} · {q.source_id} · Version {q.version}</strong>
+      {q.register_source_id && <p>Payroll register · {q.register_source_id}</p>}
       <p>Wages · {q.wages_cents} less register {q.register_wages_cents} = {q.wage_variance_cents} cents</p>
       <p>Withholding · {q.withheld_cents} less register {q.register_withheld_cents} = {q.withholding_variance_cents} cents</p>
     </div>)}
     {data.missing.map(n => <p key={n}>Q{n} missing</p>)}
     {data.issues.map(code => <p key={code}>{code.replaceAll('_', ' ')}</p>)}
+    <OpenFacts missing={more.missing_annual_facts} unsupported={more.annual_facts_without_evidence} />
+    {more.annual_sources_overlap === true && <p className="text-amber-300">The same document is named for the 941 and the W-3. Name a separate one for each.</p>}
+    {data.unsupported.length > 0 && <p className="text-amber-300">No separate payroll register named for: {data.unsupported.map(n => `Q${n}`).join(', ')}.</p>}
+    {more.offsetting_quarter_variances === true && <p className="text-amber-300">Differences in the quarters cancel each other out. Check each quarter.</p>}
     <p>Review does not authorize payment or filing.</p>
   </section>;
 }

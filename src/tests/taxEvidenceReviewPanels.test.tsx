@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CreditReview, DeductionReview, DepreciationReview } from '../components/workspace/CaseAiWorkforcePanel';
+import { CreditReview, DeductionReview, DepreciationReview, PayrollReview } from '../components/workspace/CaseAiWorkforcePanel';
 import { A17ResearchCitationsView, type A17ResearchData } from '../components/workspace/A17ResearchCitationsView';
-import { runA22Deduction, runA23Credit, runA24Depreciation } from '../server/ai/workforce/batches/batch3TaxPreparation';
+import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax } from '../server/ai/workforce/batches/batch3TaxPreparation';
 
 // The review panels read what the agents really return, so a change on one side fails here.
 const pins = ['doc-1', 'doc-2'].map((source_id, n) => ({ source_id, document_record_id: 'record-' + n, document_version: 1, source_hash: 'hash-' + n }));
@@ -83,5 +83,37 @@ describe('A17 citations', () => {
     const show = (ids: unknown) => text(<A17ResearchCitationsView data={memo(ids)} expectedTaxYear={2025} evidencePins={pins} />);
     expect(show(['doc-1'])).toContain('Evidence: doc-1');
     for (const ids of [['elsewhere'], 'doc-1', [7]]) expect(show(ids)).toContain('Citation details are inconsistent or missing');
+  });
+});
+
+describe('A25 payroll worksheet', () => {
+  const quarter = (n: number, off = 0) => ({ quarter: n, tax_year: 2025, source_id: 'doc-1', register_source_id: 'doc-2',
+    wages_cents: 100, register_wages_cents: 100 + off, withheld_cents: 20, register_withheld_cents: 20 });
+  const entries = { form_941_total_wages_cents: 400, form_w3_total_wages_cents: 400, form_941_withheld_cents: 80, form_w3_withheld_cents: 80,
+    quarters: [1, 2, 3, 4].map(n => quarter(n)),
+    annual_payroll_evidence: { form_941_total_wages_cents: ['doc-1'], form_941_withheld_cents: ['doc-1'], form_w3_total_wages_cents: ['doc-2'], form_w3_withheld_cents: ['doc-2'] } };
+  const show = (payload: Record<string, unknown> = {}, change = {}) => text(<PayrollReview advisory={advisory('A25', runA25PayrollTax, { ...entries, ...payload }, change)} />);
+  it('has nothing to ask for when every figure has its own document', () => {
+    const html = show();
+    expect(html).toContain('Payroll register · doc-2');
+    expect(html).not.toContain('text-amber-300');
+  });
+  it('names annual figures and quarters without a document, and one document used for both forms', () => {
+    const html = show({ form_w3_withheld_cents: undefined, annual_payroll_evidence: { form_941_total_wages_cents: ['doc-1'], form_w3_total_wages_cents: ['doc-1'] },
+      quarters: [1, 2, 3, 4].map(n => ({ ...quarter(n), register_source_id: n === 2 ? undefined : n === 3 ? 'doc-1' : 'doc-2' })) });
+    expect(html).toContain('Not entered: W-3 withholding.');
+    expect(html).toContain('No document named for: 941 withholding.');
+    expect(html).toContain('The same document is named for the 941 and the W-3.');
+    expect(html).toContain('No separate payroll register named for: Q2, Q3.');
+  });
+  it('does not hide differences that cancel each other out', () => {
+    expect(show({ quarters: [quarter(1, 5), quarter(2, -5), quarter(3), quarter(4)] })).toContain('Differences in the quarters cancel each other out.');
+  });
+  it('refuses a register outside the run, and still shows a result saved before registers were named', () => {
+    const rows = entries.quarters.map(({ register_source_id: _, ...q }) => ({ ...q, wage_variance_cents: 0, withholding_variance_cents: 0 }));
+    expect(show({}, { quarters: rows.map(q => ({ ...q, register_source_id: 'elsewhere' })) })).toContain('Rerun A25 before review.');
+    const old = show({}, { quarters: rows, missing_annual_facts: undefined, annual_facts_without_evidence: undefined, annual_sources_overlap: undefined, offsetting_quarter_variances: undefined });
+    expect(old).toContain('Annual wages in cents · 941 400 · W-3 400 · Difference 0');
+    expect(old).not.toContain('text-amber-300');
   });
 });
