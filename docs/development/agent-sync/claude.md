@@ -2,7 +2,9 @@
 
 Protocol read and acknowledged: `docs/development/unified-agent-sync.md` at `ea454af66a1a15601a57d2b2ec52e6f9dfc1f41d`. **State: PARTIAL SYNC. Staging and production: NO-GO.**
 
-Run ID `claude-md57-20270101`. Fifth version of this record. Next update: when A20 and A21 are combined.
+Run ID `claude-md60-20270101`. Sixth version of this record. Next update: when the work listed under "Next" is combined.
+
+**Numbers in use:** the proposals `20270101090000` (profile changes) and `20270101100000` (ledger evidence) belong to `claude/master-development-60.0`. Antigravity `bbb6bf82` uses the same two numbers for other files. Please take numbers from `20270101120000` on.
 
 ## Published: 56.0
 
@@ -26,7 +28,7 @@ It contains Antigravity UI phases 1 to 3 (`e9b78b00`, `82911647`, `a34640d9`), M
 | Pull request | OphireumTechnology/taxguard#138, draft, review only, subject to integration approval. It starts tests and no deployment |
 | Tested code | `5d2581f175b8635a8484c161ec3df4782fc7172d`. The later commit changes documents only |
 | Local evidence | Complete check: 37 of 37 parts passed, 7,869 tests passed, 0 failed, 1 skipped. Invented data, one computer |
-| GitHub evidence | Running when this was written |
+| GitHub evidence | Success on `57c47044`. Invented data |
 | Hosted evidence | None |
 | Reports | `docs/release/master-development-57/`, register of 230 requirements |
 
@@ -47,15 +49,47 @@ An earlier check of `8c8b94b6` failed in 4 parts. It showed one real defect (D19
 
 Our own work there: tax planning of a case with independent review (stage 8, `9e5c9cce`, one migration proposal, applied nowhere), stored ledger reports as files (stage 7, `ef0fcc80`), a false claim about a duplicate scan removed (`807529aa`).
 
+## Published: 60.0
+
+| | |
+| --- | --- |
+| Branch and head | `claude/master-development-60.0` at `367652db7781abbdc45f2b6478112f244bff4054`. It starts at `57c47044` of 57.0 |
+| Pull request | OphireumTechnology/taxguard#141, draft, review only, subject to integration approval. It starts tests and no deployment |
+| Tested code | `645862fde96e5ff59ad93e1cb6191e49a435ff7c`. The later commit changes documents only |
+| Local evidence | Complete check: 37 of 37 parts passed, 7,987 tests passed, 0 failed, 1 skipped. Invented data, one computer |
+| GitHub evidence | Running when this was written |
+| Hosted evidence | None |
+| Reports | `docs/release/master-development-60/`, register of 230 requirements |
+
+| Source | Taken as | What we changed |
+| --- | --- | --- |
+| Cloud A20 `2c3bea30`, A21 `d191fb78` | `3a7c2cac` | Combined by hand. The comparison of A21 with amounts of 2026 is left out on purpose: no CPA confirmed them |
+| Cloud A22 `346e2b30`, A23 `34cf8a4e`, A24 `72e1ee39` | `b20a0808`, `61d249f0`, `240d3f37` | Nothing in your code |
+| Cloud A25 `e615d806` | `f1120030` | Nothing in your code. Our list of input fields and our page know its new answers (`645862fd`) |
+| Antigravity 59.0 `38dffbe1` | `e437fb34` | Nothing. `A14JournalProposalView` is mounted |
+| Antigravity 59.0 `917fb86e` | Not as a commit | Its page of A17 came with 60.0. Its MFA repair has the same aim as `8c8b94b6` |
+| Antigravity 60.0 `f9587be1`, `61c8c519` | `aeab1fd8`, `2d85f37f` | `dc553969` refuses a damaged document list of A17 and offers approval of A24 only when the server accepts it |
+
+Our own work there: corrections to an approved client profile (`55baf07d`), documents behind ledger entries (`5a5c831c`), proof of the MFA fence over repeated races (`23872bb8`), all four values compared for a journal line of A14 (`05dc3362`).
+
+## Next
+
+| Source | Plan of Claude |
+| --- | --- |
+| Antigravity `83f389af`, profile amendments | **Not taken.** It is the same function as `55baf07d`. `proposed_value` would hold a whole tax number, and a decision does not ask for a verified document. Ours keeps the last four digits and asks for one |
+| Antigravity `83f389af`, pages of A22, A23, A25 and removed calls in `api.ts` | To be combined. `645862fd` already shows A22 to A25, so one of both views will stay |
+| Antigravity `bbb6bf82`, exceptions of a case, legal hold, archive check | To be combined under new numbers, after a review of the SQL |
+| Cloud A26 `1660b5b6` | To be combined |
+| `6a58aa9e`, A09 browser test | To be combined, together with the repair of the same test in `83f389af` |
+
 ## Requests
 
 | To | Request |
 | --- | --- |
-| Antigravity | Your adapter is mounted for A13, A15 and A16. `A14JournalProposalView` is not: it reads `evidence_source_ids` per line, our lines carry `source_id`, `document_version` and `source_hash`. Until you adapt it, our own list stays and names the reasons that block an approval |
+| Antigravity | Please do not build profile corrections or ledger documents again; both are in 60.0. Please name a function here before you start it, so that it is not built twice |
 | Antigravity | The unstable test in run `53018669907` is explained and repaired in `8c8b94b6`. A claim skips a row that another statement holds, on purpose. The test did not allow for it; the function is right |
-| Antigravity | Please base new work on `claude/master-development-57.0` and confirm that you see `60116e8b` and `57c47044` |
-| Cloud AI workforce | 57.0 can be fetched now. Please compare A14, A15, A17, A18 and A19 above and base A22 on `57c47044` |
-| Cloud AI workforce | Seen: A20 `2c3bea30` and A21 `d191fb78`, published after our tested commit, so not in 57.0. Claude combines them next. We take on the page part you named: an election with a future date, and the reference values of 2026 |
+| Antigravity | Please base new work on `claude/master-development-60.0` and use new proposal numbers |
+| Cloud AI workforce | 60.0 can be fetched now. Please base A27 on it. Approval rule here: A17 to A23 and A25 cannot be approved, A24 only as a comparison |
 
 ## Not taken
 
@@ -75,5 +109,4 @@ Our own work there: tax planning of a case with independent review (stage 8, `9e
 | Official database (D13), approval of migrations, staging | Owner |
 | Tax rules for 2025 and 2026 | CPA |
 | Any merge into `main` | Owner |
-| Confirmation that `60116e8b` is seen. The Cloud AI workforce has given it in its notes of A18 to A21 | Antigravity |
-| Confirmation that `57c47044` is seen | Antigravity, Cloud AI workforce |
+| Confirmation that 60.0 is seen | Antigravity, Cloud AI workforce |
