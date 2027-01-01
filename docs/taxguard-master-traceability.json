@@ -9276,7 +9276,7 @@
     "src/tests/portalCaseStages.test.ts": "e0b075ec2e6d6cf17097f276bb4f0f0626e31d898b70a736b53981be3993e80a",
     "src/tests/portalConsultations.test.ts": "0945f3d1236026324cb687344b45a005f851c55c25eb3a0dc1023ae729e96281",
     "src/tests/practiceManagementHttp.test.ts": "96d41c25e17acfbcfa158489c7fb54ae874f6149c22780e3cfc5222381d61f37",
-    "src/tests/practiceManagerAuthority.test.ts": "6d03aa4136031d9b3ec289466660015cccff08cdcb0665f0294f1646b0ecf671",
+    "src/tests/practiceManagerAuthority.test.ts": "aabb60aa3ce606005ac45acf546c9a9b94e64f9b6d1ad538449a27c2f2084e27",
     "src/tests/productAnonymousBrowserBoundary.test.ts": "91578815c784b5ad7451d1489243852a60c23ae2e604397b7c5ca3a868d293cf",
     "src/tests/productionApiHttp.test.ts": "513635acf79776bfaf4a9a74cf51e08bd6089cb723e36a0084935be94f2fbc06",
     "src/tests/productionRouteInventory.test.ts": "7ae158d22baca828a03dc072149a8e2fd9e43ba6425b68be7854068d78399201",
