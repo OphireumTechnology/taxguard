@@ -1,3 +1,4 @@
+import { assertCommunicationRecipient, assertCommunicationSnapshot, buildCommunicationDraft, communicationApproval, communicationFingerprint, communicationNeedsManifest } from './communicationEvidence';
 import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
@@ -167,6 +168,12 @@ export class WorkforceDispatcher {
       if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
         caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
       }
+      if (spec.agent_id === 'A43') {
+        assertCommunicationRecipient(actor, caseRecord);
+        if (communicationNeedsManifest(safePayload) && this.env.loadCollectionManifest) {
+          caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
+        }
+      }
       if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts) {
         caseRecord = { ...caseRecord, preparationFacts: await this.env.loadPreparationFacts(caseRecord, RETURN_FACT_AGENTS.includes(spec.agent_id)) };
       }
@@ -186,7 +193,9 @@ export class WorkforceDispatcher {
       pins.length > 0
         ? fingerprint
         : sha256Json({ scope, agent_id: spec.agent_id, payload: safePayload });
-    const effectiveFingerprint = spec.agent_id === 'A32'
+    const effectiveFingerprint = spec.agent_id === 'A43' && caseRecord
+      ? communicationFingerprint(scope, pins, buildCommunicationDraft(scope, caseRecord, safePayload))
+      : spec.agent_id === 'A32'
       ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
@@ -199,7 +208,13 @@ export class WorkforceDispatcher {
     const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
       spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
     });
-    if (claim !== null && typeof claim === 'object') return claim.replay;
+    if (claim !== null && typeof claim === 'object') {
+      if (spec.agent_id === 'A43') {
+        await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
+        await this.assertA43Snapshot(actor, scope, claim.replay.evidence_pins, claim.replay.structured_data, claim.replay.evidence_fingerprint);
+      }
+      return claim.replay;
+    }
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
@@ -282,6 +297,9 @@ export class WorkforceDispatcher {
           sha256Json(stored.structured_data.recorded_case_facts ?? null) !== sha256Json(caseRecord?.preparationFacts ?? null)) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'CASE_FACTS_CHANGED' });
       }
+      if (spec.agent_id === 'A43' && (stored.structured_data.communication_schema !== 'A43-v2' ||
+          communicationFingerprint(scope, stored.evidence_pins, stored.structured_data) !== ctx.effectiveFingerprint))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       return { replay: stored };
     }
     if (await this.takeOverAbandoned(scope.tenant_id, job)) {
@@ -337,6 +355,10 @@ export class WorkforceDispatcher {
     // An emergency stop, an ended session or a withdrawn assignment during the work: nothing is kept.
     await assertStillAuthorized(this.env, token, actor, spec, caseRecord, intent.workflow_stage);
 
+    if (spec.agent_id === 'A43') {
+      await this.assertA43Snapshot(actor, scope, pins, domainResult.structured_data, effectiveFingerprint);
+    }
+
     // A10 results are judged by the duplicate workflow, which accepts only its own exact form.
     const advisory: WorkforceAdvisoryOutput = spec.agent_id === 'A10'
       ? buildA10Output(randomUUID(), jobId, scope, pins, effectiveFingerprint, null,
@@ -358,7 +380,8 @@ export class WorkforceDispatcher {
       evidence_fingerprint: effectiveFingerprint,
       authority_citations: domainResult.authority_citations ?? [],
       required_reviewer_role: spec.required_reviewer_role,
-      permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+      permitted_decisions: (spec.agent_id === 'A43' && !communicationApproval(domainResult.structured_data, scope, caseRecord?.active_stage ?? intent.workflow_stage)) ||
+        (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A30' && !mappingProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A27' && !planningProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
@@ -377,6 +400,27 @@ export class WorkforceDispatcher {
     if (!jobId) return this.store.saveAdvisory(advisory);
     await this.store.completeJobWithAdvisory(advisory);
     return advisory;
+  }
+
+  /** Refresh the same scope, recipient, assignment, stage and request records before persistence or approval. */
+  private async assertA43Snapshot(actor: WorkforceActor, scope: import('../../../ai/types').AICaseScope,
+    pins: WorkforceAdvisoryOutput['evidence_pins'], data: WorkforceAdvisoryOutput['structured_data'],
+    fingerprint: string, requestedBy?: string): Promise<void> {
+    const spec = getWorkforceAgentSpec('A43');
+    let current = await this.env.loadCase(actor.tenant_id, scope);
+    assertCaseScopeMatch(current, scope, spec.workflow_stages);
+    assertCommunicationRecipient(actor, current);
+    if (!await this.env.isStaffAssigned(actor, current)) throw new WorkforceError('WORKFORCE_STAFF_ASSIGNMENT_REQUIRED', 403);
+    assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id), 'A43', current.active_stage, spec.authorized_tools);
+    if (requestedBy !== undefined && (actor.uid !== current.reviewer_uid ||
+        !validA10Principal(requestedBy) || !validA10Principal(current.preparer_uid) ||
+        a10ReviewConflict(actor.uid, requestedBy) || a10ReviewConflict(actor.uid, current.preparer_uid)))
+      throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+    if (data.template === 'DOCUMENT_REMINDER' && this.env.loadCollectionManifest)
+      current = { ...current, stageTwoManifest: await this.env.loadCollectionManifest(current) };
+    if (pins.length && detectStaleEvidence(pins, await this.env.loadEvidence(scope.tenant_id, scope, pins.map(p => p.source_id)), scope).stale)
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    assertCommunicationSnapshot(scope, current, pins, data, fingerprint);
   }
 
   async recordHumanDecision(
@@ -425,6 +469,8 @@ export class WorkforceDispatcher {
     }
 
     if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A43' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !communicationApproval(advisory.structured_data, scope, advisory.workflow_stage)) ||
         (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A27' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
@@ -529,6 +575,25 @@ export class WorkforceDispatcher {
       }
       assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
         spec.agent_id, current.active_stage, spec.authorized_tools);
+    }
+
+    if (spec.agent_id === 'A43') {
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role)
+        throw new WorkforceError('WORKFORCE_REVIEWER_ROLE_DENIED', 403);
+      if (rawRequest.decision === 'APPROVE_PROPOSAL') {
+        await this.assertA43Snapshot(freshActor, scope, advisory.evidence_pins, advisory.structured_data,
+          advisory.evidence_fingerprint, advisory.requested_by);
+      } else {
+        // A stale communication may still be returned or rejected by a currently assigned independent reviewer.
+        const current = await this.env.loadCase(freshActor.tenant_id, scope);
+        assertCaseScopeMatch(current, scope);
+        assertCommunicationRecipient(freshActor, current);
+        if (freshActor.uid !== current.reviewer_uid || !validA10Principal(advisory.requested_by) ||
+            !validA10Principal(current.preparer_uid) || a10ReviewConflict(freshActor.uid, advisory.requested_by) ||
+            a10ReviewConflict(freshActor.uid, current.preparer_uid) || !(await this.env.isStaffAssigned(freshActor, current)))
+          throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+        assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id), 'A43', current.active_stage, spec.authorized_tools);
+      }
     }
 
     // Drafts stored before this rule may still offer approval: calculated again from the stored lines and evidence.

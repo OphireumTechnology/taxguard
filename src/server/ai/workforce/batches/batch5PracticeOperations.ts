@@ -6,7 +6,7 @@ import { billingDraft, BILLING_ROLES } from '../billingDraft';
 import { deadlineDraft } from '../deadlineDraft';
 import { taskProposal } from '../taskProposal';
 import { appointmentOptions } from '../appointmentOptions';
-import { clientDraft } from '../clientDraft';
+import { assertCommunicationRecipient, buildCommunicationDraft } from '../communicationEvidence';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -18,42 +18,34 @@ const SRC = 'src/server/ai/workforce/batches/batch5PracticeOperations.ts';
 
 
 
-/** A43: Client Communication Agent — drafts structured client outreach; NEVER sends external messages. */
+/** A43: Client Communication Agent — drafts fixed portal messages from scoped records; never sends. */
 export function runA43ClientCommunication(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   const { actor, scope, caseRecord } = ctx;
   if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) ||
-      (payload.recipient_client_id !== undefined && payload.recipient_client_id !== scope.client_id) ||
       !validA10Principal(scope.client_id) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       !OPS_ROLES.some(role => role === actor.role) || caseRecord.tenant_id !== scope.tenant_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_case_id !== scope.tax_case_id ||
-      caseRecord.tax_year !== scope.tax_year) throw new WorkforceError('COMMUNICATION_SCOPE_DENIED', 403);
-  if (typeof payload.topic !== 'string' || !payload.topic.trim())
-    throw new WorkforceError('COMMUNICATION_TOPIC_REQUIRED', 400);
-  let draft: ReturnType<typeof clientDraft>;
-  try { draft = clientDraft(payload, scope.tax_year); }
-  catch { throw new WorkforceError('COMMUNICATION_INVALID_INPUT', 400); }
-  const { topic, draftBody, template, checklist } = draft;
+      caseRecord.tax_year !== scope.tax_year || !['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status) ||
+      ![1, 2, 3, 4, 15, 18].includes(caseRecord.active_stage))
+    throw new WorkforceError('COMMUNICATION_SCOPE_DENIED', 403);
+  assertCommunicationRecipient(actor, caseRecord);
+  const data = buildCommunicationDraft(scope, caseRecord, payload);
   return {
     status: 'REVIEW_REQUIRED',
-    summary: `Drafted client communication for "${topic}". Outbound transmission is blocked pending staff authorization.`,
-    findings: [
-      {
-        code: 'CLIENT_MESSAGE_DRAFT_CREATED',
-        severity: 'INFO',
-        summary: 'Draft message ready for staff review; external messaging remains strictly human-authorized.',
-        evidence_source_ids: [],
-        recommended_human_action: 'Staff must review, edit if necessary, and send via the authorized Communications module.',
-      },
-    ],
-    structured_data: {
-      topic,
-      draft_message: draftBody, template, recipient_role: 'client', recipient_checklist: checklist,
-      outbound_sent: false,
-      external_submission_allowed: false,
-    },
+    summary: data.communication_review_ready
+      ? 'Prepared a fixed portal-only communication for independent staff review. Nothing has been sent.'
+      : 'Prepared a restricted communication draft. Recorded document request prerequisites must be resolved before approval.',
+    findings: [{
+      code: data.communication_review_ready ? 'CLIENT_MESSAGE_DRAFT_CREATED' : 'CLIENT_MESSAGE_DRAFT_BLOCKED',
+      severity: data.communication_review_ready ? 'INFO' : 'WARNING',
+      summary: data.communication_review_ready ? 'Scoped draft ready for independent review.' : 'Document reminder selection is not supported by current case requests.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Confirm portal recipient, message template and case status in the authorized Communications module before sending.',
+    }],
+    structured_data: data,
   };
 }
 
@@ -351,8 +343,8 @@ export const BATCH_5_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A43', batch_id: 'BATCH_5_PRACTICE_OPERATIONS', category: 'PRACTICE_OPERATIONS',
     overview_name: 'Client Communication Agent', workflow_stages: [1, 2, 3, 4, 15, 18],
     allowed_roles: OPS_ROLES, required_reviewer_role: 'REVIEWER',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'topic', 'requested_items', 'recipient_role', 'recipient_client_id'], authorized_tools: ['message.draft'],
+    permitted_decisions: ['RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL', 'APPROVE_PROPOSAL'],
+    authorized_inputs: ['scope', 'topic', 'requested_items', 'recipient_role', 'recipient_client_id', 'requirement_ids'], authorized_tools: ['message.draft'],
     data_classes: ['INTERNAL'], output_audience: 'CLIENT_DRAFT_FOR_STAFF_APPROVAL', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA43ClientCommunication',
     handler: runA43ClientCommunication,

@@ -1,3 +1,4 @@
+import { CommunicationEvidenceReview, canApproveCommunication } from './CommunicationEvidenceReview';
 import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
 import { A09_STAGES, confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import { depreciationComparison, depreciationProposalApproval } from '../../ai/depreciationReview';
@@ -249,6 +250,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           {selectedAgent === 'A29' && <span className="block text-slate-300">Enter selected_forms (form_id, depends_on, mapping_source_id), required_forms, open_blocking_exceptions and true or false for verified_facts_complete, approved_calculation_run and form_mapping_complete. In assembly_evidence, add tax_year and the documents and references behind them: facts, calculation, case_approval and one entry per form in mappings. The approvals themselves are decided on the pages of the case, not here.</span>}
           {selectedAgent === 'A30' && <span className="block text-slate-300">Enter form_id, the amounts in fact_values and, for each one, its document in fact_source_ids and the version in fact_source_versions. Put the amounts of an earlier draft into previous_values. In mapping_evidence, add form_id, tax_year, snapshot_ref, the list of lines in schema, its approval in rule_approval, one entry per line in lines and the earlier draft in previous_snapshot.</span>}
           {selectedAgent === 'A31' && <span className="block text-slate-300">Enter the figures of the draft return and its document in snapshot_source_id. List each W-2 in w2_workpapers. In diagnostic_evidence, add snapshot_ref, tax_year, return_form, the draft in snapshot, the list of checks in rule_profile, and w2_workpapers and schedule_c_workpapers, each with document, version and checksum.</span>}
+          {selectedAgent === 'A43' && <span className="block text-slate-300">For a reminder, enter exact outstanding required request IDs from the case collection checklist in requirement_ids. Topic and requested_items are internal notes only; A43 builds a fixed portal-only draft and cannot send it.</span>}
           {selectedAgent === 'A32' && <span className="block text-slate-300">List each problem in exceptions with code and severity (LOW, INFO, WARNING, MEDIUM, MATERIAL, HIGH or CRITICAL), task_id, rule_version, failure_ref, and its document in source_id, document_version and source_hash. The server compares the length of the list with the open points of the case.</span>}
           {selectedAgent === 'A33' && <span className="block text-slate-300">Enter gross_income_cents, disputed_position_cents, has_foreign_reporting, open_exceptions, and their number per severity in open_exceptions_by_severity, for example {'{'}"HIGH": 1{'}'}. In risk_signal_evidence, name for gross_income_cents, disputed_position_cents, has_foreign_reporting and open_exceptions_by_severity the document with source_id, document_version and source_hash.</span>}
           {['A34', 'A35', 'A36', 'A37', 'A38'].includes(selectedAgent) && <span className="block text-slate-300">The server compares your entries with the records of the case: open points, diagnostics, approval, quality control, final authorization and signatures.</span>}
@@ -350,6 +352,7 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A28' && <CalculationReview advisory={adv} />}
             {adv.agent_id === 'A29' && <AssemblyReview advisory={adv} />}
             {adv.agent_id === 'A30' && <MappingReview advisory={adv} />}
+            {adv.agent_id === 'A43' && <CommunicationEvidenceReview advisory={adv} />}
             {adv.agent_id === 'A31' && <DiagnosticsReview advisory={adv} />}
             {adv.agent_id === 'A32' && <ExceptionsReview advisory={adv} />}
             {adv.agent_id === 'A33' && <RiskReview advisory={adv} />}
@@ -934,6 +937,7 @@ const A09_STATE: Record<string, string> = {
 
 /** The server asks the same rule again, so the page offers no approval that it would refuse. */
 function canApproveDetails(adv: ClientWorkforceAdvisory): boolean {
+  if (adv.agent_id === 'A43') return canApproveCommunication(adv);
   if (adv.agent_id === 'A24') return depreciationProposalApproval(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A26') return validEstimate(adv.structured_data, adv.scope.tax_year, adv.evidence_pins);
   if (adv.agent_id === 'A30') return canApproveMapping(adv);

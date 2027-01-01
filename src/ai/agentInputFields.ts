@@ -47,7 +47,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A40: ['rejection_code', 'rejection_source_id', 'return_source_id', 'rejected_return_version'],
   A41: ['notice_code', 'notice_date', 'notice_source_id', 'printed_due_date', 'notice_document_version'],
   A42: ['original_tax_cents', 'corrected_tax_cents', 'amendment_reason', 'amendment_items', 'original_filing_version', 'procedure_id', 'original_filing_source_id'],
-  A43: ['topic', 'requested_items', 'recipient_role', 'recipient_client_id'],
+  A43: ['topic', 'requested_items', 'recipient_role', 'recipient_client_id', 'requirement_ids'],
   A44: ['preferred_slots_iso', 'meeting_purpose', 'duration_minutes', 'free_windows', 'busy_windows', 'buffer_before_minutes', 'buffer_after_minutes'],
   A45: ['task_title', 'due_date', 'assignee_role', 'workflow_event_id', 'task_kind'],
   A46: ['entity_type', 'as_of_date', 'calendar', 'calendar_document_version'],
