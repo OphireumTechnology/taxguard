@@ -1,4 +1,5 @@
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../../../tax/federalStandardDeduction';
+import { comparePlanning, PlanningComparisonError } from '../../../../ai/planningComparison';
 import { estimateTax, estimateEvidence, estimateEvidenceProjection, EstimateEvidenceError } from '../../../../ai/estimatedTax';
 import type { Json } from '../../../../ai/types';
 import {
@@ -1441,73 +1442,24 @@ export function runA27TaxPlanning(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const baselineTax = intOr(payload.baseline_tax_cents, -1);
-  const scenarioTax = intOr(payload.scenario_tax_cents, -1);
-  function label(value: unknown, limit: number) {
-    if (typeof value !== 'string' || !value.trim() || value.length > limit || Array.from(value).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127))
-      throw new WorkforceError('TAX_PLANNING_INVALID_LABEL', 400);
-    return value.trim();
+  try {
+    const result = comparePlanning(payload, ctx.scope.tax_year, ctx.evidence);
+    return {
+      status: 'REVIEW_REQUIRED',
+      summary: result.summary,
+      findings: [{
+        code: 'PLANNING_SCENARIO_COMPARED',
+        severity: result.data.comparison_status === 'PROVISIONAL' ? 'WARNING' : 'INFO',
+        summary: result.summary,
+        evidence_source_ids: result.sources,
+        recommended_human_action: 'Verify the approved baseline, actual calculator results, common assumptions and incremental costs before client presentation. Approval here is of the reported comparison only.',
+      }],
+      structured_data: result.data,
+    };
+  } catch (error) {
+    if (error instanceof PlanningComparisonError) throw new WorkforceError(error.code, error.status);
+    throw error;
   }
-  const strategyName = payload.strategy_name === undefined ? 'Unnamed Strategy' : label(payload.strategy_name, 100);
-  const rules = payload.rule_set === undefined ? null : label(payload.rule_set, 100);
-  const assumptions = payload.assumptions === undefined ? null : label(payload.assumptions, 500);
-  const rows: Json[] = [];
-  const missingCosts: string[] = [];
-  const combinedCosts: { strategy_name: string; total_cost_cents: number }[] = [];
-  const names = new Set<string>();
-  function compare(name: string, tax: number, cost: unknown) {
-    const expense = cost === undefined ? null : intOr(cost, -1);
-    const key = name.toLowerCase();
-    if (baselineTax < 0 || tax < 0 || names.has(key) ||
-        (expense !== null && (expense < 0 || !Number.isSafeInteger(tax + expense))))
-      throw new WorkforceError('TAX_PLANNING_INVALID_SCENARIO', 400);
-    names.add(key);
-    if (expense === null) missingCosts.push(name);
-    else combinedCosts.push({ strategy_name: name, total_cost_cents: tax + expense });
-    const savings = baselineTax - tax;
-    rows.push({ strategy_name: name, scenario_tax_cents: tax, estimated_savings_cents: savings,
-      implementation_cost_cents: expense, net_benefit_cents: expense === null ? null : savings - expense,
-      tax_change: savings > 0 ? 'DECREASE' : savings < 0 ? 'INCREASE' : 'UNCHANGED' });
-  }
-  compare(strategyName, scenarioTax, payload.implementation_cost_cents);
-  const alternatives = payload.alternatives === undefined ? [] : payload.alternatives;
-  if (!Array.isArray(alternatives) || alternatives.length > 9)
-    throw new WorkforceError('TAX_PLANNING_INVALID_ALTERNATIVES', 400);
-  for (const row of alternatives) {
-    if (!row || typeof row !== 'object' || Array.isArray(row) ||
-        Object.keys(row).some(k => !['strategy_name', 'scenario_tax_cents', 'implementation_cost_cents'].includes(k)))
-      throw new WorkforceError('TAX_PLANNING_INVALID_ALTERNATIVE', 400);
-    compare(label(row.strategy_name, 100), intOr(row.scenario_tax_cents, -1), row.implementation_cost_cents);
-  }
-  const gaps: string[] = [];
-  if (!rules) gaps.push('rule_set');
-  if (!assumptions) gaps.push('assumptions');
-  if (!ctx.evidence.length) gaps.push('baseline_evidence');
-  // Keep the unchanged baseline in contention and never impute zero cost.
-  const comparable = !gaps.length && !missingCosts.length;
-  const lowest = comparable ? Math.min(baselineTax, ...combinedCosts.map(row => row.total_cost_cents)) : null;
-  const leaders = combinedCosts.filter(row => row.total_cost_cents === lowest).map(row => row.strategy_name);
-  const delta = baselineTax - scenarioTax;
-  const change = delta === 0 ? 'unchanged' : `${Math.abs(delta)} cents ${delta > 0 ? 'lower' : 'higher'}`;
-  const summary = `${rows.length} scenario(s) compared. Tax under "${strategyName}" is ${change}. ${missingCosts.length ? "Some implementation costs are missing. " : ""}CPA/EA review required.`;
-  return {
-    status: 'REVIEW_REQUIRED',
-    summary,
-    findings: [{
-      code: 'PLANNING_SCENARIO_COMPARED',
-      severity: gaps.length || missingCosts.length ? 'WARNING' : 'INFO',
-      summary: gaps.length ? `Incomplete comparison. Verify ${gaps.join(', ')}.` : summary,
-      evidence_source_ids: ctx.evidence.map(e => e.source_id),
-      recommended_human_action: 'Verify the approved baseline, calculator results, common assumptions and incremental costs before client presentation.',
-    }],
-    structured_data: { strategy_name: strategyName, baseline_tax_cents: baselineTax,
-      scenario_tax_cents: scenarioTax, estimated_savings_cents: delta, comparisons: rows,
-      combined_costs: combinedCosts, missing_costs_for: missingCosts,
-      lowest_total_cost_cents: lowest, lowest_cost_strategies: leaders,
-      baseline_among_lowest: lowest === null ? null : lowest === baselineTax,
-      maximum_net_benefit_cents: lowest === null ? null : baselineTax - lowest,
-      rule_set: rules, assumptions, missing_inputs: gaps, presentation_authorized: false },
-  };
 }
 
 /** A28: Tax Calculation Verification Agent — independently verifies deterministic tax calculation engine sums & invariants. */
@@ -2070,7 +2022,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Tax Planning Agent', workflow_stages: [9, 10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
-    authorized_inputs: ['scope', 'strategy_name', 'baseline_tax_cents', 'scenario_tax_cents', 'rule_set', 'assumptions', 'implementation_cost_cents', 'alternatives'],
+    authorized_inputs: ['scope', 'strategy_name', 'baseline_tax_cents', 'scenario_tax_cents', 'rule_set', 'assumptions', 'implementation_cost_cents', 'alternatives', 'planning_evidence'],
     authorized_tools: ['calculation.execute', 'tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA27TaxPlanning',

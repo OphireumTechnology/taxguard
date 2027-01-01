@@ -1,3 +1,4 @@
+import { planningProposalApproval } from '../../../ai/planningComparison';
 import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationProposalApproval } from '../../../ai/depreciationReview';
 import { a10ReviewConflict } from './authority';
@@ -340,6 +341,7 @@ export class WorkforceDispatcher {
       required_reviewer_role: spec.required_reviewer_role,
       permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+        (spec.agent_id === 'A27' && !planningProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins)) ||
         spec.agent_id === 'A24' && !depreciationProposalApproval(domainResult.structured_data, scope.tax_year, pins)
         ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
@@ -403,6 +405,8 @@ export class WorkforceDispatcher {
     }
 
     if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A27' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !planningProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A26' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !validEstimate(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A24' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
