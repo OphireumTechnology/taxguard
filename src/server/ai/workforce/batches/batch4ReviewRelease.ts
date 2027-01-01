@@ -56,6 +56,9 @@ export function runA32Exception(
   };
 }
 
+/** Counted by the server, never taken from the request. null: nothing is known. */
+const recordedFacts = (ctx: WorkforceAgentContext) => ctx.caseRecord?.preparationFacts ? { ...ctx.caseRecord.preparationFacts } : null;
+
 /** A33: Risk & Materiality Agent — deterministic materiality scoring; NEVER authorizes automatic approval (OV-09). */
 export function runA33RiskMateriality(
   ctx: WorkforceAgentContext,
@@ -68,11 +71,19 @@ export function runA33RiskMateriality(
   const documents = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
     e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year && e.document_status === 'VERIFIED' &&
     e.quarantine_status === 'CLEAN' && Number.isSafeInteger(e.document_version) && e.document_version > 0);
+  const recorded = recordedFacts(ctx), entered = payload.open_exceptions;
+  // A score from fewer open points than the case has would be too low.
+  if (typeof entered === 'number' && (recorded?.open_points ?? 0) > entered) return {
+    status: 'EVIDENCE_REQUIRED', summary: `The case has ${recorded!.open_points} open points on record, ${entered} entered. No score is given.`,
+    findings: [{ code: 'RISK_OPEN_POINTS_DIFFER', severity: 'WARNING', summary: `${recorded!.open_points} on record, ${entered} entered`,
+      evidence_source_ids: [], recommended_human_action: 'Check the open points of the case and enter their number.' }],
+    structured_data: { missing_inputs: ['open_exceptions'], recorded_case_facts: recorded, auto_approval_permitted: false, human_review_required: true },
+  };
   if (!assessment.complete) return {
     status: 'EVIDENCE_REQUIRED', summary: 'Incomplete risk signals require CPA/EA review.',
     findings: [{ code: 'RISK_INPUTS_MISSING', severity: 'WARNING', summary: assessment.missing.join(', '),
       evidence_source_ids: [], recommended_human_action: 'Confirm missing inputs before scoring.' }],
-    structured_data: { missing_inputs: assessment.missing, auto_approval_permitted: false, human_review_required: true },
+    structured_data: { missing_inputs: assessment.missing, recorded_case_facts: recorded, auto_approval_permitted: false, human_review_required: true },
   };
   const { absolute: score, absoluteTier: tier, rationale } = assessment;
 
@@ -93,6 +104,7 @@ export function runA33RiskMateriality(
       risk_score: score, rationale, evidence_missing: !documents.length,
       evidence_versions: documents.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
       risk_tier: tier,
+      recorded_case_facts: recorded,
       auto_approval_permitted: false,
       human_review_required: true,
     },
@@ -198,6 +210,7 @@ export function runA35QualityControl(
       !['reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role) || a10ComparisonKey(actor.uid) === a10ComparisonKey(record.preparer_uid))
     throw new WorkforceError('QC_INDEPENDENT_ACCESS_REQUIRED', 403);
   let report: ReturnType<typeof qualityChecks>;
+  const recorded = recordedFacts(ctx);
   try { report = qualityChecks(payload); }
   catch { throw new WorkforceError('QC_INVALID_INPUT', 400); }
   // Resolve uniqueness before eligibility so a blocked copy cannot be masked.
@@ -212,6 +225,7 @@ export function runA35QualityControl(
     throw new WorkforceError('QC_SOURCE_UNAVAILABLE', 403);
   const checks = {
     ...report.checks,
+    zero_open_exceptions: report.checks.zero_open_exceptions && !recorded?.open_points,
     reviewed_version_matches: !!doc && report.version !== null && doc.document_version === report.version,
     independent_review_assignment: validA10Principal(record.reviewer_uid) &&
       a10ComparisonKey(record.preparer_uid) !== a10ComparisonKey(record.reviewer_uid),
@@ -233,7 +247,7 @@ export function runA35QualityControl(
         recommended_human_action: 'CPA/EA completes formal QC sign-off in Quality Control Queue.',
       },
     ],
-    structured_data: { checks, failed_checks: failed, qc_approved: false,
+    structured_data: { checks, failed_checks: failed, recorded_case_facts: recorded, qc_approved: false,
       reviewed_version: report.version, evidence_version: doc?.document_version ?? null,
       open_exceptions: report.exceptions, critical_diagnostics: report.diagnostics, release_authorized: false },
   };
@@ -245,6 +259,7 @@ export function runA36SignatureReadiness(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   let report: ReturnType<typeof signatureChecklist>;
+  const recorded = recordedFacts(ctx);
   try { report = signatureChecklist(payload); }
   catch { throw new WorkforceError('INVALID_SIGNATURE_INPUT', 400); }
   const { scope, actor, caseRecord } = ctx;
@@ -274,6 +289,7 @@ export function runA36SignatureReadiness(
   });
   const checks = {
     ...report.checks,
+    zero_open_exceptions: report.checks.zero_open_exceptions && !recorded?.open_points,
     case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status),
     approved_version_matches: docs.some(d => d.source_id === report.returnId && d.document_version === report.approved),
   };
@@ -294,7 +310,7 @@ export function runA36SignatureReadiness(
         recommended_human_action: 'Authorized staff initiates taxpayer signature request; AI never signs.',
       },
     ],
-    structured_data: { checks, unmet_prerequisites: missing, signature_applied: false, routing_authorized: false,
+    structured_data: { checks, unmet_prerequisites: missing, recorded_case_facts: recorded, signature_applied: false, routing_authorized: false,
       approved_return_version: report.approved, package_return_version: report.packaged, consent_return_version: report.consent,
       package_issued_at_ms: report.issued, package_expires_at_ms: report.expires,
       evidence_versions: docs.map(d => ({ source_id: d.source_id, document_version: d.document_version })) },

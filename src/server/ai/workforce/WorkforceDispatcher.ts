@@ -26,6 +26,7 @@ import {
   validateEvidenceSelection,
 } from './authority';
 import {
+  PREPARATION_FACT_AGENTS,
   WorkforceError,
   type WorkforceActor,
   type WorkforceAdvisoryOutput,
@@ -164,7 +165,7 @@ export class WorkforceDispatcher {
       if (spec.agent_id === 'A09' && this.env.loadCollectionManifest) {
         caseRecord = { ...caseRecord, stageTwoManifest: await this.env.loadCollectionManifest(caseRecord) };
       }
-      if (spec.agent_id === 'A29' && this.env.loadPreparationFacts) {
+      if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts) {
         caseRecord = { ...caseRecord, preparationFacts: await this.env.loadPreparationFacts(caseRecord) };
       }
     }
@@ -433,8 +434,8 @@ export class WorkforceDispatcher {
 
     // An advisory made from the recorded requests is judged only while those requests are unchanged.
     if (spec.agent_id === 'A09' && (this.env.loadCollectionManifest || advisory.structured_data.collection_snapshot)) assertCollectionReview(caseRecord, advisory);
-    // The same for a checklist made from the recorded points and calculations. It can still be sent back.
-    if (spec.agent_id === 'A29' && rawRequest.decision === 'ACKNOWLEDGE' && caseRecord && this.env.loadPreparationFacts &&
+    // The same for a result made from the recorded points and calculations. It can still be sent back.
+    if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && rawRequest.decision === 'ACKNOWLEDGE' && caseRecord && this.env.loadPreparationFacts &&
         sha256Json(advisory.structured_data.recorded_case_facts ?? null) !== sha256Json(await this.env.loadPreparationFacts(caseRecord))) {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'CASE_FACTS_CHANGED' });
     }
