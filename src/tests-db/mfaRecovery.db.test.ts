@@ -38,8 +38,50 @@ describe('reset job claiming under concurrency', () => {
       conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-new', 60) AS r`),
       conns[1].query(`SELECT taxguard_mfa_job_report('tenantA', $1, $2, $3, '{"kind":"reset_verified","remainingFactors":0,"removedFactorHashes":[]}'::jsonb) AS r`, [uuid(1), old.lease_owner, old.fence])]);
     expect(staleReport.status).toBe('rejected'); // the old lease had expired before either statement ran
+    if (staleReport.status === 'rejected') {
+      expect(String(staleReport.reason?.message ?? staleReport.reason)).toContain('MFA_JOB_FENCE_LOST');
+    }
     expect(reclaim.status).toBe('fulfilled');
+    const claimed = reclaim.status === 'fulfilled' ? reclaim.value.rows[0]?.r : null;
+    if (claimed === null) {
+      // Legitimate FOR UPDATE SKIP LOCKED race: staleReport transiently held the row lock while rejecting,
+      // so the job must remain untouched and immediately claimable once the lock releases.
+      const untouched = (await db.pool.query(`SELECT status, fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
+      expect([untouched.status, Number(untouched.fence), untouched.lease_owner]).toEqual(['leased', Number(old.fence), old.lease_owner]);
+      const retry = (await conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', 'worker-new', 60) AS r`)).rows[0].r;
+      expect(retry?.jobId).toBe(uuid(1));
+      expect(retry?.fence).toBe(Number(old.fence) + 1);
+    } else {
+      expect(claimed.jobId).toBe(uuid(1));
+      expect(claimed.fence).toBe(Number(old.fence) + 1);
+    }
     const row = (await db.pool.query(`SELECT status, fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
-    expect([row.status, Number(row.fence), row.lease_owner]).toEqual(['leased', 2, 'worker-new']);
+    expect([row.status, Number(row.fence), row.lease_owner]).toEqual(['leased', Number(old.fence) + 1, 'worker-new']);
+  });
+  it('preserves strict fencing across repeated concurrent expired-lease races', async () => {
+    for (let round = 0; round < 5; round++) {
+      await db.pool.query(`UPDATE taxguard_mfa_reset_jobs SET lease_expires_at = now() - interval '1 second' WHERE job_id = $1`, [uuid(1)]);
+      const old = (await db.pool.query(`SELECT lease_owner, fence FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
+      const nextWorker = `worker-r${round}`;
+      const [reclaim, staleReport] = await Promise.allSettled([
+        conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', $1, 60) AS r`, [nextWorker]),
+        conns[1].query(`SELECT taxguard_mfa_job_report('tenantA', $1, $2, $3, '{"kind":"reset_verified","remainingFactors":0,"removedFactorHashes":[]}'::jsonb) AS r`, [uuid(1), old.lease_owner, old.fence])]);
+      expect(staleReport.status).toBe('rejected');
+      if (staleReport.status === 'rejected') {
+        expect(String(staleReport.reason?.message ?? staleReport.reason)).toContain('MFA_JOB_FENCE_LOST');
+      }
+      expect(reclaim.status).toBe('fulfilled');
+      const claimed = reclaim.status === 'fulfilled' ? reclaim.value.rows[0]?.r : null;
+      if (claimed === null) {
+        const retry = (await conns[0].query(`SELECT taxguard_mfa_job_claim('tenantA', $1, 60) AS r`, [nextWorker])).rows[0].r;
+        expect(retry?.jobId).toBe(uuid(1));
+        expect(retry?.fence).toBe(Number(old.fence) + 1);
+      } else {
+        expect(claimed.jobId).toBe(uuid(1));
+        expect(claimed.fence).toBe(Number(old.fence) + 1);
+      }
+      const row = (await db.pool.query(`SELECT status, fence, lease_owner FROM taxguard_mfa_reset_jobs WHERE job_id=$1`, [uuid(1)])).rows[0];
+      expect([row.status, Number(row.fence), row.lease_owner]).toEqual(['leased', Number(old.fence) + 1, nextWorker]);
+    }
   });
 });

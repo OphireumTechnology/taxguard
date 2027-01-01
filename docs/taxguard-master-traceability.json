@@ -9691,6 +9691,28 @@
       ]
     },
     {
+      "file": "docs/release/master-dev-59/D13-AND-OWNER-DECISION-PACKAGE.md",
+      "sha256": "2c6f284e8a5ee28ed93c21cf6b2ca1afc2aa1242e6e53f5485738bc573f05934",
+      "bytes": 7062,
+      "headings": [
+        "# TaxGuard Master Development 59.0 — Consolidated D13 & Owner Decision Package",
+        "## 1. D13 — Permanent Database & Migration Architecture (Unlocks `14/146` → Up to `146/146` & `30` `DURABLE_GATED` API Routes)",
+        "## 2. Complete Owner Decision Register",
+        "## 3. Approval Safety Guarantee"
+      ]
+    },
+    {
+      "file": "docs/release/master-dev-59/HOSTED-AND-TAX-RULE-READINESS.md",
+      "sha256": "eb34ec4cc3ef8f2900e0b8c716ba76d536518a0193e89600dc05faf2252b78d2",
+      "bytes": 4710,
+      "headings": [
+        "# TaxGuard Master Development 59.0 — Hosted Infrastructure & 2025/2026 Tax-Rule Readiness",
+        "## 1. Hosted Infrastructure Architecture Checklist",
+        "## 2. Deployment, Verification & Rollback Sequence (Staging First)",
+        "## 3. 2025 & 2026 Tax-Rule Decision & Validation Register (Zero Invented Rates)"
+      ]
+    },
+    {
       "file": "docs/release/mr33/changelog-and-remaining-work.md",
       "sha256": "d9f567cbce7ecc2d93be30cea6eb993844d0741141f05dae474a801bafc5f1fe",
       "bytes": 3668,
