@@ -13,6 +13,8 @@ The branch starts at `57c47044` (57.0). The commits of others keep their author.
 | Cloud A25 `e615d806` | `f1120030` | Code unchanged; our page shows its new answers |
 | Cloud A26 `1660b5b6`, A27 `43dc0338` | `4dccc51e`, `75f917eb` | Code unchanged except for the places where both met; our page shows their new answers |
 | Cloud A28 `5b3a0ba0`, A29 `c090d121` | `bcbd75cd`, `ea41360e` | Code unchanged except for the places where both met; our page shows them, and the server adds the facts on record to A29 |
+| Cloud A30 `0f4278b8`, A31 `4bc58a0f`, `4b44f239` | `25819410`, `c3778f69`, `34cc602f` | Code unchanged except for the places where both met; our page shows them |
+| Integration branch `310accb8` | Its inventory script | Its A30 and A31 files are the same as ours. Its wait for A19 is not needed after `af83c6e3` |
 | `6a58aa9e` and `ce059411` | One commit | The browser test of A09 that failed by chance |
 | Antigravity 60.0 batch 3 `83f389af` | `418ee70a` | Only the removal of 26 unused calls |
 | Antigravity 60.0 batch 4 `bbb6bf82` | `86f1cfb0` | The idea of a stored exception; written again with a second person, a list and a stop for returns |
@@ -37,7 +39,7 @@ Nothing of theirs was deleted. It stays on their branches.
 | --- | --- |
 | Claude | Server, database, services, security, tests across parts |
 | Antigravity | Pages and browser acceptance |
-| Cloud AI workforce | Agents. A30 `0f4278b8` and A31 `4b44f239` came during the last check and are combined next. Next for Cloud: A32 |
+| Cloud AI workforce | Agents. Next: A32 |
 
 ## Commits
 
@@ -77,3 +79,11 @@ Nothing of theirs was deleted. It stays on their branches.
 | `c40cb7c8` | ar-tax-services-portal | feat(workforce): A29 counts open points and approved calculations of the case itself |
 | `2a48a550` | ar-tax-services-portal | feat(workforce): A33, A35 and A36 count the open points of the case too |
 | `2536b628` | ar-tax-services-portal | fix(ui): say that open points or calculations may have changed, not only documents |
+| `9c9d1dd7` | ar-tax-services-portal | docs: 60.0 reports and evidence for 2536b628 |
+| `25819410` | Ophireum Multimedia Production | feat(workforce): bind A30 staged mappings to versioned evidence and review gates |
+| `c3778f69` | Ophireum Multimedia Production | feat(workforce): reconcile A31 snapshot diagnostics against versioned workpapers |
+| `34cc602f` | Ophireum Multimedia Production | fix(workforce): flag contradictory positive Schedule C income indicators |
+| `9e0296a2` | ar-tax-services-portal | feat(workforce): A34 to A38 compare entries with the recorded diagnostics, approvals and signatures |
+| `7473f3d1` | ar-tax-services-portal | feat(ui): show A30 form lines, the A31 check and the records behind A33 to A38 in plain words |
+| `dbc9dd2b` | Ophireum Multimedia Production | feat(scripts): compare two branches by file and find proposal number collisions |
+| `22cdec42` | ar-tax-services-portal | test: run the source inventory test in the guard part of the complete check |

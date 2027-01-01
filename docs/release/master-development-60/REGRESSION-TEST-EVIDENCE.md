@@ -1,10 +1,10 @@
 # Tests
 
-Commit `2536b628e91957e22789093d177aaa679422165a`. Command: `npm run verify`. Environment: Windows 11, Node v22.23.2, local PostgreSQL 17, Microsoft Edge. Started 2027-01-01T08:07:58.873Z, ended 2027-01-01T09:49:23.093Z. Logs: `D:/TaxGuard/Verification/MD60/TestResults/final/2536b628/` on the computer of the owner.
+Commit `22cdec42c269d9be92caa934fc76f28733bcdb9c`. Command: `npm run verify`. Environment: Windows 11, Node v22.23.2, local PostgreSQL 17, Microsoft Edge. Started 2027-01-01T10:07:58.680Z, ended 2027-01-01T11:48:42.689Z. Logs: `D:/TaxGuard/Verification/MD60/TestResults/final/22cdec42/` on the computer of the owner.
 
 | Part | Result | Exit code | Seconds | Passed | Failed | Skipped |
 | --- | --- | --- | --- | --- | --- | --- |
-| load | PASSED | 0 | 84 |  |  |  |
+| load | PASSED | 0 | 85 |  |  |  |
 | security | PASSED | 0 | 26 |  |  |  |
 | trace | PASSED | 0 | 1 |  |  |  |
 | branding | PASSED | 0 | 1 |  |  |  |
@@ -12,35 +12,35 @@ Commit `2536b628e91957e22789093d177aaa679422165a`. Command: `npm run verify`. En
 | format | PASSED | 0 | 1 |  |  |  |
 | secrets | PASSED | 0 | 3 |  |  |  |
 | audit | PASSED | 0 | 2 |  |  |  |
-| guard | PASSED | 0 | 7 |  |  |  |
+| guard | PASSED | 0 | 10 |  |  |  |
 | typecheck | PASSED | 0 | 41 |  |  |  |
 | build | PASSED | 0 | 15 |  |  |  |
-| secrets-build | PASSED | 0 | 0 |  |  |  |
+| secrets-build | PASSED | 0 | 1 |  |  |  |
 | secrets-commits | PASSED | 0 | 2 |  |  |  |
 | whitelabel | PASSED | 0 | 1 |  |  |  |
 | boundary | PASSED | 0 | 7 |  |  |  |
 | dependency | PASSED | 0 | 15 |  |  |  |
-| controls | PASSED | 0 | 76 |  |  |  |
-| unit | PASSED | 0 | 413 | 6549 | 0 | 0 |
-| db1 | PASSED | 0 | 762 | 273 | 0 | 0 |
-| db2 | PASSED | 0 | 617 | 413 | 0 | 0 |
-| db3 | PASSED | 0 | 675 | 254 | 0 | 0 |
-| functions | PASSED | 0 | 134 | 223 | 0 | 0 |
-| relcand | PASSED | 0 | 29 |  |  |  |
-| rpc-coverage | PASSED | 0 | 1 |  |  |  |
+| controls | PASSED | 0 | 83 |  |  |  |
+| unit | PASSED | 0 | 420 | 6598 | 0 | 0 |
+| db1 | PASSED | 0 | 791 | 273 | 0 | 0 |
+| db2 | PASSED | 0 | 658 | 413 | 0 | 0 |
+| db3 | PASSED | 0 | 708 | 254 | 0 | 0 |
+| functions | PASSED | 0 | 135 | 223 | 0 | 0 |
+| relcand | PASSED | 0 | 31 |  |  |  |
+| rpc-coverage | PASSED | 0 | 0 |  |  |  |
 | backup | PASSED | 0 | 32 |  |  |  |
-| recovery | PASSED | 0 | 27 |  |  |  |
-| workforce | PASSED | 0 | 17 | 1 | 0 | 0 |
-| e2e-devonly | PASSED | 0 | 48 | 10 | 0 | 0 |
-| e2e-default | PASSED | 0 | 2455 | 207 | 0 | 1 |
-| e2e-provider | PASSED | 0 | 773 | 91 | 0 | 0 |
-| e2e-superadmin | PASSED | 0 | 80 | 30 | 0 | 0 |
-| e2e-audit | PASSED | 0 | 356 | 21 | 0 | 0 |
+| recovery | PASSED | 0 | 26 |  |  |  |
+| workforce | PASSED | 0 | 16 | 1 | 0 | 0 |
+| e2e-devonly | PASSED | 0 | 45 | 10 | 0 | 0 |
+| e2e-default | PASSED | 0 | 2424 | 207 | 0 | 1 |
+| e2e-provider | PASSED | 0 | 768 | 91 | 0 | 0 |
+| e2e-superadmin | PASSED | 0 | 84 | 30 | 0 | 0 |
+| e2e-audit | PASSED | 0 | 348 | 21 | 0 | 0 |
 | form-mapping-15-1 | PASSED | 0 | 1199 |  |  |  |
 | form-mapping-15-2 | PASSED | 0 | 1198 |  |  |  |
 | form-mapping-15-3 | PASSED | 0 | 1197 |  |  |  |
-| authorization | PASSED | 0 | 1123 |  |  |  |
-| races | PASSED | 0 | 1 |  |  |  |
+| authorization | PASSED | 0 | 1083 |  |  |  |
+| races | PASSED | 0 | 0 |  |  |  |
 
 The numbers of 57.0 are not used here.
 
@@ -67,5 +67,6 @@ Parts of the check ran before the final one, to find faults early.
 | `cb67fcfc` | Complete check | 8,037 passed, 0 failed, 1 skipped | Second published state of 60.0 |
 | `cb67fcfc` with a delayed list | Browser test of the agents | 1 failed, then 1 passed after the repair | The cause of the failure in run 53108338047 (D204) |
 | `2536b628` | Complete check | 8,072 passed, 0 failed, 1 skipped | Third published state of 60.0 |
+| `22cdec42` | Complete check | 8,121 passed, 0 failed, 1 skipped | Fourth published state of 60.0 |
 
 No test was weakened or left out.

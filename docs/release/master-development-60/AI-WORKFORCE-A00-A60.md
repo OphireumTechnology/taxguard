@@ -17,6 +17,9 @@
 | A27 | Cloud `43dc0338` | `75f917eb`, `f2012a2c` | Compares entered figures; it calculates nothing. Only a complete comparison can be approved, never a tax plan |
 | A28 | Cloud `5b3a0ba0` | `bcbd75cd`, `00b79ac9` | Compares the amounts of a calculation with their documents and with a second calculation. It runs no tax engine and approves nothing |
 | A29 | Cloud `c090d121` | `ea41360e`, `00b79ac9`, `c40cb7c8` | A checklist before a return is put together. Open points and approved calculations are counted by the server. It writes no return |
+| A30 | Cloud `0f4278b8` | `25819410`, `7473f3d1` | Shows which amount goes to which line of Form 1040 (2024, 2025). The draft can be approved only with verified documents. It changes no return |
+| A31 | Cloud `4bc58a0f`, `4b44f239` | `c3778f69`, `34cc602f`, `7473f3d1` | Compares the draft return with its work papers. It cannot clear the official diagnostics |
+| A33 to A38 | Ours | `9e0296a2`, `7473f3d1` | Entries are compared with the records of the case. They release, sign and file nothing |
 
 ## All agents
 
