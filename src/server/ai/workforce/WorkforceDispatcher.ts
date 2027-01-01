@@ -2,6 +2,7 @@ import { planningProposalApproval } from '../../../ai/planningComparison';
 import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationProposalApproval } from '../../../ai/depreciationReview';
+import { signaturePackageInWindow } from './signatureChecklist';
 import { a10ReviewConflict } from './authority';
 import { prepareWorkforceRationale, validA10Principal } from '../../../shared/a10ReviewHistory';
 import { snapshotA10Selection } from '../../../shared/a10Selection';
@@ -195,15 +196,35 @@ export class WorkforceDispatcher {
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
       : baseFingerprint;
 
+    // The handler will not be called when an idempotency key returns its original advisory.
+    // Recheck the client identity boundary before a replay can bypass the handler.
+    if (spec.agent_id === 'A36' && (!caseRecord || !validA10Principal(actor.uid) ||
+        !validA10Principal(caseRecord.client_uid) || a10ReviewConflict(actor.uid, caseRecord.client_uid)))
+      throw new WorkforceError('SIGNATURE_SCOPE_DENIED', 403);
+
+    // The same immutable package may become expired while its source bytes and version remain unchanged.
+    const executionFingerprint = spec.agent_id === 'A36' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: effectiveFingerprint,
+      payload: safePayload, recorded_case_facts: caseRecord?.preparationFacts ?? null,
+      document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])),
+      package_in_window: signaturePackageInWindow(safePayload.package_issued_at_ms, safePayload.package_expires_at_ms) })
+      : effectiveFingerprint;
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
     const claim = await this.claimIdempotentExecution(intent.idempotency_key, {
-      spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint,
+      spec, actor, scope, caseRecord, effectiveStage, sourceIds, pins, safePayload, effectiveFingerprint: executionFingerprint,
     });
-    if (claim !== null && typeof claim === 'object') return claim.replay;
+    if (claim !== null && typeof claim === 'object') {
+      if (spec.agent_id === 'A36') {
+        const data = claim.replay.structured_data;
+        const previous = (data.checks as Record<string, unknown> | undefined)?.package_in_window;
+        if (previous !== signaturePackageInWindow(data.package_issued_at_ms, data.package_expires_at_ms))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'SIGNATURE_PACKAGE_WINDOW_CHANGED' });
+      }
+      return claim.replay;
+    }
     const jobId: string | null = typeof claim === 'string' ? claim : null;
 
     try {
-      return await this.runAndPersist(spec, token, actor, scope, caseRecord, intent, verifiedEvidence, safePayload, pins, effectiveFingerprint, jobId);
+      return await this.runAndPersist(spec, token, actor, scope, caseRecord, intent, verifiedEvidence, safePayload, pins, executionFingerprint, jobId);
     } catch (error) {
       if (jobId) {
         const code = error instanceof WorkforceError ? error.code : 'WORKFORCE_EXECUTION_FAILED';
@@ -487,6 +508,14 @@ export class WorkforceDispatcher {
           advisory.findings.some(f => f.evidence_source_ids.some(id =>
             !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'RISK_SOURCE_NOT_VERIFIED' });
+      if (advisory.agent_id === 'A36' && rawRequest.decision === 'ACKNOWLEDGE') {
+        const previous = advisory.structured_data?.signature_evidence_states;
+        const current = liveEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0]));
+        if (previous !== undefined ? sha256Json(previous) !== sha256Json(current) :
+            advisory.findings.some(f => f.evidence_source_ids.some(id =>
+              !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'SIGNATURE_VERIFICATION_STATE_CHANGED' });
+      }
       // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
       if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))
@@ -529,6 +558,31 @@ export class WorkforceDispatcher {
       }
       assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
         spec.agent_id, current.active_stage, spec.authorized_tools);
+    }
+
+    if (spec.agent_id === 'A36') {
+      const current = await this.env.loadCase(freshActor.tenant_id, scope);
+      assertCaseScopeMatch(current, scope, rawRequest.decision === 'ACKNOWLEDGE' ? spec.workflow_stages : undefined);
+      if (advisory.required_reviewer_role !== spec.required_reviewer_role ||
+          !validA10Principal(freshActor.uid) ||
+          [current.client_uid, current.preparer_uid, advisory.requested_by].some(uid =>
+            !validA10Principal(uid) || a10ReviewConflict(freshActor.uid, uid)) ||
+          !(await this.env.isStaffAssigned(freshActor, current)) ||
+          (rawRequest.decision === 'ACKNOWLEDGE' && current.active_stage !== advisory.workflow_stage))
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      assertKillSwitchClear(await this.env.getKillSwitches(scope.tenant_id),
+        spec.agent_id, current.active_stage, spec.authorized_tools);
+      if (rawRequest.decision === 'ACKNOWLEDGE') {
+        if (this.env.loadPreparationFacts &&
+            sha256Json(advisory.structured_data.recorded_case_facts ?? null) !== sha256Json(await this.env.loadPreparationFacts(current, true)))
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'CASE_FACTS_CHANGED' });
+        const data = advisory.structured_data;
+        const checks = data.checks as Record<string, unknown> | undefined;
+        const previous = checks?.package_in_window;
+        const inWindow = signaturePackageInWindow(data.package_issued_at_ms, data.package_expires_at_ms);
+        if (typeof previous === 'boolean' ? previous !== inWindow : advisory.status === 'ADVISORY' && !inWindow)
+          throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'SIGNATURE_PACKAGE_WINDOW_CHANGED' });
+      }
     }
 
     // Drafts stored before this rule may still offer approval: calculated again from the stored lines and evidence.

@@ -344,6 +344,7 @@ export function runA36SignatureReadiness(
   if (!caseRecord || actor.session_revoked === true || !validA10Principal(actor.uid) || actor.status !== 'active' || actor.tenant_id !== scope.tenant_id ||
       caseRecord.tenant_id !== scope.tenant_id || caseRecord.tax_case_id !== scope.tax_case_id ||
       caseRecord.client_id !== scope.client_id || caseRecord.tax_year !== scope.tax_year ||
+      !validA10Principal(caseRecord.client_uid) || a10ComparisonKey(actor.uid) === a10ComparisonKey(caseRecord.client_uid) ||
       !['accountant', 'operations', 'reviewer', 'senior_reviewer', 'cpa', 'ea'].includes(actor.role))
     throw new WorkforceError('SIGNATURE_SCOPE_DENIED', 403);
   const records = new Set<string>();
@@ -365,6 +366,26 @@ export function runA36SignatureReadiness(
     }
     return doc;
   });
+  const knownCount = (n: unknown): number | null =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null;
+  const current = knownCount(recorded?.returns?.current);
+  const approved = knownCount(recorded?.returns?.approved);
+  const qualityPassed = knownCount(recorded?.returns?.quality_passed);
+  const authorized = knownCount(recorded?.returns?.authorized);
+  const released = knownCount(recorded?.returns?.released);
+  const openPoints = knownCount(recorded?.open_points);
+  const serious = knownCount(recorded?.serious_diagnostics);
+  const allCurrent = (n: number | null) => current !== null && current > 0 && n === current;
+  const countsAvailable = current !== null && [approved, qualityPassed, authorized, released]
+    .every(n => n !== null && n <= current);
+  const rolePin = (id: string | null) => {
+    const doc = docs.find(d => d.source_id === id);
+    return doc && validA10Principal(doc.document_record_id) && typeof doc.source_hash === 'string' &&
+      /^[a-f0-9]{64}$/.test(doc.source_hash)
+      ? { source_id: doc.source_id, document_record_id: doc.document_record_id,
+          document_version: doc.document_version, source_hash: doc.source_hash } : null;
+  };
+  const signaturePins = { return: rolePin(report.returnId), package: rolePin(report.packageId), consent: rolePin(report.consentId) };
   const checks = {
     ...report.checks,
     qc_approved: report.checks.qc_approved && onRecord(recorded, 'quality_passed'),
@@ -373,6 +394,14 @@ export function runA36SignatureReadiness(
     zero_open_exceptions: report.checks.zero_open_exceptions && !recorded?.open_points,
     case_available: ['ACTIVE', 'IN_REVIEW', 'READY'].includes(caseRecord.status),
     approved_version_matches: docs.some(d => d.source_id === report.returnId && d.document_version === report.approved),
+    recorded_open_point_count_available: openPoints !== null,
+    recorded_serious_diagnostics_clear: serious === 0,
+    recorded_return_counts_available: countsAvailable,
+    recorded_current_returns_approved: allCurrent(approved),
+    recorded_current_returns_quality_passed: allCurrent(qualityPassed),
+    recorded_current_returns_authorized: allCurrent(authorized),
+    recorded_current_returns_released: allCurrent(released),
+    signature_evidence_pins_complete: Object.values(signaturePins).every(pin => pin !== null),
   };
   const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
 
@@ -380,7 +409,7 @@ export function runA36SignatureReadiness(
     status: missing.length ? 'EVIDENCE_REQUIRED' : 'ADVISORY',
     summary: missing.length
       ? `Signature readiness blocked by ${missing.length} unmet prerequisite(s): ${missing.join(', ')}.`
-      : 'Checklist matches supplied metadata. Staff must confirm approval and consent before routing.',
+      : 'Checklist metadata and recorded counts are consistent. Staff must verify package/consent contents and approval before routing.',
     findings: [
       {
         code: missing.length ? 'SIGNATURE_PREREQUISITES_UNMET' : 'SIGNATURE_PREREQUISITES_MET',
@@ -394,7 +423,14 @@ export function runA36SignatureReadiness(
     structured_data: { checks, unmet_prerequisites: missing, recorded_case_facts: recorded, signature_applied: false, routing_authorized: false,
       approved_return_version: report.approved, package_return_version: report.packaged, consent_return_version: report.consent,
       package_issued_at_ms: report.issued, package_expires_at_ms: report.expires,
-      evidence_versions: docs.map(d => ({ source_id: d.source_id, document_version: d.document_version })) },
+      evidence_versions: docs.map(d => ({ source_id: d.source_id, document_version: d.document_version })),
+      signature_evidence_pins: signaturePins,
+      signature_evidence_states: ctx.evidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])),
+      recorded_signature_counts: { current, approved, quality_passed: qualityPassed, authorized, released,
+        open_points: openPoints, serious_diagnostics: serious },
+      recorded_signature_counts_complete: countsAvailable && openPoints !== null && serious !== null,
+      return_identity_verified: false, consent_contents_verified: false, package_contents_verified: false,
+      taxpayer_identity_attested: false },
     authority_citations: ['IRS Form 8879'],
   };
 }

@@ -6,8 +6,10 @@ import { signatureChecklist } from '../server/ai/workforce/signatureChecklist';
 
 const scope = { tenant_id: 't', tax_case_id: 'case', client_id: 'client', tax_year: 2025 };
 const actor = { uid: 'staff', tenant_id: 't', role: 'reviewer', status: 'active' };
-const caseRecord = { ...scope, status: 'READY' };
-const evidence = ['return', 'package', 'consent'].map(source_id => ({ ...scope, source_id, document_version: 2,
+const facts = { open_points: 0, serious_diagnostics: 0, approved_calculations: 1,
+  returns: { current: 1, approved: 1, quality_passed: 1, authorized: 1, released: 1, signed: null } };
+const caseRecord = { ...scope, status: 'READY', client_uid: 'client-user', preparationFacts: facts };
+const evidence = ['return', 'package', 'consent'].map((source_id, i) => ({ ...scope, source_id, document_record_id: source_id, source_hash: String(i + 1).repeat(64), document_version: 2,
   document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
 const payload = { qc_approved: true, identity_verified: true, open_exceptions: 0, final_return_locked: true,
   consent_active: true, approved_return_version: 2, package_return_version: 2, consent_return_version: 2,
@@ -51,4 +53,26 @@ test('rejects ambiguous consent and reuse of a document across signature roles',
   assert.equal(run({}, { evidence: rows }).status, 'ADVISORY');
   assert.throws(() => run({}, { evidence: rows.map(d => d.source_id === 'consent'
     ? { ...d, document_record_id: 'PACKAGE' } : d) }), { code: 'SIGNATURE_SOURCE_UNAVAILABLE' });
+});
+
+test('typed assertions cannot substitute for complete server return counts and diagnostics', () => {
+  for (const preparationFacts of [undefined, { ...facts, open_points: null },
+    { ...facts, serious_diagnostics: null }, { ...facts, serious_diagnostics: 1 },
+    { ...facts, returns: null }, { ...facts, returns: { ...facts.returns, current: 2 } },
+    { ...facts, returns: { ...facts.returns, released: 0 } }]) {
+    const result = run({}, { caseRecord: { ...caseRecord, preparationFacts } });
+    assert.equal(result.status, 'EVIDENCE_REQUIRED');
+    assert.equal(result.structured_data.routing_authorized, false);
+  }
+  const result = run();
+  assert.equal(result.structured_data.recorded_signature_counts_complete, true);
+  assert.equal(result.structured_data.taxpayer_identity_attested, false);
+  assert.equal(result.structured_data.consent_contents_verified, false);
+});
+test('missing role-specific durable pins block readiness and client aliases cannot execute', () => {
+  const result = run({}, { evidence: evidence.map(d => d.source_id === 'package'
+    ? { ...d, source_hash: 'invalid' } : d) });
+  assert.equal(result.status, 'EVIDENCE_REQUIRED');
+  assert.ok((result.structured_data.unmet_prerequisites as string[]).includes('signature_evidence_pins_complete'));
+  assert.throws(() => run({}, { actor: { ...actor, uid: 'CLIENT-USER' } }), { code: 'SIGNATURE_SCOPE_DENIED' });
 });
