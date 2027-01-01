@@ -4,9 +4,9 @@
   "executionAllowed": false,
   "supabaseCliValidated": false,
   "externalApplicationStatus": "NOT_APPLIED",
-  "executionPlanSha256": "0112958bc1fa6bb798e478e868dfd9e29551fd365493fdf9460cc67dcdf61fb3",
-  "packetId": "f9a3795067373128655146d01bb000b98a182094aad51d60458a657a95facd05",
-  "outputDirectory": "qa/migration-review/f9a3795067373128655146d01bb000b98a182094aad51d60458a657a95facd05",
+  "executionPlanSha256": "554de658cd2f948e4f4f79120bbd88011101e83246166e3ce75c3a90714f96fa",
+  "packetId": "f78dc38d721c14f7f4d42ebae49ecea7e40694755f5334be0446723edda3eb8d",
+  "outputDirectory": "qa/migration-review/f78dc38d721c14f7f4d42ebae49ecea7e40694755f5334be0446723edda3eb8d",
   "note": "Core versions preserved; proposed files use reserved valid review versions allocated in dependency order. Owner approves final versions and bundle before any external application. Source SQL content is copied without rewriting history.",
   "entries": [
     {
@@ -968,6 +968,24 @@
       "source": "docs/proposed-migrations/20270101120000_taxguard_case_exceptions.sql",
       "sourceSha256": "87c187b5bc2f51c1cd76b1680a3a96a0d7252643c70fcd7cc2f3fcec39cbe785",
       "version": "20261122120038"
+    },
+    {
+      "file": "20261122120039_review_taxguard_case_resolutions.sql",
+      "source": "docs/proposed-migrations/20270101130000_taxguard_case_resolutions.sql",
+      "sourceSha256": "d8b4f99f779e816d3a12dbaa916f7357aa9314d854c4cdce5dd9deccd541d792",
+      "version": "20261122120039"
+    },
+    {
+      "file": "20261122120040_review_taxguard_case_monitoring.sql",
+      "source": "docs/proposed-migrations/20270101140000_taxguard_case_monitoring.sql",
+      "sourceSha256": "b7bdd3f95b8546e80ef4a447617973f514d904d808a1b51e8ae0575c8998cda0",
+      "version": "20261122120040"
+    },
+    {
+      "file": "20261122120041_review_taxguard_operations_requests.sql",
+      "source": "docs/proposed-migrations/20270101150000_taxguard_operations_requests.sql",
+      "sourceSha256": "5373a584cad8c68aea28a23a29f85d9738e9c90e242bc7abaf17a4102fe027f6",
+      "version": "20261122120041"
     }
   ]
 }

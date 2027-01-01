@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "executionAllowed": false,
-  "executionPlanSha256": "0112958bc1fa6bb798e478e868dfd9e29551fd365493fdf9460cc67dcdf61fb3",
+  "executionPlanSha256": "554de658cd2f948e4f4f79120bbd88011101e83246166e3ce75c3a90714f96fa",
   "ordering": "explicit dependency DAG in migration-execution-order.json",
   "notes": [
     "dependsOn follows the explicit conservative execution DAG; unknown files, missing prerequisites and cycles fail closed. referencedDependencies and supersededFunctions are static review aids, not a SQL parser or proof of authorization.",
@@ -8745,6 +8745,176 @@
         "--   * While a point is not closed, a draft return of the case cannot be approved, finally authorized or released for signature.",
         "--   * A point changes no figure, no stage and no document, and sends nothing to the client.",
         "-- The idea of a stored exception comes from the Antigravity proposal of the same day (bbb6bf82). Letters from tax offices"
+      ]
+    },
+    {
+      "order": 161,
+      "file": "docs/proposed-migrations/20270101130000_taxguard_case_resolutions.sql",
+      "kind": "proposal",
+      "version": "20270101130000",
+      "sha256": "d8b4f99f779e816d3a12dbaa916f7357aa9314d854c4cdce5dd9deccd541d792",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101120000_taxguard_case_exceptions.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_resolutions",
+        "taxguard_case_resolutions_guard",
+        "taxguard_case_resolution_json",
+        "taxguard_case_resolution_list",
+        "taxguard_case_resolution_create",
+        "taxguard_case_resolution_get",
+        "taxguard_case_resolution_resolve"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_resolutions FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_resolutions_guard() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_resolution_json(public.taxguard_case_resolutions) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_resolution_list(text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_resolution_list(text,text,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_resolution_create(text,text,text,text,text,jsonb,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_resolution_create(text,text,text,text,text,jsonb,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_resolution_get(text,text,uuid,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_resolution_get(text,text,uuid,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_resolution_resolve(text,text,uuid,text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_resolution_resolve(text,text,uuid,text,text,text) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 5,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL ONLY. REVIEW ONLY; NOT APPLIED anywhere external.",
+        "-- Depends on 20261012260000 (taxguard_cases), 20261018090000 (taxguard_case_actor),",
+        "-- and 20270101120000 (Claude case_exceptions, separate open-points workflow).",
+        "--",
+        "-- Durable Stage 14 resolution cases (separate from 20270101120000 open points and 20261226110000 tax office letters):",
+        "-- covers POST /resolutions, GET /resolutions/:id, GET /resolutions, POST /resolutions/:id/resolve.",
+        "--   * Every operation verifies live case assignment or manager access via taxguard_case_actor.",
+        "--   * Immutable once decided (DELETE/TRUNCATE refused); status transitions strictly OPEN -> RESOLVED | REJECTED.",
+        "--   * Maker-checker enforced in SQL: resolved_by <> created_by.",
+        "--   * All tables enable RLS with zero client-role policies; trigger/helper functions revoked from all roles;",
+        "--     only the 4 RPCs grant EXECUTE to service_role."
+      ]
+    },
+    {
+      "order": 162,
+      "file": "docs/proposed-migrations/20270101140000_taxguard_case_monitoring.sql",
+      "kind": "proposal",
+      "version": "20270101140000",
+      "sha256": "b7bdd3f95b8546e80ef4a447617973f514d904d808a1b51e8ae0575c8998cda0",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101130000_taxguard_case_resolutions.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_case_monitoring_items",
+        "taxguard_case_monitoring_guard",
+        "taxguard_case_monitoring_json",
+        "taxguard_case_monitoring_list",
+        "taxguard_case_monitoring_create",
+        "taxguard_case_monitoring_update_status"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_case_monitoring_items FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_monitoring_guard() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_monitoring_json(public.taxguard_case_monitoring_items) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_monitoring_list(text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_monitoring_list(text,text,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_monitoring_create(text,text,text,text,text,date,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_monitoring_create(text,text,text,text,text,date,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_case_monitoring_update_status(text,text,uuid,text,text,integer) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_case_monitoring_update_status(text,text,uuid,text,text,integer) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 4,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL ONLY. REVIEW ONLY; NOT APPLIED anywhere external.",
+        "-- Depends on 20261012260000 (taxguard_cases), 20261018090000 (taxguard_case_actor),",
+        "-- and 20270101130000 (preceding proposal order).",
+        "--",
+        "-- Durable Stage 15 monitoring items (replaces process-local case-authority-monitoring routes:",
+        "-- GET /monitoring, POST /monitoring, PATCH /monitoring/:id).",
+        "--   * Every operation verifies live case assignment or manager access via taxguard_case_actor.",
+        "--   * DELETE/TRUNCATE refused; status moves strictly forward (OPEN -> ACKNOWLEDGED -> IN_PROGRESS -> RESOLVED | DISMISSED)",
+        "--     with optimistic version checks and append-only audit rows.",
+        "--   * Zero client-role policies; trigger/helper functions revoked from all roles; 3 RPCs granted to service_role."
+      ]
+    },
+    {
+      "order": 163,
+      "file": "docs/proposed-migrations/20270101150000_taxguard_operations_requests.sql",
+      "kind": "proposal",
+      "version": "20270101150000",
+      "sha256": "5373a584cad8c68aea28a23a29f85d9738e9c90e242bc7abaf17a4102fe027f6",
+      "validTimestamp": true,
+      "requiresOwnerReview": true,
+      "externalApplicationStatus": "NOT_VERIFIED",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20270101140000_taxguard_case_monitoring.sql"
+      ],
+      "referencedDependencies": [
+        "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql"
+      ],
+      "declaredObjects": [
+        "taxguard_operations_requests",
+        "taxguard_ops_requests_guard",
+        "taxguard_ops_request_json",
+        "taxguard_ops_request_actor",
+        "taxguard_ops_request_list",
+        "taxguard_ops_request_create",
+        "taxguard_ops_request_respond",
+        "taxguard_ops_request_resolve"
+      ],
+      "supersededFunctions": [],
+      "rollback": [],
+      "grantsAndRevocations": [
+        "REVOKE ALL ON public.taxguard_operations_requests FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_requests_guard() FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_request_json(public.taxguard_operations_requests) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_request_actor(text,text,text,boolean) FROM PUBLIC, anon, authenticated, service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_request_list(text,text,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ops_request_list(text,text,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_request_create(text,text,text,text,text,text,text,date,text) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ops_request_create(text,text,text,text,text,text,text,date,text) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_request_respond(text,uuid,text,text,integer) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ops_request_respond(text,uuid,text,text,integer) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.taxguard_ops_request_resolve(text,uuid,text,text,integer) FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON FUNCTION public.taxguard_ops_request_resolve(text,uuid,text,text,integer) TO service_role;"
+      ],
+      "securityDefinerDeclarations": 6,
+      "notValidConstraints": 0,
+      "header": [
+        "-- PROPOSAL ONLY. REVIEW ONLY; NOT APPLIED anywhere external.",
+        "-- Depends on 20261012250000 (taxguard_practice_client_access), and 20270101140000 (preceding proposal order).",
+        "--",
+        "-- Durable operations client requests (replaces process-local operations-requests routes:",
+        "-- GET /requests, POST /requests, PATCH /requests/:id/respond, PATCH /requests/:id/resolve).",
+        "-- Separate from document-vault upload requests (20261012310000).",
+        "--   * Client owner sees and responds only to their own client's requests.",
+        "--   * Active authorized staff creates/lists/resolves requests scoped by taxguard_practice_client_access.",
+        "--   * DELETE/TRUNCATE refused; status strictly forward (OPEN -> RESPONDED -> RESOLVED | CANCELLED).",
+        "--   * Zero client-role policies; trigger/helper functions revoked from all roles; 4 RPCs granted to service_role."
       ]
     }
   ]
