@@ -4,6 +4,8 @@ import { estimateTax, estimateEvidence, estimateEvidenceProjection, EstimateEvid
 import { reconcileCalculation, CalculationEvidenceError } from '../../../../ai/calculationEvidence';
 import type { Json } from '../../../../ai/types';
 import { assemblyFormId, checkReturnAssemblyEvidence } from './returnAssemblyEvidence';
+import { canonicalFormLine, checkFormMappingEvidence, mappingSchemaVersion, MappingEvidenceError } from '../../../../ai/formMappingEvidence';
+import { evaluateReturnDiagnosticEvidence, ReturnDiagnosticEvidenceError } from '../../../../ai/returnDiagnosticEvidence';
 import {
   WorkforceError,
   type WorkforceAgentContext,
@@ -1609,7 +1611,7 @@ export function runA30FormMapping(
     throw new WorkforceError('MAPPING_INVALID_FORM', 400);
   function fields(input: unknown): Record<string, unknown> {
     if (input === undefined) return {};
-    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > 100)
+    if (!input || typeof input !== 'object' || Array.isArray(input) || ![Object.prototype, null].includes(Object.getPrototypeOf(input)) || Object.keys(input).length > 100)
       throw new WorkforceError('MAPPING_INVALID_FIELDS', 400);
     return input as Record<string, unknown>;
   }
@@ -1625,18 +1627,14 @@ export function runA30FormMapping(
   const conflicts: Json[] = [];
   const scope = ctx.scope;
   const year = scope.tax_year;
-  const supported = formId === 'FORM_1040' && (year === 2024 || year === 2025);
-  const lines = new Map<string, string>([
-    ['w2_wages_cents', '1a'], ['taxable_interest_cents', '2b'], ['ordinary_dividends_cents', '3b'],
-    ['agi_cents', year === 2025 ? '11a' : '11'], ['deduction_cents', year === 2025 ? '12e' : '12'],
-    ['taxable_income_cents', '15'], ['total_tax_cents', '24'],
-  ]);
+  const schemaVersion = mappingSchemaVersion(formId, year);
+  const supported = schemaVersion !== null;
   const mapped: Json[] = [];
   const unresolved: string[] = [];
   const used = new Set<string>();
   for (const key of [...new Set([...Object.keys(facts), ...Object.keys(prior), ...Object.keys(refs)])].sort()) {
     if (!/^[a-z][a-z0-9_]{0,63}$/.test(key)) throw new WorkforceError('MAPPING_INVALID_KEY', 400);
-    const line = lines.get(key);
+    const line = canonicalFormLine(formId, year, key);
     const value = facts[key];
     const previous = prior[key];
     const source = refs[key];
@@ -1666,12 +1664,19 @@ export function runA30FormMapping(
       continue;
     }
     used.add(evidence.source_id);
-    mapped.push({ fact_key: key, form_line: 'Line ' + line, value, previous_value: (previous as number | undefined) ?? null,
+    mapped.push({ fact_key: key, form_line: line, value, previous_value: (previous as number | undefined) ?? null,
       change: previous === undefined ? 'ADD' : previous === value ? 'UNCHANGED' : 'UPDATE',
       source_id: evidence.source_id, document_version: evidence.document_version });
   }
-  const review = !mapped.length || unresolved.length > 0;
-  const summary = supported ? `Staged ${mapped.length} mapping(s), ${unresolved.length} unresolved. Preparer review required.`
+  // Only verified, clean and case/year-matched documents can support the report.
+  const pins = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
+    e.tax_case_id === scope.tax_case_id && e.tax_year === year && e.document_status === 'VERIFIED' && e.quarantine_status === 'CLEAN');
+  let mappingEvidence;
+  try { mappingEvidence = checkFormMappingEvidence(payload.mapping_evidence, formId, year, mapped, unresolved, pins); }
+  catch (error) { if (error instanceof MappingEvidenceError) throw new WorkforceError(error.code, error.status); throw error; }
+  for (const pin of mappingEvidence.evidence_pins) used.add(pin.source_id);
+  const review = !mapped.length || unresolved.length > 0 || mappingEvidence.status !== 'REPORTED_LINKS_MATCH';
+  const summary = supported ? `Staged ${mapped.length} mapping(s), ${unresolved.length} unresolved. ${review ? 'Reported evidence incomplete.' : 'Reported evidence links match.'} Preparer review required; return use blocked.`
     : 'No supported schema for this form and case year. Manual mapping required.';
   return {
     status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
@@ -1680,11 +1685,12 @@ export function runA30FormMapping(
       code: review ? 'UNMAPPED_FORM_FIELDS' : 'FORM_MAPPING_PROPOSED',
       severity: review ? 'WARNING' : 'INFO',
       summary, evidence_source_ids: [...used],
-      recommended_human_action: 'Check amounts against the cited document versions and confirm the current return before applying changes.',
+      recommended_human_action: 'Check the cited versions and approve only a draft comparison; use the separate authorized form mapping workflow for return changes.',
     }],
-    structured_data: { form_id: formId, schema_version: supported ? `FORM_1040:${year}:v1` : null,
+    structured_data: { form_id: formId, schema_version: schemaVersion,
       version_conflicts: conflicts, version_check_requested: payload.fact_source_versions !== undefined,
-      mapped_lines: mapped, unmapped_keys: unresolved, return_mutated: false },
+      mapped_lines: mapped, unmapped_keys: unresolved, mapping_evidence: mappingEvidence,
+      return_use: 'BLOCKED', return_mutated: false },
   };
 }
 
@@ -1792,13 +1798,22 @@ export function runA31ReturnDiagnostics(
   }
 
   if (missing.length) issues.push({ code: 'DIAG_INCOMPLETE', severity: 'CRITICAL', message: 'Missing inputs: ' + missing.join(', ') });
+  const versioned = (() => {
+    try { return evaluateReturnDiagnosticEvidence(ctx, payload); }
+    catch (error) {
+      if (error instanceof ReturnDiagnosticEvidenceError) throw new WorkforceError(error.code, error.status);
+      throw error;
+    }
+  })();
+  issues.push(...versioned.issues);
+  for (const pin of versioned.pins) cited.set(pin.source_id, pin.document_version);
   const sources = [...cited.keys()];
   const criticalCount = issues.filter(i => i.severity === 'CRITICAL').length;
   return {
     status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
     summary: issues.length
       ? `Return diagnostics found ${issues.length} issue(s) (${criticalCount} blocking/critical).`
-      : 'Return diagnostics passed baseline consistency checks; reviewer confirmation required.',
+      : 'Reported snapshot and workpaper consistency checks matched; independent reviewer confirmation required.',
     findings: issues.length
       ? issues.map(i => ({
           code: i.code,
@@ -1811,7 +1826,7 @@ export function runA31ReturnDiagnostics(
           {
             code: 'DIAGNOSTICS_CLEAR_ADVISORY',
             severity: 'INFO',
-            summary: 'No baseline return diagnostic errors detected.',
+            summary: 'No discrepancy detected in the reported baseline checks; source contents and official clearance remain unverified.',
             evidence_source_ids: sources,
             recommended_human_action: 'Proceed to human reviewer inspection.',
           },
@@ -1822,6 +1837,8 @@ export function runA31ReturnDiagnostics(
       w2_wage_sum_cents: wageSum,
       w2_wage_variance_cents: wageSum === null || wages === null ? null : wageSum - wages,
       missing_inputs: missing, w2_withholding_sum_cents: sum, filing_authorized: false,
+      diagnostic_evidence: versioned.report, reported_links_match: versioned.linksMatch,
+      diagnostic_profile_verified: false, source_contents_verified: false, official_diagnostics_cleared: false,
       evidence_versions: [...cited].map(([source_id, document_version]) => ({ source_id, document_version })) },
   };
 }
@@ -1985,8 +2002,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A30', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Form Mapping Agent', workflow_stages: [10, 11],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
-    permitted_decisions: ['APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions'],
+    permitted_decisions: ['RETURN_FOR_CORRECTION', 'REJECT_PROPOSAL', 'APPROVE_PROPOSAL'],
+    authorized_inputs: ['scope', 'form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions', 'mapping_evidence'],
     authorized_tools: ['workflow.read', 'workflow.propose'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA30FormMapping',
@@ -1998,7 +2015,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'RETURN_FOR_CORRECTION', 'ESCALATE'],
     authorized_inputs: ['scope', 'has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents',
-      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents'],
+      'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents', 'diagnostic_evidence'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA31ReturnDiagnostics',

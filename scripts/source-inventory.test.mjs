@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { sourceInventory } from './source-inventory.mjs';
+
+test('compares pinned leaf paths, divergence, and proposal collisions without changing refs', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'taxguard-inventory-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  const put = (path, content) => {
+    const target = join(dir, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
+  };
+  const commit = msg => { git('add', '-A'); git('commit', '-qm', msg); };
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'Inventory Test');
+  git('config', 'user.email', 'inventory@example.invalid');
+  put('src/nested/shared.ts', 'base');
+  put('src/remove.ts', 'remove');
+  commit('common');
+  git('branch', 'team');
+  put('src/nested/shared.ts', 'main');
+  put('docs/proposed-migrations/20270101090000_main.sql', 'main');
+  commit('main');
+  git('checkout', '-q', 'team');
+  put('src/nested/shared.ts', 'team');
+  rmSync(join(dir, 'src/remove.ts'));
+  put('docs/proposed-migrations/20270101090000_team.sql', 'team');
+  put('docs/new file.txt', 'docs');
+  commit('team');
+  const before = git('show-ref');
+  const d = sourceInventory('main', 'team', dir);
+  assert.equal(d.base.tracked, 3);
+  assert.equal(d.head.tracked, 3);
+  assert.equal(d.netTrackedDifference, 0);
+  assert.deepEqual([d.delta.added, d.delta.removed, d.delta.modified], [2, 2, 1]);
+  assert.deepEqual([d.ahead, d.behind], [1, 1]);
+  assert.deepEqual(d.overlappingChanges, ['src/nested/shared.ts']);
+  assert.equal(d.migrationVersionCollisions[0].version, '20270101090000');
+  assert.equal(git('show-ref'), before);
+  assert.equal(git('status', '--porcelain'), '');
+});

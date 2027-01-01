@@ -296,6 +296,8 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           const panel = page.getByRole('region', { name: 'State review checklist' });
           await panel.waitFor();
           const rows = panel.getByRole('listitem');
+          // Locator.count() is immediate; wait for both rows before asserting cardinality.
+          await rows.nth(1).waitFor();
           expect(await rows.count()).toBe(2);
           expect(await rows.first().innerText()).toContain('Check credit for other states');
           expect(await rows.first().innerText()).toContain('Adjustments not supplied');

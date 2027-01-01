@@ -13,7 +13,8 @@ function run(extra: Record<string, unknown> = {}) {
     w2_workpapers: [row], reported_w2_withholding_cents: 32, ...extra });
 }
 test('ties out supported withholding and cites only used evidence', () => {
-  assert.equal(run().status, 'ADVISORY');
+  assert.equal(run().status, 'REVIEW_REQUIRED');
+  assert.deepEqual(run().structured_data.blocking_codes, ['DIAG_VERSIONED_REPORT_REQUIRED']);
   assert.deepEqual(run().findings[0]?.evidence_source_ids, ['snapshot', 'w2']);
   assert.equal(run().structured_data.w2_withholding_sum_cents, 32);
 });
@@ -24,7 +25,7 @@ test('missing inputs cannot yield clear diagnostics', () => {
 });
 test('groups discrepancies separately from warnings', () => {
   const data = run({ reported_w2_withholding_cents: 31, total_tax_cents: 0 }).structured_data;
-  assert.deepEqual(data.blocking_codes, ['DIAG_W2_MISMATCH']);
+  assert.deepEqual(data.blocking_codes, ['DIAG_W2_MISMATCH', 'DIAG_VERSIONED_REPORT_REQUIRED']);
   assert.deepEqual(data.warning_codes, ['DIAG_ZERO_TAX_ON_POSITIVE_INCOME']);
 });
 test('rejects duplicate and unauthorized sources and malformed inputs', () => {
@@ -35,9 +36,9 @@ test('rejects duplicate and unauthorized sources and malformed inputs', () => {
 
 test('A31 blocks wage differences independently of matched withholding', () => {
   const result = run({ w2_wages_cents: 101, w2_workpapers: [{ ...row, wages_cents: 100 }] });
-  assert.deepEqual(result.structured_data.blocking_codes, ['DIAG_W2_WAGE_MISMATCH']);
+  assert.deepEqual(result.structured_data.blocking_codes, ['DIAG_W2_WAGE_MISMATCH', 'DIAG_VERSIONED_REPORT_REQUIRED']);
   assert.equal(result.structured_data.w2_wage_variance_cents, -1);
-  assert.equal(run({ w2_wages_cents: 0, w2_workpapers: [{ ...row, wages_cents: 0 }] }).status, 'ADVISORY');
+  assert.equal(run({ w2_wages_cents: 0, w2_workpapers: [{ ...row, wages_cents: 0 }] }).status, 'REVIEW_REQUIRED');
 });
 test('A31 distinguishes unknown wages from zero and rejects unsafe sums', () => {
   assert.equal(run({ w2_wages_cents: 0 }).structured_data.w2_wage_sum_cents, null);
