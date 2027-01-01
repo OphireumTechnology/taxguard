@@ -21,7 +21,7 @@ describe('AccountingWorkforceAdvisoryView', () => {
 
     expect(
       renderToStaticMarkup(<AccountingWorkforceAdvisoryView agentId="A14" structuredData={null} />),
-    ).toContain('Journal proposal integrity could not be verified');
+    ).toContain('Journal details could not be verified');
 
     expect(
       renderToStaticMarkup(

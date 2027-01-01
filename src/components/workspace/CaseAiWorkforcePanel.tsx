@@ -584,39 +584,17 @@ function validJournalDraft(advisory: ClientWorkforceAdvisory): boolean {
     JSON.stringify(missing) === JSON.stringify(data.unsupported_line_numbers);
 }
 
-const JOURNAL_BLOCKERS: Record<string, string> = {
-  JOURNAL_LINE_SUPPORT_REQUIRED: 'At least one line has no supporting document.',
-  JOURNAL_NO_NET_CHANGE: 'The lines cancel each other out.',
-  JOURNAL_INVALID_STORED_PROPOSAL: 'The stored draft could not be verified.',
-};
-
 function JournalDraft({ advisory }: { advisory: ClientWorkforceAdvisory }) {
   if (!validJournalDraft(advisory)) {
     return <p role="alert">Journal details could not be verified. Run A14 again before review.</p>;
   }
-  const data = advisory.structured_data;
-  const lines = data.lines as Array<{ account_code: string; debit_cents: number; credit_cents: number;
-    source_id?: string; document_version?: number }>;
   return (
-    <section aria-label="Journal draft" className="space-y-2 break-words">
-      <p>Accountant review only. This draft cannot post to the ledger.</p>
-      <ol className="list-decimal pl-5">
-        {lines.map((line, index) => (
-          <li key={index}>
-            {line.account_code} · {line.debit_cents ? 'Debit' : 'Credit'} {line.debit_cents || line.credit_cents} cents
-            {line.source_id
-              ? <p>Source {line.source_id} · Version {line.document_version}</p>
-              : <strong className="block text-amber-300">Supporting reference missing</strong>}
-          </li>
-        ))}
-      </ol>
-      <p>Debits {String(data.total_debits_cents)} cents · Credits {String(data.total_credits_cents)} cents</p>
-      {Array.isArray(data.approval_blockers) && data.approval_blockers.length > 0 && (
-        <p role="status" className="text-amber-300">
-          This draft cannot be approved yet: {data.approval_blockers.map(code => JOURNAL_BLOCKERS[String(code)] ?? String(code)).join(' ')} Return it for correction or reject it.
-        </p>
-      )}
-    </section>
+    <AccountingWorkforceAdvisoryView
+      agentId="A14"
+      structuredData={advisory.structured_data}
+      evidencePins={advisory.evidence_pins}
+      reviewStatus={advisory.status}
+    />
   );
 }
 
