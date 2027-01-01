@@ -14,7 +14,9 @@ function run(extra: Record<string, unknown> = {}, tax_year = 2025, overrides = {
 
 test('stages year-specific changes including zero with evidence version', () => {
   for (const year of [2024, 2025]) {
-    const data = run({}, year).structured_data;
+    const result = run({}, year);
+    assert.equal(result.status, 'REVIEW_REQUIRED'); // legacy preview has no linked schema/approval report
+    const data = result.structured_data;
     assert.deepEqual(data.mapped_lines, [{ fact_key: 'deduction_cents', form_line: year === 2024 ? 'Line 12' : 'Line 12e',
       value: 0, previous_value: 100, change: 'UPDATE', source_id: 'doc', document_version: 3 }]);
     assert.equal(data.return_mutated, false);

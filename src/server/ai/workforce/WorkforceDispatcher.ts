@@ -1,4 +1,5 @@
 import { planningProposalApproval } from '../../../ai/planningComparison';
+import { mappingProposalApproval } from '../../../ai/formMappingEvidence';
 import { validEstimate } from '../../../ai/estimatedTax';
 import { depreciationProposalApproval } from '../../../ai/depreciationReview';
 import { a10ReviewConflict } from './authority';
@@ -345,6 +346,7 @@ export class WorkforceDispatcher {
       required_reviewer_role: spec.required_reviewer_role,
       permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
+        (spec.agent_id === 'A30' && !mappingProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A27' && !planningProposalApproval(domainResult.structured_data, scope.tax_year, pins)) ||
         (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins)) ||
         spec.agent_id === 'A24' && !depreciationProposalApproval(domainResult.structured_data, scope.tax_year, pins)
@@ -409,6 +411,8 @@ export class WorkforceDispatcher {
     }
 
     if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
+        (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !mappingProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A27' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !planningProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A26' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
@@ -443,6 +447,13 @@ export class WorkforceDispatcher {
       throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
     }
 
+    if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL') {
+      assertCaseScopeMatch(caseRecord, scope, spec.workflow_stages);
+      if (caseRecord.active_stage !== advisory.workflow_stage || advisory.required_reviewer_role !== spec.required_reviewer_role)
+        throw new WorkforceError('WORKFORCE_AUTHORITY_CHANGED', 403);
+      if (sha256Json(advisory.evidence_pins) !== advisory.evidence_fingerprint)
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    }
     if (advisory.evidence_pins.length > 0) {
       const liveEvidence = await this.env.loadEvidence(
         actor.tenant_id,
@@ -453,6 +464,10 @@ export class WorkforceDispatcher {
       if (staleness.stale) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: staleness.reason });
       }
+      // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
+      if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
+          !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'MAPPING_SOURCE_NOT_VERIFIED' });
     }
 
     const { syntheticUsed } = assertDecisionAuthority({
