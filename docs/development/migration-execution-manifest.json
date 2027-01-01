@@ -2,12 +2,12 @@
   "generatedBy": "scripts/migrations/build-migration-manifest.mjs",
   "order": "explicit dependency DAG; separate audit draft analyzed last and excluded from execution authority",
   "summary": {
-    "files": 162,
+    "files": 165,
     "core": 14,
-    "proposals": 147,
-    "tables": 217,
-    "functions": 638,
-    "securityDefinerFunctions": 505,
+    "proposals": 150,
+    "tables": 220,
+    "functions": 656,
+    "securityDefinerFunctions": 520,
     "clientExecutableFunctionsWithSupabaseDefaults": [],
     "clientExecutableFunctionsWithoutDefaults": [],
     "clientReachableTablesWithSupabaseDefaults": [
@@ -6294,6 +6294,105 @@
     {
       "order": 161,
       "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101130000_taxguard_case_resolutions.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_case_resolutions"
+      ],
+      "functionsAdded": [
+        "taxguard_case_resolution_create",
+        "taxguard_case_resolution_get",
+        "taxguard_case_resolution_json",
+        "taxguard_case_resolution_list",
+        "taxguard_case_resolution_resolve",
+        "taxguard_case_resolutions_guard"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 2,
+      "indexesAdded": 3,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        79
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 162,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101140000_taxguard_case_monitoring.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_case_monitoring_items"
+      ],
+      "functionsAdded": [
+        "taxguard_case_monitoring_create",
+        "taxguard_case_monitoring_guard",
+        "taxguard_case_monitoring_json",
+        "taxguard_case_monitoring_list",
+        "taxguard_case_monitoring_update_status"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 2,
+      "indexesAdded": 3,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        79
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 163,
+      "kind": "proposal",
+      "file": "docs/proposed-migrations/20270101150000_taxguard_operations_requests.sql",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "tablesAdded": [
+        "taxguard_operations_requests"
+      ],
+      "functionsAdded": [
+        "taxguard_ops_request_actor",
+        "taxguard_ops_request_create",
+        "taxguard_ops_request_json",
+        "taxguard_ops_request_list",
+        "taxguard_ops_request_resolve",
+        "taxguard_ops_request_respond",
+        "taxguard_ops_requests_guard"
+      ],
+      "supersedes": [],
+      "functionsRemoved": [],
+      "policiesAdded": [],
+      "triggersAdded": 2,
+      "indexesAdded": 3,
+      "notValidConstraints": [],
+      "prerequisites": [
+        1,
+        28
+      ],
+      "clientRoleAccess": [],
+      "serviceRoleRevoked": [],
+      "definerWithoutSearchPath": [],
+      "tablesWithoutRls": [],
+      "hazards": []
+    },
+    {
+      "order": 164,
+      "kind": "proposal",
       "file": "docs/proposed-migrations/20270101160000_taxguard_repeated_requests.sql",
       "appliesInOrder": true,
       "reapply": "ok",
@@ -6356,7 +6455,7 @@
       "hazards": []
     },
     {
-      "order": 162,
+      "order": 165,
       "kind": "separate-proposal",
       "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
       "appliesInOrder": true,

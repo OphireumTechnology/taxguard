@@ -217,19 +217,23 @@
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
       "coverage": "PARTIAL",
       "replacementRoutes": [
-        "GET /api/tax-engine/cases/:caseId/diagnostics",
-        "POST /api/tax-engine/cases/:caseId/diagnostics/run",
-        "POST /api/tax-engine/diagnostics/:diagnosticId/acknowledge",
+        "GET /api/case-resolutions/cases/:caseId/resolutions",
+        "GET /api/case-resolutions/cases/:caseId/resolutions/:id",
         "GET /api/cases/:caseId/exceptions",
+        "GET /api/cases/:caseId/notices",
+        "GET /api/tax-engine/cases/:caseId/diagnostics",
+        "POST /api/case-resolutions/cases/:caseId/resolutions",
+        "POST /api/case-resolutions/cases/:caseId/resolutions/:id/resolve",
         "POST /api/cases/:caseId/exceptions",
         "POST /api/cases/:caseId/exceptions/:exceptionId/answer",
-        "POST /api/cases/:caseId/exceptions/:exceptionId/return",
         "POST /api/cases/:caseId/exceptions/:exceptionId/close",
-        "GET /api/cases/:caseId/notices",
+        "POST /api/cases/:caseId/exceptions/:exceptionId/return",
         "POST /api/cases/:caseId/notices",
-        "POST /api/cases/:caseId/notices/:noticeId/status"
+        "POST /api/cases/:caseId/notices/:noticeId/status",
+        "POST /api/tax-engine/cases/:caseId/diagnostics/run",
+        "POST /api/tax-engine/diagnostics/:diagnosticId/acknowledge"
       ],
-      "gap": "Blocking findings are durable diagnostics, free-form exceptions are open points of the case, and letters from tax offices have an outcome that a second person closes. The evidence package of a resolution and its state machine are not repeated: a letter names one document, and nothing is sent to an office.",
+      "gap": "Durable diagnostics, exceptions, notices and bounded resolution records are available behind their respective review-only cutover gates. Full authority resolution and evidence-package equivalence, external correspondence and retention acceptance remain unverified.",
       "reason": "Exceptions and their resolutions on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/resolutions/:id",
@@ -331,9 +335,12 @@
       "code": "DURABLE_CASE_AUTHORITY_PROVIDER_REQUIRED",
       "coverage": "PARTIAL",
       "replacementRoutes": [
-        "GET /api/cases/:caseId/notices"
+        "GET /api/case-monitoring/cases/:caseId/monitoring",
+        "GET /api/cases/:caseId/notices",
+        "PATCH /api/case-monitoring/cases/:caseId/monitoring/:id",
+        "POST /api/case-monitoring/cases/:caseId/monitoring"
       ],
-      "gap": "Letters with their due dates are watched, and practice deadlines cover other dates. Status and SLA monitoring need verified providers and an SLA policy.",
+      "gap": "Durable case-scoped monitoring and status transitions are proposal-gated; external provider status and approved SLA policy are not verified.",
       "reason": "Stage 15 monitoring records on the process-local authority adapter.",
       "routes": [
         "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/monitoring",
@@ -533,14 +540,18 @@
       "code": "DURABLE_OPERATIONS_STORE_REQUIRED",
       "coverage": "PARTIAL",
       "replacementRoutes": [
+        "GET /api/operations-requests/requests",
         "GET /api/stage-two-three/requests/:taxYear",
-        "POST /api/stage-two-three/requests/:taxYear",
-        "POST /api/stage-two-three/requests/:taxYear/:requestId/respond",
-        "POST /api/stage-two-three/requests/:taxYear/:requestId/resolve",
         "GET /api/vault/clients/:clientId/requests",
+        "PATCH /api/operations-requests/requests/:id/resolve",
+        "PATCH /api/operations-requests/requests/:id/respond",
+        "POST /api/operations-requests/requests",
+        "POST /api/stage-two-three/requests/:taxYear",
+        "POST /api/stage-two-three/requests/:taxYear/:requestId/resolve",
+        "POST /api/stage-two-three/requests/:taxYear/:requestId/respond",
         "POST /api/vault/clients/:clientId/requests"
       ],
-      "gap": "The durable requests are per engagement and tax year: clarification and amendment requests in the mounted collection router, document requests in the vault. Signature and payment requests have no request equivalent; signature packages and invoices carry that work.",
+      "gap": "Durable client-scoped operation requests (including signature/payment request records) are proposal-gated and separate from engagement/year collection requests. Actual signature/payment provider execution and evidence equivalence remain unverified.",
       "reason": "Client requests (documents, clarifications, receipts, signatures, payments) held in an in-memory service.",
       "routes": [
         "GET /api/operations/requests",

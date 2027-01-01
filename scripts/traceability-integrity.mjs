@@ -20,7 +20,10 @@ export function verifyTraceability(matrix, read) {
   }
   for (const source of matrix.source_inventory) {
     if (!permittedEvidencePath(source.file) || !/^(?:docs\/|supabase\/migrations\/)/.test(source.file)) throw new Error('TRACEABILITY_PATH_DENIED');
-    if (createHash('sha256').update(read(source.file).toString('utf8').replace(/\r\n/g, '\n')).digest('hex') !== source.sha256) throw new Error('TRACEABILITY_INVENTORY_DRIFT');
+    const content = read(source.file).toString('utf8').replace(/\r\n/g, '\n');
+    if (createHash('sha256').update(content).digest('hex') !== source.sha256 || Buffer.byteLength(content) !== source.bytes) {
+      throw new Error(`TRACEABILITY_INVENTORY_DRIFT:${source.file}`);
+    }
   }
   return { requirements: ids.size, agents: 61, stages: 18, status: 'PASS', browserAcceptance: 'NOT VERIFIED', releaseAuthorized: false };
 }

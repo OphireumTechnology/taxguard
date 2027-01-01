@@ -1158,6 +1158,29 @@
       ]
     },
     {
+      "file": "docs/proposed-migrations/20270101130000_taxguard_case_resolutions.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101120000_taxguard_case_exceptions.sql"
+      ]
+    },
+    {
+      "file": "docs/proposed-migrations/20270101140000_taxguard_case_monitoring.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+        "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+        "docs/proposed-migrations/20270101130000_taxguard_case_resolutions.sql"
+      ]
+    },
+    {
+      "file": "docs/proposed-migrations/20270101150000_taxguard_operations_requests.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+        "docs/proposed-migrations/20270101140000_taxguard_case_monitoring.sql"
+      ]
+    },
+    {
       "file": "docs/proposed-migrations/20270101160000_taxguard_repeated_requests.sql",
       "dependsOn": [
         "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
