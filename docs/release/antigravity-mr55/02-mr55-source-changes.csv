@@ -1,0 +1,20 @@
+file,requirement_or_defect,change_summary,verification
+docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql,AG-D025/R12,Add review-only RLS-locked taxguard_reviewed_fact_lineage table and taxguard_doc_record_fact/taxguard_doc_list_facts RPCs,staging:migration:release-candidate PASS (146 entries) + E2E29 1/1 PASS
+docs/proposed-migrations/rollback/20261227090000_taxguard_reviewed_facts_lineage.rollback.sql,AG-D025/R12,Add matching rollback SQL for proposal 20261227090000,migration-review-bundle PASS
+docs/development/migration-execution-order.json,AG-D025/R12,Register 20261227090000 in DAG order depending on 025/027/20261018060000,migration-manifest PASS
+docs/development/staging-migration-manifest.json,AG-D025/R12,Regenerated offline manifest (146 entries),MANIFEST=0 / BUNDLE=0 / RC=0
+src/server/taxguard/documents/documentVaultStore.ts,AG-D025/R12,Add recordFact and listFacts RPC wrappers and error code status mappings,E2E29 1/1 PASS
+src/server/routes/vault.routes.ts,AG-D025/R12,Add GET /clients/:clientId/facts and POST /clients/:clientId/extractions/:fieldId/record (denied to client and practice_manager),E2E29 1/1 PASS + practiceManagerAuthority 52/52 PASS
+src/server/db/schema.ts,MR55-Sec4/Sec6,Add idempotent exact lineage columns and SUPERSEDED status check on taxguard_reviewed_facts,PG_CONC 5/5 PASS
+src/server/taxguard/approvalEligibility.ts,MR55-Sec7,New authoritative Stage 10 approval eligibility evaluator preserving immutable approvals,approvalEligibility 5/5 PASS + PG_CONC 5/5 PASS
+src/server/taxguard/postgresStageEvidence.ts,MR55-Sec7,Delegate Stage 10-12 evidence checks to requireStage10ApprovalEligible,PG_CONC 5/5 PASS
+src/server/integrations/signatureAndFiling.ts,MR55-Sec7,Route currentApproval through evaluateStage10ApprovalEligibility,mr34SignatureAndFiling 6/6 PASS
+src/server/taxguard/postgresWorkflow.repository.ts,MR55-Sec4/5/6/7,Canonical lock ordering exact version validation supersedesRecordId and DISPUTED_FACTS_EXIST ordering,r12RecordFactHttp 7/7 + mr53R12Stage10Hardening 3/3 + PG_CONC 5/5
+src/server/routes/vaultAndOperationsRoutes.ts,MR55-Sec4/5/6,Fix AB-BA deadlock allocate nextVersion inside locked tx record invalidation metadata add GET /vault/clients/:clientId/facts,PG_CONC 5/5 PASS
+src/components/documents/StaffDocumentReviewPanel.tsx,MR55-Sec8,Default canRecordFact to false (fail closed when capability unknown),TYPECHECK=0 / BUILD=0 / E2E28+29 PASS
+src/components/workspace/AccountantDashboard.tsx,MR55-Sec8,Explicitly pass canRecordFact to StaffDocumentReviewPanel,E2E29 1/1 PASS
+src/components/workspace/ReviewerDashboard.tsx,MR55-Sec8,Explicitly pass canRecordFact to StaffDocumentReviewPanel,TYPECHECK=0 / BUILD=0
+src/tests/approvalEligibility.test.ts,MR55-Sec7,Unit tests for all Stage 10 eligibility refusal branches and valid seal path,5/5 PASS
+src/tests-db/r12Stage10Concurrency.db.test.ts,MR55-Sec5,Expand to 5 deterministic real-PG scenarios incl Branch A/B concurrent replacement uploads and supersession,5/5 PASS
+src/tests-e2e/28-r12-facts-stage10.e2e.test.ts,AG-D024/AG-D025,Preserve negative-path tests using route simulation for unmigrated API_ROUTE_NOT_FOUND,2/2 PASS
+src/tests-e2e/29-r12-positive-durable.e2e.test.ts,MR55-Sec9,Add real positive-path durable R12 Edge browser acceptance test,1/1 PASS

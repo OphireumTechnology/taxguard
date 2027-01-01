@@ -1,0 +1,11 @@
+dimension,baseline_mr54,after_mr55,basis,status
+source_implementation,130/230 (56.5%),130/230 (56.5%),Canonical traceability rows unchanged pending owner acceptance of D13/proposals,LOCAL_VERIFIED
+automated_validation,60/230 (26.1%),60/230 (26.1%),Canonical rows unchanged; new suites verified separately,LOCAL_VERIFIED
+permanent_database_implementation,14/145 (9.7%),14/146 (9.6%),14 core + 132 proposed SQL migrations (added review-only 20261227090000),PROPOSAL_VERIFIED
+api_integration,59/235 (25.1%),59/235 (25.1%),Production route cutover remains fail-closed pending owner approval,GATED
+frontend_integration,19/47 (40.4%),19/47 (40.4%),StaffDocumentReviewPanel default-denied capability hardened locally,LOCAL_VERIFIED
+browser_acceptance_canonical,0/230 (0.0%),0/230 (0.0%),Full canonical 230-row browser acceptance remains NOT VERIFIED; R12 Edge E2E added (3/3 PASS),NOT_VERIFIED
+antigravity_findings_repaired,25/26,25/26,AG-D025 now has review-only durable proposal + RPC + route + positive E2E; AG-D014 pending owner policy,LOCAL_VERIFIED
+r12_durable_proposal_and_e2e,UNMOUNTED_404,PROPOSAL_IMPLEMENTED_AND_E2E_VERIFIED,20261227090000 + vault.routes.ts + 29-r12-positive-durable.e2e.test.ts PASS,REVIEW_ONLY
+stage10_approval_eligibility,SCATTERED,CONSOLIDATED,src/server/taxguard/approvalEligibility.ts wired into stage gates and signatureAndFiling,LOCAL_VERIFIED
+lock_ordering_upload_vs_review,AB_BA_RISK,CANONICAL_ORDER,workflow_cases -> documents -> extractions -> facts -> calculations,PG_CONC_VERIFIED

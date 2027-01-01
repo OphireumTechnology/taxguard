@@ -60,7 +60,7 @@ function writeStored(id: string) {
 }
 
 export function SuperAdminConsole() {
-  const { currentUser, authLifecycleState, logout } = useApp();
+  const { currentUser, authLifecycleState, logout, setCurrentPage } = useApp();
   const permitted = canInspectDashboards(currentUser, authLifecycleState);
   const [dashboard, setDashboard] = useState(() =>
     initialDashboardSelection(typeof window !== 'undefined' ? window.location.search : '', readStored()));
@@ -95,7 +95,7 @@ export function SuperAdminConsole() {
     <div className="min-h-screen bg-[#06182B] text-slate-100" data-testid="super-admin-console">
       <header className="sticky top-0 z-40 bg-[#071A2E] border-b border-[#D4A843]/40 px-4 py-3 flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[220px]">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#D4A843]">TaxGuard AI · Super Administrator</p>
+          <p className="text-xs font-mono uppercase tracking-wider text-[#D4A843]">TaxGuard AI · Super Administrator</p>
           <p className="text-xs text-slate-300">
             Signed in as <strong className="text-white">{currentUser?.email}</strong> · role <code>{currentUser?.role}</code> (unchanged by view selection)
           </p>
@@ -113,9 +113,12 @@ export function SuperAdminConsole() {
             ))}
           </select>
         </label>
-        <span className="text-[10px] text-slate-400" role="status" aria-live="polite">
+        <span className="text-xs text-slate-400" role="status" aria-live="polite">
           {auditState === 'recorded' ? 'View recorded in audit log' : auditState === 'failed' ? 'Audit record failed' : 'Recording view…'}
         </span>
+        <button type="button" onClick={() => setCurrentPage('staff_account_security')} className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">
+          Account security
+        </button>
         <button type="button" onClick={() => void logout()} className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">
           Sign out
         </button>

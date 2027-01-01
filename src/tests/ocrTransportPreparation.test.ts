@@ -22,6 +22,14 @@ describe('cloud OCR preparation, synthetic transport only', () => {
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
     expect(fetchMock.mock.calls[0][0]).toBe('https://us-documentai.googleapis.com/v1/projects/synthetic-project/locations/us/processors/synthetic-processor:process');
   });
+  it('MR38: sends the API key in a header, never in the address', async () => {
+    vi.stubEnv('GOOGLE_CLOUD_VISION_KEY', 'synthetic-key-value');
+    await new GoogleCloudDocumentAiProvider().extract(input());
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).not.toContain('synthetic-key-value');
+    expect(url).not.toContain('?');
+    expect(init.headers['x-goog-api-key']).toBe('synthetic-key-value');
+  });
   it('refuses production filesystem source export before accessing transport', async () => {
     vi.stubEnv('NODE_ENV', 'production'); await expect(new GoogleCloudDocumentAiProvider().extract(input())).rejects.toThrow('OCR_DURABLE_SOURCE_REQUIRED'); expect(fetchMock).not.toHaveBeenCalled();
   });

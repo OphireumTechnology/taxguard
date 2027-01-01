@@ -1,0 +1,121 @@
+{
+ "125": {
+  "commit": "c06bd13e735e5d09b953c752498cccd51cfa52ca",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "passed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ },
+ "126": {
+  "commit": "1aaff2693ea46d31808987d06eb528bb292cdd1f",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "failed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ },
+ "127": {
+  "commit": "915bb7e7b893718bfa6451afbf229d77696d602e",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "passed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ },
+ "130": {
+  "commit": "97e18b2b1dedd443748023702796425612bf7fca",
+  "draft": true,
+  "checks": {
+   "Supabase Preview": "skipped"
+  }
+ },
+ "132": {
+  "commit": "6b869a64a3ee58cce5c1ba1ec30cc20046228dc8",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "passed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ },
+ "131": {
+  "commit": "401e9cd41214dcc63633abe0991bc5e4ef2c3709",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "passed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ },
+ "133": {
+  "commit": "f596d1362cd58ac49cd86aac480672d9c2b7c2a0",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "passed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ },
+ "134": {
+  "commit": "6020d7ddd29d12b33d5c86b27169a949e5d64f03",
+  "draft": true,
+  "checks": {
+   "Build and test (synthetic data only)": "passed",
+   "Browser acceptance (default, synthetic users)": "passed",
+   "Browser acceptance (provider, synthetic users)": "passed",
+   "Browser acceptance (audit, synthetic users)": "passed",
+   "Browser acceptance (superadmin, synthetic users)": "passed",
+   "AI workforce browser tests (synthetic data only)": "passed",
+   "Production RPC and database coverage": "passed",
+   "Migration integrity": "passed",
+   "Security boundaries": "passed",
+   "Supabase Preview": "skipped"
+  }
+ }
+}

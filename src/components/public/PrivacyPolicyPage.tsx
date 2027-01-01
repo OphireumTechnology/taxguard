@@ -9,7 +9,7 @@ export const PrivacyPolicyPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10 text-slate-100">
       <div className="border-b border-[#1E3A5F] pb-6 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#C6A15B]/40 text-[#C6A15B] text-xs font-semibold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D2340] border border-[#D4A843]/40 text-[#D4A843] text-xs font-semibold">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Financial Data Protection Standards</span>
         </div>
@@ -41,7 +41,7 @@ export const PrivacyPolicyPage: React.FC = () => {
 
         <section className="space-y-3">
           <h2 className="font-serif text-xl font-bold text-white">3. Zero-Sale Commitment & Non-Disclosure</h2>
-          <div className="p-4 rounded-xl bg-[#0D2340] border border-[#C6A15B]/40 text-slate-200">
+          <div className="p-4 rounded-xl bg-[#0D2340] border border-[#D4A843]/40 text-slate-200">
             <strong>Absolute Policy:</strong> We never sell, rent, monetize, or trade any personal, demographic, or financial records to data brokers, advertising networks, or third-party marketers.
           </div>
           <p>
@@ -59,7 +59,7 @@ export const PrivacyPolicyPage: React.FC = () => {
         <section className="space-y-3">
           <h2 className="font-serif text-xl font-bold text-white">5. Document Retention & Deletion Requests</h2>
           <p>
-            Federal statutes (IRC Section 6107) require tax return preparers to retain copies of prepared returns and related records for a minimum statutory period (typically 3 to 7 years). Following the expiration of statutory retention mandates, files are systematically purged from our servers. Clients may request an export or audit log of their personal data by contacting <a href={COMPANY_MAILTO_HREF} className="text-[#C6A15B] underline">{COMPANY_BRANDING.email}</a>.
+            Federal statutes (IRC Section 6107) require tax return preparers to retain copies of prepared returns and related records for a minimum statutory period (typically 3 to 7 years). Following the expiration of statutory retention mandates, files are systematically purged from our servers. Clients may request an export or audit log of their personal data by contacting <a href={COMPANY_MAILTO_HREF} className="text-[#D4A843] underline">{COMPANY_BRANDING.email}</a>.
           </p>
         </section>
 
@@ -70,8 +70,8 @@ export const PrivacyPolicyPage: React.FC = () => {
             <strong>{COMPANY_BRANDING.legalName}</strong><br />
             Attention: Privacy & Compliance Officer<br />
             Columbia, South Carolina, USA<br />
-            Phone: <a href={COMPANY_CONTACT.phoneHref} className="text-[#C6A15B] whitespace-nowrap">{COMPANY_CONTACT.phoneDisplay}</a><br />
-            Email: <a href={COMPANY_MAILTO_HREF} className="text-[#C6A15B]">{COMPANY_BRANDING.email}</a>
+            Phone: <a href={COMPANY_CONTACT.phoneHref} className="text-[#D4A843] whitespace-nowrap">{COMPANY_CONTACT.phoneDisplay}</a><br />
+            Email: <a href={COMPANY_MAILTO_HREF} className="text-[#D4A843]">{COMPANY_BRANDING.email}</a>
           </p>
         </section>
       </div>

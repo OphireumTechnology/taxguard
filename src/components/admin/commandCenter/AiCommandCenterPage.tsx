@@ -216,7 +216,7 @@ export function CommandCenterView({ report, onRefresh, initialView = 'architectu
         <button type="button" aria-current={view === v.id ? 'page' : undefined} onClick={() => setView(v.id)} className={`w-full rounded-lg border-l-4 px-3 py-2 text-left text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${view === v.id ? 'border-[#B8902F] bg-slate-100 font-bold text-[#0B1F3A]' : 'border-transparent text-slate-700 hover:bg-slate-50'}`}>{v.name}</button>
       </li>)}</ul>}
     </nav>
-    <main className="min-w-0 flex-1 space-y-4 p-4 md:p-6">
+    <div className="min-w-0 flex-1 space-y-4 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
         <div><h1 className="text-xl font-bold text-[#0B1F3A]">TaxGuard AI Command Center</h1>
           <p className="text-sm text-slate-700">TaxGuard AI, developed and operated by Ophireum Technology. Read-only. Checked {when(report.checked_at)}.</p></div>
@@ -232,7 +232,7 @@ export function CommandCenterView({ report, onRefresh, initialView = 'architectu
       {view === 'evaluation' && <><EvaluationSection report={report} /><ExistingView view="evaluations" label="agent evaluation records" /></>}
       {view === 'operations' && <ExistingView view="security-events" label="AI security events" />}
       {section && <ModuleList section={section.id} report={report} />}
-    </main>
+    </div>
   </div>;
 }
 

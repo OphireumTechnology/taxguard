@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { latestRequestGate } from '../../hooks/latestRequestGate';
 import { JOB_STATUSES, jobActions, jobMessage, JobRequestError, jobService, type DurableJob, type JobStatus } from '../../services/jobService';
+import { Alert, Badge, LoadingIndicator } from '../ui';
 
 const PAGE = 25;
 const UNAVAILABLE = 'Verified queue, worker leases and dead-letter records are unavailable in this workspace. No worker activity or completed jobs are inferred.';
@@ -50,17 +51,17 @@ export function AdminJobQueuePanel() {
           <option value="">All</option>{JOB_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
         <button type="button" onClick={load} disabled={state.status === 'loading'} className="p-2 rounded-lg border border-slate-500">Refresh jobs</button>
       </div>
-      {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-      {state.status === 'loading' && <p role="status">Loading recorded jobs…</p>}
-      {state.status === 'error' && <p role="alert">Jobs could not be loaded. Nothing is shown in their place.</p>}
+      {notice && <Alert tone={notice.error ? 'error' : 'success'}>{notice.text}</Alert>}
+      {state.status === 'loading' && <LoadingIndicator label="Loading recorded jobs…" />}
+      {state.status === 'error' && <Alert tone="error">Jobs could not be loaded. Nothing is shown in their place.</Alert>}
       {state.status === 'ready' && (state.jobs!.length === 0 ? <p role="status">No jobs are recorded{status ? ` with status ${status}` : ''}.</p> :
-        <div className="overflow-x-auto"><table className="w-full text-left text-xs"><caption className="text-left py-2">{state.total} recorded job{state.total === 1 ? '' : 's'}</caption>
+        <div className="overflow-x-auto"><table className="w-full text-left text-xs"><caption className="text-left py-2 tabular-nums">{state.total} recorded job{state.total === 1 ? '' : 's'}</caption>
           <thead><tr>{['Type', 'Client', 'Status', 'Attempts', 'Last error', 'Created', 'Actions'].map(h => <th key={h} scope="col" className="p-2">{h}</th>)}</tr></thead>
           <tbody>{state.jobs!.map(j => { const can = jobActions(j.status); return <tr key={j.id} className="border-t border-slate-700">
             <td className="p-2">{j.jobType}</td><td className="p-2">{j.clientId ?? 'Practice-wide'}{j.caseId ? ` · ${j.caseId}` : ''}</td>
-            <td className="p-2">{j.status}</td><td className="p-2">{j.attemptCount} of {j.maxAttempts}</td>
+            <td className="p-2"><Badge tone={j.status === 'COMPLETED' ? 'success' : j.status === 'DEAD_LETTER' || j.status === 'FAILED' ? 'error' : j.status === 'CANCELLED' ? 'neutral' : 'info'}>{j.status}</Badge></td><td className="p-2 tabular-nums">{j.attemptCount} of {j.maxAttempts}</td>
             <td className="p-2">{j.lastErrorCode ? `${j.lastErrorCode}${j.lastErrorMessage ? ': ' + j.lastErrorMessage : ''}` : '—'}</td>
-            <td className="p-2"><time dateTime={j.createdAt}>{j.createdAt.slice(0, 16).replace('T', ' ')}</time></td>
+            <td className="p-2 tabular-nums"><time dateTime={j.createdAt}>{j.createdAt.slice(0, 16).replace('T', ' ')}</time></td>
             <td className="p-2 space-x-2">
               {can.retry && <button type="button" disabled={busy} onClick={() => act(j, 'retry')} aria-label={`Re-queue ${j.jobType} job ${j.id}`}>Re-queue</button>}
               {can.cancel && <button type="button" disabled={busy} onClick={() => act(j, 'cancel')} aria-label={`Cancel ${j.jobType} job ${j.id}`}>Cancel</button>}

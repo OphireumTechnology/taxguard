@@ -9,6 +9,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -203,7 +204,7 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => setCreateModalOpen(true)}
               className="px-3 py-1.5 bg-[#D4A843] hover:bg-[#c49a3c] text-[#06182B] rounded text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
             >
@@ -346,7 +347,7 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
 
                 <div className="flex items-center gap-2">
                   {isOpen && (
-                    <button
+                    <button type="button"
                       onClick={() => {
                         setTargetException(exc);
                         setResolutionAction('RESOLVE');
@@ -401,7 +402,7 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
 
       {/* DISPOSITION MODAL (RESOLVE OR WAIVE) */}
       {targetException && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Disposition Exception" onClose={() => setTargetException(null)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -410,7 +411,7 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
                   ID: {targetException.exceptionId} • Category: {targetException.category}
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setTargetException(null)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -484,12 +485,12 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* CREATE EXCEPTION MODAL */}
       {createModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Log Collection Exception" onClose={() => setCreateModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -498,7 +499,7 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
                   Record an intake or evidence discrepancy into the unified exceptions registry.
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setCreateModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -621,7 +622,7 @@ export const StageTwoExceptionsView: React.FC<StageTwoExceptionsViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

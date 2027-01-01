@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   Inbox,
   Send,
@@ -221,7 +222,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => {
                 setSelectedRequirementId(requirements[0]?.requirementId || '');
                 setCustomTitle(requirements[0]?.title || '');
@@ -274,13 +275,13 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
       {/* Filter and Search Bar */}
       <div className="p-4 bg-[#0D2745] border border-slate-700/60 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-[#7F91A6] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search requests by title, document, ID..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#7F91A6] focus:outline-hidden focus:border-[#D4A843]"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-hidden focus:border-[#D4A843]"
           />
         </div>
 
@@ -355,7 +356,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
                 <div className="flex flex-wrap items-center gap-2">
                   {(req.status === 'OPEN' || req.status === 'IN_PROGRESS') && (
                     <>
-                      <button
+                      <button type="button"
                         onClick={() => handleSendReminder(req)}
                         className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
                       >
@@ -363,7 +364,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
                         <span>Chase Client ({req.reminderCount})</span>
                       </button>
 
-                      <button
+                      <button type="button"
                         onClick={() => {
                           setResolvingRequest(req);
                           setResolutionStatus('SATISFIED');
@@ -414,7 +415,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
 
         {filteredRequests.length === 0 && (
           <div className="p-8 text-center text-[#A9B7C8] text-xs bg-[#0D2745] border border-slate-700/60 rounded-xl space-y-1">
-            <Inbox className="w-8 h-8 text-[#7F91A6] mx-auto" />
+            <Inbox className="w-8 h-8 text-[#94A3B8] mx-auto" />
             <div className="font-bold text-[#F8FAFC]">No Document Requests Found</div>
             <p className="text-[11px] text-[#A9B7C8]">
               No active or historical document clarification requests exist for this tax cycle.
@@ -425,7 +426,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
 
       {/* CREATE REQUEST MODAL (TG-COL-022) */}
       {createModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Create Document Request" onClose={() => setCreateModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -434,7 +435,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
                   TG-COL-022: Controlled document request with duplicate request prevention.
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setCreateModalOpen(false)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -573,12 +574,12 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* RESOLUTION MODAL */}
       {resolvingRequest && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Disposition Document Request" onClose={() => setResolvingRequest(null)} className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white border border-neutral-300 rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
@@ -587,7 +588,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
                   Request ID: {resolvingRequest.requestId} • {resolvingRequest.title}
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setResolvingRequest(null)}
                 className="p-1 text-neutral-500 hover:text-neutral-900 rounded"
               >
@@ -649,7 +650,7 @@ export const StageTwoDocumentRequestsView: React.FC<StageTwoDocumentRequestsView
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

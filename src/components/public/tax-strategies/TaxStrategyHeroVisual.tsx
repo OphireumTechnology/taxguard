@@ -154,7 +154,7 @@ export const TaxStrategyHeroVisual: React.FC<TaxStrategyHeroVisualProps> = ({
             <ShieldCheck className="w-4 h-4 text-[#E5B552] shrink-0" />
             <span>Structured Tax Strategy &amp; Independent CPA Review</span>
           </div>
-          <span className="hidden sm:inline font-mono text-[10px] tracking-wider uppercase text-slate-300/80">
+          <span className="hidden sm:inline font-mono text-xs tracking-wider uppercase text-slate-300/80">
             Conceptual Visual
           </span>
         </div>

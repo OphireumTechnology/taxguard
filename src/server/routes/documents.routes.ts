@@ -4,7 +4,8 @@
  * short-lived signed download tokens, versioning, and client isolation.
  */
 
-import { Router, Request, Response } from 'express';
+import { Request, Response } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import { randomUUID, randomBytes } from 'crypto';
 import { db } from '../db';
 import {
@@ -18,7 +19,7 @@ import { processDocumentExtraction } from '../aiExtraction';
 import { isAssignmentCurrentlyEffective } from '../assignment-authorization';
 import { MAX_BATCH_FILES, formatDocumentSize, isUploadRejected, validateDocumentUpload, type UploadRejectionCode } from '../documentUploadValidation';
 
-export const documentsRouter = Router();
+export const documentsRouter = createForwardingRouter();
 
 const SIGNED_TOKEN_EXPIRATION_MS = 5 * 60 * 1000; // 5 minutes
 const REVIEW_DECISION_STATUSES: ReadonlySet<DocumentStatus> = new Set<DocumentStatus>([

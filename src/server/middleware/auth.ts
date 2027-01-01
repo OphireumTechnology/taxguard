@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { MAX_PASSWORD_LENGTH } from '../security/authSecurity';
 import type { Request, Response, NextFunction } from 'express';
 import type { TaxGuardDatabase } from '../db/database';
 import { recordAiSecurityEvent } from '../db/database';
@@ -78,9 +79,9 @@ export const CLIENT_AND_STAFF_ROLES = new Set([
 ]);
 
 export function isLocalAuthAuthorized(): boolean {
-  if (process.env.NODE_ENV === 'production') {
-    return process.env.TAXGUARD_ALLOW_LOCAL_AUTH === 'true';
-  }
+  // Never in production, whatever TAXGUARD_ALLOW_LOCAL_AUTH says: production sign-in is Supabase with AAL2 only. The
+  // routes using this are not mounted by productionApp; this keeps a misconfiguration from mattering if they ever were.
+  if (process.env.NODE_ENV === 'production') return false;
   return process.env.TAXGUARD_ALLOW_LOCAL_AUTH !== 'false';
 }
 
@@ -89,12 +90,16 @@ export function hashSessionToken(token: string): string {
 }
 
 export function hashPasswordScrypt(password: string, salt?: string): string {
+  if (typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) {
+    throw Object.assign(new Error('Password exceeds maximum allowed length.'), { code: 'PASSWORD_TOO_LONG', status: 400 });
+  }
   const usedSalt = salt ?? crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, usedSalt, 64).toString('hex');
   return `scrypt$${usedSalt}$${derived}`;
 }
 
 export function verifyPasswordScrypt(password: string, storedHash: string): boolean {
+  if (!password || typeof password !== 'string' || password.length > MAX_PASSWORD_LENGTH) return false;
   const parts = storedHash.split('$');
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const [, salt, expectedHex] = parts;

@@ -37,45 +37,45 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         type="button"
         onClick={() => onSelectTab('overview')}
         className={`flex flex-col items-center gap-1 min-w-[56px] py-1 transition-colors ${
-          isOverview ? 'text-[#C99A3D]' : 'text-slate-400 hover:text-slate-200'
+          isOverview ? 'text-[#D4A843]' : 'text-slate-400 hover:text-slate-200'
         }`}
       >
         <LayoutDashboard className="w-5 h-5" />
-        <span className="text-[10px] font-medium">Overview</span>
+        <span className="text-xs font-medium">Overview</span>
       </button>
 
       <button
         type="button"
         onClick={() => onSelectTab('workspace')}
         className={`flex flex-col items-center gap-1 min-w-[56px] py-1 transition-colors ${
-          isWorkspace ? 'text-[#C99A3D]' : 'text-slate-400 hover:text-slate-200'
+          isWorkspace ? 'text-[#D4A843]' : 'text-slate-400 hover:text-slate-200'
         }`}
       >
         <Briefcase className="w-5 h-5" />
-        <span className="text-[10px] font-medium">Workspace</span>
+        <span className="text-xs font-medium">Workspace</span>
       </button>
 
       <button
         type="button"
         onClick={() => onSelectTab('approvals')}
         className={`flex flex-col items-center gap-1 min-w-[56px] py-1 relative transition-colors ${
-          isApprovals ? 'text-[#C99A3D]' : 'text-slate-400 hover:text-slate-200'
+          isApprovals ? 'text-[#D4A843]' : 'text-slate-400 hover:text-slate-200'
         }`}
       >
         <div className="relative">
           <ShieldCheck className="w-5 h-5" />
           {pendingApprovalsCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#C99A3D]" />
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#D4A843]" />
           )}
         </div>
-        <span className="text-[10px] font-medium">Approvals</span>
+        <span className="text-xs font-medium">Approvals</span>
       </button>
 
       <button
         type="button"
         onClick={() => onSelectTab('messages')}
         className={`flex flex-col items-center gap-1 min-w-[56px] py-1 relative transition-colors ${
-          isMessages ? 'text-[#C99A3D]' : 'text-slate-400 hover:text-slate-200'
+          isMessages ? 'text-[#D4A843]' : 'text-slate-400 hover:text-slate-200'
         }`}
       >
         <div className="relative">
@@ -84,7 +84,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400" />
           )}
         </div>
-        <span className="text-[10px] font-medium">Messages</span>
+        <span className="text-xs font-medium">Messages</span>
       </button>
 
       <button
@@ -93,7 +93,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         className="flex flex-col items-center gap-1 min-w-[56px] py-1 text-slate-400 hover:text-slate-200 transition-colors"
       >
         <Menu className="w-5 h-5" />
-        <span className="text-[10px] font-medium">Menu</span>
+        <span className="text-xs font-medium">Menu</span>
       </button>
     </nav>
   );

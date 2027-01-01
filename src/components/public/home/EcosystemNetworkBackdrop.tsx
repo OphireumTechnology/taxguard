@@ -142,7 +142,7 @@ export const EcosystemNetworkBackdrop: React.FC<EcosystemNetworkBackdropProps> =
                 fill="none"
                 stroke={edgeActive ? strokeColor : 'rgba(148, 163, 184, 0.16)'}
                 strokeWidth={edgeActive ? 1.75 : 0.9}
-                className="transition-all duration-300"
+                className="transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
               />
 
               {/* Animated flowing ledger trace */}
@@ -187,14 +187,14 @@ export const EcosystemNetworkBackdrop: React.FC<EcosystemNetworkBackdropProps> =
                 r={active ? 46 : 26}
                 fill="url(#destria-node-halo)"
                 opacity={active ? 0.9 : 0.38}
-                className="transition-all duration-300"
+                className="transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
               />
               <polygon
                 points="0,-13 11,-6.5 11,6.5 0,13 -11,6.5 -11,-6.5"
                 fill="rgba(6, 24, 43, 0.9)"
                 stroke={active ? '#E5B552' : 'rgba(125, 211, 252, 0.38)'}
                 strokeWidth={active ? 1.4 : 0.9}
-                className="transition-all duration-300"
+                className="transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
               />
               <circle
                 r={active ? 3.5 : 2.2}

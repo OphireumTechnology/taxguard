@@ -1,0 +1,231 @@
+requirement,module,unit,database,browser,tests,status
+AGENT-A00,AI workforce,4,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/aiA00Orchestration.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A01,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A02,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A03,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A04,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A05,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A06,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A07,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A08,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A09,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A10,AI workforce,4,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/aiDocumentDuplicateAdvisory.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,APPROVAL_BLOCKED
+AGENT-A11,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A12,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A13,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A14,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A15,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A16,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A17,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A18,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A19,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A20,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A21,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A22,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A23,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A24,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A25,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A26,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A27,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A28,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A29,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A30,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A31,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A32,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A33,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A34,AI workforce,4,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/aiHumanProposalReview.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,APPROVAL_BLOCKED
+AGENT-A35,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,APPROVAL_BLOCKED
+AGENT-A36,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A37,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,APPROVAL_BLOCKED
+AGENT-A38,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,APPROVAL_BLOCKED
+AGENT-A39,AI workforce,2,0,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts,APPROVAL_BLOCKED
+AGENT-A40,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A41,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A42,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A43,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A44,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A45,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A46,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A47,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A48,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A49,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A50,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A51,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A52,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A53,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,CPA_BLOCKED
+AGENT-A54,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A55,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A56,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A57,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A58,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A59,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+AGENT-A60,AI workforce,3,1,0,src/tests/aiArchitectureMapping.test.ts src/tests/aiGovernanceControlPlane.test.ts src/tests/agentVerificationMatrix.test.ts src/tests-db/agentWorkforce.db.test.ts,VERIFIED_LOCAL
+STAGE-01-GATE,Controls,3,0,0,src/tests/serverStageGateOrchestrator.test.ts src/tests/caseAuthorityHttp.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-01-PRODUCT,Workflow,3,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/serverStageGateOrchestrator.test.ts src/tests/caseAuthorityHttp.test.ts,APPROVAL_BLOCKED
+STAGE-02-GATE,Controls,3,0,0,src/tests/serverStageGateOrchestrator.test.ts src/tests/caseAuthorityHttp.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-02-PRODUCT,Workflow,3,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/serverStageGateOrchestrator.test.ts src/tests/caseAuthorityHttp.test.ts,PROVIDER_BLOCKED
+STAGE-03-GATE,Controls,3,0,0,src/tests/serverStageGateOrchestrator.test.ts src/tests/caseAuthorityHttp.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-03-PRODUCT,Workflow,3,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/serverStageGateOrchestrator.test.ts src/tests/caseAuthorityHttp.test.ts,PROVIDER_BLOCKED
+STAGE-04-GATE,Controls,2,0,0,src/tests/productionStages04Through09.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-04-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/productionStages04Through09.test.ts,APPROVAL_BLOCKED
+STAGE-05-GATE,Controls,2,0,0,src/tests/productionStages04Through09.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-05-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/productionStages04Through09.test.ts,APPROVAL_BLOCKED
+STAGE-06-GATE,Controls,2,0,0,src/tests/productionStages04Through09.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-06-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/productionStages04Through09.test.ts,APPROVAL_BLOCKED
+STAGE-07-GATE,Controls,2,0,0,src/tests/productionStages04Through09.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-07-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/productionStages04Through09.test.ts,APPROVAL_BLOCKED
+STAGE-08-GATE,Controls,2,0,0,src/tests/productionStages04Through09.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-08-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/productionStages04Through09.test.ts,APPROVAL_BLOCKED
+STAGE-09-GATE,Controls,2,0,0,src/tests/productionStages04Through09.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-09-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/productionStages04Through09.test.ts,CPA_BLOCKED
+STAGE-10-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-10-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,APPROVAL_BLOCKED
+STAGE-11-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-11-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,PROVIDER_BLOCKED
+STAGE-12-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-12-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,PROVIDER_BLOCKED
+STAGE-13-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-13-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,PROVIDER_BLOCKED
+STAGE-14-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-14-PRODUCT,Workflow,2,1,1,src/tests-db/caseFollowUp.db.test.ts src/tests-e2e/27-letters-and-renewal.e2e.test.ts src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,APPROVAL_BLOCKED
+STAGE-15-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-15-PRODUCT,Workflow,2,0,0,src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,APPROVAL_BLOCKED
+STAGE-16-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-16-PRODUCT,Workflow,2,1,1,src/tests-db/caseFollowUp.db.test.ts src/tests-e2e/27-letters-and-renewal.e2e.test.ts src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,APPROVAL_BLOCKED
+STAGE-17-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-17-PRODUCT,Workflow,2,1,1,src/tests-db/caseFollowUp.db.test.ts src/tests-e2e/27-letters-and-renewal.e2e.test.ts src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,APPROVAL_BLOCKED
+STAGE-18-GATE,Controls,2,0,0,src/tests/completeTaxGuardLifecycleStages10Through18.test.ts src/tests/stageGateUnknownEvidence.test.ts,VERIFIED_LOCAL
+STAGE-18-PRODUCT,Workflow,2,1,1,src/tests-db/caseFollowUp.db.test.ts src/tests-e2e/27-letters-and-renewal.e2e.test.ts src/tests/clientStageActionTruthfulness.test.tsx src/tests/completeTaxGuardLifecycleStages10Through18.test.ts,APPROVAL_BLOCKED
+ROLE-CLIENT-READ,Portals,1,0,0,src/tests/clientDashboardMasterplan.test.tsx,VERIFIED_LOCAL
+ROLE-CLIENT-FULL,Roles,1,0,0,src/tests/clientDashboardMasterplan.test.tsx,APPROVAL_BLOCKED
+ROLE-ACCOUNTANT-READ,Portals,1,0,0,src/tests/accountantDashboardMasterplan.test.tsx,VERIFIED_LOCAL
+ROLE-ACCOUNTANT-FULL,Roles,1,0,0,src/tests/accountantDashboardMasterplan.test.tsx,APPROVAL_BLOCKED
+ROLE-REVIEWER-READ,Portals,1,0,0,src/tests/reviewerDashboardAuthority.test.ts,VERIFIED_LOCAL
+ROLE-REVIEWER-FULL,Roles,1,0,0,src/tests/reviewerDashboardAuthority.test.ts,APPROVAL_BLOCKED
+ROLE-BOOKKEEPER-READ,Accounting,1,0,0,src/tests/bookkeeperDashboardAuthority.test.ts,VERIFIED_LOCAL
+ROLE-BOOKKEEPER-FULL,Roles,1,0,0,src/tests/bookkeeperDashboardAuthority.test.ts,APPROVAL_BLOCKED
+ROLE-PRACTICE-MANAGER-READ,Portals,1,0,0,src/tests/practiceManagerAuthority.test.ts,VERIFIED_LOCAL
+ROLE-PRACTICE-MANAGER-FULL,Roles,1,0,0,src/tests/practiceManagerAuthority.test.ts,APPROVAL_BLOCKED
+ROLE-CLIENT-SERVICE-READ,Portals,1,0,0,src/tests/clientServiceAuthority.test.ts,VERIFIED_LOCAL
+ROLE-CLIENT-SERVICE-FULL,Roles,1,0,0,src/tests/clientServiceAuthority.test.ts,APPROVAL_BLOCKED
+ROLE-ADMIN-READ,Portals,1,0,0,src/tests/adminOperationalTruthfulness.test.tsx,VERIFIED_LOCAL
+ROLE-ADMIN-FULL,Roles,1,0,0,src/tests/adminOperationalTruthfulness.test.tsx,APPROVAL_BLOCKED
+ROLE-BILLING-FINANCE,Roles,1,0,0,src/tests/dashboardShellAccess.test.ts,APPROVAL_BLOCKED
+ROLE-SECURITY-COMPLIANCE,Roles,1,0,0,src/tests/dashboardShellAccess.test.ts,APPROVAL_BLOCKED
+ROLE-EXECUTIVE-OWNER,Roles,1,0,0,src/tests/dashboardShellAccess.test.ts,APPROVAL_BLOCKED
+CONTROL-STAGING-SCENARIOS,Controls,1,0,0,src/tests/stagingAcceptanceCoverage.test.ts,VERIFIED_LOCAL
+CONTROL-TRACEABILITY-HASHES,Controls,1,0,0,src/tests/traceabilityEvidenceIntegrity.test.ts,VERIFIED_LOCAL
+CONTROL-E2E-DURABLE-STAFF-SECURITY,Security,0,0,1,src/tests-e2e/08-durable-staff-security.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-STAFF-ACCESS-HARDENING,Security,1,0,0,src/tests/staffAccessHardening.test.ts,VERIFIED_LOCAL
+CONTROL-MFA-RECOVERY-COMPLETION,Security,1,0,0,src/tests/mfaRecoveryCompletion.test.ts,VERIFIED_LOCAL
+CONTROL-MFA-RECOVERY-UI,Security,1,0,0,src/tests/mfaRecoveryHistory.test.ts,VERIFIED_LOCAL
+CONTROL-TAX-RULE-VERIFICATION-CASES,Tax,1,0,0,src/tests/taxRuleVerificationCases.test.ts,VERIFIED_LOCAL
+CONTROL-MIGRATION-READINESS-AUDIT,Controls,1,0,0,src/tests/migrationReadinessAudit.test.ts,VERIFIED_LOCAL
+CONTROL-BILLING-CLIENT-PROJECTION-DB,Accounting,1,0,0,src/tests/billingClientProjection.test.ts,VERIFIED_LOCAL
+CONTROL-DURABLE-SECURITY-EVENTS,Security,1,0,0,src/tests/securityEvents.test.ts,VERIFIED_LOCAL
+CONTROL-DATA-API-LOCKDOWN,Controls,1,0,0,src/tests/migrationReadinessAudit.test.ts,VERIFIED_LOCAL
+CONTROL-DOCUMENT-SCAN-REQUESTS,Documents,1,0,0,src/tests/malwareScanning.test.ts,VERIFIED_LOCAL
+CONTROL-LEGACY-ROUTE-RETIREMENT,Controls,1,0,0,src/tests/legacyRouteRetirement.test.ts,VERIFIED_LOCAL
+CONTROL-STAGING-ENVIRONMENT-VALIDATOR,Controls,1,0,0,src/tests/stagingEnvironmentValidator.test.ts,VERIFIED_LOCAL
+CONTROL-MFA-VALIDATION-READINESS,Security,1,0,0,src/tests/providerValidationTarget.test.ts,VERIFIED_LOCAL
+CONTROL-BACKUP-RESTORE-REHEARSAL,Controls,0,1,0,src/tests-db/backupRestore.db.test.ts,VERIFIED_LOCAL
+CONTROL-HEALTH-OBSERVABILITY,Controls,1,0,0,src/tests/healthEndpoints.test.ts,VERIFIED_LOCAL
+CONTROL-AI-COMMISSIONING-MATRIX,AI workforce,1,0,0,src/tests/aiCommissioningMatrix.test.ts,VERIFIED_LOCAL
+CONTROL-FRONTEND-TRUTHFUL-STAGES,Pages,1,0,0,src/tests/stageCapabilities.test.ts,VERIFIED_LOCAL
+CONTROL-FRONTEND-DURABLE-CLIENT-PORTAL,Pages,1,0,0,src/tests/phase12bFrontend.test.tsx,VERIFIED_LOCAL
+CONTROL-FRONTEND-REACHABILITY-GUARD,Pages,2,0,0,src/tests/frontendReachabilityGuard.test.ts src/tests/frontendProductionRouteContract.test.ts,VERIFIED_LOCAL
+CONTROL-FRONTEND-STAFF-WORKSPACES,Security,0,0,1,src/tests-e2e/14-phase12b-frontend.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-FRONTEND-AI-COMMISSIONING-VIEW,Pages,1,0,0,src/tests/phase12bFrontend.test.tsx,VERIFIED_LOCAL
+CONTROL-FRONTEND-HONEST-PUBLIC-FORMS,Pages,1,0,0,src/tests/phase12bFrontend.test.tsx,VERIFIED_LOCAL
+CONTROL-PHASE12C-SESSION-ISOLATION,Pages,1,0,0,src/tests/phase12cFrontend.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE12C-NOTIFICATIONS,Pages,0,0,1,src/tests-e2e/15-phase12c-recovery.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE12C-NAVIGATION,Pages,0,0,1,src/tests-e2e/15-phase12c-recovery.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE12C-REPLACEMENT,Pages,0,0,1,src/tests-e2e/15-phase12c-recovery.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE12C-ACCESSIBILITY,Pages,0,0,1,src/tests-e2e/15-phase12c-recovery.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE12C-C9-CONFIDENTIALITY,Pages,1,0,0,src/tests/clientDocumentConfidentialityHttp.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C3-CLIENT-CASE-STAGES,Controls,1,0,0,src/tests/portalCaseStages.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C1-CONSULTATION-HISTORY,Controls,1,0,0,src/tests/portalConsultations.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C4-STAFF-ONBOARDING,Security,1,0,0,src/tests/staffOnboardingStatus.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C5-CONSULTATION-ROOMS,Controls,1,0,0,src/tests/appointmentRooms.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C6-NOTIFICATION-PREFERENCES,Controls,1,0,0,src/tests/notificationPreferences.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C7-LIVE-COMMISSIONING,Controls,1,0,0,src/tests/aiCommissioningRecords.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C8-CONTACT-INTAKE,Controls,1,0,0,src/tests/contactIntake.test.ts,VERIFIED_LOCAL
+CONTROL-CONTRACT-C2-CLIENT-MFA-STATUS,Security,1,0,0,src/tests/clientMfaStatus.test.tsx,IMPLEMENTED_UNVERIFIED
+CONTROL-PHASE13A-BROWSER-JOURNEYS,Controls,0,0,1,src/tests-e2e/15-phase13a-contracts.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-CONSULTATION-REQUESTS,Controls,1,0,0,src/tests/consultationRequests.test.ts,VERIFIED_LOCAL
+CONTROL-CLIENT-PORTAL-READS,Portals,1,0,0,src/tests/clientPortalReadsAndReassignment.test.ts,VERIFIED_LOCAL
+CONTROL-REASSIGNMENT-REQUESTS,Controls,1,0,0,src/tests/clientPortalReadsAndReassignment.test.ts,VERIFIED_LOCAL
+CONTROL-AUDIT-SECURITY-VIEW,Security,1,0,0,src/tests/auditCenter.test.ts,VERIFIED_LOCAL
+CONTROL-CLIENT-BILLING-PROJECTION,Accounting,1,0,0,src/tests/billingHttp.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE10-MANIFEST,Controls,1,0,0,src/tests/stagingMigrationManifest.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE10-SECURITY-INGEST,Security,1,0,0,src/tests/securityEventRecorder.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE10-SCANNER,Controls,1,0,0,src/tests/authenticatedScanner.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE10-LEGACY,Controls,1,0,0,src/tests/legacyRouteBoundary.test.ts,VERIFIED_LOCAL
+CONTROL-PHASE10-AI-READINESS,AI workforce,1,0,0,src/tests/phase10AiReadiness.test.ts,VERIFIED_LOCAL
+CONTROL-APPOINTMENTS,Controls,1,0,0,src/tests/appointments.test.ts,VERIFIED_LOCAL
+CONTROL-AUDIT-CENTER,Controls,1,0,0,src/tests/auditCenter.test.ts,VERIFIED_LOCAL
+CONTROL-LEGAL-COORDINATION,Controls,1,0,0,src/tests/legalMatters.test.ts,VERIFIED_LOCAL
+CONTROL-CLIENT-MESSAGING,Controls,1,0,0,src/tests/clientMessaging.test.ts,VERIFIED_LOCAL
+CONTROL-TAX-RULE-COVERAGE,Tax,1,0,0,src/tests/taxRuleCoverage.test.ts,VERIFIED_LOCAL
+CONTROL-TAX-ENGINE-FOUNDATION,Tax,1,0,0,src/tests/taxEngineHttp.test.ts,VERIFIED_LOCAL
+CONTROL-ROLE-DASHBOARDS-DURABLE,Portals,1,0,0,src/tests/roleDashboardsHttp.test.ts,VERIFIED_LOCAL
+CONTROL-DOCUMENT-REQUESTS,Documents,1,0,0,src/tests/documentRequestsHttp.test.ts,VERIFIED_LOCAL
+CONTROL-E2E-BROWSER,Controls,0,0,1,src/tests-e2e/02-practice-documents-billing.e2e.test.ts,VERIFIED_LOCAL
+CONTROL-DB-CONCURRENCY,Controls,0,1,0,src/tests-db/concurrency.db.test.ts,VERIFIED_LOCAL
+CONTROL-BOOKKEEPER-LEDGER,Accounting,1,0,0,src/tests/bookkeeperDurableHttp.test.ts,VERIFIED_LOCAL
+CONTROL-BOOK-TO-TAX,Tax,1,0,0,src/tests/bookToTaxHttp.test.ts,VERIFIED_LOCAL
+CONTROL-BILLING,Accounting,1,0,0,src/tests/billingHttp.test.ts,VERIFIED_LOCAL
+CONTROL-DOCUMENT-VAULT,Documents,1,0,0,src/tests/documentVaultHttp.test.ts,VERIFIED_LOCAL
+CONTROL-DOCUMENT-C9-CONFIDENTIALITY,Documents,0,1,0,src/tests-db/clientDocumentConfidentiality.db.test.ts,VERIFIED_LOCAL
+CONTROL-CASE-WORKFLOW,Controls,1,0,0,src/tests/caseWorkflowHttp.test.ts,VERIFIED_LOCAL
+CONTROL-PRACTICE-CLIENTS,Controls,1,0,0,src/tests/practiceManagementHttp.test.ts,VERIFIED_LOCAL
+CONTROL-LEDGER-DURABLE,Accounting,1,2,0,src/tests/durableLedgerSql.test.ts src/tests-db/concurrency.db.test.ts src/tests-db/ledgerWriteRetries.db.test.ts,VERIFIED_LOCAL
+CONTROL-LEDGER-WORKFLOWS,Accounting,1,0,0,src/tests/durableLedgerHttp.test.ts,VERIFIED_LOCAL
+CONTROL-LEDGER-INTEGRITY,Accounting,1,0,0,src/tests/ledgerIntegrityAndPeriodClose.test.ts,VERIFIED_LOCAL
+CONTROL-PROPOSAL-COMPOSITION,Controls,1,0,0,src/tests/proposalCompositionSecurity.test.ts,VERIFIED_LOCAL
+CONTROL-STAFF-ACCOUNT-SECURITY,Security,1,0,0,src/tests/staffAccountSecurityPage.test.tsx,VERIFIED_LOCAL
+CONTROL-STAFF-SESSIONS,Security,1,1,0,src/tests/staffSessionManagementHttp.test.ts src/tests-db/concurrency.db.test.ts,VERIFIED_LOCAL
+CONTROL-STAFF-CEILING,Security,1,0,0,src/tests/staffRoutingAuthorityCeiling.test.ts,VERIFIED_LOCAL
+CONTROL-LEGACY-PROFESSIONAL,Controls,1,0,0,src/tests/legacyProfessionalAuthorityBoundary.test.ts,VERIFIED_LOCAL
+CONTROL-STAGING-CONFIG,Controls,1,0,0,src/tests/stagingConfiguration.test.ts,VERIFIED_LOCAL
+CONTROL-ACCEPTANCE-RUNNER,Controls,1,0,0,src/tests/syntheticAcceptancePlan.test.ts,VERIFIED_LOCAL
+CONTROL-ENV-CONFIG,Controls,1,0,0,src/tests/environmentConfigurationIntegrity.test.ts,VERIFIED_LOCAL
+CONTROL-SCHEMA-PROBES,Controls,1,0,0,src/tests/readinessProbeBoundaries.test.ts,VERIFIED_LOCAL
+CONTROL-SHELL-SESSION,Controls,1,0,0,src/tests/dashboardShellAuthorityRemount.test.tsx,VERIFIED_LOCAL
+CONTROL-MIGRATION-PREP,Controls,1,0,0,src/tests/migrationPreparationIntegrity.test.ts,VERIFIED_LOCAL
+CONTROL-AUDIT-PROPOSAL,Controls,1,0,0,src/tests/auditAppendOnlyProposal.test.ts,VERIFIED_LOCAL
+CONTROL-GATE-BOOLEAN,Controls,1,0,0,src/tests/stageGateBridgeBoolean.test.ts,VERIFIED_LOCAL
+CONTROL-IDENTITY,Controls,5,0,0,src/tests/productionApiHttp.test.ts src/tests/sessionTokenStorageRecovery.test.ts src/tests/legacyWorkflowHintCleanup.test.ts src/tests/apiResponseRecovery.test.ts src/tests/authFormLabelAssociations.test.tsx,VERIFIED_LOCAL
+CONTROL-ASSIGNMENT,Controls,1,0,0,src/tests/staffAssignmentDateAuthorization.test.ts,VERIFIED_LOCAL
+CONTROL-RLS,Controls,2,0,0,src/tests/stageTwoStorageAndAssignmentGovernance.test.ts src/tests/coreRlsRoleExecution.test.ts,VERIFIED_LOCAL
+CONTROL-CONSENT,Controls,1,0,0,src/tests/profileRecordedEvidence.test.ts,VERIFIED_LOCAL
+CONTROL-CONSENT-POLICY,Governance,1,0,0,src/tests/aiGovernanceControlPlane.test.ts,APPROVAL_BLOCKED
+CONTROL-EVIDENCE,Controls,1,0,0,src/tests/aiGovernedCapabilities.test.ts,VERIFIED_LOCAL
+CONTROL-UNTRUSTED,Controls,1,0,0,src/tests/aiGovernedGateway.test.ts,VERIFIED_LOCAL
+CONTROL-KILL,Controls,1,0,0,src/tests/aiGovernanceControlPlane.test.ts,VERIFIED_LOCAL
+CONTROL-GATEWAY,Controls,1,0,0,src/tests/aiGovernedGateway.test.ts,VERIFIED_LOCAL
+CONTROL-CAPABILITY,Controls,1,0,0,src/tests/aiGovernedCapabilitiesPersistence.test.ts,VERIFIED_LOCAL
+CONTROL-LEDGER,Accounting,1,0,0,src/tests/aiExecutionLedger.test.ts,VERIFIED_LOCAL
+CONTROL-HUMAN-RETURN,Controls,1,0,0,src/tests/aiHumanProposalReview.test.ts,VERIFIED_LOCAL
+CONTROL-MATERIAL-DRAFT,Controls,1,0,0,src/tests/aiMaterialActionPreparation.test.ts,VERIFIED_LOCAL
+CONTROL-MATERIAL-WRITE,Governance,1,0,0,src/tests/aiHumanProposalReview.test.ts,APPROVAL_BLOCKED
+CONTROL-SQL-READ,Controls,3,0,0,src/tests/sqlCaseReadPreparation.test.ts src/tests/sqlReviewerQueuePreparation.test.ts src/tests/coreRlsRoleExecution.test.ts,VERIFIED_LOCAL
+CONTROL-DURABILITY,Database,2,1,0,src/tests/durableAuthority.test.ts src/tests/productionRouteInventory.test.ts src/tests-db/durableJobQueue.db.test.ts,APPROVAL_BLOCKED
+CONTROL-IDEMPOTENCY,Controls,1,0,0,src/tests/legacyIdempotencyIntegrity.test.ts,VERIFIED_LOCAL
+CONTROL-JOB-QUEUE,Controls,2,0,0,src/tests/legacyJobClaimIntegrity.test.ts src/tests/legacyJobSnapshotIsolation.test.ts,VERIFIED_LOCAL
+CONTROL-MALWARE,Integrations,1,0,0,src/tests/stageTwoProductionVerification.test.ts,PROVIDER_BLOCKED
+CONTROL-OCR,Controls,1,0,0,src/tests/ocrTransportPreparation.test.ts,VERIFIED_LOCAL
+CONTROL-CALCULATION,Controls,1,0,0,src/tests/taxCalculationCore.test.ts,VERIFIED_LOCAL
+CONTROL-ACCOUNTING-PROVIDER,Integrations,3,1,0,src/tests/accountingSyncAuthorization.test.ts src/tests/accountingSyncHttp.test.ts src/tests-db/accountingSyncConcurrency.db.test.ts src/tests/taxGuardBookkeepingEngine.test.ts,PROVIDER_BLOCKED
+CONTROL-PAYMENT,Integrations,1,0,0,src/tests/paymentsRouteAuthority.test.ts,PROVIDER_BLOCKED
+CONTROL-COMMUNICATION,Controls,1,0,0,src/tests/clientServiceAuthority.test.ts,VERIFIED_LOCAL
+CONTROL-LEGACY,Controls,1,0,0,src/tests/aiLegacyProductionBoundary.test.ts,VERIFIED_LOCAL
+CONTROL-NAVIGATION,Controls,1,0,0,src/tests/dashboardApplicationShell.test.tsx,VERIFIED_LOCAL
+CONTROL-BROWSER,Controls,5,0,0,src/tests/syntheticShellIsolation.test.ts src/tests/localBrowserPrerequisites.test.ts src/tests/localBrowserSetup.test.ts src/tests/syntheticFixtureLabels.test.tsx src/tests/productAnonymousBrowserBoundary.test.ts,VERIFIED_LOCAL
+CONTROL-BUNDLE,Controls,1,0,0,src/tests/lazyWorkspaceRouting.test.tsx,VERIFIED_LOCAL
+CONTROL-READINESS,Controls,1,0,0,src/tests/providerConfigurationTruthfulness.test.ts,VERIFIED_LOCAL
+CONTROL-OPS,Integrations,1,0,0,src/tests/finalReleaseGateVerification.test.ts,PROVIDER_BLOCKED
+AI-17,Governance,1,0,0,src/tests/aiLegacyProductionBoundary.test.ts,APPROVAL_BLOCKED
+AI-18,Governance,1,0,0,src/tests/aiLegacyProductionBoundary.test.ts,APPROVAL_BLOCKED
+AI-19,Governance,1,0,0,src/tests/aiLegacyProductionBoundary.test.ts,APPROVAL_BLOCKED
+AI-20,Governance,1,0,0,src/tests/aiLegacyProductionBoundary.test.ts,APPROVAL_BLOCKED

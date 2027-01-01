@@ -20,7 +20,7 @@ const StaticBackdropFallback: React.FC = () => (
     data-testid="admin-technology-background-fallback"
     className="pointer-events-none absolute inset-0"
     style={{
-      background: 'linear-gradient(155deg, #061426 0%, #0B1F36 55%, #051120 100%)'
+      background: 'linear-gradient(155deg, #06182B 0%, #0B1F36 55%, #051120 100%)'
     }}
   />
 );
@@ -64,7 +64,7 @@ export const AdminPortalLoginLayout: React.FC<AdminPortalLoginLayoutProps> = ({ 
     <div
       ref={containerRef}
       data-testid="admin-portal-login-layout"
-      className="relative overflow-x-clip bg-[#061426] text-white"
+      className="relative overflow-x-clip bg-[#06182B] text-white"
     >
       <DecorativeBackgroundBoundary>
         <Suspense fallback={<StaticBackdropFallback />}>

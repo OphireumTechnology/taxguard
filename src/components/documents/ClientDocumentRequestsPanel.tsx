@@ -3,6 +3,7 @@ import { ACCEPTED_TYPES, newVaultKey, vaultMessage, vaultService } from '../../s
 import { documentRequestService, requestMessage, requestStatusText, type ClientNotification, type DocumentRequestItem } from '../../services/documentRequestService';
 import { getStoredToken } from '../../services/api';
 import { useClientPanelSession } from '../../hooks/useClientPanelSession';
+import { LoadFailure } from '../common/LoadFailure';
 
 /** Client portal: documents the practice has requested (upload straight into a request) and in-app notices. */
 export function ClientDocumentRequestsPanel({ clientId }: { clientId: string }) {
@@ -12,6 +13,7 @@ export function ClientDocumentRequestsPanel({ clientId }: { clientId: string }) 
 function RequestsSession({ clientId }: { clientId: string }) {
   const [items, setItems] = useState<DocumentRequestItem[] | null>(null);
   const [notes, setNotes] = useState<{ unread: number; items: ClientNotification[] } | null>(null);
+  const [notesFailed, setNotesFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -22,7 +24,7 @@ function RequestsSession({ clientId }: { clientId: string }) {
     const valid = () => live.current && seq.current === mine && getStoredToken() === token;
     setItems(null); setNotes(null); setError(null);
     documentRequestService.list(clientId).then(r => { if (valid()) { if (!Array.isArray(r?.items)) throw new Error('INVALID_REQUEST_RESPONSE'); setItems(r.items); } }).catch(e => { if (valid()) setError(requestMessage(e)); });
-    documentRequestService.notifications(clientId).then(r => { if (valid()) setNotes(r); }).catch(() => { if (valid()) setNotes(null); });
+    documentRequestService.notifications(clientId).then(r => { if (valid()) { setNotes(r); setNotesFailed(false); } }).catch(() => { if (valid()) { setNotes(null); setNotesFailed(true); } });
   }, [clientId]);
   useEffect(() => { live.current = true; load(); return () => { live.current = false; ++seq.current; }; }, [load]);
   const uploadFor = async (q: DocumentRequestItem, file: File | undefined) => {
@@ -77,6 +79,7 @@ function RequestsSession({ clientId }: { clientId: string }) {
                 onChange={e => { void uploadFor(q, e.target.files?.[0]); e.target.value = ''; }} />
             : '—'}</td></tr>)}</tbody></table></div></>}
     <h3 className="mt-3 font-bold text-white">Notices {notes && notes.unread > 0 ? `(${notes.unread} unread)` : ''}</h3>
+    {notesFailed && !notes && <LoadFailure what="Your notices" retry={load} />}
     {notes && notes.items.length === 0 && <p>No notices.</p>}
     {notes && notes.items.length > 0 && <ul>{notes.items.slice(0, 20).map(n => <li key={n.notificationId}>
       <span className={n.readAt ? 'text-slate-400' : 'font-semibold'}>{n.title}</span> <small>{new Date(n.createdAt).toLocaleDateString()}</small>

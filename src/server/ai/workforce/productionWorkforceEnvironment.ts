@@ -1,6 +1,8 @@
 import type { AICaseScope } from '../../../ai/types';
+import { governanceDatabaseTarget } from '../governance/productionGovernance';
 import { PgGovernanceDatabase, type TransactionalSql } from '../governance/SqlGovernanceStore';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
+import { postgresPoolConfig } from '../../taxguard/postgresPool';
 import { SqlWorkforceStore } from './sqlWorkforceStore';
 import {
   WorkforceError,
@@ -9,6 +11,8 @@ import {
   type OcrProviderConfig,
   type SyntheticStagingPermissionConfig,
   type WorkforceActor,
+  type CaseDocumentChoice,
+  type PreparationFacts,
   type WorkforceCaseRecord,
   type WorkforceEnvironment,
   type WorkforceStaffRole,
@@ -29,16 +33,41 @@ const VALID_ROLES = new Set<WorkforceStaffRole>([
   'super_admin',
 ]);
 
+/**
+ * The connections of the agents: encrypted and verified, except for a database on this computer outside production, and
+ * with a limit for connecting and for every answer. Unusable settings answer "unavailable" and never show their value.
+ */
+export function createWorkforcePool(env: NodeJS.ProcessEnv = process.env): Pool {
+  let config: PoolConfig;
+  try {
+    // Outside production the local database of the governance settings serves the agents too, so that both use the same one.
+    const url = env.DATABASE_URL ?? (env.NODE_ENV === 'production' ? undefined : governanceDatabaseTarget(env)?.url);
+    const address = new URL(url ?? ''), local = env.NODE_ENV !== 'production' && ['127.0.0.1', 'localhost', '[::1]'].includes(address.hostname);
+    if (local && address.search) throw new Error('The query of a local address could lead to another computer');
+    const { ssl, connectionString, ...limits } = postgresPoolConfig(local ? { ...env, DATABASE_URL: 'postgresql://local:local@localhost/local' } : env);
+    config = { ...limits, connectionString: local ? url : connectionString, ssl: local ? false : ssl, max: 10, application_name: 'taxguard-workforce' };
+  } catch { throw new WorkforceError('WORKFORCE_DATABASE_UNAVAILABLE', 503); }
+  const pool = new Pool(config);
+  // Without a listener, the loss of one idle connection would stop the whole server.
+  pool.on('error', () => console.warn('AI_WORKFORCE_DATABASE_UNAVAILABLE'));
+  return pool;
+}
+
 let sharedPool: Pool | null = null;
 function getConfiguredPool(): Pool {
-  const connectionString = process.env.DATABASE_URL?.trim();
-  if (!connectionString) {
-    throw new WorkforceError('WORKFORCE_DATABASE_UNAVAILABLE', 503);
-  }
-  if (!sharedPool) {
-    sharedPool = new Pool({ connectionString, max: 10, idleTimeoutMillis: 30_000 });
-  }
+  sharedPool ??= createWorkforcePool();
   return sharedPool;
+}
+
+/** An unknown status is an error, never "satisfied". */
+function collectionStatus(row: { status: string; min_documents: number; confirmed: number; refused: number; waiting: number }): string {
+  if (row.status === 'WAIVED') return 'WAIVED';
+  if (row.status === 'CANCELLED') return 'NOT_APPLICABLE';
+  if (!['OPEN', 'SUBMITTED', 'FULFILLED'].includes(row.status)) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+  if (row.confirmed >= row.min_documents) return row.status === 'FULFILLED' ? 'SATISFIED' : 'NEEDS_REVIEW';
+  if (row.status === 'FULFILLED') return 'INVALID';
+  if (row.waiting > 0) return 'NEEDS_REVIEW';
+  return row.refused > 0 ? 'REJECTED' : 'REQUESTED';
 }
 
 /**
@@ -100,6 +129,76 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
     });
   }
 
+  /**
+   * What the practice asked the client for (taxguard_doc_requests) and whether it is really there. A request counts as
+   * satisfied only while enough of its linked documents are verified, clean and have a checksum: the stored status alone
+   * is not trusted. Nothing here is written.
+   */
+  async loadCollectionManifest(record: WorkforceCaseRecord) {
+    return this.db.transaction(async sql => {
+      const { rows } = await sql.query<{ request_id: string | null; category: string; required: boolean; status: string;
+        row_version: number; min_documents: number; confirmed: number; refused: number; waiting: number }>(
+        `SELECT r.request_id, r.category, r.required, r.status, r.row_version, r.min_documents, n.confirmed, n.refused, n.waiting
+         FROM taxguard_cases c
+         LEFT JOIN taxguard_doc_requests r ON r.tenant_id = c.tenant_id AND r.client_id = c.client_id
+           AND r.engagement_id = c.engagement_id AND r.tax_year = c.tax_year
+         LEFT JOIN LATERAL (
+           SELECT count(*) FILTER (WHERE d.status IN ('VERIFIED','SUPERSEDED') AND d.quarantine_status = 'CLEAN' AND d.hash ~ '^[0-9a-f]{64}$')::int AS confirmed,
+                  count(*) FILTER (WHERE d.status IN ('REJECTED','REPLACEMENT_REQUESTED','REJECTED_MALWARE'))::int AS refused,
+                  count(*) FILTER (WHERE d.status IN ('UPLOAD_PENDING','SCAN_PENDING','PENDING_REVIEW'))::int AS waiting
+           FROM taxguard_doc_request_links l
+           JOIN taxguard_documents d ON d.tenant_id = l.tenant_id AND d.client_id = l.client_id
+             AND d.document_id = l.document_id AND d.version = l.version
+             AND d.engagement_id = r.engagement_id AND d.tax_year = r.tax_year
+           WHERE l.tenant_id = r.tenant_id AND l.client_id = r.client_id AND l.request_id = r.request_id
+         ) n ON true
+         WHERE c.id = $1 AND c.tenant_id = $2 AND c.client_id = $3 AND c.case_id = $4 AND c.tax_year = $5
+           AND c.engagement_id = $6 AND c.active_stage = $7
+         ORDER BY r.request_id LIMIT 501`,
+        [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year,
+          record.engagement_id, record.active_stage],
+      );
+      // No row at all: the case moved on or changed hands since it was read. One row without a request: nothing was asked for.
+      if (!rows.length) throw new WorkforceError('COLLECTION_SCOPE_MISMATCH', 409);
+      if (rows.length > 500) throw new WorkforceError('INVALID_COLLECTION_MANIFEST', 409);
+      const requests = rows.filter(row => row.request_id !== null);
+      const requirements = requests.map(row => ({
+        requirementId: `${row.category}:${row.request_id}`, engagementId: record.engagement_id, taxYear: record.tax_year,
+        requirementLevel: row.required ? 'REQUIRED' : 'OPTIONAL', status: collectionStatus(row),
+      }));
+      return { manifestId: 'requests-' + record.case_record_id,
+        manifestVersion: Math.max(1, requests.reduce((sum, row) => sum + Number(row.row_version), 0)),
+        engagementId: record.engagement_id, clientId: record.client_id, taxYear: record.tax_year, requirements };
+    });
+  }
+
+  async listCaseDocuments(record: WorkforceCaseRecord): Promise<readonly CaseDocumentChoice[]> {
+    const eligible = `FROM taxguard_cases c
+      JOIN taxguard_documents d ON d.tenant_id = c.tenant_id AND d.client_id = c.client_id AND d.tax_year = c.tax_year
+        AND (d.case_id = c.case_id OR (d.case_id IS NULL AND d.engagement_id = c.engagement_id))
+      WHERE c.id = $1 AND c.tenant_id = $2 AND c.client_id = $3 AND c.case_id = $4 AND c.tax_year = $5
+        AND d.status IN ('VERIFIED','RELEASED') AND d.quarantine_status = 'CLEAN' AND d.hash ~ '^[0-9a-f]{64}$'`;
+    const values = [record.case_record_id, record.tenant_id, record.client_id, record.tax_case_id, record.tax_year];
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.db.transaction(async sql => {
+          await sql.query(
+            `INSERT INTO ai_evidence_sources (tenant_id, client_id, tax_case_id, tax_year, case_record_id, evidence_type,
+               document_record_id, document_version, source_reference, source_hash)
+             SELECT c.tenant_id, c.client_id, c.case_id, c.tax_year, c.id, 'DOCUMENT', d.id, d.version, d.document_id, d.hash ${eligible}
+             ON CONFLICT (case_record_id, document_record_id, document_version) WHERE evidence_type = 'DOCUMENT' DO NOTHING`, values);
+          return (await sql.query<CaseDocumentChoice>(
+            `SELECT e.source_id, d.document_id, d.version AS document_version, COALESCE(d.file_name, d.document_id) AS file_name, d.category
+             ${eligible.replace('WHERE c.id', "JOIN ai_evidence_sources e ON e.case_record_id = c.id AND e.document_record_id = d.id AND e.document_version = d.version WHERE c.id")}
+             ORDER BY d.created_at, d.document_id, d.version LIMIT 200`, values)).rows;
+        });
+      } catch (error) {
+        // Somebody opened the same list at the same moment. The transaction left nothing behind.
+        if ((error as { code?: string })?.code !== '40001' || attempt === 3) throw error;
+      }
+    }
+  }
+
   async isStaffAssigned(actor: WorkforceActor, caseRecord: WorkforceCaseRecord): Promise<boolean> {
     return this.db.transaction(async sql => {
       const caseRole =
@@ -138,6 +237,19 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
     });
   }
 
+  /** Counts only. A table that a database does not have yet answers null, never 0: unknown is not "nothing open". */
+  async loadPreparationFacts(record: WorkforceCaseRecord): Promise<PreparationFacts> {
+    return this.db.transaction(async sql => {
+      const there = (await sql.query<{ points: boolean; runs: boolean }>(
+        `SELECT to_regclass('public.taxguard_case_exceptions') IS NOT NULL AS points, to_regclass('public.taxguard_tax_calc_runs') IS NOT NULL AS runs`, [])).rows[0];
+      const count = async (text: string) => Number((await sql.query<{ n: number }>(text, [record.tenant_id, record.tax_case_id])).rows[0].n);
+      return {
+        open_points: there?.points ? await count(`SELECT count(*)::int AS n FROM public.taxguard_case_exceptions WHERE tenant_id = $1 AND case_id = $2 AND status <> 'CLOSED'`) : null,
+        approved_calculations: there?.runs ? await count(`SELECT count(*)::int AS n FROM public.taxguard_tax_calc_runs WHERE tenant_id = $1 AND case_id = $2 AND status = 'REVIEW_APPROVED'`) : null,
+      };
+    });
+  }
+
   async loadEvidence(
     tenantId: string,
     scope: AICaseScope,
@@ -149,13 +261,14 @@ export class PgWorkforceEnvironment implements WorkforceEnvironment {
         await sql.query<any>(
           `SELECT e.source_id, e.document_record_id, d.version AS document_version,
                   d.hash AS source_hash, d.status AS document_status, d.quarantine_status,
-                  d.tenant_id, d.client_id, d.case_id AS tax_case_id, d.tax_year
+                  d.tenant_id, d.client_id, c.case_id AS tax_case_id, d.tax_year
            FROM ai_evidence_sources e
            JOIN taxguard_documents d ON d.id = e.document_record_id
+           JOIN taxguard_cases c ON c.id = e.case_record_id AND c.tenant_id = e.tenant_id AND c.case_id = e.tax_case_id
            WHERE e.source_id = ANY($1::uuid[])
              AND e.tenant_id = $2 AND e.client_id = $3 AND e.tax_case_id = $4 AND e.tax_year = $5
              AND d.tenant_id = e.tenant_id AND d.client_id = e.client_id
-             AND d.case_id = e.tax_case_id AND d.tax_year = e.tax_year
+             AND (d.case_id = c.case_id OR (d.case_id IS NULL AND d.engagement_id = c.engagement_id)) AND d.tax_year = e.tax_year
            ORDER BY e.source_id LIMIT 50`,
           [sourceIds, tenantId, scope.client_id, scope.tax_case_id, scope.tax_year],
         )

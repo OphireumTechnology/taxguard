@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DialogLayer } from '../../components/common/DialogLayer';
 import { X, Check } from 'lucide-react';
 import { InternationalPhoneInput } from '../../components/common/InternationalPhoneInput';
 
@@ -26,15 +27,12 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
   });
 
   const [submitted, setSubmitted] = useState(false);
-  const [confirmationId, setConfirmationId] = useState('');
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.consent) return;
-    const mockId = `AR-DEMO-${Math.floor(100000 + Math.random() * 900000)}`;
-    setConfirmationId(mockId);
     setSubmitted(true);
   };
 
@@ -55,12 +53,7 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-none"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
+    <DialogLayer label="Request a Consultation" onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-none">
       <div 
         className="w-full max-w-2xl bg-white border border-black shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -92,13 +85,10 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
               </div>
               <div className="space-y-1">
                 <p className="font-bold text-black text-sm">
-                  Demonstration Booking Confirmed
-                </p>
-                <p className="text-xs text-neutral-700 leading-relaxed">
-                  Confirmation Code: <span className="font-mono font-bold text-black">{confirmationId}</span>
+                  Demonstration: nothing was sent
                 </p>
                 <p className="text-xs text-neutral-600 leading-relaxed pt-1">
-                  Notice: This alternative Public Page 2 website is running in demonstration mode. A local mock record was registered for {formData.name} regarding {formData.service}. No actual email was transmitted.
+                  Nothing was sent or saved. This page only shows how a form could look. To reach the practice, call or write to us as shown on the main website.
                 </p>
               </div>
             </div>
@@ -285,7 +275,7 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
                   className="mt-0.5 h-4 w-4 rounded-none border-neutral-400 text-black focus:ring-black"
                 />
                 <span className="text-xs text-neutral-600 leading-normal">
-                  I understand this demonstration form creates a local mock confirmation and does not transmit confidential financial documents. No email or third-party transmission is initiated.
+                  I understand this demonstration form sends and saves nothing. It does not transmit confidential financial documents. No email or third-party transmission is initiated.
                 </span>
               </label>
             </div>
@@ -309,6 +299,6 @@ export const PublicV2ConsultationModal: React.FC<PublicV2ConsultationModalProps>
           </form>
         )}
       </div>
-    </div>
+    </DialogLayer>
   );
 };

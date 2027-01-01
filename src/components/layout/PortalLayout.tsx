@@ -23,6 +23,7 @@ interface PortalLayoutProps {
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
   const { currentUser, currentRole, logout, setCurrentPage, currentPage, authLifecycleState } = useApp();
   const isAuthenticatedUser = Boolean(currentUser && authLifecycleState === 'AUTHENTICATED');
+  const isClient = !isAuthenticatedUser || currentRole === 'client' || currentRole === 'prospective_client';
 
   const getWorkspaceTitle = () => {
     switch (currentPage) {
@@ -46,9 +47,12 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
         return 'Stage 01: Client Onboarding Workspace';
       case 'staff_onboarding':
         return 'Staff Onboarding';
+      case 'tax_forms_library':
+        return 'Tax Forms Library';
       case 'client_portal':
-      default:
         return 'Client Tax Center';
+      default:
+        return isClient ? 'Client Tax Center' : 'Staff Workspace';
     }
   };
 
@@ -59,14 +63,14 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
     switch (currentRole) {
       case 'super_admin':
       case 'admin':
-        return <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Admin</span>;
+        return <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Admin</span>;
       case 'senior_reviewer':
-        return <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Senior CPA</span>;
-      case 'accountant':
-        return <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Staff</span>;
+        return <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Senior CPA</span>;
       case 'client':
+      case 'prospective_client':
+        return <span className="bg-[#D4A843]/20 text-[#E2BD67] border border-[#D4A843]/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Client</span>;
       default:
-        return <span className="bg-[#C99A3D]/20 text-[#E2BD67] border border-[#C99A3D]/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Client</span>;
+        return <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Staff</span>;
     }
   };
 
@@ -82,7 +86,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
   if (isAuthenticatedUser && sharedShellPages.has(currentPage)) return <>{children}</>;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#06172C] text-[#F8F6F1] font-sans selection:bg-[#C99A3D] selection:text-[#06172C]">
+    <div className="min-h-screen flex flex-col bg-[#06182B] text-[#F8F6F1] font-sans selection:bg-[#D4A843] selection:text-[#06182B]">
       {/* High-Security Portal Dedicated Header */}
       <header 
         className="sticky top-0 z-40 w-full bg-[#050E1A] border-b border-[#0B2748] shadow-lg select-none"
@@ -97,7 +101,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setCurrentPage('home')}
-                className="flex items-center gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A3D] rounded-lg p-1"
+                className="flex items-center gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] rounded-lg p-1"
                 aria-label="DESTRIA TAX SERVICES, LLC Portal Home"
               >
                 <BrandLogo size="sm" variant="compact" />
@@ -113,9 +117,9 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
                   </span>
                   {getRoleBadge()}
                 </div>
-                <div className="flex items-center gap-1 text-[10px] text-emerald-400">
+                <div className="flex items-center gap-1 text-xs text-emerald-400">
                   <ShieldCheck className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-                  <span>256-Bit TLS &bull; IRS Circular 230 Compliant</span>
+                  <span>256-Bit TLS &bull; Role-Scoped Access Controls</span>
                 </div>
               </div>
             </div>
@@ -127,7 +131,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => setCurrentPage('home')}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-[#0B2748] border border-transparent hover:border-[#1E3A5F] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A3D]"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-[#0B2748] border border-transparent hover:border-[#1E3A5F] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843]"
                 aria-label="View Public Website"
               >
                 <Globe className="w-3.5 h-3.5 text-slate-400" />
@@ -141,14 +145,14 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
 
                   {/* User Identity Pill */}
                   <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B2748]/60 border border-[#1E3A5F] text-xs">
-                    <div className="w-7 h-7 rounded-lg bg-[#C99A3D]/20 text-[#E2BD67] border border-[#C99A3D]/40 font-bold flex items-center justify-center text-xs">
+                    <div className="w-7 h-7 rounded-lg bg-[#D4A843]/20 text-[#E2BD67] border border-[#D4A843]/40 font-bold flex items-center justify-center text-xs">
                       {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
                     </div>
                     <div className="flex flex-col text-left">
                       <span className="font-semibold text-slate-200 text-xs truncate max-w-[140px]">
                         {currentUser.name || currentUser.email}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         {/* Only clients have a client ID; never derive one from a staff user ID. */}
                         {['client', 'prospective_client'].includes(currentUser.role)
                           ? `Client ID: #${currentUser.clientId || currentUser.id?.slice(-5) || 'USER'}`
@@ -164,7 +168,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
                       logout();
                       setCurrentPage('home');
                     }}
-                    className="min-h-[44px] px-3 sm:px-3.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-rose-200 bg-[#0B2748]/80 hover:bg-rose-950/40 border border-[#1E3A5F] hover:border-rose-800/60 transition-all flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    className="min-h-[44px] px-3 sm:px-3.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-rose-200 bg-[#0B2748]/80 hover:bg-rose-950/40 border border-[#1E3A5F] hover:border-rose-800/60 transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                     aria-label="Sign out of confidential session"
                     title="End secure session"
                   >
@@ -184,7 +188,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
                   <button
                     type="button"
                     onClick={() => setCurrentPage('client_register')}
-                    className="min-h-[40px] px-3.5 rounded-xl text-xs font-bold text-[#07172B] bg-[#C99A3D] hover:bg-[#E2BD67] transition-colors"
+                    className="min-h-[40px] px-3.5 rounded-xl text-xs font-bold text-[#071A2E] bg-[#D4A843] hover:bg-[#E2BD67] transition-colors"
                   >
                     Register
                   </button>
@@ -198,7 +202,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
       </header>
 
       {/* Main Workspace Canvas */}
-      <main className="flex-1 min-w-0 bg-[#06172C]">
+      <main className="flex-1 min-w-0 bg-[#06182B]">
         {children}
       </main>
 
@@ -210,7 +214,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <div className="flex items-center gap-2">
-            <Lock className="w-3.5 h-3.5 text-[#C99A3D]" />
+            <Lock className="w-3.5 h-3.5 text-[#D4A843]" />
             <span>
               &copy; {new Date().getFullYear()} DESTRIA TAX SERVICES, LLC &bull; Confidential Client & Practice Portal
             </span>
@@ -222,18 +226,18 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ children }) => {
               href={COMPANY_CONTACT.phoneHref}
               className="text-slate-300 hover:text-[#E2BD67] transition-colors flex items-center gap-1 whitespace-nowrap"
             >
-              <Phone className="w-3 h-3 text-[#C99A3D] flex-shrink-0" />
+              <Phone className="w-3 h-3 text-[#D4A843] flex-shrink-0" />
               <span>Support: {COMPANY_CONTACT.phoneDisplay}</span>
             </a>
             <span className="text-slate-600">&bull;</span>
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('security')}
               className="hover:text-slate-200 transition-colors underline"
             >
               Security Policy
             </button>
             <span className="text-slate-600">&bull;</span>
-            <button
+            <button type="button"
               onClick={() => setCurrentPage('privacy')}
               className="hover:text-slate-200 transition-colors underline"
             >

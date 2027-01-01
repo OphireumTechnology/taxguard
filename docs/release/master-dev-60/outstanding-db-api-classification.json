@@ -1,0 +1,3311 @@
+{
+  "generatedFrom": [
+    "docs/development/migration-execution-manifest.json",
+    "docs/development/production-route-inventory.json",
+    "docs/development/frontend-production-route-contract.json",
+    "src/server/routeCutover.ts"
+  ],
+  "commitContext": "antigravity/master-development-60.0 (post-f9587be1 Batch 2)",
+  "ownerApprovedProposalsCount": 0,
+  "databaseSummary": {
+    "files": 158,
+    "core": 14,
+    "proposals": 143,
+    "tables": 213,
+    "functions": 616,
+    "securityDefinerFunctions": 491,
+    "clientExecutableFunctionsWithSupabaseDefaults": [],
+    "clientExecutableFunctionsWithoutDefaults": [],
+    "clientReachableTablesWithSupabaseDefaults": [
+      {
+        "table": "taxguard_cases",
+        "anon": false,
+        "authenticatedWrite": false
+      },
+      {
+        "table": "taxguard_clients",
+        "anon": false,
+        "authenticatedWrite": false
+      }
+    ],
+    "byClassification": {
+      "APPLIED_CORE_IN_REPO": 14,
+      "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13": 136,
+      "HISTORICAL_SINGLE_APPLY_AWAITING_D13": 3,
+      "AWAITING_OWNER_AUTHORIZATION_D13": 4,
+      "EXCLUDED_SEPARATE_AUDIT_PROPOSAL": 1
+    },
+    "reapplyOk": 147,
+    "reapplyHistoricalSingleApply": 11,
+    "tablesWithoutRlsTotal": 0,
+    "definerWithoutSearchPathTotal": 0
+  },
+  "apiSummary": {
+    "totalActiveRoutes": 238,
+    "totalIncludingRetired": 251,
+    "routeCountsByKind": {
+      "DURABLE": 44,
+      "VOLATILE_REFUSED": 145,
+      "RETIRED": 13,
+      "PROVIDER_REFUSED": 1,
+      "DURABLE_GATED": 31,
+      "STATELESS": 3,
+      "DIAGNOSTIC": 14
+    },
+    "cutoverCatalogRouters": 21,
+    "nonAnsweringActiveGroups": 38,
+    "nonAnsweringByClassification": {
+      "NEEDS_DURABLE_ADAPTER_AND_MIGRATION": 22,
+      "PARTIAL_CUTOVER_ROUTER_EXISTS": 9,
+      "COVERED_BY_CUTOVER_ROUTER": 5,
+      "BLOCKED_EXTERNAL_PROVIDER_COMMISSIONING": 1,
+      "GATED_ADAPTER_EXISTS_AWAITING_ENV_AND_MIGRATION": 1
+    },
+    "frontendUnservedCalls": {
+      "total": 39,
+      "byCategory": {
+        "UNUSED_MEMBER": 26,
+        "UNREACHED_CONTEXT_ACTION": 7,
+        "LOCAL_CONSOLE_NOT_RELEASED": 1,
+        "DEVELOPMENT_ONLY_FEATURE": 5
+      }
+    }
+  },
+  "cutoverCatalog": [
+    {
+      "key": "practice",
+      "path": "/api/practice",
+      "proposalsCount": 13,
+      "proposals": [
+        "20261012250000",
+        "20261012260000",
+        "20261012320000",
+        "20261018070000",
+        "20261018090000",
+        "20261018100000",
+        "20261019230000",
+        "20261019250000",
+        "20261019260000",
+        "20261019270000",
+        "20261019280000",
+        "20261019290000",
+        "20261226090000"
+      ]
+    },
+    {
+      "key": "stage-one",
+      "path": "/api/stage-one",
+      "proposalsCount": 3,
+      "proposals": [
+        "20261012250000",
+        "20261018030000",
+        "20261019090000"
+      ]
+    },
+    {
+      "key": "cases",
+      "path": "/api/cases",
+      "proposalsCount": 13,
+      "proposals": [
+        "20261012250000",
+        "20261012260000",
+        "20261018030000",
+        "20261018060000",
+        "20261018090000",
+        "20261018105000",
+        "20261018180000",
+        "20261019230000",
+        "20261226090000",
+        "20261226110000",
+        "20261226120000",
+        "20261226150000",
+        "20261227115000"
+      ]
+    },
+    {
+      "key": "vault",
+      "path": "/api/vault",
+      "proposalsCount": 12,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261012310000",
+        "20261014500000",
+        "20261015030851",
+        "20261015050000",
+        "20261016040000",
+        "20261018060000",
+        "20261018080000",
+        "20261018180000",
+        "20261226170000",
+        "20261227090000"
+      ]
+    },
+    {
+      "key": "billing",
+      "path": "/api/billing",
+      "proposalsCount": 13,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261012280000",
+        "20261014470000",
+        "20261015010000",
+        "20261015070000",
+        "20261018040000",
+        "20261019000000",
+        "20261019020000",
+        "20261019030000",
+        "20261019050000",
+        "20261019060000",
+        "20261224100000"
+      ]
+    },
+    {
+      "key": "staff-access",
+      "path": "/api/staff-access",
+      "proposalsCount": 11,
+      "proposals": [
+        "20261012020000",
+        "20261012050000",
+        "20261012060000",
+        "20261012100000",
+        "20261012110000",
+        "20261012230000",
+        "20261012340000",
+        "20261012350000",
+        "20261012370000",
+        "20261016020000",
+        "20261017000000"
+      ]
+    },
+    {
+      "key": "super-admin",
+      "path": "/api/super-admin",
+      "proposalsCount": 2,
+      "proposals": [
+        "20261012230000",
+        "20261224110000"
+      ]
+    },
+    {
+      "key": "payment-events",
+      "path": "/webhooks/payments/stripe",
+      "proposalsCount": 4,
+      "proposals": [
+        "20261012280000",
+        "20261015070000",
+        "20261019020000",
+        "20261224100000"
+      ]
+    },
+    {
+      "key": "book-to-tax",
+      "path": "/api/book-to-tax",
+      "proposalsCount": 8,
+      "proposals": [
+        "20261012240000",
+        "20261012250000",
+        "20261012290000",
+        "20261018070000",
+        "20261019080000",
+        "20261225100000",
+        "20261226140000",
+        "20261227150000"
+      ]
+    },
+    {
+      "key": "tax-engine",
+      "path": "/api/tax-engine",
+      "proposalsCount": 34,
+      "proposals": [
+        "20261012250000",
+        "20261012260000",
+        "20261012330000",
+        "20261012340000",
+        "20261012360000",
+        "20261012380000",
+        "20261018090000",
+        "20261018150000",
+        "20261018160000",
+        "20261018170000",
+        "20261018190000",
+        "20261019100000",
+        "20261019110000",
+        "20261019115000",
+        "20261019120000",
+        "20261019130000",
+        "20261019140000",
+        "20261019150000",
+        "20261019160000",
+        "20261019170000",
+        "20261019180000",
+        "20261019190000",
+        "20261019200000",
+        "20261019210000",
+        "20261019220000",
+        "20261223120000",
+        "20261224140000",
+        "20261226100000",
+        "20261226140000",
+        "20261226150000",
+        "20261227130000",
+        "20261227140000",
+        "20261228090000",
+        "20261231090000"
+      ]
+    },
+    {
+      "key": "communications",
+      "path": "/api/communications",
+      "proposalsCount": 3,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261013390000"
+      ]
+    },
+    {
+      "key": "scheduling",
+      "path": "/api/scheduling",
+      "proposalsCount": 4,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261014400000",
+        "20261016030000"
+      ]
+    },
+    {
+      "key": "legal-matters",
+      "path": "/api/legal-matters",
+      "proposalsCount": 4,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261014420000",
+        "20261014440000"
+      ]
+    },
+    {
+      "key": "audit-center",
+      "path": "/api/audit-center",
+      "proposalsCount": 3,
+      "proposals": [
+        "20261014410000",
+        "20261014460000",
+        "20261014480000"
+      ]
+    },
+    {
+      "key": "consultations",
+      "path": "/api/consultations",
+      "proposalsCount": 4,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261014400000",
+        "20261014430000"
+      ]
+    },
+    {
+      "key": "client-portal",
+      "path": "/api/client-portal",
+      "proposalsCount": 8,
+      "proposals": [
+        "20261012250000",
+        "20261012260000",
+        "20261012270000",
+        "20261014440000",
+        "20261016010000",
+        "20261018030000",
+        "20261018060000",
+        "20261019230000"
+      ]
+    },
+    {
+      "key": "client-signatures",
+      "path": "/api/client-signatures",
+      "proposalsCount": 12,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261018060000",
+        "20261018190000",
+        "20261019100000",
+        "20261019110000",
+        "20261019120000",
+        "20261019150000",
+        "20261019170000",
+        "20261019180000",
+        "20261019190000",
+        "20261019231000"
+      ]
+    },
+    {
+      "key": "reassignment",
+      "path": "/api/reassignment",
+      "proposalsCount": 3,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261014450000"
+      ]
+    },
+    {
+      "key": "jobs",
+      "path": "/api/jobs",
+      "proposalsCount": 3,
+      "proposals": [
+        "20261012250000",
+        "20261018100000",
+        "20261019240000"
+      ]
+    },
+    {
+      "key": "diagnostics",
+      "path": "/api/diagnostics",
+      "proposalsCount": 7,
+      "proposals": [
+        "20261012230000",
+        "20261012250000",
+        "20261012260000",
+        "20261226110000",
+        "20261226160000",
+        "20261227115000",
+        "20261227120000"
+      ]
+    },
+    {
+      "key": "public-consultations",
+      "path": "/api/public/consultation-requests",
+      "proposalsCount": 4,
+      "proposals": [
+        "20261012250000",
+        "20261012270000",
+        "20261014400000",
+        "20261014430000"
+      ]
+    }
+  ],
+  "nonAnsweringRouteGroups": [
+    {
+      "id": "case-authority-review-decisions",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 2,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Reviewer approve and return-for-correction. The repository validates confirmation and reason, then refuses before any write because no durable reviewer decision provider exists.",
+      "routes": [
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/approvals",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reviewer-decision"
+      ]
+    },
+    {
+      "id": "case-authority-review-workspace",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "The reviewer workspace snapshot is assembled from the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reviewer-workspace"
+      ]
+    },
+    {
+      "id": "case-authority-review-action",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Legacy review actions on the process-local authority adapter; refused before any write.",
+      "routes": [
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reviews/action"
+      ]
+    },
+    {
+      "id": "case-authority-review-queue",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "The reviewer queue is discovered from the process-local authority adapter, which is not a production discovery source.",
+      "routes": [
+        "GET /api/case-authority/reviewer/dashboard"
+      ]
+    },
+    {
+      "id": "case-authority-case-stages",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 12,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "cases",
+      "reason": "The case, its stages and stage history, stage transitions, blocks, reopening and activation on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/stages",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/stages/:stage",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/stages/history",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/cases",
+        "PATCH /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/activate",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/block",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reopen",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/stages/:stage/block",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/stages/:stage/invalidate",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/stages/:stage/reopen"
+      ]
+    },
+    {
+      "id": "case-authority-documents",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 8,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "vault",
+      "reason": "Case documents, scanning, release and OCR field review on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents/:id",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/ocr/:fieldId",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents/:id/ocr",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents/:id/release",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/documents/:id/scan",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/ocr/:fieldId/review"
+      ]
+    },
+    {
+      "id": "case-authority-evidence",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 2,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "tax-engine",
+      "reason": "Case evidence records on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/evidence/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/evidence"
+      ]
+    },
+    {
+      "id": "case-authority-records",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Stage 04 records and duplicate resolution on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/records",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/records/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/records",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/records/:id/resolve-duplicate"
+      ]
+    },
+    {
+      "id": "case-authority-reconciliations",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Stage 05 reconciliation runs and resolution on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reconciliations",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reconciliations/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reconciliations/:id/resolve",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reconciliations/run"
+      ]
+    },
+    {
+      "id": "case-authority-exceptions",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 5,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Exceptions and their resolutions on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/resolutions/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/exceptions",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/exceptions/:id/resolve",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/resolutions",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/resolutions/:id/resolve"
+      ]
+    },
+    {
+      "id": "case-authority-workpapers",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 3,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "tax-engine",
+      "reason": "Case workpapers on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/workpapers",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/workpapers/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/workpapers"
+      ]
+    },
+    {
+      "id": "case-authority-returns",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 6,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "tax-engine",
+      "reason": "Return generation, review, certification and approvals on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/approvals/:id",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/returns",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/returns/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/returns/:id/certify",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/returns/generate",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reviews"
+      ]
+    },
+    {
+      "id": "case-authority-signatures",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 3,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "client-signatures",
+      "reason": "Signature requests and signing events on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/signatures/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/signatures",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/signatures/:id/events"
+      ]
+    },
+    {
+      "id": "case-authority-filing-feedback",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 6,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Filing, submission, acknowledgement and government feedback on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/feedback/:id",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/filings/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/feedback",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/filings",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/filings/:id/ack",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/filings/:id/submit"
+      ]
+    },
+    {
+      "id": "case-authority-monitoring",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 3,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Stage 15 monitoring records on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/monitoring",
+        "PATCH /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/monitoring/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/monitoring"
+      ]
+    },
+    {
+      "id": "case-authority-planning",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 3,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "tax-engine",
+      "reason": "Stage 08 tax planning on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/planning",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/planning/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/planning"
+      ]
+    },
+    {
+      "id": "case-authority-renewal-repeat",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 5,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "cases",
+      "reason": "Stage 17 renewals, carry-forward and Stage 18 repeat on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/renewals/:id",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/repeat/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/renewals",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/renewals/:id/carry-forward",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/repeat"
+      ]
+    },
+    {
+      "id": "case-authority-archive-reports",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 7,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Archive manifests, artifacts and reports on the process-local authority adapter.",
+      "routes": [
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/archive/manifest/:id",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/artifacts/:kind/:id",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reports",
+        "GET /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reports/:id",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/archive",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/archive/manifest",
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/reports/generate"
+      ]
+    },
+    {
+      "id": "case-authority-ai-review",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "AI review of a case on the process-local authority adapter.",
+      "routes": [
+        "POST /api/case-authority/:tenantId/:clientId/:engagementId/:taxYear/ai-review"
+      ]
+    },
+    {
+      "id": "case-authority-onboarding",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 2,
+      "classification": "COVERED_BY_CUTOVER_ROUTER",
+      "cutoverRouterKey": "stage-one",
+      "reason": "Legacy Stage 01 onboarding on the process-local provisioner. The durable Stage 01 router is the stage-one cutover route.",
+      "routes": [
+        "POST /api/case-authority/client-onboarding/provision",
+        "POST /api/case-authority/client-onboarding/stage-1"
+      ]
+    },
+    {
+      "id": "operations-tasks-deadlines-team",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 9,
+      "classification": "COVERED_BY_CUTOVER_ROUTER",
+      "cutoverRouterKey": "practice",
+      "reason": "Practice tasks, deadlines, staff assignments and workload held in in-memory services. The durable practice router covers tasks, deadlines and the engagement team.",
+      "routes": [
+        "GET /api/operations/assignments/client/:clientId",
+        "GET /api/operations/deadlines",
+        "GET /api/operations/tasks",
+        "GET /api/operations/workload",
+        "PATCH /api/operations/tasks/:id/reassign",
+        "PATCH /api/operations/tasks/:id/status",
+        "POST /api/operations/assignments",
+        "POST /api/operations/deadlines/sweep",
+        "POST /api/operations/tasks"
+      ]
+    },
+    {
+      "id": "operations-communications",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "COVERED_BY_CUTOVER_ROUTER",
+      "cutoverRouterKey": "communications",
+      "reason": "Client message threads held in an in-memory service. The durable communications router covers threads and messages.",
+      "routes": [
+        "GET /api/operations/communications/threads",
+        "GET /api/operations/communications/threads/:id/messages",
+        "POST /api/operations/communications/threads",
+        "POST /api/operations/communications/threads/:id/messages"
+      ]
+    },
+    {
+      "id": "operations-billing",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 7,
+      "classification": "COVERED_BY_CUTOVER_ROUTER",
+      "cutoverRouterKey": "billing",
+      "reason": "Service catalog, invoices and payments held in an in-memory service. The durable billing router covers the catalog, invoices and payments.",
+      "routes": [
+        "GET /api/operations/catalog",
+        "GET /api/operations/invoices",
+        "POST /api/operations/catalog",
+        "POST /api/operations/invoices",
+        "POST /api/operations/invoices/:id/issue",
+        "POST /api/operations/invoices/:id/payments",
+        "POST /api/operations/invoices/:id/void"
+      ]
+    },
+    {
+      "id": "operations-jobs",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "COVERED_BY_CUTOVER_ROUTER",
+      "cutoverRouterKey": "jobs",
+      "reason": "The in-memory background job queue. The durable jobs router (proposal 20261019240000) covers listing, enqueueing, retrying and cancelling, with worker claims fenced by lease tokens.",
+      "routes": [
+        "GET /api/operations/jobs",
+        "POST /api/operations/jobs",
+        "POST /api/operations/jobs/:id/cancel",
+        "POST /api/operations/jobs/:id/retry"
+      ]
+    },
+    {
+      "id": "operations-requests",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Client requests (documents, clarifications, receipts, signatures, payments) held in an in-memory service.",
+      "routes": [
+        "GET /api/operations/requests",
+        "PATCH /api/operations/requests/:id/resolve",
+        "PATCH /api/operations/requests/:id/respond",
+        "POST /api/operations/requests"
+      ]
+    },
+    {
+      "id": "operations-notifications",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "User notifications, staff dispatch and notification preferences held in an in-memory service.",
+      "routes": [
+        "GET /api/operations/notifications",
+        "GET /api/operations/notifications/preferences",
+        "POST /api/operations/notifications/dispatch",
+        "PUT /api/operations/notifications/preferences"
+      ]
+    },
+    {
+      "id": "operations-analytics",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 2,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Practice analytics and the per-client command center, projected from the in-memory task, deadline and request services.",
+      "routes": [
+        "GET /api/operations/analytics",
+        "GET /api/operations/command-center/:clientId"
+      ]
+    },
+    {
+      "id": "operations-rollover",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Annual rollover. The in-memory route returns a fixed description of what would carry forward and records nothing.",
+      "routes": [
+        "POST /api/operations/rollover"
+      ]
+    },
+    {
+      "id": "operations-search",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Operational search across clients, cases, requests, tasks and invoices held in in-memory services.",
+      "routes": [
+        "GET /api/operations/search"
+      ]
+    },
+    {
+      "id": "operations-retention-archive",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 3,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Retention policies, legal holds and archive manifest verification held in in-memory services.",
+      "routes": [
+        "GET /api/operations/retention/policies",
+        "POST /api/operations/archive/verify",
+        "POST /api/operations/retention/legal-hold"
+      ]
+    },
+    {
+      "id": "operations-client-service",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "The client service dashboard, search, conversation and request views project in-memory requests, communications, tasks and deadlines.",
+      "routes": [
+        "GET /api/operations/client-service/conversation",
+        "GET /api/operations/client-service/dashboard",
+        "GET /api/operations/client-service/request",
+        "GET /api/operations/client-service/search"
+      ]
+    },
+    {
+      "id": "operations-manager-dashboard",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 1,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "The practice manager dashboard projects the in-memory task and deadline services.",
+      "routes": [
+        "GET /api/operations/manager-dashboard"
+      ]
+    },
+    {
+      "id": "operations-payment-webhook",
+      "kind": "PROVIDER_REFUSED",
+      "routeCount": 1,
+      "classification": "BLOCKED_EXTERNAL_PROVIDER_COMMISSIONING",
+      "cutoverRouterKey": "Stripe/payment provider",
+      "reason": "No payment provider is commissioned and the billing service behind the webhook is in memory; production events are refused, not applied.",
+      "routes": [
+        "POST /api/operations/payments/webhook"
+      ]
+    },
+    {
+      "id": "bookkeeping-ledger",
+      "kind": "DURABLE_GATED",
+      "routeCount": 31,
+      "classification": "GATED_ADAPTER_EXISTS_AWAITING_ENV_AND_MIGRATION",
+      "cutoverRouterKey": "TAXGUARD_LEDGER_STORE=durable",
+      "reason": "Ledger reads and writes. With TAXGUARD_LEDGER_STORE=durable they use SqlLedgerStore over the proposal-024 RPCs; otherwise production refuses rather than use the in-memory engine.",
+      "routes": [
+        "GET /api/bookkeeping/bookkeeper-dashboard",
+        "GET /api/bookkeeping/chart-of-accounts",
+        "GET /api/bookkeeping/financial-statements",
+        "GET /api/bookkeeping/general-ledger",
+        "GET /api/bookkeeping/history",
+        "GET /api/bookkeeping/journal-entries",
+        "GET /api/bookkeeping/periods",
+        "GET /api/bookkeeping/reconciliations",
+        "GET /api/bookkeeping/reports",
+        "GET /api/bookkeeping/reports/:id",
+        "GET /api/bookkeeping/reports/:id/file",
+        "GET /api/bookkeeping/transactions",
+        "GET /api/bookkeeping/trial-balance",
+        "GET /api/bookkeeping/work-queue",
+        "POST /api/bookkeeping/chart-of-accounts",
+        "POST /api/bookkeeping/chart-of-accounts/:id/status",
+        "POST /api/bookkeeping/chart-of-accounts/standard",
+        "POST /api/bookkeeping/journal-entries",
+        "POST /api/bookkeeping/journal-entries/:id/approve",
+        "POST /api/bookkeeping/journal-entries/:id/reject",
+        "POST /api/bookkeeping/journal-entries/:id/request-correction",
+        "POST /api/bookkeeping/journal-entries/:id/reverse",
+        "POST /api/bookkeeping/periods",
+        "POST /api/bookkeeping/periods/:id/close",
+        "POST /api/bookkeeping/periods/:id/reopen",
+        "POST /api/bookkeeping/reconciliations/:id/clear",
+        "POST /api/bookkeeping/reconciliations/:id/finalize",
+        "POST /api/bookkeeping/reconciliations/start",
+        "POST /api/bookkeeping/reports",
+        "POST /api/bookkeeping/transactions/:id/categorize",
+        "POST /api/bookkeeping/transactions/ingest"
+      ]
+    },
+    {
+      "id": "bookkeeping-without-durable-adapter",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 12,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Book-to-tax and document matching exist only on the in-memory engine; with the durable ledger selected they refuse with DURABLE_FEATURE_NOT_AVAILABLE. Accounting-provider sync (status, read-only sync, write authorization, execution, cancellation, reconciliation) is refused by the same gate until its proposal is applied and a provider is approved. Book-to-tax has the book-to-tax cutover router.",
+      "routes": [
+        "GET /api/bookkeeping/book-to-tax",
+        "GET /api/bookkeeping/sync/state",
+        "POST /api/bookkeeping/book-to-tax",
+        "POST /api/bookkeeping/sync/read-only",
+        "POST /api/bookkeeping/sync/write-authorize/accountant",
+        "POST /api/bookkeeping/sync/write-authorize/cancel",
+        "POST /api/bookkeeping/sync/write-authorize/client",
+        "POST /api/bookkeeping/sync/write-authorize/confirm",
+        "POST /api/bookkeeping/sync/write-authorize/reviewer",
+        "POST /api/bookkeeping/sync/write-commit",
+        "POST /api/bookkeeping/sync/write-reconcile",
+        "POST /api/bookkeeping/transactions/:id/match-document"
+      ]
+    },
+    {
+      "id": "profile-amendments",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "Profile amendments and the authoritative profile view use the process-local amendment engine; only ordinary contact fields are durable.",
+      "routes": [
+        "GET /api/profile/amendments",
+        "GET /api/profile/authoritative",
+        "POST /api/profile/amendments",
+        "POST /api/profile/amendments/:id/review"
+      ]
+    },
+    {
+      "id": "stage-two-document-review",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 4,
+      "classification": "PARTIAL_CUTOVER_ROUTER_EXISTS",
+      "cutoverRouterKey": "vault",
+      "reason": "The accountant document-review store is process-local and nothing in production populates it. Durable Stage 02 document review is next priority 1.",
+      "routes": [
+        "GET /api/stage-two-three/accountant/review-item/:documentId",
+        "GET /api/stage-two-three/accountant/review-queue",
+        "POST /api/stage-two-three/accountant/review-action",
+        "POST /api/stage-two-three/accountant/verify-evidence"
+      ]
+    },
+    {
+      "id": "stage-two-reconciliation",
+      "kind": "VOLATILE_REFUSED",
+      "routeCount": 2,
+      "classification": "NEEDS_DURABLE_ADAPTER_AND_MIGRATION",
+      "cutoverRouterKey": null,
+      "reason": "The Stage 02 reconciliation snapshot is computed from process-local state.",
+      "routes": [
+        "GET /api/stage-two-three/snapshot/:taxYear",
+        "POST /api/stage-two-three/reconcile/:taxYear"
+      ]
+    }
+  ],
+  "migrations": [
+    {
+      "order": 1,
+      "file": "supabase/migrations/20260928000000_taxguard_core_schema.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 0,
+      "tablesAdded": [
+        "taxguard_audit_log",
+        "taxguard_case_assignments",
+        "taxguard_cases",
+        "taxguard_client_id_sequence",
+        "taxguard_clients",
+        "taxguard_documents",
+        "taxguard_draft_returns",
+        "taxguard_engagements",
+        "taxguard_exceptions",
+        "taxguard_extracted_data",
+        "taxguard_identities",
+        "taxguard_members",
+        "taxguard_planning_scenarios",
+        "taxguard_reconciliations",
+        "taxguard_reports",
+        "taxguard_reviews",
+        "taxguard_sessions",
+        "taxguard_stage_states",
+        "taxguard_tax_records",
+        "taxguard_tax_years",
+        "taxguard_tenants"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXTENSION"
+      ]
+    },
+    {
+      "order": 2,
+      "file": "supabase/migrations/20260929000000_taxguard_complete_lifecycle_schema.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_approvals",
+        "taxguard_archive_manifests",
+        "taxguard_filing_packages",
+        "taxguard_government_feedback",
+        "taxguard_idempotency_records",
+        "taxguard_monitoring_items",
+        "taxguard_renewal_records",
+        "taxguard_repeat_cases",
+        "taxguard_resolution_cases",
+        "taxguard_signature_packages"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 3,
+      "file": "supabase/migrations/20260930000000_taxguard_bookkeeping_schema.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: policy \"rls_taxguard_coa_all\" for table \"taxguard_chart_of_accounts\" already exists",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_accounting_periods",
+        "taxguard_accounting_sync_states",
+        "taxguard_bank_reconciliations",
+        "taxguard_bank_transactions",
+        "taxguard_book_to_tax_adjustments",
+        "taxguard_chart_of_accounts",
+        "taxguard_journal_entries",
+        "taxguard_journal_entry_lines",
+        "taxguard_reconciliation_exceptions"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 4,
+      "file": "supabase/migrations/20261001000000_taxguard_practice_operations_schema.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_assignment_history",
+        "taxguard_client_requests",
+        "taxguard_communication_messages",
+        "taxguard_communication_threads",
+        "taxguard_deadlines",
+        "taxguard_durable_jobs",
+        "taxguard_engagement_dossiers",
+        "taxguard_invoice_lines",
+        "taxguard_invoice_payments",
+        "taxguard_invoices",
+        "taxguard_mutation_idempotency",
+        "taxguard_notification_preferences",
+        "taxguard_notifications",
+        "taxguard_practice_tasks",
+        "taxguard_retention_policies",
+        "taxguard_service_catalog",
+        "taxguard_staff_assignments"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 5,
+      "file": "supabase/migrations/20261002000000_taxguard_storage_and_assignment_governance.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "GRANT_TO_CLIENT_ROLE"
+      ]
+    },
+    {
+      "order": 6,
+      "file": "supabase/migrations/20261004000000_taxguard_private_storage_client_scope.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 7,
+      "file": "supabase/migrations/20261008000000_taxguard_ai_registry_foundation.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: type \"ai_registry_status\" already exists",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "ai_agent_data_permissions",
+        "ai_agent_permissions",
+        "ai_agent_versions",
+        "ai_agents",
+        "ai_authoritative_actions",
+        "ai_data_classifications",
+        "ai_evidence_sources",
+        "ai_human_approval_policies",
+        "ai_human_reviews",
+        "ai_kill_switches",
+        "ai_models",
+        "ai_policy_events",
+        "ai_prompts",
+        "ai_proposals",
+        "ai_run_evidence",
+        "ai_runs",
+        "ai_security_events",
+        "ai_stage_permissions",
+        "ai_tools",
+        "ai_verification_evidence",
+        "ai_verifications",
+        "ai_workflow_stages"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 8,
+      "file": "supabase/migrations/20261008010000_taxguard_ai_governance_decisions.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"ai_governance_decisions\" already exists",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "ai_governance_decisions"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 9,
+      "file": "supabase/migrations/20261008020000_taxguard_ai_orchestration_history.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"ai_orchestration_roots\" already exists",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "ai_orchestration_events",
+        "ai_orchestration_roots"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 10,
+      "file": "supabase/migrations/20261008030000_taxguard_ai_gateway_admission.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"ai_model_pricing\" already exists",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "ai_gateway_admissions",
+        "ai_gateway_attempts",
+        "ai_gateway_outcomes",
+        "ai_model_pricing"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 11,
+      "file": "supabase/migrations/20261008040000_taxguard_ai_capability_execution.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"ai_capability_admissions\" already exists",
+      "prerequisitesCount": 5,
+      "tablesAdded": [
+        "ai_capability_admissions",
+        "ai_capability_events"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 12,
+      "file": "supabase/migrations/20261008050000_taxguard_ai_execution_ledger.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"ai_execution_links\" already exists",
+      "prerequisitesCount": 6,
+      "tablesAdded": [
+        "ai_execution_links",
+        "ai_execution_recovery",
+        "ai_run_transitions",
+        "ai_usage_reconciliations"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 13,
+      "file": "supabase/migrations/20261008060000_taxguard_ai_document_advisory_routing.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "EXPLICIT_TRANSACTION"
+      ]
+    },
+    {
+      "order": 14,
+      "file": "docs/proposed-migrations/20261012000000_taxguard_staff_session_assurance.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 15,
+      "file": "docs/proposed-migrations/20261012010000_taxguard_staff_invitations.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_staff_invitations"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 16,
+      "file": "docs/proposed-migrations/20261012020000_taxguard_staff_acceptance.sql",
+      "kind": "proposal",
+      "classification": "HISTORICAL_SINGLE_APPLY_AWAITING_D13",
+      "appliesInOrder": true,
+      "reapply": "fails: constraint \"chk_taxguard_invitation_email_normalized\" for relation \"taxguard_staff_invitations\" already exists",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 17,
+      "file": "docs/proposed-migrations/20261012030000_taxguard_staff_invitation_management.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 18,
+      "file": "docs/proposed-migrations/20261012040000_taxguard_staff_membership_lifecycle.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 19,
+      "file": "docs/proposed-migrations/20261012050000_taxguard_staff_access_directory.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 20,
+      "file": "docs/proposed-migrations/20261012060000_taxguard_atomic_client_identity.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 21,
+      "file": "docs/proposed-migrations/20261012070000_taxguard_client_intake_drafts.sql",
+      "kind": "proposal",
+      "classification": "HISTORICAL_SINGLE_APPLY_AWAITING_D13",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"taxguard_client_intake_drafts\" already exists",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_client_intake_drafts",
+        "taxguard_client_intake_requests"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 22,
+      "file": "docs/proposed-migrations/20261012080000_taxguard_session_transactions.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 23,
+      "file": "docs/proposed-migrations/20261012090000_taxguard_client_profile_updates.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 24,
+      "file": "docs/proposed-migrations/20261012100000_taxguard_mfa_recovery_requests.sql",
+      "kind": "proposal",
+      "classification": "HISTORICAL_SINGLE_APPLY_AWAITING_D13",
+      "appliesInOrder": true,
+      "reapply": "fails: relation \"taxguard_mfa_recovery_requests\" already exists",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_mfa_recovery_requests",
+        "taxguard_mfa_reset_jobs"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 25,
+      "file": "docs/proposed-migrations/20261012110000_taxguard_mfa_recovery_directory.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 26,
+      "file": "docs/proposed-migrations/20261012230000_taxguard_session_management.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 27,
+      "file": "docs/proposed-migrations/20261012240000_taxguard_durable_ledger.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_ledger_accounts",
+        "taxguard_ledger_bank_transactions",
+        "taxguard_ledger_counters",
+        "taxguard_ledger_entries",
+        "taxguard_ledger_lines",
+        "taxguard_ledger_periods",
+        "taxguard_ledger_reconciliation_items",
+        "taxguard_ledger_reconciliations"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 28,
+      "file": "docs/proposed-migrations/20261012250000_taxguard_practice_management.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_engagement_notes"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 29,
+      "file": "docs/proposed-migrations/20261012260000_taxguard_case_workflow.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_case_stage_events"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 30,
+      "file": "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 31,
+      "file": "docs/proposed-migrations/20261012280000_taxguard_billing.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_invoice_counters",
+        "taxguard_invoice_credits",
+        "taxguard_service_price_history"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 32,
+      "file": "docs/proposed-migrations/20261012290000_taxguard_book_to_tax.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_b2t_adjustments",
+        "taxguard_b2t_categories",
+        "taxguard_b2t_mapping_sets",
+        "taxguard_b2t_mappings",
+        "taxguard_b2t_workpapers"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 33,
+      "file": "docs/proposed-migrations/20261012300000_taxguard_bookkeeper_workqueue.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 34,
+      "file": "docs/proposed-migrations/20261012310000_taxguard_document_requests.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_client_notifications",
+        "taxguard_doc_request_links",
+        "taxguard_doc_requests",
+        "taxguard_docreq_templates"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 35,
+      "file": "docs/proposed-migrations/20261012320000_taxguard_role_dashboards.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 7,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 36,
+      "file": "docs/proposed-migrations/20261012330000_taxguard_tax_engine_foundation.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_tax_calc_runs",
+        "taxguard_tax_rule_sets",
+        "taxguard_tax_sources"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 37,
+      "file": "docs/proposed-migrations/20261012340000_taxguard_mfa_recovery_completion.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 38,
+      "file": "docs/proposed-migrations/20261012350000_taxguard_staff_access_hardening.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 39,
+      "file": "docs/proposed-migrations/20261012360000_taxguard_tax_rule_verification_cases.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_tax_rule_set_test_runs",
+        "taxguard_tax_rule_set_tests"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 40,
+      "file": "docs/proposed-migrations/20261012370000_taxguard_mfa_recovery_history.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 41,
+      "file": "docs/proposed-migrations/20261012380000_taxguard_tax_rule_coverage.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 42,
+      "file": "docs/proposed-migrations/20261013390000_taxguard_client_messaging.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_comm_reads"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "CONSTRAINT_NOT_VALID"
+      ]
+    },
+    {
+      "order": 43,
+      "file": "docs/proposed-migrations/20261014400000_taxguard_appointments.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_appointment_events",
+        "taxguard_appointments"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 44,
+      "file": "docs/proposed-migrations/20261014410000_taxguard_audit_center.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 45,
+      "file": "docs/proposed-migrations/20261014420000_taxguard_legal_coordination.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_legal_matter_documents",
+        "taxguard_legal_matter_events",
+        "taxguard_legal_matters"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 46,
+      "file": "docs/proposed-migrations/20261014430000_taxguard_consultation_requests.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_consultation_request_events",
+        "taxguard_consultation_requests"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 47,
+      "file": "docs/proposed-migrations/20261014440000_taxguard_client_portal_reads.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 48,
+      "file": "docs/proposed-migrations/20261014450000_taxguard_reassignment_requests.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_reassignment_request_events",
+        "taxguard_reassignment_requests"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 49,
+      "file": "docs/proposed-migrations/20261014460000_taxguard_audit_security_view.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 50,
+      "file": "docs/proposed-migrations/20261014470000_taxguard_billing_client_projection.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 51,
+      "file": "docs/proposed-migrations/20261014480000_taxguard_security_events.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_security_event_windows"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 52,
+      "file": "docs/proposed-migrations/20261014490000_taxguard_data_api_lockdown.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": [
+        "DEFAULT_PRIVILEGES"
+      ]
+    },
+    {
+      "order": 53,
+      "file": "docs/proposed-migrations/20261014500000_taxguard_document_scan_requests.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_doc_scan_requests"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 54,
+      "file": "docs/proposed-migrations/20261015060000_taxguard_audit_custody_overlay.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 55,
+      "file": "docs/proposed-migrations/20261015000000_taxguard_security_event_outbox.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_security_outbox"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 56,
+      "file": "docs/proposed-migrations/20261015070000_taxguard_billing_access_overlay.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 57,
+      "file": "docs/proposed-migrations/20261015010000_taxguard_billing_pages.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 58,
+      "file": "docs/proposed-migrations/20261015020000_taxguard_collection_questionnaires.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_collection_history",
+        "taxguard_collection_questionnaires",
+        "taxguard_collection_waiver_claims"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 59,
+      "file": "docs/proposed-migrations/20261015030000_taxguard_collection_requests.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_collection_replies"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 60,
+      "file": "docs/proposed-migrations/20261015040000_taxguard_mfa_lifecycle_canonical.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 61,
+      "file": "docs/proposed-migrations/20261015050000_taxguard_document_scan_jobs.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 62,
+      "file": "docs/proposed-migrations/20261015030851_taxguard_document_client_confidentiality.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 63,
+      "file": "docs/proposed-migrations/20261016000000_taxguard_portal_case_stages.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 64,
+      "file": "docs/proposed-migrations/20261016010000_taxguard_portal_consultations.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 65,
+      "file": "docs/proposed-migrations/20261016020000_taxguard_staff_onboarding_status.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 66,
+      "file": "docs/proposed-migrations/20261016030000_taxguard_appointment_rooms.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_appointment_room_events"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 67,
+      "file": "docs/proposed-migrations/20261016040000_taxguard_notification_preferences.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_client_notification_prefs"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 68,
+      "file": "docs/proposed-migrations/20261016050000_taxguard_contact_intake.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_contact_intake_policies",
+        "taxguard_contact_messages"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 69,
+      "file": "docs/proposed-migrations/20261017000000_taxguard_membership_session_proof.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 70,
+      "file": "docs/proposed-migrations/20261018000000_taxguard_case_validate_replacement_evidence.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 71,
+      "file": "docs/proposed-migrations/20261018010000_taxguard_billing_refund_records.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_invoice_refunds"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 72,
+      "file": "docs/proposed-migrations/20261018020000_taxguard_client_id_sequence_initialize.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 73,
+      "file": "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [
+        "taxguard_client_onboarding",
+        "taxguard_onb_consent_versions"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 74,
+      "file": "docs/proposed-migrations/20261018040000_taxguard_billing_transition_audit.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 75,
+      "file": "docs/proposed-migrations/20261018050000_taxguard_case_workpaper_evidence.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 76,
+      "file": "docs/proposed-migrations/20261018060000_taxguard_engagement_scoped_access.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 77,
+      "file": "docs/proposed-migrations/20261018070000_taxguard_ledger_year_scope.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 78,
+      "file": "docs/proposed-migrations/20261018080000_taxguard_document_request_scope.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 6,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 79,
+      "file": "docs/proposed-migrations/20261018090000_taxguard_case_assignment_liveness.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 8,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 80,
+      "file": "docs/proposed-migrations/20261018100000_taxguard_practice_client_scope.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 81,
+      "file": "docs/proposed-migrations/20261018105000_taxguard_case_restaff.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 82,
+      "file": "docs/proposed-migrations/20261018140000_taxguard_ai_agent_evaluation.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "ai_evaluation_dimensions",
+        "ai_evaluation_results",
+        "ai_evaluation_runs",
+        "ai_evaluation_suites"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 83,
+      "file": "docs/proposed-migrations/20261018150000_taxguard_tax_research.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_tax_research_citations",
+        "taxguard_tax_research_memos"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 84,
+      "file": "docs/proposed-migrations/20261018160000_taxguard_return_diagnostics.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 7,
+      "tablesAdded": [
+        "taxguard_case_diagnostic_runs",
+        "taxguard_case_diagnostics",
+        "taxguard_diagnostic_rules"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 85,
+      "file": "docs/proposed-migrations/20261018170000_taxguard_risk_materiality.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_case_risk_assessments",
+        "taxguard_materiality_policies"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 86,
+      "file": "docs/proposed-migrations/20261018180000_taxguard_case_validate_extraction_evidence.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 6,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 87,
+      "file": "docs/proposed-migrations/20261018190000_taxguard_tax_calc_input_lineage.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_tax_calc_input_lineage"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 88,
+      "file": "docs/proposed-migrations/20261018110000_taxguard_financial_reporting.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 89,
+      "file": "docs/proposed-migrations/20261018120000_taxguard_report_cent_transport.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 90,
+      "file": "docs/proposed-migrations/20261018130000_taxguard_ledger_report_year_guard.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 91,
+      "file": "docs/proposed-migrations/20261019000000_taxguard_invoice_idempotency.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 92,
+      "file": "docs/proposed-migrations/20261019010000_taxguard_adjustment_idempotency.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 93,
+      "file": "docs/proposed-migrations/20261019020000_taxguard_refund_idempotency.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 94,
+      "file": "docs/proposed-migrations/20261019030000_taxguard_billing_write_retries.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [
+        "taxguard_billing_write_receipts"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 95,
+      "file": "docs/proposed-migrations/20261019040000_taxguard_ledger_write_retries.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 96,
+      "file": "docs/proposed-migrations/20261019050000_taxguard_line_removal_retries.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 97,
+      "file": "docs/proposed-migrations/20261019060000_taxguard_catalog_concurrency.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 98,
+      "file": "docs/proposed-migrations/20261019080000_taxguard_ledger_replay_year_scope.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 99,
+      "file": "docs/proposed-migrations/20261019090000_taxguard_onboarding_authority_after_wait.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 100,
+      "file": "docs/proposed-migrations/20261019100000_taxguard_tax_conclusions.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 7,
+      "tablesAdded": [
+        "taxguard_tax_conclusion_links",
+        "taxguard_tax_conclusions",
+        "taxguard_tax_form_line_sources"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 101,
+      "file": "docs/proposed-migrations/20261019110000_taxguard_tax_form_mapping.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 6,
+      "tablesAdded": [
+        "taxguard_tax_form_mappings",
+        "taxguard_tax_form_rules",
+        "taxguard_tax_form_values"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 102,
+      "file": "docs/proposed-migrations/20261019115000_taxguard_tax_approval_authority.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [
+        "taxguard_tax_approval_policies",
+        "taxguard_tax_function_designations",
+        "taxguard_tax_professional_eligibility"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 103,
+      "file": "docs/proposed-migrations/20261019120000_taxguard_tax_returns.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 8,
+      "tablesAdded": [
+        "taxguard_tax_return_templates",
+        "taxguard_tax_return_versions"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 104,
+      "file": "docs/proposed-migrations/20261019130000_taxguard_form_rule_approval_authority.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 105,
+      "file": "docs/proposed-migrations/20261019140000_taxguard_tax_return_verification.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 7,
+      "tablesAdded": [
+        "taxguard_tax_return_verifications"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 106,
+      "file": "docs/proposed-migrations/20261019150000_taxguard_return_level_diagnostics.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 10,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 107,
+      "file": "docs/proposed-migrations/20261019160000_taxguard_return_risk_assessment.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 8,
+      "tablesAdded": [
+        "taxguard_tax_return_risk_assessments"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 108,
+      "file": "docs/proposed-migrations/20261019170000_taxguard_return_quality_control.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 9,
+      "tablesAdded": [
+        "taxguard_tax_qc_checklists",
+        "taxguard_tax_return_qc_assignments",
+        "taxguard_tax_return_qc_reviews"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 109,
+      "file": "docs/proposed-migrations/20261019180000_taxguard_return_final_authorization.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 10,
+      "tablesAdded": [
+        "taxguard_tax_final_attestations",
+        "taxguard_tax_return_final_assignments",
+        "taxguard_tax_return_final_authorizations"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 110,
+      "file": "docs/proposed-migrations/20261019190000_taxguard_return_signature_package.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 8,
+      "tablesAdded": [
+        "taxguard_tax_return_signature_packages",
+        "taxguard_tax_signature_consents"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 111,
+      "file": "docs/proposed-migrations/20261019200000_taxguard_return_comparison.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [
+        "taxguard_tax_variance_policies"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 112,
+      "file": "docs/proposed-migrations/20261019210000_taxguard_return_review_queue.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 6,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 113,
+      "file": "docs/proposed-migrations/20261019220000_taxguard_tax_run_liveness.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 114,
+      "file": "docs/proposed-migrations/20261019230000_taxguard_staff_client_scope.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 9,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 115,
+      "file": "docs/proposed-migrations/20261019231000_taxguard_signature_package_staff_scope.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 116,
+      "file": "docs/proposed-migrations/20261019240000_taxguard_durable_job_queue.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_durable_job_events"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 117,
+      "file": "docs/proposed-migrations/20261019250000_taxguard_task_reassignment_workload.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 118,
+      "file": "docs/proposed-migrations/20261019260000_taxguard_deadline_escalation.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 119,
+      "file": "docs/proposed-migrations/20261019270000_taxguard_staff_notifications.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_staff_notifications"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 120,
+      "file": "docs/proposed-migrations/20261019280000_taxguard_practice_search.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 121,
+      "file": "docs/proposed-migrations/20261019290000_taxguard_summary_active_clients.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 122,
+      "file": "supabase/migrations/20261122120000_ai_workforce_jobs_and_decisions.sql",
+      "kind": "core",
+      "classification": "APPLIED_CORE_IN_REPO",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 0,
+      "tablesAdded": [
+        "ai_workforce_advisories",
+        "ai_workforce_decisions",
+        "ai_workforce_jobs"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 123,
+      "file": "docs/proposed-migrations/20261203000000_taxguard_accounting_sync_authorization.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [
+        "taxguard_accounting_sync_executions",
+        "taxguard_accounting_write_authorizations"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 124,
+      "file": "docs/proposed-migrations/20261203000100_taxguard_registration_onboarding.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 125,
+      "file": "docs/proposed-migrations/20261204074900_master_recovery_85_registration_foundation.sql",
+      "kind": "proposal",
+      "classification": "AWAITING_OWNER_AUTHORIZATION_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 0,
+      "tablesAdded": [
+        "taxguard_identity_verifications",
+        "taxguard_onboarding_dossiers",
+        "taxguard_registration_provisions",
+        "taxguard_users"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 126,
+      "file": "docs/proposed-migrations/20261204120000_taxguard_service_role_identity_grants.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 20,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 127,
+      "file": "docs/proposed-migrations/20261205120000_taxguard_registration_lifecycle_diagnostics.sql",
+      "kind": "proposal",
+      "classification": "AWAITING_OWNER_AUTHORIZATION_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 0,
+      "tablesAdded": [
+        "taxguard_registration_attempts"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 128,
+      "file": "docs/proposed-migrations/20261205130000_taxguard_schema_readiness_probe.sql",
+      "kind": "proposal",
+      "classification": "AWAITING_OWNER_AUTHORIZATION_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 0,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 129,
+      "file": "docs/proposed-migrations/20261205180000_taxguard_registration_attempts_authority_hardening.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 130,
+      "file": "docs/proposed-migrations/20261221090000_taxguard_shared_rate_limits.sql",
+      "kind": "proposal",
+      "classification": "AWAITING_OWNER_AUTHORIZATION_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 0,
+      "tablesAdded": [
+        "taxguard_rate_limit_counters"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 131,
+      "file": "docs/proposed-migrations/20261224090000_taxguard_assign_staff_authority.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 132,
+      "file": "docs/proposed-migrations/20261224100000_taxguard_payment_provider_events.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_payment_provider_events"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 133,
+      "file": "docs/proposed-migrations/20261224110000_taxguard_super_admin_inspection_audit.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 134,
+      "file": "docs/proposed-migrations/20261224130000_taxguard_ledger_report_history.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_ledger_report_versions"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 135,
+      "file": "docs/proposed-migrations/20261224140000_taxguard_tax_draft_duplicates.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 136,
+      "file": "docs/proposed-migrations/20261224150000_taxguard_ledger_import_duplicates.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 137,
+      "file": "docs/proposed-migrations/20261223120000_taxguard_canonical_external_evidence.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 7,
+      "tablesAdded": [
+        "taxguard_external_provider_commissions",
+        "taxguard_return_external_signature_evidence",
+        "taxguard_return_external_signature_reviews",
+        "taxguard_return_filing_preparations"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 138,
+      "file": "docs/proposed-migrations/20261225100000_taxguard_draft_change_audit.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 139,
+      "file": "docs/proposed-migrations/20261226090000_taxguard_internal_note_duplicates.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 140,
+      "file": "docs/proposed-migrations/20261226100000_taxguard_repeated_drafts.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 8,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 141,
+      "file": "docs/proposed-migrations/20261226110000_taxguard_official_notices.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_official_notices"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 142,
+      "file": "docs/proposed-migrations/20261226120000_taxguard_case_renewals.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_case_renewal_items",
+        "taxguard_case_renewals"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 143,
+      "file": "docs/proposed-migrations/20261226130000_taxguard_lookup_indexes.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 9,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 144,
+      "file": "docs/proposed-migrations/20261226140000_taxguard_repeated_citations.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 6,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 145,
+      "file": "docs/proposed-migrations/20261226150000_taxguard_case_file_seals.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 6,
+      "tablesAdded": [
+        "taxguard_case_file_seals"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 146,
+      "file": "docs/proposed-migrations/20261227090000_taxguard_reviewed_facts_lineage.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [
+        "taxguard_reviewed_fact_lineage"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 147,
+      "file": "docs/proposed-migrations/20261226160000_taxguard_diagnostics.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 7,
+      "tablesAdded": [
+        "taxguard_diagnostic_events",
+        "taxguard_diagnostic_findings",
+        "taxguard_diagnostic_runs"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 148,
+      "file": "docs/proposed-migrations/20261226170000_taxguard_document_bytes.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 149,
+      "file": "docs/proposed-migrations/20261227100000_taxguard_ai_case_documents.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 150,
+      "file": "docs/proposed-migrations/20261227110000_taxguard_ai_workforce_history.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 2,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 151,
+      "file": "docs/proposed-migrations/20261227115000_taxguard_document_byte_checks.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 5,
+      "tablesAdded": [
+        "taxguard_document_byte_checks"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 152,
+      "file": "docs/proposed-migrations/20261227120000_taxguard_diagnostic_records.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 8,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 153,
+      "file": "docs/proposed-migrations/20261227130000_taxguard_evidence_checksum.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 154,
+      "file": "docs/proposed-migrations/20261227140000_taxguard_case_evidence_list.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 3,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 155,
+      "file": "docs/proposed-migrations/20261227150000_taxguard_adjustment_checksum.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 4,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 156,
+      "file": "docs/proposed-migrations/20261228090000_taxguard_case_workpapers.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 9,
+      "tablesAdded": [
+        "taxguard_case_workpapers"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 157,
+      "file": "docs/proposed-migrations/20261231090000_taxguard_case_plans.sql",
+      "kind": "proposal",
+      "classification": "DEPENDENT_ON_PRIOR_MIGRATION_AND_OWNER_APPROVAL_D13",
+      "appliesInOrder": true,
+      "reapply": "ok",
+      "prerequisitesCount": 11,
+      "tablesAdded": [
+        "taxguard_case_plans"
+      ],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    },
+    {
+      "order": 158,
+      "file": "docs/sql/taxguard-audit-append-only.proposal.sql",
+      "kind": "separate-proposal",
+      "classification": "EXCLUDED_SEPARATE_AUDIT_PROPOSAL",
+      "appliesInOrder": true,
+      "reapply": "fails: function \"taxguard_reject_audit_mutation\" already exists with same argument types",
+      "prerequisitesCount": 1,
+      "tablesAdded": [],
+      "tablesWithoutRls": [],
+      "definerWithoutSearchPath": [],
+      "hazards": []
+    }
+  ]
+}

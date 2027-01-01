@@ -13,6 +13,7 @@ import {DurableClientCollectionWorkspace} from './DurableClientCollectionWorkspa
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { DialogLayer } from '../common/DialogLayer';
 import {
   CheckSquare,
   UploadCloud,
@@ -426,7 +427,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
               </div>
               <div className="w-full h-2 bg-[#102D4F] rounded-full overflow-hidden border border-slate-700 mt-2">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-emerald-500 via-[#D4A843] to-blue-500 transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-300"
                   style={{ width: `${Math.min(100, Math.max(5, readiness.readinessScore))}%` }}
                 />
               </div>
@@ -589,14 +590,14 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                 </div>
 
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <button
+                  <button type="button"
                     onClick={() => setActiveSubTab('report')}
                     className="px-2.5 py-1.5 bg-[#102D4F] hover:bg-[#143657] text-[#D4A843] border border-slate-700 rounded text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#D4A843]" />
                     <span>Report</span>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => setActiveSubTab('readiness')}
                     className="px-3 py-1.5 bg-[#102D4F] hover:bg-[#143657] text-slate-200 border border-slate-700 rounded text-xs font-medium transition-colors cursor-pointer"
                   >
@@ -627,7 +628,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSubTab(tab.id as any)}
-                className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer ${
                   isActive
                     ? 'bg-[#D4A843] text-[#06182B] shadow-md'
                     : 'text-[#A9B7C8] hover:text-[#F8FAFC] hover:bg-[#102D4F]'
@@ -710,13 +711,13 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
           <div className="p-4 bg-[#0D2745] border border-slate-700/60 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 flex-1">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-[#7F91A6] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search requirement by title, form number, or ID..."
-                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#7F91A6] focus:outline-none focus:border-[#D4A843]"
+                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#06182B] border border-slate-700 rounded-lg text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#D4A843]"
                 />
               </div>
 
@@ -816,7 +817,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
             {filteredRequirements.map((req) => (
               <div
                 key={req.requirementId}
-                className="p-5 bg-[#0D2745] border border-slate-700/60 hover:border-[#D4A843]/50 rounded-xl shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-5 bg-[#0D2745] border border-slate-700/60 hover:border-[#D4A843]/50 rounded-xl shadow-md transition-[color,background-color,border-color,opacity,transform,box-shadow] flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -829,7 +830,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                     <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#06182B] text-[#A9B7C8] border border-slate-800 rounded">
                       {req.category}
                     </span>
-                    <span className="px-2 py-0.5 text-[10px] font-mono text-[#7F91A6] bg-[#06182B] rounded">
+                    <span className="px-2 py-0.5 text-[10px] font-mono text-[#94A3B8] bg-[#06182B] rounded">
                       {req.jurisdiction}
                     </span>
                   </div>
@@ -896,7 +897,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
             ))}
 
             {filteredRequirements.length === 0 && (
-              <div className="p-8 text-center bg-[#0D2745]/60 border border-dashed border-slate-700 rounded-xl text-[#7F91A6] text-xs">
+              <div className="p-8 text-center bg-[#0D2745]/60 border border-dashed border-slate-700 rounded-xl text-[#94A3B8] text-xs">
                 No checklist requirements matched your active filters.
               </div>
             )}
@@ -1051,7 +1052,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
+                      <button type="button"
                         onClick={() => setActiveSubTab('vault')}
                         className="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 border border-neutral-300 rounded text-xs font-medium"
                       >
@@ -1059,7 +1060,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                       </button>
 
                       {intel?.humanReviewRequired && (
-                        <button
+                        <button type="button"
                           onClick={() => {
                             setActiveSubTab('review');
                             const item = reviewQueue.find(q => q.documentId === doc.documentId);
@@ -1370,7 +1371,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <button
+                      <button type="button"
                         onClick={() => setSelectedQuarantineDoc(doc)}
                         className="px-3 py-1.5 bg-rose-800 hover:bg-rose-900 text-white rounded text-xs font-semibold"
                       >
@@ -1388,7 +1389,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                     <span className="text-xs font-bold text-neutral-900">
                       Quarantine Disposition for {selectedQuarantineDoc.documentId} ({selectedQuarantineDoc.originalFilename})
                     </span>
-                    <button
+                    <button type="button"
                       onClick={() => setSelectedQuarantineDoc(null)}
                       className="text-xs text-neutral-500 hover:text-neutral-800"
                     >
@@ -1427,19 +1428,19 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-2">
-                    <button
+                    <button type="button"
                       onClick={() => handleDisposition('REJECTED')}
                       className="px-3 py-1.5 bg-neutral-200 hover:bg-neutral-300 text-neutral-800 rounded text-xs font-semibold"
                     >
                       Confirm Reject
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => handleDisposition('DELETED_DISPOSED')}
                       className="px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white rounded text-xs font-semibold"
                     >
                       Permanently Delete
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => handleDisposition('CLEARED')}
                       className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-semibold"
                     >
@@ -1528,7 +1529,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                         }`}>
                           {doc.malwareScanStatus}
                         </span>
-                        <div className="text-[9px] font-mono text-neutral-500 mt-0.5 truncate max-w-[120px]" title={doc.malwareScannerName}>
+                        <div className="text-xs font-mono text-neutral-500 mt-0.5 truncate max-w-[120px]" title={doc.malwareScannerName}>
                           {doc.malwareScannerName}
                         </div>
                       </td>
@@ -1803,7 +1804,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                       </td>
 
                       <td className="p-3 text-right">
-                        <button
+                        <button type="button"
                           onClick={() => {
                             setSelectedReviewItem(item);
                             setReviewAction('ACCEPT');
@@ -1834,7 +1835,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
 
           {/* Interactive Review & Action Modal */}
           {selectedReviewItem && (
-            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
+            <DialogLayer label="Human Review Disposition" onClose={() => setSelectedReviewItem(null)} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
               <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full border border-neutral-300 overflow-hidden max-h-[90vh] flex flex-col">
                 {/* Modal Header */}
                 <div className="p-5 bg-[#06182B] text-white flex items-center justify-between border-b border-[rgba(148,163,184,0.18)]">
@@ -1846,7 +1847,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                       Acting as: <strong>{reviewRole.toUpperCase()}</strong> | File: {selectedReviewItem.filename}
                     </p>
                   </div>
-                  <button
+                  <button type="button" aria-label="Close"
                     onClick={() => setSelectedReviewItem(null)}
                     className="text-slate-400 hover:text-white p-1 rounded transition-colors"
                   >
@@ -1993,13 +1994,13 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
 
                 {/* Modal Footer */}
                 <div className="p-4 bg-neutral-100 border-t border-neutral-300 flex items-center justify-between">
-                  <button
+                  <button type="button"
                     onClick={() => setSelectedReviewItem(null)}
                     className="px-4 py-2 bg-white hover:bg-neutral-200 text-neutral-700 border border-neutral-300 rounded text-xs font-medium"
                   >
                     Cancel
                   </button>
-                  <button
+                  <button type="button"
                     onClick={handleExecuteReviewAction}
                     className="px-4 py-2 bg-[#06182B] hover:bg-[#102D4F] text-white rounded text-xs font-bold shadow-xs flex items-center gap-1.5"
                   >
@@ -2008,7 +2009,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                   </button>
                 </div>
               </div>
-            </div>
+            </DialogLayer>
           )}
 
           {/* Collapsible Original Staff Review Section */}
@@ -2037,7 +2038,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
       {/* 4. DIRECT UPLOAD MODAL (TG-COL-003) */}
       {/* ========================================================================= */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <DialogLayer label="Secure Document Ingestion" onClose={() => setUploadModalOpen(false)} className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-[#0D2745] border border-slate-700/70 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
               <div>
@@ -2046,9 +2047,9 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
                   Direct upload into Stage 02 Collection Workspace with SHA-256 verification.
                 </p>
               </div>
-              <button
+              <button type="button" aria-label="Close"
                 onClick={() => setUploadModalOpen(false)}
-                className="p-1 text-[#7F91A6] hover:text-[#F8FAFC] rounded cursor-pointer"
+                className="p-1 text-[#94A3B8] hover:text-[#F8FAFC] rounded cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2118,7 +2119,7 @@ const LegacyStageTwoCollectionWorkspace: React.FC<StageTwoCollectionWorkspacePro
               </div>
             </form>
           </div>
-        </div>
+        </DialogLayer>
       )}
 
       {/* Tax Questionnaire Modal */}

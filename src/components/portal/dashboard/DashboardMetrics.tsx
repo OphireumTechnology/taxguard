@@ -74,7 +74,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {/* 1. DOCUMENTS */}
       <div
         onClick={onNavigateToDocuments}
-        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-all cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
+        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-[#D4A843]">
@@ -113,7 +113,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {/* 2. REQUESTS */}
       <div
         onClick={onNavigateToRequests}
-        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-all cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
+        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-amber-400">
@@ -148,7 +148,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {/* 3. MESSAGES */}
       <div
         onClick={onNavigateToMessages}
-        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-all cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
+        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-blue-400">
@@ -181,7 +181,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {/* 4. APPOINTMENTS */}
       <div
         onClick={onNavigateToAppointments}
-        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-all cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
+        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-emerald-400">
@@ -218,7 +218,7 @@ export const DashboardMetrics: React.FC<DashboardMetricsProps> = ({
       {/* 5. PAYMENTS */}
       <div
         onClick={onNavigateToPayments}
-        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-all cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
+        className="p-4 rounded-2xl bg-[#0D2745] border border-[rgba(148,163,184,0.18)] hover:border-[#D4A843]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer flex flex-col justify-between shadow-md space-y-2.5 group"
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-[#D4A843]">

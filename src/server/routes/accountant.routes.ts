@@ -7,7 +7,7 @@ import { projectAccountantCases } from '../accountantDashboardProjection';
  * Server-enforces client binding isolation, maker-checker authorization, and audit logging.
  */
 
-import { Router } from 'express';
+import { createForwardingRouter } from '../middleware/routeSafety';
 import { db } from '../db';
 import {
   authenticateToken,
@@ -29,7 +29,7 @@ import {
   BankReconciliation
 } from '../../types';
 
-export const accountantRouter = Router();
+export const accountantRouter = createForwardingRouter();
 
 // Object-level client/tenant authorization is shared with other legacy routers.
 import { ADMIN_ROLES, canAccessStaffClient, getClientUser } from '../clientAccess';

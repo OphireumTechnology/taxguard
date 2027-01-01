@@ -1,8 +1,9 @@
-import type { DbClient } from '../db/postgres';
+import type { DbClient, DbTransaction } from '../db/postgres';
+import { findSensitive } from './sensitiveContent';
 import { CANONICAL_AGENTS } from '../../ai/registry';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
 import { appendAuditLog, recordSecurityEvent } from '../audit/auditService';
-import { newId, sanitizePromptInput, sha256Hex } from '../security/authSecurity';
+import { isReviewerRole, isStaffRole, newId, sanitizePromptInput, sha256Hex } from '../security/authSecurity';
 
 const PROHIBITED_AUTONOMOUS_KEYS = new Set([
   'auto_approve',
@@ -123,8 +124,30 @@ export class AiWorkforceEngine {
       );
     }
 
+    if (!Number.isInteger(input.workflowStage) || input.workflowStage < 1 || input.workflowStage > 18 ||
+        !Number.isInteger(input.scope.tax_year) || (input.scope.tenant_id && input.scope.tenant_id !== input.tenantId)) {
+      throw Object.assign(new Error('Invalid AI scope.'), { code: 'INVALID_AI_SCOPE', status: 400 });
+    }
+    const binding = await this.db.query(
+      `SELECT case_id FROM taxguard_workflow_cases
+       WHERE tenant_id = $1 AND client_id = $2 AND tax_year = $3 AND case_id = $4 AND case_status = 'ACTIVE'`,
+      [input.tenantId, input.scope.client_id, input.scope.tax_year, input.scope.tax_case_id],
+    );
+    if (!binding.rows.length) {
+      throw Object.assign(new Error('Active case required.'), { code: 'AI_CASE_REQUIRED', status: 409 });
+    }
+
     // 4. Prompt-injection sanitization
     const serializedInput = JSON.stringify(input.payload || {});
+    const sensitive = findSensitive(input.payload || {});
+    if (sensitive) {
+      await recordSecurityEvent(this.db, { tenantId: input.tenantId, eventType: 'POLICY_VIOLATION', severity: 'HIGH', agentId,
+        actorUid: input.actorUid, details: { violation: sensitive } });
+      throw Object.assign(new Error('Taxpayer numbers, payment cards, bank accounts, keys and access tokens are prohibited in AI workforce payloads.'),
+        { code: 'AI_SENSITIVE_DATA_REJECTED', status: 400 });
+    }
+    // The checks below read 8,000 characters; a longer input would pass unread.
+    if (serializedInput.length > 8000) throw Object.assign(new Error('AI workforce payload is too large.'), { code: 'AI_PAYLOAD_TOO_LARGE', status: 413 });
     const scan = sanitizePromptInput(serializedInput);
     if (scan.injectionDetected) {
       await recordSecurityEvent(this.db, {
@@ -142,16 +165,26 @@ export class AiWorkforceEngine {
     }
 
     // 5. Idempotency check by requestId
-    if (input.requestId) {
-      const existing = await this.db.query<{ execution_id: string; advisory_json: Record<string, unknown> }>(
-        `SELECT execution_id, advisory_json FROM taxguard_ai_executions
+    const replay = async (reader: DbClient | DbTransaction) => {
+      const existing = await reader.query<{ matches: boolean; execution_id: string; advisory_json: Record<string, unknown> }>(
+        `SELECT execution_id, advisory_json,
+           (client_id = $4 AND tax_case_id = $5 AND tax_year = $6 AND workflow_stage = $7
+            AND input_sanitized_hash = $8) AS matches
+         FROM taxguard_ai_executions
          WHERE tenant_id = $1 AND agent_id = $2 AND idempotency_key = $3 LIMIT 1`,
-        [input.tenantId, agentId, input.requestId],
+        [input.tenantId, agentId, input.requestId, input.scope.client_id, input.scope.tax_case_id,
+          input.scope.tax_year, input.workflowStage, sha256Hex(scan.sanitized)],
       );
       if (existing.rows.length > 0) {
+        if (existing.rows[0].matches !== true) {
+          throw Object.assign(new Error('Request key already used.'), { code: 'AI_REQUEST_CONFLICT', status: 409 });
+        }
         return { executionId: existing.rows[0].execution_id, advisory: existing.rows[0].advisory_json, replayed: true };
       }
-    }
+      return null;
+    };
+    const prior = input.requestId ? await replay(this.db) : null;
+    if (prior) return prior;
 
     const clientId = input.scope.client_id;
     const taxYear = Number(input.scope.tax_year || 2025);
@@ -243,38 +276,48 @@ export class AiWorkforceEngine {
       generated_at: new Date().toISOString(),
     };
 
-    await this.db.query(
-      `INSERT INTO taxguard_ai_executions (
-         execution_id, tenant_id, client_id, tax_case_id, tax_year, workflow_stage,
-         agent_id, idempotency_key, status, prompt_version, model_id, token_usage,
-         estimated_cost, input_sanitized_hash, advisory_json, requires_human_review
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'REVIEW_REQUIRED', '2026.1', 'taxguard-deterministic-advisory', 180, 0.0000, $9, $10::jsonb, TRUE)`,
-      [
-        executionId,
-        input.tenantId,
-        clientId,
-        input.scope.tax_case_id || `case_${taxYear}_${clientId}`,
-        taxYear,
-        input.workflowStage || 1,
-        agentId,
-        input.requestId || executionId,
-        sha256Hex(scan.sanitized),
-        JSON.stringify(advisory),
-      ],
-    );
+    const raced = await this.db.withTransaction(async tx => {
+      if (input.requestId) {
+        await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`,
+          [JSON.stringify(['taxguard-ai', input.tenantId, agentId, input.requestId])]);
+        const winner = await replay(tx);
+        if (winner) return winner;
+      }
+      await tx.query(
+        `INSERT INTO taxguard_ai_executions (
+           execution_id, tenant_id, client_id, tax_case_id, tax_year, workflow_stage,
+           agent_id, idempotency_key, status, prompt_version, model_id, token_usage,
+           estimated_cost, input_sanitized_hash, advisory_json, requires_human_review
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'REVIEW_REQUIRED', '2026.1', 'taxguard-deterministic-advisory', 0, 0.0000, $9, $10::jsonb, TRUE)`,
+        [
+          executionId,
+          input.tenantId,
+          clientId,
+          input.scope.tax_case_id || `case_${taxYear}_${clientId}`,
+          taxYear,
+          input.workflowStage || 1,
+          agentId,
+          input.requestId || executionId,
+          sha256Hex(scan.sanitized),
+          JSON.stringify(advisory),
+        ],
+      );
 
-    await appendAuditLog(this.db, {
-      tenantId: input.tenantId,
-      category: 'AI',
-      action: 'AI_AGENT_EXECUTED_ADVISORY',
-      actorUid: input.actorUid,
-      actorRole: input.actorRole,
-      clientId,
-      caseId: input.scope.tax_case_id,
-      targetId: executionId,
-      details: { agentId, workflowStage: input.workflowStage, riskLevel },
+      await appendAuditLog(tx, {
+        tenantId: input.tenantId,
+        category: 'AI',
+        action: 'AI_AGENT_EXECUTED_ADVISORY',
+        actorUid: input.actorUid,
+        actorRole: input.actorRole,
+        clientId,
+        caseId: input.scope.tax_case_id,
+        targetId: executionId,
+        details: { agentId, workflowStage: input.workflowStage, riskLevel },
+      });
+      return null;
     });
+    if (raced) return raced;
 
     return { executionId, advisory, replayed: false };
   }
@@ -289,6 +332,16 @@ export class AiWorkforceEngine {
     actorUid: string;
     actorRole: string;
   }) {
+    if (!isStaffRole(input.actorRole) || (input.actionState === 'APPROVE_PROPOSAL' && !isReviewerRole(input.actorRole))) {
+      throw Object.assign(new Error('Review authority required.'), { code: 'AI_REVIEWER_REQUIRED', status: 403 });
+    }
+    const allowed = ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION', 'DISMISS', 'ESCALATE'];
+    const denied = ['REJECT_PROPOSAL', 'DISMISS'].includes(input.actionState);
+    if (!allowed.includes(input.actionState) || !['ADVISORY_ALLOWED', 'DENIED'].includes(input.outcome) ||
+        (input.actionState === 'APPROVE_PROPOSAL' && input.outcome !== 'ADVISORY_ALLOWED') ||
+        (denied && input.outcome !== 'DENIED')) {
+      throw Object.assign(new Error('Explicit consistent decision required.'), { code: 'INVALID_AI_DECISION', status: 400 });
+    }
     const execRes = await this.db.query<{ agent_id: string; tax_case_id: string; client_id: string }>(
       `SELECT agent_id, tax_case_id, client_id FROM taxguard_ai_executions WHERE tenant_id = $1 AND execution_id = $2 LIMIT 1`,
       [input.tenantId, input.executionId],
@@ -297,19 +350,20 @@ export class AiWorkforceEngine {
       throw Object.assign(new Error('AI advisory execution not found.'), { code: 'EXECUTION_NOT_FOUND', status: 404 });
     }
     const row = execRes.rows[0];
-    const nextStatus =
-      input.actionState === 'APPROVE_PROPOSAL' || input.actionState === 'ACKNOWLEDGE'
-        ? 'APPROVED'
-        : input.actionState === 'REJECT_PROPOSAL' || input.actionState === 'DISMISS'
-          ? 'REJECTED'
-          : 'PROPOSED';
+    const nextStatus = input.outcome === 'DENIED' ? 'REJECTED'
+      : input.actionState === 'APPROVE_PROPOSAL' ? 'APPROVED'
+      : input.actionState === 'ACKNOWLEDGE' ? 'ACKNOWLEDGED' : 'PROPOSED';
 
     const decisionId = newId('aidec');
     await this.db.withTransaction(async (tx) => {
-      await tx.query(
-        `UPDATE taxguard_ai_executions SET status = $2 WHERE execution_id = $1`,
-        [input.executionId, nextStatus],
+      const updated = await tx.query(
+        `UPDATE taxguard_ai_executions SET status = $2 WHERE execution_id = $1 AND tenant_id = $3
+         AND status IN ('REVIEW_REQUIRED', 'PROPOSED', 'ACKNOWLEDGED') RETURNING execution_id`,
+        [input.executionId, nextStatus, input.tenantId],
       );
+      if (!updated.rows.length) {
+        throw Object.assign(new Error('Decision already finalized.'), { code: 'CONCURRENT_DECISION_CONFLICT', status: 409 });
+      }
       await tx.query(
         `INSERT INTO taxguard_ai_decisions (
            decision_id, execution_id, tenant_id, agent_id, tax_case_id, action_state, outcome, reason_code, actor_uid, note

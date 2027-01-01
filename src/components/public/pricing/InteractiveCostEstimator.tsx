@@ -190,7 +190,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                     role="radio"
                     aria-checked={checked}
                     onClick={() => onChangeInput({ selectedPackageId: pkg.id })}
-                    className={`rounded-xl border p-4 text-left transition-all ${
+                    className={`rounded-xl border p-4 text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                       checked
                         ? 'border-[#D4A843] bg-[#102D4F] ring-1 ring-[#D4A843]/50'
                         : 'border-[rgba(148,163,184,0.2)] bg-[#071A2E] hover:border-[rgba(212,168,67,0.45)]'
@@ -219,7 +219,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                 role="radio"
                 aria-checked={input.selectedPackageId === null}
                 onClick={() => onChangeInput({ selectedPackageId: null })}
-                className={`rounded-xl border p-4 text-left transition-all ${
+                className={`rounded-xl border p-4 text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                   input.selectedPackageId === null
                     ? 'border-[#D4A843] bg-[#102D4F] ring-1 ring-[#D4A843]/50'
                     : 'border-[rgba(148,163,184,0.2)] bg-[#071A2E] hover:border-[rgba(212,168,67,0.45)]'
@@ -231,7 +231,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                 <div className="mt-1 text-xs text-[#A9B7C8]">
                   Build a modular estimate from individual catalog services
                 </div>
-                <div className="mt-1 text-[11px] text-[#7F91A6]">No monthly subscription</div>
+                <div className="mt-1 text-[11px] text-[#94A3B8]">No monthly subscription</div>
               </button>
             </div>
           </div>
@@ -472,7 +472,7 @@ export const InteractiveCostEstimator: React.FC<InteractiveCostEstimatorProps> =
                 <div className="text-xs font-semibold text-[#A9B7C8]">
                   Estimated first-month / initial cost
                 </div>
-                <div className="text-[11px] text-[#7F91A6]">
+                <div className="text-[11px] text-[#94A3B8]">
                   Includes Month 1 recurring + onboarding &amp; selected non-recurring items
                 </div>
               </div>

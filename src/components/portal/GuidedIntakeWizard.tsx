@@ -223,7 +223,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
                 {saveSuccessMsg}
               </span>
             )}
-            <button
+            <button type="button"
               onClick={() => handleAutosave(formData)}
               disabled={isSaving}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition"
@@ -231,7 +231,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
               <Save className="w-3.5 h-3.5" />
               {isSaving ? 'Saving...' : 'Save Draft'}
             </button>
-            <button
+            <button type="button"
               onClick={onSaveAndClose}
               className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition"
             >
@@ -248,7 +248,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
           </div>
           <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
             <div 
-              className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-all duration-300"
+              className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-300"
               style={{ width: `${formData.percentComplete}%` }}
             />
           </div>
@@ -259,7 +259,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
               const isActive = step.number === currentStep;
               const isPassed = step.number < currentStep;
               return (
-                <button
+                <button type="button"
                   key={step.number}
                   onClick={() => {
                     setCurrentStep(step.number);
@@ -291,7 +291,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button onClick={() => setErrorMessage(null)} className="text-rose-600 hover:text-rose-800 font-semibold text-xs">
+          <button type="button" onClick={() => setErrorMessage(null)} className="text-rose-600 hover:text-rose-800 font-semibold text-xs">
             Dismiss
           </button>
         </div>
@@ -1305,7 +1305,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
 
       {/* Footer Controls */}
       <div className="bg-slate-50 p-6 border-t border-slate-200 flex items-center justify-between">
-        <button
+        <button type="button"
           onClick={prevStep}
           disabled={currentStep === 1}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-300 rounded-lg shadow-sm disabled:opacity-40 transition"
@@ -1316,7 +1316,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
 
         <div className="flex items-center gap-3">
           {currentStep < steps.length ? (
-            <button
+            <button type="button"
               onClick={nextStep}
               className="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg shadow-sm transition"
             >
@@ -1324,7 +1324,7 @@ export const GuidedIntakeWizard: React.FC<GuidedIntakeWizardProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
-            <button
+            <button type="button"
               onClick={submitFinalDossier}
               disabled={isSaving}
               className="inline-flex items-center gap-1.5 px-6 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow-sm transition"

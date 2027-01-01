@@ -116,7 +116,7 @@ export const TaxYearsArchiveSection: React.FC<TaxYearsArchiveSectionProps> = ({
           return (
             <div
               key={yr}
-              className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 transition-all ${
+              className={`p-4 rounded-xl border flex flex-col justify-between space-y-3 transition-[color,background-color,border-color,opacity,transform,box-shadow] ${
                 isCurrentActive
                   ? 'bg-[#071A2E] border-[#D4A843]/50 ring-1 ring-[#D4A843]/20 shadow-md'
                   : 'bg-[#071A2E] border-slate-800'
@@ -129,7 +129,7 @@ export const TaxYearsArchiveSection: React.FC<TaxYearsArchiveSectionProps> = ({
                       {yr}
                     </span>
                     {isCurrentActive && (
-                      <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[#D4A843]/20 text-[#D4A843] border border-[#D4A843]/40">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[#D4A843]/20 text-[#D4A843] border border-[#D4A843]/40">
                         ACTIVE CYCLE
                       </span>
                     )}

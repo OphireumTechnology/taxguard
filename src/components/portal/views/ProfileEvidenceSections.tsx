@@ -2,7 +2,7 @@ import React from 'react';
 
 function RecordedDocuments({ documents }: { documents: any }) {
   const rows = Array.isArray(documents) ? documents : [];
-  return rows.length ? <ul className="space-y-2">{rows.map((document, index) => <li key={document.id || index} className="p-3 rounded-lg bg-[#06172C]">
+  return rows.length ? <ul className="space-y-2">{rows.map((document, index) => <li key={document.id || index} className="p-3 rounded-lg bg-[#06182B]">
     <strong>{document.name || document.fileName || 'Recorded document'}</strong>
     <p>Source verification flag: {document.verified === true ? 'Recorded as verified' : 'Not recorded as verified'}</p>
   </li>)}</ul> : <p>No recorded documents in this section.</p>;
@@ -14,7 +14,7 @@ export function ProfileEvidenceSections({ section, profile, onNavigateToDocument
   const consentFlag = (flag: unknown) => flag === true ? 'Recorded acceptance' : 'Acceptance not recorded';
   const titles: Record<string, string> = { representative: 'Recorded Representative', identity: 'Identity & Verification Records', engagement: 'Recorded Engagement', consents: 'Consent Records', documents: 'My Recorded Documents' };
   if (!titles[section]) return null;
-  return <section className="rounded-2xl bg-[#07172B] border border-[#1E3A5F] p-6 space-y-4 text-sm text-slate-300" aria-label={titles[section]}>
+  return <section className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-6 space-y-4 text-sm text-slate-300" aria-label={titles[section]}>
     <h2 className="text-base font-bold text-white">{titles[section]}</h2>
     {section === 'representative' && <><dl className="space-y-2">
       <dt>Name</dt><dd>{representative.name || 'Not recorded'}</dd>
@@ -48,6 +48,6 @@ export function ProfileEvidenceSections({ section, profile, onNavigateToDocument
       ['Onboarding', documents.onboardingDocuments], ['Engagement', documents.engagementDocuments],
       ['Tax documents', documents.taxDocuments], ['Prior-year tax documents', documents.priorYearDocuments],
     ].map(([label, rows]) => <div key={String(label)}><h3 className="font-bold text-white">{label}</h3><RecordedDocuments documents={rows}/></div>)}
-      {onNavigateToDocuments && <button type="button" className="p-2 border border-[#C6A15B] rounded-lg" onClick={onNavigateToDocuments}>Open private document workspace</button>}</>}
+      {onNavigateToDocuments && <button type="button" className="p-2 border border-[#D4A843] rounded-lg" onClick={onNavigateToDocuments}>Open private document workspace</button>}</>}
   </section>;
 }

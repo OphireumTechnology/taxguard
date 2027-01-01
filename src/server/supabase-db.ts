@@ -574,6 +574,10 @@ export class SupabaseDurableSessions {
   /**
    * Verifies an active server bearer token against Supabase sessions.
    */
+  /**
+   * The person of a session, or null when the session is not valid. When the database or the sign-in provider cannot be
+   * asked, it throws 503 instead: access is refused either way, but a session is never called over because of a failure.
+   */
   async verify(token: string): Promise<User | null> {
     if (!token || !/^tg_live_[a-f0-9]{64}$/.test(token)) return null;
 
@@ -586,6 +590,8 @@ export class SupabaseDurableSessions {
       .eq('session_token_hash', tokenHash)
       .maybeSingle();
 
+    const known = (failure: unknown) => { if (failure && this.usesDurableAuthority) throw new AuthorityError('AUTH_STORE_UNAVAILABLE', 503); };
+    known(error);
     const resolvedSession =
       !error && session
         ? session
@@ -615,6 +621,7 @@ export class SupabaseDurableSessions {
       .eq('uid', resolvedSession.uid)
       .maybeSingle();
 
+    known(identityError); known(memberError);
     const inMemUserForVerify = db.users.get(resolvedSession.uid);
     const isProduction = this.usesDurableAuthority;
     // Local fallbacks apply only when the database could not be read. A successful
@@ -658,15 +665,16 @@ export class SupabaseDurableSessions {
       try {
         const inventory = await this.client.auth.admin.mfa.listFactors({ userId: resolvedSession.uid });
         const factors = inventory.data?.factors;
-        if (inventory.error || !Array.isArray(factors) || factors.some(f => !f || !['verified', 'unverified'].includes(f.status))) return null;
+        known(inventory.error);
+        if (!Array.isArray(factors) || factors.some(f => !f || !['verified', 'unverified'].includes(f.status))) return null;
         if (factors.some(f => f.status === 'verified')) {
           // Use the existing atomic revocation + audit transaction. Removal of the factor later
           // must not resurrect a session that has already been refused for insufficient assurance.
           await this.revoke(token);
           return null;
         }
-      } catch {
-        return null; // Provider outages and malformed inventories cannot authorize access.
+      } catch (failure) {
+        known(failure); return null; // Provider outages and malformed inventories cannot authorize access.
       }
     }
 
@@ -678,8 +686,8 @@ export class SupabaseDurableSessions {
         .eq('tenant_id', this.tenantId)
         .eq('owner_uid', resolvedSession.uid)
         .maybeSingle();
+      known(ownedClientError);
       if (
-        ownedClientError ||
         !ownedClient ||
         ownedClient.owner_uid !== resolvedSession.uid ||
         ownedClient.tenant_id !== this.tenantId ||
@@ -698,8 +706,8 @@ export class SupabaseDurableSessions {
     if (isProduction && ASSIGNMENT_REQUIRED_ROLES.has(user.role)) {
       try {
         await this.attachStaffGrants(user, resolvedSession.uid);
-      } catch {
-        return null;
+      } catch (failure) {
+        known(failure); return null;
       }
     }
 

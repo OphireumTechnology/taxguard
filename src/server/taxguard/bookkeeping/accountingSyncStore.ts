@@ -9,6 +9,7 @@
  * TAXGUARD_ACCOUNTING_SYNC_STORE=durable is set explicitly (after the proposal is applied); otherwise every write
  * pipeline request fails closed (503). There is no in-memory fallback for financial write authorization.
  */
+import { isDatabaseInputError } from '../../databaseInputError';
 import { getSupabaseAdmin, isSupabaseServerConfigured } from '../../supabase';
 import type { LedgerRpcClient } from './sqlLedgerStore';
 import { isDevelopmentSafeDestination } from '../../../supabase/protectedDestination';
@@ -57,6 +58,7 @@ export class SqlAccountingSyncStore {
       // A unique-key race resolved by the database (the competing request committed first) is a concurrent duplicate.
       if (code === '23505') throw new AccountingSyncError('ACCOUNTING_SYNC_BUSY', 409);
       if (code === 'P0001' && typeof message === 'string' && /^[A-Z_]{3,64}$/.test(message)) throw new AccountingSyncError(message, statusOf(message));
+      if (isDatabaseInputError(response.error, args)) throw new AccountingSyncError('INPUT_INVALID', 400);
       throw new AccountingSyncError('ACCOUNTING_SYNC_STORE_UNAVAILABLE', 503);
     }
     return response.data as T;

@@ -322,7 +322,7 @@ export const ClientCurrentStatusCard: React.FC<ClientCurrentStatusCardProps> = (
               <button
                 type="button"
                 onClick={onPrimaryAction}
-                className={`w-full py-3 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md ${
+                className={`w-full py-3 px-4 rounded-xl text-xs font-bold transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-center gap-2 cursor-pointer shadow-md ${
                   isNoActionNeeded
                     ? 'bg-[#143657] hover:bg-[#102D4F] text-[#F8FAFC] border border-[rgba(148,163,184,0.18)]'
                     : 'bg-[#D4A843] hover:bg-[#E1BB60] text-[#06182B] shadow-lg'
