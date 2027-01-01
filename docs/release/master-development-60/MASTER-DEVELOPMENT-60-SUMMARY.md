@@ -2,7 +2,7 @@
 
 **Staging: NO-GO. Production: NO-GO.** Development can go on.
 
-Tested: `7b75abf4b37c7fae645f11df8ed6707c671f571e` on `claude/master-development-60.0`. All 37 parts of the complete check passed: 8,130 tests passed, 0 failed, 1 skipped. One computer, a real local PostgreSQL, a real browser, invented data. **This is not a hosted acceptance.**
+Tested: `2ac80f6174822eee5fb9e4140fc3f6bdafb1c6b5` on `claude/master-development-60.0`. All 37 parts of the complete check passed: 8,152 tests passed, 0 failed, 1 skipped. One computer, a real local PostgreSQL, a real browser, invented data. **This is not a hosted acceptance.**
 
 ## New since 57.0
 
@@ -11,7 +11,7 @@ Tested: `7b75abf4b37c7fae645f11df8ed6707c671f571e` on `claude/master-development
 | Corrections to an approved client profile | The client asks, a manager decides with a verified document, nothing is overwritten silently |
 | Documents behind ledger entries | Each entry can carry a verified document version with its checksum. Entries without one are listed first |
 | Open points of a case | What is missing or unclear is recorded. Another person closes it. Until then no return of the case is approved, authorized or released for signature |
-| Agents A20 to A31 | The work of the Cloud AI workforce, combined with ours. Every figure can name its document |
+| Agents A20 to A33 | The work of the Cloud AI workforce, combined with ours. Every figure can name its document |
 | Pages of A14, A17 and A24 | The work of Antigravity, combined with ours |
 | MFA reset | The test that failed by chance is explained; the fence of the database was proven over repeated races. The production SQL was not changed |
 | Repaired defects | 16, see `DEFECT-REMEDIATION-REGISTER.md` |

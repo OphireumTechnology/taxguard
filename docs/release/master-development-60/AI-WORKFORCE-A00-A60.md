@@ -19,6 +19,8 @@
 | A29 | Cloud `c090d121` | `ea41360e`, `00b79ac9`, `c40cb7c8` | A checklist before a return is put together. Open points and approved calculations are counted by the server. It writes no return |
 | A30 | Cloud `0f4278b8` | `25819410`, `7473f3d1` | Shows which amount goes to which line of Form 1040 (2024, 2025). The draft can be approved only with verified documents. It changes no return |
 | A31 | Cloud `4bc58a0f`, `4b44f239` | `c3778f69`, `34cc602f`, `7473f3d1` | Compares the draft return with its work papers. It cannot clear the official diagnostics |
+| A32 | Cloud `7af980e6` | `016c4b28`, `2ac80f61` | Says who looks at which problem. It compares the length of the list with the open points on record, and closes nothing |
+| A33 | Cloud `df00874d` | `fbd80e89`, `2ac80f61` | Gives a provisional risk score. The more careful of two calculations counts. The limits are not approved by a CPA |
 | A33 to A38 | Ours | `9e0296a2`, `7473f3d1` | Entries are compared with the records of the case. They release, sign and file nothing |
 
 ## All agents

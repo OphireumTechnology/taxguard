@@ -14,6 +14,7 @@ The branch starts at `57c47044` (57.0). The commits of others keep their author.
 | Cloud A26 `1660b5b6`, A27 `43dc0338` | `4dccc51e`, `75f917eb` | Code unchanged except for the places where both met; our page shows their new answers |
 | Cloud A28 `5b3a0ba0`, A29 `c090d121` | `bcbd75cd`, `ea41360e` | Code unchanged except for the places where both met; our page shows them, and the server adds the facts on record to A29 |
 | Cloud A30 `0f4278b8`, A31 `4bc58a0f`, `4b44f239` | `25819410`, `c3778f69`, `34cc602f` | Code unchanged except for the places where both met; our page shows them |
+| Cloud A32 `7af980e6`, A33 `df00874d` | `016c4b28`, `fbd80e89` | Code unchanged; our page shows them and a test on the real database proves the counts (`2ac80f61`). One test of ours expected a missing score instead of an empty one |
 | Integration branch `310accb8` | Its inventory script | Its A30 and A31 files are the same as ours. Its wait for A19 is not needed after `af83c6e3` |
 | `6a58aa9e` and `ce059411` | One commit | The browser test of A09 that failed by chance |
 | Antigravity 60.0 batch 3 `83f389af` | `418ee70a` | Only the removal of 26 unused calls |
@@ -40,7 +41,7 @@ Nothing of theirs was deleted. It stays on their branches.
 | --- | --- |
 | Claude | Server, database, services, security, tests across parts |
 | Antigravity | Pages and browser acceptance |
-| Cloud AI workforce | Agents. Next: A32 and A33 |
+| Cloud AI workforce | Agents. Next: A34 |
 
 ## Commits
 
@@ -91,3 +92,7 @@ Nothing of theirs was deleted. It stays on their branches.
 | `fa89b381` | ar-tax-services-portal | docs: 60.0 reports and evidence for 22cdec42 |
 | `129c1c78` | ar-tax-services-portal | fix(workforce): a repeated request no longer returns a result made before the case records changed |
 | `7b75abf4` | ar-tax-services-portal | fix(database): refuse a repeated request with other content |
+| `b14cdd86` | ar-tax-services-portal | docs: 60.0 reports and evidence for 7b75abf4 |
+| `016c4b28` | Ophireum Multimedia Production | Implement A32 scoped exception evidence, recorded facts and stale review guards |
+| `fbd80e89` | Ophireum Multimedia Production | Implement A33 conservative materiality routing and scoped risk-signal evidence |
+| `2ac80f61` | ar-tax-services-portal | feat(workforce): show the results of A32 and A33 in plain words, and prove their counts on the real database |
