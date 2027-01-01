@@ -3,6 +3,8 @@
  * actual approved rule-set replay belongs to TaxEngineStore.verifyReturn.
  * No document selection or matching numbers establishes tax correctness.
  */
+import { canonical } from './planningComparison';
+
 type Pin = { source_id: string; document_record_id: string; document_version: number; source_hash: string };
 type Data = Readonly<Record<string, unknown>>;
 export class CalculationEvidenceError extends Error {
@@ -200,4 +202,17 @@ export function reconcileCalculation(payload: Data, year: number, evidence: read
       linked_evidence_pins: pins,
     },
   };
+}
+
+/** True when every stored figure, gap and link follows from the stored entries, complete or not. For showing a result. */
+export function calculationIsConsistent(data: Data, year: number, pins: readonly Pin[]): boolean {
+  const known = (row: unknown) => row === null || row === undefined ? undefined : Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+  try {
+    const { comparison_output, ...links } = data.calculation_evidence as Data;
+    const entries = ['snapshot_source_id', 'engine_version', 'rule_set_id', 'computed_total_tax_cents', 'total_payments_and_credits_cents', 'reported_balance_due_cents',
+      'reported_refund_cents', 'tax_components_cents', 'payment_components_cents'].map(key => [key, data[key]]);
+    const rebuilt = reconcileCalculation({ ...known(Object.fromEntries(entries)), comparison_output: known(comparison_output),
+      calculation_evidence: { ...known(links), primary_output: known(links.primary_output) } }, year, pins);
+    return JSON.stringify(canonical(rebuilt.data)) === JSON.stringify(canonical(data));
+  } catch { return false; }
 }

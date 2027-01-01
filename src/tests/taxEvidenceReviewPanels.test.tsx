@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CreditReview, DeductionReview, DepreciationReview, PayrollReview, EstimateReview, PlanningReview } from '../components/workspace/CaseAiWorkforcePanel';
+import { CreditReview, DeductionReview, DepreciationReview, PayrollReview, EstimateReview, PlanningReview, CalculationReview, AssemblyReview } from '../components/workspace/CaseAiWorkforcePanel';
 import { A17ResearchCitationsView, type A17ResearchData } from '../components/workspace/A17ResearchCitationsView';
-import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax, runA26EstimatedTax, runA27TaxPlanning } from '../server/ai/workforce/batches/batch3TaxPreparation';
+import { runA22Deduction, runA23Credit, runA24Depreciation, runA25PayrollTax, runA26EstimatedTax, runA27TaxPlanning, runA28CalculationVerification, runA29ReturnPreparation } from '../server/ai/workforce/batches/batch3TaxPreparation';
 
 // The review panels read what the agents really return, so a change on one side fails here.
 const pins = ['doc-1', 'doc-2'].map((source_id, n) => ({ source_id, document_record_id: 'record-' + n, document_version: 1, source_hash: 'hash-' + n }));
@@ -171,5 +171,58 @@ describe('A27 planning comparison', () => {
   it('refuses changed figures, whether the comparison is complete or not', () => {
     expect(show({}, { lowest_total_cost_cents: 1 })).toContain('Rerun A27 before review.'); expect(show({ planning_evidence: undefined }, { baseline_tax_cents: 99 })).toContain('Rerun A27 before review.');
     expect(show({}, { presentation_authorized: true })).toContain('Rerun A27 before review.');
+  });
+});
+
+const five = ['1', '2', '3', '4', '5'].map(c => ({ tenant_id: 't', client_id: 'c', tax_case_id: 'k', tax_year: 2025, source_id: 'doc-' + c, document_record_id: 'record-' + c, document_version: 1,
+  source_hash: c.repeat(64), document_status: 'VERIFIED', quarantine_status: 'CLEAN' }));
+const advisoryOf = (agent_id: string, run: Handler, payload: Record<string, unknown>, change: Record<string, unknown>) => {
+  const scope = { tenant_id: 't', client_id: 'c', tax_case_id: 'k', tax_year: 2025 };
+  const { structured_data } = run({ scope, evidence: five, caseRecord: { status: 'ACTIVE' } } as unknown as Parameters<Handler>[0], payload);
+  return { agent_id, scope, structured_data: { ...JSON.parse(JSON.stringify(structured_data)), ...change }, evidence_pins: five, human_review_required: true, authoritative_mutation: false, external_submission_allowed: false } as never;
+};
+
+describe('A28 check of a calculation', () => {
+  const output = { snapshot_source_id: 'doc-1', engine_version: 'engine-1', rule_set_id: 'rules-1', snapshot_ref: 'input-5', tax_year: 2025, computed_total_tax_cents: 100, total_payments_and_credits_cents: 120, balance_due_cents: 0, refund_cents: 20 };
+  const line = (component_index: number, component_id: string, amount_cents: number) => ({ component_index, component_id, amount_cents, source_id: 'doc-4' });
+  const full = { snapshot_source_id: 'doc-1', engine_version: 'engine-1', rule_set_id: 'rules-1', computed_total_tax_cents: 100, total_payments_and_credits_cents: 120, reported_balance_due_cents: 0, reported_refund_cents: 20,
+    tax_components_cents: [70, 30], payment_components_cents: [120], comparison_output: { ...output, source_id: 'doc-3', calculation_ref: 'second' },
+    calculation_evidence: { tax_year: 2025, snapshot_ref: 'input-5', primary_output: { ...output, source_id: 'doc-2', calculation_ref: 'first' }, tax_component_evidence: [line(0, 'base', 70), line(1, 'other', 30)], payment_component_evidence: [line(0, 'paid', 120)] } };
+  const show = (payload: Record<string, unknown> = {}, change: Record<string, unknown> = {}) => text(<CalculationReview advisory={advisoryOf('A28', runA28CalculationVerification, { ...full, ...payload }, change)} />);
+  it('shows an agreement without calling it an approval', () => {
+    const html = show(); expect(html).toContain('All entered amounts and both calculations agree.'); expect(html).toContain('this check approves no return'); expect(html).not.toContain('Missing:'); expect(html).not.toContain('Does not agree');
+  });
+  it('names a difference and a gap in plain words', () => {
+    const wrong = show({ reported_refund_cents: 19, tax_components_cents: [60, 40], comparison_output: { ...full.comparison_output, refund_cents: 21 } });
+    for (const part of ['Refund · expected 20, entered 19 cents', 'second calculation: refund', 'documents of the tax amounts, line 1']) expect(wrong).toContain(part);
+    const bare = show({ calculation_evidence: undefined, comparison_output: undefined, reported_balance_due_cents: undefined, tax_components_cents: undefined });
+    for (const part of ['expected 0, entered nothing cents', 'single tax amounts', 'first calculation', 'second calculation', 'documents of the payments']) expect(bare).toContain(part);
+    expect(bare + wrong).not.toMatch(/_cents|_evidence|_output/); expect(bare).not.toContain('both calculations agree');
+  });
+  it('refuses changed figures and a claimed approval', () => {
+    for (const change of [{ expected_refund_cents: 21 }, { verification_status: 'REPORTED_EVIDENCE_MATCH', missing_inputs: ['x'] }, { engine_replayed: true }, { discrepancies: ['refund'] }]) expect(show({}, change)).toContain('Rerun A28 before review.');
+    expect(show({ calculation_evidence: undefined, comparison_output: undefined }, { missing_evidence: [] })).toContain('Rerun A28 before review.');
+  });
+});
+
+describe('A29 checklist of a return', () => {
+  const map = (form_id: string, source_id: string, depends_on: string[]) => ({ form_id, source_id, schema_version: 's1', mapping_ref: 'map-' + form_id, snapshot_ref: 'input-5', calculation_ref: 'calc', depends_on });
+  const full = { verified_facts_complete: true, approved_calculation_run: true, form_mapping_complete: true, open_blocking_exceptions: 0, required_forms: ['BASE', 'DETAIL'],
+    selected_forms: [{ form_id: 'BASE', mapping_source_id: 'doc-4', depends_on: ['DETAIL'] }, { form_id: 'DETAIL', mapping_source_id: 'doc-5' }],
+    assembly_evidence: { tax_year: 2025, facts: { source_id: 'doc-1', snapshot_ref: 'input-5', complete: true }, calculation: { source_id: 'doc-2', snapshot_ref: 'input-5', calculation_ref: 'calc', approval_ref: 'ok-1', approved: true },
+      case_approval: { source_id: 'doc-3', snapshot_ref: 'input-5', calculation_ref: 'calc', calculation_approval_ref: 'ok-1', approval_ref: 'ok-2', approved: true, open_blocking_exceptions: 0, required_forms: ['BASE', 'DETAIL'] },
+      mappings: [map('BASE', 'doc-4', ['DETAIL']), map('DETAIL', 'doc-5', [])] } };
+  const show = (payload: Record<string, unknown> = {}, change: Record<string, unknown> = {}) => text(<AssemblyReview advisory={advisoryOf('A29', runA29ReturnPreparation, { ...full, ...payload }, change)} />);
+  it('shows a complete checklist and the order of work, and writes no return', () => {
+    const html = show(); expect(html).not.toContain('Open ·'); expect(html).toContain('DETAIL → BASE'); expect(html).toContain('No return was written.');
+  });
+  it('says what is open and why', () => {
+    const html = show({ open_blocking_exceptions: 2, required_forms: ['BASE', 'EXTRA'], assembly_evidence: undefined, selected_forms: [{ form_id: 'BASE', depends_on: [] }] });
+    for (const part of ['Open · No open point is entered', 'Done · Facts are entered as verified', 'No document for the approval of the case', 'Forms not selected: EXTRA.', 'BASE (no document)']) expect(html).toContain(part);
+    expect(html).not.toMatch(/[A-Z]+_[A-Z]+/);
+  });
+  it('refuses a contradicting or approving answer', () => {
+    for (const change of [{ unmet_prerequisites: ['selected_forms'] }, { assembly_readiness: 'BLOCKED' }, { authoritative_approvals_verified: true }, { return_use: 'ALLOWED' }, { missing_forms: ['BASE'] }, { checks: { selected_forms: true } }])
+      expect(show({}, change)).toContain('Rerun A29 before review.');
   });
 });

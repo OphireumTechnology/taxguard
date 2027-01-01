@@ -2,6 +2,7 @@ import { prepareWorkforceRationale } from '../../shared/a10ReviewHistory';
 import { A09_STAGES, confirmsWorkforceDecision, readA09Review } from '../../shared/a09Review';
 import { depreciationComparison, depreciationProposalApproval } from '../../ai/depreciationReview';
 import { estimateTax, validEstimate, type EstimatePin } from '../../ai/estimatedTax';
+import { calculationIsConsistent } from '../../ai/calculationEvidence';
 import { planningIsConsistent, planningProposalApproval } from '../../ai/planningComparison';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildWorkforceMatrix } from '../../ai/workforceMatrix';
@@ -243,6 +244,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           <span className="block text-slate-300">{selectedAgent} {AGENT_INPUT_FIELDS[selectedAgent]?.length ? `accepts: ${AGENT_INPUT_FIELDS[selectedAgent]!.join(', ')}.` : 'needs no parameters.'} Amounts are whole cents.</span>
           {selectedAgent === 'A26' && <span className="block text-slate-300">For 2025, select supporting records. Enter filing_status, prior_year_tax_cents, prior_year_agi_cents, projected_current_tax_cents net of credits, expected_withholding_cents and estimated_payments_cents already paid. Confirm regular_individual_rules and full_prior_return only for ordinary calendar-year estimates with a 12-month prior return. Payments apply oldest first. In estimate_fact_evidence, name the documents for each entry, for example {'{'}"prior_year_tax_cents": ["document id"]{'}'}. In payment_receipts, give tax_year, source_id, amount_cents and payment_date (YYYY-MM-DD) for each payment, each with its own document. Enter an empty list if nothing was paid.</span>}
           {selectedAgent === 'A27' && <span className="block text-slate-300">Enter baseline_tax_cents, scenario_tax_cents, strategy_name, rule_set, assumptions and implementation_cost_cents (0 only if it really costs nothing). Up to nine more scenarios go into alternatives. Approval of the comparison needs planning_evidence: for the baseline and for each scenario the source_id, tax_year, calculation_ref, rule_set and total_tax_cents of its calculation, a cost_evidence for each scenario, and the documents in assumptions_source_id and rule_set_source_id.</span>}
+          {selectedAgent === 'A28' && <span className="block text-slate-300">Enter computed_total_tax_cents, total_payments_and_credits_cents, reported_balance_due_cents and reported_refund_cents, the single amounts in tax_components_cents and payment_components_cents, and snapshot_source_id, engine_version and rule_set_id. In calculation_evidence, add tax_year, snapshot_ref, the first calculation in primary_output, and a document for each single amount in tax_component_evidence and payment_component_evidence (component_index from 0, component_id, amount_cents, source_id). Put a second calculation into comparison_output.</span>}
+          {selectedAgent === 'A29' && <span className="block text-slate-300">Enter selected_forms (form_id, depends_on, mapping_source_id), required_forms, open_blocking_exceptions and true or false for verified_facts_complete, approved_calculation_run and form_mapping_complete. In assembly_evidence, add tax_year and the documents and references behind them: facts, calculation, case_approval and one entry per form in mappings. The approvals themselves are decided on the pages of the case, not here.</span>}
           {selectedAgent === 'A25' && <span className="block text-slate-300">Enter annual form_941_total_wages_cents, form_w3_total_wages_cents, form_941_withheld_cents and form_w3_withheld_cents for federal income tax. In quarters, supply tax_year, quarter (1–4), selected source_id, wages_cents, withheld_cents, register_wages_cents and register_withheld_cents. Add register_source_id, the separate document of the payroll register. Omit unavailable periods. In annual_payroll_evidence, name the documents for each annual entry, for example {'{'}"form_w3_total_wages_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out. Approval of the comparison needs a document for every entry: in asset_evidence, name them, for example {'{'}"cost_basis_cents": ["document id"]{'}'}. business_use_bps is optional, in hundredths of a percent. To compare with another calculation, name it in engine_source_id and enter engine_first_year_straight_line_cents and engine_first_year_declining_balance_200_cents.</span>}
           {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Do not enter SSNs. In credit_evidence, name the documents for each entry, for example {'{'}"credit_magi_cents": ["document id"]{'}'}. Optionally add reported_carryover_cents. To compare with another calculation, name it in engine_source_id and enter engine_pre_limit_combined_cents, or engine_pre_limit_ctc_cents for children only.</span>}
@@ -338,6 +341,8 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
             {adv.agent_id === 'A25' && <PayrollReview advisory={adv} />}
             {adv.agent_id === 'A26' && <EstimateReview advisory={adv} />}
             {adv.agent_id === 'A27' && <PlanningReview advisory={adv} />}
+            {adv.agent_id === 'A28' && <CalculationReview advisory={adv} />}
+            {adv.agent_id === 'A29' && <AssemblyReview advisory={adv} />}
             {adv.agent_id === 'A23' && <CreditReview advisory={adv} />}
             {adv.agent_id === 'A22' && <DeductionReview advisory={adv} />}
             {adv.agent_id === 'A21' && <IndividualReview advisory={adv} />}
@@ -937,6 +942,8 @@ function canReviewDetails(adv: ClientWorkforceAdvisory): boolean {
     case 'A25': return Boolean(payrollDetails(adv));
     case 'A26': return Boolean(estimateDetails(adv));
     case 'A27': return Boolean(planningDetails(adv));
+    case 'A28': return Boolean(calculationDetails(adv));
+    case 'A29': return Boolean(assemblyDetails(adv));
     case 'A23': return Boolean(creditDetails(adv));
     case 'A22': return Boolean(deductionDetails(adv));
     case 'A21': return Boolean(individualDetails(adv));
@@ -1340,6 +1347,77 @@ export function PlanningReview({ advisory }: { advisory: CreditAdvisory }) {
     {data.open.length > 0 && <ul className="text-amber-300">{data.open.map(o => <li key={o}>{planningOpen(o)}</li>)}</ul>}
     {!planningProposalApproval(d, advisory.scope.tax_year, advisory.evidence_pins as readonly EstimatePin[]) && <p role="status" className="text-amber-300">This comparison cannot be approved yet. Add what is missing and rerun A27.</p>}
     <p>Entered figures are compared, not calculated. Approval accepts the comparison only. It approves no tax plan and shows nothing to the client.</p>
+  </section>;
+}
+
+const CALC_WORDS: Record<string, string> = { computed_total_tax_cents: 'total tax', total_payments_and_credits_cents: 'payments and credits', balance_due_cents: 'balance due', reported_balance_due_cents: 'balance due',
+  refund_cents: 'refund', reported_refund_cents: 'refund', balance_due: 'balance due', refund: 'refund', tax_components_cents: 'single tax amounts', payment_components_cents: 'single payments', snapshot_source_id: 'document of the input data',
+  snapshot_ref: 'reference of the input data', engine_version: 'engine version', rule_set_id: 'rules', tax_year: 'tax year', calculation_ref: 'calculation reference', primary_output: 'first calculation', comparison_output: 'second calculation',
+  tax_component_evidence: 'documents of the tax amounts', payment_component_evidence: 'documents of the payments' };
+/** "primary_output.refund_cents" and "tax_component_evidence[0].amount_cents" in plain words. Lines count from 1 for people. */
+const calcWords = (key: string) => {
+  const line = /^(\w+)\[(\d+)\]\.amount_cents$/.exec(key);
+  if (line) return `${CALC_WORDS[line[1]] ?? line[1]}, line ${Number(line[2]) + 1}`;
+  return key.split('.').map(part => CALC_WORDS[part] ?? part).join(': ');
+};
+type CalculationData = { computed_total_tax_cents: number; total_payments_and_credits_cents: number; expected_balance_due_cents: number; expected_refund_cents: number; reported_balance_due_cents: number | null; reported_refund_cents: number | null;
+  discrepancies: string[]; missing_inputs: string[]; missing_evidence: string[]; verification_status: string };
+function calculationDetails(adv: CreditAdvisory): CalculationData | null {
+  const d = adv.structured_data;
+  return adv.agent_id === 'A28' && adv.human_review_required === true && adv.authoritative_mutation === false && adv.external_submission_allowed === false &&
+    d && calculationIsConsistent(d, adv.scope.tax_year, adv.evidence_pins as readonly EstimatePin[]) ? d as unknown as CalculationData : null;
+}
+
+export function CalculationReview({ advisory }: { advisory: CreditAdvisory }) {
+  const d = calculationDetails(advisory);
+  if (!d) return <p role="alert">This check of a calculation is inconsistent. Rerun A28 before review.</p>;
+  const missing = [...new Set([...d.missing_inputs, ...d.missing_evidence].map(calcWords))];
+  return <section aria-label="Calculation check">
+    <p>Total tax · {d.computed_total_tax_cents} cents</p>
+    <p>Payments and credits · {d.total_payments_and_credits_cents} cents</p>
+    <p>Balance due · expected {d.expected_balance_due_cents}, entered {d.reported_balance_due_cents ?? 'nothing'} cents</p>
+    <p>Refund · expected {d.expected_refund_cents}, entered {d.reported_refund_cents ?? 'nothing'} cents</p>
+    {d.discrepancies.length > 0 && <><p className="text-amber-300">Does not agree:</p><ul className="text-amber-300">{d.discrepancies.map(x => <li key={x}>{calcWords(x)}</li>)}</ul></>}
+    {missing.length > 0 && <p className="text-amber-300">Missing: {missing.join(', ')}.</p>}
+    {d.verification_status === 'REPORTED_EVIDENCE_MATCH' && <p>All entered amounts and both calculations agree.</p>}
+    <p>Entered figures are compared. The tax engine did not run here, and this check approves no return.</p>
+  </section>;
+}
+
+const ASSEMBLY_CHECKS: Record<string, string> = { required_forms_selected: 'All required forms are selected', verified_facts_complete: 'Facts are entered as verified', approved_calculation_run: 'The calculation is entered as approved',
+  form_mapping_complete: 'The forms are entered as filled from the facts', open_blocking_exceptions: 'No open point is entered', case_available: 'The case is open for work', selected_forms: 'At least one form is selected',
+  mapping_dependencies: 'Every form and the forms it needs name a document', reported_evidence_links_complete: 'Documents and references belong together' };
+const ASSEMBLY_ISSUES: Record<string, string> = { FACT_SNAPSHOT_EVIDENCE_REQUIRED: 'No document for the facts', FACT_SNAPSHOT_INCOMPLETE: 'The facts are not complete', CALCULATION_APPROVAL_EVIDENCE_REQUIRED: 'No document for the approved calculation',
+  CALCULATION_APPROVAL_NOT_REPORTED: 'The calculation is not entered as approved', CASE_APPROVAL_EVIDENCE_REQUIRED: 'No document for the approval of the case', CASE_APPROVAL_NOT_REPORTED: 'The case is not entered as approved',
+  BLOCKING_EXCEPTION_EVIDENCE_MISMATCH: 'Open points exist, or their number differs', REQUIRED_FORM_MANIFEST_MISMATCH: 'The required forms differ from the approval', APPROVED_MANIFEST_FORMS_MISSING: 'An approved form is not selected',
+  CALCULATION_SNAPSHOT_MISMATCH: 'The calculation used other facts', CASE_APPROVAL_CONTEXT_MISMATCH: 'The approval of the case belongs to another calculation', PREREQUISITE_EVIDENCE_NOT_DISTINCT: 'The same document is named for different things',
+  FORM_MAPPING_NOT_REPORTED_COMPLETE: 'The forms are not entered as filled', FORM_MAPPING_EVIDENCE_INCOMPLETE: 'A form has no complete record of how it was filled' };
+type AssemblyRow = { form_id: string; root_blockers: string[]; mapping_evidence_chain_complete: boolean };
+/** Shown only when the stored answer does not contradict itself and claims no approval. */
+function assemblyDetails(adv: CreditAdvisory) {
+  const d = adv.structured_data, list = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
+  if (adv.agent_id !== 'A29' || adv.human_review_required !== true || adv.authoritative_mutation !== false || adv.external_submission_allowed !== false || !d ||
+      d.authoritative_approvals_verified !== false || d.return_use !== 'BLOCKED' || d.return_written !== false || d.filing_authorized !== false) return null;
+  const checks = d.checks as Record<string, unknown> | null, evidence = d.assembly_evidence as { issues?: unknown; links_complete?: unknown } | null, unmet = d.unmet_prerequisites, missing = d.missing_forms, rows = d.checklist, issues = evidence?.issues;
+  if (!checks || typeof checks !== 'object' || !list(unmet) || !list(missing) || !list(issues) || !Array.isArray(rows)) return null;
+  if (!rows.every((r): r is AssemblyRow => typeof r?.form_id === 'string' && list(r.root_blockers) && typeof r.mapping_evidence_chain_complete === 'boolean')) return null;
+  const open = Object.keys(ASSEMBLY_CHECKS).filter(key => checks[key] !== true);
+  if (Object.keys(checks).length !== Object.keys(ASSEMBLY_CHECKS).length || open.length !== unmet.length || !open.every(key => unmet.includes(key)) ||
+      d.assembly_readiness !== (open.length ? 'BLOCKED' : 'REPORTED_LINKS_MATCH') || evidence!.links_complete !== (issues.length === 0) ||
+      (checks.reported_evidence_links_complete === true) !== (issues.length === 0 && rows.every(r => r.mapping_evidence_chain_complete)) ||
+      (!open.length && missing.length > 0)) return null;
+  return { open, missing, issues, rows };
+}
+
+export function AssemblyReview({ advisory }: { advisory: CreditAdvisory }) {
+  const data = assemblyDetails(advisory);
+  if (!data) return <p role="alert">This checklist is inconsistent. Rerun A29 before review.</p>;
+  return <section aria-label="Return checklist">
+    <ul>{Object.entries(ASSEMBLY_CHECKS).map(([key, label]) => <li key={key} className={data.open.includes(key) ? 'text-amber-300' : undefined}>{data.open.includes(key) ? 'Open' : 'Done'} · {label}</li>)}</ul>
+    {data.issues.length > 0 && <><p className="text-amber-300">Why it is open:</p><ul className="text-amber-300">{data.issues.map(x => <li key={x}>{ASSEMBLY_ISSUES[x] ?? x}</li>)}</ul></>}
+    {data.missing.length > 0 && <p className="text-amber-300">Forms not selected: {data.missing.join(', ')}.</p>}
+    {data.rows.length > 0 && <p>Order of work · {data.rows.map(r => r.form_id + (r.root_blockers.includes(r.form_id) ? ' (no document)' : r.root_blockers.length ? ` (waits for ${r.root_blockers.join(', ')})` : '')).join(' → ')}</p>}
+    <p>These are entered statements. Approvals are decided and checked on the pages of the case. No return was written.</p>
   </section>;
 }
 

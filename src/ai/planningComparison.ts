@@ -168,7 +168,7 @@ export function comparePlanning(payload: RecordValue, year: number, pins: readon
 
 // PostgreSQL JSONB may reorder object keys. Re-derive the complete output from
 // persisted raw facts and authoritative version pins, comparing values, not key order.
-function canonical(value: unknown): unknown {
+export function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') return Object.fromEntries(
     Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, canonical(v)]));
