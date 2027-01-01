@@ -305,9 +305,11 @@ export function A14JournalProposalView({
           {data.lines.map((line, idx) => (
             <li key={`${line.account_code}-${idx}`} className="space-y-0.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs">{line.account_code}</span>
-                <span className="tabular-nums font-semibold">
-                  {line.debit_cents ? 'Debit' : 'Credit'} {formatExactCents(line.debit_cents || line.credit_cents)}
+                <span className="font-mono text-xs tabular-nums">
+                  {line.account_code} · {line.debit_cents ? 'Debit' : 'Credit'} {line.debit_cents || line.credit_cents} cents
+                </span>
+                <span className="tabular-nums text-xs font-semibold text-[#CBD5E1]">
+                  {formatExactCents(line.debit_cents || line.credit_cents)}
                 </span>
               </div>
               {line.memo && <p className="text-xs text-[#CBD5E1]">{line.memo}</p>}

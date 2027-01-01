@@ -16,6 +16,7 @@ import {
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
 import { A17ResearchCitationsView, type A17ResearchData } from './A17ResearchCitationsView';
+import { A24DepreciationEvidenceView, type A24EvidencePin } from './A24DepreciationEvidenceView';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -1116,6 +1117,10 @@ export function DepreciationReview({ advisory }: { advisory: CreditAdvisory }) {
     <p>200% declining balance · {data.declining} cents</p>
     <p>{data.reference}</p>
     <p>Verify eligibility and elections separately. Approval does not elect a method or authorize filing.</p>
+    <A24DepreciationEvidenceView
+      structuredData={advisory.structured_data}
+      evidencePins={advisory.evidence_pins as readonly A24EvidencePin[]}
+    />
   </section>;
 }
 
