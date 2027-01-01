@@ -269,6 +269,11 @@ export class WorkforceDispatcher {
       if (stored.evidence_fingerprint !== ctx.effectiveFingerprint) {
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
       }
+      // The same request after the records of the case changed: the old answer may be wrong now.
+      if (PREPARATION_FACT_AGENTS.includes(spec.agent_id) && this.env.loadPreparationFacts &&
+          sha256Json(stored.structured_data.recorded_case_facts ?? null) !== sha256Json(caseRecord?.preparationFacts ?? null)) {
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'CASE_FACTS_CHANGED' });
+      }
       return { replay: stored };
     }
     if (await this.takeOverAbandoned(scope.tenant_id, job)) {
