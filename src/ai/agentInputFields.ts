@@ -38,7 +38,7 @@ export const AGENT_INPUT_FIELDS: Readonly<Partial<Record<AgentId, readonly strin
   A30: ['form_id', 'fact_values', 'previous_values', 'fact_source_ids', 'fact_source_versions', 'mapping_evidence'],
   A31: ['has_schedule_c_income', 'schedule_c_attached', 'has_w2_withholding', 'w2_count', 'filing_status', 'spouse_present', 'taxable_income_cents', 'total_tax_cents', 'snapshot_source_id', 'w2_workpapers', 'reported_w2_withholding_cents', 'w2_wages_cents', 'diagnostic_evidence'],
   A32: ['exceptions'],
-  A33: ['gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting', 'open_exceptions_by_severity'],
+  A33: ['gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting', 'open_exceptions_by_severity', 'risk_signal_evidence'],
   A34: ['review_questions', 'workpapers_complete', 'unresolved_diagnostics'],
   A35: ['second_level_review_signed', 'critical_diagnostics', 'reconciliations_tied', 'citations_verified', 'open_exceptions', 'reviewed_version', 'return_source_id'],
   A36: ['qc_approved', 'taxpayer_identity_verified', 'open_exceptions', 'final_return_locked', 'identity_verified', 'approved_return_version', 'package_return_version', 'consent_return_version', 'consent_active', 'package_issued_at_ms', 'package_expires_at_ms', 'return_source_id', 'package_source_id', 'consent_source_id'],

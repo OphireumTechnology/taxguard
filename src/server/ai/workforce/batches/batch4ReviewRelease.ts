@@ -6,7 +6,7 @@ import { filingChecklist } from '../filingChecklist';
 import { signatureChecklist } from '../signatureChecklist';
 import { qualityChecks, failedQualityChecks } from '../qualityChecks';
 import { reviewChecklist } from '../reviewChecklist';
-import { assessMateriality } from '../materiality';
+import { assessMateriality, conservativeMaterialityTier, MATERIALITY_SIGNALS, parseMaterialityPins } from '../materiality';
 import { draftExceptions } from '../exceptionDrafts';
 import type { Json } from '../../../../ai/types';
 import { filingHandoff } from '../filingHandoff';
@@ -107,52 +107,82 @@ export function runA33RiskMateriality(
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
   let assessment: ReturnType<typeof assessMateriality>;
-  try { assessment = assessMateriality(payload); }
+  let requestedPins: ReturnType<typeof parseMaterialityPins>;
+  try { assessment = assessMateriality(payload); requestedPins = parseMaterialityPins(payload.risk_signal_evidence); }
   catch { throw new WorkforceError('INVALID_RISK_INPUT', 400); }
   const scope = ctx.scope;
   const documents = ctx.evidence.filter(e => e.tenant_id === scope.tenant_id && e.client_id === scope.client_id &&
     e.tax_case_id === scope.tax_case_id && e.tax_year === scope.tax_year && e.document_status === 'VERIFIED' &&
     e.quarantine_status === 'CLEAN' && Number.isSafeInteger(e.document_version) && e.document_version > 0);
-  const recorded = recordedFacts(ctx), entered = payload.open_exceptions;
-  // A score from fewer open points than the case has would be too low.
-  if (typeof entered === 'number' && (recorded?.open_points ?? 0) > entered) return {
-    status: 'EVIDENCE_REQUIRED', summary: `The case has ${recorded!.open_points} open points on record, ${entered} entered. No score is given.`,
-    findings: [{ code: 'RISK_OPEN_POINTS_DIFFER', severity: 'WARNING', summary: `${recorded!.open_points} on record, ${entered} entered`,
-      evidence_source_ids: [], recommended_human_action: 'Check the open points of the case and enter their number.' }],
-    structured_data: { missing_inputs: ['open_exceptions'], recorded_case_facts: recorded, auto_approval_permitted: false, human_review_required: true },
+  const pins: Record<string, { source_id: string; document_record_id: string; document_version: number; source_hash: string }> = {};
+  for (const [key, requested] of Object.entries(requestedPins)) {
+    const matching = ctx.evidence.filter(e => e.source_id === requested.source_id);
+    const doc = matching.length === 1 ? matching[0] : undefined;
+    if (!doc || !documents.includes(doc) || typeof doc.document_record_id !== 'string' ||
+        !/^[a-zA-Z0-9_.:-]{1,128}$/.test(doc.document_record_id))
+      throw new WorkforceError('RISK_SIGNAL_SOURCE_UNAVAILABLE', 403);
+    if (requested.document_version !== doc.document_version || requested.source_hash !== doc.source_hash)
+      throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409);
+    pins[key] = { source_id: doc.source_id, document_record_id: doc.document_record_id,
+      document_version: doc.document_version, source_hash: doc.source_hash };
+  }
+  const recorded = recordedFacts(ctx);
+  const count = recorded?.open_points;
+  const openPoints = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
+  const entered = payload.open_exceptions;
+  const requiredSignals = MATERIALITY_SIGNALS.filter(s => s !== 'open_exceptions_by_severity' || typeof entered === 'number' && entered > 0);
+  const missingPins = requiredSignals.filter(s => !pins[s]);
+  const countGap = openPoints === null ? 'RECORDED_COUNT_UNAVAILABLE'
+    : typeof entered === 'number' && entered < openPoints ? 'FEWER_ENTERED_THAN_RECORDED' : null;
+  const provenance = {
+    recorded_case_facts: recorded, recorded_open_point_count: openPoints, count_gap: countGap,
+    entered_open_point_count: typeof entered === 'number' ? entered : null,
+    risk_signal_evidence: pins, missing_signal_evidence: missingPins,
+    risk_signals_verified: false, severity_inventory_verified: false, approved_thresholds_verified: false,
+    auto_approval_permitted: false, human_review_required: true,
+  };
+  const sourceIds = documents.map(e => e.source_id);
+  if (countGap === 'FEWER_ENTERED_THAN_RECORDED') return {
+    status: 'EVIDENCE_REQUIRED', summary: `The case has ${openPoints} open points on record, ${entered} entered. No score is given.`,
+    findings: [{ code: 'RISK_OPEN_POINTS_DIFFER', severity: 'HIGH', summary: `${openPoints} on record, ${entered} entered`,
+      evidence_source_ids: sourceIds, recommended_human_action: 'Check the recorded open points and reconcile all risk signals.' }],
+    structured_data: { ...provenance, missing_inputs: ['open_exceptions'], risk_score: null, score_provisional: true },
   };
   if (!assessment.complete) return {
     status: 'EVIDENCE_REQUIRED', summary: 'Incomplete risk signals require CPA/EA review.',
     findings: [{ code: 'RISK_INPUTS_MISSING', severity: 'WARNING', summary: assessment.missing.join(', '),
-      evidence_source_ids: [], recommended_human_action: 'Confirm missing inputs before scoring.' }],
-    structured_data: { missing_inputs: assessment.missing, recorded_case_facts: recorded, auto_approval_permitted: false, human_review_required: true },
+      evidence_source_ids: sourceIds, recommended_human_action: 'Confirm missing inputs before scoring.' }],
+    structured_data: { ...provenance, missing_inputs: assessment.missing, risk_score: null, score_provisional: true },
   };
-  const { absolute: score, absoluteTier: tier, rationale } = assessment;
-
+  const { absolute: score, absoluteTier, relativeTier, rationale } = assessment;
+  const tier = conservativeMaterialityTier(absoluteTier, relativeTier);
+  const gaps = [
+    ...(countGap ? [countGap] : []),
+    ...(missingPins.length ? ['SIGNAL_EVIDENCE_MISSING'] : []),
+    ...(assessment.count > 0 && !rationale.exception_breakdown_supplied ? ['EXCEPTION_SEVERITY_BREAKDOWN_MISSING'] : []),
+    ...(assessment.bps === null ? ['MATERIALITY_RATIO_UNAVAILABLE'] : []),
+  ];
+  const summary = `Provisional absolute score ${score}/100; conservative routing tier ${tier}.` +
+    (rationale.requires_reconciliation ? ' Historical risk screens require reconciliation.' : '') +
+    ' Thresholds and entered signals require independent CPA/EA validation (OV-09).';
   return {
-    status: 'REVIEW_REQUIRED',
-    summary: `Materiality risk score ${score}/100 (${tier}). Per OV-09, human review is ALWAYS required regardless of risk score.`,
-    findings: [
-      {
-        code: `RISK_TIER_${tier}`,
-        severity: tier === 'CRITICAL' ? 'CRITICAL' : tier === 'HIGH' ? 'HIGH' : 'INFO',
-        summary: `Computed risk score ${score}/100; automatic approval is strictly prohibited (OV-09).`,
-        evidence_source_ids: documents.map(e => e.source_id),
-        authority_citations: ['TaxGuard OV-09 (Always Human Review)'],
-        recommended_human_action: 'CPA/EA must evaluate material tax positions and document risk sign-off.',
-      },
-    ],
+    status: gaps.length ? 'EVIDENCE_REQUIRED' : 'REVIEW_REQUIRED',
+    summary,
+    findings: [{
+      code: `RISK_TIER_${tier}`, severity: tier === 'CRITICAL' ? 'CRITICAL' : tier === 'HIGH' ? 'HIGH' : 'WARNING',
+      summary, evidence_source_ids: sourceIds,
+      authority_citations: ['TaxGuard OV-09 (Always Human Review)'],
+      recommended_human_action: 'CPA/EA must reconcile both screens, validate the source contents and applicable thresholds, and document independent review.',
+    }],
     structured_data: {
-      risk_score: score, rationale, evidence_missing: !documents.length,
+      ...provenance, risk_score: score, rationale, evidence_missing: gaps.length > 0,
       evidence_versions: documents.map(e => ({ source_id: e.source_id, document_version: e.document_version })),
-      risk_tier: tier,
-      recorded_case_facts: recorded,
-      auto_approval_permitted: false,
-      human_review_required: true,
+      risk_tier: tier, score_provisional: true, evidence_gaps: gaps,
     },
     authority_citations: ['TaxGuard OV-09'],
   };
 }
+
 
 /** A34: Reviewer Agent — AI-assisted second-level review questions & evidence completeness (extends canonical A34). */
 export function runA34ReviewerSupport(
@@ -682,7 +712,7 @@ export const BATCH_4_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     overview_name: 'Risk & Materiality Agent', workflow_stages: [12, 13, 14],
     allowed_roles: REVIEW_ROLES, required_reviewer_role: 'CPA_EA',
     permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting', 'open_exceptions_by_severity'],
+    authorized_inputs: ['scope', 'gross_income_cents', 'disputed_position_cents', 'open_exceptions', 'has_foreign_reporting', 'foreign_reporting', 'open_exceptions_by_severity', 'risk_signal_evidence'],
     authorized_tools: ['workflow.read'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA33RiskMateriality',

@@ -190,6 +190,9 @@ export class WorkforceDispatcher {
       ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
         recorded_case_facts: caseRecord?.preparationFacts ?? null,
         document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
+      : spec.agent_id === 'A33' ? sha256Json({ scope, agent_id: spec.agent_id, fingerprint: baseFingerprint,
+        payload: safePayload, recorded_case_facts: caseRecord?.preparationFacts ?? null,
+        document_statuses: verifiedEvidence.map(e => [e.source_id, e.document_status]).sort((a, b) => a[0].localeCompare(b[0])) })
       : baseFingerprint;
 
     const effectiveStage = caseRecord?.active_stage ?? intent.workflow_stage;
@@ -480,6 +483,10 @@ export class WorkforceDispatcher {
           advisory.findings.some(f => f.evidence_source_ids.some(id =>
             !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
         throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'EXCEPTION_SOURCE_NOT_VERIFIED' });
+      if (advisory.agent_id === 'A33' && rawRequest.decision === 'ACKNOWLEDGE' &&
+          advisory.findings.some(f => f.evidence_source_ids.some(id =>
+            !liveEvidence.some(e => e.source_id === id && e.document_status === 'VERIFIED'))))
+        throw new WorkforceError('STALE_EVIDENCE_CONFLICT', 409, { reason: 'RISK_SOURCE_NOT_VERIFIED' });
       // A30 requires VERIFIED sources, not merely RELEASED sources with the same hash/version.
       if (advisory.agent_id === 'A30' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !mappingProposalApproval(advisory.structured_data, scope.tax_year, liveEvidence.filter(e => e.document_status === 'VERIFIED')))
