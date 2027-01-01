@@ -603,6 +603,8 @@ describe('A19 state jurisdiction review', () => {
 
 describe('A20 reported classifications and election review', () => {
   const spec = ACTIVE.find(s => s.agent_id === 'A20')!;
+  // Always open here: no document is named for a fact, and no rule set is approved.
+  const open = ['ENTITY_FACT_EVIDENCE_REQUIRED', 'APPROVED_ENTITY_RULE_SET_REQUIRED'];
   it('links an LLC election to selected evidence without approving it', async () => {
     const h = createPerAgentHarness(spec);
     const result = await h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload: {
@@ -613,25 +615,27 @@ describe('A20 reported classifications and election review', () => {
       status: 'REVIEW_REQUIRED', structured_data: {
         proposed_return_family: '1120-S', election_form_for_review: '2553',
         election_source_id: DOC_1, election_document_version: 1, election_verified: false,
-        filing_authorized: false, issues: ['VERIFY_ELECTION_EFFECTIVE_DATE', 'OFFICER_COMPENSATION_MISSING'],
+        filing_authorized: false, issues: ['VERIFY_LLC_CLASSIFICATION', 'VERIFY_ELECTION_EFFECTIVE_DATE', 'ELECTION_EFFECTIVE_DATE_REQUIRED',
+          'OFFICER_COMPENSATION_MISSING', 'ENTITY_FACTS_MISSING', ...open],
       },
     });
   });
   it.each([
-    [{ entity_type: 'LLC', owner_count: 2 }, null, 'ENTITY_CLASSIFICATION_AMBIGUOUS'],
-    [{ entity_type: 'LLC', llc_tax_classification: 'C_CORP', owner_count: 1 }, '1120', 'ELECTION_EVIDENCE_MISSING'],
-    [{ entity_type: 'PARTNERSHIP', owner_count: 1 }, '1065', 'PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS'],
-  ] as const)('flags unresolved facts for %j', async (payload, family, issue) => {
+    [{ entity_type: 'LLC', owner_count: 2 }, null, ['LLC_CLASSIFICATION_REQUIRED', 'ENTITY_CLASSIFICATION_AMBIGUOUS', 'ENTITY_FACTS_MISSING']],
+    [{ entity_type: 'LLC', llc_tax_classification: 'C_CORP', owner_count: 1 }, '1120', ['VERIFY_LLC_CLASSIFICATION', 'ELECTION_EVIDENCE_MISSING']],
+    [{ entity_type: 'PARTNERSHIP', owner_count: 1 }, '1065', ['PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS']],
+  ] as const)('flags unresolved facts for %j', async (payload, family, issues) => {
     const h = createPerAgentHarness(spec);
     const result = await h.dispatcher.executeAgent('executor', h.input({ payload }));
-    expect(result.structured_data).toMatchObject({ proposed_return_family: family, issues: [issue] });
+    expect(result.structured_data).toMatchObject({ proposed_return_family: family, issues: [...issues, ...open] });
   });
-  it.each([{ owner_count: 0 }, { owner_count: 1.2 }, { distributions_cents: -1 },
-    { officer_compensation_cents: '0' }, { election_source_id: DOC_1 }, { llc_tax_classification: 'C_CORP' }])(
-    'rejects invalid facts or unselected election evidence %j', async patch => {
+  it.each([[{ owner_count: 0 }, 'OWNER_COUNT'], [{ owner_count: 1.2 }, 'OWNER_COUNT'], [{ distributions_cents: -1 }, 'AMOUNT'],
+    [{ officer_compensation_cents: '0' }, 'AMOUNT'], [{ election_source_id: DOC_1 }, 'ELECTION_SOURCE'],
+    [{ llc_tax_classification: 'C_CORP' }, 'CLASSIFICATION']] as const)(
+    'rejects invalid facts or unselected election evidence %j', async (patch, part) => {
       const h = createPerAgentHarness(spec);
       await expect(h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [],
-        payload: { entity_type: 'S_CORP', ...patch } }))).rejects.toMatchObject({ code: 'ENTITY_INVALID_FACTS' });
+        payload: { entity_type: 'S_CORP', ...patch } }))).rejects.toMatchObject({ code: 'ENTITY_INVALID_' + part });
       expect(h.store.advisories.size).toBe(0);
     });
 });
@@ -661,12 +665,13 @@ describe('A21 individual income screening', () => {
       schedule_se_triggers: [], unresolved_inputs: expect.arrayContaining(['w2_wages_cents', 'net_se_earnings_cents']),
     } });
   });
-  it.each([{ w2_wages_cents: -1 }, { net_se_earnings_cents: '40000' }, { investment_income_cents: 1.5 },
-    { church_employee_income_cents: null }, { investment_income_cents: Number.MAX_SAFE_INTEGER }])(
-    'rejects invalid or overflowing amounts %j', async patch => {
+  it.each([[{ w2_wages_cents: -1 }, 'INVALID_CENTS'], [{ net_se_earnings_cents: '40000' }, 'INVALID_CENTS'],
+    [{ investment_income_cents: 1.5 }, 'INVALID_CENTS'], [{ church_employee_income_cents: null }, 'INVALID_CENTS'],
+    [{ investment_income_cents: Number.MAX_SAFE_INTEGER }, 'INCOME_OVERFLOW']] as const)(
+    'rejects invalid or overflowing amounts %j', async (patch, reason) => {
       const h = createPerAgentHarness(spec);
       await expect(h.dispatcher.executeAgent('executor', h.input({ payload: { ...income, ...patch } })))
-        .rejects.toMatchObject({ code: 'INDIVIDUAL_INVALID_AMOUNT' });
+        .rejects.toMatchObject({ code: 'INDIVIDUAL_' + reason });
       expect(h.store.advisories.size).toBe(0);
     });
 });

@@ -242,11 +242,13 @@ const ScopedWorkforcePanel: React.FC<CaseAiWorkforcePanelProps> = ({
           {selectedAgent === 'A24' && <span className="block text-slate-300">Enter cost_basis_cents and recovery_period_years. For a 2025 five-year asset comparison, select asset evidence and enter placed_in_service (YYYY-MM-DD), depreciable_basis_cents after business use and elections, and confirmed true/false values for full_calendar_year, half_year_convention, gds_200_eligible and held_at_year_end. Leave unknown facts out.</span>}
           {selectedAgent === 'A23' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), credit_magi_cents (Schedule 8812 line 3), qualifying_children_under_17 and other_qualifying_dependents. Use zero for confirmed empty counts. Select supporting documents. Do not enter SSNs.</span>}
           {selectedAgent === 'A22' && <span className="block text-slate-300">Enter filing_status (SINGLE, MFJ, MFS, HOH or QSS), state_local_tax_paid_cents, salt_magi_cents, mortgage_interest_cents and charitable_contributions_cents. Omit unknown amounts. Select supporting documents.</span>}
-          {selectedAgent === 'A21' && <span className="block text-slate-300">Enter w2_wages_cents, schedule_c_net_cents and investment_income_cents. Supply net_se_earnings_cents and church_employee_income_cents separately for screening. Omit unknown amounts.</span>}
+          {selectedAgent === 'A21' && <span className="block text-slate-300">Enter w2_wages_cents, schedule_c_net_cents and investment_income_cents. Supply net_se_earnings_cents (2025) or schedule_se_line_4c_cents (later years) and church_employee_income_cents separately for screening. To compare with the return, add reported_income_subtotal_cents. Omit unknown amounts; enter 0 if the amount really is zero. In income_fact_evidence, name the documents for each entry, for example {'{'}"w2_wages_cents": ["document id"]{'}'}.</span>}
           {selectedAgent === 'A20' && (
             <span className="block text-slate-300">
               Enter entity_type and owner_count. For LLCs include llc_tax_classification
-              (PARTNERSHIP, DISREGARDED, S_CORP or C_CORP). Link election_source_id to a selected document.
+              (PARTNERSHIP, DISREGARDED, S_CORP or C_CORP). Link election_source_id to a selected document
+              and add election_effective_date (YYYY-MM-DD). In entity_fact_evidence, name the documents for each
+              entry, for example {'{'}"owner_count": ["document id"]{'}'}.
             </span>
           )}
           {selectedAgent === 'A19' && <span className="block text-slate-300">Use two-letter codes for resident_state and income_source_states. Each optional state_adjustments entry needs state, additions_cents and subtractions_cents, and can name its documents in evidence_source_ids. In jurisdiction_evidence, name the documents for each state, for example {'{'}"state": "NY", "income_source_ids": ["document id"]{'}'}, and residency_source_ids for the home state.</span>}
@@ -811,6 +813,11 @@ function federalFigures(advisory: ClientWorkforceAdvisory) {
 const FACT_NAMES: Record<string, string> = {
   filing_status: 'filing status', gross_income_cents: 'gross income',
   above_the_line_adjustments_cents: 'adjustments to income', itemized_deductions_cents: 'itemized deductions',
+  entity_type: 'entity type', owner_count: 'number of owners', llc_tax_classification: 'tax classification',
+  officer_compensation_cents: 'officer compensation', distributions_cents: 'distributions',
+  w2_wages_cents: 'W-2 wages', schedule_c_net_cents: 'Schedule C net', investment_income_cents: 'investment income',
+  net_se_earnings_cents: 'net self-employment earnings', schedule_se_line_4c_cents: 'Schedule SE line 4c',
+  church_employee_income_cents: 'church employee income', reported_income_subtotal_cents: 'reported subtotal',
 };
 
 function OpenFacts({ missing, unsupported }: { missing: unknown; unsupported: unknown }) {
@@ -952,7 +959,11 @@ function entityDetails(adv: ClientWorkforceAdvisory) {
     ['DISREGARDED', 'OWNER_RETURN'], ['UNKNOWN', null]]);
   const family = families.get(kind);
   const form = kind === 'S_CORP' ? '2553' : kind === 'C_CORP' && d.entity_type === 'LLC' ? '8832' : null;
-  if (family === undefined || family !== d.proposed_return_family || form !== d.election_form_for_review ||
+  const effective = typeof d.election_effective_date === 'string' ? d.election_effective_date : null;
+  // An election that starts after the tax year proposes no return for this year.
+  const later = effective !== null && Number(effective.slice(0, 4)) > Number(d.tax_year);
+  if (later !== (d.election_calendar_timing === 'AFTER_YEAR') || (effective !== null && !form)) return null;
+  if (family === undefined || (later ? null : family) !== d.proposed_return_family || form !== d.election_form_for_review ||
       (d.entity_type !== 'LLC' && kind !== 'UNKNOWN' && kind !== d.entity_type)) return null;
   const source = d.election_source_id;
   const version = d.election_document_version;
@@ -962,7 +973,7 @@ function entityDetails(adv: ClientWorkforceAdvisory) {
       !Number.isSafeInteger(version) || version < 1 || !Array.isArray(adv.evidence_pins) ||
       !adv.evidence_pins.some(pin => pin?.source_id === source && pin.document_version === version) ||
       !d.issues.includes('VERIFY_ELECTION_EFFECTIVE_DATE')) return null;
-  return { entity: d.entity_type, kind, owners, family, form, source, version, issues: d.issues };
+  return { entity: d.entity_type, kind, owners, family: later ? null : family, form, source, version, effective, later, issues: d.issues };
 }
 
 function EntityReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
@@ -973,10 +984,12 @@ function EntityReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
       <p>{data.entity} · Reported classification {data.kind} · Owners {typeof data.owners === 'number' ? data.owners : 'unknown'}</p>
       <p>Proposed return · {data.family ?? 'Unresolved'}</p>
       {data.form && <p>Form {data.form} · {data.source ? data.source + ' · Version ' + data.version : 'Evidence missing'}</p>}
+      {data.effective && <p>Election starts {data.effective}{data.later && '. This is after the tax year, so no return type is proposed'}.</p>}
       <ul>{data.issues.map(issue => (
         <li key={issue}>{issue[0] + issue.slice(1).toLowerCase().replaceAll('_', ' ')}</li>
       ))}</ul>
-      <p>CPA/EA verification required. Filing is not authorized.</p>
+      <OpenFacts missing={advisory.structured_data.missing_entity_facts} unsupported={advisory.structured_data.facts_without_evidence} />
+      <p>CPA/EA verification required. Filing is not authorized. Do not use this result in a return.</p>
     </section>
   );
 }
@@ -992,6 +1005,7 @@ function individualDetails(adv: ClientWorkforceAdvisory) {
     ['schedule_c_net_cents', 'Schedule C net', true],
     ['investment_income_cents', 'Investment income', true],
     ['net_se_earnings_cents', 'Net self-employment earnings', true],
+    ['schedule_se_line_4c_cents', 'Schedule SE line 4c', true],
     ['church_employee_income_cents', 'Church employee income', false],
   ] as const;
   const missing: string[] = [];
@@ -1000,8 +1014,10 @@ function individualDetails(adv: ClientWorkforceAdvisory) {
   let subtotal = 0n;
   for (const [key, label, signed] of fields) {
     const amount = d[key];
-    const screening = key === 'net_se_earnings_cents' || key === 'church_employee_income_cents';
+    const screening = key === 'net_se_earnings_cents' || key === 'schedule_se_line_4c_cents' || key === 'church_employee_income_cents';
     if (amount === null) {
+      // The input of the other year is not asked for.
+      if (key === (year === 2025 ? 'schedule_se_line_4c_cents' : 'net_se_earnings_cents')) continue;
       if (!screening || year === 2025) missing.push(key);
       rows.push({ label, screening, value: 'Not supplied' });
       continue;
@@ -1016,7 +1032,15 @@ function individualDetails(adv: ClientWorkforceAdvisory) {
   if (!Number.isSafeInteger(Number(subtotal)) || Number(subtotal) !== d.total_income_cents ||
       JSON.stringify(missing) !== JSON.stringify(d.unresolved_inputs) ||
       JSON.stringify(triggers) !== JSON.stringify(d.schedule_se_triggers)) return null;
-  return { rows, subtotal: String(subtotal), triggers, year };
+  const reported = d.reported_income_subtotal_cents;
+  let difference: string | null = null;
+  if (reported !== null) {
+    if (typeof reported !== 'number' || !Number.isSafeInteger(reported)) return null;
+    const complete = ['w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents'].every(k => d[k] !== null);
+    if (complete) difference = String(subtotal - BigInt(reported));
+  }
+  if ((difference === null ? null : Number(difference)) !== d.subtotal_difference_cents) return null;
+  return { rows, subtotal: String(subtotal), triggers, year, reported, difference };
 }
 
 function IndividualReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
@@ -1026,12 +1050,16 @@ function IndividualReview({ advisory }: { advisory: ClientWorkforceAdvisory }) {
     <section aria-label="Individual income review">
       <ul>{data.rows.filter(r => !r.screening).map(r => <li key={r.label}>{r.label} · {r.value}</li>)}</ul>
       <strong>Reported subtotal · {data.subtotal} cents</strong>
+      {data.reported !== null && <p>{data.difference === null ? 'The subtotal of the return cannot be compared until all three amounts are entered.'
+        : data.difference === '0' ? 'Agrees with the subtotal of the return.'
+          : 'Differs from the subtotal of the return by ' + data.difference + ' cents.'}</p>}
       <p>Schedule SE screening only. These amounts are excluded from the subtotal.</p>
       <ul>{data.rows.filter(r => r.screening).map(r => <li key={r.label}>{r.label} · {r.value}</li>)}</ul>
       {data.year !== 2025 && <p>Verify the Schedule SE rules for {data.year}.</p>}
       {data.triggers.map(code => <p key={code}>{code === 'NET_SE_EARNINGS_THRESHOLD'
         ? 'Review self-employment earnings threshold.' : 'Review church employee income threshold.'}</p>)}
-      <p>A preparer must confirm missing amounts and filing requirements.</p>
+      <OpenFacts missing={null} unsupported={advisory.structured_data.facts_without_evidence} />
+      <p>A preparer must confirm missing amounts and filing requirements. Do not use these amounts in a return.</p>
     </section>
   );
 }

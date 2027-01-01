@@ -445,68 +445,143 @@ export function runA19StateTax(
   };
 }
 
-/** A20: Entity Tax Agent — evaluates LLC, Partnership (1065), S-Corp (1120-S), and C-Corp (1120) structural checks. */
+/** A20: Evidence-linked entity and election review; never an approved filing position. */
 export function runA20EntityTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  const entityType = typeof payload.entity_type === 'string' ? payload.entity_type.trim().toUpperCase() : 'UNKNOWN';
-  const invalid = (): never => { throw new WorkforceError('ENTITY_INVALID_FACTS', 400); };
-  function amount(key: string, minimum = 0): number | null {
-    const value = payload[key];
-    if (value === undefined) return null;
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) return invalid();
-    return value;
+  const rawType = payload.entity_type;
+  if (rawType !== undefined && typeof rawType !== 'string') {
+    throw new WorkforceError('ENTITY_INVALID_CLASSIFICATION', 400);
   }
-  const shareholderCount = amount('owner_count', 1);
-  const compensation = amount('officer_compensation_cents');
-  const distributions = amount('distributions_cents');
-  const reported = payload.llc_tax_classification;
-  const families = new Map([
-    ['PARTNERSHIP', '1065'], ['S_CORP', '1120-S'], ['C_CORP', '1120'], ['DISREGARDED', 'OWNER_RETURN'],
-  ]);
-  if (reported !== undefined && (entityType !== 'LLC' || typeof reported !== 'string' || !families.has(reported))) invalid();
-  const classification = entityType === 'LLC' ? String(reported ?? 'UNKNOWN') :
+  const entityType = typeof rawType === 'string' ? rawType.trim().toUpperCase() || 'UNKNOWN' : 'UNKNOWN';
+  if (!/^[A-Z][A-Z0-9_]{0,39}$/.test(entityType)) throw new WorkforceError('ENTITY_INVALID_CLASSIFICATION', 400);
+  const shareholderCount = intOr(payload.owner_count, 0);
+  if (payload.owner_count !== undefined && shareholderCount < 1) {
+    throw new WorkforceError('ENTITY_INVALID_OWNER_COUNT', 400);
+  }
+  for (const amount of [payload.officer_compensation_cents, payload.distributions_cents]) {
+    if (amount !== undefined && intOr(amount, -1) < 0) throw new WorkforceError('ENTITY_INVALID_AMOUNT', 400);
+  }
+  const compensation = payload.officer_compensation_cents === undefined ? null : intOr(payload.officer_compensation_cents);
+  const distributions = payload.distributions_cents === undefined ? null : intOr(payload.distributions_cents);
+  const proposed = payload.llc_tax_classification;
+  const families = new Map([['S_CORP', '1120-S'], ['C_CORP', '1120'],
+    ['PARTNERSHIP', '1065'], ['DISREGARDED', 'OWNER_RETURN']]);
+  if (proposed !== undefined && (entityType !== 'LLC' || typeof proposed !== 'string' || !families.has(proposed))) {
+    throw new WorkforceError('ENTITY_INVALID_CLASSIFICATION', 400);
+  }
+  // Preserve an unresolved classification rather than inferring a filing family
+  // from the legal entity label or a missing LLC election.
+  const classification = entityType === 'LLC' ? (typeof proposed === 'string' ? proposed : 'UNKNOWN') :
     entityType !== 'DISREGARDED' && families.has(entityType) ? entityType : 'UNKNOWN';
-  const election = classification === 'S_CORP' ? '2553' :
+  const electionForm = classification === 'S_CORP' ? '2553' :
     entityType === 'LLC' && classification === 'C_CORP' ? '8832' : null;
+  const needsElection = electionForm !== null;
+  const evidence = new Map(ctx.evidence.map(e => [e.source_id, e]));
   const source = payload.election_source_id;
-  const document = ctx.evidence.find(e => e.source_id === source);
-  if (source !== undefined && (!election || !document || typeof source !== 'string')) invalid();
-  const issues: string[] = [];
-  if (classification === 'UNKNOWN') issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
-  if (shareholderCount === null) issues.push('OWNER_COUNT_MISSING');
-  if (election) issues.push(document ? 'VERIFY_ELECTION_EFFECTIVE_DATE' : 'ELECTION_EVIDENCE_MISSING');
-  if (classification === 'S_CORP') {
-    if (shareholderCount !== null && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
-    if (distributions !== null && distributions > 0 && !compensation) {
-      issues.push(compensation === null ? 'OFFICER_COMPENSATION_MISSING' : 'REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+  const document = typeof source === 'string' ? evidence.get(source) : undefined;
+  if (source !== undefined && (!needsElection || !document)) {
+    throw new WorkforceError('ENTITY_INVALID_ELECTION_SOURCE', 400);
+  }
+  const pin = (e: WorkforceAgentContext['evidence'][number]) => ({
+    source_id: e.source_id, document_record_id: e.document_record_id,
+    document_version: e.document_version, source_hash: e.source_hash,
+  });
+
+  const facts = ['entity_type', 'owner_count', 'llc_tax_classification',
+    'officer_compensation_cents', 'distributions_cents'] as const;
+  const present = (field: typeof facts[number]): boolean =>
+    field === 'entity_type' ? entityType !== 'UNKNOWN' : payload[field] !== undefined;
+  const rawLinks = payload.entity_fact_evidence;
+  const links = new Map<string, string[]>();
+  if (rawLinks !== undefined) {
+    if (!rawLinks || typeof rawLinks !== 'object' || Array.isArray(rawLinks)) {
+      throw new WorkforceError('ENTITY_INVALID_FACT_EVIDENCE', 400);
+    }
+    for (const [key, value] of Object.entries(rawLinks)) {
+      const field = facts.find(f => f === key);
+      if (!field || !present(field) || !Array.isArray(value) || value.length > 50 ||
+          Array.from(value).some(id => typeof id !== 'string' || !evidence.has(id))) {
+        throw new WorkforceError('ENTITY_INVALID_FACT_EVIDENCE', 400);
+      }
+      links.set(field, [...new Set(value as string[])].sort());
     }
   }
-  if (classification === 'PARTNERSHIP' && shareholderCount === 1) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
-  if (classification === 'DISREGARDED' && shareholderCount !== null && shareholderCount !== 1) issues.push('VERIFY_DISREGARDED_OWNERSHIP');
+  const factEvidence = facts.filter(present).map(field => {
+    const sources = links.get(field) ?? [];
+    return { field, evidence_source_ids: sources, evidence_pins: sources.map(id => pin(evidence.get(id)!)) };
+  });
+  const factsWithoutEvidence = facts.filter(field => present(field) && !links.get(field)?.length);
+  const requiredFacts: (typeof facts[number])[] = ['entity_type', 'owner_count'];
+  if (entityType === 'LLC') requiredFacts.push('llc_tax_classification');
+  if (classification === 'S_CORP') requiredFacts.push('officer_compensation_cents', 'distributions_cents');
+  const missingFacts = requiredFacts.filter(field => !present(field));
+  const cited = [...new Set([...factEvidence.flatMap(f => f.evidence_source_ids),
+    ...(document ? [document.source_id] : [])])].sort();
+
+  const issues: string[] = [];
+  if (!shareholderCount) issues.push('OWNER_COUNT_MISSING');
+  if (entityType === 'LLC') issues.push(proposed ? 'VERIFY_LLC_CLASSIFICATION' : 'LLC_CLASSIFICATION_REQUIRED');
+  const effective = payload.election_effective_date;
+  let timing = 'UNKNOWN';
+  if (effective !== undefined) {
+    if (!needsElection || !document || typeof effective !== 'string' ||
+        !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(effective) ||
+        !Number.isFinite(Date.parse(effective)) || new Date(effective).toISOString().slice(0, 10) !== effective) {
+      throw new WorkforceError('ENTITY_INVALID_ELECTION_DATE', 400);
+    }
+    const year = Number(effective.slice(0, 4));
+    timing = year > ctx.scope.tax_year ? 'AFTER_YEAR' : year < ctx.scope.tax_year ? 'BEFORE_YEAR' : 'IN_YEAR';
+    if (timing === 'AFTER_YEAR') issues.push('ELECTION_AFTER_TAX_YEAR_REVIEW');
+    if (timing === 'IN_YEAR' && !effective.endsWith('-01-01')) issues.push('VERIFY_ELECTION_PERIOD_BOUNDARIES');
+  }
+  if (needsElection) {
+    issues.push(document ? 'VERIFY_ELECTION_EFFECTIVE_DATE' : 'ELECTION_EVIDENCE_MISSING');
+    if (document && effective === undefined) issues.push('ELECTION_EFFECTIVE_DATE_REQUIRED');
+  }
+  if (classification === 'DISREGARDED' && shareholderCount > 1) issues.push('VERIFY_DISREGARDED_OWNERSHIP');
   const family = families.get(classification) ?? null;
+  if (classification === 'S_CORP' && compensation === null && (distributions ?? 0) > 0) {
+    issues.push('OFFICER_COMPENSATION_MISSING');
+  }
+  if (classification === 'S_CORP' && shareholderCount > 100) issues.push('IRC_1361_SHAREHOLDER_LIMIT_EXCEEDED');
+  if (classification === 'S_CORP' && compensation === 0 && (distributions ?? 0) > 0) {
+    issues.push('REASONABLE_COMPENSATION_REVIEW_REQUIRED');
+  }
+  if (classification === 'PARTNERSHIP' && shareholderCount === 1) issues.push('PARTNERSHIP_REQUIRES_AT_LEAST_TWO_PARTNERS');
+  if (classification === 'UNKNOWN') issues.push('ENTITY_CLASSIFICATION_AMBIGUOUS');
+  if (missingFacts.length) issues.push('ENTITY_FACTS_MISSING');
+  if (factsWithoutEvidence.length) issues.push('ENTITY_FACT_EVIDENCE_REQUIRED');
+  issues.push('APPROVED_ENTITY_RULE_SET_REQUIRED');
 
   return {
-    status: issues.length ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary: `Entity analysis (${entityType}, ${shareholderCount ?? 'unknown'} owner(s), proposed family ${family ?? 'unresolved'}): ${issues.length} structural issue(s) flagged for CPA/EA.`,
+    status: 'REVIEW_REQUIRED',
+    summary: `Entity reference review (${entityType}, ${shareholderCount || 'unknown'} owner(s)): ${issues.length} review flags. Unverified; not for return use.`,
     findings: [
       {
-        code: issues.length ? 'ENTITY_COMPLIANCE_ISSUE_FLAGGED' : 'ENTITY_STRUCTURE_CHECKED',
-        severity: issues.length ? 'HIGH' : 'INFO',
-        summary: issues.length ? `Flagged: ${issues.join(', ')}.` : `Entity classification (${entityType}) passed baseline structural checks.`,
-        evidence_source_ids: ctx.evidence.map(e => e.source_id),
+        code: 'ENTITY_COMPLIANCE_ISSUE_FLAGGED',
+        severity: 'HIGH',
+        summary: `Flagged: ${issues.join(', ')}.`,
+        evidence_source_ids: cited,
         authority_citations: ['IRC §1361 (S-Corp Eligibility)', 'IRC §701 (Partnerships)', 'Treas. Reg. §301.7701-3'],
-        recommended_human_action: 'CPA/EA must review entity elections, K-1 allocations, and basis schedules.',
+        recommended_human_action: 'CPA/EA must review entity elections, K-1 allocations, basis schedules and approved case-year rules.',
       },
+      { code: 'ENTITY_RULE_SET_UNAPPROVED', severity: 'HIGH',
+        summary: 'A document link and structural issue screen do not verify an entity election, classification or filing position.',
+        evidence_source_ids: document ? [document.source_id] : [],
+        recommended_human_action: 'Confirm source and effective period, verify facts and independently approve applicable rules before return use.' },
     ],
-    structured_data: {
-      entity_type: entityType, owner_count: shareholderCount, issues, tax_year: ctx.scope.tax_year,
-      reported_classification: classification, proposed_return_family: family,
-      election_form_for_review: election, election_source_id: document?.source_id ?? null,
-      election_document_version: document?.document_version ?? null,
-      election_verified: false, filing_authorized: false,
-    },
+    structured_data: { entity_type: entityType, owner_count: shareholderCount || null, issues,
+      tax_year: ctx.scope.tax_year, reported_classification: classification,
+      proposed_return_family: timing === 'AFTER_YEAR' ? null : family,
+      officer_compensation_cents: compensation, distributions_cents: distributions,
+      election_effective_date: typeof effective === 'string' ? effective : null, election_calendar_timing: timing,
+      election_form_for_review: electionForm, election_source_id: document?.source_id ?? null,
+      election_document_version: document?.document_version ?? null, election_evidence_pin: document ? pin(document) : null,
+      fact_evidence: factEvidence, missing_entity_facts: missingFacts, facts_without_evidence: factsWithoutEvidence,
+      election_verified: false, filing_authorized: false, classification_verified: false,
+      facts_verified: false, position_approved: false, rule_set_approved: false, return_use: 'BLOCKED' },
     authority_citations: ['IRC §1361', 'IRC §701', 'Treas. Reg. §301.7701-3'],
   };
 }
@@ -516,57 +591,129 @@ export function runA21IndividualTax(
   ctx: WorkforceAgentContext,
   payload: Readonly<Record<string, unknown>>,
 ): WorkforceDomainHandlerResult {
-  function cents(key: string, signed = false): number | null {
-    const value = payload[key];
+  const fields = ['w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents',
+    'net_se_earnings_cents', 'schedule_se_line_4c_cents', 'church_employee_income_cents',
+    'reported_income_subtotal_cents'] as const;
+  type Field = typeof fields[number];
+  function cents(field: Field): number | null {
+    const value = payload[field];
     if (value === undefined) return null;
-    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (!signed && value < 0)) {
-      throw new WorkforceError('INDIVIDUAL_INVALID_AMOUNT', 400);
+    const nonnegative = field === 'w2_wages_cents' || field === 'church_employee_income_cents';
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || (nonnegative && value < 0)) {
+      throw new WorkforceError('INDIVIDUAL_INVALID_CENTS', 400);
     }
     return value;
   }
-  const income = {
+  const amounts = {
     w2_wages_cents: cents('w2_wages_cents'),
-    schedule_c_net_cents: cents('schedule_c_net_cents', true),
-    investment_income_cents: cents('investment_income_cents', true),
+    schedule_c_net_cents: cents('schedule_c_net_cents'),
+    investment_income_cents: cents('investment_income_cents'),
+    net_se_earnings_cents: cents('net_se_earnings_cents'),
+    schedule_se_line_4c_cents: cents('schedule_se_line_4c_cents'),
+    church_employee_income_cents: cents('church_employee_income_cents'),
+    reported_income_subtotal_cents: cents('reported_income_subtotal_cents'),
   };
-  const missing = Object.keys(income).filter(key => payload[key] === undefined);
-  const subtotal = Number(Object.values(income).reduce<bigint>((sum, n) => sum + BigInt(n ?? 0), 0n));
-  if (!Number.isSafeInteger(subtotal)) throw new WorkforceError('INDIVIDUAL_INVALID_AMOUNT', 400);
+  const incomeFields = ['w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents'] as const;
+  const missingIncome = incomeFields.filter(f => amounts[f] === null);
+  const incomeComplete = missingIncome.length === 0;
+  // Work in exact integer cents; screening amounts may overlap these categories.
+  const exactSubtotal = incomeFields.reduce<bigint>((sum, f) => sum + BigInt(amounts[f] ?? 0), 0n);
+  const totalIncome = Number(exactSubtotal);
+  if (!Number.isSafeInteger(totalIncome)) throw new WorkforceError('INDIVIDUAL_INCOME_OVERFLOW', 400);
+  const reported = amounts.reported_income_subtotal_cents;
+  const difference = reported !== null && incomeComplete ? Number(exactSubtotal - BigInt(reported)) : null;
+  if (difference !== null && !Number.isSafeInteger(difference)) {
+    throw new WorkforceError('INDIVIDUAL_DIFFERENCE_OVERFLOW', 400);
+  }
+  const reconciliation = reported === null ? 'NOT_REPORTED' : !incomeComplete ? 'INCOMPLETE_INPUTS' :
+    difference === 0 ? 'MATCHED' : 'MISMATCH';
 
-  // These screening amounts may overlap reported income. Never add them to the subtotal.
-  const net = cents('net_se_earnings_cents', true);
-  const church = cents('church_employee_income_cents');
+  // A threshold comparison never decides whether Schedule SE applies. Only 2025 is compared:
+  // no CPA has confirmed the rules of another year, so those amounts are kept without a comparison.
   const year = ctx.scope.tax_year;
+  const screeningField = year === 2025 ? 'net_se_earnings_cents' as const : null;
+  const supported = screeningField !== null;
+  const screeningAmount = screeningField ? amounts[screeningField] : null;
+  const church = amounts.church_employee_income_cents;
+  const missing: Field[] = [...missingIncome];
   const triggers: string[] = [];
-  const unresolved = [...missing];
-  if (year !== 2025) unresolved.push('SCHEDULE_SE_YEAR_RULES');
-  else {
-    if (net === null) unresolved.push('net_se_earnings_cents');
-    else if (net >= 40000) triggers.push('NET_SE_EARNINGS_THRESHOLD');
-    if (church === null) unresolved.push('church_employee_income_cents');
+  if (screeningField) {
+    if (screeningAmount === null) missing.push(screeningField);
+    else if (screeningAmount >= 40000) triggers.push('NET_SE_EARNINGS_THRESHOLD');
+    if (church === null) missing.push('church_employee_income_cents');
     else if (church >= 10828) triggers.push('CHURCH_EMPLOYEE_THRESHOLD');
   }
-  const review = triggers.length > 0 || unresolved.length > 0;
+  const referenceScreen = triggers.length > 0 ? true :
+    !supported || screeningAmount === null || church === null ? null : false;
+  const unresolved: string[] = supported ? [...missing] : [...missing, 'SCHEDULE_SE_YEAR_RULES'];
+
+  const selected = new Map(ctx.evidence.map(e => [e.source_id, e]));
+  const links = new Map<Field, string[]>();
+  const raw = payload.income_fact_evidence;
+  if (raw !== undefined) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (Object.getPrototypeOf(raw) !== Object.prototype && Object.getPrototypeOf(raw) !== null)) {
+      throw new WorkforceError('INDIVIDUAL_INVALID_FACT_EVIDENCE', 400);
+    }
+    for (const [key, value] of Object.entries(raw)) {
+      const field = fields.find(f => f === key);
+      if (!field || amounts[field] === null || !Array.isArray(value) || value.length > 50 ||
+          Array.from(value).some(id => typeof id !== 'string' || !selected.has(id))) {
+        throw new WorkforceError('INDIVIDUAL_INVALID_FACT_EVIDENCE', 400);
+      }
+      links.set(field, [...new Set(value as string[])].sort());
+    }
+  }
+  const factEvidence = fields.filter(field => amounts[field] !== null).map(field => {
+    const sources = links.get(field) ?? [];
+    return { field, evidence_source_ids: sources, evidence_pins: sources.map(id => {
+      const e = selected.get(id)!;
+      return { source_id: e.source_id, document_record_id: e.document_record_id,
+        document_version: e.document_version, source_hash: e.source_hash };
+    }) };
+  });
+  const factsWithoutEvidence = factEvidence.filter(f => !f.evidence_source_ids.length).map(f => f.field);
+  const cited = [...new Set(factEvidence.flatMap(f => f.evidence_source_ids))].sort();
+  const comparisonSources = [...new Set([...incomeFields, 'reported_income_subtotal_cents' as const]
+    .flatMap(f => links.get(f) ?? []))].sort();
+  const checklist = missing.map(field => 'CONFIRM_' + field.toUpperCase());
+  if (reconciliation === 'MISMATCH') checklist.push('RECONCILE_INCOME_SUBTOTAL');
+  if (!supported) checklist.push('VERIFY_SCHEDULE_SE_YEAR_RULES');
+  if (triggers.length) checklist.push('REVIEW_SCHEDULE_SE_EXCEPTIONS');
+  if (factsWithoutEvidence.length) checklist.push('INDIVIDUAL_FACT_EVIDENCE_REQUIRED');
+  checklist.push('APPROVED_INDIVIDUAL_RULE_SET_REQUIRED');
   const citations = year === 2025 ? ['2025 Instructions for Schedule SE (Form 1040), Who Must File'] : ['Form 1040 Instructions'];
-  const summary = 'Reported income subtotal ' + subtotal + ' cents. ' +
-    (triggers.length ? 'Schedule SE threshold reached. ' : '') +
-    (unresolved.length ? 'Review missing inputs or rules: ' + unresolved.join(', ') + '.' : 'Confirm applicability with the preparer.');
+
   return {
-    status: review ? 'REVIEW_REQUIRED' : 'ADVISORY',
-    summary,
+    status: 'REVIEW_REQUIRED',
+    summary: `Reported ${incomeComplete ? 'three-category' : 'partial'} income subtotal is ${totalIncome} cents. Schedule SE reference screen is ${referenceScreen === null ? 'unresolved' : referenceScreen ? 'triggered' : 'below both reference thresholds'}. Not a filing determination.`,
     findings: [{
-      code: triggers.length ? 'SCHEDULE_SE_TRIGGERED' : review ? 'INDIVIDUAL_INPUT_REVIEW' : 'INDIVIDUAL_INCOME_SUMMARIZED',
-      severity: review ? 'WARNING' : 'INFO',
-      summary,
-      evidence_source_ids: ctx.evidence.map(e => e.source_id),
+      code: triggers.length ? 'SCHEDULE_SE_TRIGGERED' : reconciliation === 'MISMATCH' ? 'INDIVIDUAL_RECONCILIATION_REQUIRED' : 'INDIVIDUAL_INPUT_REVIEW',
+      severity: 'WARNING',
+      summary: `Missing inputs: ${missing.join(', ') || 'none'}. Review checklist: ${checklist.join(', ')}.`,
+      evidence_source_ids: cited,
       authority_citations: citations,
-      recommended_human_action: 'Reconcile income and verify Schedule SE applicability and exceptions before filing.',
+      recommended_human_action: 'Reconcile reported facts and independently verify applicable rules and exceptions before filing.',
+    }, ...(reconciliation === 'MISMATCH' ? [{
+      code: 'INDIVIDUAL_SUBTOTAL_MISMATCH', severity: 'WARNING' as const,
+      summary: `Calculated income minus reported subtotal is ${difference} cents.`,
+      evidence_source_ids: comparisonSources,
+      recommended_human_action: 'Reconcile wages, Schedule C net and investment income against the reported subtotal.',
+    }] : []), {
+      code: 'INDIVIDUAL_RULE_SET_UNAPPROVED', severity: 'HIGH',
+      summary: 'Referenced documents and screening comparisons do not verify income facts or approve a return rule.',
+      evidence_source_ids: [],
+      recommended_human_action: 'Review the evidence and obtain independently approved case-year return rules.',
     }],
-    structured_data: {
-      tax_year: year, ...income, total_income_cents: subtotal, net_se_earnings_cents: net,
-      church_employee_income_cents: church, unresolved_inputs: unresolved, schedule_se_triggers: triggers,
-      schedule_se_required: null, filing_authorized: false,
-    },
+    structured_data: { tax_year: year, ...amounts, total_income_cents: totalIncome,
+      subtotal_difference_cents: difference, subtotal_reconciliation_status: reconciliation,
+      review_checklist: checklist, income_inputs_complete: incomeComplete, missing_inputs: missing,
+      unresolved_inputs: unresolved, schedule_se_triggers: triggers,
+      schedule_se_required: null, threshold_reasons: triggers, schedule_se_year_supported: supported,
+      schedule_se_reference_screen: referenceScreen, schedule_se_reference_input: screeningField,
+      schedule_se_reference_only: true, fact_evidence: factEvidence, facts_without_evidence: factsWithoutEvidence,
+      facts_verified: false, rule_set_approved: false, position_approved: false,
+      filing_authorized: false, return_use: 'BLOCKED' },
     authority_citations: citations,
   };
 }
@@ -1421,8 +1568,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A20', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Entity Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'CPA_EA',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'ESCALATE'],
-    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents', 'llc_tax_classification', 'election_source_id'],
+    permitted_decisions: ['ACKNOWLEDGE', 'ESCALATE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'entity_type', 'owner_count', 'officer_compensation_cents', 'distributions_cents', 'llc_tax_classification', 'election_source_id', 'election_effective_date', 'entity_fact_evidence'],
     authorized_tools: ['tax_authority.search'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'CPA_EA', risk_level: 'HIGH',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA20EntityTax',
@@ -1432,8 +1579,8 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     agent_id: 'A21', batch_id: 'BATCH_3_TAX_PREPARATION', category: 'TAX_INTELLIGENCE',
     overview_name: 'Individual Tax Agent', workflow_stages: [8, 9, 10],
     allowed_roles: TAX_ROLES, required_reviewer_role: 'PREPARER',
-    permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'RETURN_FOR_CORRECTION'],
-    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents', 'net_se_earnings_cents', 'church_employee_income_cents'],
+    permitted_decisions: ['ACKNOWLEDGE', 'REJECT_PROPOSAL', 'RETURN_FOR_CORRECTION'],
+    authorized_inputs: ['scope', 'w2_wages_cents', 'schedule_c_net_cents', 'investment_income_cents', 'schedule_se_line_4c_cents', 'net_se_earnings_cents', 'church_employee_income_cents', 'reported_income_subtotal_cents', 'income_fact_evidence'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_PREPARER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA21IndividualTax',

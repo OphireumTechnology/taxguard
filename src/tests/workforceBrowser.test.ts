@@ -166,6 +166,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
                     election_source_id: DOC_1, distributions_cents: 100,
                   } : id === 'A21' ? {
                     w2_wages_cents: 50000, schedule_c_net_cents: -500, investment_income_cents: 0, net_se_earnings_cents: 40000,
+                    reported_income_subtotal_cents: 49600,
                   } : id === 'A22' ? {
                     filing_status: 'MFJ', state_local_tax_paid_cents: 4500000, salt_magi_cents: 51000000,
                     mortgage_interest_cents: 10000, charitable_contributions_cents: 0,
@@ -307,6 +308,18 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Verify election effective date');
           expect(details).toContain('Officer compensation missing');
           expect(details).toContain('Filing is not authorized');
+          expect(details).toContain('Not entered: officer compensation.');
+          expect(details).toContain('No document named for: entity type, number of owners, tax classification, distributions.');
+          // An election that starts after the tax year: no return is proposed for this year.
+          await page.locator('form:has(textarea) textarea').fill(JSON.stringify({
+            entity_type: 'LLC', llc_tax_classification: 'S_CORP', owner_count: 2, election_source_id: DOC_1,
+            election_effective_date: SCOPE.tax_year + 1 + '-01-01',
+          }));
+          await page.locator('form:has(textarea) button[type=submit]').first().click();
+          const future = page.getByRole('region', { name: 'Entity review' }).filter({ hasText: 'after the tax year' });
+          await future.waitFor();
+          expect(await future.innerText()).toContain('Proposed return · Unresolved');
+          expect(await page.getByText('Entity or election details are inconsistent').count()).toBe(0);
         }
         if (id === 'A21') {
           const details = await page.getByRole('region', { name: 'Individual income review' }).innerText();
@@ -314,6 +327,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           expect(details).toContain('Investment income · 0 cents');
           expect(details).toContain('Church employee income · Not supplied');
           expect(details).toContain('Review self-employment earnings threshold.');
+          expect(details).toContain('Differs from the subtotal of the return by -100 cents.');
+          expect(details).toContain('No document named for: W-2 wages, Schedule C net, investment income, net self-employment earnings, reported subtotal.');
+          expect(details).toContain('Do not use these amounts in a return.');
         }
         if (id === 'A22') {
           const details = await page.getByRole('region', { name: 'Deduction worksheet' }).innerText();
