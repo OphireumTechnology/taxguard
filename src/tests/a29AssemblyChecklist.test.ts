@@ -12,7 +12,8 @@ function run(extra: Record<string, unknown> = {}, status = 'ACTIVE') {
 }
 test('orders dependent forms and limits citations to mapping evidence', () => {
   const result = run();
-  assert.equal(result.status, 'ADVISORY');
+  assert.equal(result.status, 'EVIDENCE_REQUIRED');
+  assert.equal(result.structured_data.assembly_readiness, 'BLOCKED');
   assert.deepEqual(result.findings[0]?.evidence_source_ids, ['b', 'd']);
   assert.deepEqual((result.structured_data.checklist as { form_id: string }[]).map(row => row.form_id), ['DETAIL', 'BASE']);
   assert.equal(result.structured_data.filing_authorized, false);
@@ -41,7 +42,7 @@ test('A29 blocks omitted standalone requirements even with complete selected map
   assert.equal(result.status, 'EVIDENCE_REQUIRED');
   assert.deepEqual(result.structured_data.omitted_required_forms, ['SCHEDULE A']);
   assert.deepEqual(result.structured_data.missing_forms, ['SCHEDULE A']);
-  assert.equal(run({ required_forms: ['base'] }).status, 'ADVISORY');
+  assert.equal(run({ required_forms: ['base'] }).status, 'EVIDENCE_REQUIRED');
   for (const required_forms of [[], 'Base', [null], Array(101).fill('A')])
     assert.throws(() => run({ required_forms }), /RETURN_INVALID/);
 });
