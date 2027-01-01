@@ -70,6 +70,13 @@ describe('durable case exceptions & resolutions (proposal 20270101100000)', () =
     const rec = await call('POST', `/cases/${caseId}/exceptions`, { code: 'MISSING_W2', note: 'Synthetic W-2 missing' }, { 'idempotency-key': 'exc-req-0001' });
     expect(rec.status, JSON.stringify(rec.body)).toBe(201);
     const excId = rec.body.exception.exceptionId;
+    // Exercise the successful production list RPC, not only the denied path.
+    const listed = await call('GET', `/cases/${caseId}/exceptions`);
+    expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+    expect(listed.body).toEqual([expect.objectContaining({ exceptionId: excId, caseId, code: 'MISSING_W2' })]);
+    as('ex-out');
+    expect((await call('GET', `/cases/${caseId}/exceptions`)).status).toBe(404);
+    as('ex-prep');
     const replay = await call('POST', `/cases/${caseId}/exceptions`, { code: 'MISSING_W2' }, { 'idempotency-key': 'exc-req-0001' });
     expect(replay.body.replayed).toBe(true);
     expect(replay.body.exception.exceptionId).toBe(excId);
