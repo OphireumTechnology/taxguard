@@ -1,5 +1,5 @@
 import { STANDARD_DEDUCTION_CENTS_BY_YEAR } from '../../../tax/federalStandardDeduction';
-import { estimateTax } from '../../../../ai/estimatedTax';
+import { estimateTax, estimateEvidence, estimateEvidenceProjection, EstimateEvidenceError } from '../../../../ai/estimatedTax';
 import type { Json } from '../../../../ai/types';
 import {
   WorkforceError,
@@ -1256,27 +1256,35 @@ export function runA26EstimatedTax(
   let result: ReturnType<typeof estimateTax>;
   try { result = estimateTax(payload, year); }
   catch { throw new WorkforceError('ESTIMATE_INVALID_AMOUNT', 400); }
-  const { inputs, gaps, proposal } = result;
-  const sources = ctx.evidence.map(e => e.source_id);
-  if (!sources.length) gaps.push('supporting_evidence');
+  let evidence: ReturnType<typeof estimateEvidence>;
+  try { evidence = estimateEvidence(payload, year, ctx.evidence); }
+  catch (error) {
+    if (error instanceof EstimateEvidenceError) throw new WorkforceError(error.code, error.status);
+    throw error;
+  }
+  const { inputs, proposal } = result;
+  const gaps = [...result.gaps, ...evidence.blockers];
   const rows = proposal?.installments ?? [];
   const summary = (proposal ? 'Estimated payments remaining in cents · ' +
     rows.map(r => 'P' + r.period + ' ' + r.remaining_cents).join(', ') : 'Schedule withheld.') +
-    (gaps.length ? ' Review ' + gaps.join(', ') : '');
+    (evidence.difference === null ? '. Receipt reconciliation unresolved.' :
+      '. Receipts less reported payments in cents: ' + evidence.difference + '.') +
+    (gaps.length ? ' Review ' + gaps.join(', ') + '. Provisional only.' : '') +
+    ' Reference arithmetic only; not a verified tax rule, payment or penalty determination.';
   const citations = ['IRC §6654(d)', '2025 Form 1040-ES, General Rule'];
   return {
     status: 'REVIEW_REQUIRED', summary,
     findings: [{ code: gaps.length ? 'ESTIMATE_REVIEW_GAPS' : 'ESTIMATED_TAX_VOUCHERS_PROPOSED',
-      severity: gaps.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: sources,
+      severity: gaps.length ? 'WARNING' : 'INFO', summary, evidence_source_ids: evidence.sources,
       authority_citations: citations,
-      recommended_human_action: 'Verify credits, prior return and payment dates. Payments applied oldest first for planning only. No penalty determination.',
+      recommended_human_action: 'Verify credits, prior return, receipt amounts and payment dates. Payments applied oldest first for planning only. No penalty determination.',
     }],
     structured_data: { ...inputs, tax_year: year, gaps, prior_percent: proposal?.prior_percent ?? null,
       safe_harbor_target_cents: proposal?.safe_harbor_target_cents ?? null,
       remaining_due_cents: proposal?.remaining_due_cents ?? null, unapplied_cents: proposal?.unapplied_cents ?? null,
       quarterly_installment_cents: rows.length && rows.every(r => r.remaining_cents === rows[0].remaining_cents)
         ? rows[0].remaining_cents : null,
-      installments: rows, payment_authorized: false, filing_authorized: false },
+      installments: rows, ...estimateEvidenceProjection(evidence), payment_authorized: false, filing_authorized: false },
     authority_citations: citations,
   };
 }
@@ -1904,7 +1912,7 @@ export const BATCH_3_AGENT_SPECS: readonly WorkforceAgentSpec[] = Object.freeze(
     allowed_roles: TAX_ROLES, required_reviewer_role: 'REVIEWER',
     permitted_decisions: ['ACKNOWLEDGE', 'APPROVE_PROPOSAL', 'REJECT_PROPOSAL'],
     authorized_inputs: ['scope', 'prior_year_tax_cents', 'prior_year_agi_cents', 'projected_current_tax_cents', 'expected_withholding_cents',
-      'estimated_payments_cents', 'filing_status', 'regular_individual_rules', 'full_prior_return'],
+      'estimated_payments_cents', 'filing_status', 'regular_individual_rules', 'full_prior_return', 'estimate_fact_evidence', 'payment_receipts'],
     authorized_tools: ['calculation.execute'], data_classes: ['INTERNAL', 'TAX_DATA'],
     output_audience: 'STAFF_REVIEWER', risk_level: 'MATERIAL',
     requires_case_scope: true, requires_evidence: false, source_path: SRC, handler_name: 'runA26EstimatedTax',

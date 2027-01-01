@@ -340,7 +340,7 @@ export class WorkforceDispatcher {
       required_reviewer_role: spec.required_reviewer_role,
       permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
-        (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins.length)) ||
+        (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins)) ||
         spec.agent_id === 'A24' && !depreciationProposalApproval(domainResult.structured_data, scope.tax_year, pins)
         ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
         : spec.permitted_decisions,
@@ -404,7 +404,7 @@ export class WorkforceDispatcher {
 
     if (!advisory.permitted_decisions.includes(rawRequest.decision) ||
         (advisory.agent_id === 'A26' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
-          !validEstimate(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length)) ||
+          !validEstimate(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins)) ||
         (advisory.agent_id === 'A24' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !depreciationProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins))) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);

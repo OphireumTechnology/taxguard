@@ -916,10 +916,20 @@ describe('A26 estimated payment schedule', () => {
   const base = { filing_status: 'MFS', full_prior_return: true, regular_individual_rules: true,
     prior_year_tax_cents: 100001, prior_year_agi_cents: 7500001, projected_current_tax_cents: 200000,
     expected_withholding_cents: 0, estimated_payments_cents: 30000 };
+  const factLinks = Object.fromEntries(Object.keys(base).map(field => [field, DOC_1]));
   function run(patch: Record<string, unknown>, evidence = true) {
     const h = createPerAgentHarness(spec);
-    return h.dispatcher.executeAgent('executor', h.input({ payload: { ...base, ...patch },
-      evidence_source_ids: evidence ? [DOC_1] : [] }));
+    const payload = { ...base, ...patch };
+    // Existing arithmetic checks may intentionally omit inputs. Do not link absent/invalid facts.
+    const estimate_fact_evidence = Object.fromEntries(Object.entries(factLinks).filter(([field]) => {
+      const value = payload[field as keyof typeof payload];
+      return value !== undefined && value !== null && value !== '';
+    }));
+    const paid = payload.estimated_payments_cents;
+    return h.dispatcher.executeAgent('executor', h.input({ payload: { ...payload,
+      ...(evidence ? { estimate_fact_evidence, payment_receipts: typeof paid === 'number' && Number.isSafeInteger(paid) && paid > 0
+        ? [{ source_id: DOC_2, tax_year: SCOPE.tax_year, amount_cents: paid, payment_date: '2025-04-15' }] : [] } : {}) },
+      evidence_source_ids: evidence ? [DOC_1, DOC_2] : [] }));
   }
   it('allocates cents exactly and credits earlier installments first', async () => {
     const r = await run({});
