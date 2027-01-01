@@ -186,7 +186,6 @@ export function A17ResearchCitationsView({
                       check.jurisdiction,
                       check.version,
                       `${check.effective_from} to ${check.effective_through ?? 'open'}`,
-                      COVERAGE_LABEL[check.applicability] ?? check.applicability,
                     ].join(' · ');
               const refs = check.evidence_source_ids ?? [];
               return (

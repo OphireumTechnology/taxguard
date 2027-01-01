@@ -735,14 +735,23 @@
       "id": "profile-amendments",
       "kind": "VOLATILE_REFUSED",
       "code": "DURABLE_PROFILE_PROVIDER_REQUIRED",
-      "coverage": "NONE",
-      "gap": "Only ordinary contact fields are durable. Amendments are for sensitive identity fields (legal name, SSN, TIN, EIN, ITIN, date of birth, taxpayer type, entity classification, authorized representative); approving them depends on an identity verification policy (which fields need which evidence) that is not approved.",
+      "coverage": "PARTIAL",
+      "gap": "Stored changes cover the legal name, the address, the representative of an entity and the identification number (type and last four digits only). Date of birth and taxpayer type are not offered: the first is stored nowhere, the second needs an owner decision. A name, representative or number needs a verified identity document; the owner has still to confirm which document proves which change.",
       "reason": "Profile amendments and the authoritative profile view use the process-local amendment engine; only ordinary contact fields are durable.",
       "routes": [
         "GET /api/profile/amendments",
         "GET /api/profile/authoritative",
         "POST /api/profile/amendments",
         "POST /api/profile/amendments/:id/review"
+      ],
+      "replacementRoutes": [
+        "GET /api/stage-one/me",
+        "GET /api/stage-one/me/changes",
+        "POST /api/stage-one/me/changes",
+        "POST /api/stage-one/me/changes/:changeId/withdraw",
+        "GET /api/stage-one/changes",
+        "POST /api/stage-one/changes/:changeId/decision",
+        "GET /api/stage-one/clients/:clientId/changes"
       ]
     },
     {

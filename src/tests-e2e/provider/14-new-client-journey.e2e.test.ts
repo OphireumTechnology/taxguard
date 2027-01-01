@@ -261,6 +261,51 @@ describe('journey B: durable Stage 01 onboarding to Stage 02', () => {
     await s.context.close();
   });
 
+  it('after approval the client asks for a new name and a new address; the manager approves one on a verified document and refuses the other', async () => {
+    const s = await liveSessionWithToken(clientToken, '/portal/dashboard#nav=profile');
+    const profile = s.page.getByRole('region', { name: 'Your recorded profile' });
+    await profile.waitFor();
+    const before = (await api(clientToken, 'GET', '/api/stage-one/me')).body;
+    const accountName = (await api(clientToken, 'GET', '/api/auth/me')).body.user.name;
+    const form = profile.getByRole('form', { name: 'Ask for a change' });
+    await form.getByLabel('What changed?').selectOption('Legal name');
+    await form.getByLabel('New legal name').fill('Synthetic Journey Renamed');
+    await form.getByLabel('Reason').fill('My number is 123-45-6789 since the wedding.');
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await profile.getByRole('alert').filter({ hasText: 'last four digits' }).waitFor();
+    await form.getByLabel('Reason').fill('I changed my name when I married.');
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await sees(s.page, 'Your request was sent to the practice.');
+    await form.getByLabel('What changed?').selectOption('Address');
+    for (const [label, value] of [['New street address', '9 New Street'], ['New city', 'Greenville'], ['New state', 'SC'], ['New ZIP code', '29601']]) await form.getByLabel(label).fill(value);
+    await form.getByLabel('Reason').fill('We moved in December.');
+    await form.getByRole('button', { name: 'Send request' }).click();
+    await profile.getByText('Waiting for the practice').nth(1).waitFor();
+    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toEqual(before); // nothing changes before the decision
+
+    const m = await liveSessionWithToken(managerToken, '/staff');
+    await m.page.getByRole('button', { name: 'Onboarding Review' }).first().click();
+    const name = m.page.getByRole('article', { name: `Legal name of client ${clientId}` }), moved = m.page.getByRole('article', { name: `Address of client ${clientId}` });
+    await name.waitFor();
+    expect(await name.getByRole('button', { name: 'Approve change' }).isDisabled()).toBe(true); // no document chosen yet
+    await name.getByLabel('Verified document that proves it').selectOption({ index: 1 });
+    await name.getByRole('button', { name: 'Approve change' }).click();
+    await sees(m.page, `Legal name of client ${clientId}: approved.`);
+    await moved.getByLabel('Note to the client (required to refuse)').fill('Please add the apartment number.');
+    await moved.getByRole('button', { name: 'Refuse change' }).click();
+    await sees(m.page, 'No profile change is waiting.');
+    expect(realErrors(m)).toEqual([]);
+    await m.context.close();
+
+    await s.page.reload();
+    await profile.getByText('Practice note: Please add the apartment number.').waitFor();
+    expect(await profile.innerText()).toContain('Synthetic Journey Renamed');
+    expect((await api(clientToken, 'GET', '/api/stage-one/me')).body).toMatchObject({ status: 'APPROVED', legalName: 'Synthetic Journey Renamed', address: before.address });
+    // The account name was never the legal name here, so it stays as the client chose it.
+    expect((await api(clientToken, 'GET', '/api/auth/me')).body.user.name).toBe(accountName);
+    await s.context.close();
+  });
+
   it('after approval the case continues: Onboard completes, the client collects in Stage 02, and Stage 03 validation is reached', async () => {
     const attest = (confirmed: string[]) => ({ confirmed, statement: 'Synthetic reviewer attestation for E2E testing only.' });
     const advance = async (token: string, fromStage: number, attestation?: unknown) => {

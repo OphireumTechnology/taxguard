@@ -1129,6 +1129,14 @@
         "docs/proposed-migrations/20261226140000_taxguard_repeated_citations.sql",
         "docs/proposed-migrations/20261228090000_taxguard_case_workpapers.sql"
       ]
+    },
+    {
+      "file": "docs/proposed-migrations/20270101090000_taxguard_profile_changes.sql",
+      "dependsOn": [
+        "docs/proposed-migrations/20261012270000_taxguard_document_vault.sql",
+        "docs/proposed-migrations/20261018030000_taxguard_client_onboarding.sql",
+        "docs/proposed-migrations/20261019090000_taxguard_onboarding_authority_after_wait.sql"
+      ]
     }
   ]
 }

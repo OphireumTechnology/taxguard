@@ -11,6 +11,7 @@ import {AppointmentsPanel} from '../appointments/AppointmentsPanel';
 import {ConsultationRequestsPanel} from '../consultations/ConsultationRequestsPanel';
 import {ReassignmentRequestsPanel} from './ReassignmentRequestsPanel';
 import {OnboardingReviewPanel} from '../onboarding/OnboardingReviewPanel';
+import {ProfileChangeReviewPanel} from '../onboarding/ProfileChangeReviewPanel';
 import {CaseWorkflowPanel} from './CaseWorkflowPanel';
 import {TaxRulesPanel} from './TaxRulesPanel';
 import {StaffDocumentReviewPanel} from '../documents/StaffDocumentReviewPanel';
@@ -43,7 +44,7 @@ export function PracticeManagerDashboard(){
  {module==='Document Requests'&&<StaffDocumentRequestsPanel/>}
  {module==='Billing'&&<BillingWorkspacePanel/>}
  {module==='Reassignment Requests'&&<section className="tg-manager-card"><ReassignmentRequestsPanel/></section>}
- {module==='Onboarding Review'&&<OnboardingReviewPanel/>}
+ {module==='Onboarding Review'&&<><OnboardingReviewPanel/><ProfileChangeReviewPanel/></>}
  {module==='Consultation Requests'&&<section className="tg-manager-card"><ConsultationRequestsPanel/></section>}
  {module==='Appointments'&&<section className="tg-manager-card"><AppointmentsPanel mode={{kind:'practice'}} actorId={currentUser?.id}/></section>}
  {!['Clients & Engagements','Case Workflow','Document Review','Document Requests','Billing','Appointments','Consultation Requests','Reassignment Requests','Onboarding Review'].includes(module)&&data&&<><div className="tg-manager-layout"><section className="tg-manager-card"><h2>{module==='Dashboard'?'Firm Case Pipeline':module}</h2>

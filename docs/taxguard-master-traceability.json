@@ -5092,7 +5092,7 @@
     },
     {
       "file": "docs/development/ai-workforce-matrix.md",
-      "sha256": "e7c1176e41c5d54ce9e8f197745e8737f36a3882bd27b74dbc03fc66d570c6b3",
+      "sha256": "7c080d30da51ccfe90d09f62f42aee2604d9f16aa3b13ee2774c98996c162fb9",
       "bytes": 59301,
       "headings": [
         "# TaxGuard 61-Agent Application Workforce Matrix (`A00`–`A60`)",
@@ -6026,7 +6026,7 @@
     },
     {
       "file": "docs/development/migration-execution-manifest.md",
-      "sha256": "388b248ad2837995bb9804651926bd287fb591473b2d2876d48965f6513ad73b",
+      "sha256": "80e93fb8a56b52b7500606cb29f0e76d3b0fc15be43a7f0bb203242ebd74a04d",
       "bytes": 26192,
       "headings": [
         "# Migration catalog audit (derived from canonical dependency plan)",
@@ -9106,14 +9106,14 @@
     "src/components/layout/DashboardApplicationShell.tsx": "f512981ab9dbd8faa441f919b41e4f9f7359d0b63b926556e437cdef5b14d651",
     "src/components/layout/dashboardAccess.ts": "d9a86f0ad6fd7c84b0ce82809538be2a7973554842ba104963ed9a03b13c7ac2",
     "src/components/portal/AuthenticatedClientDashboard.tsx": "8d5e6f326832dc4ddcdcdf75d59382bde080352122f84afc03ee52cb5adea43a",
-    "src/components/portal/dashboard/ClientNotificationsPanel.tsx": "873fdc578ab2eea2b5df6e2cf7c066ce9d9fab983e2c214d1eb0c9be1e82d4df",
+    "src/components/portal/dashboard/ClientNotificationsPanel.tsx": "f51dde6251a9e50d4464fca7173ddd7a56dafffc476a28c5006d63a86dddf82f",
     "src/components/public/PlanRequestDialog.tsx": "7a42588fe16e0c53abb84bcae6b824d4d65a4bedc12b3869c097b3f9ecd4ade3",
     "src/components/workflow/LiveClientWorkflowRouter.tsx": "ea1ed0de95721698188f52c7f34d2635ff42f8552269169ec4ffa7425b85447d",
     "src/components/workspace/AccountantDashboard.tsx": "0d5022989b01818255898acdffbb763dda659b449cc8d0acae3c29d038cb205e",
     "src/components/workspace/AccountantWorkspace.tsx": "b79b8cd398e25a03e49630f67ab38e05662f8370c3a1e5f0cf3e2f0d686fefee",
     "src/components/workspace/BookkeeperDashboard.tsx": "5b2c9bc8e4426500ad1294bda74ff0af4f9027e67c25cd67e9b96591f1634ced",
     "src/components/workspace/ClientServiceDashboard.tsx": "2787c7457ad03e814d787622e16447d9cb17fa6231d8c806c2070884b65ed37b",
-    "src/components/workspace/PracticeManagerDashboard.tsx": "13d82530362c645105e55db0b721126a86112a6a85711fbc4d4e0e6c9f523fdb",
+    "src/components/workspace/PracticeManagerDashboard.tsx": "fd7515541ef5cee20c717785c3d1a9b07b7fced41602faf6bb6be691d065a920",
     "src/components/workspace/ReviewerWorkspace.tsx": "f653069fcaa62da42502811a82cd8718dcc747446e21a45c3a003f8cca2925d9",
     "src/config/canonicalRouting.ts": "d093df26e441a8fbb0932dcfedd843dc8765a4dc0fe87705e7e232a38136333e",
     "src/config/environmentConfig.ts": "7c62ac225d598b88cabece75624f3152081877b300b5199999765d21bf030357",

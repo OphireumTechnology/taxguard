@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { User as UserType } from '../../../types';
 import { useAuthoritativeClientProfile } from '../../../hooks/useAuthoritativeClientProfile';
+import { DurableProfilePanel } from '../../onboarding/DurableProfilePanel';
 import { ProfileEvidenceSections } from './ProfileEvidenceSections';
 import { api } from '../../../services/api';
 
@@ -217,7 +218,7 @@ export const ClientProfileView: React.FC<ClientProfileViewProps> = ({
   };
 
   if (!profile.allowed) return <p role="alert">An active authenticated client session is required to view your profile.</p>;
-  if (profile.status === 'error') return <div role="alert" className="rounded-2xl bg-[#071A2E] p-6 text-slate-300"><p>Your recorded profile could not be loaded. Retry to restore access.</p><button type="button" onClick={fetchAuthoritativeProfile}>Retry profile</button></div>;
+  if (profile.status === 'error') return <DurableProfilePanel key={profile.key} fallback={<div role="alert" className="rounded-2xl bg-[#071A2E] p-6 text-slate-300"><p>Your recorded profile could not be loaded. Retry to restore access.</p><button type="button" onClick={fetchAuthoritativeProfile}>Retry profile</button></div>} />;
   if (isLoading || !profileData) {
     return (
       <div className="rounded-2xl bg-[#071A2E] border border-[#1E3A5F] p-8 text-center space-y-4">

@@ -252,9 +252,9 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           await panel.waitFor();
           const rows = panel.getByRole('listitem');
           expect(await rows.count()).toBe(2);
-          expect(await rows.first().innerText()).toContain('1010 · Debit 7500 cents');
+          expect(await rows.first().innerText()).toMatch(/^1010\s*Debit \$75\.00/);
           expect(await rows.first().innerText()).toContain(DOC_1 + ' · Version 1');
-          expect(await rows.last().innerText()).toContain('4000 · Credit 7500 cents');
+          expect(await rows.last().innerText()).toMatch(/^4000\s*Credit \$75\.00/);
           expect(await rows.last().innerText()).toContain('Supporting reference missing');
           expect(await page.getByRole('region', { name: 'Journal draft' }).innerText()).toContain('This draft cannot be approved yet: At least one line has no supporting document.');
           expect([...h.store.advisories.values()][0].structured_data.posting_allowed).toBe(false);
@@ -276,7 +276,7 @@ createRoot(document.getElementById('root')).render(<View {...props}/>)`,
           const memo = page.getByRole('region', { name: 'Tax research memo' });
           expect(await memo.innerText()).toContain('Unverified references. CPA/EA review required.');
           expect(await memo.innerText()).toContain('A citation names no supporting document.');
-          expect(await memo.getByRole('listitem').innerText()).toBe('Example · US · v2 · 2025-06-01 to open · Partial year');
+          expect(await memo.getByRole('listitem').innerText()).toMatch(/^Example · US · v2 · 2025-06-01 to open\s*Partial year$/);
         }
         if (id === 'A18') {
           const panel = page.getByRole('region', { name: 'Federal deduction comparison' });
