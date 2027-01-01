@@ -1,5 +1,5 @@
 import { validEstimate } from '../../../ai/estimatedTax';
-import { depreciationComparison } from '../../../ai/depreciationReview';
+import { depreciationProposalApproval } from '../../../ai/depreciationReview';
 import { a10ReviewConflict } from './authority';
 import { prepareWorkforceRationale, validA10Principal } from '../../../shared/a10ReviewHistory';
 import { snapshotA10Selection } from '../../../shared/a10Selection';
@@ -341,7 +341,7 @@ export class WorkforceDispatcher {
       permitted_decisions: (spec.agent_id === 'A14' && a14JournalApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A16' && a16BridgeApprovalBlockers(domainResult.structured_data, pins).length > 0) ||
         (spec.agent_id === 'A26' && !validEstimate(domainResult.structured_data, scope.tax_year, pins.length)) ||
-        spec.agent_id === 'A24' && !depreciationComparison(domainResult.structured_data, scope.tax_year, pins.length)
+        spec.agent_id === 'A24' && !depreciationProposalApproval(domainResult.structured_data, scope.tax_year, pins)
         ? spec.permitted_decisions.filter(decision => decision !== 'APPROVE_PROPOSAL')
         : spec.permitted_decisions,
       output_audience: spec.output_audience,
@@ -406,7 +406,7 @@ export class WorkforceDispatcher {
         (advisory.agent_id === 'A26' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
           !validEstimate(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length)) ||
         (advisory.agent_id === 'A24' && rawRequest.decision === 'APPROVE_PROPOSAL' &&
-          !depreciationComparison(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins.length))) {
+          !depreciationProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins))) {
       throw new WorkforceError('WORKFORCE_ADVISORY_DECISION_NOT_PERMITTED', 409);
     }
 
