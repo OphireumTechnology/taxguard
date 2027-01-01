@@ -15,7 +15,7 @@ import { ALL_WORKFORCE_AGENT_SPECS } from '../server/ai/workforce/WorkforceDispa
 import { runA18FederalTax } from '../server/ai/workforce/batches/batch3TaxPreparation';
 import { CANONICAL_AGENTS } from '../ai/registry';
 import {
-  ALL_STAFF_ROLES, DOC_1, PREPARER_UID, REVIEWER_UID, SCOPE, createPerAgentHarness,
+  ALL_STAFF_ROLES, DOC_1, DOC_2, PREPARER_UID, REVIEWER_UID, SCOPE, createPerAgentHarness,
 } from './helpers/workforcePerAgentHarness';
 
 const ACTIVE = ALL_WORKFORCE_AGENT_SPECS.filter(s => s.agent_id !== 'A39');
@@ -849,12 +849,14 @@ describe('A24 evidence and approval gate', () => {
 describe('A25 payroll reconciliation', () => {
   const spec = ACTIVE.find(s => s.agent_id === 'A25')!;
   const annual = { form_941_total_wages_cents: 400, form_w3_total_wages_cents: 400 };
-  const rows = [1, 2, 3, 4].map(quarter => ({ quarter, tax_year: SCOPE.tax_year, source_id: DOC_1,
+  const rows = [1, 2, 3, 4].map(quarter => ({ quarter, tax_year: SCOPE.tax_year, source_id: DOC_1, register_source_id: DOC_2,
     wages_cents: 100, register_wages_cents: 100, withheld_cents: 20, register_withheld_cents: 20 }));
-  const complete = { ...annual, form_941_withheld_cents: 80, form_w3_withheld_cents: 80, quarters: rows };
+  const complete = { ...annual, form_941_withheld_cents: 80, form_w3_withheld_cents: 80, quarters: rows,
+    annual_payroll_evidence: { form_941_total_wages_cents: DOC_1, form_941_withheld_cents: DOC_1,
+      form_w3_total_wages_cents: DOC_2, form_w3_withheld_cents: DOC_2 } };
   function run(payload: Record<string, unknown>) {
     const h = createPerAgentHarness(spec);
-    return h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1], payload }));
+    return h.dispatcher.executeAgent('executor', h.input({ evidence_source_ids: [DOC_1, DOC_2], payload }));
   }
   it('distinguishes missing withholding from zero', async () => {
     expect(await run(annual)).toMatchObject({ status: 'REVIEW_REQUIRED', structured_data: {
