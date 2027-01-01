@@ -16,6 +16,7 @@ import {
 import { CaseDocumentChoices, CaseDocumentSelect } from './CaseDocumentChoices';
 import { AccountingWorkforceAdvisoryView } from './AccountingWorkforceAdvisoryView';
 import { A17ResearchCitationsView, type A17ResearchData } from './A17ResearchCitationsView';
+import { A24DepreciationEvidenceView, type A24EvidencePin } from './A24DepreciationEvidenceView';
 
 interface CaseAiWorkforcePanelProps {
   tenantId: string;
@@ -1185,6 +1186,10 @@ export function DepreciationReview({ advisory }: { advisory: CreditAdvisory }) {
     {!depreciationProposalApproval(advisory.structured_data, advisory.scope.tax_year, advisory.evidence_pins) &&
       <p role="status" className="text-amber-300">This comparison cannot be approved yet. Name a document for every entry and rerun A24.</p>}
     <p>Verify eligibility and elections separately. Approval does not elect a method or authorize filing.</p>
+    <A24DepreciationEvidenceView
+      structuredData={advisory.structured_data}
+      evidencePins={advisory.evidence_pins as readonly A24EvidencePin[]}
+    />
   </section>;
 }
 

@@ -123,6 +123,8 @@ describe('A14JournalProposalView', () => {
       />,
     );
     expect(html).toContain('aria-label="Journal draft"');
+    expect(html).toContain('6100 · Debit 25000 cents');
+    expect(html).toContain('2100 · Credit 25000 cents');
     expect(html).toContain('Supporting reference missing');
     expect(html).toContain('This draft cannot be approved yet: At least one line has no supporting document.');
     expect(html).toContain('Return it for correction or reject it.');

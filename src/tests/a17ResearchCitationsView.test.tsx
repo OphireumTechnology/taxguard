@@ -69,6 +69,33 @@ describe('A17ResearchCitationsView', () => {
     expect(html).toContain('A citation names no supporting document.');
   });
 
+  it('matches workforceBrowser.test.ts exact listitem innerText for partial-year citation', () => {
+    const browserSample: A17ResearchData = {
+      tax_issue: 'Check transition rule',
+      authority_count: 1,
+      authorities: ['Example'],
+      source_checks: [
+        {
+          citation: 'Example',
+          applicability: 'PARTIAL_YEAR',
+          jurisdiction: 'US',
+          version: 'v2',
+          effective_from: '2025-06-01',
+          effective_through: null,
+          evidence_source_ids: [],
+        },
+      ],
+      tax_year: 2025,
+      sources_verified: false,
+      position_approved: false,
+    };
+    const html = renderToStaticMarkup(<A17ResearchCitationsView data={browserSample} expectedTaxYear={2025} />);
+    const liMatch = html.match(/<li[^>]*>(.*?)<\/li>/);
+    expect(liMatch).not.toBeNull();
+    const plainText = liMatch![1].replace(/<[^>]+>/g, '');
+    expect(plainText).toBe('Example · US · v2 · 2025-06-01 to open · Partial year');
+  });
+
   it('fails closed on inconsistent citation payloads', () => {
     const html = renderToStaticMarkup(
       <A17ResearchCitationsView data={{ ...sample, position_approved: true }} expectedTaxYear={2025} />,

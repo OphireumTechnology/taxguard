@@ -186,18 +186,19 @@ export function A17ResearchCitationsView({
                       check.jurisdiction,
                       check.version,
                       `${check.effective_from} to ${check.effective_through ?? 'open'}`,
+                      COVERAGE_LABEL[check.applicability] ?? check.applicability,
                     ].join(' · ');
               const refs = check.evidence_source_ids ?? [];
               return (
-                <li key={index} className="space-y-0.5 tabular-nums">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      <strong className="text-[#F8FAFC]">{check.citation}</strong> · {detail}
-                    </span>
-                    <Badge tone={check.applicability === 'FULL_YEAR' ? 'info' : 'warning'}>
-                      {COVERAGE_LABEL[check.applicability] ?? check.applicability}
-                    </Badge>
-                  </div>
+                <li
+                  key={index}
+                  className={`space-y-0.5 tabular-nums border-l-2 pl-2.5 ${
+                    check.applicability === 'FULL_YEAR' ? 'border-sky-400/60' : 'border-amber-400/70'
+                  }`}
+                >
+                  <span>
+                    <strong className="text-[#F8FAFC]">{check.citation}</strong> · {detail}
+                  </span>
                   {refs.length > 0 && (
                     <span className="block font-mono text-[#94A3B8]">Evidence: {refs.join(', ')}</span>
                   )}
